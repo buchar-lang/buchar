@@ -6,6 +6,7 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <unordered_set>
 #include <fstream>
 #include "Syntax/syntax_kernel.hpp" 
 //#include "syntax_kernel.hpp"  // Include the syntax kernel header
@@ -16,11 +17,12 @@ const int recursionLimit = 400;
 class Compiler {
 private:
     std::ifstream file; 
-    char currentChar;
+    unsigned char currentChar;
     TSymbolType typeSymbol;
     std::string stringSymbol;
     PRule listRule, endRule, startRule;
     PNode startNode, endNode;
+    std::unordered_set<std::string> terminalSymbols;
     bool isValid;
     int n = 0;
     int line = 1;

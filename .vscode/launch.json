@@ -7,11 +7,10 @@
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "--syntax=${workspaceFolder}/Syntax/Definitions/ARIT.SYN",
+        "--syntax=${workspaceFolder}/Syntax/Definitions/ARIT_IDN_NUM.SYN",
         "--print=false",
         "--verbosity=0",
-        "${workspaceFolder}/Syntax/Tests/ZDROJ_ARIT_01.PRG",
-        "${workspaceFolder}/Syntax/Tests/ZDROJ_ARIT_01_ERROR.PRG"
+        "${workspaceFolder}/Syntax/Tests/ZDROJ_ARIT_IDN_NUM_01.PRG"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

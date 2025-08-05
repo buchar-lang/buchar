@@ -1,7 +1,7 @@
 #include "bsc_compiler.hpp" // Include the Syntax-rules-driven Syntax Checker"
 
 //==============================================================================================
-
+// Logging
 //==============================================================================================
 void Compiler::Log(const std::string& message, int verbosity = 1) {
     if (verbosity <= logVerbosity) {
@@ -10,7 +10,7 @@ void Compiler::Log(const std::string& message, int verbosity = 1) {
 }
 
 //==============================================================================================
-
+// Error Handling
 //==============================================================================================
 void Compiler::Error(const std::string& message, int errorCode) {
     switch(state){
@@ -31,20 +31,25 @@ void Compiler::Error(const std::string& message, int errorCode) {
 }
 
 //==============================================================================================
-
+// Character Handling
 //==============================================================================================
 void Compiler::GetChar() {
-    if (!file.eof()) {
-        file.get(currentChar);
-        currentChar = toupper(currentChar);
-        column++;
-    } else {
+    // read one character (or EOF)
+    int raw = file.get();                      
+    if (raw != EOF) {
+        // 1) normalize to uppercase safely
+        currentChar = static_cast<unsigned char>(std::toupper(raw));
+        // 2) advance your column counter  
+        ++column;
+    }
+    else {
+        // hit end‐of‐file
         currentChar = '\0';
     }
 }
 
 //==============================================================================================
-
+// Whitespace Handling
 //==============================================================================================
 void Compiler::SkipWhitespace() {
     while (isspace(currentChar)) {
@@ -57,7 +62,7 @@ void Compiler::SkipWhitespace() {
 }
 
 //==============================================================================================
-
+// Syntax Symbols Handling
 //==============================================================================================
 void Compiler::GetSyntaxSym() {
     SkipWhitespace();
@@ -80,6 +85,14 @@ void Compiler::GetSyntaxSym() {
             stringSymbol += currentChar;
             GetChar();
         }
+        GetChar();
+    } else if (currentChar == '#') {
+        typeSymbol = TSymbolType::symNumber;
+        stringSymbol = "<number>";
+        GetChar();
+    } else if (currentChar == '$') {
+        typeSymbol = TSymbolType::symIdentifier;
+        stringSymbol = "<identifier>";
         GetChar();
     } else if (currentChar == '{') {
         typeSymbol = TSymbolType::symCode;
@@ -130,7 +143,7 @@ void Compiler::GetSyntaxSym() {
 
 
 //==============================================================================================
-
+// Rule Finding
 //==============================================================================================
 void Compiler::FindRule(const std::string& S, PRule& currentRule) {
     PRule searchRule = listRule;
@@ -147,17 +160,30 @@ void Compiler::FindRule(const std::string& S, PRule& currentRule) {
 }
 
 //==============================================================================================
-
+// Factor Node
 //==============================================================================================
 void Compiler::FactorNode(PNode& startNode, PNode& endNode) {
     //cout << endl << "FactorNode" << endl;
-    if (typeSymbol == TSymbolType::symNonTerminal || typeSymbol == TSymbolType::symTerminal || typeSymbol == TSymbolType::symEmpty) {
+    if (
+        typeSymbol == TSymbolType::symNonTerminal || 
+        typeSymbol == TSymbolType::symTerminal || 
+        typeSymbol == TSymbolType::symNumber || 
+        typeSymbol == TSymbolType::symIdentifier || 
+        typeSymbol == TSymbolType::symEmpty
+    ) {
         if (typeSymbol == TSymbolType::symNonTerminal) {
+            // Non-terminal symbol
             PRule currentRule;
             FindRule(stringSymbol, currentRule);
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
         } else {
-            startNode = std::make_shared<TNode>(stringSymbol, nullptr, nullptr);
+            // Terminal symbol, identifier, number or empty
+            if (typeSymbol == TSymbolType::symTerminal) {
+                startNode = std::make_shared<TNode>(stringSymbol, nullptr, nullptr);
+                terminalSymbols.insert(stringSymbol);
+            } else if (typeSymbol == TSymbolType::symNumber || typeSymbol == TSymbolType::symIdentifier) {
+                startNode = std::make_shared<TNode>(typeSymbol, nullptr, nullptr);
+            }            
         }
         endNode = startNode;
         GetSyntaxSym();
@@ -184,12 +210,12 @@ void Compiler::FactorNode(PNode& startNode, PNode& endNode) {
             Error("Expected ']' after '['", 3);
         }
     } else {
-        Error("Expected non-terminal, terminal or '['", 4);
+        Error("Expected non-terminal, terminal, identifier, number or '['", 4);
     }
 }
 
 //==============================================================================================
-
+// Terminal Node
 //==============================================================================================
 void Compiler::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
     //cout << endl << "TermNode" << endl;
@@ -200,6 +226,8 @@ void Compiler::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
     while (
         typeSymbol == TSymbolType::symNonTerminal || 
         typeSymbol == TSymbolType::symTerminal || 
+        typeSymbol == TSymbolType::symNumber || 
+        typeSymbol == TSymbolType::symIdentifier || 
         typeSymbol == TSymbolType::symBra || 
         typeSymbol == TSymbolType::symEmpty
     ) {
@@ -220,7 +248,7 @@ void Compiler::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
 }
 
 //==============================================================================================
-
+// Expression Node
 //==============================================================================================
 void Compiler::ExpressionNode(PNode& startNode, PNode& endNode) {
     PNode a, b, c;
@@ -236,7 +264,7 @@ void Compiler::ExpressionNode(PNode& startNode, PNode& endNode) {
 }
 
 //==============================================================================================
-
+// Node Printing
 //==============================================================================================
 void Compiler::PrintNodes(const PNode printNode, const PNode stopNode, int depth) {
     // Base case: if the node is null, return
@@ -281,7 +309,7 @@ void Compiler::PrintNodes(const PNode printNode, const PNode stopNode, int depth
 }
 
 //==============================================================================================
-
+// Rule Printing
 //==============================================================================================
 void Compiler::PrintRules(const PRule printRule){
     // Base case: if the node is null, return
@@ -302,7 +330,7 @@ void Compiler::PrintRules(const PRule printRule){
 }
 
 //==============================================================================================
-
+// Syntax Printing
 //==============================================================================================
 void Compiler::PrintSyntax(){
     Log("Syntax rules:", 0);
@@ -310,7 +338,7 @@ void Compiler::PrintSyntax(){
 }
 
 //==============================================================================================
-
+// Syntax Parsing
 //==============================================================================================
 void Compiler::ParseSyntax(const std::string& SyntaxeName) {
     state = TCompilerState::csSyntax;
@@ -366,15 +394,16 @@ void Compiler::ParseSyntax(const std::string& SyntaxeName) {
 }
 
 //==============================================================================================
-
+// Program Symbol Handling
 //==============================================================================================
 void Compiler::GetProgramSym(){
+    /*
     while (isspace(currentChar)) {
         GetChar();
     }
-    if (isalnum(currentChar) || currentChar == '~' || currentChar == '_') {
+    if (isalnum(currentChar)) {
         stringSymbol.clear();
-        while (isalnum(currentChar) || currentChar == '~' || currentChar == '_') {
+        while (isalnum(currentChar)) {
             stringSymbol += currentChar;
             GetChar();
         }
@@ -384,6 +413,68 @@ void Compiler::GetProgramSym(){
         GetChar();
         Log(stringSymbol, 1);
     }
+    */
+    // 1) Skip whitespace
+    while (std::isspace(currentChar)) {
+        GetChar();
+    }
+
+    // 2) Number: integer or floating‐point?
+    if (std::isdigit(currentChar)) {
+        stringSymbol.clear();
+        // consume leading digits
+        do {
+            stringSymbol += currentChar;
+            GetChar();
+        } while (std::isdigit(currentChar));
+
+        // optional fractional part
+        if (currentChar == '.') {
+            stringSymbol += currentChar;
+            GetChar();
+            // there must be at least one digit after '.'
+            while (std::isdigit(currentChar)) {
+                stringSymbol += currentChar;
+                GetChar();
+            }
+        }
+
+        typeSymbol = TSymbolType::symNumber;
+
+    // 3) Identifier or predefined terminal symbol
+    } else if (std::isalpha(currentChar)) {
+        stringSymbol.clear();
+        // consume letters and digits
+        do {
+            stringSymbol += currentChar;
+            GetChar();
+        } while (std::isalnum(static_cast<unsigned char>(currentChar)));
+
+        if (terminalSymbols.count(stringSymbol)) {
+            typeSymbol = TSymbolType::symTerminal;
+        } else {
+            typeSymbol = TSymbolType::symIdentifier;
+        }
+
+    // 4) Single‐character token (operators, punctuation, …)
+    } else if (currentChar != '\0') {
+        stringSymbol = currentChar;
+        GetChar();
+        // you can choose whether single-char tokens live in terminalSymbols
+        if (terminalSymbols.count(stringSymbol)) {
+            typeSymbol = TSymbolType::symTerminal;
+        } else {
+            // fall back (or introduce a symPunct / symUnknown)
+            typeSymbol = TSymbolType::symTerminal;
+        }
+
+    // 5) End of input
+    } else {
+        stringSymbol.clear();
+        typeSymbol = TSymbolType::symEndOfFile;  // if you have one
+    }
+
+    Log(stringSymbol, 1);
 }
 
 //==============================================================================================
@@ -417,7 +508,10 @@ void Compiler::AnalyzeCode(const PRule& targetRule, int& matchResult, int recurs
             " ([" + s->nonterminalSymbol->ruleName + "])"
         ), 2);
         if (s->isTerminal) {
-            if (s->terminalSymbol == stringSymbol) {
+            if (
+                (s->typeTerminal == typeSymbol) &&
+                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == TSymbolType::symIdentifier) || (s->typeTerminal == TSymbolType::symNumber))
+            ) {
                 matchResult = 1;
                 Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
                 GetProgramSym();

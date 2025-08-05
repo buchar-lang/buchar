@@ -1,0 +1,38 @@
+//Základní gramatika pro aritmetické operace
+<hodnota> =
+    $ : {PUSH IDEN $}
+	, 
+    # : {PUSH NUM #};
+
+<operand> = 
+	<hodnota>
+	, 
+	'-' <hodnota> : {POP val; PUSH -val}
+	,
+	'(' <vyraz> ')';
+
+<faktor> = 
+	<operand> ['^' <operand>: {POP exponent; POP base; PUSH base^exponent}];
+
+<BinaryOperandsFirstPriorit> = 
+	'*': {PUSH OPER*}
+	,	
+	'/': {PUSH OPER/}
+	, 
+	'div': {PUSH OPER-div}
+	, 
+	'mod': {PUSH OPER-mod};
+	
+<BinaryOperandsSecondPriorit> = 
+	'+': {PUSH OPER+}
+	, 
+	'-': {PUSH OPER-};
+
+<clen> = 
+	<faktor> [<BinaryOperandsFirstPriorit> <faktor>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+
+<vyraz> = 
+	<clen> [<BinaryOperandsSecondPriorit> <clen>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+
+<start> = 
+	<vyraz> '.'.
