@@ -1,0 +1,54 @@
+//Základní gramatika pro aritmetické operace
+<jmeno> = //--- Identifikátor
+	'j1': {PUSH j1} 
+	, 
+	'j2': {PUSH j2} 
+	, 
+	'j3': {PUSH j3} 
+	, 
+	'j4': {PUSH j4} 
+	, 
+	'j5': {PUSH j5} 
+	, 
+	'j6': {PUSH j6} 
+	, 
+	'j7': {PUSH j7} 
+	, 
+	'j8': {PUSH j8} 
+	, 
+	'j9': {PUSH j9} 
+	, 
+	'j0': {PUSH j0} ;
+
+<operand> = 
+	<jmeno>
+	, 
+	'-' <jmeno> : {POP val; PUSH -val}
+	,
+	'(' <vyraz> ')';
+
+<faktor> = 
+	<operand> ['^' <operand>: {POP exponent; POP base; PUSH base^exponent}];
+
+<BinaryOperandsFirstPriorit> = 
+	'*': {PUSH OPER*}
+	,	
+	'/': {PUSH OPER/}
+	, 
+	'div': {PUSH OPER-div}
+	, 
+	'mod': {PUSH OPER-mod};
+	
+<BinaryOperandsSecondPriorit> = 
+	'+': {PUSH OPER+}
+	, 
+	'-': {PUSH OPER-};
+
+<clen> = 
+	<faktor> [<BinaryOperandsFirstPriorit> <faktor>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+
+<vyraz> = 
+	<clen> [<BinaryOperandsSecondPriorit> <clen>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+
+<start> = 
+	<vyraz> '.'.

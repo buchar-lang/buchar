@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run physc",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "--syntax=${workspaceFolder}/Syntax/Definitions/ARIT.SYN",
+        "--print=false",
+        "--verbosity=0",
+        "${workspaceFolder}/Syntax/Tests/ZDROJ_ARIT_01.PRG",
+        "${workspaceFolder}/Syntax/Tests/ZDROJ_ARIT_01_ERROR.PRG"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    }
+  ]
+}

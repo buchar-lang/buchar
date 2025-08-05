@@ -1,0 +1,148 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "clang-cl-debug",
+      "displayName": "[Win] Clang-CL + Ninja [Debug]",
+      "description": "LLVM clang-cl with Debug flags",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/clang-debug-win",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
+        "CMAKE_LINKER": "E:/Code/llvm-install/debug/bin/lld-link.exe",
+        "CMAKE_RC_COMPILER": "E:/Code/llvm-install/debug/bin/llvm-rc.exe",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LLVM_USE_DIA_SDK": "OFF",
+        "LLVM_DIR": "E:/Code/llvm-install/debug/lib/cmake/llvm",
+        "CMAKE_C_FLAGS": "/Zi /Od",
+        "CMAKE_CXX_FLAGS": "/Zi /Od"
+      }
+    },
+    {
+      "name": "clang-cl-release",
+      "displayName": "[Win] Clang-CL + Ninja [Release]",
+      "description": "LLVM clang-cl with Release flags",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/clang-release-win",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
+        "CMAKE_LINKER": "E:/Code/llvm-install/release/bin/lld-link.exe",
+        "CMAKE_RC_COMPILER": "E:/Code/llvm-install/release/bin/llvm-rc.exe",
+        "CMAKE_BUILD_TYPE": "Release",
+        "LLVM_USE_DIA_SDK": "OFF",
+        "LLVM_DIR": "E:/Code/llvm-install/release/lib/cmake/llvm",
+        "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
+        "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG"
+      }
+    },
+    {
+      "name": "msvc-debug",
+      "displayName": "[Win] MSVC x64 [Debug]",
+      "description": "MSVC Debug build",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${workspaceFolder}/Build/msvc-debug"
+    },
+    {
+      "name": "msvc-release",
+      "displayName": "[Win] MSVC x64 [Release]",
+      "description": "MSVC Release build",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${workspaceFolder}/Build/msvc-release"
+    },
+    {
+      "name": "clang-debug-wsl",
+      "displayName": "[WSL] Clang + Ninja [Debug]",
+      "description": "WSL: native Linux Clang Debug build",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/clang-debug-wsl",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "/usr/local/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/local/bin/clang++",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LLVM_DIR": "/usr/local/lib/cmake/llvm"
+      }
+    },
+    {
+      "name": "clang-release-wsl",
+      "displayName": "[WSL] Clang + Ninja [Release]",
+      "description": "WSL: native Linux Clang Release build",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/clang-release-wsl",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "/usr/local/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/local/bin/clang++",
+        "CMAKE_BUILD_TYPE": "Release",
+        "LLVM_DIR": "/usr/local/lib/cmake/llvm"
+      }
+    },
+    {
+      "name": "mingw-debug",
+      "displayName": "[WSL] MinGW-w64 (.exe) [Debug]",
+      "description": "Cross-compile to Windows x64 .exe (MinGW, Debug)",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/mingw-debug",
+      "toolchainFile": "${workspaceFolder}/cmake/toolchain-mingw64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "LLVM_DIR": "/usr/local-windows-llvm/lib/cmake/llvm"
+      }
+    },
+    {
+      "name": "mingw-release",
+      "displayName": "[WSL] MinGW-w64 (.exe) [Release]",
+      "description": "Cross-compile to Windows x64 .exe (MinGW, Release)",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/Build/mingw-release",
+      "toolchainFile": "${workspaceFolder}/cmake/toolchain-mingw64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "LLVM_DIR": "/usr/local-windows-llvm/lib/cmake/llvm"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "build-clang-cl-debug",
+      "configurePreset": "clang-cl-debug"
+    },
+    {
+      "name": "build-clang-cl-release",
+      "configurePreset": "clang-cl-release"
+    },
+    {
+      "name": "build-msvc-debug",
+      "configurePreset": "msvc-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "build-msvc-release",
+      "configurePreset": "msvc-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "build-clang-debug-wsl",
+      "configurePreset": "clang-debug-wsl"
+    },
+    {
+      "name": "build-clang-release-wsl",
+      "configurePreset": "clang-release-wsl"
+    },
+    {
+      "name": "build-mingw-debug",
+      "configurePreset": "mingw-debug"
+    },
+    {
+      "name": "build-mingw-release",
+      "configurePreset": "mingw-release"
+    }
+  ]
+}
