@@ -13,7 +13,9 @@
 
 const int recursionLimit = 400;
 
+// -----------------------------------------------------------------------------
 // This class implements a syntax checker that uses a set of rules to validate the syntax of a given input code.
+// -----------------------------------------------------------------------------
 class Compiler {
 private:
     std::ifstream file; 

@@ -67,6 +67,7 @@
         "vector": "cpp",
         "xhash": "cpp",
         "xtree": "cpp",
-        "set": "cpp"
+        "set": "cpp",
+        "functional": "cpp"
     }
 }
