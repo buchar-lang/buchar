@@ -3,6 +3,7 @@
 #include "ast_registry.hpp"
 #include <algorithm>
 #include <cstdlib>
+#include <memory>
 
 
 // NumberASTNode
@@ -69,31 +70,25 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _f
             out = static_cast<UnaryOperatorASTNode*>(obj)->Operator;
             return true;
         },
-        [](void* obj, void* vptr) {
-            static_cast<UnaryOperatorASTNode*>(obj)->Operator = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<UnaryOperatorASTNode*>(obj)->Operator;
-            return true;
-        }
+        {}, {}
     });
     // Operand pointer
     _fields.push_back({
         "Operand",
-        /* ignore string setter */
-        [](void* obj, const std::string&) {
-            static_cast<UnaryOperatorASTNode*>(obj)->Operand = nullptr;
+        // no string setter/getter
+        {}, {},
+        // setterAny: take address‐of unique_ptr in ASTComputer and move it in
+        [](void* obj, void* valPtr) {
+            // valPtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+            auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            BaseASTNode* p = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
-            out = p ? "<expr>" : "null";
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<UnaryOperatorASTNode*>(obj)->Operand = static_cast<BaseASTNode*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
+        // getterAny: hand back the raw pointer
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
@@ -105,59 +100,55 @@ BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, BaseASTNode*
 
 void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     // Operator
+    // -- string field --
     _fields.push_back({
         "Operator",
+        // setterStr
         [](void* obj, const std::string& txt) {
             static_cast<BinaryOperatorASTNode*>(obj)->Operator = txt;
         },
-        [](void* obj, std::string& out) -> bool {
+        // getterStr
+        [](void* obj, std::string& out) {
             out = static_cast<BinaryOperatorASTNode*>(obj)->Operator;
             return true;
         },
-        [](void* obj, void* vptr) {
-            static_cast<BinaryOperatorASTNode*>(obj)->Operator = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<BinaryOperatorASTNode*>(obj)->Operator;
-            return true;
-        }
+        // unused for string
+        {}, {}
     });
-    // LHS pointer
+
+    // -- LHS pointer field --
     _fields.push_back({
         "LHS",
-        /* ignore string setter */
-        [](void* obj, const std::string&) {
-            static_cast<BinaryOperatorASTNode*>(obj)->LHS = nullptr;
+        // no string setter/getter
+        {}, {},
+        // setterAny: take address‐of unique_ptr in ASTComputer and move it in
+        [](void* obj, void* valPtr) {
+            // valPtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            BaseASTNode* p = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
-            out = p ? "<expr>" : "null";
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<BinaryOperatorASTNode*>(obj)->LHS = static_cast<BaseASTNode*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
+        // getterAny: hand back the raw pointer
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
-    // RHS pointer
+
+    // -- RHS pointer field: same as LHS --
     _fields.push_back({
-        "RHS",
-        [](void* obj, const std::string&) {
-            static_cast<BinaryOperatorASTNode*>(obj)->RHS = nullptr;
+        "RHS", {}, {},
+        [](void* obj, void* valPtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            BaseASTNode* p = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
-            out = p ? "<expr>" : "null";
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<BinaryOperatorASTNode*>(obj)->RHS = static_cast<BaseASTNode*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });

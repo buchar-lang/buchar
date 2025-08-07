@@ -29,10 +29,20 @@
 	'-': {PUSH OPER-};
 
 <term> = 
-	<factor> [<BinaryOperandsFirstPriority> <factor>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+	<factor> [<BinaryOperandsFirstPriority> <factor>: {
+		POP factor1; 
+		POP oper; 
+		POP factor2; 
+		PUSH factor2 oper factor1
+	}];
 
 <expression> = 
-	<term> [<BinaryOperandsSecondPriority> <term>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+	<term> [<BinaryOperandsSecondPriority> <term>: {
+		POP factor1; 
+		POP oper; 
+		POP factor2; 
+		PUSH factor2 oper factor1
+	}];
 
 <start> = 
 	<expression> '.'.

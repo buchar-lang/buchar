@@ -1,0 +1,100 @@
+#include "AST/ast_assembler_engine.hpp"
+#include "AST/ast_computer.hpp"
+#include "AST/ast_arithmetic.hpp"
+#include <iostream>
+
+int main() {
+    printf("Buchar Demo - AST Assembler Engine (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+
+    printf("Initialization\n");
+    printf("- Registering Arithmetic AST Nodes\n");
+    registerArithmeticNodes();
+    printf("- Initializing AST Computer\n");
+    ASTComputer machine;
+    printf("- Initializing AST Assembler Engine\n");
+    ASTAssemblerEngine engine(machine);
+
+    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Val, 3.14;\'\n");
+    engine.run(
+      "CREATE RA, NumberASTNode;"
+      "SETA Val, 3.14;"
+      /*
+      "PUSH RA;"
+      "POP RB;"
+      "CREATE RC, VariableASTNode;"
+      "SETC Name, x;"
+      */
+    );
+
+    printf("- Script executed successfully\n");
+    printf("Inspecting Registers\n");
+    auto numNodeA = machine.getRegister(Register::RA);
+
+    if (!numNodeA) {
+        std::cerr << "- Error: NumberASTNode not found in register RA\n";
+        return 1;
+    }
+    double val;
+    numNodeA->getField("Val", val);
+    std::cout << "- (RA).NumberAST.Val = " << val << "\n";
+
+    printf("Running AST Assembler Engine Script \'PUSH RA; POP RB; SETB Val, 2.71;\'\n");
+    engine.run(
+      "PUSH RA;"
+      "POP RB;"
+      "SETB Val, 2.71;"
+      /*
+      "CREATE RC, VariableASTNode;"
+      "SETC Name, x;"
+      */
+    );
+    auto numNodeB = machine.getRegister(Register::RB);
+    if (!numNodeB) {
+        std::cerr << "- Error: NumberASTNode not found in register RB\n";
+        return 1;
+    }
+    numNodeB->getField("Val", val);
+    std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+
+    printf("Running AST Assembler Engine Script \'CREATE RC, VariableASTNode; SETC Name, x;\'\n");
+    engine.run(
+      "CREATE RC, VariableASTNode;"
+      "SETC Identifier, x;"
+    );
+    auto varNodeC = machine.getRegister(Register::RC);
+    if (!varNodeC) {
+        std::cerr << "- Error: VariableASTNode not found in register RC\n";
+        return 1;
+    }
+    std::string id;
+    varNodeC->getField("Identifier", id);
+    std::cout << "- (RC).VariableASTNode.Identifier = " << id << "\n";
+
+    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Val, 26217; PUSH RA; POP RB; CREATE RC, VariableASTNode; SETC Identifier, MyVariable;\'\n");
+    engine.run(
+      "CREATE RA, NumberASTNode;"
+      "SETA Val, 26217;"
+      "PUSH RA;"
+      "POP RB;"
+      "CREATE RC, VariableASTNode;"
+      "SETC Identifier, MyVariable;"
+    );
+    auto numNodeB2 = machine.getRegister(Register::RB);
+    if (!numNodeB2) {
+        std::cerr << "- Error: NumberASTNode not found in register RB\n";
+        return 1;
+    }
+    numNodeB2->getField("Val", val);
+    std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+    auto varNodeC2 = machine.getRegister(Register::RC);
+    if (!varNodeC2) {
+        std::cerr << "- Error: VariableASTNode not found in register RC\n";
+        return 1;
+    }
+    varNodeC2->getField("Identifier", id);
+    std::cout << "- (RC).VariableASTNode.Identifier = " << id << "\n";
+
+    printf("All done.\n");
+    return 0;
+}

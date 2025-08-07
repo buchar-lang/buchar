@@ -1,0 +1,53 @@
+// demo_ast_setfield.cpp
+#include "AST/ast_computer.hpp"
+#include "AST/ast_assembler_engine.hpp"
+#include "AST/ast_node_factory.hpp"
+#include "AST/ast_arithmetic.hpp"
+
+#include <iostream>
+#include <cassert>
+
+int main() {
+    printf("Buchar Demo - AST Assembler Engine SETNODE (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+
+    // --- after rebuilding ASTComputer with the above change ---
+
+    ASTComputer machine;
+    ASTAssemblerEngine engine(machine);
+
+    registerArithmeticNodes();
+
+    // build:
+    //   RA = BinaryOp
+    //   RB = Number(21)
+    //   RC = Number(7)
+    engine.run(R"(
+    CREATE RA, BinaryOperatorASTNode;
+    CREATE RB, NumberASTNode;
+    SETB Val, "21";
+    SETA Operator, "+";
+    CREATE RC, NumberASTNode;
+    SETC Val, "7";
+    )");
+
+    // wire children by raw‐pointer overload:
+    engine.run(R"(
+    SETNODEA LHS, RB;
+    SETNODEA RHS, RC;
+    )");
+
+    // now fetch them back:
+    auto* bin = machine.getRegister(Register::RA);
+    BaseASTNode* lhs = nullptr;
+    BaseASTNode* rhs = nullptr;
+    bin->getField("LHS", lhs);
+    bin->getField("RHS", rhs);
+
+    double v1, v2;
+    lhs->getField("Val", v1);  // safely yields 21
+    rhs->getField("Val", v2);  // safely yields 7
+
+    std::cout << "LHS=" << v1 << ", RHS=" << v2 << "\n";  // prints “LHS=21, RHS=7”
+    return 0;
+}

@@ -1,6 +1,7 @@
 #ifndef AST_ARITHMETIC_HPP
 #define AST_ARITHMETIC_HPP
 
+#include <memory>
 #include "ast_kernel.hpp"
 
 // -----------------------------------------------------------------------------
@@ -30,7 +31,7 @@ public:
 // -----------------------------------------------------------------------------
 class UnaryOperatorASTNode : public ReflectableASTNode<UnaryOperatorASTNode> {
     std::string Operator;
-    BaseASTNode* Operand;
+    std::unique_ptr<BaseASTNode> Operand;
 public:
     UnaryOperatorASTNode() : Operator(""), Operand(nullptr) {}
     UnaryOperatorASTNode(const std::string& op, BaseASTNode* operand);
@@ -42,8 +43,8 @@ public:
 // -----------------------------------------------------------------------------
 class BinaryOperatorASTNode : public ReflectableASTNode<BinaryOperatorASTNode> {
     std::string Operator;
-    BaseASTNode* LHS;
-    BaseASTNode* RHS;
+    std::unique_ptr<BaseASTNode> LHS;
+    std::unique_ptr<BaseASTNode> RHS;
 public:
     BinaryOperatorASTNode() : Operator(""), LHS(nullptr), RHS(nullptr) {}
     BinaryOperatorASTNode(const std::string& op, BaseASTNode* lhs, BaseASTNode* rhs);

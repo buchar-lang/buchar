@@ -24,13 +24,65 @@ target_include_directories(demo_ast_factory
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
 )
 
+add_executable(demo_ast_engine
+    Source/Demos/demo_ast_engine.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+)
+target_include_directories(demo_ast_engine
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
+
+add_executable(demo_ast_setnode
+    Source/Demos/demo_ast_setnode.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+)
+target_include_directories(demo_ast_setnode
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
+
+add_executable(demo_ast_setfield
+    Source/Demos/demo_ast_setfield.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+)
+target_include_directories(demo_ast_setfield
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
+
+add_executable(demo_ast_step_by_step
+    Source/Demos/demo_ast_step_by_step.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+)
+target_include_directories(demo_ast_step_by_step
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
+
 
 # Enable C++ exceptions explicitly
 if (MSVC)
     target_compile_options(bucharx PRIVATE /EHsc)
     target_compile_options(demo_ast_factory PRIVATE /EHsc)
+    target_compile_options(demo_ast_engine PRIVATE /EHsc)
+    target_compile_options(demo_ast_setnode PRIVATE /EHsc)
+    target_compile_options(demo_ast_setfield PRIVATE /EHsc)
+    target_compile_options(demo_ast_step_by_step PRIVATE /EHsc)
 else()
     target_compile_options(bucharx PRIVATE -fexceptions)
     target_compile_options(demo_ast_factory PRIVATE -fexceptions)
+    target_compile_options(demo_ast_engine PRIVATE -fexceptions)
+    target_compile_options(demo_ast_setnode PRIVATE -fexceptions)
+    target_compile_options(demo_ast_setfield PRIVATE -fexceptions)
+    target_compile_options(demo_ast_step_by_step PRIVATE -fexceptions)
 endif()
 

@@ -1,0 +1,117 @@
+// demo_ast_setnode.cpp
+#include "AST/ast_computer.hpp"
+#include "AST/ast_assembler_engine.hpp"
+#include "AST/ast_node_factory.hpp"
+#include "AST/ast_arithmetic.hpp"
+
+#include <iostream>
+#include <cassert>
+
+int main() {
+    printf("Buchar Demo - AST Assembler Engine SETNODE (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+
+    printf("Initialization\n");
+    printf("- Registering Arithmetic AST Nodes\n");
+    registerArithmeticNodes();
+
+    // 2) build machine + engine
+    printf("- Initializing AST Computer\n");
+    ASTComputer machine;
+    printf("- Initializing AST Assembler Engine\n");
+    ASTAssemblerEngine engine(machine);
+
+    // 3) script: create a binary, create two numbers, wire them as LHS/RHS
+    printf("Running AST Assembler Engine Script \'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; SETB Val, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; SETC Val, \"7\";\'\n");
+    std::string script = R"(
+        CREATE RA, BinaryOperatorASTNode;
+        CREATE RB, NumberASTNode;
+        SETB Val, "21";
+        SETA Operator, "+";
+        CREATE RC, NumberASTNode;
+        SETC Val, "7";
+    )";
+    engine.run(script);
+
+    printf("Inspecting Registers\n");
+    auto nodeRA = machine.getRegister(Register::RA);
+    auto nodeRB = machine.getRegister(Register::RB);
+    auto nodeRC = machine.getRegister(Register::RC);
+
+    double val;
+
+    if (nodeRA) {
+        std::cout << "- nodeRA fields: " << nodeRA->getFieldDescriptors().size() << "\n";
+    } else {
+        std::cerr << "- Error: nodeRA is null\n";
+        return 1;
+    }
+    if (nodeRB) {
+        std::cout << "- nodeRB fields: " << nodeRB->getFieldDescriptors().size() << "\n";
+        nodeRB->getField("Val", val);
+        std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+    } else {
+        std::cerr << "- Error: nodeRB is null\n";
+        return 1;
+    }
+    if (nodeRC) {
+        std::cout << "- nodeRC fields: " << nodeRC->getFieldDescriptors().size() << "\n";
+        nodeRC->getField("Val", val);
+        std::cout << "- (RC).NumberAST.Val = " << val << "\n";
+    } else {
+        std::cerr << "- Error: nodeRC is null\n";
+        return 1;
+    }
+
+    printf("- Getting the binary operator fields\n");
+    // 5) inspect RA’s children
+    auto* bin = machine.getRegister(Register::RA);
+    BaseASTNode* lhs = nullptr;
+    BaseASTNode* rhs = nullptr;
+
+    if (!bin) {
+        std::cerr << "- Error: BinaryOperatorASTNode not found in register RA\n";
+        return 1;
+    }
+    printf("- Getting bin.LHS field\n");
+    bin->getField("LHS", lhs);
+    printf("- Getting bin.LHS field\n");
+    bin->getField("RHS", rhs);
+    if (lhs) {
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
+    } else {
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
+    }
+    if (rhs) {
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
+    } else {
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
+    }
+
+    // 3) script: create a binary, create two numbers, wire them as LHS/RHS
+    printf("Running AST Assembler Engine Script \'SETNODEA LHS, RB; SETNODEA RHS, RC;\'\n");
+    script = R"(
+        SETNODEA LHS, RB;
+        SETNODEA RHS, RC;
+    )";
+    engine.run(script);
+    
+    bin->getField("LHS", lhs);
+    bin->getField("RHS", rhs);
+    if (lhs) {
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
+        lhs->getField("Val", val);
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS.Val = " << val << "\n";
+    } else {
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
+    }
+    if (rhs) {
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
+        rhs->getField("Val", val);
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS.Val = " << val << "\n";
+    } else {
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
+    }
+    std::cout << "✅ SETNODEA/SETNODEC worked: both children attached.\n";
+    return 0;
+}

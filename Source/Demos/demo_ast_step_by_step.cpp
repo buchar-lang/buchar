@@ -1,0 +1,66 @@
+// demo_step_by_step.cpp
+#include "AST/ast_computer.hpp"
+#include "AST/ast_assembler_engine.hpp"
+#include "AST/ast_node_factory.hpp"
+#include "AST/ast_arithmetic.hpp"
+
+#include <iostream>
+#include <cassert>
+
+int main() {
+    // 0) Boilerplate
+    registerArithmeticNodes();
+    ASTComputer machine;
+    ASTAssemblerEngine engine(machine);
+
+    std::cout << "=== Step 1: CREATE RA, BinaryOperatorASTNode ===\n";
+    engine.run("CREATE RA, BinaryOperatorASTNode;");
+    assert(machine.getRegister(Register::RA) != nullptr);
+    std::cout << "  OK: RA is non-null, has "
+              << machine.getRegister(Register::RA)->getFieldDescriptors().size()
+              << " fields\n\n";
+
+    std::cout << "=== Step 2: CREATE RB, NumberASTNode ===\n";
+    engine.run("CREATE RB, NumberASTNode;");
+    assert(machine.getRegister(Register::RB) != nullptr);
+    std::cout << "  OK: RB is non-null, has "
+              << machine.getRegister(Register::RB)->getFieldDescriptors().size()
+              << " fields\n\n";
+
+    std::cout << "=== Step 3: SETB Val, \"123\" ===\n";
+    engine.run("SETB Val, \"123\";");
+    {
+        double v = 0;
+        bool got = machine.getRegister(Register::RB)->getField("Val", v);
+        assert(got);
+        assert(v == 123.0);
+        std::cout << "  OK: RB.Val == " << v << "\n\n";
+    }
+
+    std::cout << "=== Step 4: SETNODEA LHS, RB ===\n";
+    engine.run("SETNODEA LHS, RB;");
+    // After move, RB should now be empty
+    assert(machine.getRegister(Register::RB) == nullptr);
+    std::cout << "  OK: RB is now null (ownership moved)\n";
+    {
+        BaseASTNode* lhs = nullptr;
+        bool got = machine.getRegister(Register::RA)->getField("LHS", lhs);
+        assert(got && lhs != nullptr);
+        std::cout << "  OK: RA.LHS points to a node with "
+                  << lhs->getFieldDescriptors().size()
+                  << " fields\n\n";
+    }
+
+    std::cout << "=== Step 5: Read LHS.Val ===\n";
+    {
+        BaseASTNode* lhs = nullptr;
+        machine.getRegister(Register::RA)->getField("LHS", lhs);
+        double v = 0;
+        bool got = lhs->getField("Val", v);
+        assert(got && v == 123.0);
+        std::cout << "  OK: LHS.Val == " << v << "\n\n";
+    }
+
+    std::cout << "All done.\n";
+    return 0;
+}

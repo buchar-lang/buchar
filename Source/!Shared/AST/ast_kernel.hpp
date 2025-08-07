@@ -57,21 +57,35 @@ public:
     template<typename T>
     bool getField(const std::string& key, T& out) const {
         for (auto& f : getFieldDescriptors()) {
-            if (f.name == key) {
-                if constexpr(std::is_same_v<T, std::string>) {
-                    return getFieldStr(key, out);
-                } else if constexpr(std::is_arithmetic_v<T>) {
-                    std::string tmp;
-                    if (!getFieldStr(key, tmp)) return false;
-                    if constexpr(std::is_integral_v<T>) out = static_cast<T>(std::stoll(tmp));
-                    else out = static_cast<T>(std::stold(tmp));
-                    return true;
-                } else {
-                    void* ptr = nullptr;
-                    if (!f.getterAny((void*)const_cast<BaseASTNode*>(this), ptr)) return false;
-                    out = *static_cast<T*>(ptr);
-                    return true;
+            if (f.name != key) continue;
+
+            if constexpr(std::is_same_v<T, std::string>) {
+                return getFieldStr(key, out);
+            }
+            else if constexpr(std::is_arithmetic_v<T>) {
+                std::string tmp;
+                if (!getFieldStr(key, tmp)) return false;
+                if constexpr(std::is_integral_v<T>)
+                    out = static_cast<T>(std::stoll(tmp));
+                else
+                    out = static_cast<T>(std::stold(tmp));
+                return true;
+            }
+            else {
+                // pointer‐or‐object case
+                void* rawPtr = nullptr;
+                if (!f.getterAny(const_cast<BaseASTNode*>(this), rawPtr))
+                    return false;
+
+                if constexpr (std::is_pointer_v<T>) {
+                    // rawPtr is already a T (e.g. BaseASTNode*)
+                    out = static_cast<T>(rawPtr);
                 }
+                else {
+                    // non‐pointer user type
+                    out = *static_cast<T*>(rawPtr);
+                }
+                return true;
             }
         }
         return false;

@@ -1,3 +1,5 @@
+// demo_ast_factory.cpp
+// This file is part of the Buchar project, a C++17 based computational framework.
 #include "AST/ast_kernel.hpp"
 #include "AST/ast_node_factory.hpp"
 #include "AST/ast_arithmetic.hpp"
@@ -7,9 +9,11 @@ int main() {
     printf("Buchar Demo - AST Node Factory (c) 1995-2025 North Bohemian Computing Factory\n");
     printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
 
-    printf("Registering Arithmetic AST Nodes\n");
+    printf("Initialization\n");
+    printf("- Registering Arithmetic AST Nodes\n");
     registerArithmeticNodes();
 
+    printf("Creating nodes\n");
     // Dynamic creation
     auto numNode    = ASTNodeFactory::create("NumberASTNode");
     auto varNode    = ASTNodeFactory::create("VariableASTNode");
@@ -17,21 +21,23 @@ int main() {
     auto binaryNode = ASTNodeFactory::create("BinaryOperatorASTNode");
 
     // Inspect fields
-    std::cout << "NumberAST fields: " << numNode->getFieldDescriptors().size() << "\n";
-    std::cout << "VariableAST fields: " << varNode->getFieldDescriptors().size() << "\n";
-    std::cout << "UnaryOperatorAST fields: " << unaryNode->getFieldDescriptors().size() << "\n";
-    std::cout << "BinaryOperatorAST fields: " << binaryNode->getFieldDescriptors().size() << "\n";
+    std::cout << "- NumberAST fields: " << numNode->getFieldDescriptors().size() << "\n";
+    std::cout << "- VariableAST fields: " << varNode->getFieldDescriptors().size() << "\n";
+    std::cout << "- UnaryOperatorAST fields: " << unaryNode->getFieldDescriptors().size() << "\n";
+    std::cout << "- BinaryOperatorAST fields: " << binaryNode->getFieldDescriptors().size() << "\n";
 
+    printf("Nodes inspection\n");
     // Set/get example
     numNode->setField("Val", 7.5);
     double val;
     numNode->getField("Val", val);
-    std::cout << "Set/get NumberAST.Val = " << val << "\n";
+    std::cout << "- Set/get NumberAST.Val = " << val << "\n";
 
     binaryNode->setField("Operator", std::string("+"));
     std::string op;
     binaryNode->getField("Operator", op);
-    std::cout << "Set/get BinaryOperatorAST.Operator = " << op << "\n";
+    std::cout << "- Set/get BinaryOperatorAST.Operator = " << op << "\n";
 
+    printf("All done.\n");
     return 0;
 }
