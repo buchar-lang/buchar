@@ -8,6 +8,9 @@
 #include <cassert>
 
 int main() {
+    printf("Buchar Demo - AST Assembler Engine STEP-BY-STEP (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+    
     // 0) Boilerplate
     registerArithmeticNodes();
     ASTComputer machine;

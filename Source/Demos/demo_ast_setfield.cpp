@@ -8,7 +8,7 @@
 #include <cassert>
 
 int main() {
-    printf("Buchar Demo - AST Assembler Engine SETNODE (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar Demo - AST Assembler Engine SETFIELD (c) 1995-2025 North Bohemian Computing Factory\n");
     printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
 
     // --- after rebuilding ASTComputer with the above change ---
@@ -49,5 +49,7 @@ int main() {
     rhs->getField("Val", v2);  // safely yields 7
 
     std::cout << "LHS=" << v1 << ", RHS=" << v2 << "\n";  // prints “LHS=21, RHS=7”
+
+    std::cout << "All done.\n";
     return 0;
 }

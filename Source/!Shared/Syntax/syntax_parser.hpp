@@ -1,6 +1,12 @@
-//--- Syntax-rules-driven Syntax Checker
-#ifndef SYNTAX_CHECKER_HPP
-#define SYNTAX_CHECKER_HPP
+// syntax_parser.hpp
+// This file is part of the Buchar project, which implements a syntax parser
+// using a syntax-rules-driven approach. The parser is designed to analyze and
+// validate syntax based on predefined rules, and it is capable of handling
+// various programming constructs.
+
+//--- Syntax Parser
+#ifndef SYNTAX_PARSER_HPP
+#define SYNTAX_PARSER_HPP
 
 #include <iostream>
 #include <string>
@@ -8,15 +14,12 @@
 #include <vector>
 #include <unordered_set>
 #include <fstream>
-#include "Syntax/syntax_kernel.hpp" 
-//#include "syntax_kernel.hpp"  // Include the syntax kernel header
-
-const int recursionLimit = 400;
+#include "syntax_kernel.hpp" 
 
 // -----------------------------------------------------------------------------
 // This class implements a syntax checker that uses a set of rules to validate the syntax of a given input code.
 // -----------------------------------------------------------------------------
-class Compiler {
+class SyntaxParser {
 private:
     std::ifstream file; 
     unsigned char currentChar;
@@ -47,20 +50,23 @@ private:
     void ExpressionNode(PNode& startNode, PNode& endNode);
     void PrintNodes(const PNode printNode, const PNode stopNode, int depth = 0);
     void PrintRules(const PRule printRule);
-    //--- ParseCode functions
-    void GetProgramSym();
-    void AnalyzeCode(const PRule& targetRule, int& matchResult, int recursionTest);
 public:
-    Compiler() : currentChar('\0'), typeSymbol(TSymbolType::symEmpty), isValid(false), startNode(nullptr), endNode(nullptr) {
+    SyntaxParser() : currentChar('\0'), typeSymbol(TSymbolType::symEmpty), isValid(false), startNode(nullptr), endNode(nullptr) {
         listRule = nullptr;
         endRule = nullptr;
         startRule = nullptr;
     };
 
+    // Return the shared_ptr by const‐reference (no extra copy of the set, 
+    // only one ref-count bump on the shared_ptr itself when you bind to a local PRule)
+    const PRule& getStartRule() const noexcept;
+
+    // Return the terminal set by const‐reference (no copy)
+    const std::unordered_set<std::string>& getTerminals() const noexcept;
+
     void setVerbosity(int verbosity);
     void ParseSyntax(const std::string& SyntaxeName);
-    void PrintSyntax();
-    void ParseCode(const std::string& ProgramName);
+    void PrintSyntax();    
 };
 
-#endif //SYNTAX_CHECKER_HPP
+#endif //SYNTAX_PARSER_HPP

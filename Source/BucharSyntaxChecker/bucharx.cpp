@@ -1,4 +1,4 @@
-//--- Begin of Source/SyntaxChecker/bucharx.cpp --------------------------
+//--- bucharx.cpp --------------------------
 
 #include <string>
 #include <memory>
@@ -7,7 +7,8 @@
 #include <fstream>
 #include <cstring> // Required for strcmp()
 #include <cxxopts.hpp> // Include the cxxopts header for command line options parsing
-#include "bsc_compiler.hpp" // Include the Syntax-rules-driven Syntax Checker
+#include "Syntax/syntax_parser.hpp" // Include the Syntax Parser header
+#include "code_checker.hpp" // Include the Syntax-rules-driven Syntax Checker
 
 int main(int argc, char* argv[]) {
     cxxopts::Options options("bucharx", "Buchar Syntax Checker");
@@ -48,18 +49,22 @@ int main(int argc, char* argv[]) {
             testFiles = result["files"].as<std::vector<std::string>>();
         }
 
-        Compiler compiler;
-        compiler.setVerbosity(verbosity); // You need to implement this setter
-        compiler.ParseSyntax(syntaxFile);
-        if (printSyntax) compiler.PrintSyntax();
+        SyntaxParser syntaxParser;
+        syntaxParser.setVerbosity(verbosity);
+        syntaxParser.ParseSyntax(syntaxFile);
+        if (printSyntax) syntaxParser.PrintSyntax();
+
+        CodeChecker codeChecker(syntaxParser.getStartRule(), syntaxParser.getTerminals());
+
         for (const auto& file : testFiles) {
-            compiler.ParseCode(file);
+            codeChecker.checkCode(file);
         }
     } catch (const std::exception& e) {
         std::cerr << "Error parsing options: " << e.what() << std::endl;
         std::cerr << options.help() << std::endl;
         return 1;
     }
+    printf("All done.\n");
     return 0;
 }
-// End of Source/SyntaxChecker/bucharx.cpp
+//--- bucharx.cpp --------------------------

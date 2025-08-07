@@ -112,6 +112,7 @@ int main() {
     } else {
         std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
     }
-    std::cout << "✅ SETNODEA/SETNODEC worked: both children attached.\n";
+    std::cout << "SETNODEA/SETNODEC worked: both children attached.\n";
+    std::cout << "All done.\n";
     return 0;
 }

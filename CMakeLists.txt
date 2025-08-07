@@ -8,10 +8,24 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_options(${EXC_FLAGS})
 
 add_executable(bucharx
-    Source/SyntaxChecker/bsc_compiler.cpp
-    Source/SyntaxChecker/bucharx.cpp
+    Source/!Shared/Syntax/syntax_parser.cpp
+    Source/BucharSyntaxChecker/code_checker.cpp
+    Source/BucharSyntaxChecker/bucharx.cpp
 )
 target_include_directories(bucharx 
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
+
+add_executable(bucharp
+    Source/!Shared/Syntax/syntax_parser.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+    Source/BucharASTParser/code_parser.cpp
+    Source/BucharASTParser/bucharp.cpp
+)
+target_include_directories(bucharp
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
 )
 
@@ -72,6 +86,7 @@ target_include_directories(demo_ast_step_by_step
 # Enable C++ exceptions explicitly
 if (MSVC)
     target_compile_options(bucharx PRIVATE /EHsc)
+    target_compile_options(bucharp PRIVATE /EHsc)
     target_compile_options(demo_ast_factory PRIVATE /EHsc)
     target_compile_options(demo_ast_engine PRIVATE /EHsc)
     target_compile_options(demo_ast_setnode PRIVATE /EHsc)
@@ -79,6 +94,7 @@ if (MSVC)
     target_compile_options(demo_ast_step_by_step PRIVATE /EHsc)
 else()
     target_compile_options(bucharx PRIVATE -fexceptions)
+    target_compile_options(bucharp PRIVATE -fexceptions)
     target_compile_options(demo_ast_factory PRIVATE -fexceptions)
     target_compile_options(demo_ast_engine PRIVATE -fexceptions)
     target_compile_options(demo_ast_setnode PRIVATE -fexceptions)

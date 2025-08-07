@@ -1,9 +1,11 @@
-#include "bsc_compiler.hpp" // Include the Syntax-rules-driven Syntax Checker"
+//syntax_parser.cpp
+
+#include "syntax_parser.hpp" // Include the Syntax Parser header
 
 // -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
-void Compiler::Log(const std::string& message, int verbosity = 1) {
+void SyntaxParser::Log(const std::string& message, int verbosity = 1) {
     if (verbosity <= logVerbosity) {
         printf("%s\n", message.c_str());
     }
@@ -12,7 +14,7 @@ void Compiler::Log(const std::string& message, int verbosity = 1) {
 // -----------------------------------------------------------------------------
 // Error Handling
 // -----------------------------------------------------------------------------
-void Compiler::Error(const std::string& message, int errorCode) {
+void SyntaxParser::Error(const std::string& message, int errorCode) {
     switch(state){
         case TCompilerState::csIdle:
             printf("Error #%d: %s\n", errorCode, message.c_str());
@@ -33,7 +35,7 @@ void Compiler::Error(const std::string& message, int errorCode) {
 // -----------------------------------------------------------------------------
 // Character Handling
 // -----------------------------------------------------------------------------
-void Compiler::GetChar() {
+void SyntaxParser::GetChar() {
     // read one character (or EOF)
     int raw = file.get();                      
     if (raw != EOF) {
@@ -51,7 +53,7 @@ void Compiler::GetChar() {
 //-----------------------------------------------------------------------------
 // Whitespace Handling
 // -----------------------------------------------------------------------------
-void Compiler::SkipWhitespace() {
+void SyntaxParser::SkipWhitespace() {
     while (isspace(currentChar)) {
         if (currentChar == '\n') {
             line++;
@@ -64,7 +66,7 @@ void Compiler::SkipWhitespace() {
 //-----------------------------------------------------------------------------
 // Syntax Symbols Handling
 // -----------------------------------------------------------------------------
-void Compiler::GetSyntaxSym() {
+void SyntaxParser::GetSyntaxSym() {
     SkipWhitespace();
 
     if (currentChar == '<') {
@@ -145,7 +147,7 @@ void Compiler::GetSyntaxSym() {
 // -----------------------------------------------------------------------------
 // Rule Finding
 // -----------------------------------------------------------------------------
-void Compiler::FindRule(const std::string& S, PRule& currentRule) {
+void SyntaxParser::FindRule(const std::string& S, PRule& currentRule) {
     PRule searchRule = listRule;
     endRule->ruleName = S;
     while (searchRule->ruleName != S) {
@@ -162,7 +164,7 @@ void Compiler::FindRule(const std::string& S, PRule& currentRule) {
 // -----------------------------------------------------------------------------
 // Factor Node
 // -----------------------------------------------------------------------------
-void Compiler::FactorNode(PNode& startNode, PNode& endNode) {
+void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     //cout << endl << "FactorNode" << endl;
     if (
         typeSymbol == TSymbolType::symNonTerminal || 
@@ -217,7 +219,7 @@ void Compiler::FactorNode(PNode& startNode, PNode& endNode) {
 // ----------------------------------------------------------------------------
 // Terminal Node
 // ----------------------------------------------------------------------------
-void Compiler::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
+void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
     //cout << endl << "TermNode" << endl;
     PNode a; 
     PNode b, c;
@@ -250,7 +252,7 @@ void Compiler::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
 // ----------------------------------------------------------------------------
 // Expression Node
 // ----------------------------------------------------------------------------
-void Compiler::ExpressionNode(PNode& startNode, PNode& endNode) {
+void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
     PNode a, b, c;
     TermNode(startNode, a, c);
     c->nextNode = nullptr;
@@ -266,7 +268,7 @@ void Compiler::ExpressionNode(PNode& startNode, PNode& endNode) {
 // ----------------------------------------------------------------------------
 // Node Printing
 // ----------------------------------------------------------------------------
-void Compiler::PrintNodes(const PNode printNode, const PNode stopNode, int depth) {
+void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int depth) {
     // Base case: if the node is null, return
     if (!printNode) {
         std::cout << std::endl;
@@ -311,7 +313,7 @@ void Compiler::PrintNodes(const PNode printNode, const PNode stopNode, int depth
 // ----------------------------------------------------------------------------
 // Rule Printing
 // ----------------------------------------------------------------------------
-void Compiler::PrintRules(const PRule printRule){
+void SyntaxParser::PrintRules(const PRule printRule){
     // Base case: if the node is null, return
     if (!printRule) return;  
 
@@ -332,7 +334,7 @@ void Compiler::PrintRules(const PRule printRule){
 // ----------------------------------------------------------------------------
 // Syntax Printing
 // ----------------------------------------------------------------------------
-void Compiler::PrintSyntax(){
+void SyntaxParser::PrintSyntax(){
     Log("Syntax rules:", 0);
     PrintRules(startRule);
 }
@@ -340,7 +342,7 @@ void Compiler::PrintSyntax(){
 // ----------------------------------------------------------------------------
 // Syntax Parsing
 // ----------------------------------------------------------------------------
-void Compiler::ParseSyntax(const std::string& SyntaxeName) {
+void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
     state = TCompilerState::csSyntax;
     Log("Parsing syntax file: " + SyntaxeName, 0);
 
@@ -394,212 +396,25 @@ void Compiler::ParseSyntax(const std::string& SyntaxeName) {
 }
 
 // -----------------------------------------------------------------------------
-// Program Symbol Handling
-// -----------------------------------------------------------------------------
-void Compiler::GetProgramSym(){
-    /*
-    while (isspace(currentChar)) {
-        GetChar();
-    }
-    if (isalnum(currentChar)) {
-        stringSymbol.clear();
-        while (isalnum(currentChar)) {
-            stringSymbol += currentChar;
-            GetChar();
-        }
-        Log(stringSymbol, 1);
-    } else {
-        stringSymbol = currentChar;
-        GetChar();
-        Log(stringSymbol, 1);
-    }
-    */
-    // 1) Skip whitespace
-    while (std::isspace(currentChar)) {
-        GetChar();
-    }
-
-    // 2) Number: integer or floating‐point?
-    if (std::isdigit(currentChar)) {
-        stringSymbol.clear();
-        // consume leading digits
-        do {
-            stringSymbol += currentChar;
-            GetChar();
-        } while (std::isdigit(currentChar));
-
-        // optional fractional part
-        if (currentChar == '.') {
-            stringSymbol += currentChar;
-            GetChar();
-            // there must be at least one digit after '.'
-            while (std::isdigit(currentChar)) {
-                stringSymbol += currentChar;
-                GetChar();
-            }
-        }
-
-        typeSymbol = TSymbolType::symNumber;
-
-    // 3) Identifier or predefined terminal symbol
-    } else if (std::isalpha(currentChar)) {
-        stringSymbol.clear();
-        // consume letters and digits
-        do {
-            stringSymbol += currentChar;
-            GetChar();
-        } while (std::isalnum(static_cast<unsigned char>(currentChar)));
-
-        if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
-        } else {
-            typeSymbol = TSymbolType::symIdentifier;
-        }
-
-    // 4) Single‐character token (operators, punctuation, …)
-    } else if (currentChar != '\0') {
-        stringSymbol = currentChar;
-        GetChar();
-        // you can choose whether single-char tokens live in terminalSymbols
-        if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
-        } else {
-            // fall back (or introduce a symPunct / symUnknown)
-            typeSymbol = TSymbolType::symTerminal;
-        }
-
-    // 5) End of input
-    } else {
-        stringSymbol.clear();
-        typeSymbol = TSymbolType::symEndOfFile;  // if you have one
-    }
-
-    Log(stringSymbol, 1);
-}
-
-// -----------------------------------------------------------------------------
-// Code Analysis
-// -----------------------------------------------------------------------------
-void Compiler::AnalyzeCode(const PRule& targetRule, int& matchResult, int recursionTest) {
-    if (recursionTest >= recursionLimit) {
-        Error("Recursion limit reached: " + std::to_string(recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
-        matchResult = -1; // Indicate an error due to recursion limit
-        return;
-    }
-    if (error != 0) {
-        return;
-    }
-
-    int shift = 0;
-
-    // Indentation based on depth
-    std::string indent = "";
-    for (int i = 0; i < recursionTest; ++i) {
-        indent =  "| " + indent;
-    }
-
-    Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): BEGIN", 2);
-
-    PNode s = targetRule->inputNode;
-    while (s) {
-        Log(indent + "s = " + (
-            s->isTerminal ? 
-            " (" + s->terminalSymbol + ")" : 
-            " ([" + s->nonterminalSymbol->ruleName + "])"
-        ), 2);
-        if (s->isTerminal) {
-            if (
-                (s->typeTerminal == typeSymbol) &&
-                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == TSymbolType::symIdentifier) || (s->typeTerminal == TSymbolType::symNumber))
-            ) {
-                matchResult = 1;
-                Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
-                GetProgramSym();
-            } else {
-                if (s->terminalSymbol.empty()){
-                    matchResult = 1;
-                } else {
-                    matchResult = 0;
-                }                
-            }
-            Log(indent + "matchResult = " + std::to_string(matchResult), 2);
-        } else {
-            AnalyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
-            if (matchResult == 1) shift++;
-            Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
-        }
-        if (matchResult == 0) {
-            Log(indent + "s := s^.altNode", 2);
-            s = s->altNode;
-            if (s) {
-                Log(indent + "s = " + (
-                    s->isTerminal ? 
-                    " (" + s->terminalSymbol + ")" : 
-                    " ([" + s->nonterminalSymbol->ruleName + "])"
-                ), 2);
-            }else{
-                Log(indent + "s = (NULL)", 2);
-            }
-        }else if (matchResult == 1) {
-            Log(indent + "s := s^.nextNode", 2);
-            s = s->nextNode;
-            if (s) {
-                Log(indent + "s = " + (
-                    s->isTerminal ? 
-                    " (" + s->terminalSymbol + ")" : 
-                    " ([" + s->nonterminalSymbol->ruleName + "])"
-                ), 2);
-            }else{
-                Log(indent + "s = (NULL)", 2);
-            }
-        } else {
-            Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): EXIT", 2);
-            return;
-        } 
-    }
-    Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): END", 2);
-}
-
-// -----------------------------------------------------------------------------
-// Parse Code
-// -----------------------------------------------------------------------------
-void Compiler::ParseCode(const std::string& ProgramName) {
-    error = 0;
-    state = TCompilerState::csCode;
-    Log("Parsing code: " + ProgramName, 0);
-
-    file.open(ProgramName);
-    if (!file.is_open()) {
-        Error("Unable to open program file: " + ProgramName, 11);
-        return;
-    }
-
-    line = 1;
-    column = 0;
-
-    while (!file.eof()) {
-        GetChar();
-        GetProgramSym();
-
-        int result = 1;
-        AnalyzeCode(startRule, result, 0);
-
-        if (result == 1) {
-            Log("Code parsed successfully.", 0);
-        } else if (result == 0) {
-            Log("Program has a syntax error on the line " + std::to_string(line) + " character " + std::to_string(column), 0);
-            break;
-        } else {
-            Log("Program has an error " + std::to_string(result) + " during analysis on the line " + std::to_string(line) + " character " + std::to_string(column), 0);
-            break;
-        }
-    }
-    file.close();
-}
-
-// -----------------------------------------------------------------------------
 // Set Verbosity Level
 // -----------------------------------------------------------------------------
-void Compiler::setVerbosity(int verbosity) {
+void SyntaxParser::setVerbosity(int verbosity) {
     logVerbosity = verbosity;
+}
+
+// -----------------------------------------------------------------------------
+// Getters for Start Rule and Terminal Set
+// -----------------------------------------------------------------------------
+// Return the shared_ptr by const‐reference (no extra copy of the set, 
+// only one ref-count bump on the shared_ptr itself when you bind to a local PRule)
+const PRule& SyntaxParser::getStartRule() const noexcept {
+    return startRule;
+}
+
+// ---------------------------------------------------------------------------------
+// Getters for Terminal Set
+// -----------------------------------------------------------------------------
+// Return the terminal set by const‐reference (no copy)
+const std::unordered_set<std::string>& SyntaxParser::getTerminals() const noexcept {
+    return terminalSymbols;
 }
