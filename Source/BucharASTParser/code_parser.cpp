@@ -1,6 +1,27 @@
 #include "code_parser.hpp" // Include the Syntax-rules-driven Code Checker"
 
 // -----------------------------------------------------------------------------
+// Constructor: takes both the start rule and the terminal set by const-ref
+// -----------------------------------------------------------------------------
+CodeParser::CodeParser(const PRule& sr, const std::unordered_set<std::string>& terms)
+    : file()                                // default‐construct ifstream
+    , currentChar('\0')
+    , typeSymbol(TSymbolType::symEmpty)
+    , stringSymbol()                        // empty string
+    , startRule(sr)                         // copy in start rule
+    , terminalSymbols(terms)                // copy in terminal set
+    , isValid(false)
+    , n(0)
+    , line(1)
+    , column(0)
+    , logVerbosity(0)
+    , error(0)
+    , state(TCompilerState::csIdle)
+    , machine()                             // default‐construct ASTComputer
+    , engine(machine)                       // now initialize ASTAssemblerEngine
+{ }
+
+// -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
 void CodeParser::Log(const std::string& message, int verbosity = 1) {
@@ -164,7 +185,12 @@ void CodeParser::AnalyzeCode(const PRule& targetRule, int& matchResult, int recu
                 ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == TSymbolType::symIdentifier) || (s->typeTerminal == TSymbolType::symNumber))
             ) {
                 matchResult = 1;
-                Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
+                //Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
+                if (s->code != "") {
+                    Log(indent + "Executing code #1: " + s->code, 0);
+                    // Execute the code associated with the terminal node
+                    //engine.run(s->code);
+                };
                 GetSym();
             } else {
                 if (s->terminalSymbol.empty()){
@@ -178,6 +204,10 @@ void CodeParser::AnalyzeCode(const PRule& targetRule, int& matchResult, int recu
             AnalyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
             if (matchResult == 1) shift++;
             Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
+            if (s->code != "") {
+                Log(indent + "Executing code #2: " + s->code, 0);
+                //engine.run(s->code);
+            }   
         }
         if (matchResult == 0) {
             Log(indent + "s := s^.altNode", 2);

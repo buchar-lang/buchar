@@ -299,6 +299,7 @@ void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int d
     {   
         printf("[%s]", printNode->nonterminalSymbol->ruleName.c_str());
     }
+    if (printNode->code != "") printf(": {%s}", printNode->code.c_str()); 
 
     // Recursive call to print the next node
     PrintNodes(printNode->nextNode, testNode, depth);

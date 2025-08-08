@@ -13,6 +13,9 @@
 #include <unordered_set>
 #include <fstream>
 #include "Syntax/syntax_kernel.hpp" 
+#include "AST/ast_kernel.hpp" // Include the AST kernel header for AST node definitions
+#include "AST/ast_computer.hpp" // Include the AST computer header for AST operations
+#include "AST/ast_assembler_engine.hpp" // Include the AST assembler engine header for code generation
 //#include "syntax_kernel.hpp"  // Include the syntax kernel header
 
 const int recursionLimit = 400;
@@ -35,6 +38,8 @@ private:
     int logVerbosity;
     int error;
     TCompilerState state;
+    ASTComputer machine;
+    ASTAssemblerEngine engine;
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
@@ -48,22 +53,7 @@ private:
 
 public:
     // New constructor: takes both the start rule and the terminal set by const-ref
-    CodeParser(const PRule& sr,
-                const std::unordered_set<std::string>& terms)
-      : file(),                             // default-construct the ifstream
-        currentChar('\0'),
-        typeSymbol(TSymbolType::symEmpty),
-        stringSymbol(),                     // empty string
-        startRule(sr),                      // copy in the start rule
-        terminalSymbols(terms),             // copy in the terminals
-        isValid(false),
-        n(0),
-        line(1),
-        column(0),
-        logVerbosity(0),
-        error(0),
-        state(TCompilerState::csIdle)
-    {};
+    CodeParser(const PRule& sr, const std::unordered_set<std::string>& terms);
 
     void setVerbosity(int verbosity);
     void parseCode(const std::string& ProgramName);
