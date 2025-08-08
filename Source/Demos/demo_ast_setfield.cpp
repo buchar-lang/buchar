@@ -25,10 +25,10 @@ int main() {
     engine.run(R"(
     CREATE RA, BinaryOperatorASTNode;
     CREATE RB, NumberASTNode;
-    SETB Val, "21";
+    SETB Value, "21";
     SETA Operator, "+";
     CREATE RC, NumberASTNode;
-    SETC Val, "7";
+    SETC Value, "7";
     )");
 
     // wire children by raw‐pointer overload:
@@ -45,8 +45,8 @@ int main() {
     bin->getField("RHS", rhs);
 
     double v1, v2;
-    lhs->getField("Val", v1);  // safely yields 21
-    rhs->getField("Val", v2);  // safely yields 7
+    lhs->getField("Value", v1);  // safely yields 21
+    rhs->getField("Value", v2);  // safely yields 7
 
     std::cout << "LHS=" << v1 << ", RHS=" << v2 << "\n";  // prints “LHS=21, RHS=7”
 

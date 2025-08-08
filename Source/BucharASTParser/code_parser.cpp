@@ -187,9 +187,9 @@ void CodeParser::AnalyzeCode(const PRule& targetRule, int& matchResult, int recu
                 matchResult = 1;
                 //Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
                 if (s->code != "") {
-                    Log(indent + "Executing code #1: " + s->code, 0);
+                    Log(indent + "Executing code #1: " + s->code, 1);
                     // Execute the code associated with the terminal node
-                    //engine.run(s->code);
+                    engine.run(s->code);
                 };
                 GetSym();
             } else {
@@ -205,8 +205,8 @@ void CodeParser::AnalyzeCode(const PRule& targetRule, int& matchResult, int recu
             if (matchResult == 1) shift++;
             Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
             if (s->code != "") {
-                Log(indent + "Executing code #2: " + s->code, 0);
-                //engine.run(s->code);
+                Log(indent + "Executing code #2: " + s->code, 1);
+                engine.run(s->code);
             }   
         }
         if (matchResult == 0) {

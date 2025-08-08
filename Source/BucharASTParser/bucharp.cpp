@@ -7,6 +7,7 @@
 #include <fstream>
 #include <cstring> // Required for strcmp()
 #include <cxxopts.hpp> // Include the cxxopts header for command line options parsing
+#include "AST/ast_arithmetic.hpp"
 #include "Syntax/syntax_parser.hpp" // Include the Syntax Parser header
 #include "code_parser.hpp" // Include the Syntax-rules-driven Code Parser
 
@@ -49,8 +50,12 @@ int main(int argc, char* argv[]) {
             testFiles = result["files"].as<std::vector<std::string>>();
         }
 
+        ASTNodeFactory::setCaseSensitive(false); // enable case-insensitive lookups
+        registerArithmeticNodes();
+
         SyntaxParser syntaxParser;
         syntaxParser.setVerbosity(verbosity);
+        syntaxParser.setPrintCode(true); // Enable printing of code in nodes
         syntaxParser.ParseSyntax(syntaxFile);
         if (printSyntax) syntaxParser.PrintSyntax();
 

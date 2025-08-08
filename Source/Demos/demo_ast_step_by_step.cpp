@@ -30,14 +30,14 @@ int main() {
               << machine.getRegister(Register::RB)->getFieldDescriptors().size()
               << " fields\n\n";
 
-    std::cout << "=== Step 3: SETB Val, \"123\" ===\n";
-    engine.run("SETB Val, \"123\";");
+    std::cout << "=== Step 3: SETB Value, \"123\" ===\n";
+    engine.run("SETB Value, \"123\";");
     {
         double v = 0;
-        bool got = machine.getRegister(Register::RB)->getField("Val", v);
+        bool got = machine.getRegister(Register::RB)->getField("Value", v);
         assert(got);
         assert(v == 123.0);
-        std::cout << "  OK: RB.Val == " << v << "\n\n";
+        std::cout << "  OK: RB.Value == " << v << "\n\n";
     }
 
     std::cout << "=== Step 4: SETNODEA LHS, RB ===\n";
@@ -54,14 +54,14 @@ int main() {
                   << " fields\n\n";
     }
 
-    std::cout << "=== Step 5: Read LHS.Val ===\n";
+    std::cout << "=== Step 5: Read LHS.Value ===\n";
     {
         BaseASTNode* lhs = nullptr;
         machine.getRegister(Register::RA)->getField("LHS", lhs);
         double v = 0;
-        bool got = lhs->getField("Val", v);
+        bool got = lhs->getField("Value", v);
         assert(got && v == 123.0);
-        std::cout << "  OK: LHS.Val == " << v << "\n\n";
+        std::cout << "  OK: LHS.Value == " << v << "\n\n";
     }
 
     std::cout << "All done.\n";

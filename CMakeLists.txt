@@ -22,6 +22,7 @@ add_executable(bucharp
     Source/!Shared/AST/ast_arithmetic.cpp
     Source/!Shared/AST/ast_assembler_engine.cpp
     Source/!Shared/AST/ast_computer.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/BucharASTParser/code_parser.cpp
     Source/BucharASTParser/bucharp.cpp
 )
@@ -31,6 +32,7 @@ target_include_directories(bucharp
 
 add_executable(demo_ast_factory
     Source/Demos/demo_ast_factory.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/!Shared/AST/ast_kernel.cpp
     Source/!Shared/AST/ast_arithmetic.cpp
 )
@@ -40,6 +42,7 @@ target_include_directories(demo_ast_factory
 
 add_executable(demo_ast_engine
     Source/Demos/demo_ast_engine.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/!Shared/AST/ast_kernel.cpp
     Source/!Shared/AST/ast_arithmetic.cpp
     Source/!Shared/AST/ast_assembler_engine.cpp
@@ -51,6 +54,7 @@ target_include_directories(demo_ast_engine
 
 add_executable(demo_ast_setnode
     Source/Demos/demo_ast_setnode.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/!Shared/AST/ast_kernel.cpp
     Source/!Shared/AST/ast_arithmetic.cpp
     Source/!Shared/AST/ast_assembler_engine.cpp
@@ -62,6 +66,7 @@ target_include_directories(demo_ast_setnode
 
 add_executable(demo_ast_setfield
     Source/Demos/demo_ast_setfield.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/!Shared/AST/ast_kernel.cpp
     Source/!Shared/AST/ast_arithmetic.cpp
     Source/!Shared/AST/ast_assembler_engine.cpp
@@ -73,6 +78,7 @@ target_include_directories(demo_ast_setfield
 
 add_executable(demo_ast_step_by_step
     Source/Demos/demo_ast_step_by_step.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
     Source/!Shared/AST/ast_kernel.cpp
     Source/!Shared/AST/ast_arithmetic.cpp
     Source/!Shared/AST/ast_assembler_engine.cpp
@@ -82,6 +88,17 @@ target_include_directories(demo_ast_step_by_step
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
 )
 
+add_executable(demo_placeholders
+    Source/Demos/demo_placeholders.cpp
+    Source/!Shared/AST/ast_node_factory.cpp
+    Source/!Shared/AST/ast_kernel.cpp
+    Source/!Shared/AST/ast_arithmetic.cpp
+    Source/!Shared/AST/ast_assembler_engine.cpp
+    Source/!Shared/AST/ast_computer.cpp
+)
+target_include_directories(demo_placeholders
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/!Shared
+)
 
 # Enable C++ exceptions explicitly
 if (MSVC)
@@ -92,6 +109,7 @@ if (MSVC)
     target_compile_options(demo_ast_setnode PRIVATE /EHsc)
     target_compile_options(demo_ast_setfield PRIVATE /EHsc)
     target_compile_options(demo_ast_step_by_step PRIVATE /EHsc)
+    target_compile_options(demo_placeholders PRIVATE /EHsc)    
 else()
     target_compile_options(bucharx PRIVATE -fexceptions)
     target_compile_options(bucharp PRIVATE -fexceptions)
@@ -100,5 +118,6 @@ else()
     target_compile_options(demo_ast_setnode PRIVATE -fexceptions)
     target_compile_options(demo_ast_setfield PRIVATE -fexceptions)
     target_compile_options(demo_ast_step_by_step PRIVATE -fexceptions)
+    target_compile_options(demo_placeholders PRIVATE -fexceptions)
 endif()
 

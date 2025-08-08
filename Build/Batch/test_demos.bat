@@ -1,5 +1,5 @@
-rem set MODE=clang-debug-win
-set MODE=clang-release-win
+set MODE=clang-debug-win
+rem set MODE=clang-release-win
 
 ..\%MODE%\demo_ast_factory.exe
 ..\%MODE%\demo_ast_engine.exe

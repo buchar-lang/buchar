@@ -1,54 +1,146 @@
 //Základní gramatika pro aritmetické operace
 <jmeno> = //--- Identifikátor
-	'j1': {PUSH j1} 
+	'j1': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j1; 
+			PUSH RA
+		} 
 	, 
-	'j2': {PUSH j2} 
+	'j2': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j2; 
+			PUSH RA
+		}
 	, 
-	'j3': {PUSH j3} 
+	'j3': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j3; 
+			PUSH RA
+		}
 	, 
-	'j4': {PUSH j4} 
+	'j4': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j4; 
+			PUSH RA
+		}
 	, 
-	'j5': {PUSH j5} 
+	'j5': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j5; 
+			PUSH RA
+		}
 	, 
-	'j6': {PUSH j6} 
+	'j6': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j6; 
+			PUSH RA
+		}
 	, 
-	'j7': {PUSH j7} 
+	'j7': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j7; 
+			PUSH RA
+		}
 	, 
-	'j8': {PUSH j8} 
+	'j8': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j8; 
+			PUSH RA
+		}
 	, 
-	'j9': {PUSH j9} 
+	'j9': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j9; 
+			PUSH RA
+		}
 	, 
-	'j0': {PUSH j0} ;
+	'j0': {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, j0; 
+			PUSH RA
+		};
 
 <operand> = 
 	<jmeno>
 	, 
-	'-' <jmeno> : {POP val; PUSH -val}
+	'-' <jmeno> : {
+			POP RA; 
+			CREATE RB, UnaryOperatorASTNode;
+			SETB Operator, '-';
+			SETNODEB Operand, RA;
+			PUSH RB
+		}
 	,
 	'(' <vyraz> ')';
 
 <faktor> = 
-	<operand> ['^' <operand>: {POP exponent; POP base; PUSH base^exponent}];
+	<operand> ['^' <operand>: {
+			POP RA; 
+			POP RB; 
+			CREATE RC, BinaryOperatorASTNode;
+			SETC Operator, '^';
+			SETNODEC LHS, RA;
+			SETNODEC RHS, RB;
+			PUSH RC
+		}];
 
 <BinaryOperandsFirstPriorit> = 
-	'*': {PUSH OPER*}
+	'*': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, '*'; 
+			PUSH RA
+		}
 	,	
-	'/': {PUSH OPER/}
+	'/': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, '/'; 
+			PUSH RA
+		}
 	, 
-	'div': {PUSH OPER-div}
+	'div': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, 'div'; 
+			PUSH RA
+		}
 	, 
-	'mod': {PUSH OPER-mod};
+	'mod': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, 'mod'; 
+			PUSH RA
+		};
 	
 <BinaryOperandsSecondPriorit> = 
-	'+': {PUSH OPER+}
+	'+': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, '+'; 
+			PUSH RA
+		}
 	, 
-	'-': {PUSH OPER-};
+	'-': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, '-'; 
+			PUSH RA
+		};
 
 <clen> = 
-	<faktor> [<BinaryOperandsFirstPriorit> <faktor>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+	<faktor> [<BinaryOperandsFirstPriorit> <faktor>: {
+			POP RA; 
+			POP RB; 
+			POP RC; 
+			SETNODEB LHS, RA;
+			SETNODEB RHS, RC;
+			PUSH RB
+		}];
 
 <vyraz> = 
-	<clen> [<BinaryOperandsSecondPriorit> <clen>: {POP factor1; POP oper; POP factor2; PUSH factor2 oper factor1}];
+	<clen> [<BinaryOperandsSecondPriorit> <clen>: {
+			POP RA; 
+			POP RB; 
+			POP RC; 
+			SETNODEB LHS, RA;
+			SETNODEB RHS, RC;
+			PUSH RB
+		}];
 
 <start> = 
 	<vyraz> '.'.

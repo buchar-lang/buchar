@@ -8,9 +8,9 @@
 // 1) Number Expression AST
 // -----------------------------------------------------------------------------
 class NumberASTNode : public ReflectableASTNode<NumberASTNode> {
-    double Val;
+    double Value;
 public:
-    NumberASTNode() : Val(0.0) {}
+    NumberASTNode() : Value(0.0) {}
     explicit NumberASTNode(double V);
     static void initFieldDescriptors(std::vector<FieldDescriptor>& _fields);
 };

@@ -15,10 +15,10 @@ int main() {
     printf("- Initializing AST Assembler Engine\n");
     ASTAssemblerEngine engine(machine);
 
-    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Val, 3.14;\'\n");
+    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Value, 3.14;\'\n");
     engine.run(
       "CREATE RA, NumberASTNode;"
-      "SETA Val, 3.14;"
+      "SETA Value, 3.14;"
       /*
       "PUSH RA;"
       "POP RB;"
@@ -36,14 +36,14 @@ int main() {
         return 1;
     }
     double val;
-    numNodeA->getField("Val", val);
-    std::cout << "- (RA).NumberAST.Val = " << val << "\n";
+    numNodeA->getField("Value", val);
+    std::cout << "- (RA).NumberAST.Value = " << val << "\n";
 
-    printf("Running AST Assembler Engine Script \'PUSH RA; POP RB; SETB Val, 2.71;\'\n");
+    printf("Running AST Assembler Engine Script \'PUSH RA; POP RB; SETB Value, 2.71;\'\n");
     engine.run(
       "PUSH RA;"
       "POP RB;"
-      "SETB Val, 2.71;"
+      "SETB Value, 2.71;"
       /*
       "CREATE RC, VariableASTNode;"
       "SETC Name, x;"
@@ -54,8 +54,8 @@ int main() {
         std::cerr << "- Error: NumberASTNode not found in register RB\n";
         return 1;
     }
-    numNodeB->getField("Val", val);
-    std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+    numNodeB->getField("Value", val);
+    std::cout << "- (RB).NumberAST.Value = " << val << "\n";
 
     printf("Running AST Assembler Engine Script \'CREATE RC, VariableASTNode; SETC Name, x;\'\n");
     engine.run(
@@ -71,10 +71,10 @@ int main() {
     varNodeC->getField("Identifier", id);
     std::cout << "- (RC).VariableASTNode.Identifier = " << id << "\n";
 
-    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Val, 26217; PUSH RA; POP RB; CREATE RC, VariableASTNode; SETC Identifier, MyVariable;\'\n");
+    printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Value, 26217; PUSH RA; POP RB; CREATE RC, VariableASTNode; SETC Identifier, MyVariable;\'\n");
     engine.run(
       "CREATE RA, NumberASTNode;"
-      "SETA Val, 26217;"
+      "SETA Value, 26217;"
       "PUSH RA;"
       "POP RB;"
       "CREATE RC, VariableASTNode;"
@@ -85,8 +85,8 @@ int main() {
         std::cerr << "- Error: NumberASTNode not found in register RB\n";
         return 1;
     }
-    numNodeB2->getField("Val", val);
-    std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+    numNodeB2->getField("Value", val);
+    std::cout << "- (RB).NumberAST.Value = " << val << "\n";
     auto varNodeC2 = machine.getRegister(Register::RC);
     if (!varNodeC2) {
         std::cerr << "- Error: VariableASTNode not found in register RC\n";

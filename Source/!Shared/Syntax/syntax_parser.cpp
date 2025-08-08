@@ -3,6 +3,15 @@
 #include "syntax_parser.hpp" // Include the Syntax Parser header
 
 // -----------------------------------------------------------------------------
+// SyntaxParser Constructor
+// -----------------------------------------------------------------------------
+SyntaxParser::SyntaxParser() : currentChar('\0'), typeSymbol(TSymbolType::symEmpty), isValid(false), startNode(nullptr), endNode(nullptr), printCode(false) {
+    listRule = nullptr;
+    endRule = nullptr;
+    startRule = nullptr;
+};
+
+// -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
 void SyntaxParser::Log(const std::string& message, int verbosity = 1) {
@@ -299,7 +308,7 @@ void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int d
     {   
         printf("[%s]", printNode->nonterminalSymbol->ruleName.c_str());
     }
-    if (printNode->code != "") printf(": {%s}", printNode->code.c_str()); 
+    if ((printNode->code != "") && printCode) printf(": {%s}", printNode->code.c_str());
 
     // Recursive call to print the next node
     PrintNodes(printNode->nextNode, testNode, depth);
@@ -401,6 +410,10 @@ void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
 // -----------------------------------------------------------------------------
 void SyntaxParser::setVerbosity(int verbosity) {
     logVerbosity = verbosity;
+}
+
+void SyntaxParser::setPrintCode(bool print) {
+    printCode = print;
 }
 
 // -----------------------------------------------------------------------------

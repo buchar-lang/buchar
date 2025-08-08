@@ -28,10 +28,10 @@ int main() {
 
     printf("Nodes inspection\n");
     // Set/get example
-    numNode->setField("Val", 7.5);
+    numNode->setField("Value", 7.5);
     double val;
-    numNode->getField("Val", val);
-    std::cout << "- Set/get NumberAST.Val = " << val << "\n";
+    numNode->getField("Value", val);
+    std::cout << "- Set/get NumberAST.Value = " << val << "\n";
 
     binaryNode->setField("Operator", std::string("+"));
     std::string op;

@@ -1,5 +1,6 @@
-// ast_assembler_engine.cpp
-
+// ==============================
+// File: ast_assembler_engine.cpp
+// ==============================
 #include "ast_assembler_engine.hpp"
 #include <algorithm>
 #include <cctype>
@@ -8,6 +9,10 @@
 ASTAssemblerEngine::ASTAssemblerEngine(ASTComputer& computer)
   : comp_(computer)
 {}
+
+// -------------------------
+// Public API
+// -------------------------
 
 void ASTAssemblerEngine::run(const std::string& script) {
     size_t start = 0;
@@ -22,6 +27,16 @@ void ASTAssemblerEngine::run(const std::string& script) {
         start = end + 1;
     }
 }
+
+void ASTAssemblerEngine::bindHashResolver(Resolver r) { hashResolver_ = std::move(r); }
+void ASTAssemblerEngine::bindDollarResolver(Resolver r) { dollarResolver_ = std::move(r); }
+void ASTAssemblerEngine::clearResolvers() { hashResolver_ = {}; dollarResolver_ = {}; }
+void ASTAssemblerEngine::setPlaceholderHash(std::optional<std::string> v) { hashStatic_ = std::move(v); }
+void ASTAssemblerEngine::setPlaceholderDollar(std::optional<std::string> v) { dollarStatic_ = std::move(v); }
+
+// -------------------------
+// Private implementation
+// -------------------------
 
 void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
     // Find opcode (first space) and arguments
@@ -65,8 +80,12 @@ void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
         std::string field = args.substr(0, comma);
         std::string value = args.substr(comma+1);
         trim(field); trim(value);
+
+        // Only change: resolve placeholders in Value (with quoted-as-literal honored)
+        std::string resolved = resolveSetValue(value);
+
         Register r = (op=="SETA" ? Register::RA : op=="SETB" ? Register::RB : Register::RC);
-        comp_.setField(r, field, value);
+        comp_.setField(r, field, resolved);
     }
     else if (op.rfind("SETNODE", 0) == 0 && op.size() == 8) {
         // SETNODEx, where x is A|B|C
@@ -104,4 +123,41 @@ void ASTAssemblerEngine::trim(std::string& s) {
     // rtrim
     s.erase(std::find_if(s.rbegin(), s.rend(), notSpace).base(),
             s.end());
+}
+
+bool ASTAssemblerEngine::isQuoted(const std::string& s) {
+    return s.size() >= 2 &&
+           ((s.front()=='"' && s.back()=='"') ||
+            (s.front()=='\'' && s.back()=='\''));
+}
+
+std::string ASTAssemblerEngine::stripQuotes(const std::string& s) {
+    if (!isQuoted(s)) return s;
+    return s.substr(1, s.size()-2);
+}
+
+std::string ASTAssemblerEngine::resolveSetValue(const std::string& rawValue) const {
+    // Quoted values are taken literally (no placeholder resolution)
+    if (isQuoted(rawValue)) {
+        return stripQuotes(rawValue);
+    }
+
+    // Unquoted placeholders
+    if (rawValue == "#") {
+        if (hashResolver_) {
+            if (auto v = hashResolver_(); v) return *v;
+        }
+        if (hashStatic_) return *hashStatic_;
+        throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Placeholder `#` is unset");
+    }
+    if (rawValue == "$") {
+        if (dollarResolver_) {
+            if (auto v = dollarResolver_(); v) return *v;
+        }
+        if (dollarStatic_) return *dollarStatic_;
+        throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Placeholder `$` is unset");
+    }
+
+    // Bare value as-is
+    return rawValue;
 }

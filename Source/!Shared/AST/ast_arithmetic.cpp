@@ -7,25 +7,25 @@
 
 
 // NumberASTNode
-NumberASTNode::NumberASTNode(double V) : Val(V) {}
+NumberASTNode::NumberASTNode(double V) : Value(V) {}
 
 void NumberASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     _fields.push_back({
-        "Val",
+        "Value",
         [](void* obj, const std::string& txt) {
-            static_cast<NumberASTNode*>(obj)->Val = std::stod(txt);
+            static_cast<NumberASTNode*>(obj)->Value = std::stod(txt);
         },
         [](void* obj, std::string& out) -> bool {
-            out = std::to_string(static_cast<NumberASTNode*>(obj)->Val);
+            out = std::to_string(static_cast<NumberASTNode*>(obj)->Value);
             return true;
         },
         /* typed setter */
         [](void* obj, void* vptr) {
-            static_cast<NumberASTNode*>(obj)->Val = *static_cast<double*>(vptr);
+            static_cast<NumberASTNode*>(obj)->Value = *static_cast<double*>(vptr);
         },
         /* typed getter */
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<NumberASTNode*>(obj)->Val;
+            vptr = &static_cast<NumberASTNode*>(obj)->Value;
             return true;
         }
     });
@@ -78,9 +78,9 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _f
         // no string setter/getter
         {}, {},
         // setterAny: take address‐of unique_ptr in ASTComputer and move it in
-        [](void* obj, void* valPtr) {
-            // valPtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+        [](void* obj, void* ValuePtr) {
+            // ValuePtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
             fieldPtr = std::move(incoming);
         },
@@ -122,9 +122,9 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _
         // no string setter/getter
         {}, {},
         // setterAny: take address‐of unique_ptr in ASTComputer and move it in
-        [](void* obj, void* valPtr) {
-            // valPtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+        [](void* obj, void* ValuePtr) {
+            // ValuePtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
             fieldPtr = std::move(incoming);
         },
@@ -140,8 +140,8 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _
     // -- RHS pointer field: same as LHS --
     _fields.push_back({
         "RHS", {}, {},
-        [](void* obj, void* valPtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(valPtr);
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
             fieldPtr = std::move(incoming);
         },

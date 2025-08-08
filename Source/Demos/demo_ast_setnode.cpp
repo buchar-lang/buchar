@@ -22,14 +22,14 @@ int main() {
     ASTAssemblerEngine engine(machine);
 
     // 3) script: create a binary, create two numbers, wire them as LHS/RHS
-    printf("Running AST Assembler Engine Script \'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; SETB Val, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; SETC Val, \"7\";\'\n");
+    printf("Running AST Assembler Engine Script \'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; SETB Value, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; SETC Value, \"7\";\'\n");
     std::string script = R"(
         CREATE RA, BinaryOperatorASTNode;
         CREATE RB, NumberASTNode;
-        SETB Val, "21";
+        SETB Value, "21";
         SETA Operator, "+";
         CREATE RC, NumberASTNode;
-        SETC Val, "7";
+        SETC Value, "7";
     )";
     engine.run(script);
 
@@ -48,16 +48,16 @@ int main() {
     }
     if (nodeRB) {
         std::cout << "- nodeRB fields: " << nodeRB->getFieldDescriptors().size() << "\n";
-        nodeRB->getField("Val", val);
-        std::cout << "- (RB).NumberAST.Val = " << val << "\n";
+        nodeRB->getField("Value", val);
+        std::cout << "- (RB).NumberAST.Value = " << val << "\n";
     } else {
         std::cerr << "- Error: nodeRB is null\n";
         return 1;
     }
     if (nodeRC) {
         std::cout << "- nodeRC fields: " << nodeRC->getFieldDescriptors().size() << "\n";
-        nodeRC->getField("Val", val);
-        std::cout << "- (RC).NumberAST.Val = " << val << "\n";
+        nodeRC->getField("Value", val);
+        std::cout << "- (RC).NumberAST.Value = " << val << "\n";
     } else {
         std::cerr << "- Error: nodeRC is null\n";
         return 1;
@@ -100,15 +100,15 @@ int main() {
     bin->getField("RHS", rhs);
     if (lhs) {
         std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
-        lhs->getField("Val", val);
-        std::cout << "- (RA).BinaryOperatorASTNode.LHS.Val = " << val << "\n";
+        lhs->getField("Value", val);
+        std::cout << "- (RA).BinaryOperatorASTNode.LHS.Value = " << val << "\n";
     } else {
         std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
     }
     if (rhs) {
         std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
-        rhs->getField("Val", val);
-        std::cout << "- (RA).BinaryOperatorASTNode.RHS.Val = " << val << "\n";
+        rhs->getField("Value", val);
+        std::cout << "- (RA).BinaryOperatorASTNode.RHS.Value = " << val << "\n";
     } else {
         std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
     }

@@ -33,6 +33,8 @@ private:
     int line = 1;
     int column = 0;    
     int logVerbosity = 0; // Verbosity level for log output
+    bool printCode = false; // Flag to control printing of code in nodes
+
     int error = 0;
     TCompilerState state = TCompilerState::csIdle;
 
@@ -51,11 +53,7 @@ private:
     void PrintNodes(const PNode printNode, const PNode stopNode, int depth = 0);
     void PrintRules(const PRule printRule);
 public:
-    SyntaxParser() : currentChar('\0'), typeSymbol(TSymbolType::symEmpty), isValid(false), startNode(nullptr), endNode(nullptr) {
-        listRule = nullptr;
-        endRule = nullptr;
-        startRule = nullptr;
-    };
+    SyntaxParser(); // Constructor
 
     // Return the shared_ptr by const‐reference (no extra copy of the set, 
     // only one ref-count bump on the shared_ptr itself when you bind to a local PRule)
@@ -65,6 +63,12 @@ public:
     const std::unordered_set<std::string>& getTerminals() const noexcept;
 
     void setVerbosity(int verbosity);
+    void setPrintCode(bool print);
+
+    //--- ParseSyntax functions
+    void ParseSyntaxFile(const std::string& fileName);
+    void ParseSyntaxString(const std::string& syntaxString);
+    void ParseSyntaxStream(std::istream& inputStream);
     void ParseSyntax(const std::string& SyntaxeName);
     void PrintSyntax();    
 };
