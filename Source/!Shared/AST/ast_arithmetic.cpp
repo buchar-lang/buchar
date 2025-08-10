@@ -5,7 +5,6 @@
 #include <cstdlib>
 #include <memory>
 
-
 // NumberASTNode
 NumberASTNode::NumberASTNode(double V) : Value(V) {}
 
@@ -19,16 +18,15 @@ void NumberASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) 
             out = std::to_string(static_cast<NumberASTNode*>(obj)->Value);
             return true;
         },
-        /* typed setter */
         [](void* obj, void* vptr) {
             static_cast<NumberASTNode*>(obj)->Value = *static_cast<double*>(vptr);
         },
-        /* typed getter */
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<NumberASTNode*>(obj)->Value;
             return true;
         }
     });
+    _fields.back().role = FieldRole::Scalar; // NEW
 }
 
 // VariableASTNode
@@ -52,15 +50,15 @@ void VariableASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields
             return true;
         }
     });
+    _fields.back().role = FieldRole::Scalar; // NEW
 }
 
-
 // UnaryOperatorASTNode
-UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, BaseASTNode* operand)
-    : Operator(op), Operand(operand) {}
+UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
+    : Operator(op), Operand(std::move(operand)) {}
 
 void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
-    // Operator
+    // Operator (scalar)
     _fields.push_back({
         "Operator",
         [](void* obj, const std::string& txt) {
@@ -72,19 +70,17 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _f
         },
         {}, {}
     });
-    // Operand pointer
+    _fields.back().role = FieldRole::Scalar; // NEW
+
+    // Operand (child)
     _fields.push_back({
         "Operand",
-        // no string setter/getter
         {}, {},
-        // setterAny: take address‐of unique_ptr in ASTComputer and move it in
         [](void* obj, void* ValuePtr) {
-            // ValuePtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
             fieldPtr = std::move(incoming);
         },
-        // getterAny: hand back the raw pointer
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
             if (!fieldPtr) return false;
@@ -92,43 +88,37 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _f
             return true;
         }
     });
+    _fields.back().role = FieldRole::Child; // NEW
 }
 
 // BinaryOperatorASTNode
-BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, BaseASTNode* lhs, BaseASTNode* rhs)
-    : Operator(op), LHS(lhs), RHS(rhs) {}
+BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
+    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
 
 void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
-    // Operator
-    // -- string field --
+    // Operator (scalar)
     _fields.push_back({
         "Operator",
-        // setterStr
         [](void* obj, const std::string& txt) {
             static_cast<BinaryOperatorASTNode*>(obj)->Operator = txt;
         },
-        // getterStr
         [](void* obj, std::string& out) {
             out = static_cast<BinaryOperatorASTNode*>(obj)->Operator;
             return true;
         },
-        // unused for string
         {}, {}
     });
+    _fields.back().role = FieldRole::Scalar; // NEW
 
-    // -- LHS pointer field --
+    // LHS (child)
     _fields.push_back({
         "LHS",
-        // no string setter/getter
         {}, {},
-        // setterAny: take address‐of unique_ptr in ASTComputer and move it in
         [](void* obj, void* ValuePtr) {
-            // ValuePtr is actually a std::unique_ptr<BaseASTNode>* from ASTComputer
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
             fieldPtr = std::move(incoming);
         },
-        // getterAny: hand back the raw pointer
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
             if (!fieldPtr) return false;
@@ -136,10 +126,12 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _
             return true;
         }
     });
+    _fields.back().role = FieldRole::Child; // NEW
 
-    // -- RHS pointer field: same as LHS --
+    // RHS (child)
     _fields.push_back({
-        "RHS", {}, {},
+        "RHS",
+        {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
@@ -152,6 +144,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _
             return true;
         }
     });
+    _fields.back().role = FieldRole::Child; // NEW
 }
 
 // Register aritmetic nodes

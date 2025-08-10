@@ -15,13 +15,6 @@ int main(int argc, char* argv[]) {
     printf("Buchar Syntax Checker v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
     printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
 
-    /*
-    if (argc < 3) {
-        printf("Syntax: %s <syntax_file> <program_file>\n", argv[0]);
-        return 1;
-    }
-    */
-
     options.add_options()
         ("s,syntax", "Syntax file", cxxopts::value<std::string>())
         ("p,print", "Print syntax rules", cxxopts::value<bool>()->default_value("false"))
@@ -33,14 +26,21 @@ int main(int argc, char* argv[]) {
     options.positional_help("<test_code_files>...");
     options.allow_unrecognised_options();
 
-    try {
-        auto result = options.parse(argc, argv);
+    cxxopts::ParseResult result;
 
+    try {
+        result = options.parse(argc, argv);
         if (result.count("help") || !result.count("syntax")) {
             std::cout << options.help() << std::endl;
             return 0;
         }
+    } catch (const std::exception& e) {
+        std::cerr << "Error parsing options: " << e.what() << std::endl;
+        std::cerr << options.help() << std::endl;
+        return 1;
+    }
 
+    try {
         std::string syntaxFile = result["syntax"].as<std::string>();
         bool printSyntax = result["print"].as<bool>();
         int verbosity = result["verbosity"].as<int>();
@@ -59,12 +59,11 @@ int main(int argc, char* argv[]) {
         for (const auto& file : testFiles) {
             codeChecker.checkCode(file);
         }
+
+        printf("All done.\n");
+        return 0;
     } catch (const std::exception& e) {
-        std::cerr << "Error parsing options: " << e.what() << std::endl;
-        std::cerr << options.help() << std::endl;
-        return 1;
+        std::cerr << "Error code checking: " << e.what() << std::endl;
     }
-    printf("All done.\n");
-    return 0;
 }
 //--- bucharx.cpp --------------------------

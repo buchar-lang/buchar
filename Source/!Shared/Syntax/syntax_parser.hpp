@@ -36,7 +36,6 @@ private:
     bool printCode = false; // Flag to control printing of code in nodes
 
     int error = 0;
-    TCompilerState state = TCompilerState::csIdle;
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);

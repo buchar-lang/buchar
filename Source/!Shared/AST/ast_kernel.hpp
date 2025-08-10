@@ -7,16 +7,36 @@
 #include <functional>
 #include <type_traits>
 #include <utility>
+//#include <string_view>  
+#include <algorithm>  // for std::transform
+#include <cctype>     // for std::tolower
+
+// Small helper: make a lowercase copy (ASCII; adjust if you need locale-aware)
+inline std::string ast_lower_copy(std::string s) {
+    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch){ return static_cast<char>(std::tolower(ch)); });
+    return s;
+}
+
+// Forward-declare a helper implemented in ast_kernel.cpp
+unsigned _ast_impl_nextTypeId();
+
+// -----------------------------------------------------------------------------
+// Field role metadata (lightweight, optional)
+// -----------------------------------------------------------------------------
+enum class FieldRole { Auto, Scalar, Child };
 
 // -----------------------------------------------------------------------------
 // 1) FieldDescriptor: supports both string-based and typed set/get
+//    (+ role metadata; defaults to Auto for full backward compatibility)
 // -----------------------------------------------------------------------------
 struct FieldDescriptor {
-    std::string                                         name;
-    std::function<void(void*, const std::string&)>      setterStr;
-    std::function<bool(void*, std::string&)>            getterStr;
-    std::function<void(void*, void*)>                   setterAny;
-    std::function<bool(void*, void*&)>                  getterAny;
+    std::string name; // stored in LOWERCASE
+    std::function<void(void*, const std::string&)> setterStr;
+    std::function<bool(void*, std::string&)> getterStr;
+    std::function<void(void*, void*)> setterAny;
+    std::function<bool(void*, void*&)> getterAny;
+
+    FieldRole role = FieldRole::Auto; // NEW: optional hint
 };
 
 // -----------------------------------------------------------------------------
@@ -26,25 +46,28 @@ class BaseASTNode {
 public:
     virtual ~BaseASTNode() = default;
 
-    // This pure virtual method in ExprAST forces subclasses to supply their own
-    // descriptor lists. By deriving from ReflectableAST<Derived>, we automatically
-    // fulfill this contract through CRTP. Without CRTP, ExprAST wouldn't know how
-    // to construct each derived class's field list on its own.
+    // Each derived node provides its descriptors via CRTP (see ReflectableASTNode).
+    // NOTE: In this implementation, descriptor names are normalized to LOWERCASE
+    // when the list is first constructed. All lookups compare on lowercase keys.
     virtual const std::vector<FieldDescriptor>& getFieldDescriptors() const = 0;
 
-    // string-based (existing)
+    // tiny runtime kind id (0 = unknown if not overridden)
+    virtual unsigned nodeTypeId() const { return 0; }
+
+    // existing string-based API
     bool setFieldStr(const std::string& key, const std::string& text);
     bool getFieldStr(const std::string& key, std::string& out) const;
 
-    // typed set/get
+    // existing typed API
     template<typename T>
     bool setField(const std::string& key, const T& value) {
+        const std::string keyL = ast_lower_copy(key);           // <<< normalize
         for (auto& f : getFieldDescriptors()) {
-            if (f.name == key) {
+            if (f.name == keyL) {
                 if constexpr(std::is_same_v<T, std::string>) {
-                    return setFieldStr(key, value);
+                    return setFieldStr(keyL, value);            // pass lowercase key
                 } else if constexpr(std::is_arithmetic_v<T>) {
-                    return setFieldStr(key, std::to_string(value));
+                    return setFieldStr(keyL, std::to_string(value));
                 } else {
                     f.setterAny((void*)this, (void*)std::addressof(value));
                     return true;
@@ -56,15 +79,16 @@ public:
 
     template<typename T>
     bool getField(const std::string& key, T& out) const {
-        for (auto& f : getFieldDescriptors()) {
-            if (f.name != key) continue;
+        const std::string keyL = ast_lower_copy(key);           // <<< normalize
+        for (auto& f : getFieldDescriptors()) {                 // names are lowercase
+            if (f.name != keyL) continue;
 
             if constexpr(std::is_same_v<T, std::string>) {
-                return getFieldStr(key, out);
+                return getFieldStr(keyL, out);                  // pass lowercase key
             }
             else if constexpr(std::is_arithmetic_v<T>) {
                 std::string tmp;
-                if (!getFieldStr(key, tmp)) return false;
+                if (!getFieldStr(keyL, tmp)) return false;
                 if constexpr(std::is_integral_v<T>)
                     out = static_cast<T>(std::stoll(tmp));
                 else
@@ -78,7 +102,7 @@ public:
                     return false;
 
                 if constexpr (std::is_pointer_v<T>) {
-                    // rawPtr is already a T (e.g. BaseASTNode*)
+                    // rawPtr already points to the stored object
                     out = static_cast<T>(rawPtr);
                 }
                 else {
@@ -90,10 +114,36 @@ public:
         }
         return false;
     }
+
+    // -------------------------------------------------------------------------
+    // Generic traversal layer (visitor-based)
+    // -------------------------------------------------------------------------
+    struct VisitCtl { enum Action { Continue, SkipChildren, Stop }; };
+
+    struct TraversalOptions {
+        int maxDepth = -1; // -1 = unlimited
+        // return false to skip a field entirely
+        std::function<bool(const BaseASTNode&, const FieldDescriptor&)> fieldFilter;
+        bool stableFieldOrder = false; // keep false unless you want sorting by name
+
+        // <-- explicit default ctor avoids the clang-cl/MSVC issue
+        TraversalOptions() noexcept : maxDepth(-1), fieldFilter(nullptr), stableFieldOrder(false) {}
+    };
+
+    struct IVisitor {
+        virtual VisitCtl::Action pre (const BaseASTNode& node, int depth) { return VisitCtl::Continue; }
+        virtual void scalar(const BaseASTNode& node, std::string_view field, std::string_view value, int depth) {}
+        virtual void edge(const BaseASTNode& node, std::string_view field, const BaseASTNode& child, int depth) {}
+        virtual void post (const BaseASTNode& node, int depth) {}
+        virtual ~IVisitor() = default;
+    };
+
+    void traverse(IVisitor& v, const TraversalOptions& opt = TraversalOptions{}) const;
 };
 
 // -----------------------------------------------------------------------------
 // 3) ReflectableASTNode CRTP helper
+//    - Ensures all descriptor names are LOWERCASED exactly once.
 // -----------------------------------------------------------------------------
 template<typename Derived>
 class ReflectableASTNode : public BaseASTNode {
@@ -101,9 +151,16 @@ public:
     const std::vector<FieldDescriptor>& getFieldDescriptors() const override {
         return Derived::fieldList();
     }
+
     static const std::vector<FieldDescriptor>& fieldList() {
         static std::vector<FieldDescriptor> _fields;
-        if (_fields.empty()) Derived::initFieldDescriptors(_fields);
+        if (_fields.empty()) {
+            Derived::initFieldDescriptors(_fields);     // user fills names (any case)
+            // Normalize names to lowercase ONCE
+            for (auto& fd : _fields) {
+                fd.name = ast_lower_copy(fd.name);
+            }
+        }
         return _fields;
     }
 };

@@ -24,21 +24,9 @@ void SyntaxParser::Log(const std::string& message, int verbosity = 1) {
 // Error Handling
 // -----------------------------------------------------------------------------
 void SyntaxParser::Error(const std::string& message, int errorCode) {
-    switch(state){
-        case TCompilerState::csIdle:
-            printf("Error #%d: %s\n", errorCode, message.c_str());
-            exit(errorCode);
-            break;
-        case TCompilerState::csSyntax:
-            printf("Error #%d: Error in the syntax definition on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
-            printf("Compiled %d rules.\n", n);
-            exit(errorCode);
-            break;
-        case TCompilerState::csCode:
-            printf("Error #%d: Error in the code on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
-            error = errorCode;
-            break;
-    }
+    printf("Error #%d: Error in the syntax on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
+    error = errorCode;    // mark and let parseCode() finish gracefully
+    return;
 }
 
 // -----------------------------------------------------------------------------
@@ -353,7 +341,6 @@ void SyntaxParser::PrintSyntax(){
 // Syntax Parsing
 // ----------------------------------------------------------------------------
 void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
-    state = TCompilerState::csSyntax;
     Log("Parsing syntax file: " + SyntaxeName, 0);
 
     file.open(SyntaxeName, std::ios::binary);

@@ -39,9 +39,28 @@ public:
     /// After this, `src` is empty and the parent owns the child.
     void setNode(Register dest, const std::string& field, Register src);    
     
+    /// Transfer ownership of the node from `reg` out to the caller.
+    /// After this call, the register becomes empty (nullptr).
+    std::unique_ptr<BaseASTNode> take(Register reg); 
+
     /// For inspection / testing
     BaseASTNode* getRegister(Register reg) const;
 
+    /// Clear everything: RA/RB/RC and the stack.
+    void clear() noexcept;
+
+    /// Clear only the given register.
+    void clearRegister(Register reg) noexcept;
+
+    /// Clear only the stack.
+    void clearStack() noexcept;
+
+    /// Introspection helpers (handy for assertions / tests)
+    bool stackEmpty() const noexcept { return stack_.empty(); }
+
+    std::size_t stackSize() const noexcept { return stack_.size(); }
+
+    bool empty(Register reg) const noexcept;
 private:
     std::vector<std::unique_ptr<BaseASTNode>> stack_;
     std::unique_ptr<BaseASTNode> ra_, rb_, rc_;

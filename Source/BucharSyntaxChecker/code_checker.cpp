@@ -13,21 +13,9 @@ void CodeChecker::Log(const std::string& message, int verbosity = 1) {
 // Error Handling
 // -----------------------------------------------------------------------------
 void CodeChecker::Error(const std::string& message, int errorCode) {
-    switch(state){
-        case TCompilerState::csIdle:
-            printf("Error #%d: %s\n", errorCode, message.c_str());
-            exit(errorCode);
-            break;
-        case TCompilerState::csSyntax:
-            printf("Error #%d: Error in the syntax definition on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
-            printf("Compiled %d rules.\n", n);
-            exit(errorCode);
-            break;
-        case TCompilerState::csCode:
-            printf("Error #%d: Error in the code on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
-            error = errorCode;
-            break;
-    }
+    printf("Error #%d: Error in the code on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
+    error = errorCode;    // mark and let checkCode() finish gracefully
+    return;
 }
 
 // -----------------------------------------------------------------------------
@@ -129,9 +117,37 @@ void CodeChecker::GetSym(){
 }
 
 // -----------------------------------------------------------------------------
+// Preparation and Finalization
+// -----------------------------------------------------------------------------
+void CodeChecker::prepareForCheck() {
+    // --- stream & lexing ---
+    if (file.is_open()) file.close();
+    file.clear();                     // clear fail/eof bits so next open() works
+    currentChar = '\0';
+    typeSymbol = TSymbolType::symEmpty;
+    stringSymbol.clear();
+
+    // --- positions & status ---
+    line = 1;
+    column = 0;
+    error = 0;
+    isValid = false;
+}
+
+void CodeChecker::finalizeCheck(bool success) noexcept {
+    // Put the object in a neutral, reusable state regardless of success.
+    if (file.is_open()) file.close();
+    file.clear();
+
+    if (!success) {
+        // Optionally: engine.clear();
+    }    
+}
+
+// -----------------------------------------------------------------------------
 // Code Analysis
 // -----------------------------------------------------------------------------
-void CodeChecker::AnalyzeCode(const PRule& targetRule, int& matchResult, int recursionTest) {
+void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest) {
     if (recursionTest >= recursionLimit) {
         Error("Recursion limit reached: " + std::to_string(recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
         matchResult = -1; // Indicate an error due to recursion limit
@@ -175,7 +191,7 @@ void CodeChecker::AnalyzeCode(const PRule& targetRule, int& matchResult, int rec
             }
             Log(indent + "matchResult = " + std::to_string(matchResult), 2);
         } else {
-            AnalyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
+            analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
             if (matchResult == 1) shift++;
             Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
         }
@@ -214,38 +230,42 @@ void CodeChecker::AnalyzeCode(const PRule& targetRule, int& matchResult, int rec
 // -----------------------------------------------------------------------------
 // Parse Code
 // -----------------------------------------------------------------------------
-void CodeChecker::checkCode(const std::string& ProgramName) {
-    error = 0;
-    state = TCompilerState::csCode;
-    Log("Checking the program: " + ProgramName, 0);
+bool CodeChecker::checkCode(const std::string& ProgramName) {
+    prepareForCheck();
 
-    file.open(ProgramName);
+    file.open(ProgramName, std::ios::binary);
     if (!file.is_open()) {
         Error("Unable to open the program file: " + ProgramName, 11);
-        return;
+        finalizeCheck(false);
+        return false;
     }
 
-    line = 1;
-    column = 0;
+    Log("Checking the program: " + ProgramName, 0);
 
-    while (!file.eof()) {
-        GetChar();
-        GetSym();
 
-        int result = 1;
-        AnalyzeCode(startRule, result, 0);
+    // Prime the lexer once
+    GetChar();
+    GetSym();
 
-        if (result == 1) {
-            Log("Program checked successfully.", 0);
-        } else if (result == 0) {
-            Log("Program has a syntax error on the line " + std::to_string(line) + " character " + std::to_string(column), 0);
-            break;
-        } else {
-            Log("Program has an error " + std::to_string(result) + " during analysis on the line " + std::to_string(line) + " character " + std::to_string(column), 0);
-            break;
-        }
+    int result = 1;
+    analyzeCode(startRule, result, /*recursionTest=*/0);
+
+    // Optional: enforce full consumption of input
+    if (result == 1 && error == 0 && typeSymbol != TSymbolType::symEndOfFile) {
+        result = 0; // trailing junk
     }
-    file.close();
+
+    if (result == 1 && error == 0) {
+        // Successful parse
+        Log("Program parsed successfully.", 0);
+        finalizeCheck(true);
+        return true;
+    }
+
+    Log("Program has a syntax error on the line " + std::to_string(line) +
+        " character " + std::to_string(column), 0);
+    finalizeCheck(false);
+    return false;
 }
 
 // -----------------------------------------------------------------------------

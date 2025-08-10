@@ -34,7 +34,6 @@ private:
     int column;    
     int logVerbosity;
     int error;
-    TCompilerState state;
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
@@ -42,9 +41,11 @@ private:
     //--- shared functions
     void GetChar();
     void SkipWhitespace();
-    //--- ParseCode functions
     void GetSym();
-    void AnalyzeCode(const PRule& targetRule, int& matchResult, int recursionTest);
+    //--- ParseCode functions
+    void prepareForCheck();           // fresh state before each run
+    void finalizeCheck(bool success) noexcept; // cleanup + neutral state after    
+    void analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest);
 
 public:
     // New constructor: takes both the start rule and the terminal set by const-ref
@@ -61,12 +62,15 @@ public:
         line(1),
         column(0),
         logVerbosity(0),
-        error(0),
-        state(TCompilerState::csIdle)
+        error(0)
     {};
 
     void setVerbosity(int verbosity);
-    void checkCode(const std::string& ProgramName);
+    bool checkCode(const std::string& ProgramName);
+
+    // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).
+    CodeChecker(const CodeChecker&)            = delete;
+    CodeChecker& operator=(const CodeChecker&) = delete;
 };
 
 #endif //CODE_CHECKER_HPP

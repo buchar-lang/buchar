@@ -20,6 +20,8 @@ public:
     // (3) Lookup API (unchanged interface as requested)
     static std::unique_ptr<BaseASTNode> create(const std::string& name);
 
+    // (4) Try to get the registered type name by nodeTypeId(); returns true if found.
+    static bool tryGetTypeNameById(unsigned nodeTypeId, std::string& out);
 private:
     // Intentionally no registry fields here; implementation hidden in .cpp
 };

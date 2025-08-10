@@ -1,0 +1,30 @@
+#include <cstdio>
+#include <memory>
+
+#include "AST/ast_kernel.hpp"
+#include "AST/ast_arithmetic.hpp"
+#include "AST/ast_node_print.hpp"
+
+static void PrintLine(std::string_view s) {
+    std::printf("%.*s\n", (int)s.size(), s.data());
+}
+
+int main() {
+    printf("Buchar Demo - AST Assembler Engine PRINT (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+    registerArithmeticNodes(); // also fills factory id→name mapping now
+
+    // Build AST: x + (-42)
+    auto num42 = std::make_unique<NumberASTNode>(42.0);
+    auto neg   = std::make_unique<UnaryOperatorASTNode>("-", std::move(num42));
+    auto varX  = std::make_unique<VariableASTNode>("x");
+    auto root  = std::make_unique<BinaryOperatorASTNode>("+", std::move(neg), std::move(varX));
+
+    ASTPrintOptions opt;
+    opt.print = PrintLine;      // use callback instead of ostream
+    // opt.fieldFilter = ...     // optional
+
+    // ostream is ignored if opt.print is set, but we pass one for API completeness
+    printAST(*root, opt);
+    return 0;
+}

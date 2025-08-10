@@ -107,6 +107,13 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
 }
 
 //----------------------------------------------------------------------
+// Transfer ownership of the node from `reg` out to the caller.
+std::unique_ptr<BaseASTNode> ASTComputer::take(Register reg) {
+    auto& slot = regRef(reg);
+    return std::move(slot);   // slot becomes nullptr
+}
+
+//----------------------------------------------------------------------
 // Inspection
 BaseASTNode* ASTComputer::getRegister(Register reg) const {
     switch (reg) {
@@ -115,4 +122,36 @@ BaseASTNode* ASTComputer::getRegister(Register reg) const {
         case Register::RC: return rc_.get();
         default: return nullptr;
     }
+}
+
+//----------------------------------------------------------------------
+// Clear all registers and the stack.   
+void ASTComputer::clear() noexcept {
+    ra_.reset();
+    rb_.reset();
+    rc_.reset();
+    stack_.clear();                // destroys any unattached nodes on the stack
+}
+
+//----------------------------------------------------------------------
+// Clear only the given register.
+void ASTComputer::clearRegister(Register reg) noexcept {
+    regRef(reg).reset();
+}
+
+//----------------------------------------------------------------------
+// Clear only the stack.
+void ASTComputer::clearStack() noexcept {
+    stack_.clear();
+}
+
+//----------------------------------------------------------------------
+// Introspection helpers (handy for assertions / tests)
+bool ASTComputer::empty(Register reg) const noexcept {
+    switch (reg) {
+        case Register::RA: return !ra_;
+        case Register::RB: return !rb_;
+        case Register::RC: return !rc_;
+    }
+    return true; // unreachable, but silences warnings on some compilers
 }

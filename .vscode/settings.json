@@ -68,6 +68,9 @@
         "xhash": "cpp",
         "xtree": "cpp",
         "set": "cpp",
-        "functional": "cpp"
+        "functional": "cpp",
+        "mutex": "cpp",
+        "stop_token": "cpp",
+        "thread": "cpp"
     }
 }

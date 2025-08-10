@@ -34,7 +34,7 @@ class UnaryOperatorASTNode : public ReflectableASTNode<UnaryOperatorASTNode> {
     std::unique_ptr<BaseASTNode> Operand;
 public:
     UnaryOperatorASTNode() : Operator(""), Operand(nullptr) {}
-    UnaryOperatorASTNode(const std::string& op, BaseASTNode* operand);
+    UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand);
     static void initFieldDescriptors(std::vector<FieldDescriptor>& _fields);
 };
 
@@ -47,7 +47,7 @@ class BinaryOperatorASTNode : public ReflectableASTNode<BinaryOperatorASTNode> {
     std::unique_ptr<BaseASTNode> RHS;
 public:
     BinaryOperatorASTNode() : Operator(""), LHS(nullptr), RHS(nullptr) {}
-    BinaryOperatorASTNode(const std::string& op, BaseASTNode* lhs, BaseASTNode* rhs);
+    BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs);
     static void initFieldDescriptors(std::vector<FieldDescriptor>& _fields);
 };
 

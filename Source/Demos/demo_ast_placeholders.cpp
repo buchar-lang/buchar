@@ -1,4 +1,4 @@
-// demo_placeholders.cpp
+// demo_ast_placeholders.cpp
 // Simple, self-contained demo for testing `#` and `$` placeholder resolution
 // in ASTAssemblerEngine's SETA/SETB/SETC instructions.
 
@@ -149,5 +149,6 @@ int main() {
 
     std::cout << "All placeholder tests passed.\n";
 
+    std::cout << "All done.\n";
     return 0;
 }
