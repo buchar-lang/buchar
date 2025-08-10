@@ -32,10 +32,14 @@ private:
     PRule startRule;
     std::unordered_set<std::string> terminalSymbols;
     bool isValid;
-    int n;
+    //int n;
     int line;
     int column;    
-    int logVerbosity;
+    std::string currentLine_;         // raw chars of the current source line (original case)
+    int symStartLine_  = 1;           // line where the current token starts
+    int symStartCol_   = 1;           // column (1-based) where the current token starts
+    int optLogVerbosity;
+    bool optCopySources;
     int error;
     ASTComputer machine;
     ASTAssemblerEngine engine;
@@ -45,9 +49,13 @@ private:
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
     //--- shared functions
-    void GetChar();
-    void SkipWhitespace();
-    void GetSym();
+    void getChar();
+    void skipWhitespace();
+    void getSym();
+    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
+    static std::string expandTabs(const std::string& s, int tabW = 4);
+    static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
+    static std::string caretLine(int visualCol);
     //--- ParseCode functions
     void prepareForParse();           // fresh state before each run
     void finalizeParse(bool success) noexcept; // cleanup + neutral state after    
@@ -80,7 +88,19 @@ public:
     */
     [[nodiscard]] std::unique_ptr<BaseASTNode>& rootHandle() noexcept { return rootNode; }
 
+    std::optional<std::string> currentIdentifier() const {
+        if (stringSymbol.empty()) return std::nullopt;
+        return stringSymbol;
+    }
+    std::optional<std::string> currentLiteral() const {
+        if (currentChar == '\0') return std::nullopt;          // your EOF sentinel
+        std::string s;
+        s.push_back(static_cast<char>(currentChar));           // make a 1-char string
+        return s;
+    }
+
     void setVerbosity(int verbosity);
+    void setCopySources(bool copy);
     bool parseCode(const std::string& ProgramName);
 
     // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).

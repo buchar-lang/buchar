@@ -152,6 +152,13 @@ public:
         return Derived::fieldList();
     }
 
+    // unique, stable id per Derived type
+    unsigned nodeTypeId() const override { return staticTypeId(); }
+    static unsigned staticTypeId() {
+        static const unsigned id = _ast_impl_nextTypeId(); // increments once per T
+        return id;
+    }
+
     static const std::vector<FieldDescriptor>& fieldList() {
         static std::vector<FieldDescriptor> _fields;
         if (_fields.empty()) {

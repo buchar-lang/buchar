@@ -24,6 +24,7 @@ int main(int argc, char* argv[]) {
     options.add_options()
         ("s,syntax", "Syntax file", cxxopts::value<std::string>())
         ("p,print", "Print syntax rules", cxxopts::value<bool>()->default_value("false"))
+        ("c,copy", "Copy source code files", cxxopts::value<bool>()->default_value("false"))
         ("v,verbosity", "Verbosity level (0..2)", cxxopts::value<int>()->default_value("0"))
         ("files", "Test code files", cxxopts::value<std::vector<std::string>>())
         ("h,help", "Print usage");
@@ -46,25 +47,31 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Extract command line options
+    std::string syntaxFile = result["syntax"].as<std::string>();
+    bool printSyntax = result["print"].as<bool>();
+    int verbosity = result["verbosity"].as<int>();
+    bool copySources = result["copy"].as<bool>();
+
+    // Initialize the syntax parser
     SyntaxParser syntaxParser;
     try {
-        std::string syntaxFile = result["syntax"].as<std::string>();
-        bool printSyntax = result["print"].as<bool>();
-        int verbosity = result["verbosity"].as<int>();
-
         ASTNodeFactory::setCaseSensitive(false); // enable case-insensitive lookups
         registerArithmeticNodes();
 
         syntaxParser.setVerbosity(verbosity);
-        syntaxParser.setPrintCode(true); // Enable printing of code in nodes
+        syntaxParser.setPrintSyntax(printSyntax); // Enable printing of syntax in nodes
         syntaxParser.ParseSyntax(syntaxFile);
         if (printSyntax) syntaxParser.PrintSyntax();
     } catch (const std::exception& e) {
-        std::cerr << "Error code parsing: " << e.what() << std::endl;
-        return 1;
+        std::cerr << "Error syntax parsing: " << e.what() << std::endl;
+        return 2;
     }
 
+    // Initialize the code parser
     CodeParser codeParser(syntaxParser.getStartRule(), syntaxParser.getTerminals());
+    codeParser.setVerbosity(verbosity);
+    codeParser.setCopySources(copySources);
     ASTPrintOptions opt;
     opt.print = PrintLine;      // use callback instead of ostream
     std::vector<std::string> testFiles;
@@ -72,6 +79,7 @@ int main(int argc, char* argv[]) {
         testFiles = result["files"].as<std::vector<std::string>>();
     }
 
+    // Parse each test file
     for (const auto& path : testFiles) {
         printf("\n");
         try {
@@ -87,6 +95,8 @@ int main(int argc, char* argv[]) {
             printAST(*r, opt);
         }
     }
+
+    // End of parsing
     printf("All done.\n");
     return 0;
 

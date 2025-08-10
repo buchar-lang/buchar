@@ -79,8 +79,8 @@
 			POP RB; 
 			CREATE RC, BinaryOperatorASTNode;
 			SETC Operator, '^';
-			SETNODEC LHS, RA;
-			SETNODEC RHS, RB;
+			SETNODEC LHS, RB;
+			SETNODEC RHS, RA;
 			PUSH RC
 		}];
 
@@ -127,8 +127,8 @@
 			POP RA; 
 			POP RB; 
 			POP RC; 
-			SETNODEB LHS, RA;
-			SETNODEB RHS, RC;
+			SETNODEB LHS, RC;
+			SETNODEB RHS, RA;
 			PUSH RB
 		}];
 
@@ -137,8 +137,8 @@
 			POP RA; 
 			POP RB; 
 			POP RC; 
-			SETNODEB LHS, RA;
-			SETNODEB RHS, RC;
+			SETNODEB LHS, RC;
+			SETNODEB RHS, RA;
 			PUSH RB
 		}];
 

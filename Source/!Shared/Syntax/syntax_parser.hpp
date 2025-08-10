@@ -29,11 +29,11 @@ private:
     PNode startNode, endNode;
     std::unordered_set<std::string> terminalSymbols;
     bool isValid;
-    int n = 0;
     int line = 1;
     int column = 0;    
-    int logVerbosity = 0; // Verbosity level for log output
-    bool printCode = false; // Flag to control printing of code in nodes
+    int rulesCount = 0;
+    int optLogVerbosity; // Verbosity level for log output
+    bool optPrintSyntax; // Flag to control printing of syntax in nodes
 
     int error = 0;
 
@@ -62,7 +62,7 @@ public:
     const std::unordered_set<std::string>& getTerminals() const noexcept;
 
     void setVerbosity(int verbosity);
-    void setPrintCode(bool print);
+    void setPrintSyntax(bool print);
 
     //--- ParseSyntax functions
     void ParseSyntaxFile(const std::string& fileName);

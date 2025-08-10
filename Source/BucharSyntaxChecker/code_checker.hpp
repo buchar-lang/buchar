@@ -12,8 +12,8 @@
 #include <vector>
 #include <unordered_set>
 #include <fstream>
+#include <optional>
 #include "Syntax/syntax_kernel.hpp" 
-//#include "syntax_kernel.hpp"  // Include the syntax kernel header
 
 const int recursionLimit = 400;
 
@@ -29,19 +29,26 @@ private:
     PRule startRule;
     std::unordered_set<std::string> terminalSymbols;
     bool isValid;
-    int n;
     int line;
     int column;    
-    int logVerbosity;
+    std::string currentLine_;         // raw chars of the current source line (original case)
+    int symStartLine_  = 1;           // line where the current token starts
+    int symStartCol_   = 1;           // column (1-based) where the current token starts
+    int optLogVerbosity;
+    bool optCopySources;
     int error;
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
     //--- shared functions
-    void GetChar();
-    void SkipWhitespace();
-    void GetSym();
+    void getChar();
+    void skipWhitespace();
+    void getSym();
+    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
+    static std::string expandTabs(const std::string& s, int tabW = 4);
+    static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
+    static std::string caretLine(int visualCol);
     //--- ParseCode functions
     void prepareForCheck();           // fresh state before each run
     void finalizeCheck(bool success) noexcept; // cleanup + neutral state after    
@@ -49,23 +56,10 @@ private:
 
 public:
     // New constructor: takes both the start rule and the terminal set by const-ref
-    CodeChecker(const PRule& sr,
-                const std::unordered_set<std::string>& terms)
-      : file(),                             // default-construct the ifstream
-        currentChar('\0'),
-        typeSymbol(TSymbolType::symEmpty),
-        stringSymbol(),                     // empty string
-        startRule(sr),                      // copy in the start rule
-        terminalSymbols(terms),             // copy in the terminals
-        isValid(false),
-        n(0),
-        line(1),
-        column(0),
-        logVerbosity(0),
-        error(0)
-    {};
+    CodeChecker(const PRule& sr, const std::unordered_set<std::string>& terms);
 
     void setVerbosity(int verbosity);
+    void setCopySources(bool copy);
     bool checkCode(const std::string& ProgramName);
 
     // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).

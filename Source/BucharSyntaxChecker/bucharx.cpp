@@ -18,6 +18,7 @@ int main(int argc, char* argv[]) {
     options.add_options()
         ("s,syntax", "Syntax file", cxxopts::value<std::string>())
         ("p,print", "Print syntax rules", cxxopts::value<bool>()->default_value("false"))
+        ("c,copy", "Copy source code files", cxxopts::value<bool>()->default_value("false"))
         ("v,verbosity", "Verbosity level (0..2)", cxxopts::value<int>()->default_value("0"))
         ("files", "Test code files", cxxopts::value<std::vector<std::string>>())
         ("h,help", "Print usage");
@@ -40,30 +41,49 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    try {
-        std::string syntaxFile = result["syntax"].as<std::string>();
-        bool printSyntax = result["print"].as<bool>();
-        int verbosity = result["verbosity"].as<int>();
-        std::vector<std::string> testFiles;
-        if (result.count("files")) {
-            testFiles = result["files"].as<std::vector<std::string>>();
-        }
+    // Extract command line options
+    std::string syntaxFile = result["syntax"].as<std::string>();
+    bool printSyntax = result["print"].as<bool>();
+    int verbosity = result["verbosity"].as<int>();
+    bool copySources = result["copy"].as<bool>();
 
-        SyntaxParser syntaxParser;
+    // Initialize the syntax parser
+    SyntaxParser syntaxParser;
+    try {
         syntaxParser.setVerbosity(verbosity);
+        syntaxParser.setPrintSyntax(printSyntax);
         syntaxParser.ParseSyntax(syntaxFile);
         if (printSyntax) syntaxParser.PrintSyntax();
-
-        CodeChecker codeChecker(syntaxParser.getStartRule(), syntaxParser.getTerminals());
-
-        for (const auto& file : testFiles) {
-            codeChecker.checkCode(file);
-        }
-
-        printf("All done.\n");
-        return 0;
     } catch (const std::exception& e) {
-        std::cerr << "Error code checking: " << e.what() << std::endl;
+        std::cerr << "Error syntax parsing: " << e.what() << std::endl;
+        return 2;
     }
+
+    // Initialize the code checker
+    CodeChecker codeChecker(syntaxParser.getStartRule(), syntaxParser.getTerminals());
+    codeChecker.setVerbosity(verbosity);
+    codeChecker.setCopySources(copySources);
+    std::vector<std::string> testFiles;
+    if (result.count("files")) {
+        testFiles = result["files"].as<std::vector<std::string>>();
+    }
+
+    // Check each test file
+    for (const auto& path : testFiles) {
+        printf("\n");
+        try {
+            if (!codeChecker.checkCode(path)) {
+                std::cerr << "Failed to parse: " << path << "\n";
+                continue; // safe to proceed; internal state is reset
+            }
+        } catch (const std::exception& e) {
+            std::cerr << "Error code checking: " << e.what() << std::endl;
+            continue;
+        }
+    }
+
+    // End of checking
+    printf("All done.\n");
+    return 0;
 }
 //--- bucharx.cpp --------------------------

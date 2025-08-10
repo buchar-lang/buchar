@@ -14,7 +14,7 @@ std::unique_ptr<BaseASTNode>& ASTComputer::regRef(Register reg) {
         case Register::RA: return ra_;
         case Register::RB: return rb_;
         case Register::RC: return rc_;
-        default: throw std::runtime_error("ASTComputer::regRef: Invalid register");
+        default: throw std::runtime_error("ASTComputer::regRef> Invalid register");
     }
 }
 
@@ -28,14 +28,14 @@ void ASTComputer::create(Register reg, const std::string& nodeType) {
 // PUSH
 void ASTComputer::push(Register reg) {
     auto& r = regRef(reg);
-    if (!r) throw std::runtime_error("ASTComputer::push: PUSH from empty register");
+    if (!r) throw std::runtime_error("ASTComputer::push> PUSH from empty register");
     stack_.push_back(std::move(r));
 }
 
 //----------------------------------------------------------------------
 // POP
 void ASTComputer::pop(Register reg) {
-    if (stack_.empty()) throw std::runtime_error("ASTComputer::pop: POP from empty stack");
+    if (stack_.empty()) throw std::runtime_error("ASTComputer::pop> POP from empty stack");
     regRef(reg) = std::move(stack_.back());
     stack_.pop_back();
 }
@@ -47,7 +47,7 @@ void ASTComputer::setField(Register reg, const std::string& field, const std::st
     auto& node = regRef(reg);
     if (!node) {
         throw std::runtime_error(
-            "ASTComputer::setField: no node in register for SETFIELD");
+            "ASTComputer::setField> no node in register for SETFIELD");
     }
     // Strip matching quotes if present
     std::string value = rawValue;
@@ -71,10 +71,10 @@ void ASTComputer::setField(Register dest, const std::string& field, Register src
 
     if (!dstPtr)
         throw std::runtime_error(
-            "ASTComputer::setField(dest↦field↦src): no node in dest register");
+            "ASTComputer::setField(dest↦field↦src)> no node in dest register");
     if (!srcPtr)
         throw std::runtime_error(
-            "ASTComputer::setField(dest↦field↦src): no node in src register");
+            "ASTComputer::setField(dest↦field↦src)> no node in src register");
 
     // 1) grab the raw pointer
     BaseASTNode* childRaw = srcPtr.get();
@@ -96,10 +96,10 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
 
     if (!dstPtr)
         throw std::runtime_error(
-            "ASTComputer::setNode: no node in DEST register");
+            "ASTComputer::setNode> no node in DEST register");
     if (!srcPtr)
         throw std::runtime_error(
-            "ASTComputer::setNode: no node in SRC register");
+            "ASTComputer::setNode> no node in SRC register");
 
     // *** Move the unique_ptr into the parent's field ***
     dstPtr->setField(field, std::move(srcPtr));

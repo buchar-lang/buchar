@@ -5,17 +5,25 @@
 // -----------------------------------------------------------------------------
 // SyntaxParser Constructor
 // -----------------------------------------------------------------------------
-SyntaxParser::SyntaxParser() : currentChar('\0'), typeSymbol(TSymbolType::symEmpty), isValid(false), startNode(nullptr), endNode(nullptr), printCode(false) {
+SyntaxParser::SyntaxParser() 
+    : currentChar('\0')
+    , typeSymbol(TSymbolType::symEmpty)
+    , isValid(false)
+    , startNode(nullptr)
+    , endNode(nullptr)
+    , optLogVerbosity(0)
+    , optPrintSyntax(false) 
+{
     listRule = nullptr;
     endRule = nullptr;
     startRule = nullptr;
-};
+}
 
 // -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
 void SyntaxParser::Log(const std::string& message, int verbosity = 1) {
-    if (verbosity <= logVerbosity) {
+    if (verbosity <= optLogVerbosity) {
         printf("%s\n", message.c_str());
     }
 }
@@ -296,7 +304,7 @@ void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int d
     {   
         printf("[%s]", printNode->nonterminalSymbol->ruleName.c_str());
     }
-    if ((printNode->code != "") && printCode) printf(": {%s}", printNode->code.c_str());
+    if ((printNode->code != "") && optPrintSyntax) printf(": {%s}", printNode->code.c_str());
 
     // Recursive call to print the next node
     PrintNodes(printNode->nextNode, testNode, depth);
@@ -366,7 +374,7 @@ void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
         }
         ExpressionNode(h->inputNode, startNode);
         startNode->altNode = nullptr;
-        n++;
+        rulesCount++;
         if (typeSymbol == TSymbolType::symDot) {
             break;
         } else if (typeSymbol != TSymbolType::symSmCol) {
@@ -389,18 +397,18 @@ void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
     if (!isValid) {
         exit(2);
     }
-    Log("Compiled " + std::to_string(n) + " rules", 0);
+    Log("Compiled " + std::to_string(rulesCount) + " rules", 0);
 }
 
 // -----------------------------------------------------------------------------
 // Set Verbosity Level
 // -----------------------------------------------------------------------------
 void SyntaxParser::setVerbosity(int verbosity) {
-    logVerbosity = verbosity;
+    optLogVerbosity = verbosity;
 }
 
-void SyntaxParser::setPrintCode(bool print) {
-    printCode = print;
+void SyntaxParser::setPrintSyntax(bool print) {
+    optPrintSyntax = print;
 }
 
 // -----------------------------------------------------------------------------

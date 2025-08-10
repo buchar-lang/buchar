@@ -1,10 +1,26 @@
 #include "code_checker.hpp" // Include the Syntax-rules-driven Code Checker"
+#include "Syntax/syntax_kernel.hpp" 
+
+CodeChecker::CodeChecker(const PRule& sr, const std::unordered_set<std::string>& terms)
+    : file(),                             // default-construct the ifstream
+    currentChar('\0'),
+    typeSymbol(TSymbolType::symEmpty),
+    stringSymbol(),                     // empty string
+    startRule(sr),                      // copy in the start rule
+    terminalSymbols(terms),             // copy in the terminals
+    isValid(false),
+    line(1),
+    column(0),
+    optLogVerbosity(0),
+    optCopySources(false),
+    error(0)
+{};
 
 // -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
 void CodeChecker::Log(const std::string& message, int verbosity = 1) {
-    if (verbosity <= logVerbosity) {
+    if (verbosity <= optLogVerbosity) {
         printf("%s\n", message.c_str());
     }
 }
@@ -13,80 +29,123 @@ void CodeChecker::Log(const std::string& message, int verbosity = 1) {
 // Error Handling
 // -----------------------------------------------------------------------------
 void CodeChecker::Error(const std::string& message, int errorCode) {
-    printf("Error #%d: Error in the code on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
-    error = errorCode;    // mark and let checkCode() finish gracefully
+    // Fill currentLine_ with the rest of the raw line so we can print it whole
+    drainLineToEOL();
+
+    const int tabW = 4;
+    std::string lineDisp = expandTabs(currentLine_, tabW);
+
+    // Caret at token start; if you prefer caret at the current char, use `column`
+    int vcol = visualColumnFor(currentLine_, symStartCol_, tabW);
+    std::string caret = caretLine(vcol);
+
+    printf("Error #%d: %s\n", errorCode, message.c_str());
+    printf("  at line %d, column %d\n", symStartLine_, symStartCol_);
+    printf("%s\n%s\n", lineDisp.c_str(), caret.c_str());
+
+    error = errorCode;
     return;
 }
 
 // -----------------------------------------------------------------------------
 // Character Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::GetChar() {
-    // read one character (or EOF)
-    int raw = file.get();                      
-    if (raw != EOF) {
-        // 1) normalize to uppercase safely
-        currentChar = static_cast<unsigned char>(std::toupper(raw));
-        // 2) advance your column counter  
-        ++column;
-    }
-    else {
-        // hit end‐of‐file
+void CodeChecker::getChar() {
+    int raw = file.get();
+    if (raw == EOF) {
         currentChar = '\0';
+        return;
     }
+
+    unsigned char ch = static_cast<unsigned char>(raw);
+
+    // Windows CRLF -> single newline
+    if (ch == '\r') {
+        int nxt = file.peek();
+        if (nxt == '\n') file.get();  // swallow LF
+        currentChar = '\n';
+        ++line;
+        column = 0;
+        if (optCopySources) {
+            currentLine_ = expandTabs(currentLine_);
+            Log(currentLine_, 0);
+        }
+        currentLine_.clear();
+        return;
+    }
+
+    // LF newline
+    if (ch == '\n') {
+        currentChar = '\n';
+        ++line;
+        column = 0;
+        if (optCopySources) {
+            currentLine_ = expandTabs(currentLine_);
+            Log(currentLine_, 0);
+        }
+        currentLine_.clear();
+        return;
+    }
+
+    // Normal character: append RAW to display buffer; uppercase for parsing
+    currentLine_.push_back(static_cast<char>(ch));
+    currentChar = static_cast<unsigned char>(std::toupper(ch));
+    ++column;   // 1-based column for display
 }
 
 //-----------------------------------------------------------------------------
 // Whitespace Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::SkipWhitespace() {
+void CodeChecker::skipWhitespace() {
     while (isspace(currentChar)) {
         if (currentChar == '\n') {
             line++;
             column = 0;
         }
-        GetChar();
+        getChar();
     }
 }
 
 // -----------------------------------------------------------------------------
 // Program Symbol Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::GetSym(){
+void CodeChecker::getSym(){
     // 1) Skip whitespace
-    while (std::isspace(currentChar)) {
-        GetChar();
-    }
+    skipWhitespace();
 
-    // 2) Number: integer or floating‐point?
+    // 2) Record token start (for caret)
+    symStartLine_ = line;
+    symStartCol_  = (column == 0 ? 1 : column); // safe at line start
+
+    // 3) Number: integer or floating‐point?
     if (std::isdigit(currentChar)) {
         stringSymbol.clear();
         // consume leading digits
         do {
             stringSymbol += currentChar;
-            GetChar();
+            getChar();
         } while (std::isdigit(currentChar));
 
         // optional fractional part
         if (currentChar == '.') {
             stringSymbol += currentChar;
-            GetChar();
+            getChar();
             // there must be at least one digit after '.'
             while (std::isdigit(currentChar)) {
                 stringSymbol += currentChar;
-                GetChar();
+                getChar();
             }
         }
 
         typeSymbol = TSymbolType::symNumber;
 
-    // 3) Identifier or predefined terminal symbol
+    // 4) Identifier or predefined terminal symbol
     } else if (std::isalpha(currentChar)) {
         stringSymbol.clear();
         // consume letters and digits
         do {
             stringSymbol += currentChar;
-            GetChar();
+            getChar();
         } while (std::isalnum(static_cast<unsigned char>(currentChar)));
 
         if (terminalSymbols.count(stringSymbol)) {
@@ -95,10 +154,10 @@ void CodeChecker::GetSym(){
             typeSymbol = TSymbolType::symIdentifier;
         }
 
-    // 4) Single‐character token (operators, punctuation, …)
+    // 5) Single‐character token (operators, punctuation, …)
     } else if (currentChar != '\0') {
         stringSymbol = currentChar;
-        GetChar();
+        getChar();
         // you can choose whether single-char tokens live in terminalSymbols
         if (terminalSymbols.count(stringSymbol)) {
             typeSymbol = TSymbolType::symTerminal;
@@ -107,13 +166,70 @@ void CodeChecker::GetSym(){
             typeSymbol = TSymbolType::symTerminal;
         }
 
-    // 5) End of input
+    // 6) End of input
     } else {
         stringSymbol.clear();
         typeSymbol = TSymbolType::symEndOfFile;  // if you have one
     }
 
     Log(stringSymbol, 1);
+}
+
+// -----------------------------------------------------------------------------
+// Drain current line to end-of-line (EOL)
+void CodeChecker::drainLineToEOL() {
+    // If already at EOL/EOF, nothing to do.
+    int pk = file.peek();
+    if (pk == EOF || pk == '\n') return;
+
+    // Read RAW bytes to end of line (do NOT touch line/column/currentChar here).
+    while ((pk = file.peek()) != EOF) {
+        if (pk == '\r') { file.get(); if (file.peek() == '\n') file.get(); break; }
+        if (pk == '\n') { file.get(); break; }
+        currentLine_.push_back(static_cast<char>(file.get()));
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Expand tabs to spaces
+std::string CodeChecker::expandTabs(const std::string& s, int tabW) {
+    std::string out;
+    out.reserve(s.size());
+    int col = 1;
+    for (char c : s) {
+        if (c == '\t') {
+            int spaces = tabW - ((col - 1) % tabW);
+            out.append(spaces, ' ');
+            col += spaces;
+        } else {
+            out.push_back(c);
+            col += 1;
+        }
+    }
+    return out;
+}
+
+// -----------------------------------------------------------------------------
+// Visual column calculation
+int CodeChecker::visualColumnFor(const std::string& raw, int column1Based, int tabW) {
+    int visCol = 1;
+    int limit  = std::max(1, column1Based) - 1; // chars BEFORE the caret
+    for (int i = 0; i < limit && i < static_cast<int>(raw.size()); ++i) {
+        if (raw[i] == '\t') {
+            int spaces = tabW - ((visCol - 1) % tabW);
+            visCol += spaces;
+        } else {
+            visCol += 1;
+        }
+    }
+    return visCol;
+}
+
+// -----------------------------------------------------------------------------
+// Caret line visualization
+std::string CodeChecker::caretLine(int visualCol) {
+    if (visualCol < 1) visualCol = 1;
+    return std::string(static_cast<std::size_t>(visualCol - 1), '-') + "^";
 }
 
 // -----------------------------------------------------------------------------
@@ -130,6 +246,9 @@ void CodeChecker::prepareForCheck() {
     // --- positions & status ---
     line = 1;
     column = 0;
+    currentLine_.clear();
+    symStartLine_ = 1;
+    symStartCol_  = 1;    
     error = 0;
     isValid = false;
 }
@@ -181,7 +300,7 @@ void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int rec
             ) {
                 matchResult = 1;
                 Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
-                GetSym();
+                getSym();
             } else {
                 if (s->terminalSymbol.empty()){
                     matchResult = 1;
@@ -244,11 +363,17 @@ bool CodeChecker::checkCode(const std::string& ProgramName) {
 
 
     // Prime the lexer once
-    GetChar();
-    GetSym();
+    getChar();
+    getSym();
 
     int result = 1;
-    analyzeCode(startRule, result, /*recursionTest=*/0);
+    try {
+        analyzeCode(startRule, result, /*recursionTest=*/0);
+    } catch (const std::exception& e) {
+        Log("Exception during checking: " + std::string(e.what()), 0);
+        error = 12; // Custom error code for exceptions
+    }
+
 
     // Optional: enforce full consumption of input
     if (result == 1 && error == 0 && typeSymbol != TSymbolType::symEndOfFile) {
@@ -257,13 +382,16 @@ bool CodeChecker::checkCode(const std::string& ProgramName) {
 
     if (result == 1 && error == 0) {
         // Successful parse
-        Log("Program parsed successfully.", 0);
+        if (optCopySources) {
+            currentLine_ = expandTabs(currentLine_);
+            Log(currentLine_, 0);
+        }
+        Log("Program checked successfully.", 0);
         finalizeCheck(true);
         return true;
     }
 
-    Log("Program has a syntax error on the line " + std::to_string(line) +
-        " character " + std::to_string(column), 0);
+    Error("Program has a syntax error", 12);
     finalizeCheck(false);
     return false;
 }
@@ -272,5 +400,9 @@ bool CodeChecker::checkCode(const std::string& ProgramName) {
 // Set Verbosity Level
 // -----------------------------------------------------------------------------
 void CodeChecker::setVerbosity(int verbosity) {
-    logVerbosity = verbosity;
+    optLogVerbosity = verbosity;
+}
+
+void CodeChecker::setCopySources(bool copy) {
+    optCopySources = copy;
 }

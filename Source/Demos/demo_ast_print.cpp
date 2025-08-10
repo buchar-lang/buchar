@@ -26,5 +26,7 @@ int main() {
 
     // ostream is ignored if opt.print is set, but we pass one for API completeness
     printAST(*root, opt);
+
+    printf("All done.\n");
     return 0;
 }
