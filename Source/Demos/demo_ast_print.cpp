@@ -10,7 +10,7 @@ static void PrintLine(std::string_view s) {
 }
 
 int main() {
-    printf("Buchar Demo - AST Assembler Engine PRINT (c) 1995-2025 North Bohemian Computing Factory\n");
+    printf("Buchar Demo - AST Node Factory PRINT (c) 1995-2025 North Bohemian Computing Factory\n");
     printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
     registerArithmeticNodes(); // also fills factory id→name mapping now
 

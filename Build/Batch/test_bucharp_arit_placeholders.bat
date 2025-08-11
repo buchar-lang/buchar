@@ -1,0 +1,21 @@
+@echo off
+setlocal EnableDelayedExpansion
+
+set "MODE=clang-release-win"
+set "SYNTAXFILE=arit_placeholders"
+set "SYNTAXDIR=..\..\Syntax\Definitions"
+set "PROGRAMSDIR=..\..\Syntax\Tests"
+pushd "%PROGRAMSDIR%"
+
+set "files="
+set "sep="
+for /r %%f in ("ZDROJ_%SYNTAXFILE%_*.prg") do (
+    echo Adding file: %%~nxf
+    set "files=!files!!sep!"%PROGRAMSDIR%\%%~nxf""
+    set "sep= "
+)
+
+popd
+echo 
+
+..\%MODE%\bucharp -s %SYNTAXDIR%\%SYNTAXFILE%.syn -c -v 0 %files%
