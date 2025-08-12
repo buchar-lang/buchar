@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run physc",
+      "name": "Run bucharp",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -11,6 +11,19 @@
         "--print=false",
         "--verbosity=0",
         "${workspaceFolder}/syntax/tests/examples/code_arit_placeholders_01.prg"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run lexer_demo",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "${workspaceFolder}/source/demos/lexer/demo_lexer_text_03.txt"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

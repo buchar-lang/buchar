@@ -1,0 +1,10 @@
+'*** Here is the BEGINNING of demo_lexer_text_02.txt ***'
+// Demo program for Buchar lexer 
+// The first line of comment
+/* Does comment works? What happens now? */
+#include "demo_lexer_include_01.txt"
+model MyModel_02 {
+    // Tiny comment
+    text = "Text in demo_lexer_text_02.txt";
+}
+'*** Here is the END of demo_lexer_text_02.txt ***'

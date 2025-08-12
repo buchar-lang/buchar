@@ -1,0 +1,6 @@
+'*** Here is the BEGINNING of demo_lexer_include_03.txt ***'
+model MyModel_include_03 {
+    text = "Text in demo_lexer_include_03.txt";
+}
+#include "demo_lexer_include_02.txt"
+'*** Here is the END of demo_lexer_include_03.txt ***'

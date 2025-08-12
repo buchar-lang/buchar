@@ -1,0 +1,14 @@
+// Demo program for Buchar lexer 
+// The first line of comment
+/* Does comment works? */
+#include "missing_file.xyz"
+model MyModel {
+    a = 1;
+    b = 2.5e-3;
+    // this is a line comment
+    c = a == b ? 0 : 1;
+    text = "Hello \"world\"";
+    /* block comment with { braces } inside */
+    needs math.units;
+    mod div modelName divisionTitle
+}
