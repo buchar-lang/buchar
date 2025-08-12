@@ -7,7 +7,7 @@
 #include <fstream>
 #include <cstring> // Required for strcmp()
 #include <cxxopts.hpp> // Include the cxxopts header for command line options parsing
-#include "Syntax/syntax_parser.hpp" // Include the Syntax Parser header
+#include "syntax/syntax_parser.hpp" // Include the Syntax Parser header
 #include "code_checker.hpp" // Include the Syntax-rules-driven Syntax Checker
 
 int main(int argc, char* argv[]) {

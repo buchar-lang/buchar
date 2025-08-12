@@ -12,7 +12,7 @@
 #include <vector>
 #include <unordered_set>
 #include <fstream>
-#include "Syntax/syntax_kernel.hpp" 
+#include "syntax/syntax_kernel.hpp" 
 #include "AST/ast_kernel.hpp" // Include the AST kernel header for AST node definitions
 #include "AST/ast_computer.hpp" // Include the AST computer header for AST operations
 #include "AST/ast_assembler_engine.hpp" // Include the AST assembler engine header for code generation

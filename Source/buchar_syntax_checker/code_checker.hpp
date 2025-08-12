@@ -13,7 +13,7 @@
 #include <unordered_set>
 #include <fstream>
 #include <optional>
-#include "Syntax/syntax_kernel.hpp" 
+#include "syntax/syntax_kernel.hpp" 
 
 const int recursionLimit = 400;
 

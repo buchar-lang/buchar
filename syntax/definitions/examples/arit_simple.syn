@@ -1,5 +1,6 @@
-//Základní gramatika pro aritmetické operace
-<jmeno> = //--- Identifikátor
+//Basic grammar for aritmetic operations
+
+<name> = 
 	'j1': {
 			CREATE RA, VariableASTNode; 
 			SETA Identifier, j1; 
@@ -61,9 +62,9 @@
 		};
 
 <operand> = 
-	<jmeno>
+	<name>
 	, 
-	'-' <jmeno> : {
+	'-' <name> : {
 			POP RA; 
 			CREATE RB, UnaryOperatorASTNode;
 			SETB Operator, '-';
@@ -71,9 +72,9 @@
 			PUSH RB
 		}
 	,
-	'(' <vyraz> ')';
+	'(' <expression> ')';
 
-<faktor> = 
+<factor> = 
 	<operand> ['^' <operand>: {
 			POP RA; 
 			POP RB; 
@@ -84,7 +85,7 @@
 			PUSH RC
 		}];
 
-<BinaryOperandsFirstPriorit> = 
+<BinaryOperandsFirstPriority> = 
 	'*': {
 			CREATE RA, BinaryOperatorASTNode;
 			SETA Operator, '*'; 
@@ -109,7 +110,7 @@
 			PUSH RA
 		};
 	
-<BinaryOperandsSecondPriorit> = 
+<BinaryOperandsSecondPriority> = 
 	'+': {
 			CREATE RA, BinaryOperatorASTNode;
 			SETA Operator, '+'; 
@@ -122,8 +123,8 @@
 			PUSH RA
 		};
 
-<clen> = 
-	<faktor> [<BinaryOperandsFirstPriorit> <faktor>: {
+<term> = 
+	<factor> [<BinaryOperandsFirstPriority> <factor>: {
 			POP RA; 
 			POP RB; 
 			POP RC; 
@@ -132,8 +133,8 @@
 			PUSH RB
 		}];
 
-<vyraz> = 
-	<clen> [<BinaryOperandsSecondPriorit> <clen>: {
+<expression> = 
+	<term> [<BinaryOperandsSecondPriority> <term>: {
 			POP RA; 
 			POP RB; 
 			POP RC; 
@@ -143,4 +144,4 @@
 		}];
 
 <start> = 
-	<vyraz> '.'.
+	<expression> '.'.

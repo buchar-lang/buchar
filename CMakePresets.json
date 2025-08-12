@@ -11,7 +11,7 @@
       "displayName": "[Win] Clang-CL + Ninja [Debug]",
       "description": "LLVM clang-cl with Debug flags",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/Build/clang-debug-win",
+      "binaryDir": "${workspaceFolder}/build/clang-debug-win",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
         "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
@@ -48,7 +48,7 @@
       "description": "MSVC Debug build",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
-      "binaryDir": "${workspaceFolder}/Build/msvc-debug"
+      "binaryDir": "${workspaceFolder}/build/msvc-debug"
     },
     {
       "name": "msvc-release",
@@ -56,14 +56,14 @@
       "description": "MSVC Release build",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
-      "binaryDir": "${workspaceFolder}/Build/msvc-release"
+      "binaryDir": "${workspaceFolder}/build/msvc-release"
     },
     {
       "name": "clang-debug-wsl",
       "displayName": "[WSL] Clang + Ninja [Debug]",
       "description": "WSL: native Linux Clang Debug build",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/Build/clang-debug-wsl",
+      "binaryDir": "${workspaceFolder}/build/clang-debug-wsl",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "/usr/local/bin/clang",
         "CMAKE_CXX_COMPILER": "/usr/local/bin/clang++",

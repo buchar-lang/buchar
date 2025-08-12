@@ -9,7 +9,7 @@ else()
   set(EXC_FLAG -fexceptions)
 endif()
 
-set(SHARED_INC ${CMAKE_CURRENT_source_DIR}/source/core)
+set(SHARED_INC ${CMAKE_CURRENT_SOURCE_DIR}/source/core)
 
 # ---- Shared libraries (compiled ONCE per config) ----
 # syntax

@@ -9,7 +9,7 @@
 #include <cxxopts.hpp> // Include the cxxopts header for command line options parsing
 #include "AST/ast_node_print.hpp"
 #include "AST/ast_arithmetic.hpp"
-#include "Syntax/syntax_parser.hpp" // Include the Syntax Parser header
+#include "syntax/syntax_parser.hpp" // Include the Syntax Parser header
 #include "code_parser.hpp" // Include the Syntax-rules-driven Code Parser
 
 static void PrintLine(std::string_view s) {

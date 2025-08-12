@@ -1,5 +1,5 @@
 #include "code_checker.hpp" // Include the Syntax-rules-driven Code Checker"
-#include "Syntax/syntax_kernel.hpp" 
+#include "syntax/syntax_kernel.hpp" 
 
 CodeChecker::CodeChecker(const PRule& sr, const std::unordered_set<std::string>& terms)
     : file(),                             // default-construct the ifstream
