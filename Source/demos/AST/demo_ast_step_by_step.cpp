@@ -43,7 +43,7 @@ int main() {
     std::cout << "=== Step 4: SETNODEA LHS, RB ===\n";
     engine.run("SETNODEA LHS, RB;");
     // After move, RB should now be empty
-    assert(machine.getRegister(Register::RB) == nullptr);
+    assert(machine.getRegister(buchar::ast::Register::RB) == nullptr);
     std::cout << "  OK: RB is now null (ownership moved)\n";
     {
         buchar::ast::BaseASTNode* lhs = nullptr;
