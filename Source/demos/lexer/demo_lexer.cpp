@@ -65,6 +65,8 @@ static const char* userIdName(TokenId id) {
         case 1017:   return "TK_COMMA";
         case 1018:   return "TK_QMARK";
         case 1019:   return "TK_COLON";
+        case 1020:   return "TK_CARET";
+        case 1021:   return "TK_DOT";
         default: return nullptr; // user-defined terminals
     }
 }
@@ -118,6 +120,7 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
         TK_LBRACE=1014, TK_RBRACE=1015,
         TK_SEMI=1016, TK_COMMA=1017,
         TK_QMARK=1018, TK_COLON=1019,
+        TK_CARET=1020, TK_DOT=1021
     };
 
     // Operators / punctuators
@@ -141,6 +144,8 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
     op(",",   TK_COMMA);
     op("?",   TK_QMARK);
     op(":",   TK_COLON);
+    op("^",   TK_CARET);
+    op(".",   TK_DOT);
 
     // Keywords
     kw("mod",   2001);

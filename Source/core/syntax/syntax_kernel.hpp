@@ -1,6 +1,6 @@
 //--- Syntax kernel header
-#ifndef SYNTAX_KERNEL_HPP
-#define SYNTAX_KERNEL_HPP
+#ifndef BUCHAR_SYNTAX_KERNEL_HPP
+#define BUCHAR_SYNTAX_KERNEL_HPP
 
 #include <string>
 #include <memory>
@@ -8,10 +8,12 @@
 #include <vector>
 #include <fstream>
 
+namespace buchar::syntax {
+
 // -----------------------------------------------------------------------------
 //--- ParseSyntax classes
 // -----------------------------------------------------------------------------
-enum class TSymbolType {
+enum class TSymbolType : int {
     symNonTerminal, 
     symTerminal, 
     symIdentifier, 
@@ -81,4 +83,6 @@ struct TRule {
     TRule(const std::string& name, PNode input, PRule next) : ruleName(name), inputNode(input), nextRule(next) {};
 };
 
-#endif //SYNTAX_KERNEL_HPP
+} // namespace buchar::syntax
+
+#endif //BUCHAR_SYNTAX_KERNEL_HPP

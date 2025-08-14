@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace {
+namespace buchar::ast {
 
 // 1) Default node name: try ASTNodeFactory by id → fall back to typeid name.
 static std::string defaultNodeName(const BaseASTNode& n) {
@@ -150,11 +150,11 @@ struct TreePrinter : BaseASTNode::IVisitor {
     }
 };
 
-} // namespace
-
 void printAST(const BaseASTNode& root, const ASTPrintOptions& opt) {
     TreePrinter printer(opt);
     BaseASTNode::TraversalOptions to;
     to.fieldFilter = opt.fieldFilter;
     root.traverse(printer, to);
 }
+
+} // namespace

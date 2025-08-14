@@ -23,7 +23,7 @@
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "${workspaceFolder}/source/demos/lexer/demo_lexer_text_03.txt"
+        "${workspaceFolder}/source/demos/lexer/demo_lexer_text_04.txt"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

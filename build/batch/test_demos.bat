@@ -1,3 +1,4 @@
+@echo off
 rem set MODE=clang-debug-win
 set MODE=clang-release-win
 

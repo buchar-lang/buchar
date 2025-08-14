@@ -1,8 +1,10 @@
-#ifndef AST_ARITHMETIC_HPP
-#define AST_ARITHMETIC_HPP
+#ifndef BUCHAR_AST_ARITHMETIC_HPP
+#define BUCHAR_AST_ARITHMETIC_HPP
 
 #include <memory>
 #include "ast_kernel.hpp"
+
+namespace buchar::ast {
 
 // -----------------------------------------------------------------------------
 // 1) Number Expression AST
@@ -53,4 +55,6 @@ public:
 
 void registerArithmeticNodes();
 
-#endif // AST_ARITHMETIC_HPP
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_ARITHMETIC_HPP

@@ -12,29 +12,29 @@ int main() {
     printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
     
     // 0) Boilerplate
-    registerArithmeticNodes();
-    ASTComputer machine;
-    ASTAssemblerEngine engine(machine);
+    buchar::ast::registerArithmeticNodes();
+    buchar::ast::ASTComputer machine;
+    buchar::ast::ASTAssemblerEngine engine(machine);
 
     std::cout << "=== Step 1: CREATE RA, BinaryOperatorASTNode ===\n";
     engine.run("CREATE RA, BinaryOperatorASTNode;");
-    assert(machine.getRegister(Register::RA) != nullptr);
+    assert(machine.getRegister(buchar::ast::Register::RA) != nullptr);
     std::cout << "  OK: RA is non-null, has "
-              << machine.getRegister(Register::RA)->getFieldDescriptors().size()
+              << machine.getRegister(buchar::ast::Register::RA)->getFieldDescriptors().size()
               << " fields\n\n";
 
     std::cout << "=== Step 2: CREATE RB, NumberASTNode ===\n";
     engine.run("CREATE RB, NumberASTNode;");
-    assert(machine.getRegister(Register::RB) != nullptr);
+    assert(machine.getRegister(buchar::ast::Register::RB) != nullptr);
     std::cout << "  OK: RB is non-null, has "
-              << machine.getRegister(Register::RB)->getFieldDescriptors().size()
+              << machine.getRegister(buchar::ast::Register::RB)->getFieldDescriptors().size()
               << " fields\n\n";
 
     std::cout << "=== Step 3: SETB Value, \"123\" ===\n";
     engine.run("SETB Value, \"123\";");
     {
         double v = 0;
-        bool got = machine.getRegister(Register::RB)->getField("Value", v);
+        bool got = machine.getRegister(buchar::ast::Register::RB)->getField("Value", v);
         assert(got);
         assert(v == 123.0);
         std::cout << "  OK: RB.Value == " << v << "\n\n";
@@ -46,8 +46,8 @@ int main() {
     assert(machine.getRegister(Register::RB) == nullptr);
     std::cout << "  OK: RB is now null (ownership moved)\n";
     {
-        BaseASTNode* lhs = nullptr;
-        bool got = machine.getRegister(Register::RA)->getField("LHS", lhs);
+        buchar::ast::BaseASTNode* lhs = nullptr;
+        bool got = machine.getRegister(buchar::ast::Register::RA)->getField("LHS", lhs);
         assert(got && lhs != nullptr);
         std::cout << "  OK: RA.LHS points to a node with "
                   << lhs->getFieldDescriptors().size()
@@ -56,8 +56,8 @@ int main() {
 
     std::cout << "=== Step 5: Read LHS.Value ===\n";
     {
-        BaseASTNode* lhs = nullptr;
-        machine.getRegister(Register::RA)->getField("LHS", lhs);
+        buchar::ast::BaseASTNode* lhs = nullptr;
+        machine.getRegister(buchar::ast::Register::RA)->getField("LHS", lhs);
         double v = 0;
         bool got = lhs->getField("Value", v);
         assert(got && v == 123.0);

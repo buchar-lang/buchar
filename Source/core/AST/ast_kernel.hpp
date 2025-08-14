@@ -1,6 +1,6 @@
 // ast_kernel.hpp
-#ifndef AST_KERNEL_HPP
-#define AST_KERNEL_HPP
+#ifndef BUCHAR_AST_KERNEL_HPP
+#define BUCHAR_AST_KERNEL_HPP
 
 #include <string>
 #include <vector>
@@ -10,6 +10,8 @@
 //#include <string_view>  
 #include <algorithm>  // for std::transform
 #include <cctype>     // for std::tolower
+
+namespace buchar::ast {
 
 // Small helper: make a lowercase copy (ASCII; adjust if you need locale-aware)
 inline std::string ast_lower_copy(std::string s) {
@@ -172,4 +174,6 @@ public:
     }
 };
 
-#endif //AST_KERNEL_HPP
+} // namespace buchar::ast
+
+#endif //BUCHAR_AST_KERNEL_HPP

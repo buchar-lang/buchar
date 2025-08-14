@@ -13,10 +13,10 @@ int main() {
 
     // --- after rebuilding ASTComputer with the above change ---
 
-    ASTComputer machine;
-    ASTAssemblerEngine engine(machine);
+    buchar::ast::ASTComputer machine;
+    buchar::ast::ASTAssemblerEngine engine(machine);
 
-    registerArithmeticNodes();
+    buchar::ast::registerArithmeticNodes();
 
     // build:
     //   RA = BinaryOp
@@ -38,9 +38,9 @@ int main() {
     )");
 
     // now fetch them back:
-    auto* bin = machine.getRegister(Register::RA);
-    BaseASTNode* lhs = nullptr;
-    BaseASTNode* rhs = nullptr;
+    auto* bin = machine.getRegister(buchar::ast::Register::RA);
+    buchar::ast::BaseASTNode* lhs = nullptr;
+    buchar::ast::BaseASTNode* rhs = nullptr;
     bin->getField("LHS", lhs);
     bin->getField("RHS", rhs);
 

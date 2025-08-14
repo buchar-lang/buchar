@@ -1,52 +1,56 @@
 // ast_registry.hpp
-#ifndef REGISTRAR_HPP
-#define REGISTRAR_HPP
+#ifndef BUCHAR_AST_REGISTRY_HPP
+#define BUCHAR_AST_REGISTRY_HPP
 
-#include <type_traits>
+#include <memory>
 #include <string>
-#include "ast_node_factory.hpp"  // uses BaseASTNode + factory
+#include <type_traits>
+#include "ast_node_factory.hpp" // BaseASTNode, ASTNodeFactory
 
-template<typename ASTNodeT>
+namespace buchar::ast {
+
+// Template helper to register AST node types with ASTNodeFactory.
+template <typename ASTNodeT>
 struct ASTNodeTypeRegistry {
-    static void registerType(const std::string& name) {
-        static_assert(std::is_base_of_v<BaseASTNode, ASTNodeT>,
-                      "ASTNodeTypeRegistry<T>: T must derive from BaseASTNode");
-        static_assert(std::is_default_constructible_v<ASTNodeT>,
-                      "ASTNodeTypeRegistry<T>: T must be default-constructible "
-                      "(used once to capture nodeTypeId)");
-        // Single point of truth: the factory now performs all wiring,
-        // including id->name mapping by creating one temporary instance.
-        ASTNodeFactory::registerNodeType(name, []{
-            return std::make_unique<ASTNodeT>();
-        });
-    }
+  static void registerType(const std::string& name) {
+    static_assert(std::is_base_of_v<BaseASTNode, ASTNodeT>,
+                  "ASTNodeTypeRegistry<T>: T must derive from BaseASTNode");
+    static_assert(std::is_default_constructible_v<ASTNodeT>,
+                  "ASTNodeTypeRegistry<T>: T must be default-constructible");
 
-    // Optional convenience: infer name from the type identifier (#T).
-    static void registerType() {
-        registerType(typeName());
-    }
+    ASTNodeFactory::registerNodeType(
+      name,
+      []() -> std::unique_ptr<BaseASTNode> {
+        return std::make_unique<ASTNodeT>();
+      });
+  }
+
+  // Optional convenience: use the compiler's type name. This is best-effort
+  // (mangled/implementation-defined), so prefer the macros below in production.
+  static void registerType() {
+    registerType(typeName());
+  }
 
 private:
-    static std::string typeName() {
-        // Use preprocessor stringization for a stable, readable name.
-        // Call via the macro below for best results.
-        return std::string(demangleType());
-    }
-    static const char* demangleType() {
-        // Provide a macro wrapper to pass the exact token as a string.
-        // See AST_REGISTER_NODE below.
-        return "ASTNodeT";
-    }
+  static std::string typeName() {
+#if defined(__clang__) || defined(__GNUC__)
+    return typeid(ASTNodeT).name(); // you can demangle later if desired
+#else
+    return typeid(ASTNodeT).name();
+#endif
+  }
 };
 
-// Convenience macro: uses the token string as the registration name.
-#define AST_REGISTER_NODE(T) \
-    do { \
-        struct _AstReg_##T : ASTNodeTypeRegistry<T> { \
-            static const char* demangled() { return #T; } \
-        }; \
-        /* Glue in the name via the macro */ \
-        ASTNodeTypeRegistry<T>::registerType(#T); \
-    } while (0)
+// Convenience macros (no global ctor; you must call them at runtime)
+#define BUCHAR_AST_REGISTER_NODE(T) \
+  ::buchar::ast::ASTNodeTypeRegistry<T>::registerType(#T)
 
-#endif // REGISTRAR_HPP
+#define BUCHAR_AST_REGISTER_NODE_AS(T, NameLiteral) \
+  ::buchar::ast::ASTNodeTypeRegistry<T>::registerType(NameLiteral)
+
+// Back-compat alias if you used the old name
+#define AST_REGISTER_NODE(T) BUCHAR_AST_REGISTER_NODE(T)
+
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_REGISTRY_HPP

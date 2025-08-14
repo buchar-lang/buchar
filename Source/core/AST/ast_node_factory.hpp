@@ -1,10 +1,12 @@
-#ifndef AST_NODE_FACTORY_HPP
-#define AST_NODE_FACTORY_HPP
+#ifndef BUCHAR_AST_NODE_FACTORY_HPP
+#define BUCHAR_AST_NODE_FACTORY_HPP
 
 #include "ast_kernel.hpp"
 #include <functional>
 #include <memory>
 #include <string>
+
+namespace buchar::ast {
 
 class ASTNodeFactory {
 public:
@@ -26,4 +28,6 @@ private:
     // Intentionally no registry fields here; implementation hidden in .cpp
 };
 
-#endif // AST_NODE_FACTORY_HPP
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_NODE_FACTORY_HPP

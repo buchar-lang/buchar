@@ -2,69 +2,85 @@
 // This file is part of the Buchar project, a C++17 based syntax checker.
 // It implements a syntax-rules-driven code checker that validates the syntax of input code based on predefined rules.
 
-//--- Syntax-rules-driven Code Checker
-#ifndef CODE_CHECKER_HPP
-#define CODE_CHECKER_HPP
+// code_checker.hpp
+#ifndef BUCHAR_CHECKER_CODE_CHECKER_HPP
+#define BUCHAR_CHECKER_CODE_CHECKER_HPP
 
-#include <iostream>
-#include <string>
-#include <memory>
-#include <vector>
-#include <unordered_set>
 #include <fstream>
+#include <memory>
 #include <optional>
+#include <string>
+#include <unordered_set>
+#include <vector>
 #include "syntax/syntax_kernel.hpp" 
 
-const int recursionLimit = 400;
+// Forward declarations only
+namespace buchar {
+  namespace syntax {
+    struct TRule;
+    enum class TSymbolType : int;   // must match the underlying type in the definition
+  }
+}
 
-// -----------------------------------------------------------------------------
-// This class implements a syntax checker that uses a set of rules to validate the syntax of a given input code.
-// -----------------------------------------------------------------------------
+namespace buchar::checker {
+
+inline constexpr int recursionLimit = 400;
+
 class CodeChecker {
-private:
-    std::ifstream file; 
-    unsigned char currentChar;
-    TSymbolType typeSymbol;
-    std::string stringSymbol;
-    PRule startRule;
-    std::unordered_set<std::string> terminalSymbols;
-    bool isValid;
-    int line;
-    int column;    
-    std::string currentLine_;         // raw chars of the current source line (original case)
-    int symStartLine_  = 1;           // line where the current token starts
-    int symStartCol_   = 1;           // column (1-based) where the current token starts
-    int optLogVerbosity;
-    bool optCopySources;
-    int error;
+public:
+    CodeChecker(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols);
+  ~CodeChecker(); 
 
-    //--- Logging and error functions
-    void Log(const std::string& message, int verbosity);
-    void Error(const std::string& message, int errorCode);
-    //--- shared functions
+  void setVerbosity(int verbosity);
+  void setCopySources(bool copy);
+  bool checkCode(const std::string& programName);
+
+  CodeChecker(const CodeChecker&) = delete;
+  CodeChecker& operator=(const CodeChecker&) = delete;
+
+private:
+    // I/O
+    std::ifstream file;
+
+    // Current token state
+    unsigned char currentChar = 0;
+    buchar::syntax::TSymbolType typeSymbol; 
+    std::string stringSymbol;
+
+    // Grammar + terminals
+    std::shared_ptr<buchar::syntax::TRule> startRule;
+    std::unordered_set<std::string> terminalSymbols;
+
+    // Diagnostics/state
+    bool isValid = false;
+    int line = 1;
+    int column = 1;
+    std::string currentLine_;
+    int symStartLine_ = 1;
+    int symStartCol_  = 1;
+    int optLogVerbosity = 0;
+    bool optCopySources = false;
+    int error = 0;
+
+    // Lexer functions
     void getChar();
     void skipWhitespace();
     void getSym();
-    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
+    void drainLineToEOL();
     static std::string expandTabs(const std::string& s, int tabW = 4);
     static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
     static std::string caretLine(int visualCol);
-    //--- ParseCode functions
-    void prepareForCheck();           // fresh state before each run
-    void finalizeCheck(bool success) noexcept; // cleanup + neutral state after    
-    void analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest);
 
-public:
-    // New constructor: takes both the start rule and the terminal set by const-ref
-    CodeChecker(const PRule& sr, const std::unordered_set<std::string>& terms);
+    // Helpers (implemented in .cpp)
+    void Log(const std::string& message, int verbosity);
+    void Error(const std::string& message, int errorCode);
 
-    void setVerbosity(int verbosity);
-    void setCopySources(bool copy);
-    bool checkCode(const std::string& ProgramName);
-
-    // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).
-    CodeChecker(const CodeChecker&)            = delete;
-    CodeChecker& operator=(const CodeChecker&) = delete;
+    // Checker functions
+    void prepareForCheck();
+    void finalizeCheck(bool success) noexcept;
+    void analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest);
 };
 
-#endif //CODE_CHECKER_HPP
+} // namespace buchar::checker
+
+#endif // BUCHAR_CHECKER_CODE_CHECKER_HPP

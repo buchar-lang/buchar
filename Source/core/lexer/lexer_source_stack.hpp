@@ -1,7 +1,9 @@
 // =============================================
 // File: source/core/lexer/lexer_source_stack.hpp
 // =============================================
-#pragma once
+#ifndef BUCHAR_LEXER_SOURCE_STACK_HPP
+#define BUCHAR_LEXER_SOURCE_STACK_HPP
+
 #include <memory>
 #include <string>
 #include <vector>
@@ -71,3 +73,5 @@ private:
 };
 
 } // namespace buchar::lex
+
+#endif // BUCHAR_LEXER_SOURCE_STACK_HPP

@@ -1,7 +1,9 @@
 // =============================================
 // File: source/core/lexer/lexer_kernel.hpp
 // =============================================
-#pragma once
+#ifndef BUCHAR_LEXER_KERNEL_HPP
+#define BUCHAR_LEXER_KERNEL_HPP
+
 #include <cstdint>
 #include <string>
 
@@ -56,3 +58,5 @@ bool is_ident_continue(unsigned char ch);
 bool is_decimal_digit(unsigned char ch);
 
 } // namespace buchar::lex
+
+#endif // BUCHAR_LEXER_KERNEL_HPP

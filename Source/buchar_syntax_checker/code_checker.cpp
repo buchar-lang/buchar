@@ -1,13 +1,15 @@
 #include "code_checker.hpp" // Include the Syntax-rules-driven Code Checker"
 #include "syntax/syntax_kernel.hpp" 
 
-CodeChecker::CodeChecker(const PRule& sr, const std::unordered_set<std::string>& terms)
+buchar::checker::CodeChecker::~CodeChecker() = default;
+
+buchar::checker::CodeChecker::CodeChecker(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols)
     : file(),                             // default-construct the ifstream
     currentChar('\0'),
-    typeSymbol(TSymbolType::symEmpty),
+    typeSymbol(buchar::syntax::TSymbolType::symEmpty),
     stringSymbol(),                     // empty string
-    startRule(sr),                      // copy in the start rule
-    terminalSymbols(terms),             // copy in the terminals
+    startRule(startRule),               // copy in the start rule
+    terminalSymbols(terminalSymbols),   // copy in the terminals
     isValid(false),
     line(1),
     column(0),
@@ -19,7 +21,7 @@ CodeChecker::CodeChecker(const PRule& sr, const std::unordered_set<std::string>&
 // -----------------------------------------------------------------------------
 // Logging
 // -----------------------------------------------------------------------------
-void CodeChecker::Log(const std::string& message, int verbosity = 1) {
+void buchar::checker::CodeChecker::Log(const std::string& message, int verbosity = 1) {
     if (verbosity <= optLogVerbosity) {
         printf("%s\n", message.c_str());
     }
@@ -28,7 +30,7 @@ void CodeChecker::Log(const std::string& message, int verbosity = 1) {
 // -----------------------------------------------------------------------------
 // Error Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::Error(const std::string& message, int errorCode) {
+void buchar::checker::CodeChecker::Error(const std::string& message, int errorCode) {
     // Fill currentLine_ with the rest of the raw line so we can print it whole
     drainLineToEOL();
 
@@ -50,7 +52,7 @@ void CodeChecker::Error(const std::string& message, int errorCode) {
 // -----------------------------------------------------------------------------
 // Character Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::getChar() {
+void buchar::checker::CodeChecker::getChar() {
     int raw = file.get();
     if (raw == EOF) {
         currentChar = '\0';
@@ -96,7 +98,7 @@ void CodeChecker::getChar() {
 //-----------------------------------------------------------------------------
 // Whitespace Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::skipWhitespace() {
+void buchar::checker::CodeChecker::skipWhitespace() {
     while (isspace(currentChar)) {
         if (currentChar == '\n') {
             line++;
@@ -109,7 +111,7 @@ void CodeChecker::skipWhitespace() {
 // -----------------------------------------------------------------------------
 // Program Symbol Handling
 // -----------------------------------------------------------------------------
-void CodeChecker::getSym(){
+void buchar::checker::CodeChecker::getSym(){
     // 1) Skip whitespace
     skipWhitespace();
 
@@ -137,7 +139,7 @@ void CodeChecker::getSym(){
             }
         }
 
-        typeSymbol = TSymbolType::symNumber;
+        typeSymbol = buchar::syntax::TSymbolType::symNumber;
 
     // 4) Identifier or predefined terminal symbol
     } else if (std::isalpha(currentChar)) {
@@ -149,9 +151,9 @@ void CodeChecker::getSym(){
         } while (std::isalnum(static_cast<unsigned char>(currentChar)));
 
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         } else {
-            typeSymbol = TSymbolType::symIdentifier;
+            typeSymbol = buchar::syntax::TSymbolType::symIdentifier;
         }
 
     // 5) Single‐character token (operators, punctuation, …)
@@ -160,16 +162,16 @@ void CodeChecker::getSym(){
         getChar();
         // you can choose whether single-char tokens live in terminalSymbols
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         } else {
             // fall back (or introduce a symPunct / symUnknown)
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         }
 
     // 6) End of input
     } else {
         stringSymbol.clear();
-        typeSymbol = TSymbolType::symEndOfFile;  // if you have one
+        typeSymbol = buchar::syntax::TSymbolType::symEndOfFile;  // if you have one
     }
 
     Log(stringSymbol, 1);
@@ -177,7 +179,7 @@ void CodeChecker::getSym(){
 
 // -----------------------------------------------------------------------------
 // Drain current line to end-of-line (EOL)
-void CodeChecker::drainLineToEOL() {
+void buchar::checker::CodeChecker::drainLineToEOL() {
     // If already at EOL/EOF, nothing to do.
     int pk = file.peek();
     if (pk == EOF || pk == '\n') return;
@@ -192,7 +194,7 @@ void CodeChecker::drainLineToEOL() {
 
 // -----------------------------------------------------------------------------
 // Expand tabs to spaces
-std::string CodeChecker::expandTabs(const std::string& s, int tabW) {
+std::string buchar::checker::CodeChecker::expandTabs(const std::string& s, int tabW) {
     std::string out;
     out.reserve(s.size());
     int col = 1;
@@ -211,7 +213,7 @@ std::string CodeChecker::expandTabs(const std::string& s, int tabW) {
 
 // -----------------------------------------------------------------------------
 // Visual column calculation
-int CodeChecker::visualColumnFor(const std::string& raw, int column1Based, int tabW) {
+int buchar::checker::CodeChecker::visualColumnFor(const std::string& raw, int column1Based, int tabW) {
     int visCol = 1;
     int limit  = std::max(1, column1Based) - 1; // chars BEFORE the caret
     for (int i = 0; i < limit && i < static_cast<int>(raw.size()); ++i) {
@@ -227,7 +229,7 @@ int CodeChecker::visualColumnFor(const std::string& raw, int column1Based, int t
 
 // -----------------------------------------------------------------------------
 // Caret line visualization
-std::string CodeChecker::caretLine(int visualCol) {
+std::string buchar::checker::CodeChecker::caretLine(int visualCol) {
     if (visualCol < 1) visualCol = 1;
     return std::string(static_cast<std::size_t>(visualCol - 1), '-') + "^";
 }
@@ -235,12 +237,12 @@ std::string CodeChecker::caretLine(int visualCol) {
 // -----------------------------------------------------------------------------
 // Preparation and Finalization
 // -----------------------------------------------------------------------------
-void CodeChecker::prepareForCheck() {
+void buchar::checker::CodeChecker::prepareForCheck() {
     // --- stream & lexing ---
     if (file.is_open()) file.close();
     file.clear();                     // clear fail/eof bits so next open() works
     currentChar = '\0';
-    typeSymbol = TSymbolType::symEmpty;
+    typeSymbol = buchar::syntax::TSymbolType::symEmpty;
     stringSymbol.clear();
 
     // --- positions & status ---
@@ -253,7 +255,7 @@ void CodeChecker::prepareForCheck() {
     isValid = false;
 }
 
-void CodeChecker::finalizeCheck(bool success) noexcept {
+void buchar::checker::CodeChecker::finalizeCheck(bool success) noexcept {
     // Put the object in a neutral, reusable state regardless of success.
     if (file.is_open()) file.close();
     file.clear();
@@ -266,9 +268,9 @@ void CodeChecker::finalizeCheck(bool success) noexcept {
 // -----------------------------------------------------------------------------
 // Code Analysis
 // -----------------------------------------------------------------------------
-void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest) {
-    if (recursionTest >= recursionLimit) {
-        Error("Recursion limit reached: " + std::to_string(recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
+void buchar::checker::CodeChecker::analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest) {
+    if (recursionTest >= buchar::checker::recursionLimit) {
+        Error("Recursion limit reached: " + std::to_string(buchar::checker::recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
         matchResult = -1; // Indicate an error due to recursion limit
         return;
     }
@@ -286,7 +288,7 @@ void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int rec
 
     Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): BEGIN", 2);
 
-    PNode s = targetRule->inputNode;
+    buchar::syntax::PNode s = targetRule->inputNode;
     while (s) {
         Log(indent + "s = " + (
             s->isTerminal ? 
@@ -296,7 +298,7 @@ void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int rec
         if (s->isTerminal) {
             if (
                 (s->typeTerminal == typeSymbol) &&
-                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == TSymbolType::symIdentifier) || (s->typeTerminal == TSymbolType::symNumber))
+                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == buchar::syntax::TSymbolType::symIdentifier) || (s->typeTerminal == buchar::syntax::TSymbolType::symNumber))
             ) {
                 matchResult = 1;
                 Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
@@ -349,7 +351,7 @@ void CodeChecker::analyzeCode(const PRule& targetRule, int& matchResult, int rec
 // -----------------------------------------------------------------------------
 // Parse Code
 // -----------------------------------------------------------------------------
-bool CodeChecker::checkCode(const std::string& ProgramName) {
+bool buchar::checker::CodeChecker::checkCode(const std::string& ProgramName) {
     prepareForCheck();
 
     file.open(ProgramName, std::ios::binary);
@@ -376,7 +378,7 @@ bool CodeChecker::checkCode(const std::string& ProgramName) {
 
 
     // Optional: enforce full consumption of input
-    if (result == 1 && error == 0 && typeSymbol != TSymbolType::symEndOfFile) {
+    if (result == 1 && error == 0 && typeSymbol != buchar::syntax::TSymbolType::symEndOfFile) {
         result = 0; // trailing junk
     }
 
@@ -399,10 +401,10 @@ bool CodeChecker::checkCode(const std::string& ProgramName) {
 // -----------------------------------------------------------------------------
 // Set Verbosity Level
 // -----------------------------------------------------------------------------
-void CodeChecker::setVerbosity(int verbosity) {
+void buchar::checker::CodeChecker::setVerbosity(int verbosity) {
     optLogVerbosity = verbosity;
 }
 
-void CodeChecker::setCopySources(bool copy) {
+void buchar::checker::CodeChecker::setCopySources(bool copy) {
     optCopySources = copy;
 }

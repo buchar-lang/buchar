@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <atomic>
 
+namespace buchar::ast {
+
 // global id allocator (simple, thread-safe)
 unsigned _ast_impl_nextTypeId() {
     static std::atomic<unsigned> counter{1}; // 0 is "unknown"
@@ -97,3 +99,5 @@ void BaseASTNode::traverse(IVisitor& v, const TraversalOptions& opt) const {
 
     walk(this, 0);
 }
+
+} // namespace buchar::ast

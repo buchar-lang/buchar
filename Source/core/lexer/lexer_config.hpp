@@ -1,7 +1,9 @@
 // =============================================
 // File: source/core/lexer/lexer_config.hpp
 // =============================================
-#pragma once
+#ifndef BUCHAR_LEXER_CONFIG_HPP
+#define BUCHAR_LEXER_CONFIG_HPP
+
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -38,3 +40,5 @@ struct LexerSpec {
 };
 
 } // namespace buchar::lex
+
+#endif // BUCHAR_LEXER_CONFIG_HPP

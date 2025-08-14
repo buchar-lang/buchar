@@ -54,10 +54,10 @@ int main(int argc, char* argv[]) {
     bool copySources = result["copy"].as<bool>();
 
     // Initialize the syntax parser
-    SyntaxParser syntaxParser;
+    buchar::syntax::SyntaxParser syntaxParser;
     try {
-        ASTNodeFactory::setCaseSensitive(false); // enable case-insensitive lookups
-        registerArithmeticNodes();
+        buchar::ast::ASTNodeFactory::setCaseSensitive(false); // enable case-insensitive lookups
+        buchar::ast::registerArithmeticNodes();
 
         syntaxParser.setVerbosity(verbosity);
         syntaxParser.setPrintSyntax(printSyntax); // Enable printing of syntax in nodes
@@ -69,10 +69,10 @@ int main(int argc, char* argv[]) {
     }
 
     // Initialize the code parser
-    CodeParser codeParser(syntaxParser.getStartRule(), syntaxParser.getTerminals());
+    buchar::parser::CodeParser codeParser(syntaxParser.getStartRule(), syntaxParser.getTerminals());
     codeParser.setVerbosity(verbosity);
     codeParser.setCopySources(copySources);
-    ASTPrintOptions opt;
+    buchar::ast::ASTPrintOptions opt;
     opt.print = PrintLine;      // use callback instead of ostream
     std::vector<std::string> testFiles;
     if (result.count("files")) {

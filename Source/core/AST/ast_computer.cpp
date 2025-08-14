@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <sstream>
 
+namespace buchar::ast {
+
 //----------------------------------------------------------------------
 // Constructor
 ASTComputer::ASTComputer() = default;
@@ -155,3 +157,5 @@ bool ASTComputer::empty(Register reg) const noexcept {
     }
     return true; // unreachable, but silences warnings on some compilers
 }
+
+} // namespace buchar::ast

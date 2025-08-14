@@ -13,13 +13,13 @@ int main() {
 
     printf("Initialization\n");
     printf("- Registering Arithmetic AST Nodes\n");
-    registerArithmeticNodes();
+    buchar::ast::registerArithmeticNodes();
 
     // 2) build machine + engine
     printf("- Initializing AST Computer\n");
-    ASTComputer machine;
+    buchar::ast::ASTComputer machine;
     printf("- Initializing AST Assembler Engine\n");
-    ASTAssemblerEngine engine(machine);
+    buchar::ast::ASTAssemblerEngine engine(machine);
 
     // 3) script: create a binary, create two numbers, wire them as LHS/RHS
     printf("Running AST Assembler Engine Script \'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; SETB Value, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; SETC Value, \"7\";\'\n");
@@ -34,9 +34,9 @@ int main() {
     engine.run(script);
 
     printf("Inspecting Registers\n");
-    auto nodeRA = machine.getRegister(Register::RA);
-    auto nodeRB = machine.getRegister(Register::RB);
-    auto nodeRC = machine.getRegister(Register::RC);
+    auto nodeRA = machine.getRegister(buchar::ast::Register::RA);
+    auto nodeRB = machine.getRegister(buchar::ast::Register::RB);
+    auto nodeRC = machine.getRegister(buchar::ast::Register::RC);
 
     double val;
 
@@ -65,9 +65,9 @@ int main() {
 
     printf("- Getting the binary operator fields\n");
     // 5) inspect RA’s children
-    auto* bin = machine.getRegister(Register::RA);
-    BaseASTNode* lhs = nullptr;
-    BaseASTNode* rhs = nullptr;
+    auto* bin = machine.getRegister(buchar::ast::Register::RA);
+    buchar::ast::BaseASTNode* lhs = nullptr;
+    buchar::ast::BaseASTNode* rhs = nullptr;
 
     if (!bin) {
         std::cerr << "- Error: BinaryOperatorASTNode not found in register RA\n";

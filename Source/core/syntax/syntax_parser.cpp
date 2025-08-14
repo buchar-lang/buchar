@@ -2,6 +2,8 @@
 
 #include "syntax_parser.hpp" // Include the Syntax Parser header
 
+namespace buchar::syntax {
+
 // -----------------------------------------------------------------------------
 // SyntaxParser Constructor
 // -----------------------------------------------------------------------------
@@ -427,3 +429,5 @@ const PRule& SyntaxParser::getStartRule() const noexcept {
 const std::unordered_set<std::string>& SyntaxParser::getTerminals() const noexcept {
     return terminalSymbols;
 }
+
+} // namespace buchar::syntax

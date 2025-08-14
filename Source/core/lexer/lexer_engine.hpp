@@ -1,7 +1,9 @@
 // =============================================
 // File: source/core/lexer/lexer_engine.hpp
 // =============================================
-#pragma once
+#ifndef BUCHAR_LEXER_ENGINE_HPP
+#define BUCHAR_LEXER_ENGINE_HPP
+
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -77,3 +79,5 @@ private:
 };
 
 } // namespace buchar::lex
+
+#endif // BUCHAR_LEXER_ENGINE_HPP

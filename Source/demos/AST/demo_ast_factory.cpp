@@ -11,14 +11,14 @@ int main() {
 
     printf("Initialization\n");
     printf("- Registering Arithmetic AST Nodes\n");
-    registerArithmeticNodes();
+    buchar::ast::registerArithmeticNodes();
 
     printf("Creating nodes\n");
     // Dynamic creation
-    auto numNode    = ASTNodeFactory::create("NumberASTNode");
-    auto varNode    = ASTNodeFactory::create("VariableASTNode");
-    auto unaryNode  = ASTNodeFactory::create("UnaryOperatorASTNode");
-    auto binaryNode = ASTNodeFactory::create("BinaryOperatorASTNode");
+    auto numNode    = buchar::ast::ASTNodeFactory::create("NumberASTNode");
+    auto varNode    = buchar::ast::ASTNodeFactory::create("VariableASTNode");
+    auto unaryNode  = buchar::ast::ASTNodeFactory::create("UnaryOperatorASTNode");
+    auto binaryNode = buchar::ast::ASTNodeFactory::create("BinaryOperatorASTNode");
 
     // Inspect fields
     std::cout << "- NumberAST fields: " << numNode->getFieldDescriptors().size() << "\n";

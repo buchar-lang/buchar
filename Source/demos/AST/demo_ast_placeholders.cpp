@@ -33,11 +33,11 @@ int main() {
     std::cout << "=== Placeholder Resolution Demo ===\n";
 
     // 0) Register node types used in the demo
-    registerArithmeticNodes();
+    buchar::ast::registerArithmeticNodes();
 
     // 1) Prepare machine + engine
-    ASTComputer machine;
-    ASTAssemblerEngine engine(machine);
+    buchar::ast::ASTComputer machine;
+    buchar::ast::ASTAssemblerEngine engine(machine);
 
     // 2) Bind resolvers to a fake parser (live values)
     FakeParser parser;
@@ -54,7 +54,7 @@ int main() {
 
     {
         std::string identifier;
-        auto* var = machine.getRegister(Register::RB);
+        auto* var = machine.getRegister(buchar::ast::Register::RB);
         assert(var && "RB should hold VariableASTNode");
         bool ok = var->getField("Identifier", identifier);
         assert(ok && identifier == "alpha");
@@ -67,7 +67,7 @@ int main() {
 
     {
         double val = 0.0;
-        auto* num = machine.getRegister(Register::RC);
+        auto* num = machine.getRegister(buchar::ast::Register::RC);
         assert(num && "RC should hold NumberASTNode");
         bool ok = num->getField("Value", val); // engine stores strings; getter converts for us
         assert(ok && val == 3.14);
@@ -83,7 +83,7 @@ int main() {
 
     {
         std::string identifier;
-        auto* var = machine.getRegister(Register::RB);
+        auto* var = machine.getRegister(buchar::ast::Register::RB);
         bool ok = var->getField("Identifier", identifier);
         assert(ok && identifier == "#");
         std::cout << "  RB.Identifier = '" << identifier << "' (expected '#')\n";
@@ -101,7 +101,7 @@ int main() {
     engine.run(R"( SETB Identifier, #; )");
     {
         std::string identifier;
-        auto* var = machine.getRegister(Register::RB);
+        auto* var = machine.getRegister(buchar::ast::Register::RB);
         bool ok = var->getField("Identifier", identifier);
         assert(ok && identifier == "beta");
         std::cout << "  RB.Identifier = " << identifier << " (expected 'beta')\n";
@@ -111,7 +111,7 @@ int main() {
     engine.run(R"( SETC Value, $; )");
     {
         double val = 0.0;
-        auto* num = machine.getRegister(Register::RC);
+        auto* num = machine.getRegister(buchar::ast::Register::RC);
         bool ok = num->getField("Value", val);
         assert(ok && val == 42.0);
         std::cout << "  RC.Value = " << val << " (expected 42)\n";
@@ -141,7 +141,7 @@ int main() {
     engine.run(R"( CREATE RB, VariableASTNode; SETB Identifier, "plain"; )");
     {
         std::string identifier;
-        auto* var = machine.getRegister(Register::RB);
+        auto* var = machine.getRegister(buchar::ast::Register::RB);
         bool ok = var->getField("Identifier", identifier);
         assert(ok && identifier == "plain");
         std::cout << "  RB.Identifier = " << identifier << " (expected 'plain')\n";

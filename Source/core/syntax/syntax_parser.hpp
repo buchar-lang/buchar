@@ -5,8 +5,8 @@
 // various programming constructs.
 
 //--- Syntax Parser
-#ifndef SYNTAX_PARSER_HPP
-#define SYNTAX_PARSER_HPP
+#ifndef BUCHAR_SYNTAX_PARSER_HPP
+#define BUCHAR_SYNTAX_PARSER_HPP
 
 #include <iostream>
 #include <string>
@@ -15,6 +15,8 @@
 #include <unordered_set>
 #include <fstream>
 #include "syntax_kernel.hpp" 
+
+namespace buchar::syntax {
 
 // -----------------------------------------------------------------------------
 // This class implements a syntax checker that uses a set of rules to validate the syntax of a given input code.
@@ -72,4 +74,6 @@ public:
     void PrintSyntax();    
 };
 
-#endif //SYNTAX_PARSER_HPP
+} // namespace buchar::syntax
+
+#endif //BUCHAR_SYNTAX_PARSER_HPP

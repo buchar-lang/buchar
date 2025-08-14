@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
     bool copySources = result["copy"].as<bool>();
 
     // Initialize the syntax parser
-    SyntaxParser syntaxParser;
+    buchar::syntax::SyntaxParser syntaxParser;
     try {
         syntaxParser.setVerbosity(verbosity);
         syntaxParser.setPrintSyntax(printSyntax);
@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
     }
 
     // Initialize the code checker
-    CodeChecker codeChecker(syntaxParser.getStartRule(), syntaxParser.getTerminals());
+    buchar::checker::CodeChecker codeChecker(syntaxParser.getStartRule(), syntaxParser.getTerminals());
     codeChecker.setVerbosity(verbosity);
     codeChecker.setCopySources(copySources);
     std::vector<std::string> testFiles;

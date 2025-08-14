@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace {
+namespace buchar::ast {
 
 // Two registries:
 //  - csRegistry: case-sensitive keys exactly as registered.
@@ -29,8 +29,6 @@ std::string toLower(std::string s) {
                    [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
     return s;
 }
-
-} // namespace
 
 void ASTNodeFactory::setCaseSensitive(bool enabled) {
     std::lock_guard<std::mutex> lock(regMutex());
@@ -91,3 +89,5 @@ bool ASTNodeFactory::tryGetTypeNameById(unsigned nodeTypeId, std::string& out) {
     out = it->second;
     return true;
 }
+
+} // namespace buchar::ast

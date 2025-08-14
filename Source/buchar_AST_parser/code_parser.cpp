@@ -1,15 +1,16 @@
 #include "code_parser.hpp" // Include the Syntax-rules-driven Code Checker"
 
-// -----------------------------------------------------------------------------
-// Constructor: takes both the start rule and the terminal set by const-ref
-// -----------------------------------------------------------------------------
-CodeParser::CodeParser(const PRule& sr, const std::unordered_set<std::string>& terms)
+namespace buchar::parser {
+
+CodeParser::~CodeParser() = default;
+
+CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols)
     : file()                                // default‐construct ifstream
     , currentChar('\0')
-    , typeSymbol(TSymbolType::symEmpty)
+    , typeSymbol(buchar::syntax::TSymbolType::symEmpty)
     , stringSymbol()                        // empty string
-    , startRule(sr)                         // copy in start rule
-    , terminalSymbols(terms)                // copy in terminal set
+    , startRule(startRule)                  // copy in start rule
+    , terminalSymbols(terminalSymbols)      // copy in terminal set
     , isValid(false)
     , line(1)
     , column(0)
@@ -29,6 +30,40 @@ CodeParser::CodeParser(const PRule& sr, const std::unordered_set<std::string>& t
     engine.bindDollarResolver([this]() -> std::optional<std::string> {
         return this->currentIdentifier();     // must match Resolver signature
     });
+}
+
+// Read-only view: nullptr if no AST is present.
+/*
+// Sample usage of root():
+for (const auto& file : testFiles) {
+    codeParser.parseCode(file);
+    if (auto* r = codeParser.root()) {
+    printAST(*r, opt);
+}
+*/
+[[nodiscard]] const buchar::ast::BaseASTNode* CodeParser::root() const noexcept { return rootNode.get(); }
+
+// Editable handle: returns a reference to the owning unique_ptr so callers
+// can mutate or REPLACE the root safely (e.g., after a rewrite/differentiation).
+/*
+// Sample usage of rootHandle():
+if (auto* r = parser.root()) {
+    auto newTree = differentiate(*r);            // returns unique_ptr<BaseASTNode>
+    parser.rootHandle() = std::move(newTree);    // replace root
+}
+*/
+[[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& CodeParser::rootHandle() noexcept { return rootNode; }
+
+std::optional<std::string> CodeParser::currentIdentifier() const {
+    if (stringSymbol.empty()) return std::nullopt;
+    return stringSymbol;
+}
+
+std::optional<std::string> CodeParser::currentLiteral() const {
+    if (currentChar == '\0') return std::nullopt;          // your EOF sentinel
+    std::string s;
+    s.push_back(static_cast<char>(currentChar));           // make a 1-char string
+    return s;
 }
 
 // -----------------------------------------------------------------------------
@@ -149,7 +184,7 @@ void CodeParser::getSym(){
             }
         }
 
-        typeSymbol = TSymbolType::symNumber;
+        typeSymbol = buchar::syntax::TSymbolType::symNumber;
 
     // 4) Identifier or predefined terminal symbol
     } else if (std::isalpha(currentChar)) {
@@ -161,9 +196,9 @@ void CodeParser::getSym(){
         } while (std::isalnum(static_cast<unsigned char>(currentChar)));
 
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         } else {
-            typeSymbol = TSymbolType::symIdentifier;
+            typeSymbol = buchar::syntax::TSymbolType::symIdentifier;
         }
 
     // 5) Single‐character token (operators, punctuation, …)
@@ -172,16 +207,16 @@ void CodeParser::getSym(){
         getChar();
         // you can choose whether single-char tokens live in terminalSymbols
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         } else {
             // fall back (or introduce a symPunct / symUnknown)
-            typeSymbol = TSymbolType::symTerminal;
+            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
         }
 
     // 6) End of input
     } else {
         stringSymbol.clear();
-        typeSymbol = TSymbolType::symEndOfFile;  // if you have one
+        typeSymbol = buchar::syntax::TSymbolType::symEndOfFile;  // if you have one
     }
 
     Log(stringSymbol, 1);
@@ -259,7 +294,7 @@ void CodeParser::prepareForParse() {
     if (file.is_open()) file.close();
     file.clear();                     // clear fail/eof bits so next open() works
     currentChar = '\0';
-    typeSymbol = TSymbolType::symEmpty;
+    typeSymbol = buchar::syntax::TSymbolType::symEmpty;
     stringSymbol.clear();
 
     // --- positions & status ---
@@ -293,7 +328,7 @@ void CodeParser::finalizeParse(bool success) noexcept {
 // -----------------------------------------------------------------------------
 // Code Analysis
 // -----------------------------------------------------------------------------
-void CodeParser::analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest) {
+void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest) {
     if (recursionTest >= recursionLimit) {
         Error("Recursion limit reached: " + std::to_string(recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
         matchResult = -1; // Indicate an error due to recursion limit
@@ -313,7 +348,7 @@ void CodeParser::analyzeCode(const PRule& targetRule, int& matchResult, int recu
 
     Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): BEGIN", 2);
 
-    PNode s = targetRule->inputNode;
+    buchar::syntax::PNode s = targetRule->inputNode;
     while (s) {
         Log(indent + "s = " + (
             s->isTerminal ? 
@@ -323,22 +358,18 @@ void CodeParser::analyzeCode(const PRule& targetRule, int& matchResult, int recu
         if (s->isTerminal) {
             if (
                 (s->typeTerminal == typeSymbol) &&
-                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == TSymbolType::symIdentifier) || (s->typeTerminal == TSymbolType::symNumber))
+                (
+                    (s->terminalSymbol == stringSymbol) || 
+                    (s->typeTerminal == buchar::syntax::TSymbolType::symIdentifier) || 
+                    (s->typeTerminal == buchar::syntax::TSymbolType::symNumber)
+                )  
             ) {
                 matchResult = 1;
                 //Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
                 if (s->code != "") {
-                    Log(indent + "Executing code #1: " + s->code, 1);
-                    engine.run(s->code);
                     // Execute the code associated with the terminal node
-                    /*
-                    try {
-                        engine.run(s->code);
-                    }
-                    catch (const std::exception& e) {
-                        Error(indent + "Error executing code #1: " + e.what(), 101);
-                    }
-                    */
+                    Log(indent + "Executing code #1 (terminal node): " + s->code, 1);
+                    engine.run(s->code);
                 };
                 getSym();
             } else {
@@ -354,16 +385,9 @@ void CodeParser::analyzeCode(const PRule& targetRule, int& matchResult, int recu
             if (matchResult == 1) shift++;
             Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
             if (s->code != "") {
-                Log(indent + "Executing code #2: " + s->code, 1);
+                // Execute the code associated with the non-terminal node
+                Log(indent + "Executing code #2 (non-terminal node): " + s->code, 1);
                 engine.run(s->code);
-                /*
-                try {
-                    engine.run(s->code);
-                }
-                catch (const std::exception& e) {
-                    Error(indent + "Error executing code #2: " + e.what(), 102);
-                }
-                */
             }   
         }
         if (matchResult == 0) {
@@ -426,14 +450,14 @@ bool CodeParser::parseCode(const std::string& ProgramName) {
     }
 
     // Optional: enforce full consumption of input
-    if (result == 1 && error == 0 && typeSymbol != TSymbolType::symEndOfFile) {
+    if (result == 1 && error == 0 && typeSymbol != buchar::syntax::TSymbolType::symEndOfFile) {
         result = 0; // trailing junk
     }
 
     if (result == 1 && error == 0) {
         // Successful parse: take AST from RA (your convention)
-        machine.pop(Register::RA);                // no-op if N/A
-        auto newRoot = machine.take(Register::RA);
+        machine.pop(buchar::ast::Register::RA);                // no-op if N/A
+        auto newRoot = machine.take(buchar::ast::Register::RA);
         if (!newRoot) {
             Error("Parsing failed: no AST in RA.", 1);
             finalizeParse(false);
@@ -466,3 +490,5 @@ void CodeParser::setVerbosity(int verbosity) {
 void CodeParser::setCopySources(bool copy) {
     optCopySources = copy;
 }
+
+} // namespace buchar::parser

@@ -9,11 +9,11 @@ int main() {
 
     printf("Initialization\n");
     printf("- Registering Arithmetic AST Nodes\n");
-    registerArithmeticNodes();
+    buchar::ast::registerArithmeticNodes();
     printf("- Initializing AST Computer\n");
-    ASTComputer machine;
+    buchar::ast::ASTComputer machine;
     printf("- Initializing AST Assembler Engine\n");
-    ASTAssemblerEngine engine(machine);
+    buchar::ast::ASTAssemblerEngine engine(machine);
 
     printf("Running AST Assembler Engine Script \'CREATE RA, NumberASTNode; SETA Value, 3.14;\'\n");
     engine.run(
@@ -29,7 +29,7 @@ int main() {
 
     printf("- Script executed successfully\n");
     printf("Inspecting Registers\n");
-    auto numNodeA = machine.getRegister(Register::RA);
+    auto numNodeA = machine.getRegister(buchar::ast::Register::RA);
 
     if (!numNodeA) {
         std::cerr << "- Error: NumberASTNode not found in register RA\n";
@@ -49,7 +49,7 @@ int main() {
       "SETC Name, x;"
       */
     );
-    auto numNodeB = machine.getRegister(Register::RB);
+    auto numNodeB = machine.getRegister(buchar::ast::Register::RB);
     if (!numNodeB) {
         std::cerr << "- Error: NumberASTNode not found in register RB\n";
         return 1;
@@ -62,7 +62,7 @@ int main() {
       "CREATE RC, VariableASTNode;"
       "SETC Identifier, x;"
     );
-    auto varNodeC = machine.getRegister(Register::RC);
+    auto varNodeC = machine.getRegister(buchar::ast::Register::RC);
     if (!varNodeC) {
         std::cerr << "- Error: VariableASTNode not found in register RC\n";
         return 1;
@@ -80,14 +80,14 @@ int main() {
       "CREATE RC, VariableASTNode;"
       "SETC Identifier, MyVariable;"
     );
-    auto numNodeB2 = machine.getRegister(Register::RB);
+    auto numNodeB2 = machine.getRegister(buchar::ast::Register::RB);
     if (!numNodeB2) {
         std::cerr << "- Error: NumberASTNode not found in register RB\n";
         return 1;
     }
     numNodeB2->getField("Value", val);
     std::cout << "- (RB).NumberAST.Value = " << val << "\n";
-    auto varNodeC2 = machine.getRegister(Register::RC);
+    auto varNodeC2 = machine.getRegister(buchar::ast::Register::RC);
     if (!varNodeC2) {
         std::cerr << "- Error: VariableASTNode not found in register RC\n";
         return 1;

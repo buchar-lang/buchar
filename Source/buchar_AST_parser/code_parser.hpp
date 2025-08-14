@@ -3,8 +3,8 @@
 // It implements a syntax-rules-driven code parser that validates the syntax of input code based on predefined rules.
 
 //--- Syntax-rules-driven Code Parser
-#ifndef CODE_PARSER_HPP
-#define CODE_PARSER_HPP
+#ifndef BUCHAR_CODE_PARSER_HPP
+#define BUCHAR_CODE_PARSER_HPP
 
 #include <iostream>
 #include <string>
@@ -16,88 +16,41 @@
 #include "AST/ast_kernel.hpp" // Include the AST kernel header for AST node definitions
 #include "AST/ast_computer.hpp" // Include the AST computer header for AST operations
 #include "AST/ast_assembler_engine.hpp" // Include the AST assembler engine header for code generation
-//#include "syntax_kernel.hpp"  // Include the syntax kernel header
 
-const int recursionLimit = 400;
+// Forward declarations only
+namespace buchar {
+  namespace syntax {
+    struct TRule;
+    enum class TSymbolType : int;   // must match the underlying type in the definition
+  }
+  namespace ast {
+    struct BaseASTNode;
+    struct ASTNodeA;
+    struct ASTNodeB;
+  }
+}
+
+namespace buchar::parser {
+
+inline constexpr int recursionLimit = 400;
 
 // -----------------------------------------------------------------------------
 // This class implements a syntax parser that uses a set of rules to validate the syntax of a given input code.
 // -----------------------------------------------------------------------------
 class CodeParser {
-private:
-    std::ifstream file; 
-    unsigned char currentChar;
-    TSymbolType typeSymbol;
-    std::string stringSymbol;
-    PRule startRule;
-    std::unordered_set<std::string> terminalSymbols;
-    bool isValid;
-    //int n;
-    int line;
-    int column;    
-    std::string currentLine_;         // raw chars of the current source line (original case)
-    int symStartLine_  = 1;           // line where the current token starts
-    int symStartCol_   = 1;           // column (1-based) where the current token starts
-    int optLogVerbosity;
-    bool optCopySources;
-    int error;
-    ASTComputer machine;
-    ASTAssemblerEngine engine;
-    std::unique_ptr<BaseASTNode> rootNode;   // owns the whole AST; null until parse succeeds    
-
-    //--- Logging and error functions
-    void Log(const std::string& message, int verbosity);
-    void Error(const std::string& message, int errorCode);
-    //--- shared functions
-    void getChar();
-    void skipWhitespace();
-    void getSym();
-    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
-    static std::string expandTabs(const std::string& s, int tabW = 4);
-    static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
-    static std::string caretLine(int visualCol);
-    //--- ParseCode functions
-    void prepareForParse();           // fresh state before each run
-    void finalizeParse(bool success) noexcept; // cleanup + neutral state after    
-    void analyzeCode(const PRule& targetRule, int& matchResult, int recursionTest);
-    void clearRootNode() noexcept;
-
 public:
-    // New constructor: takes both the start rule and the terminal set by const-ref
-    CodeParser(const PRule& sr, const std::unordered_set<std::string>& terms);
+    CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols);
+    ~CodeParser();
 
     // Read-only view: nullptr if no AST is present.
-    /*
-    // Sample usage of root():
-    for (const auto& file : testFiles) {
-        codeParser.parseCode(file);
-        if (auto* r = codeParser.root()) {
-        printAST(*r, opt);
-    }
-    */
-    [[nodiscard]] const BaseASTNode* root() const noexcept { return rootNode.get(); }
+    [[nodiscard]] const buchar::ast::BaseASTNode* root() const noexcept;
 
     // Editable handle: returns a reference to the owning unique_ptr so callers
     // can mutate or REPLACE the root safely (e.g., after a rewrite/differentiation).
-    /*
-    // Sample usage of rootHandle():
-    if (auto* r = parser.root()) {
-        auto newTree = differentiate(*r);            // returns unique_ptr<BaseASTNode>
-        parser.rootHandle() = std::move(newTree);    // replace root
-    }
-    */
-    [[nodiscard]] std::unique_ptr<BaseASTNode>& rootHandle() noexcept { return rootNode; }
+    [[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& rootHandle() noexcept;
 
-    std::optional<std::string> currentIdentifier() const {
-        if (stringSymbol.empty()) return std::nullopt;
-        return stringSymbol;
-    }
-    std::optional<std::string> currentLiteral() const {
-        if (currentChar == '\0') return std::nullopt;          // your EOF sentinel
-        std::string s;
-        s.push_back(static_cast<char>(currentChar));           // make a 1-char string
-        return s;
-    }
+    std::optional<std::string> currentIdentifier() const;
+    std::optional<std::string> currentLiteral() const;
 
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
@@ -106,6 +59,55 @@ public:
     // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).
     CodeParser(const CodeParser&)            = delete;
     CodeParser& operator=(const CodeParser&) = delete;
+private:
+    // I/O
+    std::ifstream file; 
+
+    // Current token state
+    unsigned char currentChar;
+    buchar::syntax::TSymbolType typeSymbol;
+    std::string stringSymbol;
+
+    // Grammar + terminals
+    std::shared_ptr<buchar::syntax::TRule> startRule;
+    std::unordered_set<std::string> terminalSymbols;
+
+    // Diagnostics/state
+    bool isValid;
+    int line;
+    int column;    
+    std::string currentLine_;         // raw chars of the current source line (original case)
+    int symStartLine_  = 1;           // line where the current token starts
+    int symStartCol_   = 1;           // column (1-based) where the current token starts
+    int optLogVerbosity;
+    bool optCopySources;
+    int error;
+
+    // Parsing engines
+    buchar::ast::ASTComputer machine;
+    buchar::ast::ASTAssemblerEngine engine;
+    std::unique_ptr<buchar::ast::BaseASTNode> rootNode;   // owns the whole AST; null until parse succeeds
+
+    //--- Logging and error functions
+    void Log(const std::string& message, int verbosity);
+    void Error(const std::string& message, int errorCode);
+
+    //--- Lexer functions
+    void getChar();
+    void skipWhitespace();
+    void getSym();
+    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
+    static std::string expandTabs(const std::string& s, int tabW = 4);
+    static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
+    static std::string caretLine(int visualCol);
+    
+    //--- Parser functions
+    void prepareForParse();           // fresh state before each run
+    void finalizeParse(bool success) noexcept; // cleanup + neutral state after    
+    void analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest);
+    void clearRootNode() noexcept;
 };
 
-#endif //CODE_PARSER_HPP
+} // namespace buchar::parser
+
+#endif //BUCHAR_CODE_PARSER_HPP

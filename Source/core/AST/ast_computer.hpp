@@ -1,6 +1,6 @@
 // ast_computer.hpp
-#ifndef AST_COMPUTER_HPP
-#define AST_COMPUTER_HPP
+#ifndef BUCHAR_AST_COMPUTER_HPP
+#define BUCHAR_AST_COMPUTER_HPP
 
 #include "ast_node_factory.hpp"
 #include "ast_kernel.hpp"
@@ -8,6 +8,8 @@
 #include <memory>
 #include <vector>
 #include <string>
+
+namespace buchar::ast {
 
 /// Which of the three registers
 enum class Register { RA, RB, RC };
@@ -69,4 +71,6 @@ private:
     std::unique_ptr<BaseASTNode>& regRef(Register reg);
 };
 
-#endif // AST_COMPUTER_HPP
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_COMPUTER_HPP

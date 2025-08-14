@@ -1,11 +1,13 @@
-#ifndef AST_NODE_PRINT_HPP
-#define AST_NODE_PRINT_HPP
+#ifndef BUCHAR_AST_NODE_PRINT_HPP
+#define BUCHAR_AST_NODE_PRINT_HPP
 
 #include <functional>
 #include <iosfwd>
 #include <string>
 #include <string_view>
 #include "ast_kernel.hpp"
+
+namespace buchar::ast {
 
 // Optional node-name provider; if missing we fall back to ASTNodeFactory or typeid.
 using NodeNameProvider = std::function<std::string(const BaseASTNode&)>;
@@ -30,4 +32,6 @@ struct ASTPrintOptions {
 //    └─ Operand: NumberASTNode(Value=42.000000)
 void printAST(const BaseASTNode& root, const ASTPrintOptions& opt = {});
 
-#endif // AST_NODE_PRINT_HPP
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_NODE_PRINT_HPP

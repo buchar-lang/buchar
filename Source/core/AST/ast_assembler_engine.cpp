@@ -6,6 +6,8 @@
 #include <cctype>
 #include <stdexcept>
 
+namespace buchar::ast {
+
 ASTAssemblerEngine::ASTAssemblerEngine(ASTComputer& computer)
   : comp_(computer)
 {}
@@ -161,3 +163,5 @@ std::string ASTAssemblerEngine::resolveSetValue(const std::string& rawValue) con
     // Bare value as-is
     return rawValue;
 }
+
+} // namespace buchar::ast

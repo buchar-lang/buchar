@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <memory>
 
+namespace buchar::ast {
+
 // NumberASTNode
 NumberASTNode::NumberASTNode(double V) : Value(V) {}
 
@@ -154,3 +156,5 @@ void registerArithmeticNodes() {
     ASTNodeTypeRegistry<UnaryOperatorASTNode>::registerType("UnaryOperatorASTNode");
     ASTNodeTypeRegistry<BinaryOperatorASTNode>::registerType("BinaryOperatorASTNode");
 }
+
+} // namespace buchar::ast

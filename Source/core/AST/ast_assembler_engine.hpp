@@ -1,13 +1,15 @@
 // ===============================
 // File: ast_assembler_engine.hpp
 // ===============================
-#ifndef AST_ASSEMBLER_ENGINE_HPP
-#define AST_ASSEMBLER_ENGINE_HPP
+#ifndef BUCHAR_AST_ASSEMBLER_ENGINE_HPP
+#define BUCHAR_AST_ASSEMBLER_ENGINE_HPP
 
 #include "ast_computer.hpp"
 #include <string>
 #include <functional>
 #include <optional>
+
+namespace buchar::ast {
 
 /// Parses a semicolon-delimited script of CREATE/PUSH/POP/SETx
 /// and dispatches each onto an injected ASTComputer.
@@ -72,4 +74,6 @@ private:
     static std::string stripQuotes(const std::string& s);
 };
 
-#endif // AST_ASSEMBLER_ENGINE_HPP
+} // namespace buchar::ast
+
+#endif // BUCHAR_AST_ASSEMBLER_ENGINE_HPP
