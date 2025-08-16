@@ -1,6 +1,3 @@
-**Filename:** `AST-Assembler-Instruction-Set.md`
-
-```markdown
 # AST Assembler — Instruction Set (v0.2)
 
 A tiny, assembler-like scripting language for constructing and wiring AST nodes inside a 3-register, stack-based **AST Computer**.
@@ -13,7 +10,7 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
 - **Stack:** last-in-first-out stack of AST nodes
 - **Node storage:** registers and stack hold **owning** handles to nodes (`std::unique_ptr<BaseASTNode>` in the reference implementation)
 
-**Ownership semantics**
+### Ownership Semantics
 
 - Moving a node **out of** a register/stack slot leaves that slot **empty**.
 - Child fields (e.g., `LHS`, `RHS`, `Child`) should be `std::unique_ptr<BaseASTNode>` so ownership can be transferred safely.
@@ -41,7 +38,7 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
    - `#` or `$` — special single-token placeholders that the **host parser/engine** resolves to its internal variables at runtime.
    - If a placeholder is **quoted** (e.g., `"#"`), it is treated as a literal `#`, not a placeholder.
 
-**Placeholder semantics**
+#### Placeholder semantics
 
 - `#` → **hash slot** (e.g., a parser’s current *identifier* token).
 - `$` → **dollar slot** (e.g., a parser’s current *literal* or *value* token).
@@ -55,11 +52,11 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
 ## 3) Instruction Reference
 
 ### CREATE
-```
 
+``` asm
 CREATE R?, TypeName;
-
 ```
+
 **Effect:** Create a new AST node of type `TypeName` and store it in `R?`.
 
 **Preconditions:** Destination register may be empty or occupied (it will be overwritten).
@@ -69,11 +66,11 @@ CREATE R?, TypeName;
 ---
 
 ### PUSH
-```
 
+``` asm
 PUSH R?;
-
 ```
+
 **Effect:** Move the node from `R?` **onto** the stack (LIFO).
 
 **Preconditions:** `R?` is **non-empty**.
@@ -85,11 +82,11 @@ PUSH R?;
 ---
 
 ### POP
-```
 
+``` asm
 POP R?;
+``` 
 
-```
 **Effect:** Pop the **top** node from the stack **into** `R?`.
 
 **Preconditions:** Stack is **non-empty**.
@@ -101,13 +98,13 @@ POP R?;
 ---
 
 ### SETA / SETB / SETC (string field set)
-```
 
+```asm
 SETA FieldName, Value;
 SETB FieldName, Value;
 SETC FieldName, Value;
-
 ```
+
 **Effect:** Set a **string** field on the node stored in register `RA`, `RB`, or `RC` respectively.
 
 - `Value` may be a quoted/bare string, or a **placeholder** `#` / `$`.
@@ -120,18 +117,19 @@ SETC FieldName, Value;
 ---
 
 ### SETNODEA / SETNODEB / SETNODEC (node → field move)
-```
 
+``` asm
 SETNODEA FieldName, Rsrc;
 SETNODEB FieldName, Rsrc;
 SETNODEC FieldName, Rsrc;
+``` 
 
-```
 **Effect:** Move the node from source register `Rsrc` **into** field `FieldName` of the node in destination register `RA`/`RB`/`RC`.
 
 - This is an **ownership transfer**: the parent takes ownership (`unique_ptr`) and **`Rsrc` becomes empty**.
 
 **Preconditions:**
+
 - Destination register is **non-empty**.
 - Source register is **non-empty**.
 - Destination node has a field named `FieldName` of type **`std::unique_ptr<BaseASTNode>`** (or compatible), with a descriptor setter that accepts a moved-in `unique_ptr`.
@@ -160,21 +158,21 @@ SETNODEA RHS, RC;   ; RA.RHS <- move(RC)
 
 Result:
 
-* `RA` holds `BinaryOperatorASTNode` with `LHS=Number(21)`, `RHS=Number(7)`.
-* `RB`, `RC` are empty.
+- `RA` holds `BinaryOperatorASTNode` with `LHS=Number(21)`, `RHS=Number(7)`.
+- `RB`, `RC` are empty.
 
 ---
 
-### 4.2 Using placeholders `#` and `$`
+## 4.2 Using placeholders `#` and `$`
 
 Assume the host parser populated:
 
-* `#` = `x` (an identifier),
-* `$` = `42` (a literal value as text).
+- `#` = `42` (a numerical value as text),
+- `$` = `x` (a string value).
 
 ```asm
 CREATE RB, VariableASTNode;
-SETB   Name, #;        ; Name = "x"
+SETB   Name, $;        ; Name = "x"
 
 CREATE RC, NumberASTNode;
 SETC   Val, $;         ; Val = "42"
@@ -184,7 +182,7 @@ SETA   Operator, "-";
 SETNODEA Child, RC;     ; RA.Child <- move(RC)
 ```
 
-> If `SETB Name, "#";` is used (quoted), the field receives the literal `#`, **not** the placeholder value.
+> If `SETB Name, "$";` is used (quoted), the field receives the literal `$`, **not** the placeholder value.
 
 ---
 
@@ -205,12 +203,12 @@ POP    RC;                   ; RC <- Variable("temp"), stack now empty
 
 ## 5) Error Scenarios
 
-* `PUSH R?;` with empty `R?` → runtime error (empty register).
-* `POP R?;` with empty stack → runtime error (empty stack).
-* `CREATE R?, UnknownType;` → runtime error (unknown type).
-* `SETA/SETB/SETC` on non-string field → runtime error (unsupported setter).
-* `SETA/SETB/SETC` with `#`/`$` when the corresponding placeholder slot is unset → runtime error.
-* `SETNODE*` to non-`unique_ptr<BaseASTNode>` field → runtime error (unsupported node setter).
+- `PUSH R?;` with empty `R?` → runtime error (empty register).
+- `POP R?;` with empty stack → runtime error (empty stack).
+- `CREATE R?, UnknownType;` → runtime error (unknown type).
+- `SETA/SETB/SETC` on non-string field → runtime error (unsupported setter).
+- `SETA/SETB/SETC` with `#`/`$` when the corresponding placeholder slot is unset → runtime error.
+- `SETNODE*` to non-`unique_ptr<BaseASTNode>` field → runtime error (unsupported node setter).
 
 Implementations should report instruction text and position in diagnostics.
 
@@ -218,38 +216,38 @@ Implementations should report instruction text and position in diagnostics.
 
 ## 6) Implementation Notes
 
-* **String setters:** `SETA/SETB/SETC` must always call the **string** overload (`setFieldStr` or equivalent). No numeric coercion in the assembler.
+- **String setters:** `SETA/SETB/SETC` must always call the **string** overload (`setFieldStr` or equivalent). No numeric coercion in the assembler.
 
-* **Quoting:** Strip matching leading/trailing `'` or `"`; no escape processing by default. If you need escapes, extend the grammar explicitly.
+- **Quoting:** Strip matching leading/trailing `'` or `"`; no escape processing by default. If you need escapes, extend the grammar explicitly.
 
-* **Placeholders:**
+- **Placeholders:**
   
-  * Treat `#` and `$` as **exact** single-token values (unquoted) that resolve to internal strings.
+  - Treat `#` and `$` as **exact** single-token values (unquoted) that resolve to internal strings.
   
-  * Provide engine APIs such as:
+  - Provide engine APIs such as:
     
-    * `void setPlaceholderHash(std::string v);`  // sets `#`
-    * `void setPlaceholderDollar(std::string v);` // sets `$`
+    - `void setPlaceholderHash(std::string v);`  // sets `#`
+    - `void setPlaceholderDollar(std::string v);` // sets `$`
   
-  * If unresolved, throw a clear error: e.g., `SETB Name, #; // error: placeholder # is unset`.
+  - If unresolved, throw a clear error: e.g., `SETB Name, #; // error: placeholder # is unset`.
 
-* **Ownership model:** Registers/stack store `std::unique_ptr<BaseASTNode>`. `CREATE`, `PUSH`, `POP`, `SETNODE*` are **move** operations.
+- **Ownership model:** Registers/stack store `std::unique_ptr<BaseASTNode>`. `CREATE`, `PUSH`, `POP`, `SETNODE*` are **move** operations.
 
-* **Field descriptors (child nodes):**
+- **Field descriptors (child nodes):**
   
-  * Store child fields as `std::unique_ptr<BaseASTNode>`.
-  * `setterAny(void* obj, void* valPtr)` should **move** from `*static_cast<std::unique_ptr<BaseASTNode>*>(valPtr)` into the node’s field.
-  * `getterAny(void* obj, void*& out)` should set `out = field.get(); return out != nullptr;`
+  - Store child fields as `std::unique_ptr<BaseASTNode>`.
+  - `setterAny(void* obj, void* valPtr)` should **move** from `*static_cast<std::unique_ptr<BaseASTNode>*>(valPtr)` into the node’s field.
+  - `getterAny(void* obj, void*& out)` should set `out = field.get(); return out != nullptr;`
 
-* **Engine → Computer for `SETNODE*`:**
+- **Engine → Computer for `SETNODE*`:**
   
-  * Pass the **address of the source register’s `unique_ptr`** into the field setter so the node can steal ownership.
+  - Pass the **address of the source register’s `unique_ptr`** into the field setter so the node can steal ownership.
 
 ---
 
 ## 7) Mini Grammar (EBNF-ish)
 
-```
+``` asm
 Script        := { Stmt ';' } ;
 Stmt          := Create | Push | Pop | SetStr | SetNode ;
 
@@ -294,7 +292,3 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 `#` / `$` resolve to engine-provided parser variables; quoted `"#"`/`"$"` are literal strings.
 
 ---
-
-```
-
-```

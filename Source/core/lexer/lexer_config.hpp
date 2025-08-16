@@ -14,7 +14,7 @@ namespace buchar::lex {
 
 struct TerminalDef {
     std::string spelling; // e.g. "==", ">=", "mod"
-    TokenId     id = T_INVALID;
+    TokenId     id = TK_INVALID;
     bool        caseSensitive = true;
     bool        isKeyword     = false; // textual terminals that should classify as keywords
 };
@@ -22,7 +22,7 @@ struct TerminalDef {
 struct DelimiterDef {
     std::string open;            // e.g. "\"", "'", "/*", "{", "<"
     std::string close;           // e.g. "\"", "'", "*/", "}", ">"
-    TokenId     id = T_STRING;   // default to string-like
+    TokenId     id = TK_STRING;   // default to string-like
     bool        allowNesting = false;
     bool        allowEscapes = false;
     bool        includeDelims = false; // whether to include open/close in lexeme

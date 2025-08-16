@@ -31,15 +31,15 @@ static const char* kindName(TokenKind k) {
 
 static const char* builtinIdName(TokenId id) {
     switch (id) {
-        case T_INVALID:    return "T_INVALID";
-        case T_EOF:        return "T_EOF";
-        case T_NEWLINE:    return "T_NEWLINE";
-        case T_ERROR:      return "T_ERROR";
-        case T_IDENTIFIER: return "T_IDENTIFIER";
-        case T_NUMBER:     return "T_NUMBER";
-        case T_STRING:     return "T_STRING";
-        case T_BLOCKTEXT:  return "T_BLOCKTEXT";
-        case T_DIRECTIVE:  return "T_DIRECTIVE";
+        case TK_INVALID:    return "TK_INVALID";
+        case TK_EOF:        return "TK_EOF";
+        case TK_NEWLINE:    return "TK_NEWLINE";
+        case TK_ERROR:      return "TK_ERROR";
+        case TK_IDENTIFIER: return "TK_IDENTIFIER";
+        case TK_NUMBER:     return "TK_NUMBER";
+        case TK_STRING:     return "TK_STRING";
+        case TK_BLOCKTEXT:  return "TK_BLOCKTEXT";
+        case TK_DIRECTIVE:  return "TK_DIRECTIVE";
         default: return nullptr; // user-defined terminals
     }
 }
@@ -113,14 +113,27 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
 
     // User terminal id block (1000+ just to keep them away from builtins)
     enum : TokenId {
-        TK_EQ=1001, TK_EQEQ=1002, TK_EQEQEQ=1003,
-        TK_GT=1004, TK_GTE=1005, TK_NE=1006, TK_LT=1007,
-        TK_PLUS=1008, TK_MINUS=1009, TK_STAR=1010, TK_SLASH=1011,
-        TK_LPAREN=1012, TK_RPAREN=1013,
-        TK_LBRACE=1014, TK_RBRACE=1015,
-        TK_SEMI=1016, TK_COMMA=1017,
-        TK_QMARK=1018, TK_COLON=1019,
-        TK_CARET=1020, TK_DOT=1021
+        TK_EQ=1001, 
+        TK_EQEQ=1002, 
+        TK_EQEQEQ=1003,
+        TK_GT=1004, 
+        TK_GTE=1005, 
+        TK_NE=1006, 
+        TK_LT=1007,
+        TK_PLUS=1008, 
+        TK_MINUS=1009, 
+        TK_STAR=1010, 
+        TK_SLASH=1011,
+        TK_LPAREN=1012, 
+        TK_RPAREN=1013,
+        TK_LBRACE=1014, 
+        TK_RBRACE=1015,
+        TK_SEMI=1016, 
+        TK_COMMA=1017,
+        TK_QMARK=1018, 
+        TK_COLON=1019,
+        TK_CARET=1020, 
+        TK_DOT=1021
     };
 
     // Operators / punctuators
@@ -155,13 +168,13 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
     kw("needs", 2005);
 
     // Delimiters: strings and comments
-    DelimiterDef dq; dq.open="\""; dq.close="\""; dq.id=T_STRING; dq.allowEscapes=true; dq.includeDelims=false; spec.delimiters.push_back(dq);
-    DelimiterDef sq; sq.open="'";   sq.close="'";   sq.id=T_STRING; sq.allowEscapes=true; sq.includeDelims=false; spec.delimiters.push_back(sq);
+    DelimiterDef dq; dq.open="\""; dq.close="\""; dq.id=TK_STRING; dq.allowEscapes=true; dq.includeDelims=false; spec.delimiters.push_back(dq);
+    DelimiterDef sq; sq.open="'";   sq.close="'";   sq.id=TK_STRING; sq.allowEscapes=true; sq.includeDelims=false; spec.delimiters.push_back(sq);
 
     // Block comment /* ... */
-    DelimiterDef bc; bc.open="/*"; bc.close="*/"; bc.id=T_BLOCKTEXT; bc.isComment=true; bc.allowNesting=true; spec.delimiters.push_back(bc);
+    DelimiterDef bc; bc.open="/*"; bc.close="*/"; bc.id=TK_BLOCKTEXT; bc.isComment=true; bc.allowNesting=true; spec.delimiters.push_back(bc);
     // Line comment // ... \n (we treat end-of-line as the close token)
-    DelimiterDef lc; lc.open="//"; lc.close="\n"; lc.id=T_BLOCKTEXT; lc.isComment=true; lc.allowNesting=false; lc.includeDelims=false; spec.delimiters.push_back(lc);
+    DelimiterDef lc; lc.open="//"; lc.close="\n"; lc.id=TK_BLOCKTEXT; lc.isComment=true; lc.allowNesting=false; lc.includeDelims=false; spec.delimiters.push_back(lc);
 
     // Example: if you want <...> blocks, uncomment the following. WARNING: this
     // will consume any '<' start as a block, before terminals. Only enable if that is intended.
@@ -184,7 +197,7 @@ int main(int argc, char** argv) {
     bool useString = false;
     bool identCaseSensitive = true;
 
-    // very light arg parsing: demo_lexer [-I dir]* [--string] [file]
+    // very light arg parsing: demo_lexer_text [-I dir]* [--string] [file]
     for (int i=1; i<argc; ++i) {
         std::string a = argv[i];
         if (a == "-I" && i+1 < argc) { includeDirs.push_back(argv[++i]); continue; }
@@ -192,7 +205,7 @@ int main(int argc, char** argv) {
         if (a == "--string") { useString = true; continue; }
         if (a == "--ident-ci") { identCaseSensitive = false; continue; }
         if (a == "--help" || a == "-h") {
-            std::cout << "Usage: demo_lexer [-I dir]* [--ident-ci] [--string] [file]\n";
+            std::cout << "Usage: demo_lexer_text [-I dir]* [--ident-ci] [--string] [file]\n";
             return 0;
         }
         // assume filename

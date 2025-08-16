@@ -97,7 +97,12 @@ add_executable(demo_ast_print
 )
 target_link_libraries(demo_ast_print PRIVATE ast_engine)
 
-add_executable(demo_lexer
-  source/demos/lexer/demo_lexer.cpp
+add_executable(demo_lexer_text
+  source/demos/lexer/demo_lexer_text.cpp
 )
-target_link_libraries(demo_lexer PRIVATE lexer)
+target_link_libraries(demo_lexer_text PRIVATE lexer)
+
+add_executable(demo_lexer_syntax
+  source/demos/lexer/demo_lexer_syntax.cpp
+)
+target_link_libraries(demo_lexer_syntax PRIVATE lexer)

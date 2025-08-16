@@ -14,15 +14,15 @@ using TokenId = unsigned;
 // Reserve a small, stable set of built-in IDs
 // 0 is invalid; keep user terminals >= 1024 to avoid clashes if you like.
 enum BuiltinTokenId : TokenId {
-    T_INVALID = 0,
-    T_EOF     = 1,
-    T_NEWLINE = 2,
-    T_ERROR   = 3,
-    T_IDENTIFIER = 10,
-    T_NUMBER     = 11,
-    T_STRING     = 12,
-    T_BLOCKTEXT  = 13,
-    T_DIRECTIVE  = 14,
+    TK_INVALID = 0,
+    TK_EOF     = 1,
+    TK_NEWLINE = 2,
+    TK_ERROR   = 3,
+    TK_IDENTIFIER = 10,
+    TK_NUMBER     = 11,
+    TK_STRING     = 12,
+    TK_BLOCKTEXT  = 13,
+    TK_DIRECTIVE  = 14,
 };
 
 enum class TokenKind : uint8_t {
@@ -45,7 +45,7 @@ struct SourceLocation {
 };
 
 struct Token {
-    TokenId       id = T_INVALID;
+    TokenId       id = TK_INVALID;
     TokenKind     kind = TokenKind::Error;
     std::string   lexeme;   // empty for pure punctuators
     SourceLocation loc{};

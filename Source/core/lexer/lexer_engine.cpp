@@ -33,7 +33,7 @@ static bool longerFirst(const TerminalDef& a, const TerminalDef& b) {
 LexerEngine::LexerEngine(LexerSpec spec) : spec_(std::move(spec)) {
     resetSpec(spec_); // builds tables
     // Initialize with EOF token
-    emit(T_EOF, TokenKind::EndOfFile, {});
+    emit(TK_EOF, TokenKind::EndOfFile, {});
 }
 
 void LexerEngine::resetSpec(LexerSpec spec) {
@@ -84,7 +84,7 @@ void LexerEngine::emit(TokenId id, TokenKind kind, std::string lexeme) {
 }
 
 void LexerEngine::emitError(const std::string& message) {
-    emit(T_ERROR, TokenKind::Error, message);
+    emit(TK_ERROR, TokenKind::Error, message);
 }
 
 void LexerEngine::skipTrivia() {
@@ -261,7 +261,7 @@ bool LexerEngine::tryDirective() {
                 return true;
             }
             // Consumed directive, produced no token; let caller rescan from new file
-            current_.id   = T_INVALID;
+            current_.id   = TK_INVALID;
             current_.kind = TokenKind::Directive;
             current_.lexeme.clear();
             return true; // consumed directive entirely, no token emitted
@@ -271,7 +271,7 @@ bool LexerEngine::tryDirective() {
     }
 
     // Unknown directive → emit as directive token text for now
-    emit(T_DIRECTIVE, TokenKind::Directive, word);
+    emit(TK_DIRECTIVE, TokenKind::Directive, word);
     return true;
 }
 
@@ -340,7 +340,7 @@ bool LexerEngine::tryDelimited() {
             return tryDelimited(); // there may be another comment right away
         }
 
-        TokenKind kind = (d.id == T_STRING) ? TokenKind::String : TokenKind::BlockText;
+        TokenKind kind = (d.id == TK_STRING) ? TokenKind::String : TokenKind::BlockText;
         emit(d.id, kind, std::move(lexeme));
         return true;
     }
@@ -375,7 +375,7 @@ bool LexerEngine::tryIdentifierOrKeyword() {
     if (it != keywordMap_.end()) {
         emit(it->second, TokenKind::Keyword, word);
     } else {
-        emit(T_IDENTIFIER, TokenKind::Identifier, word);
+        emit(TK_IDENTIFIER, TokenKind::Identifier, word);
     }
     return true;
 }
@@ -433,7 +433,7 @@ bool LexerEngine::tryNumber() {
         }
     }
 
-    emit(T_NUMBER, TokenKind::Number, std::move(num));
+    emit(TK_NUMBER, TokenKind::Number, std::move(num));
     return true;
 }
 
@@ -445,16 +445,16 @@ void LexerEngine::nextSymbol() {
     }
 
     while (true) {
-        if (src_.atGlobalEof()) { emit(T_EOF, TokenKind::EndOfFile, {}); return; }
+        if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
 
         // Always arrive here on a token boundary: whitespace/comments removed
         skipTrivia();
-        if (src_.atGlobalEof()) { emit(T_EOF, TokenKind::EndOfFile, {}); return; }
+        if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
 
         // 1) Directives (#include) – may push a new file (no token)
         if (tryDirective()) {
             if (current_.kind == TokenKind::Error) return;                // surfaced error
-            if (current_.id == T_INVALID || current_.kind == TokenKind::EndOfFile) {
+            if (current_.id == TK_INVALID || current_.kind == TokenKind::EndOfFile) {
                 // e.g., pushed include → rescan from new location
                 continue;
             }

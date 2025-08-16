@@ -17,7 +17,7 @@ for /r %%f in ("demo_lexer_text_*.txt") do (
     echo Testing file: %%~nxf
     set "files=!files!!sep!"%LEXERDIR%\%%~nxf""
     set "sep= "
-    "%LEXEREXEDIRFULL%\demo_lexer" "%%~nxf"
+    "%LEXEREXEDIRFULL%\demo_lexer_text" "%%~nxf"
 )
 popd
 echo.
