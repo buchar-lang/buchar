@@ -4,7 +4,6 @@
 // validate syntax based on predefined rules, and it is capable of handling
 // various programming constructs.
 
-//--- Syntax Parser
 #ifndef BUCHAR_SYNTAX_PARSER_HPP
 #define BUCHAR_SYNTAX_PARSER_HPP
 
@@ -14,26 +13,26 @@
 #include <vector>
 #include <unordered_set>
 #include <fstream>
-#include "syntax_kernel.hpp" 
-#include "lexer/lexer_kernel.hpp" // Include Lexer definitions
+#include "syntax_kernel.hpp"
+#include "lexer/lexer_kernel.hpp" // Token, TokenId, TokenKind
 
 namespace buchar {
-    namespace lex { 
-        class LexerEngine; 
-        struct LexerSpec; 
+    namespace lex {
+        class LexerEngine;
+        struct LexerSpec;
         struct Token;
         enum class TokenKind : uint8_t;
+        using TokenId = unsigned;
     }
 }
 
 namespace buchar::syntax {
 
 // -----------------------------------------------------------------------------
-// This class implements a syntax checker that uses a set of rules to validate the syntax of a given input code.
+// SyntaxParser: syntax-rules-driven parser building an NFA-like rule graph
 // -----------------------------------------------------------------------------
 class SyntaxParser {
 public:
-    // Default ctor: the implementation will build a LexerEngine
     explicit SyntaxParser();
     ~SyntaxParser();
 
@@ -43,64 +42,59 @@ public:
     SyntaxParser(const SyntaxParser&) = delete;
     SyntaxParser& operator=(const SyntaxParser&) = delete;
 
-    // Configuration 
+    // Configuration
     void setVerbosity(int verbosity);
     void setPrintCode(bool print);
-
-    // Configure #include search paths used while lexing syntax files.
     void addIncludePath(std::string dir);
 
-    // Return the shared_ptr by const‐reference (no extra copy of the set, 
-    // only one ref-count bump on the shared_ptr itself when you bind to a local PRule)
+    // Accessors
     const PRule& getStartRule() const noexcept;
-
-    // Return the terminal set by const‐reference (no copy)
     const std::unordered_set<std::string>& getTerminals() const noexcept;
 
-
-    // Entrypoints: parse from a file or an in-memory string.
+    // Entrypoints
     bool parseSyntaxFile(const std::string& fileName);
     bool parseSyntaxString(const std::string& virtualName, const std::string& text);
 
-
-    //--- printSyntax functions
+    // Debug print
     void printSyntax();
 
 private:
     struct Impl;                       // hidden implementation
     std::unique_ptr<Impl> P_;          // compilation firewall
 
-    //std::ifstream file; 
-    //unsigned char currentChar;
-    //TSymbolType typeSymbol;
-    //std::string stringSymbol;
-    PRule listRule, endRule, startRule;
-    PNode startNode, endNode;
+    PRule listRule{}, endRule{}, startRule{};
+    PNode startNode{}, endNode{};
     std::unordered_set<std::string> terminalSymbols;
-    bool isValid;
-    //int line = 1;
-    //int column = 0;    
-    //int rulesCount = 0;
-    int optLogVerbosity; // Verbosity level for log output
-    bool optPrintCode; // Flag to control printing of AST Assembler Code in nodes
-    int error = 0;
+    bool isValid{false};
+    int  optLogVerbosity{0};
+    bool optPrintCode{false};
+    int  error{0};
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
-    //--- shared functions
-    //void GetChar();
-    //void SkipWhitespace();
-    //--- parseSyntaxFile functions
-    //void GetSyntaxSym(); 
+
+    //--- Centralized token API (safe: returns by value)
+    buchar::lex::Token peek() const;              // current token (no advance)
+    buchar::lex::Token consume();                 // advance and return new current
+    bool match(buchar::lex::TokenId id);          // if peek()==id, consume() and return true
+    void expect(buchar::lex::TokenId id, const char* msg);
+    bool atEnd() const;
+
+    //--- Helpers
+    void maybeAttachCode(PNode& node);            // handle optional ": { code }"
     void FindRule(const std::string& S, PRule& h);
-    void TermNode(PNode& startNode, PNode& endNode, PNode& r);
+
+    //--- Recursive-descent pieces
     void FactorNode(PNode& startNode, PNode& endNode);
+    void TermNode(PNode& startNode, PNode& endNode, PNode& last);
     void ExpressionNode(PNode& startNode, PNode& endNode);
+
+    //--- Printing
     void PrintNodes(const PNode printNode, const PNode stopNode, int depth = 0);
     void PrintRules(const PRule printRule);
 };
 
 } // namespace buchar::syntax
 
-#endif //BUCHAR_SYNTAX_PARSER_HPP
+#endif // BUCHAR_SYNTAX_PARSER_HPP

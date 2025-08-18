@@ -94,7 +94,8 @@ void buchar::checker::CodeChecker::getChar() {
 
     // Normal character: append RAW to display buffer; uppercase for parsing
     currentLine_.push_back(static_cast<char>(ch));
-    currentChar = static_cast<unsigned char>(std::toupper(ch));
+    //currentChar = static_cast<unsigned char>(std::toupper(ch));
+    currentChar = static_cast<unsigned char>(ch);
     ++column;   // 1-based column for display
 }
 
