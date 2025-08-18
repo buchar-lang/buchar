@@ -24,7 +24,8 @@ int main(int argc, char* argv[]) {
     options.add_options()
         ("s,syntax", "Syntax file", cxxopts::value<std::string>())
         ("p,print", "Print syntax rules", cxxopts::value<bool>()->default_value("false"))
-        ("c,copy", "Copy source code files", cxxopts::value<bool>()->default_value("false"))
+        ("c,copy", "Copy source files code to console while compiling", cxxopts::value<bool>()->default_value("false"))
+        ("printcode", "Print AST Assembler code in nodes", cxxopts::value<bool>()->default_value("false"))
         ("v,verbosity", "Verbosity level (0..2)", cxxopts::value<int>()->default_value("0"))
         ("files", "Test code files", cxxopts::value<std::vector<std::string>>())
         ("h,help", "Print usage");
@@ -51,7 +52,12 @@ int main(int argc, char* argv[]) {
     std::string syntaxFile = result["syntax"].as<std::string>();
     bool printSyntax = result["print"].as<bool>();
     int verbosity = result["verbosity"].as<int>();
+    bool printCode = result["printcode"].as<bool>();
     bool copySources = result["copy"].as<bool>();
+
+    std::cout << "printSyntax = " << printSyntax << std::endl;
+    std::cout << "printCode = " << printCode << std::endl;
+    std::cout << "copySources = " << copySources << std::endl;
 
     // Initialize the syntax parser
     buchar::syntax::SyntaxParser syntaxParser;
@@ -60,9 +66,11 @@ int main(int argc, char* argv[]) {
         buchar::ast::registerArithmeticNodes();
 
         syntaxParser.setVerbosity(verbosity);
-        syntaxParser.setPrintSyntax(printSyntax); // Enable printing of syntax in nodes
-        syntaxParser.ParseSyntax(syntaxFile);
-        if (printSyntax) syntaxParser.PrintSyntax();
+        syntaxParser.setPrintCode(printCode); // Enable printing of AST Assembler code in nodes
+        syntaxParser.parseSyntaxFile(syntaxFile);
+        if (printSyntax) {
+            syntaxParser.printSyntax();
+        }
     } catch (const std::exception& e) {
         std::cerr << "Error syntax parsing: " << e.what() << std::endl;
         return 2;

@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     options.add_options()
         ("s,syntax", "Syntax file", cxxopts::value<std::string>())
         ("p,print", "Print syntax rules", cxxopts::value<bool>()->default_value("false"))
-        ("c,copy", "Copy source code files", cxxopts::value<bool>()->default_value("false"))
+        ("c,copy", "Copy source files code to console while compiling", cxxopts::value<bool>()->default_value("false"))
         ("v,verbosity", "Verbosity level (0..2)", cxxopts::value<int>()->default_value("0"))
         ("files", "Test code files", cxxopts::value<std::vector<std::string>>())
         ("h,help", "Print usage");
@@ -51,9 +51,11 @@ int main(int argc, char* argv[]) {
     buchar::syntax::SyntaxParser syntaxParser;
     try {
         syntaxParser.setVerbosity(verbosity);
-        syntaxParser.setPrintSyntax(printSyntax);
-        syntaxParser.ParseSyntax(syntaxFile);
-        if (printSyntax) syntaxParser.PrintSyntax();
+        syntaxParser.setPrintCode(false); // Disable printing of AST Assembler code in nodes
+        syntaxParser.parseSyntaxFile(syntaxFile);
+        if (printSyntax) {
+            syntaxParser.printSyntax();
+        }
     } catch (const std::exception& e) {
         std::cerr << "Error syntax parsing: " << e.what() << std::endl;
         return 2;

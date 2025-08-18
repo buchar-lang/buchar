@@ -8,7 +8,8 @@
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "--syntax=${workspaceFolder}/syntax/definitions/examples/arit_placeholders.syn",
-        "--print=false",
+        "--print=true",
+        "--printcode=true",
         "--verbosity=0",
         "${workspaceFolder}/syntax/tests/examples/code_arit_placeholders_01.prg"
       ],

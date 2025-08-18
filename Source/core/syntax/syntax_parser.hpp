@@ -35,7 +35,7 @@ private:
     int column = 0;    
     int rulesCount = 0;
     int optLogVerbosity; // Verbosity level for log output
-    bool optPrintSyntax; // Flag to control printing of syntax in nodes
+    bool optPrintCode; // Flag to control printing of AST Assembler Code in nodes
 
     int error = 0;
 
@@ -45,7 +45,7 @@ private:
     //--- shared functions
     void GetChar();
     void SkipWhitespace();
-    //--- ParseSyntax functions
+    //--- parseSyntaxFile functions
     void GetSyntaxSym(); 
     void FindRule(const std::string& S, PRule& h);
     void TermNode(PNode& startNode, PNode& endNode, PNode& r);
@@ -64,14 +64,11 @@ public:
     const std::unordered_set<std::string>& getTerminals() const noexcept;
 
     void setVerbosity(int verbosity);
-    void setPrintSyntax(bool print);
+    void setPrintCode(bool print);
 
-    //--- ParseSyntax functions
-    void ParseSyntaxFile(const std::string& fileName);
-    void ParseSyntaxString(const std::string& syntaxString);
-    void ParseSyntaxStream(std::istream& inputStream);
-    void ParseSyntax(const std::string& SyntaxeName);
-    void PrintSyntax();    
+    //--- parseSyntaxFile functions
+    void parseSyntaxFile(const std::string& SyntaxeName);
+    void printSyntax();    
 };
 
 } // namespace buchar::syntax

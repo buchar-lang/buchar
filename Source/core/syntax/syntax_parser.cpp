@@ -14,7 +14,7 @@ SyntaxParser::SyntaxParser()
     , startNode(nullptr)
     , endNode(nullptr)
     , optLogVerbosity(0)
-    , optPrintSyntax(false) 
+    , optPrintCode(false) 
 {
     listRule = nullptr;
     endRule = nullptr;
@@ -306,7 +306,7 @@ void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int d
     {   
         printf("[%s]", printNode->nonterminalSymbol->ruleName.c_str());
     }
-    if ((printNode->code != "") && optPrintSyntax) printf(": {%s}", printNode->code.c_str());
+    if ((printNode->code != "") && optPrintCode) printf(": {%s}", printNode->code.c_str());
 
     // Recursive call to print the next node
     PrintNodes(printNode->nextNode, testNode, depth);
@@ -342,7 +342,7 @@ void SyntaxParser::PrintRules(const PRule printRule){
 // ----------------------------------------------------------------------------
 // Syntax Printing
 // ----------------------------------------------------------------------------
-void SyntaxParser::PrintSyntax(){
+void SyntaxParser::printSyntax(){
     Log("Syntax rules:", 0);
     PrintRules(startRule);
 }
@@ -350,7 +350,7 @@ void SyntaxParser::PrintSyntax(){
 // ----------------------------------------------------------------------------
 // Syntax Parsing
 // ----------------------------------------------------------------------------
-void SyntaxParser::ParseSyntax(const std::string& SyntaxeName) {
+void SyntaxParser::parseSyntaxFile(const std::string& SyntaxeName) {
     Log("Parsing syntax file: " + SyntaxeName, 0);
 
     file.open(SyntaxeName, std::ios::binary);
@@ -409,8 +409,8 @@ void SyntaxParser::setVerbosity(int verbosity) {
     optLogVerbosity = verbosity;
 }
 
-void SyntaxParser::setPrintSyntax(bool print) {
-    optPrintSyntax = print;
+void SyntaxParser::setPrintCode(bool print) {
+    optPrintCode = print;
 }
 
 // -----------------------------------------------------------------------------
