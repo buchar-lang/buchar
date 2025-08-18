@@ -14,7 +14,8 @@ set(SHARED_INC ${CMAKE_CURRENT_SOURCE_DIR}/source/core)
 # ---- Shared libraries (compiled ONCE per config) ----
 # syntax
 add_library(syntax STATIC
-  source/core/syntax/syntax_parser.cpp
+  source/core/syntax/syntax_specs.cpp
+  source/core/syntax/syntax_parser.cpp  
 )
 target_include_directories(syntax PUBLIC ${SHARED_INC})
 target_compile_options(syntax PUBLIC ${EXC_FLAG})
@@ -53,13 +54,13 @@ add_executable(bucharx
   source/buchar_syntax_checker/code_checker.cpp
   source/buchar_syntax_checker/bucharx.cpp
 )
-target_link_libraries(bucharx PRIVATE syntax)
+target_link_libraries(bucharx PRIVATE lexer syntax)
 
 add_executable(bucharp
   source/buchar_AST_parser/code_parser.cpp
   source/buchar_AST_parser/bucharp.cpp
 )
-target_link_libraries(bucharp PRIVATE syntax ast_engine)
+target_link_libraries(bucharp PRIVATE lexer syntax ast_engine)
 
 # ---- DEMO Executables (link, don't recompile shared units) ----
 add_executable(demo_ast_factory

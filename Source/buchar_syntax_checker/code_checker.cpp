@@ -1,12 +1,15 @@
 #include "code_checker.hpp" // Include the Syntax-rules-driven Code Checker"
+#include "lexer/lexer_kernel.hpp" 
 #include "syntax/syntax_kernel.hpp" 
+#include "syntax/syntax_specs.hpp" 
 
 buchar::checker::CodeChecker::~CodeChecker() = default;
 
 buchar::checker::CodeChecker::CodeChecker(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols)
     : file(),                             // default-construct the ifstream
     currentChar('\0'),
-    typeSymbol(buchar::syntax::TSymbolType::symEmpty),
+    //typeSymbol(buchar::syntax::TSymbolType::symEmpty),
+    tokenId(buchar::lex::TK_INVALID),
     stringSymbol(),                     // empty string
     startRule(startRule),               // copy in the start rule
     terminalSymbols(terminalSymbols),   // copy in the terminals
@@ -139,7 +142,8 @@ void buchar::checker::CodeChecker::getSym(){
             }
         }
 
-        typeSymbol = buchar::syntax::TSymbolType::symNumber;
+        //typeSymbol = buchar::syntax::TSymbolType::symNumber;
+        tokenId = buchar::syntax::TK_NUM_PLACEHOLDER;
 
     // 4) Identifier or predefined terminal symbol
     } else if (std::isalpha(currentChar)) {
@@ -151,9 +155,11 @@ void buchar::checker::CodeChecker::getSym(){
         } while (std::isalnum(static_cast<unsigned char>(currentChar)));
 
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            tokenId = buchar::syntax::TK_TERMINAL;
         } else {
-            typeSymbol = buchar::syntax::TSymbolType::symIdentifier;
+            //typeSymbol = buchar::syntax::TSymbolType::symIdentifier;
+            tokenId = buchar::syntax::TK_IDENT_PLACEHOLDER;
         }
 
     // 5) Single‐character token (operators, punctuation, …)
@@ -162,16 +168,19 @@ void buchar::checker::CodeChecker::getSym(){
         getChar();
         // you can choose whether single-char tokens live in terminalSymbols
         if (terminalSymbols.count(stringSymbol)) {
-            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            tokenId = buchar::syntax::TK_TERMINAL;
         } else {
             // fall back (or introduce a symPunct / symUnknown)
-            typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
+            tokenId = buchar::syntax::TK_TERMINAL;
         }
 
     // 6) End of input
     } else {
         stringSymbol.clear();
-        typeSymbol = buchar::syntax::TSymbolType::symEndOfFile;  // if you have one
+        //typeSymbol = buchar::syntax::TSymbolType::symEndOfFile;  // if you have one
+        tokenId = buchar::lex::TK_EOF;
     }
 
     Log(stringSymbol, 1);
@@ -242,7 +251,8 @@ void buchar::checker::CodeChecker::prepareForCheck() {
     if (file.is_open()) file.close();
     file.clear();                     // clear fail/eof bits so next open() works
     currentChar = '\0';
-    typeSymbol = buchar::syntax::TSymbolType::symEmpty;
+    //typeSymbol = buchar::syntax::TSymbolType::symEmpty;
+    tokenId = buchar::lex::TK_INVALID;
     stringSymbol.clear();
 
     // --- positions & status ---
@@ -292,19 +302,22 @@ void buchar::checker::CodeChecker::analyzeCode(const buchar::syntax::PRule& targ
     while (s) {
         Log(indent + "s = " + (
             s->isTerminal ? 
-            " (" + s->terminalSymbol + ")" : 
+            " (" + s->terminalLexeme + ")" : 
             " ([" + s->nonterminalSymbol->ruleName + "])"
         ), 2);
         if (s->isTerminal) {
             if (
-                (s->typeTerminal == typeSymbol) &&
-                ((s->terminalSymbol == stringSymbol) || (s->typeTerminal == buchar::syntax::TSymbolType::symIdentifier) || (s->typeTerminal == buchar::syntax::TSymbolType::symNumber))
+                (s->terminalId == tokenId) &&
+                (
+                    (s->terminalLexeme == stringSymbol) || 
+                    (s->terminalId == buchar::syntax::TK_IDENT_PLACEHOLDER) || 
+                    (s->terminalId == buchar::syntax::TK_NUM_PLACEHOLDER))
             ) {
                 matchResult = 1;
-                Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
+                Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalLexeme, 2);
                 getSym();
             } else {
-                if (s->terminalSymbol.empty()){
+                if (s->terminalLexeme.empty()){
                     matchResult = 1;
                 } else {
                     matchResult = 0;
@@ -322,7 +335,7 @@ void buchar::checker::CodeChecker::analyzeCode(const buchar::syntax::PRule& targ
             if (s) {
                 Log(indent + "s = " + (
                     s->isTerminal ? 
-                    " (" + s->terminalSymbol + ")" : 
+                    " (" + s->terminalLexeme + ")" : 
                     " ([" + s->nonterminalSymbol->ruleName + "])"
                 ), 2);
             }else{
@@ -334,7 +347,7 @@ void buchar::checker::CodeChecker::analyzeCode(const buchar::syntax::PRule& targ
             if (s) {
                 Log(indent + "s = " + (
                     s->isTerminal ? 
-                    " (" + s->terminalSymbol + ")" : 
+                    " (" + s->terminalLexeme + ")" : 
                     " ([" + s->nonterminalSymbol->ruleName + "])"
                 ), 2);
             }else{
@@ -378,7 +391,7 @@ bool buchar::checker::CodeChecker::checkCode(const std::string& ProgramName) {
 
 
     // Optional: enforce full consumption of input
-    if (result == 1 && error == 0 && typeSymbol != buchar::syntax::TSymbolType::symEndOfFile) {
+    if (result == 1 && error == 0 && tokenId != buchar::lex::TK_EOF) {
         result = 0; // trailing junk
     }
 

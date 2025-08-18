@@ -1,15 +1,47 @@
 //syntax_parser.cpp
 
 #include "syntax_parser.hpp" // Include the Syntax Parser header
+#include "syntax_specs.hpp" // Include the Syntax Specification header
+#include "lexer/lexer_kernel.hpp" // Include Lexer definitions
+#include "lexer/lexer_engine.hpp"  // Include the LexerEngine definition
 
 namespace buchar::syntax {
+
+using buchar::lex::LexerEngine;
+using buchar::lex::LexerSpec;
+using buchar::lex::Token;
+using buchar::lex::TokenKind;
+
+//------------------------------------------------------------------------------
+// Private implementation
+//------------------------------------------------------------------------------
+struct SyntaxParser::Impl {
+  LexerEngine L;            // the shared lexer instance for syntax files
+
+// Construct the lexer from the canonical syntax spec
+  Impl()
+  : L(makeSyntaxSpec())   // <-- uses your static buchar::lex::LexerSpec makeSyntaxSpec()
+  {}
+
+  void addIncludePath(std::string dir) {
+    L.addIncludePath(std::move(dir));
+  }
+
+  Token getCurrentToken() const {
+    return L.current();
+  }
+
+  Token getNextToken() {
+    L.nextSymbol();
+    return L.current();
+  }
+};
 
 // -----------------------------------------------------------------------------
 // SyntaxParser Constructor
 // -----------------------------------------------------------------------------
 SyntaxParser::SyntaxParser() 
-    : currentChar('\0')
-    , typeSymbol(TSymbolType::symEmpty)
+    : P_(std::make_unique<Impl>())
     , isValid(false)
     , startNode(nullptr)
     , endNode(nullptr)
@@ -19,6 +51,25 @@ SyntaxParser::SyntaxParser()
     listRule = nullptr;
     endRule = nullptr;
     startRule = nullptr;
+}
+
+SyntaxParser::~SyntaxParser() = default;
+SyntaxParser::SyntaxParser(SyntaxParser&&) noexcept = default;
+SyntaxParser& SyntaxParser::operator=(SyntaxParser&&) noexcept = default;
+
+//------------------------------------------------------------------------------
+// Configuration
+//------------------------------------------------------------------------------
+void SyntaxParser::addIncludePath(std::string dir) { 
+    P_->L.addIncludePath(std::move(dir)); 
+}
+
+void SyntaxParser::setVerbosity(int verbosity) {
+    optLogVerbosity = verbosity;
+}
+
+void SyntaxParser::setPrintCode(bool print) {
+    optPrintCode = print;
 }
 
 // -----------------------------------------------------------------------------
@@ -34,122 +85,13 @@ void SyntaxParser::Log(const std::string& message, int verbosity = 1) {
 // Error Handling
 // -----------------------------------------------------------------------------
 void SyntaxParser::Error(const std::string& message, int errorCode) {
-    printf("Error #%d: Error in the syntax on the line %d, character %d: %s.\n", errorCode, line, column - 1, message.c_str());
+    printf(
+        "Error #%d: Error in the syntax on the line %d, character %d: %s.\n", 
+        errorCode, P_->L.currentLine(), P_->L.currentColumn() - 1, message.c_str()
+    );
     error = errorCode;    // mark and let parseCode() finish gracefully
     return;
 }
-
-// -----------------------------------------------------------------------------
-// Character Handling
-// -----------------------------------------------------------------------------
-void SyntaxParser::GetChar() {
-    // read one character (or EOF)
-    int raw = file.get();                      
-    if (raw != EOF) {
-        // 1) normalize to uppercase safely
-        currentChar = static_cast<unsigned char>(std::toupper(raw));
-        // 2) advance your column counter  
-        ++column;
-    }
-    else {
-        // hit end‐of‐file
-        currentChar = '\0';
-    }
-}
-
-//-----------------------------------------------------------------------------
-// Whitespace Handling
-// -----------------------------------------------------------------------------
-void SyntaxParser::SkipWhitespace() {
-    while (isspace(currentChar)) {
-        if (currentChar == '\n') {
-            line++;
-            column = 0;
-        }
-        GetChar();
-    }
-}
-
-//-----------------------------------------------------------------------------
-// Syntax Symbols Handling
-// -----------------------------------------------------------------------------
-void SyntaxParser::GetSyntaxSym() {
-    SkipWhitespace();
-
-    if (currentChar == '<') {
-        typeSymbol = TSymbolType::symNonTerminal;
-        stringSymbol.clear();
-        GetChar();
-        while (currentChar != '>') {
-            stringSymbol += currentChar;
-            GetChar();
-        }
-        GetChar();
-    } else if (currentChar == '\'') {
-        typeSymbol = TSymbolType::symTerminal;
-        GetChar();
-        stringSymbol = currentChar;
-        GetChar();
-        while (currentChar != '\'') {
-            stringSymbol += currentChar;
-            GetChar();
-        }
-        GetChar();
-    } else if (currentChar == '#') {
-        typeSymbol = TSymbolType::symNumber;
-        stringSymbol = "<number>";
-        GetChar();
-    } else if (currentChar == '$') {
-        typeSymbol = TSymbolType::symIdentifier;
-        stringSymbol = "<identifier>";
-        GetChar();
-    } else if (currentChar == '{') {
-        typeSymbol = TSymbolType::symCode;
-        GetChar();
-        stringSymbol = currentChar;
-        GetChar();
-        while (currentChar != '}') {
-            stringSymbol += currentChar;
-            GetChar();
-        }
-        GetChar();
-    } else if (currentChar == ',') {
-        typeSymbol = TSymbolType::symAlternative;
-        GetChar();
-    } else if (currentChar == ';') {
-        typeSymbol = TSymbolType::symSmCol;
-        GetChar();
-    } else if (currentChar == ':') {
-        typeSymbol = TSymbolType::symDblDot;
-        GetChar();
-    } else if (currentChar == '.') {
-        typeSymbol = TSymbolType::symDot;
-        GetChar();
-    } else if (currentChar == '=') {
-        typeSymbol = TSymbolType::symAssig;
-        GetChar();
-    } else if (currentChar == '[') {
-        typeSymbol = TSymbolType::symBra;
-        GetChar();
-    } else if (currentChar == ']') {
-        typeSymbol = TSymbolType::symKet;
-        GetChar();
-    } else if (currentChar == '/') {
-        GetChar(); 
-        if (currentChar == '/') {
-        do {
-            GetChar();
-        } while (currentChar != '\n' && currentChar != '\0');
-        }
-        GetChar();
-        GetSyntaxSym(); // Recursive call to skip comments
-    } else if (currentChar == '\0') {
-        // End of file
-    } else {
-        Error("Undefined char '" + std::string(1, currentChar)  + "' in definition syntax", 1);
-    }
-}
-
 
 // -----------------------------------------------------------------------------
 // Rule Finding
@@ -173,48 +115,50 @@ void SyntaxParser::FindRule(const std::string& S, PRule& currentRule) {
 // -----------------------------------------------------------------------------
 void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     //cout << endl << "FactorNode" << endl;
+    buchar::lex::Token curToken = P_->getCurrentToken();
     if (
-        typeSymbol == TSymbolType::symNonTerminal || 
-        typeSymbol == TSymbolType::symTerminal || 
-        typeSymbol == TSymbolType::symNumber || 
-        typeSymbol == TSymbolType::symIdentifier || 
-        typeSymbol == TSymbolType::symEmpty
+        curToken.id == TK_NONTERM ||
+        curToken.id == TK_TERMINAL ||
+        curToken.id == TK_NUM_PLACEHOLDER ||
+        curToken.id == TK_IDENT_PLACEHOLDER ||
+        curToken.id == buchar::lex::TK_INVALID
     ) {
-        if (typeSymbol == TSymbolType::symNonTerminal) {
+        if (curToken.id == TK_NONTERM) {
             // Non-terminal symbol
             PRule currentRule;
-            FindRule(stringSymbol, currentRule);
+            FindRule(curToken.lexeme, currentRule);
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
         } else {
             // Terminal symbol, identifier, number or empty
-            if (typeSymbol == TSymbolType::symTerminal) {
-                startNode = std::make_shared<TNode>(stringSymbol, nullptr, nullptr);
-                terminalSymbols.insert(stringSymbol);
-            } else if (typeSymbol == TSymbolType::symNumber || typeSymbol == TSymbolType::symIdentifier) {
-                startNode = std::make_shared<TNode>(typeSymbol, nullptr, nullptr);
-            }            
+            if (curToken.id == TK_TERMINAL) {
+                startNode = std::make_shared<TNode>(curToken.lexeme, nullptr, nullptr);
+                terminalSymbols.insert(curToken.lexeme);
+            } else if (curToken.id == TK_NUM_PLACEHOLDER || curToken.id == TK_IDENT_PLACEHOLDER) {
+                startNode = std::make_shared<TNode>(curToken.id, nullptr, nullptr);
+            }
         }
         endNode = startNode;
-        GetSyntaxSym();
-        if (typeSymbol == TSymbolType::symDblDot) {
-            GetSyntaxSym();
-            if (typeSymbol == TSymbolType::symCode) {
-                startNode->code = stringSymbol;
-                GetSyntaxSym();
+        curToken = P_->getNextToken(); // GetSyntaxSym();
+        if (curToken.id == TK_COLON) {
+            curToken = P_->getNextToken();
+            if (curToken.id == TK_CODEBLOCK) {
+                startNode->code = curToken.lexeme;
+                curToken = P_->getNextToken();
             } else {
                 Error("Expected code after ':'", 2);
             }
         }
-    } else if (typeSymbol == TSymbolType::symBra) {
-        GetSyntaxSym();
+    } else if (curToken.id == TK_LBRACK) {
+        curToken = P_->getNextToken();
         PNode aNode, bNode;
         TermNode(startNode, aNode, bNode);
         bNode->nextNode = startNode;
         bNode = std::make_shared<TNode>("", nullptr, nullptr);
         aNode->altNode = bNode;
         endNode = bNode;        
-        if (typeSymbol == TSymbolType::symKet) {
-            GetSyntaxSym();
+        curToken = P_->getCurrentToken();
+        if (curToken.id == TK_RBRACK) {
+            curToken = P_->getNextToken();
         } else {
             Error("Expected ']' after '['", 3);
         }
@@ -232,23 +176,25 @@ void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
     PNode b, c;
     FactorNode(startNode, a);
     endNode = a;
+    buchar::lex::Token curToken = P_->getCurrentToken();
     while (
-        typeSymbol == TSymbolType::symNonTerminal || 
-        typeSymbol == TSymbolType::symTerminal || 
-        typeSymbol == TSymbolType::symNumber || 
-        typeSymbol == TSymbolType::symIdentifier || 
-        typeSymbol == TSymbolType::symBra || 
-        typeSymbol == TSymbolType::symEmpty
+        curToken.id == TK_NONTERM || 
+        curToken.id == TK_TERMINAL || 
+        curToken.id == TK_NUM_PLACEHOLDER || 
+        curToken.id == TK_IDENT_PLACEHOLDER || 
+        curToken.id == TK_LBRACK || 
+        curToken.id == buchar::lex::TK_INVALID
     ) {
         FactorNode(a->nextNode, b);
         a->altNode = nullptr;
         a = b;
     }    
-    if (typeSymbol == TSymbolType::symDblDot) {
-        GetSyntaxSym();
-        if (typeSymbol == TSymbolType::symCode) {
-            a->code = stringSymbol;
-            GetSyntaxSym();
+    curToken = P_->getCurrentToken();
+    if (curToken.id == TK_COLON) {
+        curToken = P_->getNextToken();
+        if (curToken.id == TK_CODEBLOCK) {
+            a->code = curToken.lexeme;
+            curToken = P_->getNextToken();
         } else {
             Error("Expected code after ':'", 5);
         }
@@ -263,8 +209,9 @@ void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
     PNode a, b, c;
     TermNode(startNode, a, c);
     c->nextNode = nullptr;
-    while (typeSymbol == TSymbolType::symAlternative) {
-        GetSyntaxSym();
+    buchar::lex::Token curToken = P_->getCurrentToken();
+    while (curToken.id == TK_ALTERNATIVE) {
+        curToken = P_->getNextToken();
         TermNode(a->altNode, b, c);
         c->nextNode = nullptr;
         a = b;
@@ -300,7 +247,7 @@ void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int d
     // Print the current node
     if (printNode->isTerminal)
     {
-        printf("'%s' ", printNode->terminalSymbol.c_str());
+        printf("'%s' ", printNode->terminalLexeme.c_str());
     }
     else
     {   
@@ -350,42 +297,49 @@ void SyntaxParser::printSyntax(){
 // ----------------------------------------------------------------------------
 // Syntax Parsing
 // ----------------------------------------------------------------------------
-void SyntaxParser::parseSyntaxFile(const std::string& SyntaxeName) {
-    Log("Parsing syntax file: " + SyntaxeName, 0);
+bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
+    Log("Parsing syntax file: " + fileName, 0);
 
-    file.open(SyntaxeName, std::ios::binary);
-    if (!file.is_open()) {
-        Error("Unable to open syntax file: " + SyntaxeName, 6);
+    if (!fileName.empty()) {
+        if (!P_->L.setFileName(fileName)) {
+            Error("Unable to open syntax file: " + fileName, 6);
+            return false;
+        }
     }
 
+    unsigned int rulesCount = 0;
     endRule = std::make_shared<TRule>("\x01", nullptr, nullptr);
     listRule = endRule;
-    FindRule("START", startRule);
+    FindRule("start", startRule);
 
-    GetChar();
-    GetSyntaxSym();
-    while (!file.eof()) {
+    // Tokenize syntax file until EOF
+    buchar::lex::Token curToken = P_->getNextToken();
+    while (true) {
+        curToken = P_->getCurrentToken();
+        if (curToken.kind == TokenKind::EndOfFile) 
+            break;
         PRule h;
-        FindRule(stringSymbol, h);
-        GetSyntaxSym();
-        if (typeSymbol == TSymbolType::symAssig) {
-            GetSyntaxSym();
+        FindRule(curToken.lexeme, h);
+        curToken = P_->getNextToken(); //GetSyntaxSym();
+        if (curToken.id == TK_ASSIGN) {
+            curToken = P_->getNextToken(); //GetSyntaxSym();
         } else {
             Error("Expected '='", 7);
-            return;
+            return false;
         }
         ExpressionNode(h->inputNode, startNode);
         startNode->altNode = nullptr;
         rulesCount++;
-        if (typeSymbol == TSymbolType::symDot) {
-            break;
-        } else if (typeSymbol != TSymbolType::symSmCol) {
+        curToken = P_->getCurrentToken();
+        if (curToken.id == TK_DOT) {
+            //break;
+            continue;
+        } else if (curToken.id != TK_SEMI) {
             Error("Expected ';'", 8);
-            return;
+            return false;
         }
-        GetSyntaxSym();
+        curToken = P_->getNextToken(); //GetSyntaxSym();
     }
-    file.close();
 
     auto h = listRule;
     isValid = true;
@@ -397,20 +351,11 @@ void SyntaxParser::parseSyntaxFile(const std::string& SyntaxeName) {
         h = h->nextRule;
     }
     if (!isValid) {
-        exit(2);
+        //exit(2);
+        return false;
     }
     Log("Compiled " + std::to_string(rulesCount) + " rules", 0);
-}
-
-// -----------------------------------------------------------------------------
-// Set Verbosity Level
-// -----------------------------------------------------------------------------
-void SyntaxParser::setVerbosity(int verbosity) {
-    optLogVerbosity = verbosity;
-}
-
-void SyntaxParser::setPrintCode(bool print) {
-    optPrintCode = print;
+    return true;
 }
 
 // -----------------------------------------------------------------------------
