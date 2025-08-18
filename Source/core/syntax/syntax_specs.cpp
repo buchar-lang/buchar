@@ -1,5 +1,8 @@
 //syntax_specs.cpp
 
+#include <iostream>
+#include <iomanip>
+
 #include "syntax_specs.hpp" // Include the Syntax Specification header
 #include "lexer/lexer_kernel.hpp" // Include LexerSpec definition
 #include "lexer/lexer_config.hpp" // Include LexerConfig definition
@@ -66,5 +69,67 @@ buchar::lex::LexerSpec makeSyntaxSpec() {
 
     return spec;
 }
+
+const char* kindName(buchar::lex::TokenKind kind) {
+    switch (kind) {
+        case buchar::lex::TokenKind::Terminal:   return "Terminal";
+        case buchar::lex::TokenKind::Identifier: return "Identifier";
+        case buchar::lex::TokenKind::Keyword:    return "Keyword";
+        case buchar::lex::TokenKind::Number:     return "Number";
+        case buchar::lex::TokenKind::String:     return "String";
+        case buchar::lex::TokenKind::BlockText:  return "BlockText";
+        case buchar::lex::TokenKind::Directive:  return "Directive";
+        case buchar::lex::TokenKind::NewLine:    return "NewLine";
+        case buchar::lex::TokenKind::EndOfFile:  return "EOF";
+        case buchar::lex::TokenKind::Error:      return "Error";
+    }
+    return "?";
+}
+
+const char* toIdNameAndLegacySymName(buchar::lex::TokenId id, buchar::lex::TokenKind kind) {
+    if (kind == buchar::lex::TokenKind::EndOfFile) return "symEndOfFile";
+    switch (id) {
+        case TK_EMPTY:             return "TK_EMPTY (symEmpty)";
+        case TK_NONTERM:           return "TK_NONTERM (symNonTerminal)";
+        case TK_TERMINAL:          return "TK_TERMINAL (symTerminal)";
+        case TK_NUM_PLACEHOLDER:   return "TK_NUM_PLACEHOLDER (symNumber)";
+        case TK_IDENT_PLACEHOLDER: return "TK_IDENT_PLACEHOLDER (symIdentifier)";
+        case TK_CODEBLOCK:         return "TK_CODEBLOCK (symCode)";
+        case TK_ALTERNATIVE:       return "TK_ALTERNATIVE (symAlternative)";
+        case TK_SEMI:              return "TK_SEMI (symSmCol)";
+        case TK_COLON:             return "TK_COLON (symDblDot)";
+        case TK_DOT:               return "TK_DOT (symDot)";
+        case TK_ASSIGN:            return "TK_ASSIGN (symAssig)";
+        case TK_LBRACK:            return "TK_LBRACK (symBra)";
+        case TK_RBRACK:            return "TK_RBRACK (symKet)";
+        default:                   return nullptr;
+    }
+}
+
+void printToken(const buchar::lex::Token& t) {
+    const char* idname = toIdNameAndLegacySymName(t.id, t.kind);
+    std::cout << std::setw(4) << t.loc.fileId << ':'
+              << std::setw(4) << t.loc.line   << ':'
+              << std::setw(3) << t.loc.column << "  "
+              << std::left << std::setw(10) << kindName(t.kind) << std::right
+              << "  id=" << t.id;
+    if (idname) std::cout << " (" << idname << ")";
+
+    // Show lexeme for non-punctuators or when present
+    if (!t.lexeme.empty()) {
+        std::cout << "  lexeme=\"";
+        for (unsigned char c : t.lexeme) {
+            if (c == '\\')      std::cout << "\\\\";
+            else if (c == '"')   std::cout << "\\\"";
+            else if (c == '\n')  std::cout << "\\n";
+            else if (c == '\r')  std::cout << "\\r";
+            else if (c == '\t')  std::cout << "\\t";
+            else                  std::cout << c;
+        }
+        std::cout << '"';
+    }
+    std::cout << '\n';
+}
+
 
 } // namespace buchar::syntax

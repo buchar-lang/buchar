@@ -11,7 +11,8 @@ namespace buchar::syntax {
 
 // --- Custom TokenIds for Buchar Syntax Specification ---
 enum : buchar::lex::TokenId {
-    TK_NONTERM = 1000,          // <NonTerminal>
+    TK_EMPTY = 1000,            // empty token
+    TK_NONTERM,                 // <NonTerminal>
     TK_TERMINAL,                // 'terminal'
     TK_NUM_PLACEHOLDER,         // #
     TK_IDENT_PLACEHOLDER,       // $
@@ -27,6 +28,11 @@ enum : buchar::lex::TokenId {
 
 // --- Buchar Syntax Specification ------------------------------------------------------
 buchar::lex::LexerSpec makeSyntaxSpec();
+
+// --- Pretty printing helpers -------------------------------------------------
+const char* kindName(buchar::lex::TokenKind kind);
+const char* toIdNameAndLegacySymName(buchar::lex::TokenId id, buchar::lex::TokenKind kind);
+void printToken(const buchar::lex::Token& t);
 
 } // namespace buchar::syntax
 

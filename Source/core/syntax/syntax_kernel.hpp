@@ -52,7 +52,7 @@ struct TNode {
     TNode() : 
         isTerminal(false), 
         //typeTerminal(TSymbolType::symEmpty), 
-        terminalId(buchar::lex::TK_INVALID), 
+        terminalId(TK_EMPTY), 
         terminalLexeme(""), 
         nonterminalSymbol(nullptr), 
         nextNode(nullptr), 

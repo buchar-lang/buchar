@@ -28,12 +28,18 @@ struct SyntaxParser::Impl {
   }
 
   Token getCurrentToken() const {
-    return L.current();
+    std::cout << "getCurrentToken(): ";
+    buchar::lex::Token t = L.current();
+    printToken(t);
+    return t;
   }
 
   Token getNextToken() {
     L.nextSymbol();
-    return L.current();
+    buchar::lex::Token t = L.current();
+    std::cout << "getNextToken():    ";
+    printToken(t);
+    return t;
   }
 };
 
@@ -90,6 +96,7 @@ void SyntaxParser::Error(const std::string& message, int errorCode) {
         errorCode, P_->L.currentLine(), P_->L.currentColumn() - 1, message.c_str()
     );
     error = errorCode;    // mark and let parseCode() finish gracefully
+    exit(666);
     return;
 }
 
@@ -121,7 +128,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
         curToken.id == TK_TERMINAL ||
         curToken.id == TK_NUM_PLACEHOLDER ||
         curToken.id == TK_IDENT_PLACEHOLDER ||
-        curToken.id == buchar::lex::TK_INVALID
+        curToken.id == TK_EMPTY
     ) {
         if (curToken.id == TK_NONTERM) {
             // Non-terminal symbol
@@ -145,7 +152,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
                 startNode->code = curToken.lexeme;
                 curToken = P_->getNextToken();
             } else {
-                Error("Expected code after ':'", 2);
+                Error("Expected code {...} after ':'", 2);
             }
         }
     } else if (curToken.id == TK_LBRACK) {
@@ -183,7 +190,7 @@ void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& r) {
         curToken.id == TK_NUM_PLACEHOLDER || 
         curToken.id == TK_IDENT_PLACEHOLDER || 
         curToken.id == TK_LBRACK || 
-        curToken.id == buchar::lex::TK_INVALID
+        curToken.id == TK_EMPTY
     ) {
         FactorNode(a->nextNode, b);
         a->altNode = nullptr;
