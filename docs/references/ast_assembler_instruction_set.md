@@ -85,7 +85,7 @@ PUSH R?;
 
 ``` asm
 POP R?;
-``` 
+```
 
 **Effect:** Pop the **top** node from the stack **into** `R?`.
 
@@ -122,7 +122,7 @@ SETC FieldName, Value;
 SETNODEA FieldName, Rsrc;
 SETNODEB FieldName, Rsrc;
 SETNODEC FieldName, Rsrc;
-``` 
+```
 
 **Effect:** Move the node from source register `Rsrc` **into** field `FieldName` of the node in destination register `RA`/`RB`/`RC`.
 
@@ -225,7 +225,7 @@ Implementations should report instruction text and position in diagnostics.
   - Treat `#` and `$` as **exact** single-token values (unquoted) that resolve to internal strings.
   
   - Provide engine APIs such as:
-    
+
     - `void setPlaceholderHash(std::string v);`  // sets `#`
     - `void setPlaceholderDollar(std::string v);` // sets `$`
   

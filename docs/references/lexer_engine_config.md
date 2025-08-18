@@ -19,7 +19,7 @@ struct TerminalDef {
 };
 ```
 
-**Notes**
+### Notes
 
 * Terminals are matched **longest‑first** at the current cursor. Provide all overlapping variants (e.g., `===`, `==`, `=`).
 * Keywords are just textual terminals with `isKeyword=true`. They are reclassified from identifiers using a prebuilt keyword map.
@@ -43,7 +43,7 @@ struct DelimiterDef {
 };
 ```
 
-**Special cases**
+### Special cases
 
 * **Line comments**: set `open = "//"`, `close = "\n"`. The lexer recognizes a logical newline at EOL even when not present in the line buffer.
 * **Precedence**: If a delimiter opener is at the cursor, it is tried before terminals. Defining `<…>` will preempt `<`.
@@ -66,18 +66,18 @@ struct LexerSpec {
 };
 ```
 
-**Include resolution**
+### Include resolution
 
 * Search order: (1) current file’s directory, then (2) `includePaths` in order.
 * On success: included file is pushed on the source stack; no token is emitted (rescan begins in the new file).
 * On failure: an `Error` token is emitted with a detailed message.
 * **Cycle detection**: active‑stack cycles (A→…→A) are detected by comparing the canonical path of the candidate against all open sources. Duplicates later are allowed.
 
-**Keyword table construction**
+### Keyword table construction
 
 * At `LexerEngine` construction (or `resetSpec`), a keyword map is built from `terminals` where `isKeyword=true`.
 
-**Terminal ordering**
+#### Terminal ordering
 
 * You can insert terminals in any order. The engine sorts them by `spelling.size()` descending to implement longest‑match.
 

@@ -28,7 +28,7 @@ inline constexpr int recursionLimit = 400;
 
 class CodeChecker {
 public:
-    CodeChecker(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols);
+  CodeChecker(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols);
   ~CodeChecker(); 
 
   void setVerbosity(int verbosity);

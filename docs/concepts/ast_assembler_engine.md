@@ -34,7 +34,7 @@
 
 ## Grammar (informal)
 
-```
+``` bnf
 Script  := { Stmt ';' }
 Stmt    := Create | Push | Pop | SetStr | SetNode
 Create  := 'CREATE' Reg ',' TypeName
