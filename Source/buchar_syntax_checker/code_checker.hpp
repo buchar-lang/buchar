@@ -16,6 +16,10 @@
 
 // Forward declarations only
 namespace buchar {
+  namespace lex {    
+    struct TToken;
+    enum class TTokenKind : int;
+  }
   namespace syntax {
     struct TRule;
     enum class TSymbolType : int;   // must match the underlying type in the definition
@@ -44,7 +48,8 @@ private:
 
     // Current token state
     unsigned char currentChar = 0;
-    buchar::syntax::TSymbolType typeSymbol; 
+    //buchar::syntax::TSymbolType typeSymbol; 
+    buchar::lex::TokenId tokenId;
     std::string stringSymbol;
 
     // Grammar + terminals

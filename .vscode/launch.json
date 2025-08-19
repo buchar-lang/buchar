@@ -7,11 +7,11 @@
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "--syntax=${workspaceFolder}/syntax/definitions/examples/arit_placeholders.syn",
+        "--syntax=${workspaceFolder}/syntax/definitions/examples/arit_simple.syn",
         "--print=true",
         "--printcode=true",
         "--verbosity=0",
-        "${workspaceFolder}/syntax/tests/examples/code_arit_placeholders_01.prg"
+        "${workspaceFolder}/syntax/tests/examples/code_arit_simple_01.prg"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
