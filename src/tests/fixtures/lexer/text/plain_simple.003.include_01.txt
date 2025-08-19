@@ -1,0 +1,6 @@
+'*** Here is the BEGINNING of plain_simple.003.include_01.txt ***'
+model MyModel_include_02 {
+    text = "Text in plain_simple.003.include_01.txt";
+}
+#include "plain_simple.003.include_02.txt"
+'*** Here is the END of plain_simple.003.include_01.txt ***'

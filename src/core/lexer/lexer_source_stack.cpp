@@ -1,0 +1,152 @@
+// =============================================
+// File: source/core/lexer/lexer_source_stack.cpp
+// =============================================
+#include <buchar/lexer/lexer_source_stack.hpp>
+#include <filesystem>
+
+namespace buchar::lex {
+
+using std::string;
+
+unsigned SourceStack::ensureFileId(const std::string& filename) {
+    auto it = fileIdMap_.find(filename);
+    if (it != fileIdMap_.end()) return it->second;
+    unsigned id = nextFileId_++;
+    fileIdMap_[filename] = id;
+    return id;
+}
+
+bool SourceStack::SourceCtx::loadNextLine() {
+    if (!in || eof) return false;
+    lineBuf.clear();
+    if (!std::getline(*in, lineBuf)) {
+        eof = true;
+        lineBuf.clear();
+        idx = 0;
+        return false;
+    }
+    ++lineNo;
+    idx = 0;
+    return true;
+}
+
+char SourceStack::SourceCtx::peekChar() const {
+    if (eof) return '\0';
+    if (idx < lineBuf.size()) return lineBuf[idx];
+    // End of current line → present a logical newline
+    return '\n';
+}
+
+void SourceStack::SourceCtx::consumeChar() {
+    if (eof) return;
+    if (idx < lineBuf.size()) {
+        ++idx;
+    } else {
+        // consume the logical newline and load next line
+        // After presenting '\n', advance loads next line; if none, set eof
+        if (!const_cast<SourceCtx*>(this)->loadNextLine()) {
+            // true EOF now; next peekChar() returns '\0'
+        }
+    }
+}
+
+bool SourceStack::pushFile(const std::string& filename) {
+    auto in = std::make_unique<std::ifstream>(filename, std::ios::in | std::ios::binary);
+    if (!*in) return false;
+
+    SourceCtx ctx;
+    ctx.fileId = ensureFileId(filename);
+    ctx.name   = filename;
+    ctx.in     = std::move(in);
+    (void)ctx.loadNextLine(); // prime first line (may set eof if file empty)
+    stack_.push_back(std::move(ctx));
+    return true;
+}
+
+void SourceStack::pushString(const std::string& virtualName, std::string text) {
+    auto in = std::make_unique<std::istringstream>(std::move(text));
+
+    SourceCtx ctx;
+    ctx.fileId = ensureFileId(virtualName);
+    ctx.name   = virtualName;
+    ctx.in     = std::move(in);
+    (void)ctx.loadNextLine();
+    stack_.push_back(std::move(ctx));
+}
+
+bool SourceStack::pop() {
+    if (!stack_.empty()) stack_.pop_back();
+    return !stack_.empty();
+}
+
+char SourceStack::peek() const {
+    if (stack_.empty()) return '\0';
+    return stack_.back().peekChar();
+}
+
+void SourceStack::advance() {
+    if (stack_.empty()) return;
+    stack_.back().consumeChar();
+    // If the top context is at true EOF (peek == '\0'), pop it automatically
+    if (stack_.back().peekChar() == '\0') {
+        stack_.pop_back();
+    }
+}
+
+void SourceStack::skipHorizontalSpace() {
+    while (!stack_.empty()) {
+        char c = stack_.back().peekChar();
+        // Pop exhausted sources immediately
+        if (c == '\0') {
+            stack_.pop_back();
+            continue; // keep collapsing until non-EOF or stack empty
+        }
+        if (c == ' ' || c == '\t' || c == '\r') {
+            stack_.back().consumeChar();
+            continue;
+        }
+        if (c == '\n') { // treat newline as whitespace
+            stack_.back().consumeChar();
+            continue;
+        }
+        break; // non-whitespace, non-EOF -> stop
+    }
+}
+
+std::vector<std::string> SourceStack::filenames() const {
+    std::vector<std::string> out;
+    out.reserve(stack_.size());
+    for (const auto& ctx : stack_) out.push_back(ctx.name);
+    return out;
+}
+
+bool SourceStack::atGlobalEof() const {
+    return stack_.empty();
+}
+
+std::string SourceStack::currentFileNameStr() const {
+    if (stack_.empty()) return {};
+    return stack_.back().name;
+}
+
+unsigned SourceStack::currentFileId() const {
+    if (stack_.empty()) return 0;
+    return stack_.back().fileId;
+}
+
+unsigned SourceStack::currentLine() const {
+    if (stack_.empty()) return 0;
+    return stack_.back().lineNo == 0 ? 1u : stack_.back().lineNo;
+}
+
+unsigned SourceStack::currentColumn() const {
+    if (stack_.empty()) return 0;
+    return stack_.back().column1();
+}
+
+std::string SourceStack::currentLineStr() const {
+    if (stack_.empty()) return {};
+    return stack_.back().lineBuf;
+}
+
+} // namespace buchar::lex

@@ -25,7 +25,8 @@ CMakeUserPresets.json
 
 
 # Directories to ignore anywhere in the repository
-Documents/
+out/
+local/
 resources/
 clang-debug-win/
 clang-release-win/

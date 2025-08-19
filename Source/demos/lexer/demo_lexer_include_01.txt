@@ -1,7 +1,0 @@
-'*** Here is the BEGINNING of demo_lexer_include_01.txt ***'
-model MyModel_include_01 {
-    /* block comment with { braces } inside */
-    text = "Text in demo_lexer_include_01.txt";
-    /* block comment with /* nested block */ inside */
-}
-'*** Here is the END of demo_lexer_include_01.txt ***'

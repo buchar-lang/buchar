@@ -1,109 +1,239 @@
 cmake_minimum_required(VERSION 3.20)
-project(BUCHAR LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
 
-# ---- Common flags (exceptions) ----
-if(MSVC)
-  set(EXC_FLAG /EHsc)
+project(buchar
+  VERSION 0.1.0
+  DESCRIPTION "Buchar: lexer/syntax/AST core, examples, and CLI tools"
+  LANGUAGES CXX)
+
+# =============================
+# Options
+# =============================
+option(BUCHAR_BUILD_EXAMPLES "Build example executables" ON)
+option(BUCHAR_BUILD_TOOLS    "Build CLI tools (bucharp, bucharx)" ON)
+option(BUCHAR_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+
+# =============================
+# Basics
+# =============================
+# Keep C++17 (matches your last known-good)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# Put exe/lib outputs inside the build tree (bin/lib + per-config subdir)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>")
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/$<CONFIG>")
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/$<CONFIG>")
+
+# Paths
+set(BUCHAR_ROOT         ${CMAKE_CURRENT_SOURCE_DIR})
+set(BUCHAR_INCLUDE_DIR  ${BUCHAR_ROOT}/include)      # public headers live here
+set(BUCHAR_SRC_DIR      ${BUCHAR_ROOT}/src)
+set(BUCHAR_THIRD_PARTY  ${BUCHAR_ROOT}/third_party)
+
+# IDE folders
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
+# ---- Warning control ---------------------------------------------------------
+# Turn this ON to suppress *all* compiler warnings (development phase)
+option(BUCHAR_SILENCE_WARNINGS "Disable all compiler warnings" ON)
+# Keep "warnings as errors" OFF when silencing warnings
+set(BUCHAR_WARNINGS_AS_ERRORS OFF CACHE BOOL "Treat warnings as errors" FORCE)
+
+# Apply warning flags
+if(BUCHAR_SILENCE_WARNINGS)
+  if(MSVC)
+    add_compile_options(/W0)                 # MSVC & ClangCL
+  else()
+    add_compile_options(-w)                  # Clang/GCC
+  endif()
 else()
-  set(EXC_FLAG -fexceptions)
+  # Normal warning levels (if/when you want them back)
+  if(MSVC)
+    add_compile_options(/permissive- /W4 /EHsc /Zc:__cplusplus /bigobj /utf-8)
+  else()
+    add_compile_options(-Wall -Wextra -Wpedantic -fexceptions)
+  endif()
+  if(BUCHAR_WARNINGS_AS_ERRORS)
+    if(MSVC)
+      add_compile_options(/WX)
+    else()
+      add_compile_options(-Werror)
+    endif()
+  endif()
 endif()
 
-set(SHARED_INC ${CMAKE_CURRENT_SOURCE_DIR}/source/core)
+# Optional: function to silence a specific target regardless of global toggle
+function(buchar_disable_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W0)
+  else()
+    target_compile_options(${target} PRIVATE -w)
+  endif()
+endfunction()
 
-# ---- Shared libraries (compiled ONCE per config) ----
-# syntax
-add_library(syntax STATIC
-  source/core/syntax/syntax_specs.cpp
-  source/core/syntax/syntax_parser.cpp  
+# =============================
+# Global compile options/defs
+# =============================
+# Exceptions + warnings tuned per compiler
+if(MSVC)
+  add_compile_options(/permissive- /W4 /EHsc /Zc:__cplusplus /bigobj /utf-8)
+  if(BUCHAR_WARNINGS_AS_ERRORS)
+    add_compile_options(/WX)
+  endif()
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic -fexceptions)
+  if(BUCHAR_WARNINGS_AS_ERRORS)
+    add_compile_options(-Werror)
+  endif()
+endif()
+
+# Common Windows-friendly defines
+add_compile_definitions(
+  NOMINMAX
+  _CRT_SECURE_NO_WARNINGS
 )
-target_include_directories(syntax PUBLIC ${SHARED_INC})
-target_compile_options(syntax PUBLIC ${EXC_FLAG})
 
-# AST core (factory + basic nodes)
+# =============================
+# Third-party: cxxopts (header-only)
+# =============================
+add_library(cxxopts INTERFACE)
+target_include_directories(cxxopts INTERFACE
+  ${BUCHAR_THIRD_PARTY}/cxxopts
+)
+
+# =============================
+# Libraries (public headers under include/buchar/**)
+# =============================
+
+# ---- ast_core ----
 add_library(ast_core STATIC
-  source/core/AST/ast_node_factory.cpp
-  source/core/AST/ast_kernel.cpp
-  source/core/AST/ast_arithmetic.cpp
-  source/core/AST/ast_node_print.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_arithmetic.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_kernel.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_node_factory.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_node_print.cpp
 )
-target_include_directories(ast_core PUBLIC ${SHARED_INC})
-target_compile_options(ast_core PUBLIC ${EXC_FLAG})
+target_include_directories(ast_core PUBLIC ${BUCHAR_INCLUDE_DIR})
+add_library(buchar::ast_core ALIAS ast_core)
 
-# AST engine (assembler + computer) depends on core
+# ---- ast_engine ----
 add_library(ast_engine STATIC
-  source/core/AST/ast_assembler_engine.cpp
-  source/core/AST/ast_computer.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_engine.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
-target_include_directories(ast_engine PUBLIC ${SHARED_INC})
-target_compile_options(ast_engine PUBLIC ${EXC_FLAG})
+target_include_directories(ast_engine PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(ast_engine PUBLIC ast_core)
+add_library(buchar::ast_engine ALIAS ast_engine)
 
-# Lexer engine (datamodel + config + core engine)
+# ---- lexer ----
 add_library(lexer STATIC
-  source/core/lexer/lexer_config.cpp
-  source/core/lexer/lexer_engine.cpp
-  source/core/lexer/lexer_kernel.cpp
-  source/core/lexer/lexer_source_stack.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_config.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_engine.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_kernel.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_source_stack.cpp
 )
-target_include_directories(lexer PUBLIC ${SHARED_INC})
-target_compile_options(lexer PUBLIC ${EXC_FLAG})
+target_include_directories(lexer PUBLIC ${BUCHAR_INCLUDE_DIR})
+add_library(buchar::lexer ALIAS lexer)
 
-# ---- BUCHAR Executables (link, don't recompile shared units) ----
-add_executable(bucharx
-  source/buchar_syntax_checker/code_checker.cpp
-  source/buchar_syntax_checker/bucharx.cpp
+# ---- syntax ----
+add_library(syntax STATIC
+  ${BUCHAR_SRC_DIR}/core/syntax/syntax_parser.cpp
+  ${BUCHAR_SRC_DIR}/core/syntax/syntax_specs.cpp
 )
-target_link_libraries(bucharx PRIVATE lexer syntax)
+target_include_directories(syntax PUBLIC ${BUCHAR_INCLUDE_DIR})
+# Link to ast_engine only if your syntax layer actually depends on it.
+# target_link_libraries(syntax PUBLIC ast_engine)
+add_library(buchar::syntax ALIAS syntax)
 
-add_executable(bucharp
-  source/buchar_AST_parser/code_parser.cpp
-  source/buchar_AST_parser/bucharp.cpp
+# ---- parser ----
+add_library(parser STATIC
+  ${BUCHAR_SRC_DIR}/core/parser/code_parser.cpp
 )
-target_link_libraries(bucharp PRIVATE lexer syntax ast_engine)
+target_include_directories(parser PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_compile_features(parser PUBLIC cxx_std_20)
+# If parser uses AST assembler/computer directly, also link ast_engine:
+# target_link_libraries(parser PUBLIC ast_engine)
+add_library(buchar::parser ALIAS parser)
 
-# ---- DEMO Executables (link, don't recompile shared units) ----
-add_executable(demo_ast_factory
-  source/demos/AST/demo_ast_factory.cpp
-)
-target_link_libraries(demo_ast_factory PRIVATE ast_core)
+# =============================
+# CLI tools (optional)
+# =============================
+if(BUCHAR_BUILD_TOOLS)
+  # bucharp (AST parser CLI)
+  add_executable(bucharp
+    ${BUCHAR_SRC_DIR}/tools/buchar_AST_parser/main.cpp
+  )
+  target_link_libraries(bucharp PRIVATE
+    lexer syntax ast_core ast_engine parser cxxopts
+  )
+  target_include_directories(bucharp PRIVATE
+    ${BUCHAR_INCLUDE_DIR}                                   # public headers (<buchar/...>)
+    ${BUCHAR_SRC_DIR}/tools/buchar_AST_parser               # tool-local headers (code_parser.hpp)
+  )
+  set_target_properties(bucharp PROPERTIES FOLDER "tools")
 
-add_executable(demo_ast_engine
-  source/demos/AST/demo_ast_engine.cpp
-)
-target_link_libraries(demo_ast_engine PRIVATE ast_engine)
+  # bucharx (legacy syntax checker CLI)
+  add_executable(bucharx
+    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker/bucharx.cpp
+    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker/code_checker.cpp
+  )
+  target_link_libraries(bucharx PRIVATE
+    lexer syntax cxxopts
+  )
+  target_include_directories(bucharx PRIVATE
+    ${BUCHAR_INCLUDE_DIR}
+    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker
+  )
+  set_target_properties(bucharx PROPERTIES FOLDER "tools")
+endif()
 
-add_executable(demo_ast_setnode
-  source/demos/AST/demo_ast_setnode.cpp
-)
-target_link_libraries(demo_ast_setnode PRIVATE ast_engine)
+# =============================
+# Examples (optional)
+# =============================
+if(BUCHAR_BUILD_EXAMPLES)
+  function(buchar_example NAME)
+    add_executable(${NAME} ${ARGN})
+    # add public headers explicitly for examples, too
+    target_include_directories(${NAME} PRIVATE ${BUCHAR_INCLUDE_DIR})
+    set_target_properties(${NAME} PROPERTIES FOLDER "examples")
+  endfunction()
 
-add_executable(demo_ast_setfield
-  source/demos/AST/demo_ast_setfield.cpp
-)
-target_link_libraries(demo_ast_setfield PRIVATE ast_engine)
+  # AST examples
+  buchar_example(example_ast_01_factory        ${BUCHAR_SRC_DIR}/examples/ast/01_ast_factory.cpp)
+  target_link_libraries(example_ast_01_factory PRIVATE ast_core ast_engine)
 
-add_executable(demo_ast_step_by_step
-  source/demos/AST/demo_ast_step_by_step.cpp
-)
-target_link_libraries(demo_ast_step_by_step PRIVATE ast_engine)
+  buchar_example(example_ast_02_engine         ${BUCHAR_SRC_DIR}/examples/ast/02_ast_engine.cpp)
+  target_link_libraries(example_ast_02_engine  PRIVATE ast_core ast_engine)
 
-add_executable(demo_ast_placeholders
-  source/demos/AST/demo_ast_placeholders.cpp
-)
-target_link_libraries(demo_ast_placeholders PRIVATE ast_engine)
+  buchar_example(example_ast_03_setfield       ${BUCHAR_SRC_DIR}/examples/ast/03_ast_setfield.cpp)
+  target_link_libraries(example_ast_03_setfield PRIVATE ast_core ast_engine)
 
-add_executable(demo_ast_print
-  source/demos/AST/demo_ast_print.cpp
-)
-target_link_libraries(demo_ast_print PRIVATE ast_engine)
+  buchar_example(example_ast_04_setnode        ${BUCHAR_SRC_DIR}/examples/ast/04_ast_setnode.cpp)
+  target_link_libraries(example_ast_04_setnode PRIVATE ast_core ast_engine)
 
-add_executable(demo_lexer_text
-  source/demos/lexer/demo_lexer_text.cpp
-)
-target_link_libraries(demo_lexer_text PRIVATE lexer)
+  buchar_example(example_ast_05_step_by_step   ${BUCHAR_SRC_DIR}/examples/ast/05_ast_step_by_step.cpp)
+  target_link_libraries(example_ast_05_step_by_step PRIVATE ast_core ast_engine)
 
-add_executable(demo_lexer_syntax
-  source/demos/lexer/demo_lexer_syntax.cpp
-)
-target_link_libraries(demo_lexer_syntax PRIVATE lexer)
+  buchar_example(example_ast_06_placeholders   ${BUCHAR_SRC_DIR}/examples/ast/06_ast_placeholders.cpp)
+  target_link_libraries(example_ast_06_placeholders PRIVATE ast_core ast_engine)
+
+  buchar_example(example_ast_07_print          ${BUCHAR_SRC_DIR}/examples/ast/07_ast_print.cpp)
+  target_link_libraries(example_ast_07_print   PRIVATE ast_core ast_engine)
+
+  # Lexer examples
+  buchar_example(example_lexer_text            ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)
+  target_link_libraries(example_lexer_text     PRIVATE lexer)
+
+  buchar_example(example_lexer_syntax          ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
+  target_link_libraries(example_lexer_syntax   PRIVATE lexer syntax)
+endif()
+
+# =============================
+# (Optional) Install rules
+# =============================
+# include(GNUInstallDirs)
+# install(TARGETS ast_core ast_engine lexer syntax
+#         EXPORT bucharTargets
+#         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+# install(DIRECTORY ${BUCHAR_INCLUDE_DIR}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
