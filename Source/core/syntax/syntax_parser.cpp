@@ -1,4 +1,5 @@
 // syntax_parser.cpp
+// Define DEBUG_PRINT_LOG to print syntax token feed
 
 #include "syntax_parser.hpp"
 #include "syntax_specs.hpp"            // makeSyntaxSpec()
@@ -28,16 +29,20 @@ struct SyntaxParser::Impl {
     // Debug-printing peek/consume wrappers that return by value
     Token peek() const {
         Token t = L.current();
-        std::cout << "getCurrentToken(): ";
+        #ifdef DEBUG_PRINT_LOG
+        std::cout << "peek():     ";
         printToken(t);
+        #endif
         return t;
     }
 
     Token consume() {
         L.nextSymbol();
         Token t = L.current();
-        std::cout << "getNextToken():    ";
+        #ifdef DEBUG_PRINT_LOG
+        std::cout << "consume():  ";
         printToken(t);
+        #endif
         return t;
     }
 
@@ -141,8 +146,10 @@ void SyntaxParser::maybeAttachCode(PNode& node) {
         if (peek().id != TK_CODEBLOCK) {
             Error("Expected code {...} after ':'", 2);
             return;
+        } else {
+            node->code = peek().lexeme;
         }
-        node->code = consume().lexeme; // consume TK_CODEBLOCK
+        consume(); // consume TK_CODEBLOCK
         // leave lookahead on next token
     }
 }

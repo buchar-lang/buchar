@@ -18,4 +18,4 @@ for /r %%f in ("code_%SYNTAXFILE%_*.prg") do (
 popd
 echo 
 
-..\%MODE%\bucharp -s %SYNTAXDIR%\%SYNTAXFILE%.syn -c -v 0 %files%
+..\%MODE%\bucharp --syntax=%SYNTAXDIR%\%SYNTAXFILE%.syn --print --copy --verbosity=0 %files%
