@@ -52,7 +52,7 @@ std::string_view token_id_name(const TokenNameIndex& names,
                                TokenKind kind) noexcept;
 ```
 
-* EOF returns `"symEndOfFile"`.
+* EOF returns `"TK_EOF"`.
 * Otherwise returns the spec name or an empty view if unknown.
 
 ---

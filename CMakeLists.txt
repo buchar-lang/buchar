@@ -13,9 +13,9 @@ option(BUCHAR_BUILD_TOOLS    "Build CLI tools (bucharp, bucharx)" ON)
 option(BUCHAR_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 
 # --- toggles for commands ---
-option(BUCHAR_CLI_LEX   "Enable 'lex' command"   ON)
+option(BUCHAR_CLI_LEX "Enable 'lex' command"   ON)
+option(BUCHAR_CLI_GEN "Build support for 'buchar gen'" ON)
 #option(BUCHAR_CLI_PARSE "Enable 'parse' command" ON)
-#option(BUCHAR_CLI_GEN   "Enable 'gen' command"   ON)
 
 
 # =============================
@@ -154,6 +154,26 @@ target_include_directories(syntax PUBLIC ${BUCHAR_INCLUDE_DIR})
 # target_link_libraries(syntax PUBLIC ast_engine)
 add_library(buchar::syntax ALIAS syntax)
 
+# ---- syntax utils ----
+add_library(buchar_syntaxutil STATIC
+    src/core/syntax/terminal_catalog.cpp
+    src/core/syntax/catalog_to_lexerspec.cpp
+    src/core/syntax/lexerspec_export.cpp
+)
+target_include_directories(buchar_syntaxutil PUBLIC include)
+target_compile_features(buchar_syntaxutil PUBLIC cxx_std_17)
+
+# ---- cppgen ----
+add_library(buchar_cppgen STATIC
+    src/core/cppgen/emit_lexer_spec.cpp
+)
+target_include_directories(buchar_cppgen PUBLIC include)
+target_compile_features(buchar_cppgen PUBLIC cxx_std_17)
+target_link_libraries(buchar_cppgen
+    PUBLIC buchar_syntaxutil
+    # PUBLIC buchar_lexer         # ← if you have a lexer core lib target
+)
+
 # ---- parser ----
 add_library(parser STATIC
   ${BUCHAR_SRC_DIR}/core/parser/code_parser.cpp
@@ -194,8 +214,19 @@ if(BUCHAR_CLI_LEX)
     src/tools/buchar/commands/lex_command.cpp
     src/tools/buchar/commands/lex_command.hpp
   )
+  target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
   target_include_directories(cmd_lex PRIVATE ${PROJECT_SOURCE_DIR}/include)
   target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
+endif()
+
+if (BUCHAR_CLI_GEN)
+   add_library(cmd_gen OBJECT
+     src/tools/buchar/commands/gen_command.cpp
+     src/tools/buchar/commands/gen_command.hpp
+   )
+  target_compile_definitions(cmd_gen PRIVATE BUCHAR_CLI_GEN=1)
+  target_include_directories(cmd_gen PRIVATE ${PROJECT_SOURCE_DIR}/include)
+  target_link_libraries(cmd_gen PRIVATE buchar_syntaxutil buchar_cppgen cxxopts buchar::lexer buchar::syntax)
 endif()
 
 # if(BUCHAR_CLI_PARSE)
@@ -207,15 +238,6 @@ endif()
 #   target_link_libraries(cmd_parse PRIVATE cxxopts buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine)
 # endif()
 
-# if(BUCHAR_CLI_GEN)
-#   add_library(cmd_gen OBJECT
-#     src/tools/buchar/commands/gen_command.cpp
-#     src/tools/buchar/commands/gen_command.hpp
-#   )
-#   target_include_directories(cmd_gen PRIVATE ${PROJECT_SOURCE_DIR}/include)
-#   target_link_libraries(cmd_gen PRIVATE cxxopts)  # + whatever your generator needs later
-# endif()
-
 # The single CLI executable links whichever commands are enabled
 add_executable(buchar
   src/tools/buchar/cli/main.cpp
@@ -224,10 +246,13 @@ add_executable(buchar
 target_include_directories(buchar PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(buchar PRIVATE
   cxxopts
+  buchar_syntaxutil
+  buchar_cppgen
   buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
   $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
   $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini> 
-  $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_generated>
+  $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
+  $<$<BOOL:${BUCHAR_CLI_GEN}>:buchar_generated>
   # $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
   # $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
 )
@@ -242,7 +267,7 @@ if(BUCHAR_BUILD_TOOLS)
     ${BUCHAR_SRC_DIR}/tools/buchar_AST_parser/main.cpp
   )
   target_link_libraries(bucharp PRIVATE
-    lexer syntax ast_core ast_engine parser cxxopts
+    lexer syntax ast_core ast_engine parser cxxopts buchar_syntaxutil buchar_cppgen
   )
   target_include_directories(bucharp PRIVATE
     ${BUCHAR_INCLUDE_DIR}                                   # public headers (<buchar/...>)
@@ -256,7 +281,7 @@ if(BUCHAR_BUILD_TOOLS)
     ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker/code_checker.cpp
   )
   target_link_libraries(bucharx PRIVATE
-    lexer syntax cxxopts
+    lexer syntax cxxopts buchar_syntaxutil buchar_cppgen
   )
   target_include_directories(bucharx PRIVATE
     ${BUCHAR_INCLUDE_DIR}

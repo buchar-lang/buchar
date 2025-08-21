@@ -1,0 +1,210 @@
+#include "gen_command.hpp"
+#include "../cli/args.hpp"
+
+#include <cxxopts.hpp>
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <optional>
+#include <filesystem>
+
+#include <buchar/syntax/syntax_parser.hpp>         // SyntaxParser
+#include <buchar/syntax/terminal_catalog.hpp>      // TerminalCatalog
+#include <buchar/syntax/catalog_to_lexerspec.hpp>  // validate_catalog_basic(...)
+#include <buchar/syntax/lexerspec_export.hpp>      // exportLexerSpecIni(...)
+#include <buchar/cppgen/emit_lexer_spec.hpp>       // emit_lexer_spec_cpp(...)
+
+namespace fs = std::filesystem;
+
+namespace buchar::cli {
+
+static int print_usage_and_exit(const cxxopts::Options& opts, int code = 0) {
+  std::cout << opts.help() << "\n";
+  return code;
+}
+
+static bool ensure_parent_dir(const std::string& path, std::string& err) {
+  fs::path p(path);
+  const auto dir = p.parent_path();
+  if (dir.empty()) return true;
+  std::error_code ec;
+  if (fs::exists(dir)) return true;
+  if (!fs::create_directories(dir, ec) && ec) {
+    err = "Failed to create directory: " + dir.string() + " (" + ec.message() + ")";
+    return false;
+  }
+  return true;
+}
+
+class GenCmd final : public Subcommand {
+public:
+  const char* name() const override { return "gen"; }
+  const char* help() const override { return "Generate artifacts (currently: lexer C++ from grammar)"; }
+
+  int run(const std::vector<std::string>& args) override {
+    // Expect a subcommand: lexer
+    if (args.empty()) {
+      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer\n";
+      std::cerr << "Try: buchar gen lexer --help\n";
+      return 0;
+    }
+    if (args.front() == "-h" || args.front() == "--help") {
+      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer\n";
+      std::cerr << "Try: buchar gen lexer --help\n";
+      return 0;
+    }
+    if (args.front() != "lexer") {
+      std::cerr << "Unknown subcommand for 'gen': " << args.front() << "\n";
+      std::cerr << "Try: buchar gen lexer --help\n";
+      return 2;
+    }
+    return run_gen_lexer(std::vector<std::string>(args.begin() + 1, args.end()));
+  }
+
+private:
+  int run_gen_lexer(const std::vector<std::string>& args) {
+    cxxopts::Options opts("buchar gen lexer", "Generate C++ LexerSpec (+ enum) from grammar");
+    opts.add_options()
+      ("grammar",        "Path to .syn file (required)",                 cxxopts::value<std::string>())
+      ("I,include",      "Include path (repeatable)",                    cxxopts::value<std::vector<std::string>>())
+      ("out-cpp",        "Output .cpp path",                             cxxopts::value<std::string>()->default_value("out/generated/lexer/lexspec.cpp"))
+      ("out-hpp",        "Also emit a header (.hpp) with include guards",cxxopts::value<std::string>()->default_value(""))
+      ("export-ini",     "Also export an INI snapshot of the LexerSpec", cxxopts::value<std::string>()->default_value(""))
+      ("ns",             "Target namespace",                             cxxopts::value<std::string>()->default_value("buchar::cppgen::lexspec"))
+      ("func",           "Factory function name",                        cxxopts::value<std::string>()->default_value("makeCodeLexerSpec"))
+      ("header-guard",   "Header include guard symbol",                  cxxopts::value<std::string>()->default_value("BUCHAR_CPPGEN_LEXSPEC_HPP"))
+      ("enum-prefix",    "Enum constant prefix (e.g., TK_, TOK_)",       cxxopts::value<std::string>()->default_value("TK_"))
+      ("ids-base",       "First auto-assigned TokenId",                  cxxopts::value<int>()->default_value("1000"))
+      ("ident-case",     "identifiersCaseSensitive (0|1)",               cxxopts::value<int>()->default_value("1"))
+      ("emit-banner",    "Include provenance banner in .cpp (0|1)",      cxxopts::value<int>()->default_value("1"))
+      ("validate-only",  "Parse and validate only; do not write files",  cxxopts::value<bool>()->default_value("false"))
+      ("fail-on-warnings","Treat validation warnings as errors",         cxxopts::value<bool>()->default_value("false"))
+      ("stdout",         "Write the generated .cpp to stdout (skip header)", cxxopts::value<bool>()->default_value("false"))
+      ("h,help",         "Show help");
+
+    // Adapt vector<string> -> argc/argv for cxxopts v2
+    auto ap = make_argv("buchar gen lexer", args);
+
+    cxxopts::ParseResult res;
+    try {
+      res = opts.parse(ap.argc, ap.argv.data());
+    } catch (const std::exception& e) {
+      std::cerr << "Error parsing options: " << e.what() << "\n";
+      return print_usage_and_exit(opts, 2);
+    }
+    if (res.count("help")) return print_usage_and_exit(opts, 0);
+
+    // Resolve grammar file: --grammar wins; otherwise first unmatched positional
+    std::string grammar;
+    if (res.count("grammar")) grammar = res["grammar"].as<std::string>();
+#if defined(CXXOPTS__VERSION_MAJOR) && CXXOPTS__VERSION_MAJOR >= 3
+    auto unmatched = res.unmatched();
+    if (grammar.empty() && !unmatched.empty()) grammar = unmatched.front();
+#endif
+    if (grammar.empty()) {
+      std::cerr << "No grammar file specified.\n";
+      return print_usage_and_exit(opts, 1);
+    }
+
+    const auto includes     = res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
+    const std::string out_cpp    = res["out-cpp"].as<std::string>();
+    const std::string out_hpp    = res["out-hpp"].as<std::string>();
+    const std::string export_ini = res["export-ini"].as<std::string>();
+    const std::string ns         = res["ns"].as<std::string>();
+    const std::string func       = res["func"].as<std::string>();
+    const std::string guard      = res["header-guard"].as<std::string>();
+    const std::string enum_prefix= res["enum-prefix"].as<std::string>();
+    const int  ids_base          = res["ids-base"].as<int>();
+    const bool ident_case        = (res["ident-case"].as<int>() != 0);
+    const bool emit_banner       = (res["emit-banner"].as<int>() != 0);
+    const bool validate_only     = res["validate-only"].as<bool>();
+    const bool fail_on_warnings  = res["fail-on-warnings"].as<bool>();
+    const bool to_stdout         = res["stdout"].as<bool>();
+
+    // Parse grammar → TerminalCatalog via SyntaxParser (sink)
+    buchar::syntax::TerminalCatalog catalog;
+    {
+      buchar::syntax::SyntaxParser parser;
+      parser.setTerminalCatalog(&catalog);
+      if (res.count("include")) {
+        for (const auto& dir : includes) parser.addIncludePath(dir);
+      }
+      if (!parser.parseSyntaxFile(grammar)) {
+        std::cerr << "Failed to parse grammar '" << grammar << "': " << parser.getError() << "\n";
+        return 1; // grammar/file error
+      }
+      parser.setTerminalCatalog(nullptr); // avoid accidental reuse
+    }
+
+    // Basic validation (empty spelling, duplicate explicit IDs)
+    std::vector<buchar::lex::ValidationIssue> issues;
+    const bool okBasic = buchar::lex::validate_catalog_basic(catalog, issues);
+
+    bool hasErr = false, hasWarn = false;
+    for (const auto& v : issues) {
+      if (v.kind == buchar::lex::ValidationIssue::Kind::Error) hasErr = true; else hasWarn = true;
+      std::cerr << (v.kind == buchar::lex::ValidationIssue::Kind::Error ? "error: " : "warning: ")
+                << v.message << "\n";
+    }
+    if (hasErr) return 2;
+    if (fail_on_warnings && hasWarn) return 2;
+
+    if (validate_only) {
+      std::cout << "Validation OK.\n";
+      return 0;
+    }
+
+    // Codegen (enum + factory)
+    buchar::cppgen::lexspec::GenOptions opt;
+    opt.ns                       = ns;
+    opt.func_name                = func;
+    opt.header_guard             = guard;
+    opt.enum_prefix              = enum_prefix;   // --enum-prefix
+    opt.ids_base                 = ids_base;
+    opt.emit_banner              = emit_banner;
+    opt.identifiersCaseSensitive = ident_case;
+    opt.fail_on_warnings         = fail_on_warnings;
+
+    // Ensure dirs and emit
+    std::string e1, e2;
+    if (!to_stdout) {
+      if (!ensure_parent_dir(out_cpp, e1)) { std::cerr << "Failed to prepare output dir for " << out_cpp << ": " << e1 << "\n"; return 3; }
+      if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, e2)) { std::cerr << "Failed to prepare output dir for " << out_hpp << ": " << e2 << "\n"; return 3; }
+    }
+
+    std::string genErr;
+    if (to_stdout) {
+      // Emit to a temp file then stream to stdout (keeps emitter file-based and simple)
+      fs::path tmp = fs::temp_directory_path() / "buchar_gen_lexspec.cpp";
+      if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(catalog, opt, tmp.string(), /*hpp*/"", &genErr)) {
+        std::cerr << genErr << "\n"; return 3;
+      }
+      std::ifstream in(tmp, std::ios::binary);
+      std::cout << in.rdbuf();
+    } else {
+      if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(catalog, opt, out_cpp, out_hpp, &genErr)) {
+        std::cerr << genErr << "\n"; return 3;
+      }
+    }
+
+    // Optional INI export
+    if (!export_ini.empty()) {
+      std::string perr;
+      if (!ensure_parent_dir(export_ini, perr)) {
+        std::cerr << "Failed to prepare output dir for " << export_ini << ": " << perr << "\n";
+        return 3;
+      }
+      if (!buchar::syntax::exportLexerSpecIni(catalog, export_ini, ids_base, ident_case, &perr)) {
+        std::cerr << "Failed to write INI '" << export_ini << "': " << perr << "\n";
+        return 3;
+      }
+    }
+
+    return 0;
+  }
+};
+
+std::unique_ptr<Subcommand> make_gen_command() { return std::make_unique<GenCmd>(); }
+
+} // namespace buchar::cli

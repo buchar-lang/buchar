@@ -3,6 +3,7 @@
 
 #include <buchar/syntax/syntax_parser.hpp>
 #include <buchar/syntax/syntax_specs.hpp>            // makeSyntaxSpec()
+#include "buchar/syntax/terminal_catalog.hpp"
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <buchar/lexer/lexer_engine.hpp>
 
@@ -19,6 +20,7 @@ using buchar::lex::TokenId;
 //------------------------------------------------------------------------------
 struct SyntaxParser::Impl {
     LexerEngine L;
+    TerminalCatalog* termSink = nullptr; 
 
     Impl() : L(makeSyntaxSpec()) {}
 
@@ -72,6 +74,7 @@ SyntaxParser& SyntaxParser::operator=(SyntaxParser&&) noexcept = default;
 //------------------------------------------------------------------------------
 // Configuration
 //------------------------------------------------------------------------------
+void SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept { P_->termSink = tc; }
 void SyntaxParser::addIncludePath(std::string dir) { P_->addIncludePath(std::move(dir)); }
 void SyntaxParser::setVerbosity(int verbosity)     { optLogVerbosity = verbosity; }
 void SyntaxParser::setPrintCode(bool print)        { optPrintCode = print; }
@@ -172,7 +175,16 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
         } else if (t.id == TK_TERMINAL) {
             startNode = std::make_shared<TNode>(t.lexeme, nullptr, nullptr);
-            terminalSymbols.insert(t.lexeme);
+
+            // terminalSymbols.insert(t.lexeme);
+
+            // NEW: record the terminal spelling (first-seen order preserved by the catalog)
+            if (P_->termSink) {
+                // If you can obtain the current rule name here, pass it as the 2nd arg for diagnostics.
+                // e.g., P_->termSink->note(t.lexeme, currentRuleName, /*forcedId*/ -1);
+                P_->termSink->note(t.lexeme);
+            }
+
             consume(); // eat TERMINAL
         } else { // placeholders
             startNode = std::make_shared<TNode>(t.id, nullptr, nullptr);
@@ -372,6 +384,10 @@ void SyntaxParser::printSyntax() {
 const PRule& SyntaxParser::getStartRule() const noexcept { return startRule; }
 const std::unordered_set<std::string>& SyntaxParser::getTerminals() const noexcept {
     return terminalSymbols;
+}
+
+const int SyntaxParser::getError() const noexcept {
+    return error;
 }
 
 } // namespace buchar::syntax

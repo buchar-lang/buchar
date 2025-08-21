@@ -28,6 +28,8 @@ namespace buchar {
 
 namespace buchar::syntax {
 
+class TerminalCatalog; 
+
 // -----------------------------------------------------------------------------
 // SyntaxParser: syntax-rules-driven parser building an NFA-like rule graph
 // -----------------------------------------------------------------------------
@@ -43,6 +45,7 @@ public:
     SyntaxParser& operator=(const SyntaxParser&) = delete;
 
     // Configuration
+    void setTerminalCatalog(TerminalCatalog* tc) noexcept;
     void setVerbosity(int verbosity);
     void setPrintCode(bool print);
     void addIncludePath(std::string dir);
@@ -50,6 +53,7 @@ public:
     // Accessors
     const PRule& getStartRule() const noexcept;
     const std::unordered_set<std::string>& getTerminals() const noexcept;
+    const int getError() const noexcept;
 
     // Entrypoints
     bool parseSyntaxFile(const std::string& fileName);
