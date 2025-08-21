@@ -26,7 +26,7 @@ This document explains the core concepts behind the **LexerEngine**, why it’s 
 * **TokenKind**: `Terminal, Identifier, Keyword, Number, String, BlockText, Directive, EndOfFile, Error`.
 * **Built‑in TokenId**: `T_EOF, T_IDENTIFIER, T_NUMBER, T_STRING, T_BLOCKTEXT, T_DIRECTIVE, T_ERROR, T_INVALID` (plus your custom terminal IDs).
 
-**Invariants**
+### Invariants
 
 * Every call to `nextSymbol()` either emits exactly one token or `EOF`.
 * `skipTrivia()` removes **whitespace and comments**; strings/block‑text are real tokens.

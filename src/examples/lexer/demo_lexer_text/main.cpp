@@ -9,95 +9,10 @@
 #include <buchar/lexer/lexer_engine.hpp>
 #include <buchar/lexer/lexer_config.hpp>
 #include <buchar/lexer/lexer_kernel.hpp>
+#include <buchar/lexer/token_names.hpp>
+#include <buchar/lexer/token_print.hpp>    // print_token(...)
 
 using namespace buchar::lex;
-
-// --- Pretty printing helpers -------------------------------------------------
-static const char* kindName(TokenKind k) {
-    switch (k) {
-        case TokenKind::Terminal:   return "Terminal";
-        case TokenKind::Identifier: return "Identifier";
-        case TokenKind::Keyword:    return "Keyword";
-        case TokenKind::Number:     return "Number";
-        case TokenKind::String:     return "String";
-        case TokenKind::BlockText:  return "BlockText";
-        case TokenKind::Directive:  return "Directive";
-        case TokenKind::NewLine:    return "NewLine";
-        case TokenKind::EndOfFile:  return "EOF";
-        case TokenKind::Error:      return "Error";
-    }
-    return "?";
-}
-
-static const char* builtinIdName(TokenId id) {
-    switch (id) {
-        case TK_INVALID:    return "TK_INVALID";
-        case TK_EOF:        return "TK_EOF";
-        case TK_NEWLINE:    return "TK_NEWLINE";
-        case TK_ERROR:      return "TK_ERROR";
-        case TK_IDENTIFIER: return "TK_IDENTIFIER";
-        case TK_NUMBER:     return "TK_NUMBER";
-        case TK_STRING:     return "TK_STRING";
-        case TK_BLOCKTEXT:  return "TK_BLOCKTEXT";
-        case TK_DIRECTIVE:  return "TK_DIRECTIVE";
-        default: return nullptr; // user-defined terminals
-    }
-}
-
-static const char* userIdName(TokenId id) {
-    switch (id) {
-        case 1001:      return "TK_EQ";
-        case 1002:    return "TK_EQEQ";
-        case 1003:  return "TK_EQEQEQ";
-        case 1004:      return "TK_GT";
-        case 1005:     return "TK_GTE";
-        case 1006:      return "TK_NE";
-        case 1007:      return "TK_LT";
-        case 1008:    return "TK_PLUS";
-        case 1009:   return "TK_MINUS";
-        case 1010:    return "TK_STAR";
-        case 1011:   return "TK_SLASH";
-        case 1012:  return "TK_LPAREN";
-        case 1013:  return "TK_RPAREN";
-        case 1014:  return "TK_LBRACE";
-        case 1015:  return "TK_RBRACE";
-        case 1016:    return "TK_SEMI";
-        case 1017:   return "TK_COMMA";
-        case 1018:   return "TK_QMARK";
-        case 1019:   return "TK_COLON";
-        case 1020:   return "TK_CARET";
-        case 1021:   return "TK_DOT";
-        default: return nullptr; // user-defined terminals
-    }
-}
-
-static void printToken(const Token& t) {
-    const char* idname = builtinIdName(t.id);
-    if (!idname) {
-        idname = userIdName(t.id); 
-    }
-    std::cout << std::setw(4) << t.loc.fileId << ':'
-              << std::setw(4) << t.loc.line   << ':'
-              << std::setw(3) << t.loc.column << "  "
-              << std::left << std::setw(10) << kindName(t.kind) << std::right
-              << "  id=" << t.id;
-    if (idname) std::cout << " (" << idname << ")";
-
-    // Show lexeme for non-punctuators or when present
-    if (!t.lexeme.empty()) {
-        std::cout << "  lexeme=\"";
-        for (unsigned char c : t.lexeme) {
-            if (c == '\\')      std::cout << "\\\\";
-            else if (c == '"')   std::cout << "\\\"";
-            else if (c == '\n')  std::cout << "\\n";
-            else if (c == '\r')  std::cout << "\\r";
-            else if (c == '\t')  std::cout << "\\t";
-            else                  std::cout << c;
-        }
-        std::cout << '"';
-    }
-    std::cout << '\n';
-}
 
 // --- Demo specification ------------------------------------------------------
 static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
@@ -107,8 +22,8 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
     spec.handleDirectives = true; // enable #include
 
     // Keywords (case-insensitive demo)
-    auto kw = [&](std::string s, TokenId id){
-        TerminalDef t; t.spelling = std::move(s); t.id = id; t.isKeyword = true; t.caseSensitive = false; spec.terminals.push_back(std::move(t));
+    auto kw = [&](std::string s, std::string name, TokenId id){
+        TerminalDef t; t.spelling = std::move(s); t.id = id; t.name = std::move(name); t.isKeyword = true; t.caseSensitive = false; spec.terminals.push_back(std::move(t));
     };
 
     // User terminal id block (1000+ just to keep them away from builtins)
@@ -137,44 +52,44 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
     };
 
     // Operators / punctuators
-    auto op = [&](const char* s, TokenId id){ TerminalDef t; t.spelling=s; t.id=id; t.isKeyword=false; spec.terminals.push_back(t); };
-    op("===", TK_EQEQEQ);
-    op("==",  TK_EQEQ);
-    op("=",   TK_EQ);
-    op(">=",  TK_GTE);
-    op(">",   TK_GT);
-    op("<>",  TK_NE);
-    op("<",   TK_LT);
-    op("+",   TK_PLUS);
-    op("-",   TK_MINUS);
-    op("*",   TK_STAR);
-    op("/",   TK_SLASH);
-    op("(",   TK_LPAREN);
-    op(")",   TK_RPAREN);
-    op("{",   TK_LBRACE);
-    op("}",   TK_RBRACE);
-    op(";",   TK_SEMI);
-    op(",",   TK_COMMA);
-    op("?",   TK_QMARK);
-    op(":",   TK_COLON);
-    op("^",   TK_CARET);
-    op(".",   TK_DOT);
+    auto op = [&](const char* s, const char* name, TokenId id){ TerminalDef t; t.spelling=s; t.id=id; t.name=name; t.isKeyword=false; spec.terminals.push_back(t); };
+    op("===", "TK_EQEQEQ", TK_EQEQEQ);
+    op("==",  "TK_EQEQ",  TK_EQEQ);
+    op("=",   "TK_EQ",   TK_EQ);
+    op(">=",  "TK_GTE",  TK_GTE);
+    op(">",   "TK_GT",   TK_GT);
+    op("<>",  "TK_NE",   TK_NE);
+    op("<",   "TK_LT",   TK_LT);
+    op("+",   "TK_PLUS", TK_PLUS);
+    op("-",   "TK_MINUS",TK_MINUS);
+    op("*",   "TK_STAR", TK_STAR);
+    op("/",   "TK_SLASH", TK_SLASH);
+    op("(",   "TK_LPAREN", TK_LPAREN);
+    op(")",   "TK_RPAREN", TK_RPAREN);
+    op("{",   "TK_LBRACE", TK_LBRACE);
+    op("}",   "TK_RBRACE", TK_RBRACE);
+    op(";",   "TK_SEMI", TK_SEMI);
+    op(",",   "TK_COMMA", TK_COMMA);
+    op("?",   "TK_QMARK", TK_QMARK);
+    op(":",   "TK_COLON", TK_COLON);
+    op("^",   "TK_CARET", TK_CARET);
+    op(".",   "TK_DOT", TK_DOT);
 
     // Keywords
-    kw("mod",   2001);
-    kw("div",   2002);
-    kw("model", 2003);
-    kw("end",   2004);
-    kw("needs", 2005);
+    kw("mod",   "TK_MOD", 2001);
+    kw("div",   "TK_DIV", 2002);
+    kw("model", "TK_MODEL", 2003);
+    kw("end",   "TK_END", 2004);
+    kw("needs", "TK_NEEDS", 2005);
 
     // Delimiters: strings and comments
-    DelimiterDef dq; dq.open="\""; dq.close="\""; dq.id=TK_STRING; dq.allowEscapes=true; dq.includeDelims=false; spec.delimiters.push_back(dq);
-    DelimiterDef sq; sq.open="'";   sq.close="'";   sq.id=TK_STRING; sq.allowEscapes=true; sq.includeDelims=false; spec.delimiters.push_back(sq);
+    DelimiterDef dq; dq.open="\""; dq.close="\""; dq.id=TK_STRING; dq.name="TK_STRING"; dq.allowEscapes=true; dq.includeDelims=false; spec.delimiters.push_back(dq);
+    DelimiterDef sq; sq.open="'";   sq.close="'";   sq.id=TK_STRING; sq.name="TK_STRING"; sq.allowEscapes=true; sq.includeDelims=false; spec.delimiters.push_back(sq);
 
     // Block comment /* ... */
-    DelimiterDef bc; bc.open="/*"; bc.close="*/"; bc.id=TK_BLOCKTEXT; bc.isComment=true; bc.allowNesting=true; spec.delimiters.push_back(bc);
+    DelimiterDef bc; bc.open="/*"; bc.close="*/"; bc.id=TK_BLOCKTEXT; bc.name="TK_BLOCKCOMMENT"; bc.isComment=true; bc.allowNesting=true; spec.delimiters.push_back(bc);
     // Line comment // ... \n (we treat end-of-line as the close token)
-    DelimiterDef lc; lc.open="//"; lc.close="\n"; lc.id=TK_BLOCKTEXT; lc.isComment=true; lc.allowNesting=false; lc.includeDelims=false; spec.delimiters.push_back(lc);
+    DelimiterDef lc; lc.open="//"; lc.close="\n"; lc.id=TK_BLOCKTEXT; lc.name="TK_LINECOMMENT"; lc.isComment=true; lc.allowNesting=false; lc.includeDelims=false; spec.delimiters.push_back(lc);
 
     // Example: if you want <...> blocks, uncomment the following. WARNING: this
     // will consume any '<' start as a block, before terminals. Only enable if that is intended.
@@ -216,6 +131,9 @@ int main(int argc, char** argv) {
     LexerEngine L(spec);
     for (auto& dir : includeDirs) L.addIncludePath(dir);
 
+    // Cached token-name lookup (TerminalDef.name / DelimiterDef.name)
+    TokenNameIndex names(spec);
+
     std::string demo =
 R"(//Demo program for Buchar lexer
 #include "missing_file.xyz"
@@ -244,7 +162,7 @@ model MyModel {
     while (true) {
         L.nextSymbol();
         const Token& t = L.current();
-        printToken(t);
+        print_token(t, names);
         if (t.kind == TokenKind::EndOfFile) break;
     }
 

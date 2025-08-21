@@ -12,6 +12,12 @@ option(BUCHAR_BUILD_EXAMPLES "Build example executables" ON)
 option(BUCHAR_BUILD_TOOLS    "Build CLI tools (bucharp, bucharx)" ON)
 option(BUCHAR_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 
+# --- toggles for commands ---
+option(BUCHAR_CLI_LEX   "Enable 'lex' command"   ON)
+#option(BUCHAR_CLI_PARSE "Enable 'parse' command" ON)
+#option(BUCHAR_CLI_GEN   "Enable 'gen' command"   ON)
+
+
 # =============================
 # Basics
 # =============================
@@ -132,6 +138,8 @@ add_library(lexer STATIC
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_engine.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_source_stack.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/token_names.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/token_print.cpp
 )
 target_include_directories(lexer PUBLIC ${BUCHAR_INCLUDE_DIR})
 add_library(buchar::lexer ALIAS lexer)
@@ -155,6 +163,75 @@ target_compile_features(parser PUBLIC cxx_std_20)
 # If parser uses AST assembler/computer directly, also link ast_engine:
 # target_link_libraries(parser PUBLIC ast_engine)
 add_library(buchar::parser ALIAS parser)
+
+# ---- util/ini ----
+add_library(buchar_ini STATIC
+  ${BUCHAR_SRC_DIR}/util/ini.cpp
+)
+target_include_directories(buchar_ini PUBLIC ${PROJECT_SOURCE_DIR}/include)
+
+# ---- lexer ini I/O ----
+add_library(buchar_lexer_ini STATIC
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_specs_ini.cpp
+)
+target_include_directories(buchar_lexer_ini PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini)
+target_compile_features(buchar_lexer_ini PUBLIC cxx_std_17)
+
+# ---- generated ----
+add_library(buchar_generated STATIC
+  ${BUCHAR_SRC_DIR}/generated/lexer_specs.cpp
+)
+target_include_directories(buchar_generated PUBLIC ${PROJECT_SOURCE_DIR}/include)
+
+# =============================
+# Buchar's Swiss-army CLI tool
+# =============================
+
+# Object libraries compile each command independently
+if(BUCHAR_CLI_LEX)
+  add_library(cmd_lex OBJECT
+    src/tools/buchar/commands/lex_command.cpp
+    src/tools/buchar/commands/lex_command.hpp
+  )
+  target_include_directories(cmd_lex PRIVATE ${PROJECT_SOURCE_DIR}/include)
+  target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
+endif()
+
+# if(BUCHAR_CLI_PARSE)
+#   add_library(cmd_parse OBJECT
+#     src/tools/b uchar/commands/parse_command.cpp
+#     src/tools/b uchar/commands/parse_command.hpp
+#   )
+#   target_include_directories(cmd_parse PRIVATE ${PROJECT_SOURCE_DIR}/include)
+#   target_link_libraries(cmd_parse PRIVATE cxxopts buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine)
+# endif()
+
+# if(BUCHAR_CLI_GEN)
+#   add_library(cmd_gen OBJECT
+#     src/tools/buchar/commands/gen_command.cpp
+#     src/tools/buchar/commands/gen_command.hpp
+#   )
+#   target_include_directories(cmd_gen PRIVATE ${PROJECT_SOURCE_DIR}/include)
+#   target_link_libraries(cmd_gen PRIVATE cxxopts)  # + whatever your generator needs later
+# endif()
+
+# The single CLI executable links whichever commands are enabled
+add_executable(buchar
+  src/tools/buchar/cli/main.cpp
+  src/tools/buchar/cli/registry.cpp
+)
+target_include_directories(buchar PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(buchar PRIVATE
+  cxxopts
+  buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
+  $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
+  $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini> 
+  $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_generated>
+  # $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
+  # $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
+)
+
 
 # =============================
 # CLI tools (optional)
@@ -227,6 +304,11 @@ if(BUCHAR_BUILD_EXAMPLES)
 
   buchar_example(example_lexer_syntax          ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
   target_link_libraries(example_lexer_syntax   PRIVATE lexer syntax)
+
+  # Example: INI roundtrip for lexer specs
+  buchar_example(example_lexer_specs_ini_roundtrip      ${BUCHAR_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
+  target_link_libraries(example_lexer_specs_ini_roundtrip   PRIVATE buchar_lexer_ini)
+
 endif()
 
 # =============================

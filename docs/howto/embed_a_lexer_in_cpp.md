@@ -15,33 +15,67 @@ This guide shows a minimal integration of the Buchar lexer into a C++17 applicat
 using namespace buchar::lex;
 
 static LexerSpec makeSpec() {
-  LexerSpec s;
-  s.identifiersCaseSensitive = true;
-  s.skipCommentsToWhitespace = true;
-  s.handleDirectives = true; // enable #include
+  LexerSpec specs;
+  specs.identifiersCaseSensitive = true;
+  specs.skipCommentsToWhitespace = true;
+  specs.handleDirectives = true; // enable #include
+
+  auto op = [&](const char* s, const char* name, TokenId id){ 
+    TerminalDef t; 
+    t.spelling=s; t.id=id; t.name=name; t.isKeyword=false; 
+    spec.terminals.push_back(t); 
+  };
 
   // Operators
-  s.terminals.push_back({"===", 1003});
-  s.terminals.push_back({"==",  1002});
-  s.terminals.push_back({"=",   1001});
-  s.terminals.push_back({">=",  1005});
-  s.terminals.push_back({">",   1004});
-  s.terminals.push_back({"(",   1012});
-  s.terminals.push_back({")",   1013});
+  op("===", "TK_EQEQEQ", 1001);
+  op("==",  "TK_EQEQ",  1002);
+  op("=",   "TK_EQ",   1003);
+  op(">=",  "TK_GTE",  1004);
+  op(">",   "TK_GT",   1005);
+  op("<>",  "TK_NE",   1006);
+  op("<",   "TK_LT",   1007);
+  op("+",   "TK_PLUS", 1008);
+  op("-",   "TK_MINUS", 1009);
+  op("*",   "TK_STAR", 1010);
+  op("/",   "TK_SLASH", 1011);
+  op("(",   "TK_LPAREN", 1012);
+  op(")",   "TK_RPAREN", 1013);
+  op("{",   "TK_LBRACE", 1014);
+  op("}",   "TK_RBRACE", 1015);
+  op(";",   "TK_SEMI", 1016);
+  op(",",   "TK_COMMA", 1017);
+  op("?",   "TK_QMARK", 1018);
+  op(":",   "TK_COLON", 1019);
+  op("^",   "TK_CARET", 1020);
+  op(".",   "TK_DOT", 1021);
 
-  // Keywords (case-insensitive example)
-  s.terminals.push_back({"model", 2003, /*caseSensitive=*/false, /*isKeyword=*/true});
-  s.terminals.push_back({"end",   2004, false, true});
+  // Keywords (case-insensitive)
+  auto kw = [&](std::string s, std::string name, TokenId id){
+    TerminalDef t; 
+    t.spelling = std::move(s); t.id = id; t.name = std::move(name); t.isKeyword = true; t.caseSensitive = false; 
+    spec.terminals.push_back(std::move(t));
+  };
 
-  // Strings and comments
-  s.delimiters.push_back({"\"", "\"", T_STRING, /*nest*/false, /*esc*/true});
-  s.delimiters.push_back({'\'',  '\'',  T_STRING, false, true});
-  s.delimiters.push_back({"/*", "*/", T_BLOCKTEXT, false, false, false, /*isComment*/true});
-  s.delimiters.push_back({"//", "\n", T_BLOCKTEXT, false, false, false, true});
+  // Keywords
+  kw("mod",   "TK_MOD", 2001);
+  kw("div",   "TK_DIV", 2002);
+  kw("model", "TK_MODEL", 2003);
+  kw("end",   "TK_END", 2004);
+  kw("needs", "TK_NEEDS", 2005);
+
+  // Strings
+  specs.delimiters.push_back({"\"", "\"", "TK_STRING", TK_STRING, /*nest*/false, /*esc*/true});
+  specs.delimiters.push_back({'\'',  '\'',  "TK_STRING", TK_STRING, false, true});
+
+  // Block comment /* ... */ (not nested)
+  specs.delimiters.push_back({"/*", "*/", "TK_BLOCKCOMMENT", TK_INVALID, /*nest*/true, /*esc*/false, /*incl*/false, /*isComment*/true});
+
+  // Line comment // ... \n
+  specs.delimiters.push_back({"//", "\n", "TK_LINECOMMENT", TK_INVALID, false, false, false, true});
 
   // Includes
-  s.includePaths = {"."};
-  return s;
+  specs.includePaths = {"."};
+  return specs;
 }
 ```
 

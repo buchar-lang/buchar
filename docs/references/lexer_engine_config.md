@@ -13,6 +13,7 @@ Defines an operator/punctuator or a textual keyword.
 ```cpp
 struct TerminalDef {
   std::string spelling;     // e.g., "==", "<>", "mod", "div"
+  std::string name;         // e.g., "TK_EQ", "TK_NEQ<>", "TK_MOD", "TK_DIV"
   TokenId     id;           // your numeric ID for this terminal
   bool        caseSensitive = true; // affects textual terminals/keywords
   bool        isKeyword     = false; // if true, recognized via identifier path
@@ -35,6 +36,7 @@ Defines delimited regions: strings, comments, or block text.
 struct DelimiterDef {
   std::string open;           // opener, e.g., "\"", "'", "/*", "{"
   std::string close;          // closer, e.g., "\"", "'", "*/", "}"
+  std::string name;           // closer, e.g., "TK_TEXT", "TK_LINECOMMENT", "TK_BLOCKCOMMENT"
   TokenId     id = T_STRING;  // token id to emit (T_STRING or T_BLOCKTEXT typical)
   bool        allowNesting  = false;   // enable nested open/close pairs
   bool        allowEscapes  = false;   // treats '\\x' as a single escaped char in strings
@@ -89,29 +91,63 @@ struct LexerSpec {
 
 ```cpp
 LexerSpec s;
-s.terminals.push_back({"===", 1003});
-s.terminals.push_back({"==",  1002});
-s.terminals.push_back({"=",   1001});
-s.terminals.push_back({">=",  1005});
-s.terminals.push_back({">",   1004});
+
+auto op = [&](const char* s, const char* name, TokenId id){ 
+  TerminalDef t; 
+  t.spelling=s; t.id=id; t.name=name; t.isKeyword=false; 
+  spec.terminals.push_back(t); 
+};
+
+// Operators
+op("===", "TK_EQEQEQ", 1001);
+op("==",  "TK_EQEQ",  1002);
+op("=",   "TK_EQ",   1003);
+op(">=",  "TK_GTE",  1004);
+op(">",   "TK_GT",   1005);
+op("<>",  "TK_NE",   1006);
+op("<",   "TK_LT",   1007);
+op("+",   "TK_PLUS", 1008);
+op("-",   "TK_MINUS", 1009);
+op("*",   "TK_STAR", 1010);
+op("/",   "TK_SLASH", 1011);
+op("(",   "TK_LPAREN", 1012);
+op(")",   "TK_RPAREN", 1013);
+op("{",   "TK_LBRACE", 1014);
+op("}",   "TK_RBRACE", 1015);
+op(";",   "TK_SEMI", 1016);
+op(",",   "TK_COMMA", 1017);
+op("?",   "TK_QMARK", 1018);
+op(":",   "TK_COLON", 1019);
+op("^",   "TK_CARET", 1020);
+op(".",   "TK_DOT", 1021);
 
 // Keywords (case-insensitive)
-s.terminals.push_back({"model", 2003, /*caseSensitive=*/false, /*isKeyword=*/true});
-s.terminals.push_back({"end",   2004, false, true});
+auto kw = [&](std::string s, std::string name, TokenId id){
+  TerminalDef t; 
+  t.spelling = std::move(s); t.id = id; t.name = std::move(name); t.isKeyword = true; t.caseSensitive = false; 
+  spec.terminals.push_back(std::move(t));
+};
+
+// Keywords
+kw("mod",   "TK_MOD", 2001);
+kw("div",   "TK_DIV", 2002);
+kw("model", "TK_MODEL", 2003);
+kw("end",   "TK_END", 2004);
+kw("needs", "TK_NEEDS", 2005);
 ```
 
 ### Strings and comments
 
 ```cpp
 // Strings
-s.delimiters.push_back({"\"", "\"", T_STRING, /*nest*/false, /*esc*/true});
-s.delimiters.push_back({'\'',  '\'',  T_STRING, false, true});
+s.delimiters.push_back({"\"", "\"", "TK_STRING", TK_STRING, /*nest*/false, /*esc*/true});
+s.delimiters.push_back({'\'',  '\'',  "TK_STRING", TK_STRING, false, true});
 
 // Block comment /* ... */ (not nested)
-s.delimiters.push_back({"/*", "*/", T_BLOCKTEXT, /*nest*/true, /*esc*/false, /*incl*/false, /*isComment*/true});
+s.delimiters.push_back({"/*", "*/", "TK_BLOCKCOMMENT", TK_INVALID, /*nest*/true, /*esc*/false, /*incl*/false, /*isComment*/true});
 
 // Line comment // ... \n
-s.delimiters.push_back({"//", "\n", T_BLOCKTEXT, false, false, false, true});
+s.delimiters.push_back({"//", "\n", "TK_LINECOMMENT", TK_INVALID, false, false, false, true});
 ```
 
 ### Includes
