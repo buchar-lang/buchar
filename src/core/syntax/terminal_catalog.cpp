@@ -1,13 +1,17 @@
-#include "buchar/syntax/terminal_catalog.hpp"
+#include <buchar/syntax/terminal_catalog.hpp>
 #include <cctype>
+#include <utility>
 
 using namespace buchar::syntax;
+
+TerminalCatalog::TerminalCatalog(std::string tokenNamePrefix)
+  : prefix_(std::move(tokenNamePrefix)) {}
 
 static inline bool isIdentChar(unsigned char ch) {
     return std::isalnum(ch) || ch == '_';
 }
 
-std::string buchar::syntax::defaultCanonicalTokenName(const std::string& spelling) {
+std::string TerminalCatalog::canonicalBaseFromSpelling(const std::string& spelling) {
     // Policy: alnum runs → uppercased words joined by '_'
     // punctuation → named words; fallback U<code>
     auto emitWord = [](std::string& acc, const std::string& w) {
@@ -92,7 +96,7 @@ std::string buchar::syntax::defaultCanonicalTokenName(const std::string& spellin
     }
 
     if (base.empty()) base = "TOKEN";
-    return "tok_" + base; // You can change this to use your centralized token naming policy.
+    return base; // You can change this to use your centralized token naming policy.
 }
 
 bool TerminalCatalog::note(const std::string& spelling,
@@ -109,7 +113,7 @@ bool TerminalCatalog::note(const std::string& spelling,
 
     TerminalRecord rec;
     rec.spelling      = spelling;
-    rec.canonicalName = defaultCanonicalTokenName(spelling);
+    rec.canonicalName = prefix_ + canonicalBaseFromSpelling(spelling);
     rec.id            = forcedId;
     if (!occur_ctx.empty()) rec.occur_contexts.push_back(occur_ctx);
 

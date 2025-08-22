@@ -17,8 +17,7 @@ static void register_all(Registry& reg) {
   reg.add("lex",   &make_lex_command);
   reg.add("gen",   &make_gen_command);
   //reg.add("parse", &make_parse_command);
-  //reg.add("gen",   &make_gen_command);
-  // reg.add("ast", &make_ast_command);  // later
+  //reg.add("ast", &make_ast_command);  
 }
 
 static void print_usage(const Registry& reg) {
@@ -28,6 +27,8 @@ static void print_usage(const Registry& reg) {
 }
 
 int main(int argc, char** argv) {
+  printf("Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
+  printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 

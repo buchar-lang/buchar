@@ -81,6 +81,9 @@ private:
       ("validate-only",  "Parse and validate only; do not write files",  cxxopts::value<bool>()->default_value("false"))
       ("fail-on-warnings","Treat validation warnings as errors",         cxxopts::value<bool>()->default_value("false"))
       ("stdout",         "Write the generated .cpp to stdout (skip header)", cxxopts::value<bool>()->default_value("false"))
+      ("print",          "Print syntax rules",                           cxxopts::value<bool>()->default_value("false"))
+      ("printcode",      "Print AST Assembler code in nodes",            cxxopts::value<bool>()->default_value("false"))
+      ("verbosity",      "Set verbosity level (0-2)",                    cxxopts::value<int>()->default_value("0"))
       ("h,help",         "Show help");
 
     // Adapt vector<string> -> argc/argv for cxxopts v2
@@ -121,20 +124,30 @@ private:
     const bool validate_only     = res["validate-only"].as<bool>();
     const bool fail_on_warnings  = res["fail-on-warnings"].as<bool>();
     const bool to_stdout         = res["stdout"].as<bool>();
+    const bool print_rules       = res["print"].as<bool>();
+    const bool print_code        = res["printcode"].as<bool>();
+    const int  verbosity         = res["verbosity"].as<int>();
+
 
     // Parse grammar → TerminalCatalog via SyntaxParser (sink)
     buchar::syntax::TerminalCatalog catalog;
+    catalog.setTokenNamePrefix(enum_prefix);
     {
       buchar::syntax::SyntaxParser parser;
       parser.setTerminalCatalog(&catalog);
       if (res.count("include")) {
         for (const auto& dir : includes) parser.addIncludePath(dir);
       }
+      parser.setVerbosity(verbosity);
+      parser.setPrintCode(print_code);
       if (!parser.parseSyntaxFile(grammar)) {
         std::cerr << "Failed to parse grammar '" << grammar << "': " << parser.getError() << "\n";
         return 1; // grammar/file error
       }
       parser.setTerminalCatalog(nullptr); // avoid accidental reuse
+      if (print_rules) {
+        parser.printSyntax();
+      }
     }
 
     // Basic validation (empty spelling, duplicate explicit IDs)
