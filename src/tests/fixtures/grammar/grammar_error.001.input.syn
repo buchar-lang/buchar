@@ -1,0 +1,26 @@
+<Program> = 'BEGIN' <Body> 'END' ;
+
+<Body>    = <StmtList> ;
+
+<StmtList> = <Stmt> [ ',' <StmtList> ] ;
+
+<Stmt> = 'print' <Expr> ';'
+      , 'PRINT' <Expr> ';'       // W1/W7 (case-variant duplicate of 'print')
+
+      , 'plus' <Expr>            // W2 (collides canonically with '+')
+      , '+' <Expr>
+
+      , ' - > ' <Expr>           // W6 (spaced variant of '->')
+      , '->' <Expr>
+
+      , 'END IF'                 // W5 (NBSP inside)
+      ;
+
+<Expr> = '-' <Term>
+      , '−' <Term>               // W4 (Unicode minus)
+      , <Term>
+      ;
+
+<Term> = '$' | '#' ;             // placeholders (per your token list)
+
+<start> = <Program> .

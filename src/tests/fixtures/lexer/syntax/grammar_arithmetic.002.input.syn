@@ -40,38 +40,38 @@
 <BinaryOperandsFirstPriority> = 
 	'*': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	,	
 	'/': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'div': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'mod': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		};
 	
 <BinaryOperandsSecondPriority> = 
 	'+': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'-': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		};
 

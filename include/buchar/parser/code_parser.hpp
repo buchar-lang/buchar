@@ -1,8 +1,10 @@
-// code_parser.hpp
+// =============================================
+// File: src/core/parser/code_parser.hpp
+// =============================================
+
 // This file is part of the Buchar project, a C++17 based syntax checker.
 // It implements a syntax-rules-driven code parser that validates the syntax of input code based on predefined rules.
 
-//--- Syntax-rules-driven Code Parser
 #ifndef BUCHAR_CODE_PARSER_HPP
 #define BUCHAR_CODE_PARSER_HPP
 
@@ -11,108 +13,130 @@
 #include <memory>
 #include <vector>
 #include <unordered_set>
-#include <fstream>
-#include <buchar/syntax/syntax_kernel.hpp>
-#include <buchar/ast/ast_kernel.hpp> // Include the AST kernel header for AST node definitions
-#include <buchar/ast/ast_computer.hpp> // Include the AST computer header for AST operations
-#include <buchar/ast/ast_assembler_engine.hpp> // Include the AST assembler engine header for code generation
+#include <optional>
 
-// Forward declarations only
-namespace buchar {
-  namespace lex {    
-    struct TToken;
-    enum class TTokenKind : int;
-  }
-  namespace syntax {
-    struct TRule;
-    enum class TSymbolType : int;   // must match the underlying type in the definition
-  }
-  namespace ast {
-    class BaseASTNode;
-    class ASTNodeA;
-    class ASTNodeB;
-  }
-}
+#include <buchar/syntax/syntax_kernel.hpp>
+#include <buchar/syntax/terminal_catalog.hpp>  
+
+// Lexer
+#include <buchar/lexer/lexer_kernel.hpp>
+#include <buchar/lexer/lexer_config.hpp>
+#include <buchar/lexer/lexer_engine.hpp>
+
+// AST
+#include <buchar/ast/ast_kernel.hpp>
+#include <buchar/ast/ast_computer.hpp>
+#include <buchar/ast/ast_assembler_engine.hpp>
 
 namespace buchar::parser {
 
 inline constexpr int recursionLimit = 400;
 
 // -----------------------------------------------------------------------------
-// This class implements a syntax parser that uses a set of rules to validate the syntax of a given input code.
+// Syntax-rules-driven Code Parser
 // -----------------------------------------------------------------------------
 class CodeParser {
 public:
-    CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols);
+    // IMPORTANT: `catalog` must be the SAME catalog used to build the grammar,
+    // so terminal TokenIds in the grammar match the code-lexer TokenIds.
+    CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule,
+               const buchar::syntax::TerminalCatalog* catalog);
     ~CodeParser();
 
     // Read-only view: nullptr if no AST is present.
     [[nodiscard]] const buchar::ast::BaseASTNode* root() const noexcept;
 
-    // Editable handle: returns a reference to the owning unique_ptr so callers
-    // can mutate or REPLACE the root safely (e.g., after a rewrite/differentiation).
+    // Editable handle: mutate or REPLACE the root safely.
     [[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& rootHandle() noexcept;
 
-    std::optional<std::string> currentIdentifier() const;
-    std::optional<std::string> currentLiteral() const;
+    // For assembler resolvers:
+    std::optional<std::string> currentIdentifier() const; // TK_IDENTIFIER
+    std::optional<std::string> currentLexeme() const;    // TK_NUMBER / TK_STRING
 
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
-    bool parseCode(const std::string& ProgramName);
+    void addIncludePath(std::string dir);
 
-    // Non-copyable (unique_ptr makes copy-ops implicitly deleted anyway).
+    bool parseCode(const std::string& programPath);
+
     CodeParser(const CodeParser&)            = delete;
     CodeParser& operator=(const CodeParser&) = delete;
+
 private:
-    // I/O
-    std::ifstream file; 
-
-    // Current token state
-    unsigned char currentChar;
-    //buchar::syntax::TSymbolType typeSymbol;
-    buchar::lex::TokenId tokenId;
-    std::string stringSymbol;
-
-    // Grammar + terminals
+    // Grammar
     std::shared_ptr<buchar::syntax::TRule> startRule;
-    std::unordered_set<std::string> terminalSymbols;
 
     // Diagnostics/state
-    bool isValid;
-    int line;
-    int column;    
-    std::string currentLine_;         // raw chars of the current source line (original case)
-    int symStartLine_  = 1;           // line where the current token starts
-    int symStartCol_   = 1;           // column (1-based) where the current token starts
-    int optLogVerbosity;
-    bool optCopySources;
-    int error;
+    bool isValid = false;
+    int  optLogVerbosity = 0;
+    bool optCopySources  = false;
+    int  error = 0;
 
     // Parsing engines
-    buchar::ast::ASTComputer machine;
+    buchar::ast::ASTComputer        machine;
     buchar::ast::ASTAssemblerEngine engine;
-    std::unique_ptr<buchar::ast::BaseASTNode> rootNode;   // owns the whole AST; null until parse succeeds
+    std::unique_ptr<buchar::ast::BaseASTNode> rootNode;   // owns the AST
 
-    //--- Logging and error functions
+    // Lexer + Spec + Catalog
+    buchar::lex::LexerEngine               L;       // constructed with a base spec; reset per-parse
+    buchar::lex::LexerSpec                 spec_;   // rebuilt from catalog when needed
+    const buchar::syntax::TerminalCatalog* catalog_ = nullptr;
+    std::vector<std::string>               includePaths_;
+
+    // Tracks the current grammar path for nicer diagnostics.
+    std::vector<std::string> ruleStack_;
+
+    struct RuleScope {
+        CodeParser* self;
+        bool active{true};
+        explicit RuleScope(CodeParser* s, const std::string& name) : self(s) {
+            self->ruleStack_.push_back(name);
+        }
+        ~RuleScope() {
+            if (active && self && !self->ruleStack_.empty()) self->ruleStack_.pop_back();
+        }
+        RuleScope(const RuleScope&) = delete;
+        RuleScope& operator=(const RuleScope&) = delete;
+    };
+
+    // --- Best-effort, single pending mismatch captured during parse (for final UX) ---
+    struct PendingError {
+        bool has = false;
+        buchar::lex::SourceLocation loc{};
+        buchar::lex::TokenId        gotId = buchar::lex::TK_INVALID;
+        std::string                 gotLexeme;
+        std::string                 expected;     // human string ("';'", "<identifier>", etc.)
+        std::string                 atRule;       // rule name where we recorded it
+    } pendingErr_;
+
+    // --- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
 
-    //--- Lexer functions
-    void getChar();
-    void skipWhitespace();
-    void getSym();
-    void drainLineToEOL();            // read until '\n' or EOF into currentLine_
-    static std::string expandTabs(const std::string& s, int tabW = 4);
-    static int visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
-    static std::string caretLine(int visualCol);
-    
-    //--- Parser functions
-    void prepareForParse();           // fresh state before each run
-    void finalizeParse(bool success) noexcept; // cleanup + neutral state after    
+    // --- Token API (mirror SyntaxParser style)
+    buchar::lex::Token peek() const;   // current token (no advance)
+    buchar::lex::Token consume();      // advance and return new current
+    bool match(buchar::lex::TokenId id);
+
+    // --- Lifecycle for each parse
+    void prepareForParse();                    // fresh state before each run
+    void finalizeParse(bool success) noexcept; // cleanup + neutral state after
+
+    // --- Code analysis (recursive descent on grammar graph)
     void analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest);
+
+    // --- AST management
     void clearRootNode() noexcept;
+
+    // --- Spec building from catalog (fixed tokens). Ident/Number handled by engine.
+    void buildSpecFromCatalog();
+
+    // --- Caret helpers (kept here until moved into LexerEngine)
+    static std::string expandTabs(const std::string& s, int tabW = 4);
+    static int         visualColumnFor(const std::string& raw, int column1Based, int tabW = 4);
+    static std::string caretLine(int visualCol);
 };
 
 } // namespace buchar::parser
 
-#endif //BUCHAR_CODE_PARSER_HPP
+#endif // BUCHAR_CODE_PARSER_HPP

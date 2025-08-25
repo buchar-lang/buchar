@@ -5,7 +5,7 @@
 // per-command factories
 #include "../commands/lex_command.hpp"
 #include "../commands/gen_command.hpp"
-//#include "../commands/parse_command.hpp"
+#include "../commands/parse_command.hpp"
 
 #include <iostream>
 #include <vector>
@@ -16,7 +16,7 @@ using namespace buchar::cli;
 static void register_all(Registry& reg) {
   reg.add("lex",   &make_lex_command);
   reg.add("gen",   &make_gen_command);
-  //reg.add("parse", &make_parse_command);
+  reg.add("parse", &make_parse_command);
   //reg.add("ast", &make_ast_command);  
 }
 

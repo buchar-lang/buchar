@@ -15,7 +15,7 @@ option(BUCHAR_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 # --- toggles for commands ---
 option(BUCHAR_CLI_LEX "Enable 'lex' command"   ON)
 option(BUCHAR_CLI_GEN "Build support for 'buchar gen'" ON)
-#option(BUCHAR_CLI_PARSE "Enable 'parse' command" ON)
+option(BUCHAR_CLI_PARSE "Enable 'parse' command" ON)
 
 
 # =============================
@@ -146,6 +146,7 @@ add_library(buchar::lexer ALIAS lexer)
 
 # ---- syntax ----
 add_library(syntax STATIC
+  ${BUCHAR_SRC_DIR}/core/syntax/syntax_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/syntax/syntax_parser.cpp
   ${BUCHAR_SRC_DIR}/core/syntax/syntax_specs.cpp
 )
@@ -229,6 +230,16 @@ if (BUCHAR_CLI_GEN)
   target_link_libraries(cmd_gen PRIVATE buchar_syntaxutil buchar_cppgen cxxopts buchar::lexer buchar::syntax)
 endif()
 
+if (BUCHAR_CLI_PARSE)
+   add_library(cmd_parse OBJECT
+     src/tools/buchar/commands/parse_command.cpp
+     src/tools/buchar/commands/parse_command.hpp
+   )
+  target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
+  target_include_directories(cmd_parse PRIVATE ${PROJECT_SOURCE_DIR}/include)
+  target_link_libraries(cmd_parse PRIVATE parser buchar_syntaxutil buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+endif()
+
 # if(BUCHAR_CLI_PARSE)
 #   add_library(cmd_parse OBJECT
 #     src/tools/b uchar/commands/parse_command.cpp
@@ -253,7 +264,7 @@ target_link_libraries(buchar PRIVATE
   $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini> 
   $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
   $<$<BOOL:${BUCHAR_CLI_GEN}>:buchar_generated>
-  # $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
+  $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
   # $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
 )
 
@@ -262,32 +273,9 @@ target_link_libraries(buchar PRIVATE
 # CLI tools (optional)
 # =============================
 if(BUCHAR_BUILD_TOOLS)
-  # bucharp (AST parser CLI)
-  add_executable(bucharp
-    ${BUCHAR_SRC_DIR}/tools/buchar_AST_parser/main.cpp
-  )
-  target_link_libraries(bucharp PRIVATE
-    lexer syntax ast_core ast_engine parser cxxopts buchar_syntaxutil buchar_cppgen
-  )
-  target_include_directories(bucharp PRIVATE
-    ${BUCHAR_INCLUDE_DIR}                                   # public headers (<buchar/...>)
-    ${BUCHAR_SRC_DIR}/tools/buchar_AST_parser               # tool-local headers (code_parser.hpp)
-  )
-  set_target_properties(bucharp PROPERTIES FOLDER "tools")
-
-  # bucharx (legacy syntax checker CLI)
-  add_executable(bucharx
-    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker/bucharx.cpp
-    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker/code_checker.cpp
-  )
-  target_link_libraries(bucharx PRIVATE
-    lexer syntax cxxopts buchar_syntaxutil buchar_cppgen
-  )
-  target_include_directories(bucharx PRIVATE
-    ${BUCHAR_INCLUDE_DIR}
-    ${BUCHAR_SRC_DIR}/tools/buchar_syntax_checker
-  )
-  set_target_properties(bucharx PROPERTIES FOLDER "tools")
+#
+#
+#
 endif()
 
 # =============================

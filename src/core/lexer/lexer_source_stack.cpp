@@ -13,6 +13,7 @@ unsigned SourceStack::ensureFileId(const std::string& filename) {
     if (it != fileIdMap_.end()) return it->second;
     unsigned id = nextFileId_++;
     fileIdMap_[filename] = id;
+    fileNameById_[id] = filename;            // reverse map
     return id;
 }
 
@@ -56,6 +57,7 @@ bool SourceStack::pushFile(const std::string& filename) {
 
     SourceCtx ctx;
     ctx.fileId = ensureFileId(filename);
+    ctx.unitId = nextUnitId_++;              // allocate include-instance id
     ctx.name   = filename;
     ctx.in     = std::move(in);
     (void)ctx.loadNextLine(); // prime first line (may set eof if file empty)
@@ -68,6 +70,7 @@ void SourceStack::pushString(const std::string& virtualName, std::string text) {
 
     SourceCtx ctx;
     ctx.fileId = ensureFileId(virtualName);
+    ctx.unitId = nextUnitId_++;              // allocate include-instance id
     ctx.name   = virtualName;
     ctx.in     = std::move(in);
     (void)ctx.loadNextLine();
@@ -77,6 +80,12 @@ void SourceStack::pushString(const std::string& virtualName, std::string text) {
 bool SourceStack::pop() {
     if (!stack_.empty()) stack_.pop_back();
     return !stack_.empty();
+}
+
+void SourceStack::clear() {
+    stack_.clear();
+    // fileIdMap_ and nextFileId_ should be kept so file ids remain stable
+    // across includes and multiple opens in the same run.
 }
 
 char SourceStack::peek() const {
@@ -147,6 +156,17 @@ unsigned SourceStack::currentColumn() const {
 std::string SourceStack::currentLineStr() const {
     if (stack_.empty()) return {};
     return stack_.back().lineBuf;
+}
+
+unsigned SourceStack::currentUnitId() const {
+    if (stack_.empty()) return 0;
+    return stack_.back().unitId;
+}
+
+std::string SourceStack::fileNameById(unsigned fileId) const {
+    auto it = fileNameById_.find(fileId);
+    if (it != fileNameById_.end()) return it->second;
+    return {};
 }
 
 } // namespace buchar::lex

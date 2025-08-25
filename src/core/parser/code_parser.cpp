@@ -1,252 +1,410 @@
-#include <buchar/parser/code_parser.hpp> // Include the Syntax-rules-driven Code Checker"
+// =============================================
+// File: src/core/parser/code_parser.cpp
+// =============================================
+
+#include <buchar/parser/code_parser.hpp>
 
 namespace buchar::parser {
 
+// Turn a grammar token id (and optional grammar node) into a user-facing expectation.
+static std::string describeExpected(buchar::lex::TokenId id, const buchar::syntax::TNode* node) {
+    using namespace buchar;
+    // Map placeholders to readable names (handles either syntax placeholders or lexer builtins)
+    if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return "<identifier>";
+    if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return "<number>";
+    if (id == lex::TK_STRING)                                            return "<string>";
+
+    // If the grammar node carried a spelling, use it
+    if (node && !node->terminalLexeme.empty()) {
+        return "'" + node->terminalLexeme + "'";
+    }
+
+    // Fallback: numeric id
+    return "token#" + std::to_string(id);
+}
+
+// --------------------------------- Ctor / Dtor --------------------------------
+
 CodeParser::~CodeParser() = default;
 
-CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule, const std::unordered_set<std::string>& terminalSymbols)
-    : file()                                // default‐construct ifstream
-    , currentChar('\0')
-    //, typeSymbol(buchar::syntax::TSymbolType::symEmpty)
-    , tokenId(buchar::lex::TK_INVALID)
-    , stringSymbol()                        // empty string
-    , startRule(startRule)                  // copy in start rule
-    , terminalSymbols(terminalSymbols)      // copy in terminal set
+CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
+                       const buchar::syntax::TerminalCatalog* catalog)
+    : startRule(startRule_)
     , isValid(false)
-    , line(1)
-    , column(0)
     , optLogVerbosity(0)
     , optCopySources(false)
     , error(0)
-    , machine()                             // default‐construct ASTComputer
-    , engine(machine)                       // now initialize ASTAssemblerEngine
-    , rootNode(nullptr)                     // rootNode is null until parse succeeds
+    , machine()
+    , engine(machine)
+    , rootNode(nullptr)
+    , L(buchar::lex::LexerSpec{})   // construct with a trivial spec; we reset below
+    , spec_()
+    , catalog_(catalog)
 {
-    // '#' → whatever you define as the “current identifier”
-    engine.bindHashResolver([this]() -> std::optional<std::string> {
-        return this->currentLiteral();      // must match Resolver signature
-    });
-
-    // '$' → whatever you define as the “current literal text”
+    // Resolvers (you can swap meaning if you prefer):
+    // '$' → identifier
     engine.bindDollarResolver([this]() -> std::optional<std::string> {
-        return this->currentIdentifier();     // must match Resolver signature
+        return this->currentIdentifier();
     });
+    // '#' → literal (number/string)
+    engine.bindHashResolver([this]() -> std::optional<std::string> {
+        return this->currentLexeme();
+    });
+
+    // Build a base spec now; we’ll refresh from catalog on each parse.
+    buildSpecFromCatalog();
+    L.resetSpec(spec_);
+    for (const auto& p : includePaths_) L.addIncludePath(p);
 }
 
-// Read-only view: nullptr if no AST is present.
-/*
-// Sample usage of root():
-for (const auto& file : testFiles) {
-    codeParser.parseCode(file);
-    if (auto* r = codeParser.root()) {
-    printAST(*r, opt);
-}
-*/
-[[nodiscard]] const buchar::ast::BaseASTNode* CodeParser::root() const noexcept { return rootNode.get(); }
+// ------------------------------ Root accessors --------------------------------
 
-// Editable handle: returns a reference to the owning unique_ptr so callers
-// can mutate or REPLACE the root safely (e.g., after a rewrite/differentiation).
-/*
-// Sample usage of rootHandle():
-if (auto* r = parser.root()) {
-    auto newTree = differentiate(*r);            // returns unique_ptr<BaseASTNode>
-    parser.rootHandle() = std::move(newTree);    // replace root
+[[nodiscard]] const buchar::ast::BaseASTNode* CodeParser::root() const noexcept {
+    return rootNode.get();
 }
-*/
-[[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& CodeParser::rootHandle() noexcept { return rootNode; }
+
+[[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& CodeParser::rootHandle() noexcept {
+    return rootNode;
+}
+
+// ------------------------------ Identifier/Literal -----------------------------
 
 std::optional<std::string> CodeParser::currentIdentifier() const {
-    if (stringSymbol.empty()) return std::nullopt;
-    return stringSymbol;
+    const auto& t = L.current();
+    // Accept either by kind or by explicit ID (both are fine)
+    if (t.kind == buchar::lex::TokenKind::Identifier ||
+        t.id   == buchar::lex::TK_IDENTIFIER) {
+        return t.lexeme;
+    }
+    // If your language wants keywords to count as identifiers, add:
+    // if (t.kind == buchar::lex::TokenKind::Keyword) return t.lexeme;
+    return std::nullopt;
 }
 
-std::optional<std::string> CodeParser::currentLiteral() const {
-    if (currentChar == '\0') return std::nullopt;          // your EOF sentinel
-    std::string s;
-    s.push_back(static_cast<char>(currentChar));           // make a 1-char string
-    return s;
+std::optional<std::string> CodeParser::currentLexeme() const {
+    const auto& t = L.current();
+    // if (t.kind == buchar::lex::TokenKind::Number ||
+    //     t.id   == buchar::lex::TK_NUMBER) {
+    //     return t.lexeme;               // e.g., "42", "3.14", "1e-9"
+    // }
+    // if (t.kind == buchar::lex::TokenKind::String ||
+    //     t.id   == buchar::lex::TK_STRING) {
+    //     return t.lexeme;               // lexer already stripped/kept quotes per your spec
+    // }
+    // If you support block-text as a literal, uncomment:
+    // if (t.kind == buchar::lex::TokenKind::BlockText ||
+    //     t.id   == buchar::lex::TK_BLOCKTEXT) {
+    //     return t.lexeme;
+    // }
+    //return std::nullopt;
+    return t.lexeme; // Accept any literal token as a fallback
 }
 
-// -----------------------------------------------------------------------------
-// Logging
-// -----------------------------------------------------------------------------
-void CodeParser::Log(const std::string& message, int verbosity = 1) {
+// --------------------------------- Logging ------------------------------------
+
+void CodeParser::Log(const std::string& message, int verbosity /*=1*/) {
     if (verbosity <= optLogVerbosity) {
         printf("%s\n", message.c_str());
     }
 }
 
-// -----------------------------------------------------------------------------
-// Error Handling
-// -----------------------------------------------------------------------------
+// --------------------------------- Errors -------------------------------------
+
 void CodeParser::Error(const std::string& message, int errorCode) {
-    // Fill currentLine_ with the rest of the raw line so we can print it whole
-    drainLineToEOL();
+    // 1) Primary, include-aware caret diagnostic from the lexer at the current token.
+    //    (Shows file:line:col header, include chain, source line, caret.)
+    L.reportCurrentError(message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
 
-    const int tabW = 4;
-    std::string lineDisp = expandTabs(currentLine_, tabW);
+    // 2) Optional UX: show where we were in the grammar when this failed.
+    if (!ruleStack_.empty()) {
+        // Current (innermost) rule:
+        std::cerr << "  while matching rule: " << ruleStack_.back() << "\n";
 
-    // Caret at token start; if you prefer caret at the current char, use `column`
-    int vcol = visualColumnFor(currentLine_, symStartCol_, tabW);
-    std::string caret = caretLine(vcol);
+        // Full stack (root -> current), if it adds value:
+        if (ruleStack_.size() > 1) {
+            std::cerr << "  rule stack: ";
+            for (size_t i = 0; i < ruleStack_.size(); ++i) {
+                //if (i) std::cerr << " \u2192 "; // Unicode arrow "→"; replace with " -> " if you prefer ASCII
+                if (i) std::cerr << " -> "; // Replace with " \u2192 " if you prefer Unicode arrow "→"
+                std::cerr << ruleStack_[i];
+            }
+            std::cerr << "\n";
+        }
+    }
 
-    printf("Error #%d: %s\n", errorCode, message.c_str());
-    printf("  at line %d, column %d\n", symStartLine_, symStartCol_);
-    printf("%s\n%s\n", lineDisp.c_str(), caret.c_str());
+    // 3) (Optional) Show the token we actually saw, to complement the message.
+    //    Keep this light; the detailed "expected ..." text should be crafted by callers where appropriate.
+    const auto& t = L.current();
+    std::cerr << "  got token: id=" << t.id;
+    if (!t.lexeme.empty()) std::cerr << ", lexeme='" << t.lexeme << "'";
+    std::cerr << "\n";
 
     error = errorCode;
-    return;
 }
 
-// -----------------------------------------------------------------------------
-// Character Handling
-void CodeParser::getChar() {
-    int raw = file.get();
-    if (raw == EOF) {
-        currentChar = '\0';
-        return;
-    }
 
-    unsigned char ch = static_cast<unsigned char>(raw);
+// --------------------------------- Token API ----------------------------------
 
-    // Windows CRLF -> single newline
-    if (ch == '\r') {
-        int nxt = file.peek();
-        if (nxt == '\n') file.get();  // swallow LF
-        currentChar = '\n';
-        ++line;
-        column = 0;
-        if (optCopySources) {
-            currentLine_ = expandTabs(currentLine_);
-            Log(currentLine_, 0);
-        }
-        currentLine_.clear();
-        return;
-    }
-
-    // LF newline
-    if (ch == '\n') {
-        currentChar = '\n';
-        ++line;
-        column = 0;
-        if (optCopySources) {
-            currentLine_ = expandTabs(currentLine_);
-            Log(currentLine_, 0);
-        }
-        currentLine_.clear();
-        return;
-    }
-
-    // Normal character: append RAW to display buffer; uppercase for parsing
-    currentLine_.push_back(static_cast<char>(ch));
-    //currentChar = static_cast<unsigned char>(std::toupper(ch));
-    currentChar = static_cast<unsigned char>(ch);
-    ++column;   // 1-based column for display
+buchar::lex::Token CodeParser::peek() const {
+    // In this parser, "peek" == current token (we don't need the lookahead buffer).
+    return L.current();
 }
 
-//-----------------------------------------------------------------------------
-// Whitespace Handling
-void CodeParser::skipWhitespace() {
-    while (isspace(currentChar)) {
-        if (currentChar == '\n') {
-            line++;
-            column = 0;
-        }
-        getChar();
+buchar::lex::Token CodeParser::consume() {
+    L.nextSymbol();
+    return L.current();
+}
+
+bool CodeParser::match(buchar::lex::TokenId id) {
+    if (peek().id == id) { consume(); return true; }
+    return false;
+}
+
+// ------------------------------- Lifecycle ------------------------------------
+
+void CodeParser::prepareForParse() {
+    // Reset diagnostics/state
+    error   = 0;
+    isValid = false;
+    pendingErr_ = PendingError{}; // clear any previous hint
+
+    // Reset AST/VM
+    clearRootNode();
+    machine.clear();
+
+    // Rebuild spec from the catalog (keeps IDs in lockstep with the grammar).
+    buildSpecFromCatalog();
+    L.resetSpec(spec_);
+    for (const auto& p : includePaths_) L.addIncludePath(p);
+}
+
+void CodeParser::finalizeParse(bool success) noexcept {
+    if (!success) {
+        clearRootNode();
+        machine.clear();
     }
 }
 
-// -----------------------------------------------------------------------------
-// Program Symbol Handling
-void CodeParser::getSym(){
-    // 1) Skip whitespace
-    skipWhitespace();
+// --------------------------------- Spec build ---------------------------------
 
-    // 2) Record token start (for caret)
-    symStartLine_ = line;
-    symStartCol_  = (column == 0 ? 1 : column); // safe at line start
+void CodeParser::buildSpecFromCatalog() {
+    spec_ = buchar::lex::LexerSpec{}; // start clean
 
-    // 3) Number: integer or floating‐point?
-    if (std::isdigit(currentChar)) {
-        stringSymbol.clear();
-        // consume leading digits
-        do {
-            stringSymbol += currentChar;
-            getChar();
-        } while (std::isdigit(currentChar));
+    // Global knobs (tune as you like)
+    spec_.identifiersCaseSensitive = true;
+    spec_.skipCommentsToWhitespace = true;
+    spec_.handleDirectives         = true;
 
-        // optional fractional part
-        if (currentChar == '.') {
-            stringSymbol += currentChar;
-            getChar();
-            // there must be at least one digit after '.'
-            while (std::isdigit(currentChar)) {
-                stringSymbol += currentChar;
-                getChar();
+    // Export fixed terminals from the grammar catalog (spelling + explicit id + name)
+    if (catalog_) {
+        catalog_->exportTo(spec_, /*clearExisting=*/false);
+    }
+
+    // NOTE:
+    //   - Identifier/Number tokens are produced by LexerEngine as TK_IDENTIFIER / TK_NUMBER.
+    //   - Grammar placeholder nodes should therefore compare against those builtins.
+    //     (We keep a compatibility shim in analyzeCode() in case your grammar used syntax-layer IDs.)
+}
+
+void CodeParser::addIncludePath(std::string dir) {
+    spec_.includePaths.push_back(dir);
+    includePaths_.push_back(std::move(dir));
+    // If the engine is already constructed, add immediately as well.
+    L.addIncludePath(includePaths_.back());
+}
+
+// --------------------------------- Analyze Code -------------------------------
+
+// Helper: treat syntax placeholders as equivalent to lexer builtins.
+static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::TokenId codeId) {
+    using namespace buchar;
+    // Exact match
+    if (grammarId == codeId) return true;
+    // Placeholder ↔ builtin compatibility (until grammar stores builtin ids directly)
+    if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
+    if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
+    return false;
+}
+
+void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
+                             int& matchResult,
+                             int recursionTest)
+{
+    if (recursionTest >= recursionLimit) {
+        Error("Recursion limit reached: " + std::to_string(recursionLimit) +
+              ". Structure too complicated. Cannot continue in compilation.", 10);
+        matchResult = -1;
+        return;
+    }
+    if (error != 0) return;
+
+    // Track the current rule for diagnostics (auto-pop on scope exit).
+    RuleScope _rs(this, targetRule->ruleName);
+
+    buchar::syntax::PNode s = targetRule->inputNode;
+
+    while (s) {
+        if (s->isNonterminal()) {
+            // Recurse
+            analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
+
+            if (matchResult == 1) {
+                // Code snippet attached to the nonterminal node executes on success.
+                if (!s->code.empty()) {
+                    engine.run(s->code);
+                }
+            }
+        } else if (s->isEpsilon()) {
+            // Epsilon: match without consuming
+            matchResult = 1;
+            if (!s->code.empty()) {
+                engine.run(s->code);
+            }
+        } else {
+            // Terminal (including placeholders)
+            const auto t = peek();
+            if (idsEquivalent(s->terminalId, t.id)) {
+                matchResult = 1;
+                if (!s->code.empty()) {
+                    engine.run(s->code);
+                }
+                consume(); // advance on terminal match
+            } else {
+                // Mismatch. Do NOT raise an error here (alternatives might still match).
+                // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
+                if (!pendingErr_.has) {
+                    pendingErr_.has      = true;
+                    pendingErr_.loc      = t.loc;
+                    pendingErr_.gotId    = t.id;
+                    pendingErr_.gotLexeme= t.lexeme;
+                    pendingErr_.expected = describeExpected(s->terminalId, s.get());
+                    pendingErr_.atRule   = targetRule->ruleName;
+                }
+                matchResult = 0;
             }
         }
 
-        //typeSymbol = buchar::syntax::TSymbolType::symNumber;
-        tokenId = buchar::syntax::TK_NUM_PLACEHOLDER;
-
-    // 4) Identifier or predefined terminal symbol
-    } else if (std::isalpha(currentChar)) {
-        stringSymbol.clear();
-        // consume letters and digits
-        do {
-            stringSymbol += currentChar;
-            getChar();
-        } while (std::isalnum(static_cast<unsigned char>(currentChar)));
-
-        if (terminalSymbols.count(stringSymbol)) {
-            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
-            tokenId = buchar::syntax::TK_TERMINAL;
+        // Follow result
+        if (matchResult == 0) {
+            s = s->altNode;              // try alternative
+        } else if (matchResult == 1) {
+            s = s->nextNode;             // continue the sequence
         } else {
-            //typeSymbol = buchar::syntax::TSymbolType::symIdentifier;
-            tokenId = buchar::syntax::TK_IDENT_PLACEHOLDER;
+            // matchResult < 0: propagate error/abort
+            return;
         }
-
-    // 5) Single‐character token (operators, punctuation, …)
-    } else if (currentChar != '\0') {
-        stringSymbol = currentChar;
-        getChar();
-        // you can choose whether single-char tokens live in terminalSymbols
-        if (terminalSymbols.count(stringSymbol)) {
-            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
-            tokenId = buchar::syntax::TK_TERMINAL;
-        } else {
-            // fall back (or introduce a symPunct / symUnknown)
-            //typeSymbol = buchar::syntax::TSymbolType::symTerminal;
-            tokenId = buchar::syntax::TK_TERMINAL;
-        }
-
-    // 6) End of input
-    } else {
-        stringSymbol.clear();
-        //typeSymbol = buchar::syntax::TSymbolType::symEndOfFile;  // if you have one
-        tokenId = buchar::lex::TK_EOF;
-    }
-
-    Log(stringSymbol, 1);
-}
-
-// -----------------------------------------------------------------------------
-// Drain current line to end-of-line (EOL)
-void CodeParser::drainLineToEOL() {
-    // If already at EOL/EOF, nothing to do.
-    int pk = file.peek();
-    if (pk == EOF || pk == '\n') return;
-
-    // Read RAW bytes to end of line (do NOT touch line/column/currentChar here).
-    while ((pk = file.peek()) != EOF) {
-        if (pk == '\r') { file.get(); if (file.peek() == '\n') file.get(); break; }
-        if (pk == '\n') { file.get(); break; }
-        currentLine_.push_back(static_cast<char>(file.get()));
     }
 }
 
-// -----------------------------------------------------------------------------
-// Expand tabs to spaces
+// --------------------------------- Parse Code ---------------------------------
+
+bool CodeParser::parseCode(const std::string& programPath) {
+    prepareForParse();
+
+    // Open file via lexer and prime the stream.
+    if (!L.setFileName(programPath)) {
+        Error("Unable to open the program file: " + programPath, 11);
+        finalizeParse(false);
+        return false;
+    }
+
+    // Prime once to materialize the first token
+    consume();
+
+    Log("Parsing the program: " + programPath, 0);
+
+    int result = 1;
+    try {
+        analyzeCode(startRule, result, /*recursionTest=*/0);
+    } catch (const std::exception& e) {
+        Log(std::string("Exception during parsing: ") + e.what(), 0);
+        error = 12;
+    }
+
+    // Optional: enforce full consumption (no trailing tokens)
+    if (result == 1 && error == 0 && L.current().id != buchar::lex::TK_EOF) {
+        result = 0; // trailing junk
+    }
+
+    // Optional: enforce full consumption (no trailing tokens)
+    if (result == 1 && error == 0 && L.current().id != buchar::lex::TK_EOF) {
+        // Treat as a failure with "expected EOF"
+        if (!pendingErr_.has) {
+            pendingErr_.has       = true;
+            pendingErr_.loc       = L.current().loc;
+            pendingErr_.gotId     = L.current().id;
+            pendingErr_.gotLexeme = L.current().lexeme;
+            pendingErr_.expected  = "<end of file>";
+            pendingErr_.atRule    = startRule ? startRule->ruleName : std::string{};
+        }
+        result = 0;
+    }
+
+    if (result == 1 && error == 0) {
+        // Successful parse: take AST from RA (your convention)
+        machine.pop(buchar::ast::Register::RA);
+        auto newRoot = machine.take(buchar::ast::Register::RA);
+        if (!newRoot) {
+            Error("Parsing failed: no AST in RA.", 1);
+            finalizeParse(false);
+            return false;
+        }
+        rootNode = std::move(newRoot);
+        isValid = true;
+
+        if (optCopySources) {
+            auto disp = expandTabs(L.currentLineStr());
+            Log(disp, 0);
+        }
+
+        Log("Program parsed successfully.", 0);
+        finalizeParse(true);
+        return true;
+    }
+
+    // Failure path
+    if (error == 0) {
+        // Build a precise message from the pending hint if we have one.
+        if (pendingErr_.has) {
+            const bool gotEOF = (pendingErr_.gotId == buchar::lex::TK_EOF);
+            std::string got = gotEOF ? "<end of file>"
+                                    : (pendingErr_.gotLexeme.empty()
+                                        ? ("token#" + std::to_string(pendingErr_.gotId))
+                                        : "'" + pendingErr_.gotLexeme + "'");
+
+            std::string msg = "Unexpected token. Expected " + pendingErr_.expected + ", got " + got + ".";
+            if (!pendingErr_.atRule.empty()) {
+                msg += " While matching rule: " + pendingErr_.atRule + ".";
+            }
+            Error(msg, /*code*/ 21);
+        } else {
+            // Generic fallback
+            Error("Program has a syntax error.", /*code*/ 2);
+        }
+    }
+
+    finalizeParse(false);
+    return false;
+}
+
+// --------------------------------- AST Management -----------------------------
+
+void CodeParser::clearRootNode() noexcept {
+    rootNode.reset();
+}
+
+// --------------------------------- Verbosity / CopySources --------------------
+
+void CodeParser::setVerbosity(int verbosity) {
+    optLogVerbosity = verbosity;
+}
+
+void CodeParser::setCopySources(bool copy) {
+    optCopySources = copy;
+}
+
+// --------------------------------- Caret helpers ------------------------------
+
 std::string CodeParser::expandTabs(const std::string& s, int tabW) {
     std::string out;
     out.reserve(s.size());
@@ -264,8 +422,6 @@ std::string CodeParser::expandTabs(const std::string& s, int tabW) {
     return out;
 }
 
-// -----------------------------------------------------------------------------
-// Visual column calculation
 int CodeParser::visualColumnFor(const std::string& raw, int column1Based, int tabW) {
     int visCol = 1;
     int limit  = std::max(1, column1Based) - 1; // chars BEFORE the caret
@@ -280,223 +436,9 @@ int CodeParser::visualColumnFor(const std::string& raw, int column1Based, int ta
     return visCol;
 }
 
-// -----------------------------------------------------------------------------
-// Caret line visualization
 std::string CodeParser::caretLine(int visualCol) {
     if (visualCol < 1) visualCol = 1;
     return std::string(static_cast<std::size_t>(visualCol - 1), '-') + "^";
-}
-
-// -----------------------------------------------------------------------------
-// AST Management
-// -----------------------------------------------------------------------------
-void CodeParser::clearRootNode() noexcept {
-    rootNode.reset();
-}
-
-// -----------------------------------------------------------------------------
-// Preparation and Finalization
-// -----------------------------------------------------------------------------
-void CodeParser::prepareForParse() {
-    // --- stream & lexing ---
-    if (file.is_open()) file.close();
-    file.clear();                     // clear fail/eof bits so next open() works
-    currentChar = '\0';
-    //typeSymbol = buchar::syntax::TSymbolType::symEmpty;
-    tokenId = buchar::lex::TK_INVALID; // reset token state
-    stringSymbol.clear();
-
-    // --- positions & status ---
-    line = 1;
-    column = 0;
-    currentLine_.clear();
-    symStartLine_ = 1;
-    symStartCol_  = 1;    
-    error = 0;
-    isValid = false;
-
-    // --- AST / VM side ---
-    clearRootNode();                  // drop any old AST
-    machine.clear();                  // implement: clear regs + stack
-    // If your engine holds state, add engine.clear() or recreate it here.
-    // e.g., if needed: engine = ASTAssemblerEngine(machine);
-}
-
-void CodeParser::finalizeParse(bool success) noexcept {
-    // Put the object in a neutral, reusable state regardless of success.
-    if (file.is_open()) file.close();
-    file.clear();
-
-    if (!success) {
-        clearRootNode();
-        machine.clear();
-        // Optionally: engine.clear();
-    }    
-}
-
-// -----------------------------------------------------------------------------
-// Code Analysis
-// -----------------------------------------------------------------------------
-void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule, int& matchResult, int recursionTest) {
-    if (recursionTest >= recursionLimit) {
-        Error("Recursion limit reached: " + std::to_string(recursionLimit) + "Structure too complicated. Cannot continue in compilation.", 10);
-        matchResult = -1; // Indicate an error due to recursion limit
-        return;
-    }
-    if (error != 0) {
-        return;
-    }
-
-    int shift = 0;
-
-    // Indentation based on depth
-    std::string indent = "";
-    for (int i = 0; i < recursionTest; ++i) {
-        indent =  "| " + indent;
-    }
-
-    Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): BEGIN", 2);
-
-    buchar::syntax::PNode s = targetRule->inputNode;
-    while (s) {
-        Log(indent + "s = " + (
-            s->isTerminal ? 
-            " (" + s->terminalLexeme + ")" : 
-            " ([" + s->nonterminalSymbol->ruleName + "])"
-        ), 2);
-        if (s->isTerminal) {
-            if (
-                (s->terminalId == tokenId) &&
-                (
-                    (s->terminalLexeme == stringSymbol) || 
-                    (s->terminalId == buchar::syntax::TK_IDENT_PLACEHOLDER) || 
-                    (s->terminalId == buchar::syntax::TK_NUM_PLACEHOLDER))
-            ) {
-                matchResult = 1;
-                //Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): FOUND = " + s->terminalSymbol, 2);
-                if (s->code != "") {
-                    // Execute the code associated with the terminal node
-                    Log(indent + "Executing code #1 (terminal node): " + s->code, 1);
-                    engine.run(s->code);
-                };
-                getSym();
-            } else {
-                if (s->terminalLexeme.empty()){
-                    matchResult = 1;
-                } else {
-                    matchResult = 0;
-                }                
-            }
-            Log(indent + "matchResult = " + std::to_string(matchResult), 2);
-        } else {
-            analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
-            if (matchResult == 1) shift++;
-            Log(indent + "matchResult = " + std::to_string(matchResult) + ", shift{" + std::to_string(recursionTest) + "} = " + std::to_string(shift), 2);
-            if (s->code != "") {
-                // Execute the code associated with the non-terminal node
-                Log(indent + "Executing code #2 (non-terminal node): " + s->code, 1);
-                engine.run(s->code);
-            }   
-        }
-        if (matchResult == 0) {
-            Log(indent + "s := s^.altNode", 2);
-            s = s->altNode;
-            if (s) {
-                Log(indent + "s = " + (
-                    s->isTerminal ? 
-                    " (" + s->terminalLexeme + ")" : 
-                    " ([" + s->nonterminalSymbol->ruleName + "])"
-                ), 2);
-            }else{
-                Log(indent + "s = (NULL)", 2);
-            }
-        }else if (matchResult == 1) {
-            Log(indent + "s := s^.nextNode", 2);
-            s = s->nextNode;
-            if (s) {
-                Log(indent + "s = " + (
-                    s->isTerminal ? 
-                    " (" + s->terminalLexeme + ")" : 
-                    " ([" + s->nonterminalSymbol->ruleName + "])"
-                ), 2);
-            }else{
-                Log(indent + "s = (NULL)", 2);
-            }
-        } else {
-            Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): EXIT", 2);
-            return;
-        } 
-    }
-    Log(indent + "Analyzing(" + targetRule->ruleName + ", " + std::to_string(matchResult) + ", " + std::to_string(recursionTest) + "): END", 2);
-}
-
-// -----------------------------------------------------------------------------
-// Parse Code
-// -----------------------------------------------------------------------------
-bool CodeParser::parseCode(const std::string& ProgramName) {
-    prepareForParse();
-
-    file.open(ProgramName, std::ios::binary);
-    if (!file.is_open()) {
-        Error("Unable to open the program file: " + ProgramName, 11);
-        finalizeParse(false);
-        return false;
-    }
-
-    Log("Parsing the program: " + ProgramName, 0);
-
-    // Prime the lexer once
-    getChar();
-    getSym();
-
-    int result = 1;
-    try {
-        analyzeCode(startRule, result, /*recursionTest=*/0);
-    } catch (const std::exception& e) {
-        Log("Exception during parsing: " + std::string(e.what()), 0);
-        error = 12; // Custom error code for exceptions
-    }
-
-    // Optional: enforce full consumption of input
-    if (result == 1 && error == 0 && tokenId != buchar::lex::TK_EOF) {
-        result = 0; // trailing junk
-    }
-
-    if (result == 1 && error == 0) {
-        // Successful parse: take AST from RA (your convention)
-        machine.pop(buchar::ast::Register::RA);                // no-op if N/A
-        auto newRoot = machine.take(buchar::ast::Register::RA);
-        if (!newRoot) {
-            Error("Parsing failed: no AST in RA.", 1);
-            finalizeParse(false);
-            return false;
-        }
-        rootNode = std::move(newRoot);
-        isValid = true;
-        if (optCopySources) {
-            currentLine_ = expandTabs(currentLine_);
-            Log(currentLine_, 0);
-        }
-        Log("Program parsed successfully.", 0);
-        finalizeParse(true);
-        return true;
-    }
-
-    Error("Program has a syntax error", error);
-    finalizeParse(false);
-    return false;
-}
-
-
-// -----------------------------------------------------------------------------
-// Set Verbosity Level
-// -----------------------------------------------------------------------------
-void CodeParser::setVerbosity(int verbosity) {
-    optLogVerbosity = verbosity;
-}
-
-void CodeParser::setCopySources(bool copy) {
-    optCopySources = copy;
 }
 
 } // namespace buchar::parser

@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=arithmetics_simple"
+set "SYNTAXFILE=arithmetics_placeholders"
 set "SYNTAXDIR=..\..\..\src\tests\fixtures\grammar"
 set "PROGRAMSDIR=..\..\..\src\tests\fixtures\parser"
 set "BINDIR=..\..\..\out\build\%MODE%"
@@ -38,4 +38,4 @@ echo Files to process: %files%
 
 popd
 
-%BINDIRFULL%\bucharx --syntax=%SYNTAXDIRFULL%\%SYNTAXFILE%.syn --print --copy --verbosity=0 %files%
+%BINDIRFULL%\buchar parse --syntax=%SYNTAXDIRFULL%\%SYNTAXFILE%.syn --copy %files%

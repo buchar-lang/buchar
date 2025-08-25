@@ -1,18 +1,40 @@
+// =============================================
+//File: src/core/syntax/terminal_catalog.cpp
+// =============================================
+
 #include <buchar/syntax/terminal_catalog.hpp>
+
+#include <algorithm>
 #include <cctype>
+#include <stdexcept>
 #include <utility>
 
-using namespace buchar::syntax;
+using buchar::syntax::TerminalCatalog;
+using buchar::syntax::TerminalRecord;
 
-TerminalCatalog::TerminalCatalog(std::string tokenNamePrefix)
-  : prefix_(std::move(tokenNamePrefix)) {}
+namespace {
 
-static inline bool isIdentChar(unsigned char ch) {
+inline void push_unique(std::vector<std::string>& v, const std::string& s) {
+    if (s.empty()) return;
+    if (std::find(v.begin(), v.end(), s) == v.end()) v.push_back(s);
+}
+
+inline bool isIdentChar(unsigned char ch) {
     return std::isalnum(ch) || ch == '_';
 }
 
+} // namespace
+
+TerminalCatalog::TerminalCatalog(std::string tokenNamePrefix,
+                                 buchar::lex::TokenId startId)
+  : prefix_(std::move(tokenNamePrefix))
+  , nextId_(startId)
+{}
+
+// ---- Canonical base name policy ------------------------------------------------
+
 std::string TerminalCatalog::canonicalBaseFromSpelling(const std::string& spelling) {
-    // Policy: alnum runs → uppercased words joined by '_'
+    // Policy: alnum runs → UPPER words joined by '_'
     // punctuation → named words; fallback U<code>
     auto emitWord = [](std::string& acc, const std::string& w) {
         if (!acc.empty()) acc += "_";
@@ -96,28 +118,107 @@ std::string TerminalCatalog::canonicalBaseFromSpelling(const std::string& spelli
     }
 
     if (base.empty()) base = "TOKEN";
-    return base; // You can change this to use your centralized token naming policy.
+    return base;
 }
 
-bool TerminalCatalog::note(const std::string& spelling,
-                           const std::string& occur_ctx,
-                           int forcedId)
+bool TerminalCatalog::isKeywordLike(std::string_view s) {
+    if (s.empty()) return false;
+    const unsigned char first = static_cast<unsigned char>(s.front());
+    if (!(std::isalpha(first) || first == '_')) return false;
+    for (unsigned char ch : s) {
+        if (!(std::isalnum(ch) || ch == '_')) return false;
+    }
+    return true;
+}
+
+// ---- Core API -----------------------------------------------------------------
+
+std::pair<buchar::lex::TokenId, bool>
+TerminalCatalog::note(const std::string& spelling,
+                      const std::string& occur_ctx,
+                      int forcedId)
 {
-    auto it = index_.find(spelling);
-    if (it != index_.end()) {
+    // Existing spelling → return existing id; optionally append occur_ctx.
+    if (auto it = bySpelling_.find(spelling); it != bySpelling_.end()) {
         auto& rec = ordered_[it->second];
-        if (!occur_ctx.empty()) rec.occur_contexts.push_back(occur_ctx);
-        if (forcedId >= 0) rec.id = forcedId; // last-wins for explicit ID (validator will flag duplicates)
-        return false;
+        push_unique(rec.occur_contexts, occur_ctx);
+        // Do NOT overwrite the id on duplicates.
+        return { rec.id, false };
+    }
+
+    // New spelling → assign id (honor forcedId only on first-seen).
+    buchar::lex::TokenId assigned =
+        (forcedId >= 0) ? static_cast<buchar::lex::TokenId>(forcedId) : nextId_;
+
+    // Detect collision if forcedId is already used for a different spelling.
+    if (forcedId >= 0) {
+        if (auto j = byId_.find(assigned); j != byId_.end()) {
+            const auto& existing = ordered_[j->second];
+            if (existing.spelling != spelling) {
+                throw std::runtime_error(
+                    "TerminalCatalog: forcedId collision for spelling '" + spelling +
+                    "' vs existing '" + existing.spelling + "' (id=" + std::to_string(assigned) + ")");
+            }
+        }
+    } else {
+        // Bump nextId_ only when we auto-assign.
+        ++nextId_;
     }
 
     TerminalRecord rec;
     rec.spelling      = spelling;
     rec.canonicalName = prefix_ + canonicalBaseFromSpelling(spelling);
-    rec.id            = forcedId;
-    if (!occur_ctx.empty()) rec.occur_contexts.push_back(occur_ctx);
+    rec.id            = assigned;
+    push_unique(rec.occur_contexts, occur_ctx);
 
-    index_[spelling] = ordered_.size();
+    const size_t idx = ordered_.size();
     ordered_.push_back(std::move(rec));
-    return true;
+    bySpelling_[spelling] = idx;
+    byId_[assigned]       = idx;
+
+    return { assigned, true };
+}
+
+const TerminalRecord* TerminalCatalog::findBySpelling(std::string_view s) const {
+    if (auto it = bySpelling_.find(std::string(s)); it != bySpelling_.end())
+        return &ordered_[it->second];
+    return nullptr;
+}
+
+const TerminalRecord* TerminalCatalog::findById(buchar::lex::TokenId id) const {
+    if (auto it = byId_.find(id); it != byId_.end())
+        return &ordered_[it->second];
+    return nullptr;
+}
+
+std::string TerminalCatalog::tokenName(buchar::lex::TokenId id) const {
+    if (auto rec = findById(id)) return rec->canonicalName;
+    // Fallback: prefix + numeric id (shouldn’t usually happen)
+    return prefix_ + std::to_string(id);
+}
+
+void TerminalCatalog::exportTo(buchar::lex::LexerSpec& spec, bool clearExisting) const {
+    if (clearExisting) {
+        spec.terminals.clear();
+    }
+
+    // Longest-first to minimize prefix shadowing if your engine isn't strictly "max munch".
+    std::vector<const TerminalRecord*> sorted;
+    sorted.reserve(ordered_.size());
+    for (auto& r : ordered_) sorted.push_back(&r);
+
+    std::stable_sort(sorted.begin(), sorted.end(),
+        [](const TerminalRecord* a, const TerminalRecord* b){
+            return a->spelling.size() > b->spelling.size();
+        });
+
+    for (const TerminalRecord* r : sorted) {
+        buchar::lex::TerminalDef def;
+        def.spelling       = r->spelling;
+        def.name           = r->canonicalName;             // e.g., "TOK_PLUS"
+        def.id             = r->id;                        // **authoritative**
+        def.caseSensitive  = true;                         // sensible default; change if you implement per-token flags
+        def.isKeyword      = isKeywordLike(r->spelling);   // alnum/_ ⇒ treat as keyword by default
+        spec.terminals.push_back(std::move(def));
+    }
 }

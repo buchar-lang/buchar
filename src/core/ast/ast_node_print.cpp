@@ -1,3 +1,7 @@
+// =============================================
+// File: ast_node_print.cpp
+// =============================================
+
 #include <buchar/ast/ast_node_print.hpp>
 #include <buchar/ast/ast_node_factory.hpp> // for type name by nodeTypeId()
 #include <stdexcept>

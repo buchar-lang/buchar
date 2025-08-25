@@ -2,16 +2,15 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run bucharp",
+      "name": "Run buchar",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "--syntax=${workspaceFolder}/syntax/definitions/examples/arit_simple.syn",
-        "--print=true",
-        "--printcode=true",
-        "--verbosity=0",
-        "${workspaceFolder}/syntax/tests/examples/code_arit_simple_01.prg"
+        "parse",
+        "--syntax=${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
+        "--copy",
+        "${workspaceFolder}/src/tests/fixtures/parser/arithmetics_placeholders_pass.001.prg"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

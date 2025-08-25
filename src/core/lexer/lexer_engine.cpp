@@ -1,10 +1,46 @@
 // =============================================
 // File: source/core/lexer/lexer_engine.cpp
 // =============================================
+
+#include <iostream> // std::cerr
+
 #include <buchar/lexer/lexer_engine.hpp>
 #include <buchar/lexer/lexer_config.hpp>
 #include <filesystem>
 #include <algorithm>
+
+namespace {
+std::string expandTabs(std::string_view s, int tabW) {
+    std::string out;
+    out.reserve(s.size());
+    int col = 1;
+    for (char c : s) {
+        if (c == '\t') {
+            int spaces = tabW - ((col - 1) % tabW);
+            out.append(spaces, ' ');
+            col += spaces;
+        } else {
+            out.push_back(c);
+            col += 1;
+        }
+    }
+    return out;
+}
+
+int visualColumnFor(std::string_view raw, int column1Based, int tabW) {
+    int visCol = 1;
+    int limit  = std::max(1, column1Based) - 1; // chars BEFORE the caret
+    for (int i = 0; i < limit && i < static_cast<int>(raw.size()); ++i) {
+        if (raw[i] == '\t') {
+            int spaces = tabW - ((visCol - 1) % tabW);
+            visCol += spaces;
+        } else {
+            visCol += 1;
+        }
+    }
+    return visCol;
+}
+} // namespace
 
 namespace buchar::lex {
 
@@ -54,13 +90,27 @@ void LexerEngine::resetSpec(LexerSpec spec) {
     }
 }
 
+void LexerEngine::resetInput() {
+    // Clear the source stack
+    src_.clear();
+    
+    // Clear lookahead/current token if you want a fresh stream:
+    haveLookahead_ = false;
+    current_   = Token{};   // TK_INVALID, loc reset
+    lookahead_ = Token{};
+}
+
 bool LexerEngine::setFileName(const std::string& filename) {
+    resetInput(); // start fresh
     if (!src_.pushFile(filename)) return false;
+    registerTopUnit();            // record this top-level unit
     return true;
 }
 
 void LexerEngine::setString(const std::string& virtualName, std::string text) {
+    resetInput(); // start fresh
     src_.pushString(virtualName, std::move(text));
+    registerTopUnit();            // record this top-level unit    
 }
 
 const Token& LexerEngine::peek() {
@@ -78,9 +128,13 @@ void LexerEngine::emit(TokenId id, TokenKind kind, std::string lexeme) {
     current_.id    = id;
     current_.kind  = kind;
     current_.lexeme = std::move(lexeme);
+    current_.loc = tokStart_;
+    /*
     current_.loc.fileId = src_.currentFileId();
     current_.loc.line   = src_.currentLine();
     current_.loc.column = src_.currentColumn();
+    current_.loc.unitId = src_.currentUnitId();
+    */
 }
 
 void LexerEngine::emitError(const std::string& message) {
@@ -185,11 +239,23 @@ bool LexerEngine::resolveAndPushInclude(const std::string& rawName, std::string*
             }
         }
 
+        // Capture parent site (BEFORE push)
+        uint32_t parentUid = src_.currentUnitId();
+        SourceLocation parentSite;
+        parentSite.fileId = src_.currentFileId();
+        parentSite.line   = src_.currentLine();
+        parentSite.column = src_.currentColumn();
+        parentSite.unitId = parentUid;
+        std::string parentLine = src_.currentLineStr();
+
         // Try to push
         if (!src_.pushFile(fullStr)) {
             lastWhy = "Cannot open include: " + fullStr;
             return Try::Fail;
         }
+
+        // Register child unit with parent linkage (AFTER push)
+        registerIncludeUnit(parentUid, parentSite, std::move(parentLine));
         return Try::OK;
     };
 
@@ -353,7 +419,7 @@ bool LexerEngine::tryTerminal() {
         if (t.isKeyword) continue; // textual keywords are handled in identifier path
         if (startsWithAtCursor(t.spelling)) {
             for (std::size_t i = 0; i < t.spelling.size(); ++i) src_.advance();
-            emit(t.id, TokenKind::Terminal, {});
+            emit(t.id, TokenKind::Terminal, t.spelling); // NEW: keep spelling for width & debugging
             return true;
         }
     }
@@ -451,6 +517,12 @@ void LexerEngine::nextSymbol() {
         skipTrivia();
         if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
 
+        // Token start location captured after skipTrivia(), before scanning
+        tokStart_.fileId = src_.currentFileId();
+        tokStart_.line   = src_.currentLine();
+        tokStart_.column = src_.currentColumn();
+        tokStart_.unitId = src_.currentUnitId();
+
         // 1) Directives (#include) – may push a new file (no token)
         if (tryDirective()) {
             if (current_.kind == TokenKind::Error) return;                // surfaced error
@@ -482,5 +554,85 @@ void LexerEngine::nextSymbol() {
     }
 }
 
+std::vector<LexerEngine::IncludeFrame> LexerEngine::includeChain(uint32_t unitId) const {
+    std::vector<IncludeFrame> chain;
+    if (units_.empty() || unitId == 0 || unitId >= units_.size()) return chain;
+
+    uint32_t u = unitId;
+    // Walk up to root
+    while (u != 0) {
+        const auto& ii = units_[u];
+        IncludeFrame f;
+        f.unitId = ii.unitId;
+        f.fileId = ii.fileId;
+        f.parentSite = ii.parentSite;       // for root, parentUnitId==0 and parentSite may be default
+        f.parentLineText = ii.parentLineText;
+        chain.push_back(std::move(f));
+        u = ii.parentUnitId;
+    }
+    // chain is [unit .. root]; reverse to [root .. unit]
+    std::reverse(chain.begin(), chain.end());
+    return chain;
+}
+
+void LexerEngine::reportErrorAt(const SourceLocation& loc,
+                                int width,
+                                const std::string& message,
+                                int tabWidth,
+                                bool /*useColor*/,
+                                std::ostream& out) const
+{
+    std::string filename = fileNameById(loc.fileId);
+    out << filename << ":" << loc.line << ":" << loc.column << ": error";
+    if (!message.empty()) out << ": " << message;
+    out << "\n";
+
+    // If we can show the *current* line, do so (typical for current token).
+    // Otherwise, we print only the header (parent-site lines will be shown via includeChain() printing).
+    std::string rawLine;
+    if (src_.currentFileId() == loc.fileId && src_.currentLine() == loc.line) {
+        rawLine = src_.currentLineStr();
+    }
+
+    if (!rawLine.empty()) {
+        std::string disp = expandTabs(rawLine, tabWidth);
+        int vcol = visualColumnFor(rawLine, static_cast<int>(loc.column), tabWidth);
+        int w = std::max(1, width);
+        out << disp << "\n";
+        out << std::string(static_cast<std::size_t>(std::max(1, vcol) - 1), '-')   // underline left
+            << '^' << std::string(static_cast<std::size_t>(w - 1), '~') << "\n";   // primary + continuation
+    }
+}
+
+void LexerEngine::reportCurrentError(const std::string& message,
+                                     int tabWidth,
+                                     bool useColor,
+                                     std::ostream& out) const
+{
+    const Token& t = current();
+    // First, print include chain notes (root .. up to parent of current)
+    auto chain = includeChain(t.loc.unitId);
+    // chain[i] has .parentSite describing where that unit was included from the previous
+    // For each edge except the last (which is the current unit), show "included from ..."
+    for (size_t i = 0; i + 1 < chain.size(); ++i) {
+        const auto& edgeToChild = chain[i + 1];      // child unit
+        const auto& parentSite  = edgeToChild.parentSite;
+        if (parentSite.fileId == 0) continue;        // root
+        std::string parentName = fileNameById(parentSite.fileId);
+        out << "in file included from " << parentName << ":"
+            << parentSite.line << ":" << parentSite.column << ":\n";
+        if (!edgeToChild.parentLineText.empty()) {
+            std::string disp = ::expandTabs(edgeToChild.parentLineText, tabWidth);
+            int vcol = ::visualColumnFor(edgeToChild.parentLineText, static_cast<int>(parentSite.column), tabWidth);
+            out << disp << "\n";
+            out << std::string(static_cast<std::size_t>(std::max(1, vcol) - 1), '-') << "^\n";
+        }
+    }
+
+    // Then, print the main error at the current token
+    int width = 1;
+    if (!t.lexeme.empty()) width = static_cast<int>(t.lexeme.size());
+    reportErrorAt(t.loc, width, message, tabWidth, useColor, out);
+}
 
 } // namespace buchar::lex

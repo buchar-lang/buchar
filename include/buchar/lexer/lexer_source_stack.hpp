@@ -28,6 +28,9 @@ public:
     // Pop current source. Returns false if stack becomes empty.
     bool pop();
 
+    // Drop all active sources and reset state
+    void clear();  
+
     // --- Character access ---
     // Return next character without consuming; '\0' denotes end of ALL sources.
     char peek() const;
@@ -47,10 +50,13 @@ public:
     unsigned currentLine() const;
     unsigned currentColumn() const; // 1-based in current line
     std::string currentLineStr() const; // current buffered line
+    unsigned currentUnitId() const; // include-instance id of the current (top) source; 0 if none
+    std::string fileNameById(unsigned fileId) const; // reverse-lookup filename by fileId (for diagnostics)
 
 private:
     struct SourceCtx {
         unsigned fileId = 0;
+        unsigned unitId = 0;     // unique per push (include instance)
         std::string name;
         std::unique_ptr<std::istream> in; // ifstream or stringstream
         std::string lineBuf;  // current line without line ending
@@ -70,6 +76,8 @@ private:
     std::vector<SourceCtx> stack_;
     std::unordered_map<std::string, unsigned> fileIdMap_;
     unsigned nextFileId_ = 1;
+    std::unordered_map<unsigned, std::string> fileNameById_; // reverse map
+    unsigned nextUnitId_ = 1;         
 };
 
 } // namespace buchar::lex

@@ -1,3 +1,7 @@
+// =============================================
+//File: include\buchar\syntax\syntax_kernel.hpp
+// =============================================
+
 //--- Syntax kernel header
 #ifndef BUCHAR_SYNTAX_KERNEL_HPP
 #define BUCHAR_SYNTAX_KERNEL_HPP
@@ -7,91 +11,64 @@
 #include <iostream>
 #include <vector>
 #include <fstream>
-#include <buchar/lexer/lexer_kernel.hpp> // Include Lexer definitions
-#include <buchar/syntax/syntax_specs.hpp> // Include Syntax Specification definitions
+
+#include <buchar/lexer/lexer_kernel.hpp>   // TokenId
+#include <buchar/syntax/syntax_specs.hpp>  // TK_* sentinels (TK_EMPTY, TK_NONTERM, placeholders)
 
 namespace buchar::syntax {
 
 // -----------------------------------------------------------------------------
-//--- ParseSyntax classes
+// Forward decls and aliases
 // -----------------------------------------------------------------------------
-/*
-enum class TSymbolType : int {
-    symNonTerminal, 
-    symTerminal, 
-    symIdentifier, 
-    symNumber, 
-    symAssig, 
-    symEmpty, 
-    symBra, 
-    symKet, 
-    symAlternative, 
-    symSmCol, 
-    symDot, 
-    symDblDot, 
-    symCode,
-    symEndOfFile
-};
-*/
-
 struct TNode;
 struct TRule;
 
 using PNode = std::shared_ptr<TNode>;
 using PRule = std::shared_ptr<TRule>;
 
+// -----------------------------------------------------------------------------
+// TNode: element of the grammar NFA-like graph
+// - Terminals are identified by TokenId (from TerminalCatalog / LexerSpec).
+// - Nonterminals carry a reference to a TRule.
+// - Epsilon is represented by TK_EMPTY.
+// -----------------------------------------------------------------------------
 struct TNode {
-    PNode nextNode, altNode;
-    bool isTerminal;
-    buchar::lex::TokenId terminalId;
-    //TSymbolType typeTerminal;
-    std::string code; 
-    std::string terminalLexeme;
-    PRule nonterminalSymbol;
+    // Graph links
+    PNode nextNode;
+    PNode altNode;
 
-    TNode() : 
-        isTerminal(false), 
-        //typeTerminal(TSymbolType::symEmpty), 
-        terminalId(TK_EMPTY), 
-        terminalLexeme(""), 
-        nextNode(nullptr), 
-        nonterminalSymbol(nullptr),
-        altNode(nullptr) {};
-    TNode(const std::string& term, PNode next, PNode alt) : 
-        isTerminal(true), 
-        //typeTerminal(TSymbolType::symTerminal), 
-        terminalId(TK_TERMINAL),
-        terminalLexeme(term), 
-        nextNode(next), 
-        nonterminalSymbol(nullptr), 
-        altNode(alt) {};
-    //TNode(const TSymbolType type, PNode next, PNode alt) : 
-    TNode(const buchar::lex::TokenId id, PNode next, PNode alt) : 
-        isTerminal(true), 
-        terminalId(id), 
-        terminalLexeme(id == TK_NUM_PLACEHOLDER ? "<#>" : "<$>"), 
-        nextNode(next), 
-        nonterminalSymbol(nullptr), 
-        altNode(alt) {};
-    TNode(const PRule& nonterm, PNode next, PNode alt) : 
-        isTerminal(false), 
-        //typeTerminal(TSymbolType::symNonTerminal), 
-        terminalId(TK_NONTERM), 
-        terminalLexeme(""), 
-        nextNode(next), 
-        nonterminalSymbol(nonterm), 
-        altNode(alt) {};
+    // Payload for terminals/nonterminals
+    buchar::lex::TokenId terminalId;   // TK_NONTERM for nonterminals, TK_EMPTY for epsilon, else: real TokenId
+    std::string          code;         // optional code fragment attached by ": { ... }" after a factor
+    std::string          terminalLexeme; // optional debug-only hint; NOT authoritative
+    PRule                nonterminalSymbol; // non-null only for nonterminals
+
+    // --- Constructors
+    TNode();  // epsilon (TK_EMPTY)
+    TNode(buchar::lex::TokenId id, PNode next, PNode alt);          // terminal (by id)
+    TNode(const PRule& nonterm, PNode next, PNode alt);             // nonterminal
+
+    // (Intentionally removed) terminal-from-string ctor:
+    // TNode(const std::string& term, PNode next, PNode alt) = delete;
+
+    // --- Classification predicates (computed; no stored bool)
+    bool isTerminal()    const noexcept; // true iff not NONTERM and not EMPTY
+    bool isNonterminal() const noexcept; // true iff terminalId == TK_NONTERM (nonterminalSymbol expected non-null)
+    bool isEpsilon()     const noexcept; // true iff terminalId == TK_EMPTY
 };
 
+// -----------------------------------------------------------------------------
+// TRule: named entry for a grammar rule
+// -----------------------------------------------------------------------------
 struct TRule {
     std::string ruleName;
-    PNode inputNode;
-    PRule nextRule;
+    PNode       inputNode;
+    PRule       nextRule;
 
-    TRule() : ruleName(""), inputNode(nullptr), nextRule(nullptr) {};
-    TRule(const std::string& name, PNode input, PRule next) : ruleName(name), inputNode(input), nextRule(next) {};
+    TRule();
+    TRule(const std::string& name, PNode input, PRule next);
 };
 
 } // namespace buchar::syntax
 
-#endif //BUCHAR_SYNTAX_KERNEL_HPP
+#endif // BUCHAR_SYNTAX_KERNEL_HPP

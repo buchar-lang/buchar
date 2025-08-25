@@ -12,8 +12,8 @@
 ## Commands: current & planned
 
 * **`lex`** (implemented): tokenize input using syntax|generated|INI lexer specs.
+* **`gen`** (partially implemented): generate hard‑coded RD parsers/lexers from grammar.
 * `parse` (planned): dynamic AST parser; `--checkonly`/`--noast`.
-* `gen` (planned): generate hard‑coded RD parsers/lexers from grammar.
 * `ast` (planned): AST utilities (print, walk, transform).
 * `syntax` (planned): syntax‑file helpers (lint, fmt, etc.).
 
@@ -27,6 +27,7 @@ cmake --build --preset build-clang-debug-win -j
 # help
 buchar --help
 buchar lex --help
+buchar gen lexer --help
 ```
 
 ## Where this doc lives
@@ -38,4 +39,5 @@ Command‑specific docs live alongside it, e.g. **`docs/cli/lex.md`**.
 ## See also
 
 * [`docs/cli/lex.md`](./lex.md) – command reference for `buchar lex`.
+* [`docs/cli/gen_lexer.md`](./gen_lexer.md) – command reference for `buchar gen lexer`.
 * [`docs/references/ini_api.md`](../references/ini_api.md) – INI module & lexer-specs schema.

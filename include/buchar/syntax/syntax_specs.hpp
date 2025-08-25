@@ -1,4 +1,6 @@
-// syntax_specs.hpp
+// =============================================
+// File: syntax_specs.hpp
+// =============================================
 
 //--- Syntax Lexer Specifications
 #ifndef BUCHAR_SYNTAX_SPECS_HPP
@@ -28,11 +30,6 @@ enum : buchar::lex::TokenId {
 
 // --- Buchar Syntax Specification ------------------------------------------------------
 buchar::lex::LexerSpec makeSyntaxSpec();
-
-// --- Pretty printing helpers -------------------------------------------------
-const char* kindName(buchar::lex::TokenKind kind);
-const char* toIdNameAndLegacySymName(buchar::lex::TokenId id, buchar::lex::TokenKind kind);
-void printToken(const buchar::lex::Token& t);
 
 } // namespace buchar::syntax
 

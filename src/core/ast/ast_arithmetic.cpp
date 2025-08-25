@@ -5,10 +5,15 @@
 #include <cstdlib>
 #include <memory>
 
+//#include <iostream>
+
 namespace buchar::ast {
 
 // NumberASTNode
-NumberASTNode::NumberASTNode(double V) : Value(V) {}
+NumberASTNode::NumberASTNode(double V) : Value(V) {
+    // nothing else    
+    //std::cout << "NumberASTNode created with value: " << Value << std::endl;
+}
 
 void NumberASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -32,7 +37,9 @@ void NumberASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) 
 }
 
 // VariableASTNode
-VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {}
+VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {
+    //std::cout << "VariableASTNode created with identifier: " << Identifier << std::endl;
+}
 
 void VariableASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -57,7 +64,9 @@ void VariableASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields
 
 // UnaryOperatorASTNode
 UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
-    : Operator(op), Operand(std::move(operand)) {}
+    : Operator(op), Operand(std::move(operand)) {
+        //std::cout << "UnaryOperatorASTNode created with operator: " << Operator << std::endl;
+    }
 
 void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     // Operator (scalar)
@@ -95,7 +104,9 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _f
 
 // BinaryOperatorASTNode
 BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
-    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
+    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {
+       //std::cout << "BinaryOperatorASTNode created with operator: " << Operator << std::endl;
+    }
 
 void BinaryOperatorASTNode::initFieldDescriptors(std::vector<FieldDescriptor>& _fields) {
     // Operator (scalar)

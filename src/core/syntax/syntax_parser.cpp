@@ -1,11 +1,64 @@
-// syntax_parser.cpp
+// =============================================
+// File: syntax_parser.cpp (revised)
+// =============================================
 // Define DEBUG_PRINT_LOG to print syntax token feed
 
+#include <unordered_set>
+#include <unordered_map>
+#include <vector>
+#include <algorithm>
+#include <string>
+#include <initializer_list>
+#include <iostream>
+#include <functional>
+
 #include <buchar/syntax/syntax_parser.hpp>
-#include <buchar/syntax/syntax_specs.hpp>            // makeSyntaxSpec()
-#include "buchar/syntax/terminal_catalog.hpp"
+#include <buchar/syntax/syntax_specs.hpp>            // makeSyntaxSpec(), TK_* (syntax layer)
+#include <buchar/syntax/terminal_catalog.hpp>        // TerminalCatalog
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <buchar/lexer/lexer_engine.hpp>
+#include <buchar/lexer/lexer_config.hpp>
+
+namespace {
+    // Minimal escaping for display inside single quotes
+    inline std::string escapeForDisplay(std::string_view s) {
+        std::string out;
+        out.reserve(s.size());
+        for (char c : s) {
+            switch (c) {
+                case '\\': out += "\\\\"; break;
+                case '\'': out += "\\\'"; break;
+                case '\n': out += "\\n";  break;
+                case '\r': out += "\\r";  break;
+                case '\t': out += "\\t";  break;
+                default:   out.push_back(c); break;
+            }
+        }
+        return out;
+    }
+
+    // One-line snippet of code blocks (strip newlines, trim length)
+    static inline std::string oneLineSnippet(std::string_view s, std::size_t maxLen = 80) {
+        std::string out;
+        out.reserve(std::min<std::size_t>(s.size(), maxLen));
+        for (char c : s) {
+            if (c == '\r' || c == '\n') { out += ' '; continue; }
+            out.push_back(c);
+            if (out.size() >= maxLen) break;
+        }
+        if (s.size() > maxLen) out.append("...");
+        return out;
+    }
+
+    static inline std::string nodeLabel(const buchar::syntax::TNode& n) {
+        using namespace buchar::syntax;
+        if (n.isEpsilon())     return "e";
+        if (n.isNonterminal()) return "[" + n.nonterminalSymbol->ruleName + "]";
+        // terminal
+        if (!n.terminalLexeme.empty()) return "'" + n.terminalLexeme + "'";
+        return "tok#" + std::to_string(n.terminalId);
+    }
+}
 
 namespace buchar::syntax {
 
@@ -33,7 +86,7 @@ struct SyntaxParser::Impl {
         Token t = L.current();
         #ifdef DEBUG_PRINT_LOG
         std::cout << "peek():     ";
-        printToken(t);
+        // printToken(t); // add your token printer if needed
         #endif
         return t;
     }
@@ -43,14 +96,12 @@ struct SyntaxParser::Impl {
         Token t = L.current();
         #ifdef DEBUG_PRINT_LOG
         std::cout << "consume():  ";
-        printToken(t);
+        // printToken(t);
         #endif
         return t;
     }
 
-    bool atEnd() const {
-        return L.current().kind == TokenKind::EndOfFile;
-    }
+    bool atEnd() const { return L.current().kind == TokenKind::EndOfFile; }
 };
 
 // -----------------------------------------------------------------------------
@@ -90,9 +141,6 @@ bool SyntaxParser::match(TokenId id) {
     if (peek().id == id) { consume(); return true; }
     return false;
 }
-void SyntaxParser::expect(TokenId id, const char* msg) {
-    if (!match(id)) Error(msg, /*errCode*/ 9001);
-}
 
 // -----------------------------------------------------------------------------
 // Logging / Error
@@ -104,11 +152,99 @@ void SyntaxParser::Log(const std::string& message, int verbosity /*=1*/) {
 }
 
 void SyntaxParser::Error(const std::string& message, int errorCode) {
-    printf("Error #%d: Error in the syntax on the line %d, character %d: %s.\n",
-           errorCode, P_->L.currentLine(), P_->L.currentColumn() - 1, message.c_str());
+    P_->L.reportCurrentError(message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+
+    // Append rule context similar to CodeParser
+    if (!ruleStack_.empty()) {
+        std::cerr << "  while parsing rule: " << ruleStack_.back() << "\n";
+        if (ruleStack_.size() > 1) {
+            std::cerr << "  rule stack: ";
+            for (size_t i = 0; i < ruleStack_.size(); ++i) {
+                if (i) std::cerr << " -> ";
+                std::cerr << ruleStack_[i];
+            }
+            std::cerr << "\n";
+        }
+    }
+
     error = errorCode;
-    // Keep existing behavior (hard-exit). If you want non-fatal parsing, remove the next line.
-    exit(666);
+}
+
+// -----------------------------------------------------------------------------
+// Pretty/format helpers (syntax-spec aware)
+// -----------------------------------------------------------------------------
+std::string SyntaxParser::prettyExpectedToken(buchar::lex::TokenId id) const
+{
+    using namespace buchar;
+
+    // Syntax-layer placeholders & lexer builtins commonly seen in the grammar language
+    if (id == lex::TK_EOF)                          return "<end of file>";
+    if (id == syntax::TK_IDENT_PLACEHOLDER ||
+        id == lex::TK_IDENTIFIER)                   return "<identifier>";
+    if (id == syntax::TK_NUM_PLACEHOLDER   ||
+        id == lex::TK_NUMBER)                       return "<number>";
+    if (id == lex::TK_STRING)                       return "<string>";
+    if (id == syntax::TK_NONTERM)                   return "<NonTerminal>";  // e.g., "<name>"
+    if (id == syntax::TK_TERMINAL)                  return "<terminal>";     // e.g., "'+'"
+
+    // Prefer authoritative names/spellings from the active SYNTAX lexer spec
+    const auto& spec = P_->L.spec();
+
+    // Terminals (operators, punctuators, keywords) — "'spelling' (NAME)"
+    for (const auto& t : spec.terminals) {
+        if (t.id == id) {
+            const std::string spell = escapeForDisplay(t.spelling);
+            if (!t.name.empty() && !spell.empty()) return "'" + spell + "' (" + t.name + ")";
+            if (!spell.empty())                    return "'" + spell + "'";
+            if (!t.name.empty())                   return t.name;
+        }
+    }
+
+    // Delimiters — "'<open>...<close>' (NAME)"
+    for (const auto& d : spec.delimiters) {
+        if (d.id == id) {
+            std::string repr = d.open + "..." + d.close;
+            if (!d.name.empty()) return "'" + repr + "' (" + d.name + ")";
+            return "'" + repr + "'";
+        }
+    }
+
+    // Fallback
+    return "token#" + std::to_string(id);
+}
+
+std::string SyntaxParser::formatGotToken(const Token& t) const {
+    if (!t.lexeme.empty()) return "'" + t.lexeme + "'";
+    if (t.id == buchar::lex::TK_EOF) return "<end of file>";
+    return "token#" + std::to_string(t.id);
+}
+
+bool SyntaxParser::expectAndConsume(TokenId id, const char* context) {
+    if (match(id)) return true;
+
+    const Token got = peek();
+    std::string msg = "Expected " + prettyExpectedToken(id);
+    if (context && *context) msg += " " + std::string(context);
+    msg += ", got " + formatGotToken(got) + ".";
+
+    Error(msg, /*code*/ 40);
+    return false;
+}
+
+std::string SyntaxParser::joinExpected(std::initializer_list<TokenId> ids) const {
+    std::vector<std::string> parts;
+    parts.reserve(ids.size());
+    for (auto id : ids) parts.push_back(prettyExpectedToken(id));
+    if (parts.empty()) return {};
+    if (parts.size() == 1) return parts[0];
+    // a, b, or c
+    std::string out;
+    for (size_t i = 0; i + 1 < parts.size(); ++i) {
+        if (i) out += ", ";
+        out += parts[i];
+    }
+    out += " or " + parts.back();
+    return out;
 }
 
 // -----------------------------------------------------------------------------
@@ -131,7 +267,7 @@ void SyntaxParser::FindRule(const std::string& S, PRule& currentRule) {
 // -----------------------------------------------------------------------------
 // Helpers
 // -----------------------------------------------------------------------------
-static inline bool isFactorStart(TokenId id) noexcept {
+bool SyntaxParser::isFactorStart(TokenId id) {
     switch (id) {
         case TK_NONTERM:
         case TK_TERMINAL:
@@ -173,22 +309,33 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             FindRule(t.lexeme, currentRule);
             consume(); // eat NONTERM
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
-        } else if (t.id == TK_TERMINAL) {
-            startNode = std::make_shared<TNode>(t.lexeme, nullptr, nullptr);
+        }
+        else if (t.id == TK_TERMINAL) {
+            if (!P_->termSink) {
+                Error("Internal: TerminalCatalog not configured in SyntaxParser.", 99);
+                return;
+            }
 
-            // terminalSymbols.insert(t.lexeme);
+            // Use the current rule name (if available) as the occurrence context.
+            const std::string occur_ctx = ruleStack_.empty() ? std::string() : ruleStack_.back();
 
-            // NEW: record the terminal spelling (first-seen order preserved by the catalog)
-            if (P_->termSink) {
-                // If you can obtain the current rule name here, pass it as the 2nd arg for diagnostics.
-                // e.g., P_->termSink->note(t.lexeme, currentRuleName, /*forcedId*/ -1);
-                P_->termSink->note(t.lexeme);
+            // Register/lookup terminal spelling → stable TokenId for CODE lexer.
+            auto [termId, firstSeen] = P_->termSink->note(t.lexeme, occur_ctx, /*forcedId=*/-1);
+            (void)firstSeen; // not needed here, but available if you want diagnostics
+
+            if (termId == buchar::lex::TK_INVALID) {
+                Error("Internal: no TokenId assigned for terminal " + formatGotToken(t) + ".", 98);
+                return;
             }
 
             consume(); // eat TERMINAL
-        } else { // placeholders
-            startNode = std::make_shared<TNode>(t.id, nullptr, nullptr);
+            startNode = std::make_shared<TNode>(termId, nullptr, nullptr);
+            // Keep human-readable spelling for debug printers (optional)
+            startNode->terminalLexeme = t.lexeme;
+        }
+        else { // placeholders (<#>, <$>)
             consume(); // eat placeholder
+            startNode = std::make_shared<TNode>(t.id, nullptr, nullptr);
         }
 
         endNode = startNode;
@@ -198,24 +345,25 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
     if (t.id == TK_LBRACK) {
         consume(); // '['
-        PNode aNode, lastInner;
-        TermNode(startNode, aNode, lastInner);
+
+        PNode innerStart, lastInner;
+        TermNode(startNode, innerStart, lastInner);
+        if (error) return;
 
         // path when optional is taken:
-        lastInner->nextNode = startNode;
+        if (lastInner) lastInner->nextNode = startNode;
 
-        // path when optional is skipped:
-        PNode skip = std::make_shared<TNode>("", nullptr, nullptr); // epsilon
-        aNode->altNode = skip;
+        // path when optional is skipped: explicit epsilon node
+        PNode skip = std::make_shared<TNode>(); // TK_EMPTY via default ctor
+        if (innerStart) innerStart->altNode = skip;
         endNode = skip;
 
-        if (!match(TK_RBRACK)) {
-            Error("Expected ']' after '['", 3);
-        }
+        if (!expectAndConsume(TK_RBRACK, "to close '['")) return;
         return;
     }
 
-    Error("Expected non-terminal, terminal, identifier, number or '['", 4);
+    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_LBRACK });
+    Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);
 }
 
 // -----------------------------------------------------------------------------
@@ -225,14 +373,22 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 // 'last' is an alias of endNode (kept for compatibility with your wiring).
 // -----------------------------------------------------------------------------
 void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
+    if (!isFactorStart(peek().id)) {
+        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_LBRACK });
+        Error("Expected factor at start of term (" + expected + "), got " + formatGotToken(peek()) + ".", 43);
+        return;
+    }
+
     PNode a;
     FactorNode(startNode, a);
+    if (error) return;
     endNode = a;
 
     while (isFactorStart(peek().id)) {
         PNode b;
         FactorNode(a->nextNode, b);
-        a->altNode = nullptr;
+        if (error) return;
+        if (a) a->altNode = nullptr;             // keep sequencing clear
         a = b;
     }
 
@@ -247,13 +403,15 @@ void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
 void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
     PNode a, last;
     TermNode(startNode, a, last);
-    last->nextNode = nullptr;
+    if (error) return;
+    if (last) last->nextNode = nullptr;          // terminate the first branch
 
     while (peek().id == TK_ALTERNATIVE) {
         consume(); // ','
         PNode b, lastB;
         TermNode(a->altNode, b, lastB);
-        lastB->nextNode = nullptr;
+        if (error) return;
+        if (lastB) lastB->nextNode = nullptr;    // terminate each alternative branch
         a = b;
     }
     endNode = a;
@@ -268,7 +426,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     if (!fileName.empty()) {
         if (!P_->L.setFileName(fileName)) {
             Error("Unable to open syntax file: " + fileName, 6);
-            return false;
+            return false; 
         }
         // --- PRIME THE LEXER: advance once to materialize the first token
         consume();
@@ -282,24 +440,29 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     // Drive by lookahead only; no priming consume.
     while (!atEnd()) {
         if (peek().id != TK_NONTERM) {
-            Error("Expected <NonTerminal> at rule start", 10);
-            return false; // or panic-mode recovery if you prefer
+            Error("Expected <NonTerminal> at rule start, got " + formatGotToken(peek()) + ".", 10);
+            return false;
         }
 
         PRule h;
         FindRule(peek().lexeme, h);
         consume();                 // eat rule name
 
-        expect(TK_ASSIGN, "Expected '=' after rule name");
+        if (!expectAndConsume(TK_ASSIGN, "after rule name")) return false; // '='
 
-        ExpressionNode(h->inputNode, startNode);
-        startNode->altNode = nullptr;
-        rulesCount++;
+        {
+            RuleScope _rs(this, h->ruleName);    // rule context for diagnostics
+            ExpressionNode(h->inputNode, startNode);
+            if (error) return false;
+        }
+        if (startNode) startNode->altNode = nullptr; // clean rule entry
+
+        ++rulesCount;
 
         if (match(TK_DOT)) {
             // ended by '.'
         } else {
-            expect(TK_SEMI, "Expected ';' after rule");
+            if (!expectAndConsume(TK_SEMI, "after rule")) return false;
         }
     }
 
@@ -310,6 +473,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
         if (it->inputNode == nullptr) {
             Error("Undefined symbol '" + it->ruleName + "'", 9);
             isValid = false;
+            break; // strict: stop at first undefined
         }
         it = it->nextRule;
     }
@@ -322,54 +486,112 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
 // -----------------------------------------------------------------------------
 // Printing
 // -----------------------------------------------------------------------------
-void SyntaxParser::PrintNodes(const PNode printNode, const PNode stopNode, int depth) {
-    if (!printNode) {
-        std::cout << std::endl;
-        return;
-    }
+void SyntaxParser::PrintNodes(const PNode root, const PNode /*stopNode*/, int /*depth*/) {
+    if (!root) { std::cout << "  (empty)\n"; return; }
 
-    // Detect cycles through the recursion stack
-    PNode testNode = stopNode;
-    while (testNode) {
-        if (testNode->altNode == printNode) {
-            Log(" ... ", 2);
-            return;
+    // Local walker that assigns small IDs and prints tree with cross-links.
+    struct Walker {
+        SyntaxParser* self{};
+        std::unordered_map<const TNode*, std::size_t> idOf; // stable per run
+        std::unordered_set<const TNode*> path;               // path-based cycle guard
+        std::size_t nextId{1};
+
+        std::size_t ensureId(const TNode* n) {
+            auto it = idOf.find(n);
+            if (it != idOf.end()) return it->second;
+            auto id = nextId++;
+            idOf.emplace(n, id);
+            return id;
         }
-        testNode = testNode->nextNode;
-    }
 
-    testNode = std::make_shared<TNode>("", stopNode, printNode);
+        void printNodeHeader(const PNode& n, const std::string& prefix, bool withConnector, bool isLast) {
+            const auto id = ensureId(n.get());
+            if (withConnector) {
+                std::cout << prefix << (isLast ? "L-- " : "+-- ");
+            }
+            std::cout << "[n" << id << "] " << nodeLabel(*n);
+            if (self->optPrintCode && !n->code.empty()) {
+                std::cout << " : {" << oneLineSnippet(n->code) << "}";
+            }
+            std::cout << "\n";
+        }
 
-    for (int i = 0; i < 1; ++i) std::cout << "  ";
+        void visitChildEdge(const std::string& edgeName,
+                            const PNode& child,
+                            const std::string& prefix,
+                            bool isLastChild)
+        {
+            if (!child) return;
 
-    if (printNode->isTerminal) {
-        printf("'%s' ", printNode->terminalLexeme.c_str());
-    } else {
-        printf("[%s]", printNode->nonterminalSymbol->ruleName.c_str());
-    }
-    if ((!printNode->code.empty()) && optPrintCode) {
-        printf(": {%s}", printNode->code.c_str());
-    }
+            // Cross-link to an already-seen node?
+            const bool seen = idOf.find(child.get()) != idOf.end();
+            const bool cycle = path.count(child.get());
 
-    PrintNodes(printNode->nextNode, testNode, depth);
+            if (seen) {
+                const auto id = ensureId(child.get());
+                std::cout << prefix << (isLastChild ? "L-- " : "+-- ")
+                          << edgeName << " -> "
+                          << "[n" << id << "] " << nodeLabel(*child)
+                          << (cycle ? "  (cycle)" : "")
+                          << "\n";
+                return;
+            }
 
-    if (printNode->altNode) {
-        printf("  | ");
-        PrintNodes(printNode->altNode, nullptr, 1);
-    }
+            // Normal expansion
+            std::cout << prefix << (isLastChild ? "L-- " : "+-- ")
+                      << edgeName << ": ";
+            printNodeHeader(child, /*prefix*/"", /*withConnector*/false, /*isLast*/false);
+
+            path.insert(child.get());
+            const std::string childPrefix = prefix + (isLastChild ? "   " : "|  ");
+
+            // Children of this child: next first, then alt
+            std::vector<std::pair<std::string, PNode>> kids;
+            if (child->nextNode) kids.emplace_back("next", child->nextNode);
+            if (child->altNode)  kids.emplace_back("alt",  child->altNode);
+
+            for (std::size_t i = 0; i < kids.size(); ++i) {
+                visitChildEdge(kids[i].first, kids[i].second, childPrefix, i + 1 == kids.size());
+            }
+            path.erase(child.get());
+        }
+
+        void run(const PNode& root) {
+            // Root header (no connector)
+            ensureId(root.get());
+            printNodeHeader(root, /*prefix*/"", /*withConnector*/false, /*isLast*/false);
+
+            // Root children: next then alt
+            std::vector<std::pair<std::string, PNode>> kids;
+            if (root->nextNode) kids.emplace_back("next", root->nextNode);
+            if (root->altNode)  kids.emplace_back("alt",  root->altNode);
+
+            path.insert(root.get());
+            for (std::size_t i = 0; i < kids.size(); ++i) {
+                visitChildEdge(kids[i].first, kids[i].second, /*prefix*/"", /*isLastChild*/ i + 1 == kids.size());
+            }
+            path.erase(root.get());
+        }
+    };
+
+    Walker w{this};
+    w.run(root);
 }
 
-void SyntaxParser::PrintRules(const PRule printRule) {
-    if (!printRule) return;
 
-    printf("\n[%s] = \n", printRule->ruleName.c_str());
+void SyntaxParser::PrintRules(const PRule /*printRule*/) {
+    PRule r = listRule;
+    if (!r) { std::cout << "(no rules)\n"; return; }
 
-    if (printRule->inputNode) {
-        PrintNodes(printRule->inputNode, nullptr);
-    }
-
-    if (printRule->nextRule) {
-        PrintRules(printRule->nextRule);
+    while (r && r != endRule) {
+        std::cout << "\n<" << r->ruleName << "> =\n";
+        if (r->inputNode) {
+            // PrintNodes assigns fresh [nX] per rule for clarity
+            PrintNodes(r->inputNode, nullptr, 0);
+        } else {
+            std::cout << "  (empty)\n";
+        }
+        r = r->nextRule;
     }
 }
 
@@ -382,12 +604,6 @@ void SyntaxParser::printSyntax() {
 // Accessors
 // -----------------------------------------------------------------------------
 const PRule& SyntaxParser::getStartRule() const noexcept { return startRule; }
-const std::unordered_set<std::string>& SyntaxParser::getTerminals() const noexcept {
-    return terminalSymbols;
-}
-
-const int SyntaxParser::getError() const noexcept {
-    return error;
-}
+const int SyntaxParser::getError() const noexcept { return error; }
 
 } // namespace buchar::syntax

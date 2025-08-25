@@ -1,4 +1,6 @@
-// syntax_parser.hpp
+// =============================================
+// File: syntax_parser.hpp (revised)
+// =============================================
 // This file is part of the Buchar project, which implements a syntax parser
 // using a syntax-rules-driven approach. The parser is designed to analyze and
 // validate syntax based on predefined rules, and it is capable of handling
@@ -13,6 +15,8 @@
 #include <vector>
 #include <unordered_set>
 #include <fstream>
+#include <initializer_list>
+
 #include <buchar/syntax/syntax_kernel.hpp>
 #include <buchar/lexer/lexer_kernel.hpp> // Token, TokenId, TokenKind
 
@@ -52,12 +56,11 @@ public:
 
     // Accessors
     const PRule& getStartRule() const noexcept;
-    const std::unordered_set<std::string>& getTerminals() const noexcept;
     const int getError() const noexcept;
 
     // Entrypoints
     bool parseSyntaxFile(const std::string& fileName);
-    bool parseSyntaxString(const std::string& virtualName, const std::string& text);
+    //bool parseSyntaxString(const std::string& virtualName, const std::string& text);
 
     // Debug print
     void printSyntax();
@@ -68,21 +71,42 @@ private:
 
     PRule listRule{}, endRule{}, startRule{};
     PNode startNode{}, endNode{};
-    std::unordered_set<std::string> terminalSymbols;
     bool isValid{false};
     int  optLogVerbosity{0};
     bool optPrintCode{false};
     int  error{0};
 
+    // Track current rule (root → current) for consistent error messages.
+    std::vector<std::string> ruleStack_;
+
+    struct RuleScope {
+        SyntaxParser* self;
+        bool active{true};
+        explicit RuleScope(SyntaxParser* s, const std::string& name) : self(s) {
+            self->ruleStack_.push_back(name);
+        }
+        ~RuleScope() {
+            if (active && self && !self->ruleStack_.empty()) self->ruleStack_.pop_back();
+        }
+        RuleScope(const RuleScope&) = delete;
+        RuleScope& operator=(const RuleScope&) = delete;
+    };    
+
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
+
+    // Unified, quiet diagnostics helpers
+    std::string prettyExpectedToken(buchar::lex::TokenId id) const;     // from SYNTAX LexerSpec
+    std::string formatGotToken(const buchar::lex::Token& t) const;      // "got ..."
+    bool expectAndConsume(buchar::lex::TokenId id, const char* context);// expect X else Error
+    static bool isFactorStart(buchar::lex::TokenId id);                 // FIRST(Factor)
+    std::string joinExpected(std::initializer_list<buchar::lex::TokenId> ids) const;
 
     //--- Centralized token API (safe: returns by value)
     buchar::lex::Token peek() const;              // current token (no advance)
     buchar::lex::Token consume();                 // advance and return new current
     bool match(buchar::lex::TokenId id);          // if peek()==id, consume() and return true
-    void expect(buchar::lex::TokenId id, const char* msg);
     bool atEnd() const;
 
     //--- Helpers

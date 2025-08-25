@@ -42,6 +42,7 @@ struct SourceLocation {
     uint32_t fileId = 0; // 0 = unknown/virtual
     uint32_t line   = 1;
     uint32_t column = 1; // 1-based
+    uint32_t unitId = 0; // include-instance id (0 for top/virtual). Lets us reconstruct include chains.
 };
 
 struct Token {
