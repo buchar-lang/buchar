@@ -1,6 +1,9 @@
 // =============================================
-// File: syntax_parser.cpp (revised)
+// File: src\core\syntax\syntax_parser.cpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 // Define DEBUG_PRINT_LOG to print syntax token feed
 
 #include <unordered_set>

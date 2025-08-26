@@ -1,5 +1,10 @@
-#include <buchar/ast/ast_node_factory.hpp>
+// =============================================
+// File: src\core\ast\ast_node_factory.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
+#include <buchar/ast/ast_node_factory.hpp>
 #include <unordered_map>
 #include <stdexcept>
 #include <mutex>

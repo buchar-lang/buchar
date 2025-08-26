@@ -1,4 +1,9 @@
-// demo_step_by_step.cpp
+// =============================================
+// File: src\examples\ast\05_ast_step_by_step.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include <buchar/ast/ast_computer.hpp>
 #include <buchar/ast/ast_assembler_engine.hpp>
 #include <buchar/ast/ast_node_factory.hpp>

@@ -1,6 +1,8 @@
 // =============================================
-// File: source/core/lexer/lexer_engine.cpp
+// File: src\core\lexer\lexer_engine.cpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <iostream> // std::cerr
 
@@ -10,6 +12,7 @@
 #include <algorithm>
 
 namespace {
+
 std::string expandTabs(std::string_view s, int tabW) {
     std::string out;
     out.reserve(s.size());
@@ -40,6 +43,7 @@ int visualColumnFor(std::string_view raw, int column1Based, int tabW) {
     }
     return visCol;
 }
+
 } // namespace
 
 namespace buchar::lex {
@@ -634,5 +638,33 @@ void LexerEngine::reportCurrentError(const std::string& message,
     if (!t.lexeme.empty()) width = static_cast<int>(t.lexeme.size());
     reportErrorAt(t.loc, width, message, tabWidth, useColor, out);
 }
+
+// ensure units_ can store index == unitId
+void LexerEngine::ensureUnitCapacity(uint32_t unitId) {
+    if (units_.empty()) units_.resize(1);      // index 0 unused
+    if (unitId >= units_.size()) units_.resize(unitId + 1);
+}
+
+// record a top-level push (no parent)
+void LexerEngine::registerTopUnit() {
+    uint32_t uid = src_.currentUnitId();
+    uint32_t fid = src_.currentFileId();
+    ensureUnitCapacity(uid);
+    IncludeInstance ii;
+    ii.unitId = uid; ii.fileId = fid; ii.parentUnitId = 0;
+    units_[uid] = std::move(ii);
+}
+
+// record an include push (with parent info)
+void LexerEngine::registerIncludeUnit(uint32_t parentUnitId, const SourceLocation& parentSite, std::string parentLine) {
+    uint32_t uid = src_.currentUnitId();
+    uint32_t fid = src_.currentFileId();
+    ensureUnitCapacity(uid);
+    IncludeInstance ii;
+    ii.unitId = uid; ii.fileId = fid; ii.parentUnitId = parentUnitId;
+    ii.parentSite = parentSite; ii.parentLineText = std::move(parentLine);
+    units_[uid] = std::move(ii);
+}    
+
 
 } // namespace buchar::lex

@@ -1,6 +1,9 @@
-// ===============================
-// File: ast_assembler_engine.hpp
-// ===============================
+// =============================================
+// File: include\buchar\ast\ast_assembler_engine.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_AST_ASSEMBLER_ENGINE_HPP
 #define BUCHAR_AST_ASSEMBLER_ENGINE_HPP
 

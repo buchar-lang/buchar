@@ -1,8 +1,9 @@
 // =============================================
-//File: include\buchar\syntax\syntax_kernel.hpp
+// File: include\buchar\syntax\syntax_kernel.hpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
-//--- Syntax kernel header
 #ifndef BUCHAR_SYNTAX_KERNEL_HPP
 #define BUCHAR_SYNTAX_KERNEL_HPP
 

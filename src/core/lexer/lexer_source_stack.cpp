@@ -1,6 +1,9 @@
 // =============================================
-// File: source/core/lexer/lexer_source_stack.cpp
+// File: src\core\lexer\lexer_source_stack.cpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include <buchar/lexer/lexer_source_stack.hpp>
 #include <filesystem>
 

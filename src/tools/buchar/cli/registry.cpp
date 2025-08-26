@@ -1,4 +1,9 @@
-// src/tools/buchar/cli/registry.cpp
+// =============================================
+// File: src\tools\buchar\cli\registry.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include "registry.hpp"
 #include "buchar/cli/subcommand.hpp"
 

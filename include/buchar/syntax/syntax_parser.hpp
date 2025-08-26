@@ -1,10 +1,8 @@
 // =============================================
-// File: syntax_parser.hpp (revised)
+// File: include\buchar\syntax\syntax_parser.hpp
 // =============================================
-// This file is part of the Buchar project, which implements a syntax parser
-// using a syntax-rules-driven approach. The parser is designed to analyze and
-// validate syntax based on predefined rules, and it is capable of handling
-// various programming constructs.
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
 #ifndef BUCHAR_SYNTAX_PARSER_HPP
 #define BUCHAR_SYNTAX_PARSER_HPP

@@ -1,3 +1,9 @@
+// =============================================
+// File: src\examples\lexer\demo_lexer_text\main.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include <iostream>
 #include <iomanip>
 #include <string>

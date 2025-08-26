@@ -1,3 +1,9 @@
+// =============================================
+// File: include\buchar\lexer\token_print.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_LEXER_TOKEN_PRINT_HPP
 #define BUCHAR_LEXER_TOKEN_PRINT_HPP    
 

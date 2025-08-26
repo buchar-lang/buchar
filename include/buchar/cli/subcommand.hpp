@@ -1,4 +1,9 @@
-// include/buchar/cli/subcommand.hpp
+// =============================================
+// File: include\buchar\cli\subcommand.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_CLI_SUBCOMMAND_HPP
 #define BUCHAR_CLI_SUBCOMMAND_HPP
 

@@ -1,3 +1,9 @@
+// =============================================
+// File: include\buchar\ast\ast_node_factory.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_AST_NODE_FACTORY_HPP
 #define BUCHAR_AST_NODE_FACTORY_HPP
 

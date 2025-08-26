@@ -1,3 +1,9 @@
+// =============================================
+// File: include\buchar\cppgen\emit_lexer_spec.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_CPPGEN_EMIT_LEXSPEC_HPP
 #define BUCHAR_CPPGEN_EMIT_LEXSPEC_HPP
 

@@ -1,3 +1,9 @@
+// =============================================
+// File: src\core\lexer\lexer_specs_ini.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include "buchar/lexer/lexer_specs_ini.hpp"
 #include "buchar/util/ini.hpp"
 

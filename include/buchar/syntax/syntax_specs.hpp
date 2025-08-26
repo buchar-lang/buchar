@@ -1,8 +1,9 @@
 // =============================================
-// File: syntax_specs.hpp
+// File: include\buchar\syntax\syntax_specs.hpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
-//--- Syntax Lexer Specifications
 #ifndef BUCHAR_SYNTAX_SPECS_HPP
 #define BUCHAR_SYNTAX_SPECS_HPP
 

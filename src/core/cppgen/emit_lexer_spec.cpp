@@ -1,3 +1,9 @@
+// =============================================
+// File: src\core\cppgen\emit_lexer_spec.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #include <buchar/cppgen/emit_lexer_spec.hpp>
 #include <fstream>
 #include <unordered_map>

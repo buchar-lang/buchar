@@ -1,4 +1,9 @@
-// demo_ast_placeholders.cpp
+// =============================================
+// File: src\examples\ast\06_ast_placeholders.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 // Simple, self-contained demo for testing `#` and `$` placeholder resolution
 // in ASTAssemblerEngine's SETA/SETB/SETC instructions.
 

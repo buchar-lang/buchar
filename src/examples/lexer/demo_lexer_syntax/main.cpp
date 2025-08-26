@@ -1,4 +1,9 @@
-// demo_lexer_syntax.cpp
+// =============================================
+// File: src\examples\lexer\demo_lexer_syntax\main.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 // Demo: configure Buchar's LexerEngine to mimic the legacy SyntaxParser::GetSyntaxSym()
 // and print the resulting token stream for a syntax-definition file.
 

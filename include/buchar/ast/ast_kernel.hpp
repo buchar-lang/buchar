@@ -1,4 +1,9 @@
-// ast_kernel.hpp
+// =============================================
+// File: include\buchar\ast\ast_kernel.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
 #ifndef BUCHAR_AST_KERNEL_HPP
 #define BUCHAR_AST_KERNEL_HPP
 
@@ -7,7 +12,6 @@
 #include <functional>
 #include <type_traits>
 #include <utility>
-//#include <string_view>  
 #include <algorithm>  // for std::transform
 #include <cctype>     // for std::tolower
 
