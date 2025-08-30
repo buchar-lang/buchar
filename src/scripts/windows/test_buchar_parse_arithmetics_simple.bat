@@ -38,4 +38,4 @@ echo Files to process: %files%
 
 popd
 
-%BINDIRFULL%\buchar parse --syntax=%SYNTAXDIRFULL%\%SYNTAXFILE%.syn --copy %files%
+%BINDIRFULL%\buchar parse --syntax=%SYNTAXDIRFULL%\%SYNTAXFILE%.syn --copy --print-syntax %files%
