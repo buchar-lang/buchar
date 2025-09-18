@@ -309,7 +309,7 @@ if(BUCHAR_BUILD_EXAMPLES)
   target_link_libraries(example_ast_06_placeholders PRIVATE ast_core ast_engine)
 
   buchar_example(example_ast_07_print          ${BUCHAR_SRC_DIR}/examples/ast/07_ast_print.cpp)
-  target_link_libraries(example_ast_07_print   PRIVATE ast_core ast_engine)
+  target_link_libraries(example_ast_07_print   PRIVATE ast_core ast_engine lexer)
 
   # Lexer examples
   buchar_example(example_lexer_text            ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)

@@ -14,6 +14,7 @@
 #include <utility>
 #include <algorithm>  // for std::transform
 #include <cctype>     // for std::tolower
+#include "buchar/lexer/lexer_kernel.hpp"
 
 namespace buchar::ast {
 
@@ -51,6 +52,21 @@ struct FieldDescriptor {
 class BaseASTNode {
 public:
     virtual ~BaseASTNode() = default;
+
+    // ------------------------ Token plumbing (public API) ---------------------
+    // Copy full token (incl. lexeme).
+    buchar::lex::Token getToken() const noexcept { return token_; }
+    bool hasToken() const noexcept { return tokenSet_; }
+    void setToken(const buchar::lex::Token& t);
+
+    // Cheap fine-grained setters (no string copy unless you set the lexeme elsewhere).
+    void setTokenId(buchar::lex::TokenId id) noexcept;
+    void setTokenKind(buchar::lex::TokenKind k) noexcept;
+    void setSourceLoc(const buchar::lex::SourceLocation& loc) noexcept;
+    void setLexeme(std::string s);
+
+    // Move/adopt full token (moves lexeme and fields; source token is consumed).
+    void adoptToken(buchar::lex::Token&& t) noexcept;
 
     // Each derived node provides its descriptors via CRTP (see ReflectableASTNode).
     // NOTE: In this implementation, descriptor names are normalized to LOWERCASE
@@ -145,6 +161,10 @@ public:
     };
 
     void traverse(IVisitor& v, const TraversalOptions& opt = TraversalOptions{}) const;
+
+private:
+    buchar::lex::Token token_{};
+    bool tokenSet_ = false;
 };
 
 // -----------------------------------------------------------------------------

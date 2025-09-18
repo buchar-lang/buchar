@@ -6,6 +6,7 @@
 
 #include <buchar/ast/ast_node_print.hpp>
 #include <buchar/ast/ast_node_factory.hpp> // for type name by nodeTypeId()
+#include <buchar/lexer/token_print.hpp>    // token_kind_name, token_id_name
 #include <stdexcept>
 #include <typeinfo>
 #include <unordered_map>
@@ -63,6 +64,63 @@ static std::string makeInlineSummary(const BaseASTNode& node, const ASTPrintOpti
     }
     out += ")";
     return out;
+}
+
+// 3) Token name helpers -------------------------------------------------
+
+// Built-in fallbacks when no TokenNameIndex is provided
+static std::string builtinTokenIdName(buchar::lex::TokenId id) {
+    using namespace buchar::lex;
+    switch (id) {
+        case TK_INVALID:    return "TK_INVALID";
+        case TK_EOF:        return "TK_EOF";
+        case TK_NEWLINE:    return "TK_NEWLINE";
+        case TK_ERROR:      return "TK_ERROR";
+        case TK_IDENTIFIER: return "TK_IDENTIFIER";
+        case TK_NUMBER:     return "TK_NUMBER";
+        case TK_STRING:     return "TK_STRING";
+        case TK_BLOCKTEXT:  return "TK_BLOCKTEXT";
+        case TK_DIRECTIVE:  return "TK_DIRECTIVE";
+        default:            return {}; // unknown to built-ins
+    }
+}
+
+static std::string tokenNameForNode(const BaseASTNode& node, const ASTPrintOptions& opt) {
+    if (!node.hasToken()) return {};
+
+    const auto id   = node.getToken().id;
+    const auto kind = node.getToken().kind;
+
+    // Prefer user-provided terminal name table (prints TK_PLUS, TK_ARROW, ...)
+    if (opt.tokenNames) {
+        auto sv = buchar::lex::token_id_name(*opt.tokenNames, id, kind);
+        if (!sv.empty()) return std::string(sv);
+    }
+
+    // Fall back to built-ins
+    if (auto s = builtinTokenIdName(id); !s.empty())
+        return s;
+
+    // Last resort: stable textual fallback
+    return std::string("TK_") + std::to_string(id);
+}
+
+// Combine the token name as the *first* item with the existing scalar summary.
+static std::string combineTokenAndSummary(const BaseASTNode& node, const ASTPrintOptions& opt) {
+    const std::string tok = tokenNameForNode(node, opt);
+    const std::string sum = makeInlineSummary(node, opt); // e.g. "(Field=Value, ...)" or ""
+
+    if (tok.empty()) return sum;                // nothing new to add
+    if (sum.empty()) return "(" + tok + ")";    // only token
+
+    // Merge: "(TK_..., <existing inner>)"
+    if (sum.size() >= 2 && sum.front()=='(' && sum.back()==')') {
+        const std::string inner = sum.substr(1, sum.size()-2);
+        if (inner.empty()) return "(" + tok + ")";
+        return "(" + tok + ", " + inner + ")";
+    }
+    // Defensive fallback
+    return "(" + tok + ")";
 }
 
 struct TreePrinter : BaseASTNode::IVisitor {
@@ -136,8 +194,10 @@ struct TreePrinter : BaseASTNode::IVisitor {
         line += (isLast ? "+- " : "|- ");
         line += std::string(field) + ": " + nameOf(child);
 
-        auto sum = makeInlineSummary(child, opt);
-        if (!sum.empty()) line += sum;
+        // ---- child line gets (TK_..., fields...)
+        auto meta = combineTokenAndSummary(child, opt);
+        if (!meta.empty()) line += meta;
+
         emit(std::move(line));
 
         branchStack.push_back(!isLast);

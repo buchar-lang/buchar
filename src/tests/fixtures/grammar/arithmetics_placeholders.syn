@@ -16,9 +16,10 @@
 <operand> = 
 	<value>
 	, 
-	'-' <value> : {
+	'-' : { SEED } <value> : {
 			POP RA; 
 			CREATE RB, UnaryOperatorASTNode;
+			ANCHORB;
 			SETB Operator, '-';
 			SETNODEB Operand, RA;
 			PUSH RB
@@ -27,10 +28,11 @@
 	'(' <expression> ')';
 
 <factor> = 
-	<operand> ['^' <operand>: {
+	<operand> ['^' : { SEED } <operand>: {
 			POP RA; 
 			POP RB; 
 			CREATE RC, BinaryOperatorASTNode;
+			ANCHORC;
 			SETC Operator, '^';
 			SETNODEC LHS, RB;
 			SETNODEC RHS, RA;

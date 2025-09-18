@@ -4,6 +4,7 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
+#include <buchar/ast/ast_node_factory.hpp>  // for buchar::ast::TokenSeedMode
 #include <buchar/parser/code_parser.hpp>
 
 namespace buchar::parser {
@@ -52,6 +53,13 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
     engine.bindHashResolver([this]() -> std::optional<std::string> {
         return this->currentLexeme();
     });
+
+    // Parser/driver setup
+    //-------- I need to fix this -------------v
+    machine.bindTokenSupplier([this]() {
+        return this->peek(); 
+    });
+    machine.setDefaultCreateTokenMode(buchar::ast::TokenSeedMode::CopyLocOnly); // cheap default
 
     // Build a base spec now; we’ll refresh from catalog on each parse.
     buildSpecFromCatalog();
@@ -267,6 +275,7 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
             const auto t = peek();
             if (idsEquivalent(s->terminalId, t.id)) {
                 matchResult = 1;
+                // Push the matched token if it will anchor a node later.
                 if (!s->code.empty()) {
                     engine.run(s->code);
                 }

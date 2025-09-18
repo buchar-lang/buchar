@@ -5,6 +5,7 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/ast/ast_node_factory.hpp>
+#include <buchar/lexer/lexer_kernel.hpp>
 #include <unordered_map>
 #include <stdexcept>
 #include <mutex>
@@ -85,6 +86,47 @@ std::unique_ptr<BaseASTNode> ASTNodeFactory::create(const std::string& name) {
         }
         return (it->second)();
     }
+}
+
+std::unique_ptr<BaseASTNode> ASTNodeFactory::createAndSeed(const std::string& name,
+                              const buchar::lex::Token& tok,
+                              TokenSeedMode mode)
+{
+    auto node = create(name);
+    if (!node) return node;
+
+    switch (mode) {
+        case TokenSeedMode::None:
+            // leave node unanchored
+            break;
+
+        case TokenSeedMode::CopyFull:
+            node->setToken(tok); // copy full token incl. lexeme
+            break;
+
+        case TokenSeedMode::CopyLocOnly:
+            // cheap: no string copy
+            node->setTokenId(tok.id);
+            node->setTokenKind(tok.kind);
+            node->setSourceLoc(tok.loc);
+            break;
+
+        case TokenSeedMode::AdoptFull:
+            // cannot adopt from const&, fall back to copy
+            node->setToken(tok);
+            break;
+    }
+    return node;
+}
+
+std::unique_ptr<BaseASTNode> ASTNodeFactory::createAndAdopt(const std::string& name,
+                               buchar::lex::Token tok)
+{
+    auto node = create(name);
+    if (!node) return node;
+
+    node->adoptToken(std::move(tok)); // true move of lexeme and fields
+    return node;
 }
 
 bool ASTNodeFactory::tryGetTypeNameById(unsigned nodeTypeId, std::string& out) {

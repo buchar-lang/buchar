@@ -17,6 +17,7 @@
 // Buchar modules
 #include <buchar/syntax/syntax_parser.hpp>
 #include <buchar/syntax/terminal_catalog.hpp>
+#include <buchar/lexer/token_names.hpp>
 #include <buchar/parser/code_parser.hpp>          // dynamic CodeParser
 #include <buchar/ast/ast_node_print.hpp>
 #include <buchar/ast/ast_arithmetic.hpp>          // sample nodes used by your grammars
@@ -168,6 +169,10 @@ public:
 
       if (printAst) {
         if (const auto* r = codeParser.root()) {
+          // Cached token-name lookup (TerminalDef.name / DelimiterDef.name)
+          buchar::lex::TokenNameIndex names(codeParser.spec());
+          astOpt.tokenNames = &names;
+
           printAST(*r, astOpt);
         } else {
           std::cerr << "Note: parse succeeded but no AST root was produced.\n";

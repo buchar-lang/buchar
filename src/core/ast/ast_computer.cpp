@@ -5,6 +5,9 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/ast/ast_computer.hpp>
+#include <buchar/ast/ast_node_factory.hpp>
+#include <buchar/ast/ast_kernel.hpp>
+#include <utility>
 #include <stdexcept>
 #include <sstream>
 
@@ -25,10 +28,54 @@ std::unique_ptr<BaseASTNode>& ASTComputer::regRef(Register reg) {
     }
 }
 
+void ASTComputer::bindTokenSupplier(TokenSupplier s) {
+    tokenSupplier_ = std::move(s);
+}
+
+void ASTComputer::setDefaultCreateTokenMode(TokenSeedMode m) {
+    defaultCreateTokMode_ = m;
+}
+
+void ASTComputer::seedNextCreateWithToken(lex::Token t, bool adopt) {
+    pendingSeeds_.push_back(PendingSeed{ std::move(t), adopt });
+}
+
+std::unique_ptr<BaseASTNode>
+ASTComputer::buildNodeWithToken(const std::string& type, TokenSeedMode mode) {
+    auto node = ASTNodeFactory::create(type);
+    if (!node) return node;
+
+    // Removed: no consumption of pendingSeeds_ here.
+
+    // Supplier fallback (ident/number or immediate operator CREATEs):
+    if (!tokenSupplier_ || mode == TokenSeedMode::None)
+        return node;
+
+    lex::Token t = tokenSupplier_(); // by value
+    switch (mode) {
+        case TokenSeedMode::None: break;
+        case TokenSeedMode::CopyFull:   node->setToken(t); break;
+        case TokenSeedMode::CopyLocOnly:
+            node->setTokenId(t.id);
+            node->setTokenKind(t.kind);
+            node->setSourceLoc(t.loc);
+            break;
+        case TokenSeedMode::AdoptFull:
+            node->adoptToken(std::move(t));
+            break;
+    }
+    return node;
+}
+
 //----------------------------------------------------------------------
-// CREATE
+// CREATE: Build with token seeding policy.
 void ASTComputer::create(Register reg, const std::string& nodeType) {
-    regRef(reg) = ASTNodeFactory::create(nodeType);
+    regRef(reg) = buildNodeWithToken(nodeType, defaultCreateTokMode_);
+}
+
+// CREATE: Optional build with per-call overriden seeding policy
+void ASTComputer::create(Register reg, const std::string& nodeType, TokenSeedMode overrideMode) {
+    regRef(reg) = buildNodeWithToken(nodeType, overrideMode);
 }
 
 //----------------------------------------------------------------------
@@ -111,6 +158,26 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
     // *** Move the unique_ptr into the parent's field ***
     dstPtr->setField(field, std::move(srcPtr));
     // srcPtr is now null
+}
+
+void ASTComputer::seedFromSupplier(bool adopt) {
+    if (!tokenSupplier_) return;
+    lex::Token t = tokenSupplier_();                 // current token (peek) at call site
+    seedNextCreateWithToken(std::move(t), adopt);    // reuses your existing stack-based seeding
+}
+
+void ASTComputer::attachSeed(Register r, bool adopt) {
+    if (pendingSeeds_.empty()) return;
+    auto& slot = regRef(r);           // your existing register accessor
+    if (!slot) {                      // nothing to attach to
+        pendingSeeds_.pop_back();     // consume anyway (or keep if you prefer)
+        return;
+    }
+    auto s = std::move(pendingSeeds_.back());
+    pendingSeeds_.pop_back();
+
+    if (adopt) slot->adoptToken(std::move(s.tok));
+    else       slot->setToken(s.tok);
 }
 
 //----------------------------------------------------------------------

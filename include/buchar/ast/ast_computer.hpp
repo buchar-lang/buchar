@@ -9,7 +9,10 @@
 
 #include "ast_node_factory.hpp"
 #include "ast_kernel.hpp"
-
+#include "buchar/lexer/lexer_kernel.hpp"
+#include "buchar/ast/ast_node_factory.hpp" // for TokenSeedMode enum
+#include <functional>
+#include <optional>
 #include <memory>
 #include <vector>
 #include <string>
@@ -28,6 +31,18 @@ public:
     /// CREATE: make a new node of given type into reg
     void create(Register reg, const std::string& nodeType);
 
+    // --- token plumbing ---
+    using TokenSupplier = std::function<buchar::lex::Token()>; // by value (move-friendly)
+
+    void bindTokenSupplier(TokenSupplier s);         // where to get the “current/last” token
+    void setDefaultCreateTokenMode(TokenSeedMode m); // None / CopyFull / CopyLocOnly / AdoptFull
+
+    // One-shot override for the *next* create (priority over supplier+default)
+    void seedNextCreateWithToken(buchar::lex::Token t, bool adopt = true);
+
+    /// CREATE: (Optional) Per-call override without changing default:
+    void create(Register r, const std::string& type, TokenSeedMode overrideMode);
+
     /// PUSH: move the node from reg onto the stack
     void push(Register reg);
 
@@ -45,7 +60,15 @@ public:
     /// Move the node from `src` into the field `field` of the node in `dest`.
     /// After this, `src` is empty and the parent owns the child.
     void setNode(Register dest, const std::string& field, Register src);    
-    
+
+    /// Pull a token from the bound supplier and push it onto the pending seed stack.
+    /// If adopt==true, the node will adopt (move) this token on CREATE.
+    void seedFromSupplier(bool adopt = true);    
+
+    // Attach the top pending seed to the node in the given register.
+    // If no seed or register empty, it's a no-op.
+    void attachSeed(Register r, bool adopt = true);
+
     /// Transfer ownership of the node from `reg` out to the caller.
     /// After this call, the register becomes empty (nullptr).
     std::unique_ptr<BaseASTNode> take(Register reg); 
@@ -71,6 +94,18 @@ public:
 private:
     std::vector<std::unique_ptr<BaseASTNode>> stack_;
     std::unique_ptr<BaseASTNode> ra_, rb_, rc_;
+
+    TokenSupplier   tokenSupplier_{};
+    TokenSeedMode   defaultCreateTokMode_ = TokenSeedMode::None;
+
+    struct PendingSeed {
+        buchar::lex::Token tok;
+        bool adopt = true; // adopt = move; false = copy
+    };
+    std::vector<PendingSeed> pendingSeeds_; // LIFO stack
+
+    /// Helper to build + seed a node
+    std::unique_ptr<BaseASTNode> buildNodeWithToken(const std::string& type, TokenSeedMode mode);
 
     /// Helper to map Register → member
     std::unique_ptr<BaseASTNode>& regRef(Register reg);

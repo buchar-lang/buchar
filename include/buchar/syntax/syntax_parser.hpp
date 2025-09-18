@@ -16,21 +16,14 @@
 #include <initializer_list>
 
 #include <buchar/syntax/syntax_kernel.hpp>
-#include <buchar/lexer/lexer_kernel.hpp> // Token, TokenId, TokenKind
-
-namespace buchar {
-    namespace lex {
-        class LexerEngine;
-        struct LexerSpec;
-        struct Token;
-        enum class TokenKind : uint8_t;
-        using TokenId = unsigned;
-    }
-}
+#include <buchar/syntax/syntax_specs.hpp>       // <- makeSyntaxSpec() for SYNTAX lexer
+#include <buchar/lexer/lexer_kernel.hpp>        // Token, TokenId, TokenKind
+#include <buchar/lexer/lexer_config.hpp>        // LexerSpec
+#include <buchar/lexer/lexer_engine.hpp>        // LexerEngine
 
 namespace buchar::syntax {
 
-class TerminalCatalog; 
+class TerminalCatalog;
 
 // -----------------------------------------------------------------------------
 // SyntaxParser: syntax-rules-driven parser building an NFA-like rule graph
@@ -40,8 +33,8 @@ public:
     explicit SyntaxParser();
     ~SyntaxParser();
 
-    SyntaxParser(SyntaxParser&&) noexcept;
-    SyntaxParser& operator=(SyntaxParser&&) noexcept;
+    SyntaxParser(SyntaxParser&&) noexcept = default;
+    SyntaxParser& operator=(SyntaxParser&&) noexcept = default;
 
     SyntaxParser(const SyntaxParser&) = delete;
     SyntaxParser& operator=(const SyntaxParser&) = delete;
@@ -54,21 +47,26 @@ public:
 
     // Accessors
     const PRule& getStartRule() const noexcept;
-    const int getError() const noexcept;
+    const int    getError() const noexcept;
 
     // Entrypoints
     bool parseSyntaxFile(const std::string& fileName);
-    //bool parseSyntaxString(const std::string& virtualName, const std::string& text);
+    // bool parseSyntaxString(const std::string& virtualName, const std::string& text);
 
     // Debug print
     void printSyntax();
 
 private:
-    struct Impl;                       // hidden implementation
-    std::unique_ptr<Impl> P_;          // compilation firewall
+    // --- Lexer + Spec + Catalog (now the same style as CodeParser)
+    buchar::lex::LexerSpec   spec_;        // fixed SYNTAX spec
+    buchar::lex::LexerEngine L;            // constructed with spec_
+    TerminalCatalog*         termSink_{nullptr};
 
+    // Graph/rules
     PRule listRule{}, endRule{}, startRule{};
     PNode startNode{}, endNode{};
+
+    // State/diagnostics
     bool isValid{false};
     int  optLogVerbosity{0};
     bool optPrintCode{false};
@@ -88,20 +86,20 @@ private:
         }
         RuleScope(const RuleScope&) = delete;
         RuleScope& operator=(const RuleScope&) = delete;
-    };    
+    };
 
     //--- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
 
     // Unified, quiet diagnostics helpers
-    std::string prettyExpectedToken(buchar::lex::TokenId id) const;     // from SYNTAX LexerSpec
+    std::string prettyExpectedToken(buchar::lex::TokenId id) const;     // from SYNTAX LexerSpec (spec_)
     std::string formatGotToken(const buchar::lex::Token& t) const;      // "got ..."
     bool expectAndConsume(buchar::lex::TokenId id, const char* context);// expect X else Error
     static bool isFactorStart(buchar::lex::TokenId id);                 // FIRST(Factor)
     std::string joinExpected(std::initializer_list<buchar::lex::TokenId> ids) const;
 
-    //--- Centralized token API (safe: returns by value)
+    //--- Centralized token API (now mirrors CodeParser style)
     buchar::lex::Token peek() const;              // current token (no advance)
     buchar::lex::Token consume();                 // advance and return new current
     bool match(buchar::lex::TokenId id);          // if peek()==id, consume() and return true

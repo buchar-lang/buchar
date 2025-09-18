@@ -7,13 +7,45 @@
 #include <buchar/ast/ast_kernel.hpp>
 #include <algorithm>
 #include <atomic>
-
+#include <utility> // std::move
+ 
 namespace buchar::ast {
-
+   
 // global id allocator (simple, thread-safe)
 unsigned _ast_impl_nextTypeId() {
     static std::atomic<unsigned> counter{1}; // 0 is "unknown"
     return counter.fetch_add(1, std::memory_order_relaxed);
+}
+
+void BaseASTNode::setToken(const buchar::lex::Token& t) {
+     token_ = t;
+     tokenSet_ = true;
+ }
+
+ void BaseASTNode::setTokenId(buchar::lex::TokenId id) noexcept {
+     token_.id = id;
+     tokenSet_ = true;
+ }
+ 
+ void BaseASTNode::setTokenKind(buchar::lex::TokenKind k) noexcept {
+     token_.kind = k;
+     tokenSet_ = true;
+ }
+ 
+ void BaseASTNode::setSourceLoc(const buchar::lex::SourceLocation& loc) noexcept {
+     token_.loc = loc;
+     tokenSet_ = true;
+ }
+
+void BaseASTNode::setLexeme(std::string s) {
+    // Move in if caller passed an rvalue; copy otherwise.
+    token_.lexeme = std::move(s);
+    tokenSet_ = true;
+}
+
+void BaseASTNode::adoptToken(buchar::lex::Token&& t) noexcept {
+    token_ = std::move(t);
+    tokenSet_ = true;
 }
 
 bool BaseASTNode::setFieldStr(const std::string& key, const std::string& text) {

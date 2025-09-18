@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include "ast_kernel.hpp"
+#include <buchar/lexer/token_names.hpp> // for token_id_name()
 
 namespace buchar::ast {
 
@@ -23,6 +24,10 @@ using PrintFn          = std::function<void(std::string_view)>;
 struct ASTPrintOptions {
     // If provided, used to render node class names.
     NodeNameProvider nameOf;
+
+    // Optional token name table to render terminal names like TK_PLUS.
+    // If null, we fall back to built-ins or "TK_<id>".
+    const buchar::lex::TokenNameIndex* tokenNames = nullptr;
 
     // Optional filter to hide certain fields (by node + descriptor).
     std::function<bool(const BaseASTNode&, const FieldDescriptor&)> fieldFilter;

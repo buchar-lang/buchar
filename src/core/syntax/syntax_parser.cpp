@@ -74,6 +74,7 @@ using buchar::lex::TokenId;
 //------------------------------------------------------------------------------
 // Private implementation
 //------------------------------------------------------------------------------
+/*
 struct SyntaxParser::Impl {
     LexerEngine L;
     TerminalCatalog* termSink = nullptr; 
@@ -106,44 +107,60 @@ struct SyntaxParser::Impl {
 
     bool atEnd() const { return L.current().kind == TokenKind::EndOfFile; }
 };
+*/
 
 // -----------------------------------------------------------------------------
-// SyntaxParser ctor/dtor/move
+// SyntaxParser ctor/dtor
 // -----------------------------------------------------------------------------
-SyntaxParser::SyntaxParser()
-    : P_(std::make_unique<Impl>())
+buchar::syntax::SyntaxParser::SyntaxParser()
+    : spec_(makeSyntaxSpec())   // fixed SYNTAX spec
+    , L(spec_)                  // construct engine with spec
     , isValid(false)
     , optLogVerbosity(0)
     , optPrintCode(false)
 {
-    listRule = nullptr;
-    endRule  = nullptr;
+    listRule  = nullptr;
+    endRule   = nullptr;
     startRule = nullptr;
 }
 
-SyntaxParser::~SyntaxParser() = default;
-SyntaxParser::SyntaxParser(SyntaxParser&&) noexcept = default;
-SyntaxParser& SyntaxParser::operator=(SyntaxParser&&) noexcept = default;
+buchar::syntax::SyntaxParser::~SyntaxParser() = default;
 
-//------------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // Configuration
-//------------------------------------------------------------------------------
-void SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept { P_->termSink = tc; }
-void SyntaxParser::addIncludePath(std::string dir) { P_->addIncludePath(std::move(dir)); }
-void SyntaxParser::setVerbosity(int verbosity)     { optLogVerbosity = verbosity; }
-void SyntaxParser::setPrintCode(bool print)        { optPrintCode = print; }
+// -----------------------------------------------------------------------------
+void buchar::syntax::SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept {
+    termSink_ = tc;
+}
+
+void buchar::syntax::SyntaxParser::addIncludePath(std::string dir) {
+    L.addIncludePath(std::move(dir));
+}
+
+void buchar::syntax::SyntaxParser::setVerbosity(int verbosity) { optLogVerbosity = verbosity; }
+void buchar::syntax::SyntaxParser::setPrintCode(bool print)    { optPrintCode = print; }
 
 // -----------------------------------------------------------------------------
-// Centralized token API
+// Centralized token API 
 // -----------------------------------------------------------------------------
-Token SyntaxParser::peek() const          { return P_->peek(); }
-Token SyntaxParser::consume()             { return P_->consume(); }
-bool  SyntaxParser::atEnd() const         { return P_->atEnd(); }
+Token buchar::syntax::SyntaxParser::peek() const {
+    return L.current();
+}
 
-bool SyntaxParser::match(TokenId id) {
+Token buchar::syntax::SyntaxParser::consume() {
+    L.nextSymbol();
+    return L.current();
+}
+
+bool buchar::syntax::SyntaxParser::atEnd() const {
+    return L.current().kind == TokenKind::EndOfFile;
+}
+
+bool buchar::syntax::SyntaxParser::match(TokenId id) {
     if (peek().id == id) { consume(); return true; }
     return false;
 }
+
 
 // -----------------------------------------------------------------------------
 // Logging / Error
@@ -155,7 +172,7 @@ void SyntaxParser::Log(const std::string& message, int verbosity /*=1*/) {
 }
 
 void SyntaxParser::Error(const std::string& message, int errorCode) {
-    P_->L.reportCurrentError(message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+    L.reportCurrentError(message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
 
     // Append rule context similar to CodeParser
     if (!ruleStack_.empty()) {
@@ -191,7 +208,7 @@ std::string SyntaxParser::prettyExpectedToken(buchar::lex::TokenId id) const
     if (id == syntax::TK_TERMINAL)                  return "<terminal>";     // e.g., "'+'"
 
     // Prefer authoritative names/spellings from the active SYNTAX lexer spec
-    const auto& spec = P_->L.spec();
+    const auto& spec = L.spec();
 
     // Terminals (operators, punctuators, keywords) — "'spelling' (NAME)"
     for (const auto& t : spec.terminals) {
@@ -314,7 +331,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
         }
         else if (t.id == TK_TERMINAL) {
-            if (!P_->termSink) {
+            if (!termSink_) {
                 Error("Internal: TerminalCatalog not configured in SyntaxParser.", 99);
                 return;
             }
@@ -323,7 +340,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             const std::string occur_ctx = ruleStack_.empty() ? std::string() : ruleStack_.back();
 
             // Register/lookup terminal spelling → stable TokenId for CODE lexer.
-            auto [termId, firstSeen] = P_->termSink->note(t.lexeme, occur_ctx, /*forcedId=*/-1);
+            auto [termId, firstSeen] = termSink_->note(t.lexeme, occur_ctx, /*forcedId=*/-1);
             (void)firstSeen; // not needed here, but available if you want diagnostics
 
             if (termId == buchar::lex::TK_INVALID) {
@@ -426,8 +443,11 @@ void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
 bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     Log("Parsing syntax file: " + fileName, 0);
 
+    // Fresh lexer state for each parse (fixed SYNTAX spec)
+    L.resetSpec(spec_);
     if (!fileName.empty()) {
-        if (!P_->L.setFileName(fileName)) {
+        // setFileName returns true on success
+        if (!L.setFileName(fileName)) {
             Error("Unable to open syntax file: " + fileName, 6);
             return false; 
         }

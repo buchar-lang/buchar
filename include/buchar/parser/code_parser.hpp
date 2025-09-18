@@ -21,6 +21,7 @@
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <buchar/lexer/lexer_config.hpp>
 #include <buchar/lexer/lexer_engine.hpp>
+#include <buchar/lexer/token_names.hpp> // add near other includes
 
 // AST
 #include <buchar/ast/ast_kernel.hpp>
@@ -55,6 +56,8 @@ public:
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
     void addIncludePath(std::string dir);
+
+    buchar::lex::LexerSpec& spec() noexcept { return spec_; }
 
     bool parseCode(const std::string& programPath);
 

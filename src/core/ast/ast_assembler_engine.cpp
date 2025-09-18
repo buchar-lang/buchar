@@ -4,10 +4,11 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_assembler_engine.hpp>
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
+#include <utility>
+#include <buchar/ast/ast_assembler_engine.hpp>
 
 namespace buchar::ast {
 
@@ -33,6 +34,7 @@ void ASTAssemblerEngine::run(const std::string& script) {
     }
 }
 
+// ------------------------- placeholders API  -----------------------
 void ASTAssemblerEngine::bindHashResolver(Resolver r) { hashResolver_ = std::move(r); }
 void ASTAssemblerEngine::bindDollarResolver(Resolver r) { dollarResolver_ = std::move(r); }
 void ASTAssemblerEngine::clearResolvers() { hashResolver_ = {}; dollarResolver_ = {}; }
@@ -114,8 +116,38 @@ void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
         Register src  = parseReg(srcReg[1]);
 
         comp_.setNode(dest, field, src);
-    }
-    else {
+    } 
+    else if (op == "SEED") {
+        // Optional arg: "COPY" or "ADOPT" (defaults to ADOPT).
+        std::string mode = args; trim(mode);
+        bool adopt = true;
+        if (!mode.empty()) {
+            auto low = mode; for (auto& c : low) c = (char)std::tolower((unsigned char)c);
+            if (low == "copy")  adopt = false;
+            if (low == "adopt") adopt = true;
+        }
+        comp_.seedFromSupplier(adopt);
+        return;
+    }    
+    else if (op.rfind("ANCHOR", 0) == 0 && op.size() == 7) {
+        char dest = op[6];
+        Register r;
+        switch (dest) {
+            case 'A': r = Register::RA; break;
+            case 'B': r = Register::RB; break;
+            case 'C': r = Register::RC; break;
+            default:
+                throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Bad ANCHOR reg in “" + instr + "”");
+        }
+        std::string mode = args; trim(mode); // optional "COPY" or "ADOPT"
+        bool adopt = true;
+        if (!mode.empty()) {
+            auto m = mode; for (auto& c : m) c = (char)std::tolower((unsigned char)c);
+            if (m == "copy")  adopt = false;
+            if (m == "adopt") adopt = true;
+        }
+        comp_.attachSeed(r, adopt);
+    } else {
         throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Unknown opcode: " + op);
     }
 }
