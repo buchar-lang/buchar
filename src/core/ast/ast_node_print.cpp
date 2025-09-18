@@ -177,8 +177,9 @@ struct TreePrinter : BaseASTNode::IVisitor {
         if (!suppressHeader.count(&node)) {
             std::string line = indentString(depth);
             line += nameOf(node);
-            auto sum = makeInlineSummary(node, opt);
-            if (!sum.empty()) { line += sum; }
+            // include token name first, then scalar fields (same as child lines)
+            auto meta = combineTokenAndSummary(node, opt);
+            if (!meta.empty()) line += meta;
             emit(std::move(line));
         }
         return BaseASTNode::VisitCtl::Continue;

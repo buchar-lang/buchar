@@ -63,11 +63,11 @@ public:
 
     /// Pull a token from the bound supplier and push it onto the pending seed stack.
     /// If adopt==true, the node will adopt (move) this token on CREATE.
-    void seedFromSupplier(bool adopt = true);    
+    void pushToken(bool adopt = true);
 
     // Attach the top pending seed to the node in the given register.
     // If no seed or register empty, it's a no-op.
-    void attachSeed(Register r, bool adopt = true);
+    void popToken(Register r, bool adopt = true);
 
     /// Transfer ownership of the node from `reg` out to the caller.
     /// After this call, the register becomes empty (nullptr).

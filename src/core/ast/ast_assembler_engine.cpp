@@ -117,7 +117,7 @@ void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
 
         comp_.setNode(dest, field, src);
     } 
-    else if (op == "SEED") {
+    else if (op == "PUSHTOKEN") {
         // Optional arg: "COPY" or "ADOPT" (defaults to ADOPT).
         std::string mode = args; trim(mode);
         bool adopt = true;
@@ -126,18 +126,18 @@ void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
             if (low == "copy")  adopt = false;
             if (low == "adopt") adopt = true;
         }
-        comp_.seedFromSupplier(adopt);
+        comp_.pushToken(adopt);
         return;
     }    
-    else if (op.rfind("ANCHOR", 0) == 0 && op.size() == 7) {
-        char dest = op[6];
+    else if (op.rfind("POPTOKEN", 0) == 0 && op.size() == 9) {
+        char dest = op[8];
         Register r;
         switch (dest) {
             case 'A': r = Register::RA; break;
             case 'B': r = Register::RB; break;
             case 'C': r = Register::RC; break;
             default:
-                throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Bad ANCHOR reg in “" + instr + "”");
+                throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Bad POPTOKEN reg in “" + instr + "”");
         }
         std::string mode = args; trim(mode); // optional "COPY" or "ADOPT"
         bool adopt = true;
@@ -146,7 +146,7 @@ void ASTAssemblerEngine::executeInstruction(const std::string& instr) {
             if (m == "copy")  adopt = false;
             if (m == "adopt") adopt = true;
         }
-        comp_.attachSeed(r, adopt);
+        comp_.popToken(r, adopt);
     } else {
         throw std::runtime_error("ASTAssemblerEngine::executeInstruction: Unknown opcode: " + op);
     }

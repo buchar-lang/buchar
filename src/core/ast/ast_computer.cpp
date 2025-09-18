@@ -48,8 +48,9 @@ ASTComputer::buildNodeWithToken(const std::string& type, TokenSeedMode mode) {
     // Removed: no consumption of pendingSeeds_ here.
 
     // Supplier fallback (ident/number or immediate operator CREATEs):
-    if (!tokenSupplier_ || mode == TokenSeedMode::None)
+    if (!tokenSupplier_ || mode == TokenSeedMode::None) {
         return node;
+    }
 
     lex::Token t = tokenSupplier_(); // by value
     switch (mode) {
@@ -160,14 +161,16 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
     // srcPtr is now null
 }
 
-void ASTComputer::seedFromSupplier(bool adopt) {
+void ASTComputer::pushToken(bool adopt) {
     if (!tokenSupplier_) return;
     lex::Token t = tokenSupplier_();                 // current token (peek) at call site
     seedNextCreateWithToken(std::move(t), adopt);    // reuses your existing stack-based seeding
 }
 
-void ASTComputer::attachSeed(Register r, bool adopt) {
-    if (pendingSeeds_.empty()) return;
+void ASTComputer::popToken(Register r, bool adopt) {
+    if (pendingSeeds_.empty()) {
+        return;
+    }
     auto& slot = regRef(r);           // your existing register accessor
     if (!slot) {                      // nothing to attach to
         pendingSeeds_.pop_back();     // consume anyway (or keep if you prefer)

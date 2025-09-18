@@ -16,10 +16,10 @@
 <operand> = 
 	<value>
 	, 
-	'-' : { SEED } <value> : {
+	'-' : { PUSHTOKEN } <value> : {
 			POP RA; 
 			CREATE RB, UnaryOperatorASTNode;
-			ANCHORB;
+			POPTOKENB;
 			SETB Operator, '-';
 			SETNODEB Operand, RA;
 			PUSH RB
@@ -28,11 +28,11 @@
 	'(' <expression> ')';
 
 <factor> = 
-	<operand> ['^' : { SEED } <operand>: {
+	<operand> ['^' : { PUSHTOKEN } <operand>: {
 			POP RA; 
 			POP RB; 
 			CREATE RC, BinaryOperatorASTNode;
-			ANCHORC;
+			POPTOKENC;
 			SETC Operator, '^';
 			SETNODEC LHS, RB;
 			SETNODEC RHS, RA;
