@@ -20,6 +20,7 @@
 #include <buchar/syntax/catalog_to_lexerspec.hpp>  // validate_catalog_basic(...)
 #include <buchar/syntax/lexerspec_export.hpp>      // exportLexerSpecIni(...)
 #include <buchar/cppgen/emit_lexer_spec.hpp>       // emit_lexer_spec_cpp(...)
+#include <buchar/cppgen/emit_code_parser.hpp>      // emit_code_parser_scaffold(...)
 
 namespace fs = std::filesystem;
 
@@ -49,23 +50,28 @@ public:
   const char* help() const override { return "Generate artifacts (currently: lexer C++ from grammar)"; }
 
   int run(const std::vector<std::string>& args) override {
-    // Expect a subcommand: lexer
     if (args.empty()) {
-      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer\n";
+      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer, parser\n";
       std::cerr << "Try: buchar gen lexer --help\n";
+      std::cerr << "     buchar gen parser --help\n";
       return 0;
     }
     if (args.front() == "-h" || args.front() == "--help") {
-      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer\n";
+      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer, parser\n";
       std::cerr << "Try: buchar gen lexer --help\n";
+      std::cerr << "     buchar gen parser --help\n";
       return 0;
     }
-    if (args.front() != "lexer") {
-      std::cerr << "Unknown subcommand for 'gen': " << args.front() << "\n";
-      std::cerr << "Try: buchar gen lexer --help\n";
-      return 2;
+    if (args.front() == "lexer") {
+      return run_gen_lexer(std::vector<std::string>(args.begin() + 1, args.end()));
     }
-    return run_gen_lexer(std::vector<std::string>(args.begin() + 1, args.end()));
+    if (args.front() == "parser") {
+      return run_gen_parser(std::vector<std::string>(args.begin() + 1, args.end())); // <-- new
+    }
+    std::cerr << "Unknown subcommand for 'gen': " << args.front() << "\n";
+    std::cerr << "Try: buchar gen lexer --help\n";
+    std::cerr << "     buchar gen parser --help\n";
+    return 2;
   }
 
 private:
@@ -222,6 +228,138 @@ private:
 
     return 0;
   }
+
+private:
+  // ----------------------- NEW: generator for hard-coded CodeParser -----------------------
+  static std::string to_pascal(const std::string& stem) {
+    std::string out; out.reserve(stem.size()+8);
+    bool up = true;
+    for (unsigned char c : stem) {
+      if (!std::isalnum(c)) { up = true; continue; }
+      if (up) { out.push_back((char)std::toupper(c)); up = false; }
+      else    { out.push_back((char)std::tolower(c)); }
+    }
+    if (out.empty()) return "Grammar";
+    return out;
+  }
+
+  int run_gen_parser(const std::vector<std::string>& args) {
+    cxxopts::Options opts("buchar gen parser", "Generate hard-coded C++ CodeParser (skeleton) from grammar");
+    opts.add_options()
+      ("grammar",         "Path to .syn file (required)",                  cxxopts::value<std::string>())
+      ("I,include",       "Include path (repeatable)",                     cxxopts::value<std::vector<std::string>>())
+      ("ns",              "Target namespace for generated class",          cxxopts::value<std::string>()->default_value("buchar::generated"))
+      ("class",           "Override class name (default: <GrammarStem>Parser)", cxxopts::value<std::string>()->default_value(""))
+      ("token-prefix",    "Token constant prefix in tokens header",        cxxopts::value<std::string>()->default_value("TOK_"))
+      ("deterministic",   "Deterministic token order (0|1)",               cxxopts::value<int>()->default_value("1"))
+      ("out-parser-hpp",  "Output header path for parser class",           cxxopts::value<std::string>()->default_value(""))
+      ("out-parser-cpp",  "Output source path for parser class",           cxxopts::value<std::string>()->default_value(""))
+      ("out-tokens-hpp",  "Optional tokens header (empty to skip)",        cxxopts::value<std::string>()->default_value(""))
+      ("print",           "Print compiled syntax rules",                    cxxopts::value<bool>()->default_value("false"))
+      ("printcode",       "Print inline assembler snippets",                cxxopts::value<bool>()->default_value("false"))
+      ("verbosity",       "Verbosity (0-2)",                                cxxopts::value<int>()->default_value("0"))
+      ("h,help",          "Show help");
+
+    auto ap = make_argv("buchar gen parser", args);
+
+    cxxopts::ParseResult res;
+    try {
+      res = opts.parse(ap.argc, ap.argv.data());
+    } catch (const std::exception& e) {
+      std::cerr << "Error parsing options: " << e.what() << "\n";
+      return print_usage_and_exit(opts, 2);
+    }
+    if (res.count("help")) return print_usage_and_exit(opts, 0);
+
+    // Resolve grammar file: --grammar wins; otherwise first unmatched positional
+    std::string grammar;
+    if (res.count("grammar")) grammar = res["grammar"].as<std::string>();
+#if defined(CXXOPTS__VERSION_MAJOR) && CXXOPTS__VERSION_MAJOR >= 3
+    auto unmatched = res.unmatched();
+    if (grammar.empty() && !unmatched.empty()) grammar = unmatched.front();
+#endif
+    if (grammar.empty()) {
+      std::cerr << "No grammar file specified.\n";
+      return print_usage_and_exit(opts, 1);
+    }
+
+    const auto includes   = res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
+    const std::string ns  = res["ns"].as<std::string>();
+    const std::string cls = res["class"].as<std::string>();
+    const std::string tokenPref = res["token-prefix"].as<std::string>();
+    const bool deterministic = (res["deterministic"].as<int>() != 0);
+    const bool print_rules = res["print"].as<bool>();
+    const bool print_code  = res["printcode"].as<bool>();
+    const int  verbosity   = res["verbosity"].as<int>();
+
+    // Derive reasonable defaults from grammar stem if paths/class not provided
+    const std::string stem = fs::path(grammar).stem().string();
+    const std::string className = cls.empty() ? (to_pascal(stem) + "Parser") : cls;
+
+    std::string out_parser_hpp = res["out-parser-hpp"].as<std::string>();
+    std::string out_parser_cpp = res["out-parser-cpp"].as<std::string>();
+    std::string out_tokens_hpp = res["out-tokens-hpp"].as<std::string>();
+
+    if (out_parser_hpp.empty())
+      out_parser_hpp = (fs::path("include") / "buchar" / "generated" / (className + ".hpp")).string();
+    if (out_parser_cpp.empty())
+      out_parser_cpp = (fs::path("src") / "generated" / (className + ".cpp")).string();
+    // If user provided empty (default ""), we auto-emit tokens; if they truly want to skip,
+    // they can pass an explicit "--out-tokens-hpp=" on the command line.
+    if (!res.count("out-tokens-hpp") || out_tokens_hpp.empty())
+      out_tokens_hpp = (fs::path("include") / "buchar" / "generated" / (stem + "_tokens.hpp")).string();
+
+    // Parse the grammar into a TNode graph + terminal catalog
+    buchar::syntax::TerminalCatalog catalog;
+    catalog.setTokenNamePrefix(tokenPref);
+
+    buchar::syntax::SyntaxParser parser;
+    parser.setTerminalCatalog(&catalog);
+    for (const auto& dir : includes) parser.addIncludePath(dir);
+    parser.setVerbosity(verbosity);
+    parser.setPrintCode(print_code);
+
+    if (!parser.parseSyntaxFile(grammar)) {
+      std::cerr << "Failed to parse grammar '" << grammar << "': " << parser.getError() << "\n";
+      return 1;
+    }
+    if (print_rules) parser.printSyntax();
+
+    const auto& startRule = parser.getStartRule();
+    if (!startRule) {
+      std::cerr << "Internal: start rule is null.\n";
+      return 1;
+    }
+
+    // Ensure output directories exist
+    std::string e;
+    if (!ensure_parent_dir(out_parser_hpp, e)) { std::cerr << e << "\n"; return 3; }
+    if (!ensure_parent_dir(out_parser_cpp, e)) { std::cerr << e << "\n"; return 3; }
+    if (!out_tokens_hpp.empty() && !ensure_parent_dir(out_tokens_hpp, e)) { std::cerr << e << "\n"; return 3; }
+
+    // Emit scaffold
+    try {
+      buchar::cppgen::CodeParserGenOptions opt;
+      opt.grammarName        = stem;
+      opt.className          = className;
+      opt.targetNamespace    = ns;
+      opt.tokensHeaderPath   = out_tokens_hpp;              // empty => skip
+      opt.parserHeaderPath   = out_parser_hpp;
+      opt.parserSourcePath   = out_parser_cpp;
+      opt.tokenNamePrefix    = tokenPref;
+      opt.deterministicOrder = deterministic;
+
+      buchar::cppgen::emit_code_parser_scaffold(startRule, catalog, opt);
+    } catch (const std::exception& ex) {
+      std::cerr << "Generation failed: " << ex.what() << "\n";
+      return 3;
+    }
+
+    std::cout << "Generated:\n  " << out_parser_hpp << "\n  " << out_parser_cpp << "\n";
+    if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
+    return 0;
+  }
+
 };
 
 std::unique_ptr<Subcommand> make_gen_command() { return std::make_unique<GenCmd>(); }
