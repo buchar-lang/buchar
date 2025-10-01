@@ -313,6 +313,16 @@ void SyntaxParser::maybeAttachCode(PNode& node) {
     }
 }
 
+NodeOrigin SyntaxParser::makeOriginFrom(const buchar::lex::Token& t) const {
+    NodeOrigin o;
+    o.fileId  = t.loc.fileId;
+    o.unitId  = t.loc.unitId;
+    o.line    = t.loc.line;
+    o.column  = t.loc.column;
+    o.fileName = L.fileNameById(t.loc.fileId);  // durable string
+    return o;
+}    
+
 // -----------------------------------------------------------------------------
 // Factor Node
 // Contract: consumes ≥1 token on success.
@@ -329,6 +339,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             FindRule(t.lexeme, currentRule);
             consume(); // eat NONTERM
             startNode = std::make_shared<TNode>(currentRule, nullptr, nullptr);
+            startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this rule
         }
         else if (t.id == TK_TERMINAL) {
             if (!termSink_) {
@@ -352,10 +363,12 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(termId, nullptr, nullptr);
             // Keep human-readable spelling for debug printers (optional)
             startNode->terminalLexeme = t.lexeme;
+            startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this terminal
         }
         else { // placeholders (<#>, <$>)
             consume(); // eat placeholder
             startNode = std::make_shared<TNode>(t.id, nullptr, nullptr);
+            startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this placeholder
         }
 
         endNode = startNode;
@@ -375,6 +388,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
         // path when optional is skipped: explicit epsilon node
         PNode skip = std::make_shared<TNode>(); // TK_EMPTY via default ctor
+        skip->origin = makeOriginFrom(t); // record which syntax grammar file references this optional
         if (innerStart) innerStart->altNode = skip;
         endNode = skip;
 
@@ -466,10 +480,12 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
             Error("Expected <NonTerminal> at rule start, got " + formatGotToken(peek()) + ".", 10);
             return false;
         }
+        buchar::lex::Token ruleTok = peek();
 
         PRule h;
         FindRule(peek().lexeme, h);
-        consume();                 // eat rule name
+        h->origin = makeOriginFrom(ruleTok);    // record which syntax grammar file defines this rule
+        consume();                              // eat rule name
 
         if (!expectAndConsume(TK_ASSIGN, "after rule name")) return false; // '='
 

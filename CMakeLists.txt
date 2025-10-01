@@ -169,6 +169,9 @@ add_library(buchar_cppgen STATIC
     src/core/cppgen/emit_lexer_spec.cpp
     src/core/cppgen/emit_code_parser.cpp
     src/core/cppgen/first_sets.cpp
+    src/core/cppgen/parser_ir.cpp
+    src/core/cppgen/parser_ir_dump.cpp
+    src/core/cppgen/emit_parser_rules.cpp    
 )
 target_include_directories(buchar_cppgen PUBLIC include)
 target_compile_features(buchar_cppgen PUBLIC cxx_std_17)

@@ -108,6 +108,7 @@ private:
     //--- Helpers
     void maybeAttachCode(PNode& node);            // handle optional ": { code }"
     void FindRule(const std::string& S, PRule& h);
+    NodeOrigin makeOriginFrom(const buchar::lex::Token& t) const;
 
     //--- Recursive-descent pieces
     void FactorNode(PNode& startNode, PNode& endNode);

@@ -19,6 +19,17 @@
 namespace buchar::syntax {
 
 // -----------------------------------------------------------------------------
+// --- Origin info we can persist beyond the parser lifetime
+// -----------------------------------------------------------------------------
+struct NodeOrigin {
+    uint32_t fileId = 0;   // from LexerEngine (stable in one parse)
+    uint32_t unitId = 0;   // include-instance (for debugging, optional)
+    uint32_t line   = 0;   // 1-based
+    uint32_t column = 0;   // 1-based
+    std::string fileName;  // durable string so generator doesn't depend on LexerEngine
+};
+
+// -----------------------------------------------------------------------------
 // Forward decls and aliases
 // -----------------------------------------------------------------------------
 struct TNode;
@@ -39,10 +50,11 @@ struct TNode {
     PNode altNode;
 
     // Payload for terminals/nonterminals
-    buchar::lex::TokenId terminalId;   // TK_NONTERM for nonterminals, TK_EMPTY for epsilon, else: real TokenId
-    std::string          code;         // optional code fragment attached by ": { ... }" after a factor
-    std::string          terminalLexeme; // optional debug-only hint; NOT authoritative
-    PRule                nonterminalSymbol; // non-null only for nonterminals
+    buchar::lex::TokenId terminalId;            // TK_NONTERM for nonterminals, TK_EMPTY for epsilon, else: real TokenId
+    std::string          code;                  // optional code fragment attached by ": { ... }" after a factor
+    std::string          terminalLexeme;        // optional debug-only hint; NOT authoritative
+    NodeOrigin           origin;                // origin of the grammar element (for error messages)
+    PRule                nonterminalSymbol;     // non-null only for nonterminals
 
     // --- Constructors
     TNode();  // epsilon (TK_EMPTY)
@@ -62,9 +74,10 @@ struct TNode {
 // TRule: named entry for a grammar rule
 // -----------------------------------------------------------------------------
 struct TRule {
-    std::string ruleName;
-    PNode       inputNode;
-    PRule       nextRule;
+    std::string ruleName;       // e.g. "expression"
+    PNode       inputNode;      // first node of the rule's NFA-like graph
+    PRule       nextRule;       // next rule in the linked list (or null if last)
+    NodeOrigin  origin;         // origin of the grammar rule (for error messages and codegen factoring)
 
     TRule();
     TRule(const std::string& name, PNode input, PRule next);

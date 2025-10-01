@@ -1,0 +1,96 @@
+// =============================================
+// File: include/buchar/cppgen/parser_ir.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#ifndef BUCHAR_CPPGEN_PARSER_IR_HPP
+#define BUCHAR_CPPGEN_PARSER_IR_HPP
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+#include <unordered_map>
+#include <map>
+
+#include <buchar/lexer/lexer_kernel.hpp>
+#include <buchar/syntax/syntax_kernel.hpp>
+
+namespace buchar::cppgen::parserir {
+
+// ---------- Typed, flattened IR nodes (per rule) ----------
+
+struct IRNode {
+    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon };
+
+    Kind kind{Kind::Epsilon};
+
+    // Payload (exactly one is active depending on kind)
+    buchar::lex::TokenId     terminalId{buchar::lex::TK_INVALID}; // for Terminal
+    const buchar::syntax::TRule* nonterm{nullptr};                 // for Nonterminal
+
+    // Code snippet attached to the source grammar node:
+    // - Terminal: run BEFORE consume()
+    // - Nonterminal: run AFTER successful child parse
+    // - Epsilon: run immediately
+    std::string code;
+
+    // Provenance of the source node (copied from TNode::origin)
+    buchar::syntax::NodeOrigin origin;
+
+    // Graph links within THIS rule’s IR vector (−1 = null)
+    int next{-1};
+    int alt{-1};
+
+    // Optional back-reference for debugging
+    const buchar::syntax::TNode* src{nullptr};
+};
+
+struct IRRule {
+    // Pointer to the original rule (name, for emission and cross-calls)
+    const buchar::syntax::TRule* rule{nullptr};
+
+    // Entry node index into `nodes` (−1 if empty/undefined)
+    int entry{-1};
+
+    // Flattened nodes (indices are stable for this build)
+    std::vector<IRNode> nodes;
+
+    // Provenance (copied from TRule::origin)
+    buchar::syntax::NodeOrigin origin;
+};
+
+// Top-level IR program: a set of rules and convenience groupings
+struct IRProgram {
+    // Stable ownership
+    std::vector<std::unique_ptr<IRRule>> rules;
+
+    // Quick lookup by rule name (points into `rules`)
+    std::unordered_map<std::string, IRRule*> byName;
+
+    // Group rules by source file (absolute or as captured by SyntaxParser)
+    // key: origin.fileName
+    std::map<std::string, std::vector<IRRule*>> bySourceFile;
+};
+
+// ---------- Builder API ----------
+
+// Build IR for a single rule (follows the rule-local TNode graph).
+// Cycles are handled by memoization on TNode*; the IR graph preserves next/alt.
+std::unique_ptr<IRRule> build_ir_for_rule(const buchar::syntax::TRule* r);
+
+// Build IR for the whole grammar list (starting at `startRule`, following nextRule chain).
+// Populates convenient indices and groups by TRule::origin.fileName.
+IRProgram build_ir_program(const buchar::syntax::TRule* startRule);
+
+// Utility: short printable node label (for debugging / traces)
+std::string short_label(const IRNode& n);
+
+// Utility: returns true if this IR rule is empty (no entry or no nodes)
+inline bool is_empty(const IRRule& irr) { return irr.entry < 0 || irr.nodes.empty(); }
+
+} // namespace buchar::cppgen::parserir
+
+#endif // BUCHAR_CPPGEN_PARSER_IR_HPP
