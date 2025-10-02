@@ -126,6 +126,8 @@ add_library(buchar::ast_core ALIAS ast_core)
 # ---- ast_engine ----
 add_library(ast_engine STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_engine.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_ir.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_compiler.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
 target_include_directories(ast_engine PUBLIC ${BUCHAR_INCLUDE_DIR})

@@ -6,6 +6,7 @@
 
 #include <buchar/ast/ast_node_factory.hpp>  // for buchar::ast::TokenSeedMode
 #include <buchar/parser/code_parser.hpp>
+#include <buchar/ast/ast_assembler_ir.hpp>
 
 namespace buchar::parser {
 
@@ -251,6 +252,75 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
     // Track the current rule for diagnostics (auto-pop on scope exit).
     RuleScope _rs(this, targetRule->ruleName);
 
+    // Map IR reg -> ASTComputer reg
+    auto toReg = [](buchar::ast::assembler::Reg r) -> buchar::ast::Register {
+        switch (r) {
+            case buchar::ast::assembler::Reg::RA: return buchar::ast::Register::RA;
+            case buchar::ast::assembler::Reg::RB: return buchar::ast::Register::RB;
+            case buchar::ast::assembler::Reg::RC: return buchar::ast::Register::RC;
+        }
+        return buchar::ast::Register::RA; // default/fallback
+    };
+
+    // Resolve SET values and placeholders on demand
+    auto resolveValue = [this](const buchar::ast::assembler::Value& v) -> std::optional<std::string> {
+        switch (v.kind) {
+            case buchar::ast::assembler::ValueKind::Literal:
+                return v.text;
+            case buchar::ast::assembler::ValueKind::PlaceholderDollar: {   // '$' → identifier
+                return this->currentIdentifier();
+            }
+            case buchar::ast::assembler::ValueKind::PlaceholderHash: {     // '#' → literal/lexeme
+                return this->currentLexeme();
+            }
+        }
+        return std::nullopt;
+    };
+
+    // Inline IR interpreter that drives ASTComputer
+    auto runIR = [&, this](const buchar::syntax::PNode& node) -> bool {
+        if (!node || node->codeIR.empty()) return true;
+
+        for (const auto& ins : node->codeIR) {
+            switch (ins.op) {
+                case buchar::ast::assembler::Op::Create:
+                    this->machine.create(toReg(ins.dst), ins.nodeType);
+                    break;
+
+                case buchar::ast::assembler::Op::Push:
+                    this->machine.push(toReg(ins.dst));
+                    break;
+
+                case buchar::ast::assembler::Op::Pop:
+                    this->machine.pop(toReg(ins.dst));
+                    break;
+
+                case buchar::ast::assembler::Op::Set: {
+                    auto val = resolveValue(ins.value);
+                    if (!val) {
+                        Error("Assembler IR: unresolved placeholder in SET", /*errorCode*/ 41);
+                        return false;
+                    }
+                    this->machine.setField(toReg(ins.dst), ins.field, *val);
+                    break;
+                }
+
+                case buchar::ast::assembler::Op::SetNode:
+                    this->machine.setNode(toReg(ins.dst), ins.field, toReg(ins.src));
+                    break;
+
+                case buchar::ast::assembler::Op::PushToken:
+                    this->machine.pushToken(ins.value.adopt /*adopt*/);
+                    break;
+
+                case buchar::ast::assembler::Op::PopToken:
+                    this->machine.popToken(toReg(ins.dst), ins.value.adopt /*adopt*/);
+                    break;
+            }
+        }
+        return true;
+    };
+
     buchar::syntax::PNode s = targetRule->inputNode;
 
     while (s) {
@@ -259,37 +329,33 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
             analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
 
             if (matchResult == 1) {
-                // Code snippet attached to the nonterminal node executes on success.
-                if (!s->code.empty()) {
-                    engine.run(s->code);
-                }
+                // Execute IR attached to the nonterminal node on success
+                if (!runIR(s)) { matchResult = -1; return; }
             }
         } else if (s->isEpsilon()) {
             // Epsilon: match without consuming
             matchResult = 1;
-            if (!s->code.empty()) {
-                engine.run(s->code);
-            }
+            if (!runIR(s)) { matchResult = -1; return; }
         } else {
             // Terminal (including placeholders)
             const auto t = peek();
             if (idsEquivalent(s->terminalId, t.id)) {
                 matchResult = 1;
-                // Push the matched token if it will anchor a node later.
-                if (!s->code.empty()) {
-                    engine.run(s->code);
-                }
+
+                // Execute IR BEFORE consuming (same semantics as previous engine.run)
+                if (!runIR(s)) { matchResult = -1; return; }
+
                 consume(); // advance on terminal match
             } else {
                 // Mismatch. Do NOT raise an error here (alternatives might still match).
                 // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
                 if (!pendingErr_.has) {
-                    pendingErr_.has      = true;
-                    pendingErr_.loc      = t.loc;
-                    pendingErr_.gotId    = t.id;
-                    pendingErr_.gotLexeme= t.lexeme;
-                    pendingErr_.expected = describeExpected(s->terminalId, s.get());
-                    pendingErr_.atRule   = targetRule->ruleName;
+                    pendingErr_.has       = true;
+                    pendingErr_.loc       = t.loc;
+                    pendingErr_.gotId     = t.id;
+                    pendingErr_.gotLexeme = t.lexeme;
+                    pendingErr_.expected  = describeExpected(s->terminalId, s.get());
+                    pendingErr_.atRule    = targetRule->ruleName;
                 }
                 matchResult = 0;
             }

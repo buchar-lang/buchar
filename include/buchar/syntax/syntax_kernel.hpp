@@ -13,6 +13,7 @@
 #include <vector>
 #include <fstream>
 
+#include <buchar/ast/ast_assembler_ir.hpp> // Instr
 #include <buchar/lexer/lexer_kernel.hpp>   // TokenId
 #include <buchar/syntax/syntax_specs.hpp>  // TK_* sentinels (TK_EMPTY, TK_NONTERM, placeholders)
 
@@ -51,7 +52,8 @@ struct TNode {
 
     // Payload for terminals/nonterminals
     buchar::lex::TokenId terminalId;            // TK_NONTERM for nonterminals, TK_EMPTY for epsilon, else: real TokenId
-    std::string          code;                  // optional code fragment attached by ": { ... }" after a factor
+    buchar::ast::assembler::Program codeIR;       // compiled assembler
+    std::string          codeRaw;               // optional code fragment attached by ": { ... }" after a factor for dumps
     std::string          terminalLexeme;        // optional debug-only hint; NOT authoritative
     NodeOrigin           origin;                // origin of the grammar element (for error messages)
     PRule                nonterminalSymbol;     // non-null only for nonterminals

@@ -21,6 +21,8 @@
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <buchar/lexer/lexer_engine.hpp>
 #include <buchar/lexer/lexer_config.hpp>
+#include <buchar/ast/ast_assembler_compiler.hpp>  // compile_script(...)
+#include <buchar/ast/ast_assembler_ir.hpp>        // Program, Instr, ...
 
 namespace {
     // Minimal escaping for display inside single quotes
@@ -301,16 +303,43 @@ bool SyntaxParser::isFactorStart(TokenId id) {
 }
 
 void SyntaxParser::maybeAttachCode(PNode& node) {
-    if (match(TK_COLON)) {
-        if (peek().id != TK_CODEBLOCK) {
-            Error("Expected code {...} after ':'", 2);
-            return;
-        } else {
-            node->code = peek().lexeme;
-        }
-        consume(); // consume TK_CODEBLOCK
-        // leave lookahead on next token
+    if (!node) return;
+
+    // Optional ": { ... }" after a factor
+    if (!match(TK_COLON)) return;
+
+    const Token t = peek();
+    if (t.id != TK_CODEBLOCK) {
+        Error("Expected code {...} after ':'", /*errorCode*/ 2);
+        return;
     }
+
+    // 1) Save raw snippet for debug/printing
+    node->codeRaw = t.lexeme;
+
+    // 2) Compile assembler snippet into IR
+    buchar::ast::assembler::Program prog;
+    buchar::ast::assembler::CompileError cerr;
+    buchar::ast::assembler::CompileOptions copts; // use defaults; no SourceLocation* here
+
+    if (!buchar::ast::assembler::compile_script(node->codeRaw, prog, &cerr, copts)) {
+        std::string msg = "Invalid assembler snippet";
+        if (!cerr.message.empty()) {
+            msg += ": " + cerr.message;
+        }
+        // You can append token site info if useful:
+        // msg += " at " + std::to_string(t.loc.line) + ":" + std::to_string(t.loc.column);
+        Error(msg, /*errorCode*/ 2);
+        consume(); // consume TK_CODEBLOCK to avoid getting stuck
+        return;
+    }
+
+    // 3) Attach compiled IR to the node
+    node->codeIR = std::move(prog);
+
+    // 4) Consume the code block token
+    consume(); // TK_CODEBLOCK
+    // lookahead now sits at the next token
 }
 
 NodeOrigin SyntaxParser::makeOriginFrom(const buchar::lex::Token& t) const {
@@ -549,8 +578,8 @@ void SyntaxParser::PrintNodes(const PNode root, const PNode /*stopNode*/, int /*
                 std::cout << prefix << (isLast ? "L-- " : "+-- ");
             }
             std::cout << "[n" << id << "] " << nodeLabel(*n);
-            if (self->optPrintCode && !n->code.empty()) {
-                std::cout << " : {" << oneLineSnippet(n->code) << "}";
+            if (self->optPrintCode && !n->codeRaw.empty()) {
+                std::cout << " : {" << oneLineSnippet(n->codeRaw) << "}";
             }
             std::cout << "\n";
         }

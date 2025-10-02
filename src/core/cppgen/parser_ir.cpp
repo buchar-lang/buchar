@@ -34,15 +34,15 @@ static IRNode make_from_tnode(const TNode* tn) {
 
     if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;
-        out.code = tn->code;
+        out.code = tn->codeRaw;
     } else if (tn->isNonterminal()) {
         out.kind   = IRNode::Kind::Nonterminal;
         out.nonterm = tn->nonterminalSymbol.get();
-        out.code   = tn->code; // run AFTER successful child parse
+        out.code   = tn->codeRaw; // run AFTER successful child parse
     } else {
         out.kind      = IRNode::Kind::Terminal;
         out.terminalId = tn->terminalId;
-        out.code      = tn->code; // run BEFORE consume()
+        out.code      = tn->codeRaw; // run BEFORE consume()
     }
     return out;
 }

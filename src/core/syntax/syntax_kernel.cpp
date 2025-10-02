@@ -14,7 +14,8 @@ TNode::TNode()
     : nextNode(nullptr)
     , altNode(nullptr)
     , terminalId(TK_EMPTY)            // epsilon by default
-    , code()
+    , codeIR{}
+    , codeRaw{}
     , terminalLexeme()
     , nonterminalSymbol(nullptr)
     , origin{}                        // default-constructed; filled by SyntaxParser later
@@ -28,7 +29,8 @@ TNode::TNode(buchar::lex::TokenId id, PNode next, PNode alt)
     : nextNode(std::move(next))
     , altNode(std::move(alt))
     , terminalId(id)
-    , code()
+    , codeIR{}
+    , codeRaw{}
     , terminalLexeme()
     , nonterminalSymbol(nullptr)
     , origin{}
@@ -42,7 +44,8 @@ TNode::TNode(const PRule& nonterm, PNode next, PNode alt)
     : nextNode(std::move(next))
     , altNode(std::move(alt))
     , terminalId(TK_NONTERM)
-    , code()
+    , codeIR{}
+    , codeRaw{}
     , terminalLexeme()
     , nonterminalSymbol(nonterm)
     , origin{}

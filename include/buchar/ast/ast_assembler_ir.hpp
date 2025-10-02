@@ -1,0 +1,60 @@
+// =============================================
+// File: include/buchar/ast/ast_assembler_ir.hpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#ifndef BUCHAR_AST_ASSEMBLER_IR_HPP
+#define BUCHAR_AST_ASSEMBLER_IR_HPP
+
+#include <string>
+#include <vector>
+
+namespace buchar::ast::assembler {
+
+// Destination / source register
+enum class Reg { RA, RB, RC };
+
+// Value kind for SET arguments and token ops
+enum class ValueKind {
+    Literal,          // explicit text (already dequoted if it came from quotes)
+    PlaceholderHash,  // '#'
+    PlaceholderDollar // '$'
+};
+
+// A value used in SET, and as mode carrier for token ops (via adopt flag).
+struct Value {
+    ValueKind   kind{ValueKind::Literal};
+    std::string text;     // used when kind == Literal
+    bool        adopt{true}; // used by PUSHTOKEN/POPTOKEN; true = ADOPT, false = COPY
+};
+
+// Operation opcodes (normalized)
+enum class Op {
+    Create,     // CREATE <Reg>, <NodeType>
+    Push,       // PUSH <Reg>
+    Pop,        // POP  <Reg>
+    Set,        // SET<Reg> <Field>, <Value>
+    SetNode,    // SETNODE<Reg> <Field>, <Reg>
+    PushToken,  // PUSHTOKEN [ADOPT|COPY]
+    PopToken    // POPTOKEN<Reg> [ADOPT|COPY]
+};
+
+// One IR instruction. Only some fields are used per-op.
+struct Instr {
+    Op          op{};
+
+    // Common slots
+    Reg         dst{Reg::RA};       // target reg for CREATE/PUSH/POP/POPTOKEN; also destination for SET/SETNODE
+    Reg         src{Reg::RA};       // source reg for SETNODE
+
+    std::string nodeType;           // CREATE
+    std::string field;              // SET / SETNODE
+    Value       value;              // SET value; or ADOPT/COPY flag carrier for token ops
+};
+
+using Program = std::vector<Instr>;
+
+} // namespace buchar::ast::assembler
+
+#endif // BUCHAR_AST_ASSEMBLER_IR_HPP
