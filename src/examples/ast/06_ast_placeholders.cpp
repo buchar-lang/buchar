@@ -1,23 +1,29 @@
 // =============================================
-// File: src\examples\ast\06_ast_placeholders.cpp
+// File: src/examples/ast/06_ast_placeholders.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 // Simple, self-contained demo for testing `#` and `$` placeholder resolution
-// in ASTAssemblerEngine's SETA/SETB/SETC instructions.
+// using the new Assembler IR + compiler + executor.
 
-#include <buchar/ast/ast_assembler_engine.hpp>
+#include <cassert>
+#include <iostream>
+#include <optional>
+#include <string>
+
 #include <buchar/ast/ast_computer.hpp>
 #include <buchar/ast/ast_node_factory.hpp>
 #include <buchar/ast/ast_arithmetic.hpp>
 
-#include <iostream>
-#include <cassert>
-#include <optional>
-#include <stdexcept>
+// New IR stack
+#include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_compiler.hpp>
+#include <buchar/ast/ast_assembler_exec.hpp>
 
-// A tiny fake "parser" whose current identifier/literal the engine should use.
+namespace asmir = buchar::ast::assembler;
+
+// A tiny fake "parser" whose current identifier/literal the executor should use.
 struct FakeParser {
     std::string ident;   // what '#' should expand to
     std::string literal; // what '$' should expand to
@@ -32,30 +38,59 @@ struct FakeParser {
     }
 };
 
+static bool run_script(buchar::ast::ASTComputer& machine,
+                       const std::string& script,
+                       const asmir::ExecOptions& eOpt)
+{
+    asmir::Program prog;
+    asmir::CompileError cErr;
+    asmir::CompileOptions cOpt{}; // defaults OK
+
+    if (!asmir::compileScript(script, prog, cOpt, &cErr)) {
+        std::cerr << "Compile error: " << cErr.message
+                  << " at line " << cErr.line
+                  << ", col " << cErr.column << "\n";
+        return false;
+    }
+
+    asmir::ExecError eErr;
+    if (!asmir::executeIR(prog, machine, eOpt, &eErr)) {
+        std::cerr << "Exec error: " << eErr.message << "\n";
+        return false;
+    }
+    return true;
+}
+
 int main() {
-    printf("Buchar Demo - AST Assembler Engine PLACEHOLDERS (c) 1995-2025 North Bohemian Computing Factory\n");
-    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+    std::printf("Buchar Demo - AST Assembler IR PLACEHOLDERS (c) 1995-2025 North Bohemian Computing Factory\n");
+    std::printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
     std::cout << "=== Placeholder Resolution Demo ===\n";
 
     // 0) Register node types used in the demo
     buchar::ast::registerArithmeticNodes();
 
-    // 1) Prepare machine + engine
+    // 1) Prepare machine
     buchar::ast::ASTComputer machine;
-    buchar::ast::ASTAssemblerEngine engine(machine);
 
-    // 2) Bind resolvers to a fake parser (live values)
+    // 2) Prepare exec options (we will tweak resolvers/static values per test)
     FakeParser parser;
-    engine.bindHashResolver([&parser]{ return parser.currentIdentifier(); });  // '#'
-    engine.bindDollarResolver([&parser]{ return parser.currentLiteralText(); }); // '$'
+    asmir::ExecOptions execOpt{};
+    execOpt.dollarResolver = [&parser]() -> std::optional<std::string> {
+        return parser.currentIdentifier();
+    };
+    execOpt.hashResolver   = [&parser]() -> std::optional<std::string> {
+        return parser.currentLiteralText();
+    };
 
     // ------------------------------------------------------------
-    // Test A: live resolvers — SETB Name, #   and   SETC Value, $
+    // Test A: live resolvers — SETB Identifier, #   and   SETC Value, $
+    // (match the original demo mapping: '#' -> identifier, '$' -> literal)
     // ------------------------------------------------------------
     std::cout << "\n[Test A] Live resolvers for # and $\n";
-    engine.run(R"( CREATE RB, VariableASTNode; )");
+    
+    if (!run_script(machine, R"( CREATE RB, VariableASTNode; )", execOpt)) return 1;
     parser.ident = "alpha";
-    engine.run(R"( SETB Identifier, #; )");
+    if (!run_script(machine, R"( SETB Identifier, #; )", execOpt)) return 1;
 
     {
         std::string identifier;
@@ -66,15 +101,15 @@ int main() {
         std::cout << "  RB.Identifier = " << identifier << " (expected 'alpha')\n";
     }
 
-    engine.run(R"( CREATE RC, NumberASTNode; )");
+    if (!run_script(machine, R"( CREATE RC, NumberASTNode; )", execOpt)) return 1;
     parser.literal = "3.14";
-    engine.run(R"( SETC Value, $; )");
+    if (!run_script(machine, R"( SETC Value, $; )", execOpt)) return 1;
 
     {
         double val = 0.0;
         auto* num = machine.getRegister(buchar::ast::Register::RC);
         assert(num && "RC should hold NumberASTNode");
-        bool ok = num->getField("Value", val); // engine stores strings; getter converts for us
+        bool ok = num->getField("Value", val);
         assert(ok && val == 3.14);
         std::cout << "  RC.Value = " << val << " (expected 3.14)\n";
     }
@@ -83,8 +118,8 @@ int main() {
     // Test B: quoted '#'/ '$' are treated as literals
     // ------------------------------------------------------------
     std::cout << "\n[Test B] Quoted placeholders are literals\n";
-    engine.run(R"( CREATE RB, VariableASTNode; )");
-    engine.run(R"( SETB Identifier, "#"; )");
+    if (!run_script(machine, R"( CREATE RB, VariableASTNode; )", execOpt)) return 1;
+    if (!run_script(machine, R"( SETB Identifier, "#"; )", execOpt)) return 1;
 
     {
         std::string identifier;
@@ -95,15 +130,16 @@ int main() {
     }
 
     // ------------------------------------------------------------
-    // Test C: fall back to engine "static" placeholders if resolver missing
+    // Test C: fall back to static placeholders if resolvers missing
     // ------------------------------------------------------------
     std::cout << "\n[Test C] Static placeholders (no resolvers)\n";
-    engine.clearResolvers(); // simulate no live parser available
-    engine.setPlaceholderHash(std::string("beta"));
-    engine.setPlaceholderDollar(std::string("42"));
+    execOpt.hashResolver  = {};
+    execOpt.dollarResolver = {};
+    execOpt.staticHash   = std::string("beta");
+    execOpt.staticDollar = std::string("42");
 
-    engine.run(R"( CREATE RB, VariableASTNode; )");
-    engine.run(R"( SETB Identifier, #; )");
+    if (!run_script(machine, R"( CREATE RB, VariableASTNode; )", execOpt)) return 1;
+    if (!run_script(machine, R"( SETB Identifier, #; )", execOpt)) return 1;
     {
         std::string identifier;
         auto* var = machine.getRegister(buchar::ast::Register::RB);
@@ -112,8 +148,8 @@ int main() {
         std::cout << "  RB.Identifier = " << identifier << " (expected 'beta')\n";
     }
 
-    engine.run(R"( CREATE RC, NumberASTNode; )");
-    engine.run(R"( SETC Value, $; )");
+    if (!run_script(machine, R"( CREATE RC, NumberASTNode; )", execOpt)) return 1;
+    if (!run_script(machine, R"( SETC Value, $; )", execOpt)) return 1;
     {
         double val = 0.0;
         auto* num = machine.getRegister(buchar::ast::Register::RC);
@@ -125,25 +161,31 @@ int main() {
     // ------------------------------------------------------------
     // Test D: error when placeholder is unset and no static value provided
     // ------------------------------------------------------------
-    std::cout << "\n[Test D] Unset placeholder should throw\n";
-    engine.clearResolvers();
-    engine.setPlaceholderHash(std::nullopt);
-    engine.setPlaceholderDollar(std::nullopt);
+    std::cout << "\n[Test D] Unset placeholder should fail\n";
+    execOpt.hashResolver = {};
+    execOpt.dollarResolver = {};
+    execOpt.staticHash.reset();
+    execOpt.staticDollar.reset();
 
-    bool threw = false;
-    try {
-        engine.run(R"( SETB Identifier, #; )");
-    } catch (const std::exception& ex) {
-        threw = true;
-        std::cout << "  Caught expected error: " << ex.what() << "\n";
+    // Compile + execute and expect failure (no exception; check bool)
+    {
+        asmir::Program prog;
+        asmir::CompileError cErr;
+        asmir::CompileOptions cOpt{};
+        bool compiled = asmir::compileScript(R"( SETB Identifier, #; )", prog, cOpt, &cErr);
+        assert(compiled && "Compilation should succeed; failure would indicate parser bug.");
+
+        asmir::ExecError eErr;
+        bool ok = asmir::executeIR(prog, machine, execOpt, &eErr);
+        assert(!ok && "Execution should fail when '#' is unset");
+        std::cout << "  Caught expected exec failure: " << eErr.message << "\n";
     }
-    assert(threw && "SETB Identifier, # should throw when # is unset");
 
     // ------------------------------------------------------------
-    // (Optional) sanity: original behavior still fine (no placeholders)
+    // (Optional) sanity: regular string assignment still works
     // ------------------------------------------------------------
     std::cout << "\n[Sanity] Regular string assignment still works\n";
-    engine.run(R"( CREATE RB, VariableASTNode; SETB Identifier, "plain"; )");
+    if (!run_script(machine, R"( CREATE RB, VariableASTNode; SETB Identifier, "plain"; )", execOpt)) return 1;
     {
         std::string identifier;
         auto* var = machine.getRegister(buchar::ast::Register::RB);
@@ -153,7 +195,6 @@ int main() {
     }
 
     std::cout << "All placeholder tests passed.\n";
-
     std::cout << "All done.\n\n";
     return 0;
 }

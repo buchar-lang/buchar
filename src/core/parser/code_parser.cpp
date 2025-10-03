@@ -7,6 +7,7 @@
 #include <buchar/ast/ast_node_factory.hpp>  // for buchar::ast::TokenSeedMode
 #include <buchar/parser/code_parser.hpp>
 #include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_exec.hpp>
 
 namespace buchar::parser {
 
@@ -39,22 +40,11 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
     , optCopySources(false)
     , error(0)
     , machine()
-    , engine(machine)
     , rootNode(nullptr)
     , L(buchar::lex::LexerSpec{})   // construct with a trivial spec; we reset below
     , spec_()
     , catalog_(catalog)
 {
-    // Resolvers (you can swap meaning if you prefer):
-    // '$' → identifier
-    engine.bindDollarResolver([this]() -> std::optional<std::string> {
-        return this->currentIdentifier();
-    });
-    // '#' → literal (number/string)
-    engine.bindHashResolver([this]() -> std::optional<std::string> {
-        return this->currentLexeme();
-    });
-
     // Parser/driver setup
     //-------- I need to fix this -------------v
     machine.bindTokenSupplier([this]() {
@@ -237,6 +227,7 @@ static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::To
     return false;
 }
 
+/*
 void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
                              int& matchResult,
                              int recursionTest)
@@ -298,7 +289,7 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
                 case buchar::ast::assembler::Op::Set: {
                     auto val = resolveValue(ins.value);
                     if (!val) {
-                        Error("Assembler IR: unresolved placeholder in SET", /*errorCode*/ 41);
+                        Error("Assembler IR: unresolved placeholder in SET", 41); // 41 = error code for IR exec
                         return false;
                     }
                     this->machine.setField(toReg(ins.dst), ins.field, *val);
@@ -310,11 +301,11 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
                     break;
 
                 case buchar::ast::assembler::Op::PushToken:
-                    this->machine.pushToken(ins.value.adopt /*adopt*/);
+                    this->machine.pushToken(ins.value.adopt);
                     break;
 
                 case buchar::ast::assembler::Op::PopToken:
-                    this->machine.popToken(toReg(ins.dst), ins.value.adopt /*adopt*/);
+                    this->machine.popToken(toReg(ins.dst), ins.value.adopt);
                     break;
             }
         }
@@ -372,6 +363,98 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
         }
     }
 }
+*/
+
+void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
+                             int& matchResult,
+                             int recursionTest)
+{
+    if (recursionTest >= recursionLimit) {
+        Error("Recursion limit reached: " + std::to_string(recursionLimit) +
+              ". Structure too complicated. Cannot continue in compilation.", 10);
+        matchResult = -1;
+        return;
+    }
+    if (error != 0) return;
+
+    // Track the current rule for diagnostics (auto-pop on scope exit).
+    RuleScope _rs(this, targetRule->ruleName);
+
+    // Shared assembler exec options (consistent with the generated parser):
+    //   $ → identifier,  # → literal/lexeme
+    buchar::ast::assembler::ExecOptions execOpt;
+    execOpt.dollarResolver = [this]() -> std::optional<std::string> {
+        return this->currentIdentifier();
+    };
+    execOpt.hashResolver   = [this]() -> std::optional<std::string> {
+        return this->currentLexeme();
+    };
+
+    // Small helper that runs the IR attached to a node via the unified executor.
+    auto runIR = [&](const buchar::syntax::PNode& node) -> bool {
+        if (!node || node->codeIR.empty()) return true;
+        buchar::ast::assembler::ExecError er;
+        if (!buchar::ast::assembler::executeIR(node->codeIR, this->machine, execOpt, &er)) {
+            std::string msg = "Assembler IR execution failed";
+            if (!er.message.empty()) msg += (": " + er.message);
+            Error(msg, /*errorCode*/ 41);
+            return false;
+        }
+        return true;
+    };
+
+    buchar::syntax::PNode s = targetRule->inputNode;
+
+    while (s) {
+        if (s->isNonterminal()) {
+            // Recurse
+            analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
+
+            if (matchResult == 1) {
+                // Execute IR attached to the nonterminal node on success
+                if (!runIR(s)) { matchResult = -1; return; }
+            }
+        } else if (s->isEpsilon()) {
+            // Epsilon: match without consuming
+            matchResult = 1;
+            if (!runIR(s)) { matchResult = -1; return; }
+        } else {
+            // Terminal (including placeholders)
+            const auto t = peek();
+            if (idsEquivalent(s->terminalId, t.id)) {
+                matchResult = 1;
+
+                // Execute IR BEFORE consuming (same semantics as previous engine.run)
+                if (!runIR(s)) { matchResult = -1; return; }
+
+                consume(); // advance on terminal match
+            } else {
+                // Mismatch. Do NOT raise an error here (alternatives might still match).
+                // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
+                if (!pendingErr_.has) {
+                    pendingErr_.has       = true;
+                    pendingErr_.loc       = t.loc;
+                    pendingErr_.gotId     = t.id;
+                    pendingErr_.gotLexeme = t.lexeme;
+                    pendingErr_.expected  = describeExpected(s->terminalId, s.get());
+                    pendingErr_.atRule    = targetRule->ruleName;
+                }
+                matchResult = 0;
+            }
+        }
+
+        // Follow result
+        if (matchResult == 0) {
+            s = s->altNode;              // try alternative
+        } else if (matchResult == 1) {
+            s = s->nextNode;             // continue the sequence
+        } else {
+            // matchResult < 0: propagate error/abort
+            return;
+        }
+    }
+}
+
 
 // --------------------------------- Parse Code ---------------------------------
 

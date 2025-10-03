@@ -71,6 +71,7 @@
         "functional": "cpp",
         "mutex": "cpp",
         "stop_token": "cpp",
-        "thread": "cpp"
+        "thread": "cpp",
+        "deque": "cpp"
     }
 }

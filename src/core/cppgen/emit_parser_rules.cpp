@@ -1,6 +1,8 @@
 // =============================================
 // File: src/core/cppgen/emit_parser_rules.cpp
 // =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/cppgen/emit_parser_rules.hpp>
 
@@ -11,6 +13,11 @@
 #include <algorithm>
 #include <cctype>
 
+#include <buchar/ast/ast_assembler_ir.hpp>       // IR types (for emission literals)
+#include <buchar/ast/ast_assembler_compiler.hpp> // compileScript(...)
+#include <buchar/ast/ast_assembler_exec.hpp>     // executeIR(...)
+
+namespace A  = buchar::ast::assembler;
 namespace fs = std::filesystem;
 
 namespace buchar::cppgen::parsergen {
@@ -83,34 +90,147 @@ static void emit_banner(std::ostream& out) {
 }
 
 // -----------------------------------------------------------------------------
-// Per-rule body emitter  (bool <ns>::<cls>::parse_<rule>())
+// Small helpers for literal emission
 // -----------------------------------------------------------------------------
 
-static void emit_rule_body(const IRRule& irr,
+static std::string cxx_escape(std::string_view s) {
+    std::string out; out.reserve(s.size()+8);
+    for (unsigned char c : s) {
+        switch (c) {
+            case '\\': out += "\\\\"; break;
+            case '\"': out += "\\\""; break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            default:
+                if (static_cast<unsigned>(c) < 32) { // control
+                    char buf[8];
+                    std::snprintf(buf, sizeof(buf), "\\x%02X", (unsigned)c);
+                    out += buf;
+                } else {
+                    out.push_back((char)c);
+                }
+        }
+    }
+    return out;
+}
+
+static std::string lit_str(std::string_view s) {
+    return std::string{"\""} + cxx_escape(s) + "\"";
+}
+
+static std::string lit_value(const A::Value& v) {
+    std::ostringstream os;
+    os << "{ A::ValueKind::";
+    switch (v.kind) {
+        case A::ValueKind::Literal:          os << "Literal"; break;
+        case A::ValueKind::PlaceholderHash:  os << "PlaceholderHash"; break;
+        case A::ValueKind::PlaceholderDollar:os << "PlaceholderDollar"; break;
+    }
+    os << ", " << lit_str(v.text) << ", " << (v.adopt ? "true" : "false") << " }";
+    return os.str();
+}
+
+static std::string lit_instr(const A::Instr& ins) {
+    std::ostringstream os;
+    os << "{ A::Op::";
+    switch (ins.op) {
+        case A::Op::Create:    os << "Create"; break;
+        case A::Op::Push:      os << "Push"; break;
+        case A::Op::Pop:       os << "Pop"; break;
+        case A::Op::Set:       os << "Set"; break;
+        case A::Op::SetNode:   os << "SetNode"; break;
+        case A::Op::PushToken: os << "PushToken"; break;
+        case A::Op::PopToken:  os << "PopToken"; break;
+    }
+    os << ", A::Reg::";
+    switch (ins.dst) {
+        case A::Reg::RA: os << "RA"; break;
+        case A::Reg::RB: os << "RB"; break;
+        case A::Reg::RC: os << "RC"; break;
+    }
+    os << ", A::Reg::";
+    switch (ins.src) {
+        case A::Reg::RA: os << "RA"; break;
+        case A::Reg::RB: os << "RB"; break;
+        case A::Reg::RC: os << "RC"; break;
+    }
+    os << ", " << lit_str(ins.nodeType)
+       << ", " << lit_str(ins.field)
+       << ", " << lit_value(ins.value)
+       << " }";
+    return os.str();
+}
+
+// Compile an assembler snippet now and emit a static IR array declaration text.
+// Returns empty string if the code is empty (no array needed).
+static bool emit_compiled_ir_array(const std::string& code,
+                                   const std::string& arrayName,
+                                   std::ostream& out,
+                                   std::string* err)
+{
+    using namespace buchar::ast::assembler;
+    if (code.empty()) return true;
+
+    Program prog;
+    CompileError ce;
+    CompileOptions copts; // defaults
+
+    if (!compileScript(code, prog, copts, &ce)) {
+        if (err) {
+            std::ostringstream os;
+            os << "Assembler compile error at " << ce.line << ":" << ce.column
+               << " - " << ce.message;
+            *err = os.str();
+        }
+        return false;
+    }
+
+    out << "    // Precompiled assembler for this node\n";
+    out << "    static const buchar::ast::assembler::Instr " << arrayName << "[] = {\n";
+    for (const auto& ins : prog) {
+        out << "        " << lit_instr(ins) << ",\n";
+    }
+    out << "    };\n";
+    return true;
+}
+
+// -----------------------------------------------------------------------------
+// Per-rule body emitter  (bool <ns>::<cls>::rule_<rule>())
+// -----------------------------------------------------------------------------
+
+static bool emit_rule_body(const IRRule& irr,
                            const ParserRuleGenOptions& opt,
-                           std::ostream& out)
+                           std::ostream& out,
+                           std::string* err)
 {
     const std::string ruleId  = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");
     const std::string qns     = opt.ns;
     const std::string cls     = opt.cls;
 
     out << "namespace " << qns << " {\n";
-    out << "bool " << cls << "::parse_" << ruleId << "() {\n";
+    out << "bool " << cls << "::rule_" << ruleId << "() {\n";
     out << "    // Auto-generated from grammar rule <" << (irr.rule?irr.rule->ruleName:"?") << ">\n";
     out << "    // Deterministic walk over IR nodes: success → next, mismatch → alt.\n";
+    out << "    auto __exec = this->makeExecOpts();\n";
     out << "    int idx = " << irr.entry << ";\n";
     out << "    while (idx >= 0) {\n";
     out << "        switch (idx) {\n";
 
     for (int i = 0; i < (int)irr.nodes.size(); ++i) {
         const IRNode& n = irr.nodes[i];
+        const std::string arrName = "__ir_" + ruleId + "_" + std::to_string(i);
+
         out << "        case " << i << ": {\n";
+
         switch (n.kind) {
             case IRNode::Kind::Epsilon: {
-                // epsilon always succeeds
                 if (!n.code.empty()) {
-                    out << "            // ε-node code\n";
-                    out << "            engine.run(R\"RAW(" << n.code << ")RAW\");\n";
+                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
+                    out << "            {\n";
+                    out << "                buchar::ast::assembler::ExecError __er{};\n";
+                    out << "                if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
+                    out << "            }\n";
                 }
                 out << "            idx = " << n.next << ";\n";
                 out << "            break;\n";
@@ -118,10 +238,13 @@ static void emit_rule_body(const IRRule& irr,
 
             case IRNode::Kind::Terminal: {
                 out << "            // Terminal match: id=" << n.terminalId << "\n";
-                out << "            if (peek().id == " << n.terminalId << ") {\n";
+                out << "            if (idsEquivalent(" << n.terminalId << ", peek().id)) {\n";
                 if (!n.code.empty()) {
-                    out << "                // Code BEFORE consume()\n";
-                    out << "                engine.run(R\"RAW(" << n.code << ")RAW\");\n";
+                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
+                    out << "                {\n";
+                    out << "                    buchar::ast::assembler::ExecError __er{};\n";
+                    out << "                    if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
+                    out << "                }\n";
                 }
                 out << "                consume();\n";
                 out << "                idx = " << n.next << ";\n";
@@ -133,12 +256,15 @@ static void emit_rule_body(const IRRule& irr,
             } break;
 
             case IRNode::Kind::Nonterminal: {
-                const char* callee = n.nonterm ? sanitize_rule_name(n.nonterm->ruleName).c_str() : "/*null*/";
+                const std::string callee = n.nonterm ? sanitize_rule_name(n.nonterm->ruleName) : std::string("/*null*/");
                 out << "            // Nonterminal call: <" << (n.nonterm? n.nonterm->ruleName: "?") << ">\n";
-                out << "            if (parse_" << callee << "()) {\n";
+                out << "            if (rule_" << callee << "()) {\n";
                 if (!n.code.empty()) {
-                    out << "                // Code AFTER successful child parse\n";
-                    out << "                engine.run(R\"RAW(" << n.code << ")RAW\");\n";
+                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
+                    out << "                {\n";
+                    out << "                    buchar::ast::assembler::ExecError __er{};\n";
+                    out << "                    if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
+                    out << "                }\n";
                 }
                 out << "                idx = " << n.next << ";\n";
                 out << "            } else {\n";
@@ -148,6 +274,7 @@ static void emit_rule_body(const IRRule& irr,
                 out << "            break;\n";
             } break;
         }
+
         out << "        }\n";
     }
 
@@ -157,6 +284,8 @@ static void emit_rule_body(const IRRule& irr,
     out << "    return true; // idx < 0 after successful chain\n";
     out << "}\n";
     out << "} // namespace " << qns << "\n";
+
+    return true;
 }
 
 static bool write_text_file(const fs::path& p, const std::string& text, std::string* err) {
@@ -181,27 +310,24 @@ bool emit_parser_rules(const IRProgram& prog,
     if (!ensure_dir(outDir, err)) return false;
     if (!ensure_dir(rulesDir, err)) return false;
 
-    // Emit per-rule .inc files first
-    // Keep a source->vector<ruleInc> map for shard emission.
+    // Emit per-rule .inc files; bucket by source file for shards
     std::unordered_map<std::string, std::vector<std::string>> incBySource;
     for (const auto& upr : prog.rules) {
         const IRRule& irr = *upr;
-        // File name: rules/<rule>.inc (sanitized)
         const std::string ruleId = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");
         fs::path incPath = rulesDir / (ruleId + ".inc");
 
         std::ostringstream body;
         if (opt.emit_banner) emit_banner(body);
-        emit_rule_body(irr, opt, body);
+        if (!emit_rule_body(irr, opt, body, err)) return false;
 
         if (!write_text_file(incPath, body.str(), err)) return false;
 
-        // Bucket to source group (use origin fileName; empty → "unknown")
         std::string srcKey = irr.origin.fileName.empty() ? std::string("unknown") : irr.origin.fileName;
         incBySource[srcKey].push_back(incPath.filename().string());
     }
 
-    // Emit shards
+    // Emit shards (include assembler headers once per shard)
     if (opt.split == ParserRuleGenOptions::SplitMode::PerSource) {
         for (const auto& [src, incs] : incBySource) {
             const std::string shardBase = shard_name_from_source(src);
@@ -209,18 +335,23 @@ bool emit_parser_rules(const IRProgram& prog,
 
             std::ostringstream os;
             if (opt.emit_banner) emit_banner(os);
-            os << "#include <" << opt.common_header_name << ">\n";
+            os << "#include <" << opt.common_header_name << ">\n"
+               << "#include <buchar/ast/ast_assembler_ir.hpp>\n"
+               << "#include <buchar/ast/ast_assembler_exec.hpp>\n";
             os << "// Shard for source: " << (src.empty() ? "(unknown)" : src) << "\n\n";
             for (const auto& inc : incs) {
                 os << "#include \"" << opt.rules_subdir << "/" << inc << "\"\n";
             }
             if (!write_text_file(shardCpp, os.str(), err)) return false;
         }
-    } else { // SingleTU
+    } else {
+        // Single TU
         fs::path shardCpp = outDir / "parser_rules.cpp";
         std::ostringstream os;
         if (opt.emit_banner) emit_banner(os);
-        os << "#include <" << opt.common_header_name << ">\n\n";
+        os << "#include <" << opt.common_header_name << ">\n"
+           << "#include <buchar/ast/ast_assembler_ir.hpp>\n"
+           << "#include <buchar/ast/ast_assembler_exec.hpp>\n\n";
         for (const auto& upr : prog.rules) {
             const IRRule& irr = *upr;
             const std::string ruleId = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");

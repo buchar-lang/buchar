@@ -322,7 +322,7 @@ void SyntaxParser::maybeAttachCode(PNode& node) {
     buchar::ast::assembler::CompileError cerr;
     buchar::ast::assembler::CompileOptions copts; // use defaults; no SourceLocation* here
 
-    if (!buchar::ast::assembler::compile_script(node->codeRaw, prog, &cerr, copts)) {
+    if (!buchar::ast::assembler::compileScript(node->codeRaw, prog, copts, &cerr)) {
         std::string msg = "Invalid assembler snippet";
         if (!cerr.message.empty()) {
             msg += ": " + cerr.message;

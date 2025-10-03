@@ -135,12 +135,12 @@ static Value make_value_from_token(const std::string& tok) {
 } // namespace
 
 // -----------------------------------------------------------------------------
-// Public: compile_script
+// Public: compileScript
 // -----------------------------------------------------------------------------
-bool compile_script(const std::string& script,
+bool compileScript(const std::string& script,
                     Program& out,
-                    CompileError* err,
-                    const CompileOptions& opt)
+                    const CompileOptions& opt,
+                    CompileError* err)
 {
     out.clear();
 

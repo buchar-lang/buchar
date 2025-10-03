@@ -9,6 +9,7 @@
 
 #include <string>
 #include <vector>
+#include <cstddef> 
 #include <buchar/ast/ast_assembler_ir.hpp>
 
 namespace buchar::ast::assembler {
@@ -26,10 +27,10 @@ struct CompileError {
 
 // Compile one assembler script (block text) into a Program.
 // Returns true on success; false and fills 'err' on failure.
-bool compile_script(const std::string& script,
+bool compileScript(const std::string& script,
                     Program& out,
-                    CompileError* err = nullptr,
-                    const CompileOptions& opt = {});
+                    const CompileOptions& opt = {},
+                    CompileError* err = nullptr);
 
 } // namespace buchar::ast::assembler
 

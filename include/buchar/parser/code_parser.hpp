@@ -26,7 +26,9 @@
 // AST
 #include <buchar/ast/ast_kernel.hpp>
 #include <buchar/ast/ast_computer.hpp>
-#include <buchar/ast/ast_assembler_engine.hpp>
+#include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_compiler.hpp> // only if you still compile scripts anywhere (e.g., SyntaxParser)
+#include <buchar/ast/ast_assembler_exec.hpp>
 
 namespace buchar::parser {
 
@@ -76,7 +78,6 @@ private:
 
     // Parsing engines
     buchar::ast::ASTComputer        machine;
-    buchar::ast::ASTAssemblerEngine engine;
     std::unique_ptr<buchar::ast::BaseASTNode> rootNode;   // owns the AST
 
     // Lexer + Spec + Catalog

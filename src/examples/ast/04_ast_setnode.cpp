@@ -1,49 +1,83 @@
 // =============================================
-// File: src\examples\ast\04_ast_setnode.cpp
+// File: src/examples/ast/04_ast_setnode.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
+#include <cassert>
+#include <cstdio>
+#include <iostream>
+
 #include <buchar/ast/ast_computer.hpp>
-#include <buchar/ast/ast_assembler_engine.hpp>
 #include <buchar/ast/ast_node_factory.hpp>
 #include <buchar/ast/ast_arithmetic.hpp>
 
-#include <iostream>
-#include <cassert>
+// New IR + compiler + executor
+#include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_compiler.hpp>
+#include <buchar/ast/ast_assembler_exec.hpp>
+
+namespace asmir = buchar::ast::assembler;
+
+static bool run_script(buchar::ast::ASTComputer& machine, const std::string& script) {
+    // 1) Compile DSL → IR
+    asmir::Program prog;
+    asmir::CompileError cErr;
+    asmir::CompileOptions cOpt{}; // defaults fine here
+
+    if (!asmir::compileScript(script, prog, cOpt, &cErr)) {
+        std::cerr << "Compile error: " << cErr.message
+                  << " at line " << cErr.line
+                  << ", col " << cErr.column << "\n";
+        return false;
+    }
+
+    // 2) Execute IR on the ASTComputer
+    asmir::ExecOptions eOpt{};
+    asmir::ExecError eErr;
+    if (!asmir::executeIR(prog, machine, eOpt, &eErr)) {
+        std::cerr << "Exec error: " << eErr.message << "\n";
+        return false;
+    }
+    return true;
+}
 
 int main() {
-    printf("Buchar Demo - AST Assembler Engine SETNODE (c) 1995-2025 North Bohemian Computing Factory\n");
-    printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+    std::printf("Buchar Demo - AST Assembler IR: SETNODE (c) 1995-2025 North Bohemian Computing Factory\n");
+    std::printf("Buchar's Universal Computational Hammer for Analysis and Research\n\n");
 
-    printf("Initialization\n");
-    printf("- Registering Arithmetic AST Nodes\n");
+    std::printf("Initialization\n");
+    std::printf("- Registering Arithmetic AST Nodes\n");
     buchar::ast::registerArithmeticNodes();
 
-    // 2) build machine + engine
-    printf("- Initializing AST Computer\n");
+    std::printf("- Initializing AST Computer\n");
     buchar::ast::ASTComputer machine;
-    printf("- Initializing AST Assembler Engine\n");
-    buchar::ast::ASTAssemblerEngine engine(machine);
 
-    // 3) script: create a binary, create two numbers, wire them as LHS/RHS
-    printf("Running AST Assembler Engine Script \'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; SETB Value, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; SETC Value, \"7\";\'\n");
-    std::string script = R"(
-        CREATE RA, BinaryOperatorASTNode;
-        CREATE RB, NumberASTNode;
-        SETB Value, "21";
-        SETA Operator, "+";
-        CREATE RC, NumberASTNode;
-        SETC Value, "7";
-    )";
-    engine.run(script);
+    // 1) Create a binary, create two numbers, set their fields
+    std::printf(
+        "Running script: "
+        "'CREATE RA, BinaryOperatorASTNode; CREATE RB, NumberASTNode; "
+        "SETB Value, \"21\"; SETA Operator, \"+\"; CREATE RC, NumberASTNode; "
+        "SETC Value, \"7\";'\n"
+    );
+    {
+        const char* script = R"(
+            CREATE RA, BinaryOperatorASTNode;
+            CREATE RB, NumberASTNode;
+            SETB Value, "21";
+            SETA Operator, "+";
+            CREATE RC, NumberASTNode;
+            SETC Value, "7";
+        )";
+        if (!run_script(machine, script)) return 1;
+    }
 
-    printf("Inspecting Registers\n");
+    std::printf("Inspecting Registers\n");
     auto nodeRA = machine.getRegister(buchar::ast::Register::RA);
     auto nodeRB = machine.getRegister(buchar::ast::Register::RB);
     auto nodeRC = machine.getRegister(buchar::ast::Register::RC);
 
-    double val;
+    double val = 0.0;
 
     if (nodeRA) {
         std::cout << "- nodeRA fields: " << nodeRA->getFieldDescriptors().size() << "\n";
@@ -68,41 +102,40 @@ int main() {
         return 1;
     }
 
-    printf("- Getting the binary operator fields\n");
-    // 5) inspect RA’s children
+    std::printf("- Getting the binary operator fields\n");
     auto* bin = machine.getRegister(buchar::ast::Register::RA);
-    buchar::ast::BaseASTNode* lhs = nullptr;
-    buchar::ast::BaseASTNode* rhs = nullptr;
-
     if (!bin) {
         std::cerr << "- Error: BinaryOperatorASTNode not found in register RA\n";
         return 1;
     }
-    printf("- Getting bin.LHS field\n");
+
+    buchar::ast::BaseASTNode* lhs = nullptr;
+    buchar::ast::BaseASTNode* rhs = nullptr;
+
+    std::printf("- Getting bin.LHS field\n");
     bin->getField("LHS", lhs);
-    printf("- Getting bin.LHS field\n");
+    std::printf("- Getting bin.RHS field\n");
     bin->getField("RHS", rhs);
-    if (lhs) {
-        std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
-    } else {
-        std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
-    }
-    if (rhs) {
-        std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
-    } else {
-        std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
+
+    if (lhs) std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
+    else     std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
+
+    if (rhs) std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
+    else     std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
+
+    // 2) Wire children using SETNODE
+    std::printf("Running script: 'SETNODEA LHS, RB; SETNODEA RHS, RC;'\n");
+    {
+        const char* script = R"(
+            SETNODEA LHS, RB;
+            SETNODEA RHS, RC;
+        )";
+        if (!run_script(machine, script)) return 1;
     }
 
-    // 3) script: create a binary, create two numbers, wire them as LHS/RHS
-    printf("Running AST Assembler Engine Script \'SETNODEA LHS, RB; SETNODEA RHS, RC;\'\n");
-    script = R"(
-        SETNODEA LHS, RB;
-        SETNODEA RHS, RC;
-    )";
-    engine.run(script);
-    
     bin->getField("LHS", lhs);
     bin->getField("RHS", rhs);
+
     if (lhs) {
         std::cout << "- (RA).BinaryOperatorASTNode.LHS is set\n";
         lhs->getField("Value", val);
@@ -110,6 +143,7 @@ int main() {
     } else {
         std::cout << "- (RA).BinaryOperatorASTNode.LHS is null\n";
     }
+
     if (rhs) {
         std::cout << "- (RA).BinaryOperatorASTNode.RHS is set\n";
         rhs->getField("Value", val);
@@ -117,7 +151,8 @@ int main() {
     } else {
         std::cout << "- (RA).BinaryOperatorASTNode.RHS is null\n";
     }
-    std::cout << "SETNODEA/SETNODEC worked: both children attached.\n";
+
+    std::cout << "SETNODEA worked: both children attached.\n";
     std::cout << "All done.\n\n";
     return 0;
 }
