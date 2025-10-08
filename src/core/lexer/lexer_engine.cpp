@@ -293,55 +293,78 @@ bool LexerEngine::resolveAndPushInclude(const std::string& rawName, std::string*
 
 bool LexerEngine::tryDirective() {
     if (!spec_.handleDirectives) return false;
+    if (src_.peek() != '#') return false;
 
-    // current cursor position
-    char c = src_.peek();
-    if (c != '#') return false;
+    // Lookahead: require the directive name to follow *immediately* after '#'.
+    // If the next character isn't an identifier-start, this is NOT a directive.
+    auto line = src_.currentLineStr();
+    std::size_t col1 = src_.currentColumn(); // 1-based column at '#'
+    if (col1 == 0) return false;
+    std::size_t i = col1 - 1;                // index at '#'
 
-    // Consume '#'
-    src_.advance();
-    skipTrivia();
+    // Need at least one character after '#'
+    if (i + 1 >= line.size()) {
+        return false; // just '#' at end-of-line → let terminals handle it
+    }
 
-    // Read a word (directive name)
-    std::string word;
+    unsigned char afterHash = static_cast<unsigned char>(line[i + 1]);
+    if (!is_ident_start(afterHash)) {
+        // '# '  or '#"'  or '#1' etc. → NOT a directive, let terminals handle '#'
+        return false;
+    }
+
+    // It's a directive: actually consume '#' and read the directive name (no whitespace allowed between).
+    src_.advance(); // consume '#'
+
+    std::string name;
     while (is_ident_continue(static_cast<unsigned char>(src_.peek()))) {
-        word.push_back(src_.peek());
+        name.push_back(src_.peek());
         src_.advance();
     }
 
-    std::string key = to_lower_ascii(word);
+    std::string key = to_lower_ascii(name);
+
     if (key == "include") {
-        skipTrivia();
-        // Accept "filename" or <filename>
+        // After '#include' we allow horizontal whitespace before the filename.
+        // (Both `#include "file"` and `#include<file>` are accepted.)
+        src_.skipHorizontalSpace();
+
         char q = src_.peek();
         if (q == '"' || q == '<') {
             char close = (q == '"') ? '"' : '>';
             src_.advance(); // consume opener
-            std::string name;
+
+            std::string target;
             while (true) {
                 char ch = src_.peek();
-                if (ch == '\0' || ch == '\n') break; // not found on line → error
-                if (ch == close) { src_.advance(); break; }
-                name.push_back(ch);
+                if (ch == '\0' || ch == '\n') break;        // missing closer on this line
+                if (ch == close) { src_.advance(); break; } // found closer
+                target.push_back(ch);
                 src_.advance();
             }
+
             std::string why;
-            if (!resolveAndPushInclude(name, &why)) {
-                emitError(why.empty() ? (std::string("Cannot open include: ") + name) : why);
-                return true;
+            if (!resolveAndPushInclude(target, &why)) {
+                emitError(why.empty()
+                             ? (std::string("Cannot open include: ") + target)
+                             : why);
+                return true; // surfaced error token
             }
-            // Consumed directive, produced no token; let caller rescan from new file
+
+            // Successful include push: produce no user-visible token, ask caller to rescan.
             current_.id   = TK_INVALID;
             current_.kind = TokenKind::Directive;
             current_.lexeme.clear();
-            return true; // consumed directive entirely, no token emitted
+            return true;
         }
+
         emitError("Expected \"file\" or <file> after #include");
         return true;
     }
 
-    // Unknown directive → emit as directive token text for now
-    emit(TK_DIRECTIVE, TokenKind::Directive, word);
+    // Any other '#<ident>' is a generic directive token (e.g., #if, #endif, #pragma, etc.)
+    // We don't parse their payloads here; higher layers may.
+    emit(TK_DIRECTIVE, TokenKind::Directive, name);
     return true;
 }
 

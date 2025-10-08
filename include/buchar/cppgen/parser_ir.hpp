@@ -17,6 +17,7 @@
 
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <buchar/syntax/syntax_kernel.hpp>
+#include <buchar/ast/ast_assembler_ir.hpp> // Program, Instr, ...
 
 namespace buchar::cppgen::parserir {
 
@@ -28,14 +29,19 @@ struct IRNode {
     Kind kind{Kind::Epsilon};
 
     // Payload (exactly one is active depending on kind)
-    buchar::lex::TokenId     terminalId{buchar::lex::TK_INVALID}; // for Terminal
-    const buchar::syntax::TRule* nonterm{nullptr};                 // for Nonterminal
+    buchar::lex::TokenId          terminalId{buchar::lex::TK_INVALID}; // for Terminal
+    const buchar::syntax::TRule*  nonterm{nullptr};                     // for Nonterminal
 
-    // Code snippet attached to the source grammar node:
-    // - Terminal: run BEFORE consume()
-    // - Nonterminal: run AFTER successful child parse
-    // - Epsilon: run immediately
+    // Original code snippet (for diagnostics / pretty printing only).
+    // Semantics:
+    //  - Terminal: run BEFORE consume()
+    //  - Nonterminal: run AFTER successful child parse
+    //  - Epsilon: run immediately
     std::string code;
+
+    // Compiled assembler IR attached to the source grammar node.
+    // This is what the generator should embed/call at runtime.
+    buchar::ast::assembler::Program codeIR;
 
     // Provenance of the source node (copied from TNode::origin)
     buchar::syntax::NodeOrigin origin;

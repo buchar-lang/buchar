@@ -1,5 +1,5 @@
 // =============================================
-// File: src\tools\buchar\commands\gen_command.cpp
+// File: src/tools/buchar/commands/gen_command.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -14,19 +14,21 @@
 #include <vector>
 #include <optional>
 #include <filesystem>
-#include <cctype> // isalnum, toupper, tolower
+#include <cctype>
+#include <unordered_map>
 
-#include <buchar/syntax/syntax_parser.hpp>         // SyntaxParser
-#include <buchar/syntax/terminal_catalog.hpp>      // TerminalCatalog
-#include <buchar/syntax/catalog_to_lexerspec.hpp>  // validate_catalog_basic(...)
-#include <buchar/syntax/lexerspec_export.hpp>      // exportLexerSpecIni(...)
-#include <buchar/cppgen/emit_lexer_spec.hpp>       // emit_lexer_spec_cpp(...)
+#include <buchar/util/buchar_json_wrapper.hpp>   // nlohmann::json wrapper
 
-// Parser generator wiring
-#include <buchar/cppgen/emit_code_parser.hpp>      // emit_code_parser_scaffold(...)
-#include <buchar/cppgen/emit_parser_rules.hpp>     // emit_parser_rules(...)
-#include <buchar/cppgen/parser_ir.hpp>             // build_ir_program(...)
-#include <buchar/cppgen/parser_ir_dump.hpp>        // dump_program(...)
+#include <buchar/syntax/syntax_parser.hpp>
+#include <buchar/syntax/terminal_catalog.hpp>
+#include <buchar/syntax/catalog_to_lexerspec.hpp>
+#include <buchar/syntax/lexerspec_export.hpp>
+#include <buchar/cppgen/emit_lexer_spec.hpp>
+
+#include <buchar/cppgen/emit_code_parser.hpp>
+#include <buchar/cppgen/emit_parser_rules.hpp>
+#include <buchar/cppgen/parser_ir.hpp>
+#include <buchar/cppgen/parser_ir_dump.hpp>
 
 namespace fs = std::filesystem;
 
@@ -61,62 +63,89 @@ static bool ensure_dir(const std::string& dir, std::string& err) {
   return true;
 }
 
+// Reset a directory: remove it if present, then recreate it.
+// Returns true on success, puts a message into *err on failure.
+static bool reset_dir(const fs::path& dir, std::string* err = nullptr, bool quiet = false) {
+  std::error_code ec;
+  if (!quiet) std::cout << "Resetting directory: " << dir.string() << "\n";
+  fs::remove_all(dir, ec); // ignore if missing
+  if (ec) {
+    if (err) *err = "Failed to remove '" + dir.string() + "': " + ec.message();
+    return false;
+  }
+  ec.clear();
+  fs::create_directories(dir, ec);
+  if (ec) {
+    if (err) *err = "Failed to create '" + dir.string() + "': " + ec.message();
+    return false;
+  }
+  return true;
+}
+
+// Replace ${outRoot} occurrences
+static std::string substitute_outroot(std::string s, const std::string& outRoot) {
+  const std::string key = "${outRoot}";
+  std::string out;
+  out.reserve(s.size() + outRoot.size());
+  std::size_t pos = 0, prev = 0;
+  while ((pos = s.find(key, prev)) != std::string::npos) {
+    out.append(s, prev, pos - prev);
+    out.append(outRoot);
+    prev = pos + key.size();
+  }
+  out.append(s, prev, std::string::npos);
+  return out;
+}
+
+static std::optional<nlohmann::json> load_manifest(const std::string& lang, std::string& err) {
+  fs::path manifest = fs::path("languages") / lang / "manifest.json";
+  std::ifstream in(manifest, std::ios::binary);
+  if (!in) { err = "Cannot open manifest: " + manifest.string(); return std::nullopt; }
+  try {
+    nlohmann::json j; in >> j; return j;
+  } catch (const std::exception& e) {
+    err = std::string("Invalid JSON in manifest: ") + e.what();
+    return std::nullopt;
+  }
+}
+
+static bool to_bool_onoff(const std::string& s, bool& out) {
+  std::string v; v.reserve(s.size());
+  for (char c : s) v.push_back((char)std::tolower((unsigned char)c));
+  if (v=="on" || v=="1" || v=="true" ) { out = true;  return true; }
+  if (v=="off"|| v=="0" || v=="false") { out = false; return true; }
+  return false;
+}
+
 class GenCmd final : public Subcommand {
 public:
   const char* name() const override { return "gen"; }
-  const char* help() const override { return "Generate artifacts (lexer and parser code) from grammar"; }
+  const char* help() const override { return "Generate lexer/parser code for a language (driven by manifest.json)"; }
 
   int run(const std::vector<std::string>& args) override {
-    if (args.empty()) {
-      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer, parser\n";
-      std::cerr << "Try: buchar gen lexer --help\n";
-      std::cerr << "     buchar gen parser --help\n";
-      return 0;
+    // Back-compat: optional subcommand ["lexer"|"parser"]
+    std::string sub;
+    std::vector<std::string> rest = args;
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser")) {
+      sub = rest[0];
+      rest.erase(rest.begin());
     }
-    if (args.front() == "-h" || args.front() == "--help") {
-      std::cerr << "Usage: buchar gen <subcommand> [options]\nSubcommands: lexer, parser\n";
-      std::cerr << "Try: buchar gen lexer --help\n";
-      std::cerr << "     buchar gen parser --help\n";
-      return 0;
-    }
-    if (args.front() == "lexer") {
-      return run_gen_lexer(std::vector<std::string>(args.begin() + 1, args.end()));
-    }
-    if (args.front() == "parser") {
-      return run_gen_parser(std::vector<std::string>(args.begin() + 1, args.end()));
-    }
-    std::cerr << "Unknown subcommand for 'gen': " << args.front() << "\n";
-    std::cerr << "Try: buchar gen lexer --help\n";
-    std::cerr << "     buchar gen parser --help\n";
-    return 2;
-  }
 
-private:
-  // ----------------------------- LEXER GENERATOR -----------------------------
-  int run_gen_lexer(const std::vector<std::string>& args) {
-    cxxopts::Options opts("buchar gen lexer", "Generate C++ LexerSpec (+ enum) from grammar");
+    cxxopts::Options opts("buchar gen", "Generate artifacts from language manifest");
     opts.add_options()
-      ("grammar",        "Path to .syn file (required)",                 cxxopts::value<std::string>())
-      ("I,include",      "Include path (repeatable)",                    cxxopts::value<std::vector<std::string>>())
-      ("out-cpp",        "Output .cpp path",                             cxxopts::value<std::string>()->default_value("out/generated/lexer/lexspec.cpp"))
-      ("out-hpp",        "Also emit a header (.hpp) with include guards",cxxopts::value<std::string>()->default_value(""))
-      ("export-ini",     "Also export an INI snapshot of the LexerSpec", cxxopts::value<std::string>()->default_value(""))
-      ("ns",             "Target namespace",                             cxxopts::value<std::string>()->default_value("buchar::cppgen::lexspec"))
-      ("func",           "Factory function name",                        cxxopts::value<std::string>()->default_value("makeCodeLexerSpec"))
-      ("header-guard",   "Header include guard symbol",                  cxxopts::value<std::string>()->default_value("BUCHAR_CPPGEN_LEXSPEC_HPP"))
-      ("enum-prefix",    "Enum constant prefix (e.g., TK_, TOK_)",       cxxopts::value<std::string>()->default_value("TK_"))
-      ("ids-base",       "First auto-assigned TokenId",                  cxxopts::value<int>()->default_value("1000"))
-      ("ident-case",     "identifiersCaseSensitive (0|1)",               cxxopts::value<int>()->default_value("1"))
-      ("emit-banner",    "Include provenance banner in .cpp (0|1)",      cxxopts::value<int>()->default_value("1"))
-      ("validate-only",  "Parse and validate only; do not write files",  cxxopts::value<bool>()->default_value("false"))
-      ("fail-on-warnings","Treat validation warnings as errors",         cxxopts::value<bool>()->default_value("false"))
-      ("stdout",         "Write the generated .cpp to stdout (skip header)", cxxopts::value<bool>()->default_value("false"))
-      ("print",          "Print syntax rules",                           cxxopts::value<bool>()->default_value("false"))
-      ("printcode",      "Print AST Assembler code in nodes",            cxxopts::value<bool>()->default_value("false"))
-      ("verbosity",      "Set verbosity level (0-2)",                    cxxopts::value<int>()->default_value("0"))
-      ("h,help",         "Show help");
+      ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
+      ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
+      ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
 
-    auto ap = make_argv("buchar gen lexer", args);
+      // Optional diagnostics identical to old parser generator (manifest holds defaults)
+      ("print",            "Print compiled syntax rules",               cxxopts::value<bool>()->default_value("false"))
+      ("printcode",        "Print inline assembler snippets",           cxxopts::value<bool>()->default_value("false"))
+      ("dump-ir",          "Dump IR to stdout (before codegen)",        cxxopts::value<bool>()->default_value("false"))
+      ("dump-only",        "Dump IR and exit (skip code emission)",     cxxopts::value<bool>()->default_value("false"))
+      ("verbosity",        "Verbosity (0-2)",                           cxxopts::value<int>()->default_value("0"))
+      ("h,help", "Show help");
+
+    auto ap = make_argv("buchar gen", rest);
 
     cxxopts::ParseResult res;
     try {
@@ -127,317 +156,295 @@ private:
     }
     if (res.count("help")) return print_usage_and_exit(opts, 0);
 
-    std::string grammar;
-    if (res.count("grammar")) grammar = res["grammar"].as<std::string>();
+    // Resolve language
+    std::string lang;
+    if (res.count("language")) lang = res["language"].as<std::string>();
 #if defined(CXXOPTS__VERSION_MAJOR) && CXXOPTS__VERSION_MAJOR >= 3
     auto unmatched = res.unmatched();
-    if (grammar.empty() && !unmatched.empty()) grammar = unmatched.front();
+    if (lang.empty() && !unmatched.empty()) lang = unmatched.front(); // allow positional
 #endif
-    if (grammar.empty()) {
-      std::cerr << "No grammar file specified.\n";
+    if (lang.empty()) {
+      std::cerr << "Missing required option: --language <name>\n";
       return print_usage_and_exit(opts, 1);
     }
 
-    const auto includes     = res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
-    const std::string out_cpp    = res["out-cpp"].as<std::string>();
-    const std::string out_hpp    = res["out-hpp"].as<std::string>();
-    const std::string export_ini = res["export-ini"].as<std::string>();
-    const std::string ns         = res["ns"].as<std::string>();
-    const std::string func       = res["func"].as<std::string>();
-    const std::string guard      = res["header-guard"].as<std::string>();
-    const std::string enum_prefix= res["enum-prefix"].as<std::string>();
-    const int  ids_base          = res["ids-base"].as<int>();
-    const bool ident_case        = (res["ident-case"].as<int>() != 0);
-    const bool emit_banner       = (res["emit-banner"].as<int>() != 0);
-    const bool validate_only     = res["validate-only"].as<bool>();
-    const bool fail_on_warnings  = res["fail-on-warnings"].as<bool>();
-    const bool to_stdout         = res["stdout"].as<bool>();
-    const bool print_rules       = res["print"].as<bool>();
-    const bool print_code        = res["printcode"].as<bool>();
-    const int  verbosity         = res["verbosity"].as<int>();
+    // Load manifest
+    std::string merr;
+    auto j = load_manifest(lang, merr);
+    if (!j) { std::cerr << merr << "\n"; return 2; }
 
-    // Parse grammar → TerminalCatalog via SyntaxParser (sink)
-    buchar::syntax::TerminalCatalog catalog;
-    catalog.setTokenNamePrefix(enum_prefix);
-    {
-      buchar::syntax::SyntaxParser parser;
-      parser.setTerminalCatalog(&catalog);
-      if (res.count("include")) {
-        for (const auto& dir : includes) parser.addIncludePath(dir);
-      }
-      parser.setVerbosity(verbosity);
-      parser.setPrintCode(print_code);
-      if (!parser.parseSyntaxFile(grammar)) {
-        std::cerr << "Failed to parse grammar '" << grammar << "': " << parser.getError() << "\n";
-        return 1; // grammar/file error
-      }
-      parser.setTerminalCatalog(nullptr); // avoid accidental reuse
-      if (print_rules) {
-        parser.printSyntax();
-      }
+    // Read manifest pieces (with defaults)
+    const auto& M = *j;
+
+    auto J = [&](const char* key) -> const nlohmann::json& {
+      static nlohmann::json empty;
+      if (!M.contains(key)) return empty; return M.at(key);
+    };
+    auto JG = [&](const nlohmann::json& obj, const char* key) -> const nlohmann::json& {
+      static nlohmann::json empty;
+      if (!obj.contains(key)) return empty; return obj.at(key);
+    };
+    auto S = [](const nlohmann::json& v, const char* def="")->std::string {
+      return v.is_string() ? v.get<std::string>() : std::string(def);
+    };
+    auto B = [](const nlohmann::json& v, bool def=false)->bool {
+      return v.is_boolean() ? v.get<bool>() : def;
+    };
+    auto I = [](const nlohmann::json& v, int def=0)->int {
+      return v.is_number_integer() ? v.get<int>() : def;
+    };
+    auto STRVEC = [](const nlohmann::json& v)->std::vector<std::string> {
+      std::vector<std::string> r;
+      if (v.is_array()) for (auto& e : v) if (e.is_string()) r.push_back(e.get<std::string>());
+      return r;
+    };
+
+    const auto& Jgrammar   = J("grammar");
+    const auto& Jgen       = J("generator");
+    const auto& Jenabled   = JG(Jgen, "enabled");
+    const auto& Jlexer     = JG(Jgen, "lexer");
+    const auto& Jparser    = JG(Jgen, "parser");
+    const auto& Jdump      = JG(Jparser, "dump");
+    const auto& Jscaffold  = JG(Jparser, "scaffold");
+    const auto& Jrules     = JG(Jparser, "rules");
+
+    const std::string grammarFile = S(JG(Jgrammar, "main"));
+    if (grammarFile.empty()) {
+      std::cerr << "manifest.json: grammar.main is required.\n";
+      return 2;
     }
+    const auto includePaths = STRVEC(JG(Jgrammar, "includePaths"));
 
-    // Basic validation (empty spelling, duplicate explicit IDs)
-    std::vector<buchar::lex::ValidationIssue> issues;
-    (void)buchar::lex::validate_catalog_basic(catalog, issues);
+    const std::string outRoot = S(JG(Jgen, "outRoot"), ("out/generated/languages/" + lang).c_str());
 
-    bool hasErr = false, hasWarn = false;
-    for (const auto& v : issues) {
-      if (v.kind == buchar::lex::ValidationIssue::Kind::Error) hasErr = true; else hasWarn = true;
-      std::cerr << (v.kind == buchar::lex::ValidationIssue::Kind::Error ? "error: " : "warning: ")
-                << v.message << "\n";
-    }
-    if (hasErr) return 2;
-    if (fail_on_warnings && hasWarn) return 2;
+    // Enabled flags (manifest defaults)
+    bool wantLexer  = B(JG(Jenabled, "lexer"), true);
+    bool wantParser = B(JG(Jenabled, "parser"), true);
 
-    if (validate_only) {
-      std::cout << "Validation OK.\n";
-      return 0;
-    }
+    // Subcommand defaults (if used)
+    if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
+    if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
-    // Codegen (enum + factory)
-    buchar::cppgen::lexspec::GenOptions opt;
-    opt.ns                       = ns;
-    opt.func_name                = func;
-    opt.header_guard             = guard;
-    opt.enum_prefix              = enum_prefix;   // --enum-prefix
-    opt.ids_base                 = ids_base;
-    opt.emit_banner              = emit_banner;
-    opt.identifiersCaseSensitive = ident_case;
-    opt.fail_on_warnings         = fail_on_warnings;
+    // CLI overrides (if present)
+    const std::string ovLex = res["lexer"].as<std::string>();
+    const std::string ovPar = res["parser"].as<std::string>();
+    if (!ovLex.empty())  { bool v; if (!to_bool_onoff(ovLex, v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; }  wantLexer=v; }
+    if (!ovPar.empty())  { bool v; if (!to_bool_onoff(ovPar, v)) { std::cerr << "--parser expects ON|OFF\n"; return 2; } wantParser=v; }
 
-    // Ensure dirs and emit
-    std::string e1, e2;
-    if (!to_stdout) {
-      if (!ensure_parent_dir(out_cpp, e1)) { std::cerr << "Failed to prepare output dir for " << out_cpp << ": " << e1 << "\n"; return 3; }
-      if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, e2)) { std::cerr << "Failed to prepare output dir for " << out_hpp << ": " << e2 << "\n"; return 3; }
-    }
-
-    std::string genErr;
-    if (to_stdout) {
-      fs::path tmp = fs::temp_directory_path() / "buchar_gen_lexspec.cpp";
-      if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(catalog, opt, tmp.string(), /*hpp*/"", &genErr)) {
-        std::cerr << genErr << "\n"; return 3;
-      }
-      std::ifstream in(tmp, std::ios::binary);
-      std::cout << in.rdbuf();
-    } else {
-      if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(catalog, opt, out_cpp, out_hpp, &genErr)) {
-        std::cerr << genErr << "\n"; return 3;
-      }
-    }
-
-    // Optional INI export
-    if (!export_ini.empty()) {
-      std::string perr;
-      if (!ensure_parent_dir(export_ini, perr)) {
-        std::cerr << "Failed to prepare output dir for " << export_ini << ": " << perr << "\n";
-        return 3;
-      }
-      if (!buchar::syntax::exportLexerSpecIni(catalog, export_ini, ids_base, ident_case, &perr)) {
-        std::cerr << "Failed to write INI '" << export_ini << "': " << perr << "\n";
-        return 3;
-      }
-    }
-
-    return 0;
-  }
-
-private:
-  // ----------------------- NEW: generator for hard-coded CodeParser -----------------------
-  static std::string to_pascal(const std::string& stem) {
-    std::string out; out.reserve(stem.size()+8);
-    bool up = true;
-    for (unsigned char c : stem) {
-      if (!std::isalnum(c)) { up = true; continue; }
-      if (up) { out.push_back((char)std::toupper(c)); up = false; }
-      else    { out.push_back((char)std::tolower(c)); }
-    }
-    if (out.empty()) return "Grammar";
-    return out;
-  }
-
-  int run_gen_parser(const std::vector<std::string>& args) {
-    cxxopts::Options opts("buchar gen parser", "Generate hard-coded C++ CodeParser (scaffold + rule code) from grammar");
-    opts.add_options()
-      // inputs & basic behavior
-      ("grammar",          "Path to .syn file (required)",                cxxopts::value<std::string>())
-      ("I,include",        "Include path (repeatable)",                   cxxopts::value<std::vector<std::string>>())
-      ("ns",               "Target C++ namespace",                        cxxopts::value<std::string>()->default_value("buchar::generated"))
-      ("class",            "Parser class name (default: <GrammarStem>Parser)", cxxopts::value<std::string>()->default_value(""))
-      ("token-prefix",     "Token constant prefix in tokens header",      cxxopts::value<std::string>()->default_value("TOK_"))
-      ("deterministic",    "Deterministic emission order (0|1)",          cxxopts::value<int>()->default_value("1"))
-      // scaffold outputs
-      ("out-parser-hpp",   "Output header path for parser class",         cxxopts::value<std::string>()->default_value(""))
-      ("out-parser-cpp",   "Output source path for parser class",         cxxopts::value<std::string>()->default_value(""))
-      ("out-tokens-hpp",   "Optional tokens header (empty to skip)",      cxxopts::value<std::string>()->default_value(""))
-      // IR dump
-      ("print",            "Print compiled syntax rules",                 cxxopts::value<bool>()->default_value("false"))
-      ("printcode",        "Print inline assembler snippets",             cxxopts::value<bool>()->default_value("false"))
-      ("dump-ir",          "Dump IR to stdout (before codegen)",          cxxopts::value<bool>()->default_value("false"))
-      ("dump-ir-by-source","Group IR by source .syn file (default on)",   cxxopts::value<bool>()->default_value("true"))
-      ("dump-ir-show-code","Include node code snippets in IR dump",       cxxopts::value<bool>()->default_value("false"))
-      ("dump-ir-max-len",  "Max chars for code snippet",                  cxxopts::value<int>()->default_value("80"))
-      ("dump-only",        "Dump IR and exit (skip code emission)",       cxxopts::value<bool>()->default_value("false"))
-      // rule code emission
-      ("out-dir",          "Output directory for rule code shards/TU",    cxxopts::value<std::string>()->default_value("out/generated/parser"))
-      ("split",            "Split mode: single | per-source",             cxxopts::value<std::string>()->default_value("per-source"))
-      ("rules-subdir",     "Subfolder for per-rule .inc files",           cxxopts::value<std::string>()->default_value("rules"))
-      ("emit-banner",      "Include banner comments (0|1)",               cxxopts::value<int>()->default_value("1"))
-      ("header",           "Public header name included by shards",       cxxopts::value<std::string>()->default_value("GeneratedParser.hpp"))
-      ("common-header",    "Common helpers header name",                  cxxopts::value<std::string>()->default_value("GeneratedParser_common.hpp"))
-      // misc
-      ("verbosity",        "Verbosity (0-2)",                             cxxopts::value<int>()->default_value("0"))
-      ("h,help",           "Show help");
-
-    auto ap = make_argv("buchar gen parser", args);
-
-    cxxopts::ParseResult res;
-    try {
-      res = opts.parse(ap.argc, ap.argv.data());
-    } catch (const std::exception& e) {
-      std::cerr << "Error parsing options: " << e.what() << "\n";
-      return print_usage_and_exit(opts, 2);
-    }
-    if (res.count("help")) return print_usage_and_exit(opts, 0);
-
-    // Resolve grammar file: --grammar wins; otherwise first unmatched positional
-    std::string grammar;
-    if (res.count("grammar")) grammar = res["grammar"].as<std::string>();
-#if defined(CXXOPTS__VERSION_MAJOR) && CXXOPTS__VERSION_MAJOR >= 3
-    auto unmatched = res.unmatched();
-    if (grammar.empty() && !unmatched.empty()) grammar = unmatched.front();
-#endif
-    if (grammar.empty()) {
-      std::cerr << "No grammar file specified.\n";
-      return print_usage_and_exit(opts, 1);
-    }
-
-    // Grab options
-    const auto includes   = res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
-    const std::string ns  = res["ns"].as<std::string>();
-    const std::string cls = res["class"].as<std::string>();
-    const std::string tokenPref = res["token-prefix"].as<std::string>();
-    const bool deterministic = (res["deterministic"].as<int>() != 0);
     const bool print_rules = res["print"].as<bool>();
     const bool print_code  = res["printcode"].as<bool>();
+    const bool dumpIR_cli  = res["dump-ir"].as<bool>();
+    const bool dumpOnly    = res["dump-only"].as<bool>();
     const int  verbosity   = res["verbosity"].as<int>();
 
-    // Derive sensible defaults
-    const std::string stem = fs::path(grammar).stem().string();
-    const std::string className = cls.empty() ? (to_pascal(stem) + "Parser") : cls;
-
-    std::string out_parser_hpp = res["out-parser-hpp"].as<std::string>();
-    std::string out_parser_cpp = res["out-parser-cpp"].as<std::string>();
-    std::string out_tokens_hpp = res["out-tokens-hpp"].as<std::string>();
-
-    if (out_parser_hpp.empty())
-      out_parser_hpp = (fs::path("include") / "buchar" / "generated" / (className + ".hpp")).string();
-    if (out_parser_cpp.empty())
-      out_parser_cpp = (fs::path("src") / "generated" / (className + ".cpp")).string();
-
-    // If user did not pass the flag at all or left it empty, auto-emit tokens header;
-    // to skip, they must pass --out-tokens-hpp=""
-    if (!res.count("out-tokens-hpp") || out_tokens_hpp.empty())
-      out_tokens_hpp = (fs::path("include") / "buchar" / "generated" / (stem + "_tokens.hpp")).string();
-
-    // Parse grammar
+    // ----------------- Parse grammar into TerminalCatalog -----------------
     buchar::syntax::TerminalCatalog catalog;
-    catalog.setTokenNamePrefix(tokenPref);
+    // Use parser token prefix for tokens header; lexer has its own prefix for enum.
+    catalog.setTokenNamePrefix( S(JG(Jparser, "token_prefix"), "TOK_") );
 
     buchar::syntax::SyntaxParser parser;
     parser.setTerminalCatalog(&catalog);
-    for (const auto& dir : includes) parser.addIncludePath(dir);
+    for (const auto& dir : includePaths) parser.addIncludePath(dir);
     parser.setVerbosity(verbosity);
     parser.setPrintCode(print_code);
 
-    if (!parser.parseSyntaxFile(grammar)) {
-      std::cerr << "Failed to parse grammar '" << grammar << "': " << parser.getError() << "\n";
+    if (!parser.parseSyntaxFile(grammarFile)) {
+      std::cerr << "Failed to parse grammar '" << grammarFile << "': " << parser.getError() << "\n";
       return 1;
     }
     if (print_rules) parser.printSyntax();
 
     const auto& startRule = parser.getStartRule();
-    if (!startRule) {
-      std::cerr << "Internal: start rule is null.\n";
-      return 1;
-    }
+    if (!startRule) { std::cerr << "Internal: start rule is null.\n"; return 1; }
 
-    // Build IR program (uses TNode origins to preserve per-source factoring)
+    // ----------------- Optional IR dump knobs -----------------
+    const bool dumpIR = dumpIR_cli || B(JG(Jdump, "ir"), false);
+    const bool dumpBySource = B(JG(Jdump, "by_source"), true);
+    const bool dumpShowCode = B(JG(Jdump, "show_code"), false);
+    const int  dumpMaxLen = I(JG(Jdump, "snippet_max"), 80);
+    const bool dumpOnlyManifest = B(JG(Jdump, "only"), false);
+    const bool dumpJustIR = dumpOnly || dumpOnlyManifest;
+
     auto irProg = buchar::cppgen::parserir::build_ir_program(startRule.get());
-
-    // Optional IR dump
-    const bool dumpIR          = res["dump-ir"].as<bool>();
-    const bool dumpBySource    = res["dump-ir-by-source"].as<bool>();
-    const bool dumpShowCode    = res["dump-ir-show-code"].as<bool>();
-    const int  dumpMaxLen      = res["dump-ir-max-len"].as<int>();
-    const bool dumpOnly        = res["dump-only"].as<bool>();
-
-    if (dumpIR || dumpOnly) {
+    if (dumpIR || dumpJustIR) {
       buchar::cppgen::parserir::DumpOptions dopt;
       dopt.groupBySource = dumpBySource;
       dopt.showCode      = dumpShowCode;
       dopt.codeSnippetMax= dumpMaxLen > 0 ? static_cast<std::size_t>(dumpMaxLen) : 80;
       buchar::cppgen::parserir::dump_program(irProg, std::cout, dopt);
       std::cout.flush();
-      if (dumpOnly) return 0;
+      if (dumpJustIR) return 0;
     }
 
-    // Ensure scaffold output directories exist
-    std::string e;
-    if (!ensure_parent_dir(out_parser_hpp, e)) { std::cerr << e << "\n"; return 3; }
-    if (!ensure_parent_dir(out_parser_cpp, e)) { std::cerr << e << "\n"; return 3; }
-    if (!out_tokens_hpp.empty() && !ensure_parent_dir(out_tokens_hpp, e)) { std::cerr << e << "\n"; return 3; }
+    // ----------------- LEXER GENERATION (if enabled) -----------------
+    if (wantLexer) {
+      // Optional cleanup of the whole lexer outRoot (opt-in)
+      const bool cleanLexer = B(JG(Jlexer, "clean"), false) || B(JG(Jgen, "clean"), false);
+      if (cleanLexer) {
+        const fs::path lexRoot = fs::path(outRoot) / "lexer";
+        std::string eclean;
+        if (!reset_dir(lexRoot, &eclean)) { std::cerr << eclean << "\n"; return 3; }
+      }else{
+        std::cout << "Skipping lexer cleanup (disabled).\n";
+      }
 
-    // Emit scaffold
-    try {
-      buchar::cppgen::CodeParserGenOptions opt;
-      opt.grammarName        = stem;
-      opt.className          = className;
-      opt.targetNamespace    = ns;
-      opt.tokensHeaderPath   = out_tokens_hpp;              // empty => skip
-      opt.parserHeaderPath   = out_parser_hpp;
-      opt.parserSourcePath   = out_parser_cpp;
-      opt.tokenNamePrefix    = tokenPref;
-      opt.deterministicOrder = deterministic;
+      buchar::cppgen::lexspec::GenOptions opt;
+      opt.ns                       = S(JG(Jlexer, "ns"), "buchar::langs::X::lexer");
+      opt.func_name                = S(JG(Jlexer, "func"), "makeCodeLexerSpec");
+      opt.header_guard             = S(JG(Jlexer, "header_guard"), "BUCHAR_LANG_LEXER_HPP");
+      opt.enum_prefix              = S(JG(Jlexer, "enum_prefix"), "TK_");
+      opt.ids_base                 = I(JG(Jlexer, "ids_base"), 1000);
+      opt.emit_banner              = B(JG(Jlexer, "emit_banner"), true);
+      opt.identifiersCaseSensitive = B(JG(Jlexer, "identifiersCaseSensitive"), true);
+      opt.fail_on_warnings         = false; // keep simple here; validation prints below
 
-      buchar::cppgen::emit_code_parser_scaffold(startRule, catalog, opt);
-    } catch (const std::exception& ex) {
-      std::cerr << "Generation failed: " << ex.what() << "\n";
-      return 3;
+      // Re-validate catalog for lexer (use the lexer enum prefix)
+      buchar::syntax::TerminalCatalog lexCatalog = catalog;
+      lexCatalog.setTokenNamePrefix(opt.enum_prefix);
+
+      const auto& Jout = JG(Jlexer, "out");
+      std::string out_cpp = substitute_outroot(S(JG(Jout, "cpp"), "${outRoot}/lexer/src/lexspec.cpp"), outRoot);
+      std::string out_hpp = substitute_outroot(S(JG(Jout, "hpp"), ("${outRoot}/lexer/include/buchar/langs/"+lang+"/lexer/tokens.hpp").c_str()), outRoot);
+      std::string out_ini = substitute_outroot(S(JG(Jout, "ini"), ""), outRoot);
+
+      /*
+      // Clean lexer subtree once (safe: we only touch manifest outRoot)
+      {
+        fs::path lexRoot = fs::path(outRoot) / "lexer";
+        std::string eclean;
+        if (!clean_tree(lexRoot, eclean)) { std::cerr << eclean << "\n"; return 3; }
+      }
+      */
+
+      std::string e1, e2, e3;
+      if (!ensure_parent_dir(out_cpp, e1)) { std::cerr << e1 << "\n"; return 3; }
+      if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, e2)) { std::cerr << e2 << "\n"; return 3; }
+      if (!out_ini.empty() && !ensure_parent_dir(out_ini, e3)) { std::cerr << e3 << "\n"; return 3; }
+
+      std::string genErr;
+      if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(lexCatalog, opt, out_cpp, out_hpp, &genErr)) {
+        std::cerr << "lexer codegen error: " << genErr << "\n"; return 3;
+      }
+      if (!out_ini.empty()) {
+        std::string perr;
+        if (!buchar::syntax::exportLexerSpecIni(lexCatalog, out_ini, opt.ids_base, opt.identifiersCaseSensitive, &perr)) {
+          std::cerr << "Failed to write INI '" << out_ini << "': " << perr << "\n";
+          return 3;
+        }
+      }
+      std::cout << "Generated lexer:\n  " << out_cpp << (out_hpp.empty() ? "" : ("\n  " + out_hpp)) << (out_ini.empty() ? "" : ("\n  " + out_ini)) << "\n";
     }
 
-    std::cout << "Generated scaffold:\n  " << out_parser_hpp << "\n  " << out_parser_cpp << "\n";
-    if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
+    // ----------------- PARSER GENERATION (if enabled) -----------------
+    if (wantParser) {
+      const std::string ns             = S(JG(Jparser, "ns"), "buchar::generated");
+      const std::string cls            = S(JG(Jparser, "class"), "");
+      const std::string tokenPrefix    = S(JG(Jparser, "token_prefix"), "TOK_");
+      const bool deterministic         = B(JG(Jparser, "deterministic"), true);
 
-    // Emit rule bodies
-    buchar::cppgen::parsergen::ParserRuleGenOptions popt;
-    popt.out_dir            = res["out-dir"].as<std::string>();
-    popt.rules_subdir       = res["rules-subdir"].as<std::string>();
-    popt.ns                 = ns;
-    popt.cls                = className; // <-- use resolved className, not raw res["class"]
-    popt.header_name        = res["header"].as<std::string>();
-    popt.common_header_name = res["common-header"].as<std::string>();
-    const auto splitStr     = res["split"].as<std::string>();
-    popt.split              = (splitStr == "single")
-                              ? buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::SingleTU
-                              : buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::PerSource;
-    popt.emit_banner        = (res["emit-banner"].as<int>() != 0);
+      // Derive class name if empty from grammar stem
+      const std::string stem = fs::path(grammarFile).stem().string();
+      auto to_pascal = [](const std::string& s)->std::string {
+        std::string out; out.reserve(s.size()+8); bool up=true;
+        for (unsigned char c : s) { if (!std::isalnum(c)) { up=true; continue; } out.push_back(up ? (char)std::toupper(c) : (char)std::tolower(c)); up=false; }
+        if (out.empty()) return "Grammar"; return out + "Parser";
+      };
+      const std::string className = cls.empty() ? to_pascal(stem) : cls;
 
-    // Ensure rule emission directories (top-level out-dir and nested rules-subdir) exist
-    if (!ensure_dir(popt.out_dir, e)) { std::cerr << e << "\n"; return 3; }
-    if (!popt.rules_subdir.empty() && popt.rules_subdir != "." ) {
-      const std::string rulesDir = (fs::path(popt.out_dir) / popt.rules_subdir).string();
-      if (!ensure_dir(rulesDir, e)) { std::cerr << e << "\n"; return 3; }
+      // Scaffold outputs
+      std::string out_parser_hpp = substitute_outroot(
+        S(JG(Jscaffold,"out_hpp"), "${outRoot}/parser/include/buchar/langs/<lang>/parser/GeneratedParser.hpp"), outRoot);
+      std::string out_parser_cpp = substitute_outroot(
+        S(JG(Jscaffold,"out_cpp"), "${outRoot}/parser/src/GeneratedParser.cpp"), outRoot);
+      std::string out_tokens_hpp = substitute_outroot(
+        S(JG(Jscaffold,"out_tokens_hpp"), "${outRoot}/lexer/include/buchar/langs/<lang>/lexer/tokens.hpp"), outRoot);
+
+      // Replace <lang> placeholder with actual language name if present
+      auto replace_lang = [&](std::string& s) {
+        const std::string key = "<lang>";
+        std::size_t pos = 0;
+        while ((pos = s.find(key, pos)) != std::string::npos) {
+          s.replace(pos, key.size(), lang);
+          pos += lang.size();
+        }
+      };
+      replace_lang(out_parser_hpp);
+      replace_lang(out_parser_cpp);
+      replace_lang(out_tokens_hpp);
+
+      // Ensure scaffold dirs
+      std::string e;
+      if (!ensure_parent_dir(out_parser_hpp, e)) { std::cerr << e << "\n"; return 3; }
+      if (!ensure_parent_dir(out_parser_cpp, e)) { std::cerr << e << "\n"; return 3; }
+      if (!out_tokens_hpp.empty() && !ensure_parent_dir(out_tokens_hpp, e)) { std::cerr << e << "\n"; return 3; }
+
+      try {
+        buchar::cppgen::CodeParserGenOptions opt;
+        opt.grammarName        = stem;
+        opt.className          = className;
+        opt.targetNamespace    = ns;
+        opt.tokensHeaderPath   = out_tokens_hpp;
+        opt.parserHeaderPath   = out_parser_hpp;
+        opt.parserSourcePath   = out_parser_cpp;
+        opt.tokenNamePrefix    = tokenPrefix;
+        opt.deterministicOrder = deterministic;
+        buchar::cppgen::emit_code_parser_scaffold(startRule, catalog, opt);
+      } catch (const std::exception& ex) {
+        std::cerr << "parser scaffold generation failed: " << ex.what() << "\n";
+        return 3;
+      }
+
+      // Rule emission
+      buchar::cppgen::parsergen::ParserRuleGenOptions popt;
+      popt.out_dir            = substitute_outroot(S(JG(Jrules, "out_dir"), "${outRoot}/parser/src"), outRoot);
+      popt.rules_subdir       = S(JG(Jrules, "rules_subdir"), "rules");
+      popt.ns                 = ns;
+      popt.cls                = className;
+      // Ensure ${outRoot} is expanded so the emitter can compute a proper public include path
+      popt.header_name        = substitute_outroot(S(JG(Jrules, "header"), "GeneratedParser.hpp"), outRoot);
+      popt.common_header_name = S(JG(Jrules, "common_header"), "GeneratedParser_common.hpp");
+      popt.split              = (S(JG(Jrules, "split"), "per-source") == "single")
+                                ? buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::SingleTU
+                                : buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::PerSource;
+      popt.emit_banner        = B(JG(Jrules, "emit_banner"), true);
+
+      // Optional cleanup of rules subdir (opt-in; safe: doesn’t touch header/cpp scaffold)
+      const bool cleanParser = B(JG(Jparser, "clean"), false) || B(JG(Jrules, "clean"), false);
+      if (cleanParser) {
+        fs::path rulesDir = fs::path(popt.out_dir);
+        if (!popt.rules_subdir.empty() && popt.rules_subdir != ".")
+          rulesDir /= popt.rules_subdir;
+        std::string eclean;
+        if (!reset_dir(rulesDir, &eclean)) { std::cerr << eclean << "\n"; return 3; }
+      }else{
+       std::cout << "Skipping parser rules cleanup (disabled).\n"; 
+      }
+
+      // Ensure parent dir exists for the common header/TUs when not cleaned
+      std::cout << "Generated parser:\n"
+                << "  " << out_parser_hpp << "\n"
+                << "  " << out_parser_cpp << "\n"
+                << "  (rules under) " << popt.out_dir << '/' << popt.rules_subdir << "\n";
+
+      if (!ensure_dir(popt.out_dir, e)) { std::cerr << e << "\n"; return 3; }
+      if (!popt.rules_subdir.empty() && popt.rules_subdir != ".") {
+        const std::string rulesDir = (fs::path(popt.out_dir) / popt.rules_subdir).string();
+        if (!ensure_dir(rulesDir, e)) { std::cerr << e << "\n"; return 3; }
+      }
+
+      std::string genErr;
+      if (!buchar::cppgen::parsergen::emit_parser_rules(irProg, popt, &genErr)) {
+        std::cerr << "parser rule codegen error: " << genErr << "\n";
+        return 3;
+      }
+
+      if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
 
-    std::string genErr;
-    if (!buchar::cppgen::parsergen::emit_parser_rules(irProg, popt, &genErr)) {
-      std::cerr << "parser codegen error: " << genErr << "\n";
-      return 3;
+    if (!wantLexer && !wantParser) {
+      std::cout << "Nothing to generate (both lexer and parser disabled).\n";
     }
 
-    std::cout << "Generated rule code under: " << popt.out_dir << "\n";
     return 0;
   }
 };

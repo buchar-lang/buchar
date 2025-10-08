@@ -1,40 +1,58 @@
 // =============================================
-// File: src\core\cppgen\emit_code_parser.cpp
+// File: include/buchar/cppgen/emit_code_parser.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#ifndef BUCHAR_CPPGEN_EMIT_CODEPARSER_HPP
-#define BUCHAR_CPPGEN_EMIT_CODEPARSER_HPP
+#ifndef BUCHAR_CPPGEN_EMIT_CODE_PARSER_HPP
+#define BUCHAR_CPPGEN_EMIT_CODE_PARSER_HPP
 
+#include <memory>
 #include <string>
-#include <buchar/syntax/syntax_kernel.hpp>
-#include <buchar/syntax/terminal_catalog.hpp>
+#include <string_view>
+#include <vector>
+
+#include <buchar/syntax/syntax_kernel.hpp>       // TRule
+#include <buchar/syntax/terminal_catalog.hpp>    // TerminalCatalog
 
 namespace buchar::cppgen {
 
+// Options for emitting the parser scaffold (class + trivial .cpp)
+// Rule bodies are emitted separately via emit_parser_rules(...).
 struct CodeParserGenOptions {
-    // Naming
-    std::string grammarName;                 // e.g. "arithmetics"
-    std::string className;                   // e.g. "ArithmeticsParser"; if empty, derive from grammarName
+    // Human name of the grammar (usually stem of .syn)
+    std::string grammarName;
+
+    // Fully-qualified target namespace for the generated class, e.g. "buchar::langs::buchar::parser"
     std::string targetNamespace = "buchar::generated";
 
-    // Output paths (absolute or project-relative)
-    std::string tokensHeaderPath;            // optional; empty => don’t emit
-    std::string parserHeaderPath;            // required
-    std::string parserSourcePath;            // required
+    // Class name for the parser (e.g., "BucharParser")
+    std::string className = "GeneratedParser";
 
-    // Style
-    std::string tokenNamePrefix = "TOK_";    // human-friendly names in tokens header
-    bool deterministicOrder = true;          // stable file output ordering
+    // Where to write the public header and source (absolute or project-relative)
+    std::string parserHeaderPath; // e.g. out/.../GeneratedParser.hpp
+    std::string parserSourcePath; // e.g. out/.../GeneratedParser.cpp
+
+    // Optional tokens header to include from the public header (empty => no include)
+    // This header typically defines the token enumeration constants the lexer uses.
+    std::string tokensHeaderPath;
+
+    // Token name prefix the TerminalCatalog used for parser token ids (e.g., "TOK_")
+    std::string tokenNamePrefix = "TOK_";
+
+    // If true, normalize emission order deterministically (no effect here, kept for compatibility)
+    bool deterministicOrder = true;
 };
 
-/// Emit a hard-coded parser skeleton (compiles, no rule logic yet).
-/// Throws std::runtime_error on IO errors or invalid inputs.
-void emit_code_parser_scaffold(const buchar::syntax::PRule& startRule,
-                               const buchar::syntax::TerminalCatalog& catalog,
-                               const CodeParserGenOptions& opt);
+// Emits the parser scaffold (old API, best-effort from TRule chain).
+void emit_code_parser_scaffold(const std::shared_ptr<buchar::syntax::TRule>& startRule,
+                               const buchar::syntax::TerminalCatalog&        catalog,
+                               const CodeParserGenOptions&                    opt);
+
+// NEW: Emits the parser scaffold when you already have the (deduped) rule list from IR.
+void emit_code_parser_scaffold(const std::vector<std::string>& ruleNames,
+                               const CodeParserGenOptions&     opt);
 
 } // namespace buchar::cppgen
 
-#endif // BUCHAR_CPPGEN_EMIT_CODEPARSER_HPP
+#endif // BUCHAR_CPPGEN_EMIT_CODE_PARSER_HPP

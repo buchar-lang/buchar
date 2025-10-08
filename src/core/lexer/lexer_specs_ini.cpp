@@ -5,7 +5,7 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include "buchar/lexer/lexer_specs_ini.hpp"
-#include "buchar/util/ini.hpp"
+#include "buchar/util/buchar_ini_wrapper.hpp"
 
 // If you have the real types, include them:
 #include "buchar/lexer/lexer_config.hpp" // defines LexerSpec, TerminalDef, DelimiterDef

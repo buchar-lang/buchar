@@ -6,19 +6,131 @@
 
 #include <buchar/cppgen/emit_parser_rules.hpp>
 
+#include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_exec.hpp>
+
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <unordered_map>
 #include <unordered_set>
-#include <algorithm>
 #include <cctype>
+#include <iostream>
 
-#include <buchar/ast/ast_assembler_ir.hpp>       // IR types (for emission literals)
-#include <buchar/ast/ast_assembler_compiler.hpp> // compileScript(...)
-#include <buchar/ast/ast_assembler_exec.hpp>     // executeIR(...)
-
-namespace A  = buchar::ast::assembler;
 namespace fs = std::filesystem;
+
+namespace {
+
+static std::string sanitize_ident(const std::string& s) {
+    std::string out; out.reserve(s.size()+8);
+    auto isId = [](char ch){ return std::isalnum((unsigned char)ch) || ch=='_'; };
+    for (char ch : s) out.push_back(isId(ch) ? ch : '_');
+    if (out.empty() || std::isdigit((unsigned char)out[0])) out.insert(out.begin(), '_');
+    return out;
+}
+
+static std::string ns_open(const std::string& ns) {
+    std::ostringstream oss;
+    std::vector<std::string> parts;
+    for (size_t i=0;i<ns.size();) {
+        size_t j = ns.find("::", i);
+        if (j == std::string::npos) { parts.push_back(ns.substr(i)); break; }
+        parts.push_back(ns.substr(i, j-i)); i = j + 2;
+    }
+    if (parts.empty()) parts.push_back(ns);
+    for (auto& p : parts) if (!p.empty()) oss << "namespace " << p << " { ";
+    return oss.str();
+}
+
+static std::string ns_close(const std::string& ns) {
+    size_t n=1;
+    for (size_t pos=0;;) {
+        pos = ns.find("::", pos);
+        if (pos == std::string::npos) break;
+        ++n; pos += 2;
+    }
+    std::ostringstream oss;
+    for (size_t i=0;i<n;i++) oss << "} ";
+    return oss.str();
+}
+
+static void ensure_dir_or_throw(const fs::path& p) {
+    std::error_code ec;
+    fs::create_directories(p, ec);
+    if (ec) throw std::runtime_error("Failed to create directory: " + p.string() + " (" + ec.message() + ")");
+}
+
+static std::string banner(const std::string& title) {
+    std::ostringstream oss;
+    oss << "// === " << title << " ===\n";
+    return oss.str();
+}
+
+// Emit a compact C++ initializer for assembler::Value
+static void emit_value(std::ostream& os, const buchar::ast::assembler::Value& v) {
+    using namespace buchar::ast::assembler;
+    os << "{ ";
+    os << "::buchar::ast::assembler::ValueKind::";
+    switch (v.kind) {
+        case ValueKind::Literal:           os << "Literal"; break;
+        case ValueKind::PlaceholderDollar: os << "PlaceholderDollar"; break;
+        case ValueKind::PlaceholderHash:   os << "PlaceholderHash"; break;
+    }
+    os << ", ";
+    os << "\"" << v.text << "\", ";
+    os << (v.adopt ? "true" : "false");
+    os << " }";
+}
+
+// Emit a C++ initializer for assembler::Instr
+static void emit_instr(std::ostream& os, const buchar::ast::assembler::Instr& I) {
+    using namespace buchar::ast::assembler;
+    auto opName = [](Op op)->const char* {
+        switch (op) {
+            case Op::Create:    return "Create";
+            case Op::Push:      return "Push";
+            case Op::Pop:       return "Pop";
+            case Op::Set:       return "Set";
+            case Op::SetNode:   return "SetNode";
+            case Op::PushToken: return "PushToken";
+            case Op::PopToken:  return "PopToken";
+        }
+        return "Create";
+    };
+    auto regName = [](Reg r)->const char* {
+        switch (r) {
+            case Reg::RA: return "RA";
+            case Reg::RB: return "RB";
+            case Reg::RC: return "RC";
+        }
+        return "RA";
+    };
+
+    os << "{ ";
+    os << "::buchar::ast::assembler::Op::" << opName(I.op) << ", ";
+    os << "::buchar::ast::assembler::Reg::" << regName(I.dst) << ", ";
+    os << "::buchar::ast::assembler::Reg::" << regName(I.src) << ", ";
+    os << "\"" << I.nodeType << "\", ";
+    os << "\"" << I.field    << "\", ";
+    emit_value(os, I.value);
+    os << " }";
+}
+
+// Turn an absolute or project-relative file path into a public include like
+//   ".../include/buchar/langs/buchar/parser/GeneratedParser.hpp"
+// → "buchar/langs/buchar/parser/GeneratedParser.hpp"
+static std::string to_public_include_path(std::string p)
+{
+    for (char& c : p) if (c == '\\') c = '/';
+    const std::string needle = "/include/";
+    const auto pos = p.find(needle);
+    if (pos != std::string::npos) return p.substr(pos + needle.size());
+    const auto lastSlash = p.find_last_of('/');
+    if (lastSlash != std::string::npos && lastSlash + 1 < p.size()) return p.substr(lastSlash + 1);
+    return p;
+}
+
+} // anonymous namespace
 
 namespace buchar::cppgen::parsergen {
 
@@ -26,341 +138,265 @@ using buchar::cppgen::parserir::IRProgram;
 using buchar::cppgen::parserir::IRRule;
 using buchar::cppgen::parserir::IRNode;
 
-static std::string to_ascii_ident(std::string_view s) {
-    std::string out; out.reserve(s.size() + 8);
-    auto isIdentStart = [](unsigned char c){ return std::isalpha(c) || c=='_'; };
-    auto isIdentCont  = [](unsigned char c){ return std::isalnum(c) || c=='_'; };
+static void emit_common_header(const ParserRuleGenOptions& opt) {
+    fs::path dst = fs::path(opt.out_dir) / opt.common_header_name;
+    ensure_dir_or_throw(dst.parent_path());
+    std::ofstream out(dst, std::ios::binary);
+    if (!out) throw std::runtime_error("Cannot open for write: " + dst.string());
 
-    if (s.empty() || !isIdentStart((unsigned char)s.front())) out.push_back('_');
-    for (unsigned char c : s) {
-        if (isIdentCont(c)) out.push_back((char)c);
-        else out.push_back('_');
-    }
-    // collapse consecutive '_'
-    out.erase(std::unique(out.begin(), out.end(), [](char a, char b){ return a=='_' && b=='_'; }), out.end());
-    if (!out.empty() && out.back()=='_') out.pop_back();
-    if (out.empty()) out = "_";
-    return out;
+    out << "// AUTO-GENERATED. Shared helpers for rule TUs.\n";
+    if (opt.emit_banner) out << banner("COMMON HEADER");
+
+    out << "#pragma once\n";
+    out << "#include <" << to_public_include_path(opt.header_name) << ">\n";
+    out << "#include <buchar/ast/ast_assembler_ir.hpp>\n";
+    out << "#include <buchar/ast/ast_assembler_exec.hpp>\n";
+    out.close();
 }
 
-std::string sanitize_rule_name(std::string_view ruleName) {
-    return to_ascii_ident(ruleName);
-}
-
-static std::string leaf_name(std::string_view path) {
-#ifdef _WIN32
-    const char sep1 = '\\', sep2 = '/';
-#else
-    const char sep1 = '/', sep2 = '/';
-#endif
-    auto pos = path.find_last_of(sep1);
-    if (pos == std::string_view::npos) pos = path.find_last_of(sep2);
-    return std::string(pos == std::string_view::npos ? path : path.substr(pos + 1));
-}
-
-static std::string make_slug(std::string_view s) {
-    // cheap checksum-ish slug; stable but not cryptographic
-    uint32_t h = 2166136261u;
-    for (unsigned char c : s) { h ^= c; h *= 16777619u; }
-    std::ostringstream os; os << std::hex << h;
-    return os.str();
-}
-
-std::string shard_name_from_source(std::string_view sourcePath) {
-    std::string base = leaf_name(sourcePath);
-    if (base.empty()) base = "unknown";
-    auto noDots = base;
-    std::replace(noDots.begin(), noDots.end(), '.', '_');
-    return noDots + "_" + make_slug(sourcePath);
-}
-
-static bool ensure_dir(const fs::path& p, std::string* err) {
-    std::error_code ec;
-    if (fs::exists(p)) return true;
-    if (!fs::create_directories(p, ec)) {
-        if (err) *err = "Failed to create directory: " + p.string() + " (" + ec.message() + ")";
-        return false;
-    }
-    return true;
-}
-
-static void emit_banner(std::ostream& out) {
-    out << "// This file was generated by Buchar CodeParser generator.\n"
-           "// Do not edit by hand.\n\n";
-}
-
-// -----------------------------------------------------------------------------
-// Small helpers for literal emission
-// -----------------------------------------------------------------------------
-
-static std::string cxx_escape(std::string_view s) {
-    std::string out; out.reserve(s.size()+8);
-    for (unsigned char c : s) {
-        switch (c) {
-            case '\\': out += "\\\\"; break;
-            case '\"': out += "\\\""; break;
-            case '\n': out += "\\n";  break;
-            case '\r': out += "\\r";  break;
-            case '\t': out += "\\t";  break;
-            default:
-                if (static_cast<unsigned>(c) < 32) { // control
-                    char buf[8];
-                    std::snprintf(buf, sizeof(buf), "\\x%02X", (unsigned)c);
-                    out += buf;
-                } else {
-                    out.push_back((char)c);
-                }
-        }
-    }
-    return out;
-}
-
-static std::string lit_str(std::string_view s) {
-    return std::string{"\""} + cxx_escape(s) + "\"";
-}
-
-static std::string lit_value(const A::Value& v) {
-    std::ostringstream os;
-    os << "{ A::ValueKind::";
-    switch (v.kind) {
-        case A::ValueKind::Literal:          os << "Literal"; break;
-        case A::ValueKind::PlaceholderHash:  os << "PlaceholderHash"; break;
-        case A::ValueKind::PlaceholderDollar:os << "PlaceholderDollar"; break;
-    }
-    os << ", " << lit_str(v.text) << ", " << (v.adopt ? "true" : "false") << " }";
-    return os.str();
-}
-
-static std::string lit_instr(const A::Instr& ins) {
-    std::ostringstream os;
-    os << "{ A::Op::";
-    switch (ins.op) {
-        case A::Op::Create:    os << "Create"; break;
-        case A::Op::Push:      os << "Push"; break;
-        case A::Op::Pop:       os << "Pop"; break;
-        case A::Op::Set:       os << "Set"; break;
-        case A::Op::SetNode:   os << "SetNode"; break;
-        case A::Op::PushToken: os << "PushToken"; break;
-        case A::Op::PopToken:  os << "PopToken"; break;
-    }
-    os << ", A::Reg::";
-    switch (ins.dst) {
-        case A::Reg::RA: os << "RA"; break;
-        case A::Reg::RB: os << "RB"; break;
-        case A::Reg::RC: os << "RC"; break;
-    }
-    os << ", A::Reg::";
-    switch (ins.src) {
-        case A::Reg::RA: os << "RA"; break;
-        case A::Reg::RB: os << "RB"; break;
-        case A::Reg::RC: os << "RC"; break;
-    }
-    os << ", " << lit_str(ins.nodeType)
-       << ", " << lit_str(ins.field)
-       << ", " << lit_value(ins.value)
-       << " }";
-    return os.str();
-}
-
-// Compile an assembler snippet now and emit a static IR array declaration text.
-// Returns empty string if the code is empty (no array needed).
-static bool emit_compiled_ir_array(const std::string& code,
-                                   const std::string& arrayName,
-                                   std::ostream& out,
-                                   std::string* err)
+// Emit one translation unit containing rule functions for a list of IRRule*
+static void emit_rules_tu(const std::vector<const IRRule*>& rules,
+                          const IRProgram& /*prog*/,
+                          const ParserRuleGenOptions& opt,
+                          const fs::path& tuPath,
+                          const std::unordered_map<std::string,int>& calleeIndex)
 {
-    using namespace buchar::ast::assembler;
-    if (code.empty()) return true;
+    ensure_dir_or_throw(tuPath.parent_path());
+    std::ofstream out(tuPath, std::ios::binary);
+    if (!out) throw std::runtime_error("Cannot open for write: " + tuPath.string());
 
-    Program prog;
-    CompileError ce;
-    CompileOptions copts; // defaults
-
-    if (!compileScript(code, prog, copts, &ce)) {
-        if (err) {
-            std::ostringstream os;
-            os << "Assembler compile error at " << ce.line << ":" << ce.column
-               << " - " << ce.message;
-            *err = os.str();
-        }
-        return false;
+    out << "// AUTO-GENERATED rule TU. DO NOT EDIT.\n";
+    if (opt.emit_banner) {
+        out << banner("RULE TU: " + tuPath.filename().string());
     }
 
-    out << "    // Precompiled assembler for this node\n";
-    out << "    static const buchar::ast::assembler::Instr " << arrayName << "[] = {\n";
-    for (const auto& ins : prog) {
-        out << "        " << lit_instr(ins) << ",\n";
-    }
-    out << "    };\n";
-    return true;
-}
+    // Include common header. If TU is inside a subdir (rules_subdir), include from parent.
+    const bool tuInRoot = (tuPath.parent_path() == fs::path(opt.out_dir));
+    if (tuInRoot) out << "#include \"" << opt.common_header_name << "\"\n";
+    else          out << "#include \"../" << opt.common_header_name << "\"\n";
 
-// -----------------------------------------------------------------------------
-// Per-rule body emitter  (bool <ns>::<cls>::rule_<rule>())
-// -----------------------------------------------------------------------------
+    out << "#include <buchar/lexer/lexer_kernel.hpp>\n";
+    out << "#include <vector>\n";
+    out << "#include <optional>\n\n";
 
-static bool emit_rule_body(const IRRule& irr,
-                           const ParserRuleGenOptions& opt,
-                           std::ostream& out,
-                           std::string* err)
-{
-    const std::string ruleId  = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");
-    const std::string qns     = opt.ns;
-    const std::string cls     = opt.cls;
+    out << ns_open(opt.ns) << "\n\n";
 
-    out << "namespace " << qns << " {\n";
-    out << "bool " << cls << "::rule_" << ruleId << "() {\n";
-    out << "    // Auto-generated from grammar rule <" << (irr.rule?irr.rule->ruleName:"?") << ">\n";
-    out << "    // Deterministic walk over IR nodes: success → next, mismatch → alt.\n";
-    out << "    auto __exec = this->makeExecOpts();\n";
-    out << "    int idx = " << irr.entry << ";\n";
-    out << "    while (idx >= 0) {\n";
-    out << "        switch (idx) {\n";
+    // For each rule in this TU, emit node tables + function
+    for (const IRRule* rr : rules) {
+        if (!rr || !rr->rule) continue;
+        const std::string rn  = rr->rule->ruleName;
+        const std::string srn = sanitize_ident(rn);
 
-    for (int i = 0; i < (int)irr.nodes.size(); ++i) {
-        const IRNode& n = irr.nodes[i];
-        const std::string arrName = "__ir_" + ruleId + "_" + std::to_string(i);
-
-        out << "        case " << i << ": {\n";
-
-        switch (n.kind) {
-            case IRNode::Kind::Epsilon: {
-                if (!n.code.empty()) {
-                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
-                    out << "            {\n";
-                    out << "                buchar::ast::assembler::ExecError __er{};\n";
-                    out << "                if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
-                    out << "            }\n";
-                }
-                out << "            idx = " << n.next << ";\n";
-                out << "            break;\n";
-            } break;
-
-            case IRNode::Kind::Terminal: {
-                out << "            // Terminal match: id=" << n.terminalId << "\n";
-                out << "            if (idsEquivalent(" << n.terminalId << ", peek().id)) {\n";
-                if (!n.code.empty()) {
-                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
-                    out << "                {\n";
-                    out << "                    buchar::ast::assembler::ExecError __er{};\n";
-                    out << "                    if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
-                    out << "                }\n";
-                }
-                out << "                consume();\n";
-                out << "                idx = " << n.next << ";\n";
-                out << "            } else {\n";
-                out << "                idx = " << n.alt << "; // try alternative\n";
-                out << "                if (idx < 0) return false; // no alt left → mismatch\n";
-                out << "            }\n";
-                out << "            break;\n";
-            } break;
-
-            case IRNode::Kind::Nonterminal: {
-                const std::string callee = n.nonterm ? sanitize_rule_name(n.nonterm->ruleName) : std::string("/*null*/");
-                out << "            // Nonterminal call: <" << (n.nonterm? n.nonterm->ruleName: "?") << ">\n";
-                out << "            if (rule_" << callee << "()) {\n";
-                if (!n.code.empty()) {
-                    if (!emit_compiled_ir_array(n.code, arrName, out, err)) return false;
-                    out << "                {\n";
-                    out << "                    buchar::ast::assembler::ExecError __er{};\n";
-                    out << "                    if (!buchar::ast::assembler::executeIR(" << arrName << ", sizeof(" << arrName << ")/sizeof(" << arrName << "[0]), machine_, __exec, &__er)) return false;\n";
-                    out << "                }\n";
-                }
-                out << "                idx = " << n.next << ";\n";
-                out << "            } else {\n";
-                out << "                idx = " << n.alt << "; // try alternative\n";
-                out << "                if (idx < 0) return false; // no alt left → mismatch\n";
-                out << "            }\n";
-                out << "            break;\n";
-            } break;
+        // Emit per-node code arrays (if any)
+        for (std::size_t i=0;i<rr->nodes.size();++i) {
+            const IRNode& n = rr->nodes[i];
+            if (n.codeIR.empty()) continue;
+            out << "static const ::buchar::ast::assembler::Instr "
+                << "g_code_" << srn << "_" << i << "[] = { ";
+            for (std::size_t k=0;k<n.codeIR.size();++k) {
+                if (k) out << ", ";
+                emit_instr(out, n.codeIR[k]);
+            }
+            out << " };\n";
         }
 
-        out << "        }\n";
+        // Compact node table
+        out << "struct _Node_" << srn << " { "
+               "uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ "
+               "int termId; int next; int alt; "
+               "const ::buchar::ast::assembler::Instr* code; int codeLen; "
+               "int calleeTag; /*-1 if none*/ "
+               "};\n";
+
+        out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
+        for (std::size_t i=0;i<rr->nodes.size();++i) {
+            const IRNode& n = rr->nodes[i];
+            int kind = 0;
+            switch (n.kind) {
+                case IRNode::Kind::Epsilon:     kind = 0; break;
+                case IRNode::Kind::Terminal:    kind = 1; break;
+                case IRNode::Kind::Nonterminal: kind = 2; break;
+            }
+            std::string codePtr  = "nullptr";
+            std::string codeLen  = "0";
+            if (!n.codeIR.empty()) {
+                std::ostringstream nm; nm << "g_code_" << srn << "_" << i;
+                codePtr = nm.str(); codeLen = std::to_string(n.codeIR.size());
+            }
+
+            int calleeTag = -1;
+            if (n.kind == IRNode::Kind::Nonterminal && n.nonterm) {
+                auto it = calleeIndex.find(n.nonterm->ruleName);
+                if (it != calleeIndex.end()) calleeTag = it->second;
+            }
+
+            out << "  { "
+                << kind << ", "
+                << (int)n.terminalId << ", "
+                << n.next << ", "
+                << n.alt  << ", "
+                << codePtr << ", "
+                << codeLen << ", "
+                << calleeTag
+                << " },\n";
+        }
+        out << "};\n\n";
+
+        // Emit the function body
+        out << "int " << opt.cls << "::parse_" << srn << "() {\n"
+               "  int s = " << rr->entry << ";\n"
+               "  if (s < 0) return 1; // empty rule\n"
+               "  for (;;) {\n"
+               "    const auto& N = g_nodes_" << srn << "[s];\n"
+               "    switch (N.kind) {\n"
+               "      case 0: { // Epsilon\n"
+               "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+               "        s = N.next; if (s < 0) return 1; continue;\n"
+               "      }\n"
+               "      case 1: { // Terminal\n"
+               "        if (this->peek().id == N.termId) {\n"
+               "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+               "          this->consume();\n"
+               "          s = N.next; if (s < 0) return 1; continue;\n"
+               "        } else {\n"
+               "          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }\n"
+               "        }\n"
+               "      }\n"
+               "      case 2: { // Nonterminal\n"
+               "        int mr = 0;\n"
+               "        switch (N.calleeTag) {\n";
+
+        // Generate only the cases that actually appear in THIS rule
+        std::unordered_set<int> seenCases;
+        for (const auto& n : rr->nodes) {
+            if (n.kind != IRNode::Kind::Nonterminal || !n.nonterm) continue;
+            auto it = calleeIndex.find(n.nonterm->ruleName);
+            if (it == calleeIndex.end()) continue;
+            int tag = it->second;
+            if (!seenCases.insert(tag).second) continue; // avoid dup case
+            out << "          case " << tag << ": mr = this->parse_" << sanitize_ident(n.nonterm->ruleName) << "(); break;\n";
+        }
+        out << "          default: mr = 1; break;\n"
+               "        }\n"
+               "        if (mr == 1) {\n"
+               "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+               "          s = N.next; if (s < 0) return 1; continue;\n"
+               "        } else if (mr == 0) {\n"
+               "          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }\n"
+               "        } else {\n"
+               "          return -1;\n"
+               "        }\n"
+               "      }\n"
+               "    } // switch\n"
+               "  } // for\n"
+               "}\n\n";
     }
 
-    out << "        default: return false; // defensive\n";
-    out << "        } // switch\n";
-    out << "    } // while\n";
-    out << "    return true; // idx < 0 after successful chain\n";
-    out << "}\n";
-    out << "} // namespace " << qns << "\n";
-
-    return true;
+    out << ns_close(opt.ns) << "\n";
+    out.close();
 }
-
-static bool write_text_file(const fs::path& p, const std::string& text, std::string* err) {
-    std::ofstream out(p, std::ios::binary);
-    if (!out) { if (err) *err = "Failed to open for write: " + p.string(); return false; }
-    out << text;
-    if (!out.good()) { if (err) *err = "Failed to write: " + p.string(); return false; }
-    return true;
-}
-
-// -----------------------------------------------------------------------------
-// Top-level emission
-// -----------------------------------------------------------------------------
 
 bool emit_parser_rules(const IRProgram& prog,
                        const ParserRuleGenOptions& opt,
                        std::string* err)
 {
-    fs::path outDir(opt.out_dir);
-    fs::path rulesDir = outDir / opt.rules_subdir;
+    try {
+        // 0) Common header once
+        emit_common_header(opt);
 
-    if (!ensure_dir(outDir, err)) return false;
-    if (!ensure_dir(rulesDir, err)) return false;
-
-    // Emit per-rule .inc files; bucket by source file for shards
-    std::unordered_map<std::string, std::vector<std::string>> incBySource;
-    for (const auto& upr : prog.rules) {
-        const IRRule& irr = *upr;
-        const std::string ruleId = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");
-        fs::path incPath = rulesDir / (ruleId + ".inc");
-
-        std::ostringstream body;
-        if (opt.emit_banner) emit_banner(body);
-        if (!emit_rule_body(irr, opt, body, err)) return false;
-
-        if (!write_text_file(incPath, body.str(), err)) return false;
-
-        std::string srcKey = irr.origin.fileName.empty() ? std::string("unknown") : irr.origin.fileName;
-        incBySource[srcKey].push_back(incPath.filename().string());
-    }
-
-    // Emit shards (include assembler headers once per shard)
-    if (opt.split == ParserRuleGenOptions::SplitMode::PerSource) {
-        for (const auto& [src, incs] : incBySource) {
-            const std::string shardBase = shard_name_from_source(src);
-            fs::path shardCpp = outDir / (shardBase + ".cpp");
-
-            std::ostringstream os;
-            if (opt.emit_banner) emit_banner(os);
-            os << "#include <" << opt.common_header_name << ">\n"
-               << "#include <buchar/ast/ast_assembler_ir.hpp>\n"
-               << "#include <buchar/ast/ast_assembler_exec.hpp>\n";
-            os << "// Shard for source: " << (src.empty() ? "(unknown)" : src) << "\n\n";
-            for (const auto& inc : incs) {
-                os << "#include \"" << opt.rules_subdir << "/" << inc << "\"\n";
+        // 1) Build a stable callee index over all rules by name (used by emit_rules_tu)
+        std::unordered_map<std::string,int> calleeIndex;
+        {
+            int idx = 0;
+            for (const auto& kv : prog.byName) {
+                calleeIndex.emplace(kv.first, idx++);
             }
-            if (!write_text_file(shardCpp, os.str(), err)) return false;
         }
-    } else {
-        // Single TU
-        fs::path shardCpp = outDir / "parser_rules.cpp";
-        std::ostringstream os;
-        if (opt.emit_banner) emit_banner(os);
-        os << "#include <" << opt.common_header_name << ">\n"
-           << "#include <buchar/ast/ast_assembler_ir.hpp>\n"
-           << "#include <buchar/ast/ast_assembler_exec.hpp>\n\n";
-        for (const auto& upr : prog.rules) {
-            const IRRule& irr = *upr;
-            const std::string ruleId = sanitize_rule_name(irr.rule ? irr.rule->ruleName : "rule");
-            os << "#include \"" << opt.rules_subdir << "/" << ruleId << ".inc\"\n";
-        }
-        if (!write_text_file(shardCpp, os.str(), err)) return false;
-    }
 
-    return true;
+        // Helper to generate a unique, clean stem name
+        auto unique_stem = [](const std::string& base,
+                              std::unordered_map<std::string,int>& used)->std::string {
+            std::string stem = base.empty() ? std::string("rules") : sanitize_ident(base);
+            int& n = used[stem];
+            if (n++ == 0) return stem;
+            std::ostringstream oss; oss << stem << "_" << n;
+            return oss.str();
+        };
+
+        if (opt.split == ParserRuleGenOptions::SplitMode::SingleTU) {
+            std::vector<const IRRule*> all;
+            all.reserve(prog.rules.size());
+            for (const auto& up : prog.rules) {
+                const IRRule* r = up.get();
+                if (!r || !r->rule) continue;
+                if (buchar::cppgen::parserir::is_empty(*r)) continue;
+                all.push_back(r);
+            }
+            if (all.empty()) return true; // nothing to emit
+            fs::path tu = fs::path(opt.out_dir) / "parser_rules.cpp";
+            emit_rules_tu(all, prog, opt, tu, calleeIndex);
+            return true;
+        }
+
+        // Split = PerSource
+        fs::path rulesDir = fs::path(opt.out_dir);
+        if (!opt.rules_subdir.empty() && opt.rules_subdir != ".")
+            rulesDir /= opt.rules_subdir;
+        ensure_dir_or_throw(rulesDir);
+
+        // Track which rule names we’ve already emitted, to avoid duplicates
+        std::unordered_set<std::string> emittedRuleNames;
+
+        // For pretty, unique file names
+        std::unordered_map<std::string,int> usedFileStems;
+
+        // 2) Primary pass: emit groups by source file (skip empty/unknown)
+        for (const auto& kv : prog.bySourceFile) {
+            const std::string& sourcePath = kv.first;
+            const auto& vec = kv.second; // std::vector<IRRule*>
+            if (vec.empty()) continue;
+            if (sourcePath.empty()) continue; // don't create "unknown.cpp"
+
+            std::vector<const IRRule*> group;
+            group.reserve(vec.size());
+            for (auto* p : vec) {
+                if (!p || !p->rule) continue;
+                if (buchar::cppgen::parserir::is_empty(*p)) continue;
+                const std::string& rn = p->rule->ruleName;
+                if (emittedRuleNames.insert(rn).second) {
+                    group.push_back(p);
+                }
+            }
+            if (group.empty()) continue;
+
+            fs::path p(sourcePath);
+            std::string stem = p.stem().string();
+            if (stem.empty()) stem = group.front()->rule ? group.front()->rule->ruleName : "rules";
+            stem = unique_stem(stem, usedFileStems);
+
+            fs::path tu = rulesDir / (stem + ".cpp");
+            emit_rules_tu(group, prog, opt, tu, calleeIndex);
+        }
+
+        // 3) Fallback pass: any rules not emitted yet → one TU per rule
+        for (const auto& up : prog.rules) {
+            const IRRule* rr = up.get();
+            if (!rr || !rr->rule) continue;
+            if (buchar::cppgen::parserir::is_empty(*rr)) continue;
+            const std::string& rn = rr->rule->ruleName;
+            if (!emittedRuleNames.insert(rn).second) continue; // already emitted
+
+            std::string stem = unique_stem(rn, usedFileStems);
+            fs::path tu = rulesDir / (stem + ".cpp");
+            std::vector<const IRRule*> single { rr };
+            emit_rules_tu(single, prog, opt, tu, calleeIndex);
+        }
+
+        return true;
+    } catch (const std::exception& e) {
+        if (err) *err = e.what();
+        return false;
+    }
 }
 
 } // namespace buchar::cppgen::parsergen

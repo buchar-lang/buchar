@@ -8,94 +8,69 @@ project(buchar
 # =============================
 # Options
 # =============================
-option(BUCHAR_BUILD_EXAMPLES "Build example executables" ON)
-option(BUCHAR_BUILD_TOOLS    "Build CLI tools (bucharp, bucharx)" ON)
-option(BUCHAR_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(BUCHAR_BUILD_EXAMPLES           "Build example executables" ON)
+option(BUCHAR_BUILD_TOOLS              "Build CLI tools (buchar)" ON)
+option(BUCHAR_SILENCE_WARNINGS         "Disable all compiler warnings" ON)
+option(BUCHAR_WARNINGS_AS_ERRORS       "Treat warnings as errors" OFF)
 
-# --- toggles for commands ---
-option(BUCHAR_CLI_LEX "Enable 'lex' command"   ON)
-option(BUCHAR_CLI_GEN "Build support for 'buchar gen'" ON)
-option(BUCHAR_CLI_PARSE "Enable 'parse' command" ON)
+option(BUCHAR_CLI_LEX                  "Enable 'lex' command"   ON)
+option(BUCHAR_CLI_GEN                  "Enable 'gen' command"   ON)
+option(BUCHAR_CLI_PARSE                "Enable 'parse' command" ON)
 
+# Choose how the hardcoded Buchar frontend is sourced:
+#  Auto   – prefer Dev (out/generated/...) if present, else Stable (languages/...)
+#  Dev    – only from out/generated/languages/buchar/*
+#  Stable – only from languages/buchar/*
+#  Off    – do not build the hardcoded frontend
+set(BUCHAR_LANG_BUCHAR_SOURCE "Dev" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
+set_property(CACHE BUCHAR_LANG_BUCHAR_SOURCE PROPERTY STRINGS Auto Dev Stable Off)
 
 # =============================
 # Basics
 # =============================
-# Keep C++17 (matches your last known-good)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Put exe/lib outputs inside the build tree (bin/lib + per-config subdir)
+# Output dirs
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/$<CONFIG>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib/$<CONFIG>")
 
 # Paths
 set(BUCHAR_ROOT         ${CMAKE_CURRENT_SOURCE_DIR})
-set(BUCHAR_INCLUDE_DIR  ${BUCHAR_ROOT}/include)      # public headers live here
+set(BUCHAR_INCLUDE_DIR  ${BUCHAR_ROOT}/include)
 set(BUCHAR_SRC_DIR      ${BUCHAR_ROOT}/src)
+set(BUCHAR_LANG_DIR     ${BUCHAR_ROOT}/languages)
 set(BUCHAR_THIRD_PARTY  ${BUCHAR_ROOT}/third_party)
+set(BUCHAR_OUT_GEN      ${BUCHAR_ROOT}/out/generated) # generators write here
 
-# IDE folders
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-# ---- Warning control ---------------------------------------------------------
-# Turn this ON to suppress *all* compiler warnings (development phase)
-option(BUCHAR_SILENCE_WARNINGS "Disable all compiler warnings" ON)
-# Keep "warnings as errors" OFF when silencing warnings
-set(BUCHAR_WARNINGS_AS_ERRORS OFF CACHE BOOL "Treat warnings as errors" FORCE)
-
-# Apply warning flags
+# =============================
+# Warnings / flags
+# =============================
 if(BUCHAR_SILENCE_WARNINGS)
   if(MSVC)
-    add_compile_options(/W0)                 # MSVC & ClangCL
+    add_compile_options(/W0 /EHsc /Zc:__cplusplus /bigobj /utf-8 /permissive-)
   else()
-    add_compile_options(-w)                  # Clang/GCC
+    add_compile_options(-w -fexceptions)
   endif()
 else()
-  # Normal warning levels (if/when you want them back)
   if(MSVC)
     add_compile_options(/permissive- /W4 /EHsc /Zc:__cplusplus /bigobj /utf-8)
+    if(BUCHAR_WARNINGS_AS_ERRORS)
+      add_compile_options(/WX)
+    endif()
   else()
     add_compile_options(-Wall -Wextra -Wpedantic -fexceptions)
-  endif()
-  if(BUCHAR_WARNINGS_AS_ERRORS)
-    if(MSVC)
-      add_compile_options(/WX)
-    else()
+    if(BUCHAR_WARNINGS_AS_ERRORS)
       add_compile_options(-Werror)
     endif()
   endif()
 endif()
 
-# Optional: function to silence a specific target regardless of global toggle
-function(buchar_disable_warnings target)
-  if(MSVC)
-    target_compile_options(${target} PRIVATE /W0)
-  else()
-    target_compile_options(${target} PRIVATE -w)
-  endif()
-endfunction()
-
-# =============================
-# Global compile options/defs
-# =============================
-# Exceptions + warnings tuned per compiler
-if(MSVC)
-  add_compile_options(/permissive- /W4 /EHsc /Zc:__cplusplus /bigobj /utf-8)
-  if(BUCHAR_WARNINGS_AS_ERRORS)
-    add_compile_options(/WX)
-  endif()
-else()
-  add_compile_options(-Wall -Wextra -Wpedantic -fexceptions)
-  if(BUCHAR_WARNINGS_AS_ERRORS)
-    add_compile_options(-Werror)
-  endif()
-endif()
-
-# Common Windows-friendly defines
 add_compile_definitions(
   NOMINMAX
   _CRT_SECURE_NO_WARNINGS
@@ -110,12 +85,11 @@ target_include_directories(cxxopts INTERFACE
 )
 
 # =============================
-# Libraries (public headers under include/buchar/**)
+# Core libraries (no generated code!)
 # =============================
 
 # ---- ast_core ----
 add_library(ast_core STATIC
-  ${BUCHAR_SRC_DIR}/core/ast/ast_arithmetic.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_node_factory.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_node_print.cpp
@@ -123,7 +97,7 @@ add_library(ast_core STATIC
 target_include_directories(ast_core PUBLIC ${BUCHAR_INCLUDE_DIR})
 add_library(buchar::ast_core ALIAS ast_core)
 
-# ---- ast_engine ----
+# ---- ast_engine (assembler+computer) ----
 add_library(ast_engine STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_ir.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_compiler.cpp
@@ -131,7 +105,7 @@ add_library(ast_engine STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
 target_include_directories(ast_engine PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(ast_engine PUBLIC ast_core)
+target_link_libraries(ast_engine PUBLIC buchar::ast_core)
 add_library(buchar::ast_engine ALIAS ast_engine)
 
 # ---- lexer ----
@@ -151,138 +125,218 @@ add_library(syntax STATIC
   ${BUCHAR_SRC_DIR}/core/syntax/syntax_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/syntax/syntax_parser.cpp
   ${BUCHAR_SRC_DIR}/core/syntax/syntax_specs.cpp
+  ${BUCHAR_SRC_DIR}/core/syntax/terminal_catalog.cpp
+  ${BUCHAR_SRC_DIR}/core/syntax/catalog_to_lexerspec.cpp
+  ${BUCHAR_SRC_DIR}/core/syntax/lexerspec_export.cpp
 )
 target_include_directories(syntax PUBLIC ${BUCHAR_INCLUDE_DIR})
-# Link to ast_engine only if your syntax layer actually depends on it.
-# target_link_libraries(syntax PUBLIC ast_engine)
 add_library(buchar::syntax ALIAS syntax)
 
-# ---- syntax utils ----
-add_library(buchar_syntaxutil STATIC
-    src/core/syntax/terminal_catalog.cpp
-    src/core/syntax/catalog_to_lexerspec.cpp
-    src/core/syntax/lexerspec_export.cpp
-)
-target_include_directories(buchar_syntaxutil PUBLIC include)
-target_compile_features(buchar_syntaxutil PUBLIC cxx_std_17)
-
-# ---- cppgen ----
+# ---- cppgen (generators) ----
 add_library(buchar_cppgen STATIC
-    src/core/cppgen/emit_lexer_spec.cpp
-    src/core/cppgen/emit_code_parser.cpp
-    src/core/cppgen/first_sets.cpp
-    src/core/cppgen/parser_ir.cpp
-    src/core/cppgen/parser_ir_dump.cpp
-    src/core/cppgen/emit_parser_rules.cpp    
+  ${BUCHAR_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/emit_code_parser.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/first_sets.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/parser_ir.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
 )
-target_include_directories(buchar_cppgen PUBLIC include)
-target_compile_features(buchar_cppgen PUBLIC cxx_std_17)
-target_link_libraries(buchar_cppgen
-    PUBLIC buchar_syntaxutil
-    # PUBLIC buchar_lexer         # ← if you have a lexer core lib target
-)
+target_include_directories(buchar_cppgen PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(buchar_cppgen PUBLIC buchar::lexer buchar::syntax)
 
-# ---- parser ----
+# ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
   ${BUCHAR_SRC_DIR}/core/parser/code_parser.cpp
 )
 target_include_directories(parser PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_compile_features(parser PUBLIC cxx_std_20)
-# If parser uses AST assembler/computer directly, also link ast_engine:
-# target_link_libraries(parser PUBLIC ast_engine)
+target_link_libraries(parser PUBLIC buchar::lexer buchar::syntax buchar::ast_engine)
 add_library(buchar::parser ALIAS parser)
 
-# ---- util/ini ----
-add_library(buchar_ini STATIC
-  ${BUCHAR_SRC_DIR}/util/ini.cpp
+# ---- util wrappers (ini/json) ----
+add_library(buchar_ini_wrapper STATIC
+  ${BUCHAR_SRC_DIR}/util/buchar_ini_wrapper.cpp
 )
-target_include_directories(buchar_ini PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_include_directories(buchar_ini_wrapper PUBLIC ${BUCHAR_INCLUDE_DIR})
+
+add_library(buchar_json_wrapper STATIC
+  ${BUCHAR_SRC_DIR}/util/buchar_json_wrapper.cpp
+)
+target_include_directories(buchar_json_wrapper PUBLIC
+  ${PROJECT_SOURCE_DIR}/include
+  ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp>
+)
 
 # ---- lexer ini I/O ----
 add_library(buchar_lexer_ini STATIC
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_specs_ini.cpp
 )
-target_include_directories(buchar_lexer_ini PUBLIC ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini)
-target_compile_features(buchar_lexer_ini PUBLIC cxx_std_17)
+target_include_directories(buchar_lexer_ini PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini_wrapper)
 
-# ---- generated ----
-add_library(buchar_generated STATIC
-  ${BUCHAR_SRC_DIR}/generated/lexer_specs.cpp
+# =============================
+# Hardcoded Language: Buchar
+# =============================
+set(_DEV_ROOT    "${BUCHAR_OUT_GEN}/languages/buchar")
+set(_STABLE_ROOT "${BUCHAR_LANG_DIR}/buchar")
+
+# Gather generated sources (recursive to include src/rules)
+file(GLOB_RECURSE _DEV_PARSER_SRCS
+  "${_DEV_ROOT}/parser/src/*.cpp"
 )
-target_include_directories(buchar_generated PUBLIC ${PROJECT_SOURCE_DIR}/include)
+file(GLOB_RECURSE _DEV_LEXER_SRCS
+  "${_DEV_ROOT}/lexer/src/*.cpp"
+)
+file(GLOB_RECURSE _STABLE_PARSER_SRCS
+  "${_STABLE_ROOT}/parser/src/*.cpp"
+)
+file(GLOB_RECURSE _STABLE_LEXER_SRCS
+  "${_STABLE_ROOT}/lexer/src/*.cpp"
+)
 
-# =============================
-# Buchar's Swiss-army CLI tool
-# =============================
+# Decide which set to use
+set(_USE "none")
+if(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Off")
+  set(_USE "none")
+elseif(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Dev")
+  if(_DEV_PARSER_SRCS AND _DEV_LEXER_SRCS)
+    set(_USE "dev")
+  else()
+    message(WARNING "BUCHAR_LANG_BUCHAR_SOURCE=Dev but no Dev sources under ${_DEV_ROOT}")
+    set(_USE "none")
+  endif()
+elseif(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Stable")
+  if(_STABLE_PARSER_SRCS AND _STABLE_LEXER_SRCS)
+    set(_USE "stable")
+  else()
+    message(WARNING "BUCHAR_LANG_BUCHAR_SOURCE=Stable but no Stable sources under ${_STABLE_ROOT}")
+    set(_USE "none")
+  endif()
+else() # Auto
+  if(_DEV_PARSER_SRCS AND _DEV_LEXER_SRCS)
+    set(_USE "dev")
+  elseif(_STABLE_PARSER_SRCS AND _STABLE_LEXER_SRCS)
+    set(_USE "stable")
+  else()
+    set(_USE "none")
+  endif()
+endif()
 
-# Object libraries compile each command independently
-if(BUCHAR_CLI_LEX)
-  add_library(cmd_lex OBJECT
-    src/tools/buchar/commands/lex_command.cpp
-    src/tools/buchar/commands/lex_command.hpp
+if(_USE STREQUAL "none")
+  message(STATUS "Buchar hardcoded frontend skipped (no generated sources).")
+else()
+  # Language AST sources (always from languages tree)
+  set(_LANG_AST_SRCS
+    ${BUCHAR_LANG_DIR}/buchar/ast/src/buchar_arithmetic.cpp
+    ${BUCHAR_LANG_DIR}/buchar/ast/src/registry.cpp
   )
-  target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
-  target_include_directories(cmd_lex PRIVATE ${PROJECT_SOURCE_DIR}/include)
-  target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
+
+  # Provider glue file (optional, only if present in stable tree)
+  set(_PROVIDER "${_STABLE_ROOT}/interface/src/provider_hardcoded.cpp")
+  set(_PROVIDER_SRC "")
+  if(EXISTS "${_PROVIDER}")
+    set(_PROVIDER_SRC "${_PROVIDER}")
+  endif()
+
+  # Compose source list
+  set(_BUCHAR_LANG_SRCS ${_PROVIDER_SRC} ${_LANG_AST_SRCS})
+  if(_USE STREQUAL "dev")
+    list(APPEND _BUCHAR_LANG_SRCS ${_DEV_PARSER_SRCS} ${_DEV_LEXER_SRCS})
+  elseif(_USE STREQUAL "stable")
+    list(APPEND _BUCHAR_LANG_SRCS ${_STABLE_PARSER_SRCS} ${_STABLE_LEXER_SRCS})
+  endif()
+
+  add_library(buchar_lang_buchar STATIC ${_BUCHAR_LANG_SRCS})
+  add_library(buchar::lang_buchar ALIAS buchar_lang_buchar)
+
+  # Includes for language frontend
+  target_include_directories(buchar_lang_buchar PUBLIC
+    ${BUCHAR_INCLUDE_DIR}
+    ${BUCHAR_LANG_DIR}/buchar/ast/include
+    ${BUCHAR_LANG_DIR}/buchar/interface/include
+  )
+  if(_USE STREQUAL "dev")
+    target_include_directories(buchar_lang_buchar PUBLIC
+      ${_DEV_ROOT}/parser/include
+      ${_DEV_ROOT}/lexer/include
+    )
+  elseif(_USE STREQUAL "stable")
+    target_include_directories(buchar_lang_buchar PUBLIC
+      ${_STABLE_ROOT}/parser/include
+      ${_STABLE_ROOT}/lexer/include
+    )
+  endif()
+
+  target_link_libraries(buchar_lang_buchar
+    PUBLIC buchar::lexer buchar::ast_core buchar::ast_engine
+  )
+  target_compile_features(buchar_lang_buchar PUBLIC cxx_std_17)
+  target_compile_definitions(buchar_lang_buchar PRIVATE
+    $<$<STREQUAL:${_USE},dev>:BUCHAR_LANG_BUCHAR_SOURCE_DEV=1>
+    $<$<STREQUAL:${_USE},stable>:BUCHAR_LANG_BUCHAR_SOURCE_STABLE=1>
+  )
+  set_target_properties(buchar_lang_buchar PROPERTIES FOLDER "languages/buchar")
+
+  message(STATUS "Buchar hardcoded frontend wired from: ${_USE} sources")
 endif()
-
-if (BUCHAR_CLI_GEN)
-   add_library(cmd_gen OBJECT
-     src/tools/buchar/commands/gen_command.cpp
-     src/tools/buchar/commands/gen_command.hpp
-   )
-  target_compile_definitions(cmd_gen PRIVATE BUCHAR_CLI_GEN=1)
-  target_include_directories(cmd_gen PRIVATE ${PROJECT_SOURCE_DIR}/include)
-  target_link_libraries(cmd_gen PRIVATE buchar_syntaxutil buchar_cppgen cxxopts buchar::lexer buchar::syntax)
-endif()
-
-if (BUCHAR_CLI_PARSE)
-   add_library(cmd_parse OBJECT
-     src/tools/buchar/commands/parse_command.cpp
-     src/tools/buchar/commands/parse_command.hpp
-   )
-  target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
-  target_include_directories(cmd_parse PRIVATE ${PROJECT_SOURCE_DIR}/include)
-  target_link_libraries(cmd_parse PRIVATE parser buchar_syntaxutil buchar_cppgen cxxopts buchar::lexer buchar::syntax)
-endif()
-
-# if(BUCHAR_CLI_PARSE)
-#   add_library(cmd_parse OBJECT
-#     src/tools/b uchar/commands/parse_command.cpp
-#     src/tools/b uchar/commands/parse_command.hpp
-#   )
-#   target_include_directories(cmd_parse PRIVATE ${PROJECT_SOURCE_DIR}/include)
-#   target_link_libraries(cmd_parse PRIVATE cxxopts buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine)
-# endif()
-
-# The single CLI executable links whichever commands are enabled
-add_executable(buchar
-  src/tools/buchar/cli/main.cpp
-  src/tools/buchar/cli/registry.cpp
-)
-target_include_directories(buchar PRIVATE ${PROJECT_SOURCE_DIR}/include)
-target_link_libraries(buchar PRIVATE
-  cxxopts
-  buchar_syntaxutil
-  buchar_cppgen
-  buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
-  $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
-  $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini> 
-  $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
-  $<$<BOOL:${BUCHAR_CLI_GEN}>:buchar_generated>
-  $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
-  # $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
-)
-
 
 # =============================
-# CLI tools (optional)
+# Swiss-army CLI: buchar
 # =============================
 if(BUCHAR_BUILD_TOOLS)
-#
-#
-#
+  # Commands as object libs (enabled by options)
+  if(BUCHAR_CLI_LEX)
+    add_library(cmd_lex OBJECT
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/lex_command.cpp
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/lex_command.hpp
+    )
+    target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
+    target_include_directories(cmd_lex PRIVATE ${BUCHAR_INCLUDE_DIR})
+    target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
+  endif()
+
+  if(BUCHAR_CLI_GEN)
+    add_library(cmd_gen OBJECT
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/gen_command.cpp
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/gen_command.hpp
+    )
+    target_compile_definitions(cmd_gen PRIVATE BUCHAR_CLI_GEN=1)
+    target_include_directories(cmd_gen PRIVATE ${BUCHAR_INCLUDE_DIR})
+    target_link_libraries(cmd_gen PRIVATE buchar_json_wrapper cxxopts buchar_cppgen buchar::lexer buchar::syntax)
+  endif()
+
+  if(BUCHAR_CLI_PARSE)
+    add_library(cmd_parse OBJECT
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/parse_command.cpp
+      ${BUCHAR_SRC_DIR}/tools/buchar/commands/parse_command.hpp
+    )
+    target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
+    target_include_directories(cmd_parse PRIVATE
+      ${BUCHAR_INCLUDE_DIR}
+      # For <buchar/langs/buchar/interface/provider_hardcoded.hpp>
+      ${BUCHAR_LANG_DIR}/buchar/interface/include
+      ${BUCHAR_LANG_DIR}/buchar/ast/include
+    )
+    target_link_libraries(cmd_parse PRIVATE parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+  endif()
+
+  add_executable(buchar
+    ${BUCHAR_SRC_DIR}/tools/buchar/cli/main.cpp
+    ${BUCHAR_SRC_DIR}/tools/buchar/cli/registry.cpp
+  )
+  target_include_directories(buchar PRIVATE ${BUCHAR_INCLUDE_DIR})
+  target_link_libraries(buchar PRIVATE
+    cxxopts
+    buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
+    $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
+    $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini>
+    $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
+    $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
+  )
+
+  # Link the hardcoded Buchar frontend into the CLI if it exists
+  if(TARGET buchar_lang_buchar)
+    target_link_libraries(buchar PRIVATE buchar::lang_buchar)
+  endif()
 endif()
 
 # =============================
@@ -291,51 +345,18 @@ endif()
 if(BUCHAR_BUILD_EXAMPLES)
   function(buchar_example NAME)
     add_executable(${NAME} ${ARGN})
-    # add public headers explicitly for examples, too
     target_include_directories(${NAME} PRIVATE ${BUCHAR_INCLUDE_DIR})
     set_target_properties(${NAME} PROPERTIES FOLDER "examples")
   endfunction()
 
-  # AST examples
-  buchar_example(example_ast_01_factory        ${BUCHAR_SRC_DIR}/examples/ast/01_ast_factory.cpp)
-  target_link_libraries(example_ast_01_factory PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_02_engine         ${BUCHAR_SRC_DIR}/examples/ast/02_ast_engine.cpp)
-  target_link_libraries(example_ast_02_engine  PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_03_setfield       ${BUCHAR_SRC_DIR}/examples/ast/03_ast_setfield.cpp)
-  target_link_libraries(example_ast_03_setfield PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_04_setnode        ${BUCHAR_SRC_DIR}/examples/ast/04_ast_setnode.cpp)
-  target_link_libraries(example_ast_04_setnode PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_05_step_by_step   ${BUCHAR_SRC_DIR}/examples/ast/05_ast_step_by_step.cpp)
-  target_link_libraries(example_ast_05_step_by_step PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_06_placeholders   ${BUCHAR_SRC_DIR}/examples/ast/06_ast_placeholders.cpp)
-  target_link_libraries(example_ast_06_placeholders PRIVATE ast_core ast_engine)
-
-  buchar_example(example_ast_07_print          ${BUCHAR_SRC_DIR}/examples/ast/07_ast_print.cpp)
-  target_link_libraries(example_ast_07_print   PRIVATE ast_core ast_engine lexer)
-
   # Lexer examples
   buchar_example(example_lexer_text            ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)
-  target_link_libraries(example_lexer_text     PRIVATE lexer)
+  target_link_libraries(example_lexer_text     PRIVATE buchar::lexer)
 
   buchar_example(example_lexer_syntax          ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
-  target_link_libraries(example_lexer_syntax   PRIVATE lexer syntax)
+  target_link_libraries(example_lexer_syntax   PRIVATE buchar::lexer buchar::syntax)
 
-  # Example: INI roundtrip for lexer specs
-  buchar_example(example_lexer_specs_ini_roundtrip      ${BUCHAR_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
-  target_link_libraries(example_lexer_specs_ini_roundtrip   PRIVATE buchar_lexer_ini)
-
+  # INI roundtrip
+  buchar_example(example_lexer_specs_ini_roundtrip ${BUCHAR_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
+  target_link_libraries(example_lexer_specs_ini_roundtrip PRIVATE buchar_lexer_ini)
 endif()
-
-# =============================
-# (Optional) Install rules
-# =============================
-# include(GNUInstallDirs)
-# install(TARGETS ast_core ast_engine lexer syntax
-#         EXPORT bucharTargets
-#         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-# install(DIRECTORY ${BUCHAR_INCLUDE_DIR}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

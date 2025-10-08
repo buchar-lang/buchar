@@ -5,214 +5,288 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/cppgen/emit_code_parser.hpp>
+
+#include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_set>
 #include <vector>
-#include <algorithm>
 #include <cctype>
+
+#include <buchar/lexer/lexer_engine.hpp>
+#include <buchar/lexer/lexer_config.hpp>
+#include <buchar/ast/ast_computer.hpp>
+#include <buchar/ast/ast_kernel.hpp>
+#include <buchar/ast/ast_assembler_ir.hpp>
+#include <buchar/ast/ast_assembler_exec.hpp>
+
+namespace fs = std::filesystem;
 
 namespace {
 
-std::string toPascal(std::string s) {
-    std::string out; out.reserve(s.size()+8);
-    bool up = true;
-    for (unsigned char c : s) {
-        if (!std::isalnum(c)) { up = true; continue; }
-        if (up) { out.push_back((char)std::toupper(c)); up = false; }
-        else    { out.push_back((char)std::tolower(c)); }
+// Turn an absolute or project-relative file path into a public include like
+//   ".../include/buchar/langs/buchar/parser/GeneratedParser.hpp"
+// → "buchar/langs/buchar/parser/GeneratedParser.hpp"
+static std::string to_public_include_path(std::string p)
+{
+    for (char& c : p) if (c == '\\') c = '/';
+    const std::string needle = "/include/";
+    const auto pos = p.find(needle);
+    if (pos != std::string::npos) {
+        return p.substr(pos + needle.size());
     }
-    return out;
-}
-
-std::string identSanitize(std::string s) {
-    std::string out; out.reserve(s.size()+8);
-    if (s.empty() || !(std::isalpha((unsigned char)s[0]) || s[0]=='_')) out.push_back('_');
-    for (unsigned char c : s) out.push_back(std::isalnum(c) ? (char)c : '_');
-    return out;
-}
-
-std::vector<buchar::syntax::PRule> collectRules(const buchar::syntax::PRule& start) {
-    using buchar::syntax::PRule;
-    std::vector<PRule> out;
-    std::unordered_set<const buchar::syntax::TRule*> seen;
-    for (PRule r = start; r && !seen.count(r.get()); r = r->nextRule) {
-        seen.insert(r.get());
-        if (!r->ruleName.empty() && r->ruleName[0] != '\x01') // skip sentinel if used
-            out.push_back(r);
+    const auto lastSlash = p.find_last_of('/');
+    if (lastSlash != std::string::npos && lastSlash + 1 < p.size()) {
+        return p.substr(lastSlash + 1);
     }
-    std::sort(out.begin(), out.end(), [](const PRule& a, const PRule& b){ return a->ruleName < b->ruleName;});
-    return out;
+    return p;
 }
 
-void writeFile(const std::string& path, const std::string& text) {
-    std::ofstream f(path, std::ios::binary);
-    if (!f) throw std::runtime_error("emit_code_parser: cannot open for write: " + path);
-    f << text;
-    if (!f.good()) throw std::runtime_error("emit_code_parser: write failed: " + path);
-}
-
-} // namespace
+} // anonymous namespace
 
 namespace buchar::cppgen {
 
-void emit_code_parser_scaffold(const syntax::PRule& startRule,
-                               const syntax::TerminalCatalog& catalog,
+static std::string ns_open(const std::string& ns) {
+    std::ostringstream oss;
+    std::vector<std::string> parts;
+    for (size_t i=0;i<ns.size();) {
+        size_t j = ns.find("::", i);
+        if (j == std::string::npos) { parts.push_back(ns.substr(i)); break; }
+        parts.push_back(ns.substr(i, j-i));
+        i = j + 2;
+    }
+    if (parts.empty()) parts.push_back(ns);
+    for (auto& p : parts) if (!p.empty()) oss << "namespace " << p << " { ";
+    return oss.str();
+}
+
+static std::string ns_close(const std::string& ns) {
+    size_t n=1;
+    for (size_t pos=0;;) {
+        pos = ns.find("::", pos);
+        if (pos == std::string::npos) break;
+        ++n; pos += 2;
+    }
+    std::ostringstream oss;
+    for (size_t i=0;i<n;i++) oss << "} ";
+    return oss.str();
+}
+
+static void ensure_parent_dir_or_throw(const std::string& file) {
+    fs::path p(file);
+    std::error_code ec;
+    fs::create_directories(p.parent_path(), ec);
+    if (ec) throw std::runtime_error("Failed to create directory: " + p.parent_path().string() + " (" + ec.message() + ")");
+}
+
+// Sanitizes a rule name into a valid C++ identifier (stable + deterministic)
+static std::string sanitize_ident(const std::string& s) {
+    std::string out; out.reserve(s.size()+8);
+    auto isIdent = [](char ch)->bool { return std::isalnum((unsigned char)ch) || ch=='_'; };
+    for (char ch : s) out.push_back(isIdent(ch) ? ch : '_');
+    if (out.empty() || std::isdigit((unsigned char)out[0])) out.insert(out.begin(), '_');
+    return out;
+}
+
+// ========== Core scaffold writer (driven by ruleNames) ==========
+static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesIn,
+                                      const CodeParserGenOptions& opt)
+{
+    const std::string ns  = opt.targetNamespace.empty() ? "buchar::generated" : opt.targetNamespace;
+    const std::string cls = opt.className.empty() ? "GeneratedParser" : opt.className;
+
+    // Deduplicate & preserve order
+    std::vector<std::string> ruleNames;
+    ruleNames.reserve(ruleNamesIn.size());
+    std::unordered_set<std::string> seen;
+    for (const auto& r : ruleNamesIn) {
+        if (r.empty()) continue;
+        if (seen.insert(r).second) ruleNames.push_back(r);
+    }
+
+    const std::string startRuleName = ruleNames.empty() ? "start" : ruleNames.front();
+    const std::string startSan = sanitize_ident(startRuleName);
+
+    // Header --------------------------------------------------------------
+    ensure_parent_dir_or_throw(opt.parserHeaderPath);
+
+    std::ofstream h(opt.parserHeaderPath, std::ios::binary);
+    if (!h) throw std::runtime_error("Cannot open for write: " + opt.parserHeaderPath);
+
+    const std::string guard = [&]{
+        std::string g = cls;
+        for (auto& c : g) c = (char)std::toupper((unsigned char)c);
+        return "BUCHAR_GENERATED_" + g + "_HPP";
+    }();
+
+    h << "// AUTO-GENERATED. DO NOT EDIT.\n"
+         "// Generated by buchar gen parser (scaffold)\n\n"
+         "#ifndef " << guard << "\n#define " << guard << "\n\n";
+
+    if (!opt.tokensHeaderPath.empty()) {
+        h << "#include <" << to_public_include_path(opt.tokensHeaderPath) << ">\n";
+    }
+    h << "#include <memory>\n"
+         "#include <string>\n"
+         "#include <optional>\n"
+         "#include <buchar/lexer/lexer_engine.hpp>\n"
+         "#include <buchar/ast/ast_kernel.hpp>\n"
+         "#include <buchar/ast/ast_computer.hpp>\n"
+         "#include <buchar/ast/ast_assembler_ir.hpp>\n"
+         "#include <buchar/ast/ast_assembler_exec.hpp>\n\n";
+
+    h << ns_open(ns) << "\n\n";
+
+    h << "class " << cls << " {\n"
+         "public:\n"
+         "  " << cls << "();\n"
+         "  ~" << cls << "() = default;\n\n"
+         "  // Supply/reset a LexerSpec before parsing (call once per session or as needed)\n"
+         "  void resetSpec(const ::buchar::lex::LexerSpec& spec);\n\n"
+         "  // Parse from file; returns true on success; root() then holds the AST.\n"
+         "  bool parseFile(const std::string& path);\n\n"
+         "  const ::buchar::ast::BaseASTNode* root() const noexcept { return root_.get(); }\n"
+         "  std::unique_ptr<::buchar::ast::BaseASTNode>& rootHandle() noexcept { return root_; }\n\n"
+         "private:\n"
+         "  // --- Core state ---\n"
+         "  ::buchar::lex::LexerEngine L_;\n"
+         "  ::buchar::ast::ASTComputer  vm_;\n"
+         "  std::unique_ptr<::buchar::ast::BaseASTNode> root_;\n\n"
+         "  // --- Token helpers ---\n"
+         "  ::buchar::lex::Token peek() const { return L_.current(); }\n"
+         "  ::buchar::lex::Token consume();\n"
+         "  bool match(::buchar::lex::TokenId id);\n"
+         "  std::optional<std::string> currentIdentifier() const;\n"
+         "  std::optional<std::string> currentLexeme() const;\n\n"
+         "  // --- IR execution helper (wraps assembler::executeIR)\n"
+         "  bool executeProgram(const ::buchar::ast::assembler::Instr* code, int count);\n\n"
+         "  // --- One function per grammar rule (generated in rule TUs) ---\n";
+
+    for (const auto& rn : ruleNames) {
+        h << "  int parse_" << sanitize_ident(rn) << "();\n";
+    }
+
+    h << "};\n\n" << ns_close(ns) << "\n\n"
+         "#endif // " << guard << "\n";
+
+    h.close();
+
+    // Source --------------------------------------------------------------
+    ensure_parent_dir_or_throw(opt.parserSourcePath);
+    std::ofstream c(opt.parserSourcePath, std::ios::binary);
+    if (!c) throw std::runtime_error("Cannot open for write: " + opt.parserSourcePath);
+
+    c << "// AUTO-GENERATED. DO NOT EDIT.\n"
+         "// Generated by buchar gen parser (scaffold)\n\n";
+
+    c << "#include <" << to_public_include_path(opt.parserHeaderPath) << ">\n"
+         "#include <buchar/lexer/lexer_config.hpp>\n"
+         "#include <iostream>\n\n";
+
+    c << ns_open(ns) << "\n\n";
+
+    c << cls << "::" << cls << "()\n"
+         "  : L_(::buchar::lex::LexerSpec{})\n"
+         "{\n"
+         "  vm_.setDefaultCreateTokenMode(::buchar::ast::TokenSeedMode::CopyLocOnly);\n"
+         "}\n\n";
+
+    c << "void " << cls << "::resetSpec(const ::buchar::lex::LexerSpec& spec) {\n"
+         "  L_.resetSpec(spec);\n"
+         "}\n\n";
+
+    c << "::buchar::lex::Token " << cls << "::consume() {\n"
+         "  L_.nextSymbol();\n"
+         "  return L_.current();\n"
+         "}\n\n";
+
+    c << "bool " << cls << "::match(::buchar::lex::TokenId id) {\n"
+         "  if (peek().id == id) { consume(); return true; }\n"
+         "  return false;\n"
+         "}\n\n";
+
+    c << "std::optional<std::string> " << cls << "::currentIdentifier() const {\n"
+         "  const auto& t = L_.current();\n"
+         "  using ::buchar::lex::TokenKind;\n"
+         "  if (t.kind == TokenKind::Identifier || t.id == ::buchar::lex::TK_IDENTIFIER) return t.lexeme;\n"
+         "  return std::nullopt;\n"
+         "}\n\n";
+
+    c << "std::optional<std::string> " << cls << "::currentLexeme() const {\n"
+         "  const auto& t = L_.current();\n"
+         "  return t.lexeme;\n"
+         "}\n\n";
+
+    c << "bool " << cls << "::executeProgram(const ::buchar::ast::assembler::Instr* code, int count) {\n"
+         "  if (!code || count <= 0) return true;\n"
+         "  ::buchar::ast::assembler::Program P;\n"
+         "  P.reserve(static_cast<std::size_t>(count));\n"
+         "  for (int i=0;i<count;i++) P.push_back(code[i]);\n"
+         "  ::buchar::ast::assembler::ExecOptions opt;\n"
+         "  opt.dollarResolver = [this]() { return this->currentIdentifier(); };\n"
+         "  opt.hashResolver   = [this]() { return this->currentLexeme(); };\n"
+         "  ::buchar::ast::assembler::ExecError er;\n"
+         "  if (!::buchar::ast::assembler::executeIR(P, vm_, opt, &er)) {\n"
+         "    std::cerr << \"IR exec failed: \" << er.message << \"\\n\";\n"
+         "    return false;\n"
+         "  }\n"
+         "  return true;\n"
+         "}\n\n";
+
+    c << "bool " << cls << "::parseFile(const std::string& path) {\n"
+         "  root_.reset();\n"
+         "  vm_.clear();\n"
+         "  if (!L_.setFileName(path)) { std::cerr << \"Cannot open: \" << path << \"\\n\"; return false; }\n"
+         "  consume(); // prime\n"
+         "  int r = this->parse_" << startSan << "();\n"
+         "  if (r != 1) return false;\n"
+         "  vm_.pop(::buchar::ast::Register::RA);\n"
+         "  auto taken = vm_.take(::buchar::ast::Register::RA);\n"
+         "  if (!taken) return false;\n"
+         "  root_ = std::move(taken);\n"
+         "  return true;\n"
+         "}\n\n";
+
+    c << ns_close(ns) << "\n";
+    c.close();
+}
+
+// ========== Old API (best-effort from TRule chain) ==========
+
+static std::vector<std::string> collect_rule_names_filtered(
+    const std::shared_ptr<buchar::syntax::TRule>& startRule)
+{
+    using buchar::syntax::TRule;
+
+    std::vector<std::string> names;
+    std::unordered_set<std::string> seenNames;
+    std::unordered_set<const TRule*> seenPtrs;
+
+    for (auto r = startRule; r; r = r->nextRule) {
+        if (!seenPtrs.insert(r.get()).second) break;  // pointer cycle guard
+        if (!r->inputNode) continue;                  // skip forward/undefined rules
+        const std::string& nm = r->ruleName;
+        if (!nm.empty() && seenNames.insert(nm).second) {
+            names.push_back(nm);
+        }
+    }
+    return names;
+}
+
+void emit_code_parser_scaffold(const std::shared_ptr<buchar::syntax::TRule>& startRule,
+                               const buchar::syntax::TerminalCatalog& /*catalog*/,
                                const CodeParserGenOptions& opt)
 {
-    if (!startRule) throw std::runtime_error("emit_code_parser: startRule is null");
-    if (opt.parserHeaderPath.empty() || opt.parserSourcePath.empty())
-        throw std::runtime_error("emit_code_parser: output paths not set");
+    if (!startRule) throw std::runtime_error("emit_code_parser_scaffold: startRule is null");
+    auto ruleNames = collect_rule_names_filtered(startRule);
+    write_scaffold_from_names(ruleNames, opt);
+}
 
-    const std::string grammarStem = opt.grammarName.empty() ? "Grammar" : opt.grammarName;
-    const std::string className   = opt.className.empty() ? (toPascal(grammarStem) + "Parser") : opt.className;
-
-    // --- collect rule list (stable order) ---
-    auto rules = collectRules(startRule);
-    const std::string startRuleName = startRule->ruleName;
-    const std::string startMethod   = "rule_" + identSanitize(startRuleName);
-
-    // --- tokens header (optional) ---
-    if (!opt.tokensHeaderPath.empty()) {
-        std::ostringstream th;
-        const std::string guard = "BUCHAR_GENERATED_" + identSanitize(grammarStem) + "_TOKENS_HPP";
-        th << "// Auto-generated by Buchar emit_code_parser (scaffold)\n"
-           << "#ifndef " << guard << "\n#define " << guard << "\n\n"
-           << "#include <buchar/lexer/lexer_kernel.hpp>\n\n"
-           << "namespace buchar::generated {\n\n"
-           << "enum : buchar::lex::TokenId {\n";
-
-        // Export terminals from catalog in deterministic order if desired
-        std::vector<buchar::syntax::TerminalRecord> items(catalog.list().begin(), catalog.list().end());
-        if (opt.deterministicOrder) {
-            std::sort(items.begin(), items.end(),
-                      [](auto& a, auto& b){ return a.id < b.id; });
-        }
-
-        for (const auto& r : items) {
-            // strip catalog prefix once for a nicer public name
-            std::string canon = r.canonicalName;
-            std::string pref  = catalog.tokenNamePrefix();
-            if (!pref.empty() && canon.rfind(pref, 0) == 0) canon.erase(0, pref.size());
-            const std::string name = opt.tokenNamePrefix + canon;
-            th << "  " << name << " = " << r.id << ", // '" << r.spelling << "'\n";
-        }
-        th << "};\n\n} // namespace buchar::generated\n\n#endif\n";
-        writeFile(opt.tokensHeaderPath, th.str());
-    }
-
-    // --- parser header ---
-    {
-        std::ostringstream hh;
-        const std::string guard = "BUCHAR_GENERATED_" + identSanitize(grammarStem) + "_PARSER_HPP";
-        hh << "// Auto-generated by Buchar CodeParser generator (scaffold)\n"
-           << "#ifndef " << guard << "\n#define " << guard << "\n\n"
-           << "#include <string>\n"
-           << "#include <memory>\n"
-           << "#include <optional>\n"
-           << "#include <buchar/lexer/lexer_engine.hpp>\n"
-           << "#include <buchar/lexer/lexer_config.hpp>\n"
-           << "#include <buchar/lexer/lexer_kernel.hpp>\n"
-           << "#include <buchar/syntax/terminal_catalog.hpp>\n"
-           << "#include <buchar/ast/ast_kernel.hpp>\n"
-           << "#include <buchar/ast/ast_computer.hpp>\n"
-           << "#include <buchar/ast/ast_assembler_exec.hpp>  // ExecOptions only\n";
-        if (!opt.tokensHeaderPath.empty())
-           hh << "#include <" << opt.tokensHeaderPath << "> // tokens\n";
-
-        hh << "\nnamespace " << opt.targetNamespace << " {\n\n"
-           << "class " << className << " {\n"
-           << "public:\n"
-           << "  explicit " << className << "(const buchar::syntax::TerminalCatalog& tc);\n"
-           << "  bool parseFile(const std::string& path);\n"
-           << "  const buchar::ast::BaseASTNode* root() const noexcept { return root_.get(); }\n"
-           << "private:\n"
-           << "  // token helpers\n"
-           << "  buchar::lex::Token peek() const { return L_.current(); }\n"
-           << "  buchar::lex::Token consume() { L_.nextSymbol(); return L_.current(); }\n"
-           << "  bool match(buchar::lex::TokenId id) { if (peek().id==id){ consume(); return true;} return false; }\n"
-           << "  void error(const std::string& message);\n"
-           << "  std::optional<std::string> currentIdentifier() const;\n"
-           << "  std::optional<std::string> currentLexeme() const;\n"
-           << "  // placeholder compatibility for terminals in grammar vs. lexer builtins\n"
-           << "  static bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::TokenId codeId);\n"
-           << "  // Assembler exec options ($ / # resolvers)\n"
-           << "  buchar::ast::assembler::ExecOptions makeExecOpts() const;\n\n"
-           << "  // per-rule methods\n";
-        for (const auto& r : rules) {
-            hh << "  bool rule_" << identSanitize(r->ruleName) << "();\n";
-        }
-        hh << "\n"
-           << "  // state\n"
-           << "  buchar::lex::LexerSpec spec_{};\n"
-           << "  buchar::lex::LexerEngine L_{spec_};\n"
-           << "  buchar::ast::ASTComputer machine_{};\n"
-           << "  std::unique_ptr<buchar::ast::BaseASTNode> root_{};\n"
-           << "};\n\n} // namespace " << opt.targetNamespace << "\n\n"
-           << "#endif\n";
-        writeFile(opt.parserHeaderPath, hh.str());
-    }
-
-    // --- parser source ---
-    {
-        std::ostringstream cc;
-        cc << "// Auto-generated by Buchar CodeParser generator (scaffold)\n"
-           << "#include <" << opt.parserHeaderPath << ">\n"
-           << "#include <buchar/syntax/terminal_catalog.hpp>\n"
-           << "#include <buchar/lexer/lexer_config.hpp>\n"
-           << "using namespace buchar;\n\n"
-           << "namespace " << opt.targetNamespace << " {\n\n"
-           << className << "::" << className << "(const buchar::syntax::TerminalCatalog& tc)\n"
-           << "{\n"
-           << "  // Build code-lexer spec from the SAME catalog (TokenId equality invariant)\n"
-           << "  tc.exportTo(spec_, /*clearExisting=*/true);\n"
-           << "  L_.resetSpec(spec_);\n"
-           << "  // Bind token supplier for ASTComputer (used by token ops)\n"
-           << "  machine_.bindTokenSupplier([this]{ return this->peek(); });\n"
-           << "}\n\n"
-           << "bool " << className << "::parseFile(const std::string& path) {\n"
-           << "  if (!L_.setFileName(path)) { error(std::string(\"Unable to open: \")+path); return false; }\n"
-           << "  consume(); // prime\n"
-           << "  bool ok = " << startMethod << "();\n"
-           << "  if (!ok) return false;\n"
-           << "  return L_.current().id == lex::TK_EOF;\n"
-           << "}\n\n"
-           << "void " << className << "::error(const std::string& msg) {\n"
-           << "  L_.reportCurrentError(msg, /*tabWidth=*/4, /*useColor=*/false, std::cerr);\n"
-           << "}\n\n"
-           << "std::optional<std::string> " << className << "::currentIdentifier() const {\n"
-           << "  const auto& t = L_.current();\n"
-           << "  if (t.id == buchar::lex::TK_IDENTIFIER || t.kind == buchar::lex::TokenKind::Identifier) return t.lexeme;\n"
-           << "  return std::nullopt;\n"
-           << "}\n\n"
-           << "std::optional<std::string> " << className << "::currentLexeme() const {\n"
-           << "  return L_.current().lexeme;\n"
-           << "}\n\n"
-           << "bool " << className << "::idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::TokenId codeId) {\n"
-           << "  using namespace buchar;\n"
-           << "  if (grammarId == codeId) return true;\n"
-           << "  if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;\n"
-           << "  if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;\n"
-           << "  return false;\n"
-           << "}\n\n"
-           << "buchar::ast::assembler::ExecOptions " << className << "::makeExecOpts() const {\n"
-           << "  buchar::ast::assembler::ExecOptions opt;\n"
-           << "  opt.dollarResolver = [this]() { return this->currentIdentifier(); };\n"
-           << "  opt.hashResolver   = [this]() { return this->currentLexeme(); };\n"
-           << "  return opt;\n"
-           << "}\n\n";
-
-        // Stub rule bodies (real bodies come from emit_parser_rules shards)
-        for (const auto& r : rules) {
-            cc << "bool " << className << "::rule_" << identSanitize(r->ruleName) << "() {\n"
-               << "  // Body generated in rule shards; stub keeps TU linkable if shards are missing.\n"
-               << "  return true;\n"
-               << "}\n\n";
-        }
-
-        cc << "} // namespace " << opt.targetNamespace << "\n";
-        writeFile(opt.parserSourcePath, cc.str());
-    }
+void emit_code_parser_scaffold(const std::vector<std::string>& ruleNames,
+                               const CodeParserGenOptions&     opt)
+{
+    write_scaffold_from_names(ruleNames, opt);
 }
 
 } // namespace buchar::cppgen

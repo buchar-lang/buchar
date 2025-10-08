@@ -15,7 +15,7 @@ buchar::lex::LexerSpec makeSyntaxSpec() {
     buchar::lex::LexerSpec spec;
     spec.identifiersCaseSensitive = false;
     spec.skipCommentsToWhitespace = true;   // remove comments as trivia
-    spec.handleDirectives = false;          // not needed in syntax files
+    spec.handleDirectives = true;          // not needed in syntax files
 
     // --- Delimiters (scanned before terminals) ---
     // <NonTerminal>
@@ -28,6 +28,11 @@ buchar::lex::LexerSpec makeSyntaxSpec() {
     // 'terminal'
     spec.delimiters.push_back(buchar::lex::DelimiterDef{
         "'", "'", "TK_TERMINAL", TK_TERMINAL,
+        /*allowNesting*/false, /*allowEscapes*/false,
+        /*includeDelims*/false, /*isComment*/false
+    });
+    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+        "\"", "\"", "TK_TERMINAL", TK_TERMINAL,
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/false
     });

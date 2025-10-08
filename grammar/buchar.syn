@@ -1,4 +1,0 @@
-#include "modules/arithmetics.syn"
-
-<start> = 
-	<expression> '.'.

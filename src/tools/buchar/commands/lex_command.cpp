@@ -18,7 +18,7 @@
 #include <buchar/lexer/token_print.hpp>
 
 #include <buchar/syntax/syntax_specs.hpp>          // makeSyntaxSpec()
-#include <buchar/generated/lexer_specs.hpp>         // makeGeneratedLexerSpec()
+// #include <buchar/generated/lexer_specs.hpp>         // makeGeneratedLexerSpec()
 #include <buchar/lexer/lexer_specs_ini.hpp>        // read/write DTO, adapters
 
 namespace buchar::cli {
@@ -72,7 +72,9 @@ public:
     if (which == "syntax") {
       spec = buchar::syntax::makeSyntaxSpec();
     } else if (which == "generated") {
-      spec = buchar::generated::makeGeneratedLexerSpec();
+      //--- it has been removed manually as it dies not make much sense to keep it ---v
+      // spec = buchar::generated::makeGeneratedLexerSpec();
+      //--- it has been removed manually as it dies not make much sense to keep it ---^      
     } else if (which.rfind("ini:", 0) == 0) {
       const std::string iniPath = which.substr(4);
       buchar::lex::LexerSpecsDTO dto;

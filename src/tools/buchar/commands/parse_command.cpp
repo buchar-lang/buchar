@@ -1,5 +1,5 @@
 // =============================================
-// File: src\tools\buchar\commands\parse_command.cpp
+// File: src/tools/buchar/commands/parse_command.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -12,16 +12,22 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include <unordered_set>
 
-// Buchar modules
+// AST printing
+#include <buchar/ast/ast_node_print.hpp>
+#include <buchar/ast/ast_node_factory.hpp>
+
+// Token names pretty printer
+#include <buchar/lexer/token_names.hpp>
+
+// --- dynamic parser bits ---
 #include <buchar/syntax/syntax_parser.hpp>
 #include <buchar/syntax/terminal_catalog.hpp>
-#include <buchar/lexer/token_names.hpp>
-#include <buchar/parser/code_parser.hpp>          // dynamic CodeParser
-#include <buchar/ast/ast_node_print.hpp>
-#include <buchar/ast/ast_arithmetic.hpp>          // sample nodes used by your grammars
-#include <buchar/ast/ast_node_factory.hpp>
+#include <buchar/parser/code_parser.hpp>
+
+// --- hardcoded Buchar frontend (generated) ---
+#include <buchar/langs/buchar/interface/provider_hardcoded.hpp>  // make_lexer_spec(), parse_file()
+#include <buchar/langs/buchar/ast/registry.hpp>               // register_buchar_nodes()
 
 namespace buchar::cli {
 
@@ -33,32 +39,31 @@ static int print_usage_and_exit(const cxxopts::Options& opts, int code = 0) {
 class ParseCmd final : public Subcommand {
 public:
   const char* name() const override { return "parse"; }
-  const char* help() const override { return "Parse code using a dynamic (grammar-driven) or hard-coded parser."; }
+  const char* help() const override { return "Parse code with either a dynamic grammar or a hard-coded (generated) frontend and print ASTs."; }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchar parse", "Parse code files with a syntax grammar (dynamic) or a future hard-coded parser.");
+    cxxopts::Options opts("buchar parse", "Parse program files and print ASTs.");
     opts.add_options()
-      ("m,mode", "Parser mode: 'dynamic' (requires --syntax) or 'hardcoded' (not yet implemented).",
-                 cxxopts::value<std::string>()->default_value("dynamic"))
-      ("s,syntax", "Syntax grammar file (required for --mode=dynamic).",
-                 cxxopts::value<std::string>())
-      ("print-syntax", "Print compiled syntax rules (graph of rules).",
-                 cxxopts::value<bool>()->default_value("false"))
-      ("print-ast", "Print AST for each successfully parsed program (ignored in --syntax-only).",
-                 cxxopts::value<bool>()->default_value("true"))
-      ("syntax-only", "Compile/validate grammar only; do not parse programs / build ASTs.",
-                 cxxopts::value<bool>()->default_value("false"))
-      ("printcode", "Include inline code blocks in syntax printout.",
-                 cxxopts::value<bool>()->default_value("false"))
-      ("copy", "Echo program source lines while parsing code (for debugging).",
-                 cxxopts::value<bool>()->default_value("false"))
-      ("v,verbosity", "Verbosity level (0..2).",
-                 cxxopts::value<int>()->default_value("0"))
-      ("files", "Program files to parse (positional).",
-                 cxxopts::value<std::vector<std::string>>())
-      ("h,help", "Show help");
+      // language selection
+      ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
+      // mode selection
+      ("mode",     "Parser mode: 'dynamic' or 'hardcoded'",
+                   cxxopts::value<std::string>()->default_value("hardcoded"))
+      // dynamic-mode only
+      ("syntax",   "Syntax grammar file (required for --mode=dynamic).",
+                   cxxopts::value<std::string>())
+      ("I,include","Extra include directories for the grammar (repeatable).",
+                   cxxopts::value<std::vector<std::string>>()->default_value({}))
+      // output
+      ("print-ast","Print AST for each successfully parsed program.",
+                   cxxopts::value<bool>()->default_value("true"))
+      ("verbosity","Verbosity (0..2).",
+                   cxxopts::value<int>()->default_value("0"))
+      // positional files
+      ("files",    "Program files to parse (positional).",
+                   cxxopts::value<std::vector<std::string>>())
+      ("h,help",   "Show help");
 
-    // Positional args are program files
     opts.parse_positional({"files"});
     opts.positional_help("<program_files>...");
     opts.allow_unrecognised_options();
@@ -74,113 +79,148 @@ public:
     }
     if (res.count("help")) return print_usage_and_exit(opts, 0);
 
-    // Read options
-    const std::string mode         = res["mode"].as<std::string>();
-    const bool        printSyntax  = res["print-syntax"].as<bool>();
-    const bool        printAst     = res["print-ast"].as<bool>();
-    const bool        syntaxOnly   = res["syntax-only"].as<bool>();
-    const bool        printCode    = res["printcode"].as<bool>();
-    const bool        copySources  = res["copy"].as<bool>();
-    const int         verbosity    = res["verbosity"].as<int>();
+    // language
+    std::string lang;
+    if (res.count("language")) lang = res["language"].as<std::string>();
+#if defined(CXXOPTS__VERSION_MAJOR) && CXXOPTS__VERSION_MAJOR >= 3
+    auto unmatched = res.unmatched();
+    if (lang.empty() && !unmatched.empty()) lang = unmatched.front(); // allow positional language
+#endif
+    if (lang.empty()) {
+      std::cerr << "Missing required option: --language <name>\n";
+      return print_usage_and_exit(opts, 1);
+    }
+
+    // mode
+    const std::string mode = res["mode"].as<std::string>();
+    const bool printAst    = res["print-ast"].as<bool>();
+    const int  verbosity   = res["verbosity"].as<int>();
 
     std::vector<std::string> files;
     if (res.count("files")) files = res["files"].as<std::vector<std::string>>();
+    if (files.empty()) {
+      std::cerr << "No input files. Provide at least one file to parse.\n";
+      return print_usage_and_exit(opts, 1);
+    }
 
-    // Register AST nodes used by grammars (adjust for your project)
+    // Common AST setup (case-insensitive type registration by default)
     buchar::ast::ASTNodeFactory::setCaseSensitive(false);
-    buchar::ast::registerArithmeticNodes();
 
-    // Mode switch
-    if (mode == "hardcoded") {
-      std::cerr << "Error: --mode=hardcoded is not implemented yet.\n";
+    // Only 'buchar' supported so far
+    if (lang != "buchar") {
+      std::cerr << "Unknown language: '" << lang << "'. Supported: buchar\n";
       return 2;
     }
 
-    if (mode != "dynamic") {
-      std::cerr << "Error: unknown --mode value: " << mode << "\n";
-      return print_usage_and_exit(opts, 2);
-    }
+    // Ensure this language's AST node types are available in both modes
+    ::buchar::langs::buchar::ast::register_buchar_nodes();
 
-    // --- Dynamic mode: requires --syntax
-    if (!res.count("syntax")) {
-      std::cerr << "Error: --syntax <file> is required in --mode=dynamic.\n";
-      return print_usage_and_exit(opts, 2);
-    }
-    const std::string syntaxFile = res["syntax"].as<std::string>();
-
-    // Prepare TerminalCatalog for grammar→code terminals wiring
-    buchar::syntax::TerminalCatalog termCatalog("TK_");
-
-    // Parse grammar
-    buchar::syntax::SyntaxParser syn;
-    syn.setTerminalCatalog(&termCatalog);
-    syn.setVerbosity(verbosity);
-    syn.setPrintCode(printCode);
-
-    if (!syn.parseSyntaxFile(syntaxFile) || syn.getError() != 0) {
-      std::cerr << "Failed to compile syntax grammar: " << syntaxFile << "\n";
-      return 3;
-    }
-
-    if (printSyntax) {
-      syn.printSyntax();
-    }
-
-    if (syntaxOnly) {
-      // Grammar validated/printed; done.
-      return 0;
-    }
-
-    // Initialize code parser (dynamic)
-    buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
-    codeParser.setVerbosity(verbosity);
-    codeParser.setCopySources(copySources);
-
-    // AST printer
+    // AST printer options (token names filled per-mode below)
     buchar::ast::ASTPrintOptions astOpt;
     astOpt.print = [](std::string_view line) {
       std::printf("%.*s\n", (int)line.size(), line.data());
     };
 
-    // No files? Nothing further to do.
-    if (files.empty()) {
-      // Quiet success: grammar compiled, no programs to parse.
-      return 0;
-    }
+    // ------------------------------
+    // Mode: HARDCODED (generated C++)
+    // ------------------------------
+    if (mode == "hardcoded") {
+      // Build a TokenNameIndex from the generated lexer spec so AST prints nicely.
+      auto spec = ::buchar::langs::buchar::provider::make_lexer_spec();
+      buchar::lex::TokenNameIndex tokenNames(spec);
+      astOpt.tokenNames = &tokenNames;
 
-    // Parse each program file
-    int rc = 0;
-    for (const auto& path : files) {
-      std::printf("\n-- parsing: %s --\n", path.c_str());
-      bool ok = false;
-      try {
-        ok = codeParser.parseCode(path);
-      } catch (const std::exception& e) {
-        std::cerr << "Exception while parsing '" << path << "': " << e.what() << "\n";
-        rc = 4;
-        continue;
-      }
+      int rc = 0;
+      for (const auto& path : files) {
+        std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
+        std::unique_ptr<::buchar::ast::BaseASTNode> root;
+        bool ok = false;
+        try {
+          ok = ::buchar::langs::buchar::provider::parse_file(path, root);
+        } catch (const std::exception& e) {
+          std::cerr << "Exception while parsing '" << path << "': " << e.what() << "\n";
+          rc = 4;
+          continue;
+        }
 
-      if (!ok) {
-        std::cerr << "Failed to parse: " << path << "\n";
-        rc = 4; // keep going, but remember failure
-        continue;
-      }
+        if (!ok) {
+          std::cerr << "Failed to parse: " << path << "\n";
+          rc = 4;
+          continue;
+        }
 
-      if (printAst) {
-        if (const auto* r = codeParser.root()) {
-          // Cached token-name lookup (TerminalDef.name / DelimiterDef.name)
-          buchar::lex::TokenNameIndex names(codeParser.spec());
-          astOpt.tokenNames = &names;
-
-          printAST(*r, astOpt);
-        } else {
-          std::cerr << "Note: parse succeeded but no AST root was produced.\n";
+        if (printAst && root) {
+          printAST(*root, astOpt);
         }
       }
+      return rc;
     }
 
-    return rc;
+    // ---------------------------
+    // Mode: DYNAMIC (grammar-led)
+    // ---------------------------
+    if (mode == "dynamic") {
+      if (!res.count("syntax")) {
+        std::cerr << "Error: --syntax <file> is required in --mode=dynamic.\n";
+        return print_usage_and_exit(opts, 2);
+      }
+      const std::string syntaxFile = res["syntax"].as<std::string>();
+      const std::vector<std::string> includeDirs =
+          res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
+
+      // Prepare TerminalCatalog for grammar→code terminals wiring
+      buchar::syntax::TerminalCatalog termCatalog("TOK_");
+
+      // Parse grammar
+      buchar::syntax::SyntaxParser syn;
+      syn.setTerminalCatalog(&termCatalog);
+      syn.setVerbosity(verbosity);
+      for (const auto& d : includeDirs) syn.addIncludePath(d);
+
+      if (!syn.parseSyntaxFile(syntaxFile) || syn.getError() != 0) {
+        std::cerr << "Failed to compile syntax grammar: " << syntaxFile << "\n";
+        return 3;
+      }
+
+      // Initialize dynamic CodeParser
+      buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
+      codeParser.setVerbosity(verbosity);
+
+      // Prepare pretty token names from the dynamic parser's spec
+      buchar::lex::TokenNameIndex tokenNames(codeParser.spec());
+      astOpt.tokenNames = &tokenNames;
+
+      int rc = 0;
+      for (const auto& path : files) {
+        std::printf("\n-- parsing (dynamic): %s --\n", path.c_str());
+        bool ok = false;
+        try {
+          ok = codeParser.parseCode(path);
+        } catch (const std::exception& e) {
+          std::cerr << "Exception while parsing '" << path << "': " << e.what() << "\n";
+          rc = 4;
+          continue;
+        }
+
+        if (!ok) {
+          std::cerr << "Failed to parse: " << path << "\n";
+          rc = 4;
+          continue;
+        }
+
+        if (printAst) {
+          if (const auto* r = codeParser.root()) {
+            printAST(*r, astOpt);
+          } else {
+            std::cerr << "Note: parse succeeded but no AST root was produced.\n";
+          }
+        }
+      }
+      return rc;
+    }
+
+    std::cerr << "Error: unknown --mode value: " << mode << " (expected 'dynamic' or 'hardcoded')\n";
+    return 2;
   }
 };
 

@@ -273,17 +273,32 @@ std::string SyntaxParser::joinExpected(std::initializer_list<TokenId> ids) const
 // Rule Finding
 // -----------------------------------------------------------------------------
 void SyntaxParser::FindRule(const std::string& S, PRule& currentRule) {
-    PRule searchRule = listRule;
-    endRule->ruleName = S;
-    while (searchRule->ruleName != S) {
-        searchRule = searchRule->nextRule;
+    // 1) Look for an existing rule named S in [listRule, endRule)
+    PRule prev = nullptr;
+    PRule it   = listRule;
+    while (it && it != endRule) {
+        if (it->ruleName == S) {
+            currentRule = it;
+            return;
+        }
+        prev = it;
+        it   = it->nextRule;
     }
-    if (searchRule == endRule) {
-        endRule = std::make_shared<TRule>();
-        searchRule->nextRule = endRule;
-        searchRule->inputNode = nullptr;
+
+    // 2) Not found → create a forward-declared rule node *before* endRule
+    PRule newRule = std::make_shared<TRule>();
+    newRule->ruleName = S;
+    newRule->inputNode = nullptr;     // forward-declared, to be filled on definition
+    newRule->nextRule  = endRule;
+
+    if (!listRule || listRule == endRule) {
+        // list is empty → this becomes the first real rule
+        listRule = newRule;
+    } else {
+        prev->nextRule = newRule;
     }
-    currentRule = searchRule;
+
+    currentRule = newRule;
 }
 
 // -----------------------------------------------------------------------------

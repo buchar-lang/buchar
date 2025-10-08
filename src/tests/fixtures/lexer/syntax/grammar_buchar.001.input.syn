@@ -1,0 +1,109 @@
+#include "modules/arithmetics.syn_mod"
+<start> = 
+	<expression> '.'.
+
+/*
+
+//Basic grammar for aritmetic operations
+
+<value> =
+    $ : {
+			CREATE RA, VariableASTNode; 
+			SETA Identifier, $; 
+			PUSH RA
+		}
+	, 
+    # : {
+			CREATE RA, NumberASTNode; 
+			SETA Value, #; 
+			PUSH RA
+		};
+
+<operand> = 
+	<value>
+	, 
+	'-' : { PUSHTOKEN } <value> : {
+			POP RA; 
+			CREATE RB, UnaryOperatorASTNode;
+			POPTOKENB;
+			SETB Operator, '-';
+			SETNODEB Operand, RA;
+			PUSH RB
+		}
+	,
+	'(' <expression> ')';
+
+<factor> = 
+	<operand> ['^' : { PUSHTOKEN } <operand>: {
+			POP RA; 
+			POP RB; 
+			CREATE RC, BinaryOperatorASTNode;
+			POPTOKENC;
+			SETC Operator, '^';
+			SETNODEC LHS, RB;
+			SETNODEC RHS, RA;
+			PUSH RC
+		}];
+
+<BinaryOperandsFirstPriority> = 
+	'*': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		}
+	,	
+	'/': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		}
+	, 
+	'div': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		}
+	, 
+	'mod': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		};
+	
+<BinaryOperandsSecondPriority> = 
+	'+': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		}
+	, 
+	'-': {
+			CREATE RA, BinaryOperatorASTNode;
+			SETA Operator, #; 
+			PUSH RA
+		};
+
+<term> = 
+	<factor> [<BinaryOperandsFirstPriority> <factor>: {
+			POP RA; 
+			POP RB; 
+			POP RC; 
+			SETNODEB LHS, RC;
+			SETNODEB RHS, RA;
+			PUSH RB
+		}];
+
+<expression> = 
+	<term> [<BinaryOperandsSecondPriority> <term>: {
+			POP RA; 
+			POP RB; 
+			POP RC; 
+			SETNODEB LHS, RC;
+			SETNODEB RHS, RA;
+			PUSH RB
+		}];
+
+<start> = 
+	<expression> '.'.
+
+*/

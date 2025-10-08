@@ -72,6 +72,12 @@
         "mutex": "cpp",
         "stop_token": "cpp",
         "thread": "cpp",
-        "deque": "cpp"
+        "deque": "cpp",
+        "any": "cpp",
+        "array": "cpp",
+        "numeric": "cpp",
+        "ranges": "cpp",
+        "span": "cpp",
+        "valarray": "cpp"
     }
 }

@@ -5,15 +5,73 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/cppgen/emit_lexer_spec.hpp>
-#include <fstream>
 #include <unordered_map>
 #include <unordered_set>
+#include <fstream>
 #include <sstream>
 #include <cctype>
 
 using namespace buchar;
 
 // ---------- helpers
+
+namespace {
+
+// Turn an absolute or project-relative file path into a public include like
+//   ".../include/buchar/langs/buchar/parser/GeneratedParser.hpp"
+// → "buchar/langs/buchar/parser/GeneratedParser.hpp"
+static std::string to_public_include_path(std::string p)
+{
+    // 1) Normalize separators to forward slashes so we can search reliably.
+    for (char& c : p) if (c == '\\') c = '/';
+
+    // 2) Find the "/include/" anchor.
+    const std::string needle = "/include/";
+    const auto pos = p.find(needle);
+
+    if (pos != std::string::npos) {
+        return p.substr(pos + needle.size()); // suffix after "/include/"
+    }
+
+    // 3) Fallback: return just the basename if no "/include/" segment was found.
+    //    (This still works if you also add the directory containing the header
+    //     to target_include_directories in CMake.)
+    const auto lastSlash = p.find_last_of('/');
+    if (lastSlash != std::string::npos && lastSlash + 1 < p.size()) {
+        return p.substr(lastSlash + 1);
+    }
+    return p; // as-is (already looks like a simple name)
+}
+
+// Given a display name like "TOK_MINUS" or "MINUS" and the desired enum prefix
+// (e.g., "TK_"), build the ID symbol to use in code (e.g., "TK_MINUS").
+// If display already begins with the target prefix, we return it unchanged.
+// If display is empty, caller should fallback to numeric.
+static std::string make_id_symbol(const std::string& displayName,
+                                  const std::string& enumPrefix)
+{
+    if (displayName.empty()) return {};
+
+    // If already starts with the desired prefix, use as-is.
+    if (!enumPrefix.empty() &&
+        displayName.rfind(enumPrefix, 0) == 0)
+    {
+        return displayName;
+    }
+
+    // Try to strip an existing prefix up to the first underscore (TOK_, T_, etc.)
+    std::string base = displayName;
+    const auto us = displayName.find('_');
+    if (us != std::string::npos && us + 1 < displayName.size()) {
+        base = displayName.substr(us + 1);
+    }
+
+    std::ostringstream oss;
+    oss << enumPrefix << base;
+    return oss.str();
+}
+
+} // anonymous namespace
 
 static std::string cpp_string_literal(const std::string& s) {
     std::string out; out.reserve(s.size()+8);
@@ -192,11 +250,12 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
         h << "#ifndef " << opt.header_guard << "\n";
         h << "#define " << opt.header_guard << "\n\n";
+        h << "#include <buchar/lexer/lexer_kernel.hpp>\n";
         h << "#include <buchar/lexer/lexer_config.hpp>\n\n";
         h << "namespace " << opt.ns << " {\n\n";
 
         // enum with explicit values (stable diffs)
-        h << "  enum : buchar::lex::TokenId {\n";
+        h << "  enum : ::buchar::lex::TokenId {\n";
         for (size_t i = 0; i < spec.terminals.size(); ++i) {
             const auto& t = spec.terminals[i];
             const auto  sym = canon_enum_symbol(t.spelling, opt.enum_prefix);
@@ -205,7 +264,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         }
         h << "  };\n\n";
 
-        h << "  buchar::lex::LexerSpec " << opt.func_name << "();\n\n";
+        h << "  ::buchar::lex::LexerSpec " << opt.func_name << "();\n\n";
         h << "} // namespace " << opt.ns << "\n\n";
         h << "#endif // " << opt.header_guard << "\n";
     }
@@ -222,23 +281,36 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
     if (!out_hpp.empty()) {
         // Prefer local header when provided
-        c << "#include " << cpp_string_literal(out_hpp) << "\n";
+        //c << "#include " << cpp_string_literal(out_hpp) << "\n";
+        c << "#include <buchar/lexer/lexer_config.hpp>\n";
+        c << "#include <" << to_public_include_path(out_hpp) << ">\n";
     } else {
         c << "#include <buchar/lexer/lexer_config.hpp>\n";
     }
     c << "#include <vector>\n\n";
 
     c << "namespace " << opt.ns << " {\n";
-    c << "buchar::lex::LexerSpec " << opt.func_name << "() {\n";
-    c << indent(2) << "buchar::lex::LexerSpec spec{};\n";
+    c << "::buchar::lex::LexerSpec " << opt.func_name << "() {\n";
+    c << indent(2) << "::buchar::lex::LexerSpec spec{};\n";
     c << indent(2) << "spec.identifiersCaseSensitive = " << (opt.identifiersCaseSensitive ? "true" : "false") << ";\n";
     c << indent(2) << "spec.skipCommentsToWhitespace = true;\n";
     c << indent(2) << "spec.handleDirectives = false;\n";
 
     for (const auto& t : spec.terminals) {
-        c << indent(2) << "{ buchar::lex::TerminalDef d; "
-          << "d.id=" << static_cast<int>(t.id) << "; "
-          << "d.name=" << cpp_string_literal(t.name) << "; "
+        // Prefer a symbolic ID (from tokens.hpp) like TK_MINUS instead of numeric.
+        std::string idExpr;
+        {
+            // t.name is a human name; often like "TOK_MINUS". Convert to "TK_MINUS".
+            idExpr = make_id_symbol(t.name, opt.enum_prefix);
+        }
+        // Fallback to numeric if we failed to build a symbol (should be rare).
+        if (idExpr.empty()) {
+            std::ostringstream oss; oss << t.id;
+            idExpr = oss.str();
+        }
+
+        c << "  { ::buchar::lex::TerminalDef d; d.id=" << idExpr << "; "
+          << "d.name=\"" << t.name << "\"; " 
           << "d.spelling=" << cpp_string_literal(t.spelling) << "; "
           << "d.caseSensitive=" << (t.caseSensitive ? "true" : "false") << "; "
           << "d.isKeyword=" << (t.isKeyword ? "true" : "false") << "; "

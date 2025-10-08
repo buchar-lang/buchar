@@ -8,8 +8,10 @@
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "parse",
-        "--syntax=${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
-        "--copy",
+        "--language", "buchar",
+        "--mode", "hardcoded",
+        "--syntax", "${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
+        "--print-ast",
         "${workspaceFolder}/src/tests/fixtures/parser/arithmetics_placeholders_pass.004.prg"
       ],
       "cwd": "${workspaceFolder}",
@@ -23,7 +25,7 @@
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "${workspaceFolder}/source/demos/lexer/demo_lexer_text_04.txt"
+        "${workspaceFolder}/src/tests/fixtures/lexer/syntax/grammar_buchar.001.input.syn"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

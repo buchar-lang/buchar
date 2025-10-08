@@ -55,7 +55,7 @@ struct TNode {
     buchar::ast::assembler::Program codeIR;       // compiled assembler
     std::string          codeRaw;               // optional code fragment attached by ": { ... }" after a factor for dumps
     std::string          terminalLexeme;        // optional debug-only hint; NOT authoritative
-    NodeOrigin           origin;                // origin of the grammar element (for error messages)
+    NodeOrigin           origin;                // origin of the grammar element (for error grouping the grammar rules)
     PRule                nonterminalSymbol;     // non-null only for nonterminals
 
     // --- Constructors

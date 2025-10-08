@@ -27,22 +27,26 @@ static IRNode make_from_tnode(const TNode* tn) {
     if (!tn) {
         out.kind = IRNode::Kind::Epsilon;
         out.code.clear();
+        out.codeIR.clear();
         out.terminalId = buchar::lex::TK_INVALID;
         out.nonterm = nullptr;
         return out;
     }
 
+    // Copy compiled IR regardless of node kind (may be empty).
+    out.codeIR = tn->codeIR;
+
     if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;
         out.code = tn->codeRaw;
     } else if (tn->isNonterminal()) {
-        out.kind   = IRNode::Kind::Nonterminal;
+        out.kind    = IRNode::Kind::Nonterminal;
         out.nonterm = tn->nonterminalSymbol.get();
-        out.code   = tn->codeRaw; // run AFTER successful child parse
+        out.code    = tn->codeRaw; // run AFTER successful child parse
     } else {
-        out.kind      = IRNode::Kind::Terminal;
+        out.kind       = IRNode::Kind::Terminal;
         out.terminalId = tn->terminalId;
-        out.code      = tn->codeRaw; // run BEFORE consume()
+        out.code       = tn->codeRaw; // run BEFORE consume()
     }
     return out;
 }
@@ -107,20 +111,33 @@ static const TRule* next_rule(const TRule* r) {
     return r ? r->nextRule.get() : nullptr;
 }
 
+// Helper: returns true iff rule is “real” (defined) and has a source file
+static inline bool is_emittable_rule(const buchar::syntax::TRule* r) {
+    if (!r) return false;
+    if (!r->inputNode) return false;                   // forward-declared but never defined
+    if (r->origin.fileName.empty()) return false;      // no usable source filename
+    return true;
+}
+
 IRProgram build_ir_program(const TRule* startRule) {
     IRProgram prog;
 
     // Walk the singly-linked rule list
     for (auto* r = startRule; r != nullptr; r = next_rule(r)) {
-        // Undefined rule entries come out with entry = -1 (we keep them for diagnostics)
+        // Build IR; skip rules that are not emittable (forward/undefined or unknown origin)
+        if (!is_emittable_rule(r)) continue;
+
         auto ir = build_ir_for_rule(r);
+        if (!ir || is_empty(*ir)) continue;
 
         IRRule* raw = ir.get();
         prog.byName[r->ruleName] = raw;
 
-        // Group by source file (may be empty if origin not set)
-        std::string key = r->origin.fileName;
-        prog.bySourceFile[key].push_back(raw);
+        // Group by source file (non-empty only)
+        const std::string key = r->origin.fileName;
+        if (!key.empty()) {
+            prog.bySourceFile[key].push_back(raw);
+        }
 
         prog.rules.push_back(std::move(ir));
     }
