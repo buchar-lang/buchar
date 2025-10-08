@@ -11,17 +11,22 @@ namespace buchar::langs::buchar::lexer {
   ::buchar::lex::LexerSpec spec{};
   spec.identifiersCaseSensitive = true;
   spec.skipCommentsToWhitespace = true;
-  spec.handleDirectives = false;
-  { ::buchar::lex::TerminalDef d; d.id=TK_MINUS; d.name="TOK_MINUS"; d.spelling="-"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_LPAREN; d.name="TOK_LPAREN"; d.spelling="("; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_RPAREN; d.name="TOK_RPAREN"; d.spelling=")"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_CARET; d.name="TOK_CARET"; d.spelling="^"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_STAR; d.name="TOK_STAR"; d.spelling="*"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_SLASH; d.name="TOK_SLASH"; d.spelling="/"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
+  spec.handleDirectives = true;
+  spec.includePaths.push_back(".");
   { ::buchar::lex::TerminalDef d; d.id=TK_DIV; d.name="TOK_DIV"; d.spelling="div"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
   { ::buchar::lex::TerminalDef d; d.id=TK_MOD; d.name="TOK_MOD"; d.spelling="mod"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_PLUS; d.name="TOK_PLUS"; d.spelling="+"; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
-  { ::buchar::lex::TerminalDef d; d.id=TK_DOT; d.name="TOK_DOT"; d.spelling="."; d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_MINUS; d.name="TOK_MINUS"; d.spelling="-"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_LPAREN; d.name="TOK_LPAREN"; d.spelling="("; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_RPAREN; d.name="TOK_RPAREN"; d.spelling=")"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_CARET; d.name="TOK_CARET"; d.spelling="^"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_STAR; d.name="TOK_STAR"; d.spelling="*"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_SLASH; d.name="TOK_SLASH"; d.spelling="/"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_PLUS; d.name="TOK_PLUS"; d.spelling="+"; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::TerminalDef d; d.id=TK_DOT; d.name="TOK_DOT"; d.spelling="."; d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d); }
+  { ::buchar::lex::DelimiterDef d; d.id=::buchar::lex::TK_STRING; d.name="TK_STRING"; d.open="\""; d.close="\""; d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; spec.delimiters.push_back(d); }
+  { ::buchar::lex::DelimiterDef d; d.id=::buchar::lex::TK_STRING; d.name="TK_STRING"; d.open="'"; d.close="'"; d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; spec.delimiters.push_back(d); }
+  { ::buchar::lex::DelimiterDef d; d.id=::buchar::lex::TK_BLOCKTEXT; d.name="TK_BLOCKCOMMENT"; d.open="/*"; d.close="*/"; d.isComment=true; d.allowNesting=true; d.includeDelims=true; d.allowEscapes=false; spec.delimiters.push_back(d); }
+  { ::buchar::lex::DelimiterDef d; d.id=::buchar::lex::TK_BLOCKTEXT; d.name="TK_LINECOMMENT"; d.open="//"; d.close="\\n"; d.isComment=true; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=false; spec.delimiters.push_back(d); }
   return spec;
 }
 } // namespace buchar::langs::buchar::lexer

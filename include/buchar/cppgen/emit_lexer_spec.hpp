@@ -25,6 +25,26 @@ struct GenOptions {
     bool        pretty        = true;
     bool        identifiersCaseSensitive = true;
     bool        fail_on_warnings = false;                  // if true, warnings break emission
+
+    // -------- Spec overrides from manifest (cannot be derived from grammar) -----
+    // Top-level flags
+    bool spec_skipCommentsToWhitespace = true;
+    bool spec_handleDirectives         = false;
+    // Optional include paths for the lexer engine (#include support etc.)
+    std::vector<std::string> spec_includePaths;
+
+    // Delimiter configuration to emit into the spec
+    struct DelimiterEmit {
+        std::string id_expr;      // e.g., "TK_STRING" or numeric "1003" (emitted verbatim)
+        std::string name;         // e.g., "TK_STRING"
+        std::string open;         // e.g., "\"", "/*", "//"
+        std::string close;        // e.g., "\"", "*/", "\\n"
+        bool isComment     = false;
+        bool allowNesting  = false;
+        bool includeDelims = true;
+        bool allowEscapes  = false;
+    };
+    std::vector<DelimiterEmit> spec_delimiters;
 };
 
 // Emits:

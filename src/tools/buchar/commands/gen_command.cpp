@@ -307,14 +307,47 @@ public:
       std::string out_hpp = substitute_outroot(S(JG(Jout, "hpp"), ("${outRoot}/lexer/include/buchar/langs/"+lang+"/lexer/tokens.hpp").c_str()), outRoot);
       std::string out_ini = substitute_outroot(S(JG(Jout, "ini"), ""), outRoot);
 
-      /*
-      // Clean lexer subtree once (safe: we only touch manifest outRoot)
-      {
-        fs::path lexRoot = fs::path(outRoot) / "lexer";
-        std::string eclean;
-        if (!clean_tree(lexRoot, eclean)) { std::cerr << eclean << "\n"; return 3; }
+      // -------- Read lexer.spec overrides (flags, includePaths, delimiters) -----
+      const auto& Jspec = JG(Jlexer, "spec");
+      if (!Jspec.is_null()) {
+        // (Allow overriding identifiersCaseSensitive here too, if present)
+        if (Jspec.contains("identifiersCaseSensitive")) {
+          opt.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), opt.identifiersCaseSensitive);
+        }
+        opt.spec_skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), /*def*/ true);
+        opt.spec_handleDirectives         = B(JG(Jspec, "handleDirectives"),         /*def*/ false);
+
+        // includePaths: array of strings
+        if (Jspec.contains("includePaths")) {
+          for (const auto& e : JG(Jspec, "includePaths")) {
+            if (e.is_string()) opt.spec_includePaths.push_back(e.get<std::string>());
+          }
+        }
+
+        // delimiters: array of objects
+        if (Jspec.contains("delimiters")) {
+          for (const auto& d : JG(Jspec, "delimiters")) {
+            if (!d.is_object()) continue;
+            buchar::cppgen::lexspec::GenOptions::DelimiterEmit de;
+            // id can be string (symbol) or number; store an expression string
+            if (d.contains("id")) {
+              if (d["id"].is_string()) {
+                de.id_expr = d["id"].get<std::string>();    // e.g., "TK_STRING"
+              } else if (d["id"].is_number_integer()) {
+                de.id_expr = std::to_string(d["id"].get<int>());
+              }
+            }
+            if (d.contains("name")  && d["name"].is_string())  de.name  = d["name"].get<std::string>();
+            if (d.contains("open")  && d["open"].is_string())  de.open  = d["open"].get<std::string>();
+            if (d.contains("close") && d["close"].is_string()) de.close = d["close"].get<std::string>();
+            if (d.contains("isComment"))     de.isComment     = B(d["isComment"],     de.isComment);
+            if (d.contains("allowNesting"))  de.allowNesting  = B(d["allowNesting"],  de.allowNesting);
+            if (d.contains("includeDelims")) de.includeDelims = B(d["includeDelims"], de.includeDelims);
+            if (d.contains("allowEscapes"))  de.allowEscapes  = B(d["allowEscapes"],  de.allowEscapes);
+            opt.spec_delimiters.push_back(std::move(de));
+          }
+        }
       }
-      */
 
       std::string e1, e2, e3;
       if (!ensure_parent_dir(out_cpp, e1)) { std::cerr << e1 << "\n"; return 3; }

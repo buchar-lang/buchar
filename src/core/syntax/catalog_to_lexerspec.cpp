@@ -53,18 +53,13 @@ lex::LexerSpec lex::build_lexer_spec_from_catalog(const syntax::TerminalCatalog&
     lex::LexerSpec spec{};
     spec.identifiersCaseSensitive = identifiersCaseSensitive;
     spec.skipCommentsToWhitespace = true;
-    spec.handleDirectives         = false;
+    spec.handleDirectives         = true;  // match dynamic CodeParser
 
-    int nextId = idBase;
-    for (auto rec : cat.list()) {
-        if (rec.id < 0) rec.id = nextId++;
-        lex::TerminalDef d;
-        d.id            = static_cast<lex::TokenId>(rec.id);
-        d.name          = rec.canonicalName; // can be swapped to your centralized naming policy
-        d.spelling      = rec.spelling;
-        d.caseSensitive = true;
-        d.isKeyword     = true;
-        spec.terminals.push_back(std::move(d));
-    }
+    // Reuse the same logic dynamic uses (includes keyword heuristic and longest-first order)
+    cat.exportTo(spec, /*clearExisting=*/true);
+
+    // post-processing token names in the generated spec to follow the chosen enum prefix (e.g. “TK_” instead of the catalog’s original “TOK_”)
+    for (auto& t : spec.terminals) t.name = cat.tokenName(t.id);
+
     return spec;
 }

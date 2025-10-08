@@ -114,6 +114,7 @@ add_library(lexer STATIC
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_engine.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_source_stack.cpp
+  ${BUCHAR_SRC_DIR}/core/lexer/lexer_specs_print.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/token_names.cpp
   ${BUCHAR_SRC_DIR}/core/lexer/token_print.cpp
 )
@@ -290,7 +291,12 @@ if(BUCHAR_BUILD_TOOLS)
       ${BUCHAR_SRC_DIR}/tools/buchar/commands/lex_command.hpp
     )
     target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
-    target_include_directories(cmd_lex PRIVATE ${BUCHAR_INCLUDE_DIR})
+    target_include_directories(cmd_lex PRIVATE 
+      ${BUCHAR_INCLUDE_DIR}
+      # For <buchar/langs/buchar/interface/provider_hardcoded.hpp>
+      ${BUCHAR_LANG_DIR}/buchar/interface/include
+      ${BUCHAR_LANG_DIR}/buchar/ast/include
+    )
     target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
   endif()
 

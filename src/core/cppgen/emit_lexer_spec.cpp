@@ -186,6 +186,27 @@ static std::string canon_enum_symbol(const std::string& spelling, const std::str
 
 static std::string indent(int n){ return std::string(n, ' '); }
 
+// Simple tests for identifier-ish strings and known built-in token names
+static bool is_identish(const std::string& s) {
+    if (s.empty()) return false;
+    auto isA = [](unsigned char c){ return std::isalpha(c) || c == '_'; };
+    auto isW = [](unsigned char c){ return std::isalnum(c) || c == '_'; };
+    if (!isA((unsigned char)s[0])) return false;
+    for (unsigned char c : s) if (!isW(c)) return false;
+    return true;
+}
+
+static bool is_builtin_token(const std::string& s) {
+    // Extend if you expose more built-ins from lexer_kernel.hpp
+    return s == "TK_STRING" || s == "TK_BLOCKTEXT" ||
+           s == "TK_IDENTIFIER" || s == "TK_NUMBER" ||
+           s == "TK_EOF" || s == "TK_INVALID";
+}
+
+static bool has_scope_qual(const std::string& s) {
+    return s.find("::") != std::string::npos;
+}
+
 // ---------- main API
 
 bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
@@ -202,6 +223,10 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     auto spec = lex::build_lexer_spec_from_catalog(
         cat, opt.ids_base, opt.identifiersCaseSensitive
     );
+    // Apply manifest-controlled spec flags (not derivable from grammar)
+    spec.identifiersCaseSensitive = opt.identifiersCaseSensitive;
+    spec.skipCommentsToWhitespace = opt.spec_skipCommentsToWhitespace;
+    spec.handleDirectives         = opt.spec_handleDirectives;
 
     // 2) enum-name collision validation with the chosen prefix
     bool enumOk = true;
@@ -243,7 +268,34 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         return false;
     }
 
-    // 4) emit header (if requested)
+    // 4) Prepare enum items for header:
+    //    - terminals: TK_* = numeric-id
+    //    - PLUS: any delimiter IDs that are identifier-ish, add enum aliases
+    //            (e.g. TK_STRING = ::buchar::lex::TK_STRING)
+    std::vector<std::pair<std::string, std::string>> enumItems; // {name, valueExpr}
+    std::unordered_map<std::string, size_t> enumIndex; // for de-dupe
+    for (size_t i = 0; i < spec.terminals.size(); ++i) {
+        const auto& t = spec.terminals[i];
+        const auto  sym = canon_enum_symbol(t.spelling, opt.enum_prefix);
+        if (!sym.empty() && enumIndex.find(sym) == enumIndex.end()) {
+            enumIndex.emplace(sym, enumItems.size());
+            enumItems.emplace_back(sym, std::to_string(static_cast<int>(t.id)));
+        }
+    }
+    // Add delimiter enum aliases (if manifest gave identifier names)
+    for (const auto& d : opt.spec_delimiters) {
+        if (d.id_expr.empty()) continue;
+        if (!is_identish(d.id_expr)) continue;         // skip numeric/expr
+        if (has_scope_qual(d.id_expr)) continue;       // already qualified
+        if (enumIndex.find(d.id_expr) != enumIndex.end()) continue; // already present
+        std::string valueExpr = is_builtin_token(d.id_expr)
+                              ? std::string("::buchar::lex::") + d.id_expr
+                              : d.id_expr; // assume user provided another enum in scope
+        enumIndex.emplace(d.id_expr, enumItems.size());
+        enumItems.emplace_back(d.id_expr, valueExpr);
+    }
+
+    // 5) emit header (if requested)
     if (!out_hpp.empty()) {
         std::ofstream h(out_hpp, std::ios::binary);
         if (!h) { if (err) *err = "Cannot open header for write: " + out_hpp; return false; }
@@ -256,11 +308,9 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
         // enum with explicit values (stable diffs)
         h << "  enum : ::buchar::lex::TokenId {\n";
-        for (size_t i = 0; i < spec.terminals.size(); ++i) {
-            const auto& t = spec.terminals[i];
-            const auto  sym = canon_enum_symbol(t.spelling, opt.enum_prefix);
-            h << "    " << sym << " = " << static_cast<int>(t.id);
-            h << (i + 1 < spec.terminals.size() ? ",\n" : "\n");
+        for (size_t i = 0; i < enumItems.size(); ++i) {
+            h << "    " << enumItems[i].first << " = " << enumItems[i].second;
+            h << (i + 1 < enumItems.size() ? ",\n" : "\n");
         }
         h << "  };\n\n";
 
@@ -269,7 +319,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         h << "#endif // " << opt.header_guard << "\n";
     }
 
-    // 5) emit source
+    // 6) emit source
     std::ofstream c(out_cpp, std::ios::binary);
     if (!c) { if (err) *err = "Cannot open source for write: " + out_cpp; return false; }
 
@@ -293,8 +343,13 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     c << "::buchar::lex::LexerSpec " << opt.func_name << "() {\n";
     c << indent(2) << "::buchar::lex::LexerSpec spec{};\n";
     c << indent(2) << "spec.identifiersCaseSensitive = " << (opt.identifiersCaseSensitive ? "true" : "false") << ";\n";
-    c << indent(2) << "spec.skipCommentsToWhitespace = true;\n";
-    c << indent(2) << "spec.handleDirectives = false;\n";
+    c << indent(2) << "spec.skipCommentsToWhitespace = " << (opt.spec_skipCommentsToWhitespace ? "true" : "false") << ";\n";
+    c << indent(2) << "spec.handleDirectives = " << (opt.spec_handleDirectives ? "true" : "false") << ";\n";
+
+    // Include paths (from manifest)
+    for (const auto& p : opt.spec_includePaths) {
+        c << indent(2) << "spec.includePaths.push_back(" << cpp_string_literal(p) << ");\n";
+    }
 
     for (const auto& t : spec.terminals) {
         // Prefer a symbolic ID (from tokens.hpp) like TK_MINUS instead of numeric.
@@ -310,11 +365,30 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         }
 
         c << "  { ::buchar::lex::TerminalDef d; d.id=" << idExpr << "; "
-          << "d.name=\"" << t.name << "\"; " 
+          << "d.name=\"" << t.name << "\"; "
           << "d.spelling=" << cpp_string_literal(t.spelling) << "; "
           << "d.caseSensitive=" << (t.caseSensitive ? "true" : "false") << "; "
           << "d.isKeyword=" << (t.isKeyword ? "true" : "false") << "; "
           << "spec.terminals.push_back(d); }\n";
+    }
+
+    // Delimiters (from manifest)
+    for (const auto& d : opt.spec_delimiters) {
+        std::string idExpr = d.id_expr.empty() ? "0" : d.id_expr; // emit verbatim by default
+        if (!d.id_expr.empty() && !has_scope_qual(d.id_expr) && is_builtin_token(d.id_expr)) {
+            // Qualify built-ins so they compile even if not added to our enum
+            idExpr = std::string("::buchar::lex::") + d.id_expr;
+        }
+        c << "  { ::buchar::lex::DelimiterDef d; "
+          << "d.id=" << idExpr << "; "
+          << "d.name=" << cpp_string_literal(d.name) << "; "
+          << "d.open=" << cpp_string_literal(d.open) << "; "
+          << "d.close=" << cpp_string_literal(d.close) << "; "
+          << "d.isComment=" << (d.isComment ? "true" : "false") << "; "
+          << "d.allowNesting=" << (d.allowNesting ? "true" : "false") << "; "
+          << "d.includeDelims=" << (d.includeDelims ? "true" : "false") << "; "
+          << "d.allowEscapes=" << (d.allowEscapes ? "true" : "false") << "; "
+          << "spec.delimiters.push_back(d); }\n";
     }
 
     c << indent(2) << "return spec;\n";

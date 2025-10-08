@@ -32,6 +32,18 @@
         "cpp": "${outRoot}/lexer/src/lexspec.cpp",
         "hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/tokens.hpp",
         "ini": ""
+      },
+      "spec": {
+        "identifiersCaseSensitive": true,
+        "skipCommentsToWhitespace": true,
+        "handleDirectives": true,
+        "includePaths": ["."],
+        "delimiters": [
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_BLOCKTEXT",  "name": "TK_BLOCKCOMMENT", "open": "/*",  "close": "*/",  "isComment": true,     "allowNesting": true  },
+          { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "//",  "close": "\\n", "isComment": true,     "includeDelims": false }
+        ]
       }
     },
 
