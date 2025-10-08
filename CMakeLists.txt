@@ -22,7 +22,7 @@ option(BUCHAR_CLI_PARSE                "Enable 'parse' command" ON)
 #  Dev    – only from out/generated/languages/buchar/*
 #  Stable – only from languages/buchar/*
 #  Off    – do not build the hardcoded frontend
-set(BUCHAR_LANG_BUCHAR_SOURCE "Dev" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
+set(BUCHAR_LANG_BUCHAR_SOURCE "Stable" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
 set_property(CACHE BUCHAR_LANG_BUCHAR_SOURCE PROPERTY STRINGS Auto Dev Stable Off)
 
 # =============================
