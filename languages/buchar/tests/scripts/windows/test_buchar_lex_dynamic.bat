@@ -8,6 +8,7 @@ set "MODE=clang-release-win\bin\Release"
 \sources
 
 set "SYNTAXFILE=buchar.syn"
+set "LANGUAGESDIR=..\..\..\..\..\languages"
 set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
 set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
 set "SOURCESDIR=..\..\sources"
@@ -33,6 +34,11 @@ set "BINDIRFULL=%CD%"
 popd
 echo Bind Directory Full Path: %BINDIRFULL%
 
+pushd "%LANGUAGESDIR%"
+set "LANGUAGESDIRFULL=%CD%"
+popd
+echo Languages Directory Full Path: %LANGUAGESDIRFULL%
+
 pushd "%SOURCESDIRFULL%"
 set "files="
 set "sep="
@@ -42,7 +48,14 @@ for /r %%f in ("*.buchar") do (
     set "sep= "    
 )
 
-"%BINDIRFULL%\buchar" lex --mode dynamic --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%" --include "%INCLUDEDIRFULL%" --print-specs !files!
+"%BINDIRFULL%\buchar" lex^
+    --language buchar^
+    --mode dynamic^
+    --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
+    --languages-dir "%LANGUAGESDIRFULL%"^
+    --include "%INCLUDEDIRFULL%"^
+    --print-specs^
+    !files!
 
 popd
 

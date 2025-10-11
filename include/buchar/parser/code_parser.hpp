@@ -39,6 +39,15 @@ inline constexpr int recursionLimit = 400;
 // -----------------------------------------------------------------------------
 class CodeParser {
 public:
+    // Manifest-driven overrides that cannot be inferred from grammar
+    struct SpecPresets {
+        bool identifiersCaseSensitive = true;
+        bool skipCommentsToWhitespace = true;
+        bool handleDirectives         = true;
+        std::vector<std::string> includePaths;   // for the lexer engine
+        std::vector<buchar::lex::DelimiterDef> delimiters; // string/comment rules
+    };
+
     // IMPORTANT: `catalog` must be the SAME catalog used to build the grammar,
     // so terminal TokenIds in the grammar match the code-lexer TokenIds.
     CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule,
@@ -58,6 +67,8 @@ public:
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
     void addIncludePath(std::string dir);
+    // Apply manifest presets and rebuild the internal LexerSpec/engine
+    void applyLexerPresets(const SpecPresets& p);
 
     buchar::lex::LexerSpec& spec() noexcept { return spec_; }
 
@@ -85,6 +96,7 @@ private:
     buchar::lex::LexerSpec                 spec_;   // rebuilt from catalog when needed
     const buchar::syntax::TerminalCatalog* catalog_ = nullptr;
     std::vector<std::string>               includePaths_;
+    SpecPresets                            presets_; // manifest presets
 
     // Tracks the current grammar path for nicer diagnostics.
     std::vector<std::string> ruleStack_;

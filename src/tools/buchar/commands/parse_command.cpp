@@ -6,12 +6,14 @@
 
 #include "parse_command.hpp"
 #include "../cli/args.hpp"
+#include "../cli/manifest_utils.hpp"
 #include <buchar/cli/subcommand.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>
 #include <string>
 #include <vector>
+#include <filesystem>
 
 // AST printing
 #include <buchar/ast/ast_node_print.hpp>
@@ -28,6 +30,49 @@
 // --- hardcoded Buchar frontend (generated) ---
 #include <buchar/langs/buchar/interface/provider_hardcoded.hpp>  // make_lexer_spec(), parse_file()
 #include <buchar/langs/buchar/ast/registry.hpp>               // register_buchar_nodes()
+
+// Manifest utils
+#include <buchar/util/buchar_json_wrapper.hpp>
+
+namespace {
+  namespace fs = std::filesystem;
+  static std::optional<nlohmann::json> load_manifest(const std::string& lang, std::string& err) {
+    fs::path manifest = fs::path("languages") / lang / "manifest.json";
+    std::ifstream in(manifest, std::ios::binary);
+    if (!in) { err = "Cannot open manifest: " + manifest.string(); return std::nullopt; }
+    try {
+      nlohmann::json j; in >> j; return j;
+    } catch (const std::exception& e) {
+      err = std::string("Invalid JSON in manifest: ") + e.what();
+      return std::nullopt;
+    }
+  }
+
+  // Helpers like in gen_command.cpp
+  static const nlohmann::json& J(const nlohmann::json& M, const char* key) {
+    static nlohmann::json empty;
+   if (!M.contains(key)) return empty; return M.at(key);
+  }
+  static const nlohmann::json& JG(const nlohmann::json& obj, const char* key) {
+    static nlohmann::json empty;
+    if (!obj.contains(key)) return empty; return obj.at(key);
+  }
+  static std::string S(const nlohmann::json& v, const char* def=""){ return v.is_string() ? v.get<std::string>() : std::string(def); }
+  static bool B(const nlohmann::json& v, bool def=false){ return v.is_boolean() ? v.get<bool>() : def; }
+  static int  I(const nlohmann::json& v, int def=0){ return v.is_number_integer() ? v.get<int>() : def; }
+
+  // Map string token ids to built-ins for dynamic mode (subset; extend if needed)
+  static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out) {
+    using namespace buchar::lex;
+    if (s == "TK_STRING")    { out = TK_STRING;    return true; }
+    if (s == "TK_BLOCKTEXT") { out = TK_BLOCKTEXT; return true; }
+    if (s == "TK_IDENTIFIER"){ out = TK_IDENTIFIER;return true; }
+    if (s == "TK_NUMBER")    { out = TK_NUMBER;    return true; }
+    if (s == "TK_EOF")       { out = TK_EOF;       return true; }
+    if (s == "TK_INVALID")   { out = TK_INVALID;   return true; }
+    return false;
+  }
+}
 
 namespace buchar::cli {
 
@@ -54,6 +99,7 @@ public:
                    cxxopts::value<std::string>())
       ("I,include","Extra include directories for the grammar (repeatable).",
                    cxxopts::value<std::vector<std::string>>()->default_value({}))
+      ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())                   
       // output
       ("print-ast","Print AST for each successfully parsed program.",
                    cxxopts::value<bool>()->default_value("true"))
@@ -185,6 +231,67 @@ public:
       // Initialize dynamic CodeParser
       buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
       codeParser.setVerbosity(verbosity);
+
+      // -------- Apply manifest-driven lexer presets (match hardcoded behavior) ----
+      // Load manifest for the language
+      std::optional<std::filesystem::path> langRootOpt;
+      if (res.count("languages-dir")) langRootOpt = res["languages-dir"].as<std::string>();
+
+      std::string merr;
+      auto mj = buchar::cli::paths::load_manifest_resolved(lang /* or languageArg */,
+                                                          langRootOpt, merr);
+      if (!mj) {
+        std::cerr << "Warning: " << merr << " (continuing with default dynamic presets)\n";
+      } else {
+        const auto& M = *mj;
+        const auto& Jgen   = J(M, "generator");
+        const auto& Jlexer = JG(Jgen, "lexer");
+        const auto& Jspec  = JG(Jlexer, "spec");
+        if (!Jspec.is_null()) {
+          buchar::parser::CodeParser::SpecPresets presets;
+          // Allow ident.CS override here too; default was true previously
+          if (Jspec.contains("identifiersCaseSensitive"))
+            presets.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), true);
+          presets.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), true);
+          presets.handleDirectives         = B(JG(Jspec, "handleDirectives"), true);
+          // includePaths
+          if (Jspec.contains("includePaths")) {
+            const auto& arr = JG(Jspec, "includePaths");
+            if (arr.is_array()) for (const auto& e : arr) if (e.is_string()) presets.includePaths.push_back(e.get<std::string>());
+          }
+          // delimiters
+          if (Jspec.contains("delimiters")) {
+            const auto& arr = JG(Jspec, "delimiters");
+            if (arr.is_array()) {
+              for (const auto& d : arr) {
+                if (!d.is_object()) continue;
+                buchar::lex::DelimiterDef dd;
+                // id: string (known built-in) or number
+                if (d.contains("id")) {
+                  if (d["id"].is_number_integer()) {
+                    dd.id = static_cast<buchar::lex::TokenId>(d["id"].get<int>());
+                  } else if (d["id"].is_string()) {
+                    const std::string sym = d["id"].get<std::string>();
+                    if (!map_builtin_token(sym, dd.id)) {
+                      std::cerr << "Warning: unknown delimiter id '" << sym << "' in manifest for dynamic mode; skipping this delimiter.\n";
+                      continue;
+                    }
+                  }
+                }
+                if (d.contains("name")  && d["name"].is_string())  dd.name  = d["name"].get<std::string>();
+                if (d.contains("open")  && d["open"].is_string())  dd.open  = d["open"].get<std::string>();
+                if (d.contains("close") && d["close"].is_string()) dd.close = d["close"].get<std::string>();
+                if (d.contains("isComment"))     dd.isComment     = B(d["isComment"],     dd.isComment);
+                if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
+                if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
+                if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
+                presets.delimiters.push_back(std::move(dd));
+              }
+            }
+          }
+          codeParser.applyLexerPresets(presets);
+        }
+      }
 
       // Prepare pretty token names from the dynamic parser's spec
       buchar::lex::TokenNameIndex tokenNames(codeParser.spec());

@@ -297,7 +297,7 @@ if(BUCHAR_BUILD_TOOLS)
       ${BUCHAR_LANG_DIR}/buchar/interface/include
       ${BUCHAR_LANG_DIR}/buchar/ast/include
     )
-    target_link_libraries(cmd_lex PRIVATE cxxopts buchar::lexer buchar::syntax)
+    target_link_libraries(cmd_lex PRIVATE buchar_json_wrapper cxxopts buchar::lexer buchar::syntax)
   endif()
 
   if(BUCHAR_CLI_GEN)
@@ -322,16 +322,17 @@ if(BUCHAR_BUILD_TOOLS)
       ${BUCHAR_LANG_DIR}/buchar/interface/include
       ${BUCHAR_LANG_DIR}/buchar/ast/include
     )
-    target_link_libraries(cmd_parse PRIVATE parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+    target_link_libraries(cmd_parse PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
   endif()
 
   add_executable(buchar
     ${BUCHAR_SRC_DIR}/tools/buchar/cli/main.cpp
     ${BUCHAR_SRC_DIR}/tools/buchar/cli/registry.cpp
+    ${BUCHAR_SRC_DIR}/tools/buchar/cli/manifest_utils.cpp
   )
   target_include_directories(buchar PRIVATE ${BUCHAR_INCLUDE_DIR})
   target_link_libraries(buchar PRIVATE
-    cxxopts
+    buchar_json_wrapper cxxopts
     buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
     $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
     $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini>

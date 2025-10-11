@@ -2,7 +2,25 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run buchar",
+      "name": "Run buchar lex",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "lex",
+        "--language", "buchar",
+        "--mode", "dynamic",
+        "--syntax", "${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
+        "--print-specs",
+        "${workspaceFolder}/src/tests/fixtures/parser/arithmetics_placeholders_pass.004.prg"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run buchar parse",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",

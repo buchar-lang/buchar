@@ -6,6 +6,7 @@
 
 #include "gen_command.hpp"
 #include "../cli/args.hpp"
+#include "../cli/manifest_utils.hpp"
 
 #include <cxxopts.hpp>
 #include <iostream>
@@ -136,7 +137,7 @@ public:
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
-
+      ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
       // Optional diagnostics identical to old parser generator (manifest holds defaults)
       ("print",            "Print compiled syntax rules",               cxxopts::value<bool>()->default_value("false"))
       ("printcode",        "Print inline assembler snippets",           cxxopts::value<bool>()->default_value("false"))
@@ -169,8 +170,12 @@ public:
     }
 
     // Load manifest
+    std::optional<std::filesystem::path> langRootOpt;
+    if (res.count("languages-dir")) langRootOpt = res["languages-dir"].as<std::string>();
+
     std::string merr;
-    auto j = load_manifest(lang, merr);
+    auto j = buchar::cli::paths::load_manifest_resolved(lang /* or languageArg */,
+                                                        langRootOpt, merr);
     if (!j) { std::cerr << merr << "\n"; return 2; }
 
     // Read manifest pieces (with defaults)

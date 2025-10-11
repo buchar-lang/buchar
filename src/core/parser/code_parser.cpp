@@ -191,14 +191,24 @@ void CodeParser::finalizeParse(bool success) noexcept {
 void CodeParser::buildSpecFromCatalog() {
     spec_ = buchar::lex::LexerSpec{}; // start clean
 
-    // Global knobs (tune as you like)
-    spec_.identifiersCaseSensitive = true;
-    spec_.skipCommentsToWhitespace = true;
-    spec_.handleDirectives         = true;
+    // Global knobs (manifest presets; keep old defaults if not set)
+    spec_.identifiersCaseSensitive = presets_.identifiersCaseSensitive;
+    spec_.skipCommentsToWhitespace = presets_.skipCommentsToWhitespace;
+    spec_.handleDirectives         = presets_.handleDirectives;
 
     // Export fixed terminals from the grammar catalog (spelling + explicit id + name)
     if (catalog_) {
         catalog_->exportTo(spec_, /*clearExisting=*/false);
+    }
+
+    // Delimiters (manifest-defined; grammar cannot define these)
+    for (const auto& d : presets_.delimiters) {
+        spec_.delimiters.push_back(d);
+    }
+
+    // Include paths for the lexer engine (manifest-sourced)
+    for (const auto& p : presets_.includePaths) {
+        spec_.includePaths.push_back(p);
     }
 
     // NOTE:
@@ -214,6 +224,17 @@ void CodeParser::addIncludePath(std::string dir) {
     L.addIncludePath(includePaths_.back());
 }
 
+void CodeParser::applyLexerPresets(const SpecPresets& p) {
+    presets_ = p;
+    // Rebuild spec & reset engine so presets take effect immediately
+    buildSpecFromCatalog();
+    L.resetSpec(spec_);
+    // Re-apply any include paths set via CLI after the presets
+    for (const auto& inc : includePaths_) {
+        L.addIncludePath(inc);
+    }
+}
+
 // --------------------------------- Analyze Code -------------------------------
 
 // Helper: treat syntax placeholders as equivalent to lexer builtins.
@@ -226,144 +247,6 @@ static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::To
     if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
     return false;
 }
-
-/*
-void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
-                             int& matchResult,
-                             int recursionTest)
-{
-    if (recursionTest >= recursionLimit) {
-        Error("Recursion limit reached: " + std::to_string(recursionLimit) +
-              ". Structure too complicated. Cannot continue in compilation.", 10);
-        matchResult = -1;
-        return;
-    }
-    if (error != 0) return;
-
-    // Track the current rule for diagnostics (auto-pop on scope exit).
-    RuleScope _rs(this, targetRule->ruleName);
-
-    // Map IR reg -> ASTComputer reg
-    auto toReg = [](buchar::ast::assembler::Reg r) -> buchar::ast::Register {
-        switch (r) {
-            case buchar::ast::assembler::Reg::RA: return buchar::ast::Register::RA;
-            case buchar::ast::assembler::Reg::RB: return buchar::ast::Register::RB;
-            case buchar::ast::assembler::Reg::RC: return buchar::ast::Register::RC;
-        }
-        return buchar::ast::Register::RA; // default/fallback
-    };
-
-    // Resolve SET values and placeholders on demand
-    auto resolveValue = [this](const buchar::ast::assembler::Value& v) -> std::optional<std::string> {
-        switch (v.kind) {
-            case buchar::ast::assembler::ValueKind::Literal:
-                return v.text;
-            case buchar::ast::assembler::ValueKind::PlaceholderDollar: {   // '$' → identifier
-                return this->currentIdentifier();
-            }
-            case buchar::ast::assembler::ValueKind::PlaceholderHash: {     // '#' → literal/lexeme
-                return this->currentLexeme();
-            }
-        }
-        return std::nullopt;
-    };
-
-    // Inline IR interpreter that drives ASTComputer
-    auto runIR = [&, this](const buchar::syntax::PNode& node) -> bool {
-        if (!node || node->codeIR.empty()) return true;
-
-        for (const auto& ins : node->codeIR) {
-            switch (ins.op) {
-                case buchar::ast::assembler::Op::Create:
-                    this->machine.create(toReg(ins.dst), ins.nodeType);
-                    break;
-
-                case buchar::ast::assembler::Op::Push:
-                    this->machine.push(toReg(ins.dst));
-                    break;
-
-                case buchar::ast::assembler::Op::Pop:
-                    this->machine.pop(toReg(ins.dst));
-                    break;
-
-                case buchar::ast::assembler::Op::Set: {
-                    auto val = resolveValue(ins.value);
-                    if (!val) {
-                        Error("Assembler IR: unresolved placeholder in SET", 41); // 41 = error code for IR exec
-                        return false;
-                    }
-                    this->machine.setField(toReg(ins.dst), ins.field, *val);
-                    break;
-                }
-
-                case buchar::ast::assembler::Op::SetNode:
-                    this->machine.setNode(toReg(ins.dst), ins.field, toReg(ins.src));
-                    break;
-
-                case buchar::ast::assembler::Op::PushToken:
-                    this->machine.pushToken(ins.value.adopt);
-                    break;
-
-                case buchar::ast::assembler::Op::PopToken:
-                    this->machine.popToken(toReg(ins.dst), ins.value.adopt);
-                    break;
-            }
-        }
-        return true;
-    };
-
-    buchar::syntax::PNode s = targetRule->inputNode;
-
-    while (s) {
-        if (s->isNonterminal()) {
-            // Recurse
-            analyzeCode(s->nonterminalSymbol, matchResult, recursionTest + 1);
-
-            if (matchResult == 1) {
-                // Execute IR attached to the nonterminal node on success
-                if (!runIR(s)) { matchResult = -1; return; }
-            }
-        } else if (s->isEpsilon()) {
-            // Epsilon: match without consuming
-            matchResult = 1;
-            if (!runIR(s)) { matchResult = -1; return; }
-        } else {
-            // Terminal (including placeholders)
-            const auto t = peek();
-            if (idsEquivalent(s->terminalId, t.id)) {
-                matchResult = 1;
-
-                // Execute IR BEFORE consuming (same semantics as previous engine.run)
-                if (!runIR(s)) { matchResult = -1; return; }
-
-                consume(); // advance on terminal match
-            } else {
-                // Mismatch. Do NOT raise an error here (alternatives might still match).
-                // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
-                if (!pendingErr_.has) {
-                    pendingErr_.has       = true;
-                    pendingErr_.loc       = t.loc;
-                    pendingErr_.gotId     = t.id;
-                    pendingErr_.gotLexeme = t.lexeme;
-                    pendingErr_.expected  = describeExpected(s->terminalId, s.get());
-                    pendingErr_.atRule    = targetRule->ruleName;
-                }
-                matchResult = 0;
-            }
-        }
-
-        // Follow result
-        if (matchResult == 0) {
-            s = s->altNode;              // try alternative
-        } else if (matchResult == 1) {
-            s = s->nextNode;             // continue the sequence
-        } else {
-            // matchResult < 0: propagate error/abort
-            return;
-        }
-    }
-}
-*/
 
 void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
                              int& matchResult,

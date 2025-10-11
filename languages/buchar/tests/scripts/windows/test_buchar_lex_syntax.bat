@@ -35,6 +35,9 @@ echo Bind Directory Full Path: %BINDIRFULL%
 @REM )
 @REM popd
 
-"%BINDIRFULL%\buchar" lex --mode syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%" --include "%INCLUDEDIRFULL%" --print-specs
+"%BINDIRFULL%\buchar" lex^
+        --mode syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
+        --include "%INCLUDEDIRFULL%"^
+        --print-specs
 
 echo.
