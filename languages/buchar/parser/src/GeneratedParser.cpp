@@ -3,6 +3,7 @@
 
 #include <buchar/langs/buchar/parser/GeneratedParser.hpp>
 #include <buchar/lexer/lexer_config.hpp>
+#include <buchar/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER
 #include <iostream>
 
 namespace buchar { namespace langs { namespace buchar { namespace parser { 
@@ -11,6 +12,21 @@ BucharParser::BucharParser()
   : L_(::buchar::lex::LexerSpec{})
 {
   vm_.setDefaultCreateTokenMode(::buchar::ast::TokenSeedMode::CopyLocOnly);
+  // Mirror dynamic CodeParser: allow IR/token ops to see the current token.
+  vm_.bindTokenSupplier([this]() {
+    return this->peek();
+  });
+}
+
+// Treat grammar placeholders as equivalent to lexer builtins (same as CodeParser).
+static inline bool idsEquivalent(::buchar::lex::TokenId grammarId,
+                                 ::buchar::lex::TokenId codeId) {
+  using namespace ::buchar;
+  if (grammarId == codeId) return true;
+  // Placeholder ↔ builtin compatibility
+  if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
+  if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
+  return false;
 }
 
 void BucharParser::resetSpec(const ::buchar::lex::LexerSpec& spec) {
@@ -23,7 +39,11 @@ void BucharParser::resetSpec(const ::buchar::lex::LexerSpec& spec) {
 }
 
 bool BucharParser::match(::buchar::lex::TokenId id) {
-  if (peek().id == id) { consume(); return true; }
+  // Use the same equivalence as the dynamic parser so placeholders work.
+  if (idsEquivalent(id, peek().id)) {
+    consume();
+    return true;
+  }
   return false;
 }
 
@@ -39,17 +59,50 @@ std::optional<std::string> BucharParser::currentLexeme() const {
   return t.lexeme;
 }
 
+bool BucharParser::termMatches(int grammarTermId) const {
+  using namespace ::buchar;
+  const auto t = this->peek();
+  // Exact id match
+  if (t.id == static_cast<lex::TokenId>(grammarTermId)) return true;
+  // Placeholder ↔ built-in compatibility (parity with CodeParser::idsEquivalent)
+  if (grammarTermId == syntax::TK_IDENT_PLACEHOLDER &&
+      (t.id == lex::TK_IDENTIFIER || t.kind == lex::TokenKind::Identifier)) return true;
+  if (grammarTermId == syntax::TK_NUM_PLACEHOLDER &&
+      t.id == lex::TK_NUMBER) return true;
+  // Treat generated EOF token (if any) as equivalent to lex::TK_EOF.
+  // If your generator emits an explicit EOF token id, add its value here:
+  //   if (grammarTermId == <your_generated_TOK_EOF> && t.id == lex::TK_EOF) return true;
+  // Also allow direct ask for built-in EOF:
+  if (grammarTermId == static_cast<int>(lex::TK_EOF) && t.id == lex::TK_EOF) return true;
+  return false;
+}
+
 bool BucharParser::executeProgram(const ::buchar::ast::assembler::Instr* code, int count) {
   if (!code || count <= 0) return true;
   ::buchar::ast::assembler::Program P;
   P.reserve(static_cast<std::size_t>(count));
   for (int i=0;i<count;i++) P.push_back(code[i]);
   ::buchar::ast::assembler::ExecOptions opt;
-  opt.dollarResolver = [this]() { return this->currentIdentifier(); };
+  // $ should yield an identifier when present; otherwise fall back to the current token's lexeme
+  // so IR using $ for operators or number-like tokens still works.
+  opt.dollarResolver = [this]() -> std::optional<std::string> {
+    auto id = this->currentIdentifier();
+    if (id && !id->empty()) return id;
+    auto lx = this->currentLexeme();
+    if (lx && !lx->empty()) return lx;
+    return std::nullopt;
+  };
+  // # stays as the plain lexeme
   opt.hashResolver   = [this]() { return this->currentLexeme(); };
   ::buchar::ast::assembler::ExecError er;
   if (!::buchar::ast::assembler::executeIR(P, vm_, opt, &er)) {
-    std::cerr << "IR exec failed: " << er.message << "\n";
+    // Tiny, helpful diagnostic about the token at failure
+    const auto t = this->peek();
+    std::cerr << "IR exec failed: " << er.message
+              << "  (token id=" << t.id
+              << ", kind=" << static_cast<int>(t.kind)
+              << (t.lexeme.empty() ? "" : (", lexeme='" + t.lexeme + "'"))
+              << ")\n";
     return false;
   }
   return true;
@@ -62,6 +115,14 @@ bool BucharParser::parseFile(const std::string& path) {
   consume(); // prime
   int r = this->parse_start();
   if (r != 1) return false;
+
+  // Enforce full consumption (parity with CodeParser).
+  if (L_.current().id != ::buchar::lex::TK_EOF) {
+    // Provide caret-style diagnostic from the lexer for a better UX.
+    L_.reportCurrentError("Unexpected trailing input (expected <end of file>).", /*tabWidth=*/4,
+                          /*useColor=*/false, std::cerr);
+    return false;
+  }
   vm_.pop(::buchar::ast::Register::RA);
   auto taken = vm_.take(::buchar::ast::Register::RA);
   if (!taken) return false;

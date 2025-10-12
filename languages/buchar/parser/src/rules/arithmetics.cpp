@@ -1,3 +1,4 @@
+// File: languages\buchar\parser\src\rules\arithmetics.cpp
 // AUTO-GENERATED rule TU. DO NOT EDIT.
 // === RULE TU: arithmetics.cpp ===
 #include "../GeneratedParser_common.hpp"
@@ -26,7 +27,7 @@ int BucharParser::parse_value() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -74,7 +75,7 @@ int BucharParser::parse_operand() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -122,7 +123,7 @@ int BucharParser::parse_expression() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -170,7 +171,7 @@ int BucharParser::parse_factor() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -220,7 +221,7 @@ int BucharParser::parse_BinaryOperandsFirstPriority() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -265,7 +266,7 @@ int BucharParser::parse_BinaryOperandsSecondPriority() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
@@ -311,7 +312,7 @@ int BucharParser::parse_term() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;

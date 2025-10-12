@@ -199,7 +199,8 @@ public:
         std::unique_ptr<::buchar::ast::BaseASTNode> root;
         bool ok = false;
         try {
-          ok = ::buchar::langs::buchar::provider::parse_file(path, root);
+          //ok = ::buchar::langs::buchar::provider::parse_file(path, root);
+          ok = ::buchar::langs::buchar::provider::parse_file(path, root, spec);
         } catch (const std::exception& e) {
           std::cerr << "Exception while parsing '" << path << "': " << e.what() << "\n";
           rc = 4;

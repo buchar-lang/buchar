@@ -26,18 +26,19 @@ bool parse_file(const std::string& path,
   // Make sure AST node types for this language are registered
   ::buchar::langs::buchar::ast::register_buchar_nodes();
 
-  // Build a fresh spec and a parser instance
+  // Default behavior: use the generated base spec
   auto spec = ::buchar::langs::buchar::lexer::makeCodeLexerSpec();
+  return parse_file(path, outRoot, spec);
+}
 
+bool parse_file(const std::string& path,
+                std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot,
+                const ::buchar::lex::LexerSpec& spec)
+{
+  ::buchar::langs::buchar::ast::register_buchar_nodes();
   ::buchar::langs::buchar::parser::BucharParser P;
   P.resetSpec(spec);
-
-  if (!P.parseFile(path)) {
-    outRoot.reset();
-    return false;
-  }
-
-  // Transfer AST ownership out of the parser
+  if (!P.parseFile(path)) { outRoot.reset(); return false; }
   outRoot = std::move(P.rootHandle());
   return static_cast<bool>(outRoot);
 }

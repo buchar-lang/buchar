@@ -1,3 +1,4 @@
+// File: languages\buchar\parser\src\rules\buchar.cpp
 // AUTO-GENERATED rule TU. DO NOT EDIT.
 // === RULE TU: buchar.cpp ===
 #include "../GeneratedParser_common.hpp"
@@ -24,7 +25,7 @@ int BucharParser::parse_start() {
         s = N.next; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
-        if (this->peek().id == N.termId) {
+        if (this->termMatches(N.termId)) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           this->consume();
           s = N.next; if (s < 0) return 1; continue;

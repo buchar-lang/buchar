@@ -43,6 +43,9 @@ private:
   std::optional<std::string> currentIdentifier() const;
   std::optional<std::string> currentLexeme() const;
 
+  // Placeholder-aware terminal matcher (parity with dynamic parser)
+  bool termMatches(int grammarTermId) const;  
+  
   // --- IR execution helper (wraps assembler::executeIR)
   bool executeProgram(const ::buchar::ast::assembler::Instr* code, int count);
 

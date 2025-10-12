@@ -1,5 +1,5 @@
 // =============================================
-// File: languages\buchar\parser\provider_hardcoded.hpp
+// File: languages\buchar\interface\include\buchar\langs\buchar\interface\provider_hardcoded.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -24,6 +24,13 @@ namespace buchar::langs::buchar::provider {
   // (Ensures language-specific AST node types are registered.)
   bool parse_file(const std::string& path,
                   std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot);
+
+  // NEW: Same as above, but using a caller-provided LexerSpec.
+  // This lets the hardcoded frontend consume the exact effective spec
+  // (e.g., after applying manifest presets), matching the dynamic path.
+  bool parse_file(const std::string& path,
+                  std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot,
+                  const ::buchar::lex::LexerSpec& spec);
 
 } // namespace buchar::langs::buchar::provider
 
