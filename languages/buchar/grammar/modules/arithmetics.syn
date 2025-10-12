@@ -9,16 +9,17 @@
 	, 
     # : {
 			CREATE RA, NumberASTNode; 
-			SETA Value, $; 
+			SETA Value, #; 
 			PUSH RA
 		};
 
 <operand> = 
 	<value>
 	, 
-	'-' <value> : {
+	'-' : { PUSHTOKEN } <value> : {
 			POP RA; 
 			CREATE RB, UnaryOperatorASTNode;
+			POPTOKENB;
 			SETB Operator, '-';
 			SETNODEB Operand, RA;
 			PUSH RB
@@ -27,10 +28,11 @@
 	'(' <expression> ')';
 
 <factor> = 
-	<operand> ['^' <operand>: {
+	<operand> ['^' : { PUSHTOKEN } <operand>: {
 			POP RA; 
 			POP RB; 
 			CREATE RC, BinaryOperatorASTNode;
+			POPTOKENC;
 			SETC Operator, '^';
 			SETNODEC LHS, RB;
 			SETNODEC RHS, RA;
@@ -40,38 +42,38 @@
 <BinaryOperandsFirstPriority> = 
 	'*': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	,	
 	'/': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'div': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'mod': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		};
 	
 <BinaryOperandsSecondPriority> = 
 	'+': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		}
 	, 
 	'-': {
 			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, $; 
+			SETA Operator, #; 
 			PUSH RA
 		};
 

@@ -15,6 +15,9 @@
 #include <vector>
 #include <filesystem>
 
+// Lexer printing
+#include <buchar/lexer/lexer_specs_print.hpp>
+
 // AST printing
 #include <buchar/ast/ast_node_print.hpp>
 #include <buchar/ast/ast_node_factory.hpp>
@@ -93,21 +96,27 @@ public:
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
       // mode selection
       ("mode",     "Parser mode: 'dynamic' or 'hardcoded'",
-                   cxxopts::value<std::string>()->default_value("hardcoded"))
+                    cxxopts::value<std::string>()->default_value("hardcoded"))
       // dynamic-mode only
       ("syntax",   "Syntax grammar file (required for --mode=dynamic).",
-                   cxxopts::value<std::string>())
+                    cxxopts::value<std::string>())
       ("I,include","Extra include directories for the grammar (repeatable).",
-                   cxxopts::value<std::vector<std::string>>()->default_value({}))
+                    cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())                   
       // output
+      ("print-syntax", "Print compiled syntax rules (only in --mode=dynamic).",               
+                    cxxopts::value<bool>()->default_value("false"))
+      ("print-syntax-code", "Print inline assembler snippets (only in --mode=dynamic).",
+                    cxxopts::value<bool>()->default_value("false"))
       ("print-ast","Print AST for each successfully parsed program.",
-                   cxxopts::value<bool>()->default_value("true"))
+                    cxxopts::value<bool>()->default_value("true"))
+      ("print-specs", "Print the effective LexerSpec (summary, terminals, delimiters).", 
+                    cxxopts::value<bool>()->default_value("false"))
       ("verbosity","Verbosity (0..2).",
-                   cxxopts::value<int>()->default_value("0"))
+                    cxxopts::value<int>()->default_value("0"))
       // positional files
       ("files",    "Program files to parse (positional).",
-                   cxxopts::value<std::vector<std::string>>())
+                    cxxopts::value<std::vector<std::string>>())
       ("h,help",   "Show help");
 
     opts.parse_positional({"files"});
@@ -141,6 +150,7 @@ public:
     const std::string mode = res["mode"].as<std::string>();
     const bool printAst    = res["print-ast"].as<bool>();
     const int  verbosity   = res["verbosity"].as<int>();
+    const bool wantPrintSpecs = res["print-specs"].as<bool>();
 
     std::vector<std::string> files;
     if (res.count("files")) files = res["files"].as<std::vector<std::string>>();
@@ -176,6 +186,13 @@ public:
       buchar::lex::TokenNameIndex tokenNames(spec);
       astOpt.tokenNames = &tokenNames;
 
+      // Optional spec print
+      if (wantPrintSpecs) {
+        buchar::lex::print::print_lexer_spec_all(spec, std::cout); // your helper prints summary + terminals + delimiters
+        std::cout << "\n";
+      } 
+
+      // Parse each file
       int rc = 0;
       for (const auto& path : files) {
         std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
@@ -210,6 +227,9 @@ public:
         std::cerr << "Error: --syntax <file> is required in --mode=dynamic.\n";
         return print_usage_and_exit(opts, 2);
       }
+
+      const bool wantPrintRules = res["print-syntax"].as<bool>();
+      const bool wantPrintCode  = res["print-syntax-code"].as<bool>();
       const std::string syntaxFile = res["syntax"].as<std::string>();
       const std::vector<std::string> includeDirs =
           res.count("include") ? res["include"].as<std::vector<std::string>>() : std::vector<std::string>{};
@@ -221,12 +241,14 @@ public:
       buchar::syntax::SyntaxParser syn;
       syn.setTerminalCatalog(&termCatalog);
       syn.setVerbosity(verbosity);
+      syn.setPrintCode(wantPrintCode);
       for (const auto& d : includeDirs) syn.addIncludePath(d);
 
       if (!syn.parseSyntaxFile(syntaxFile) || syn.getError() != 0) {
         std::cerr << "Failed to compile syntax grammar: " << syntaxFile << "\n";
         return 3;
       }
+      if (wantPrintRules) syn.printSyntax();
 
       // Initialize dynamic CodeParser
       buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
@@ -291,6 +313,12 @@ public:
           }
           codeParser.applyLexerPresets(presets);
         }
+      }
+
+      // Optional spec print
+      if (wantPrintSpecs) {
+        buchar::lex::print::print_lexer_spec_all(codeParser.spec(), std::cout); // your helper prints summary + terminals + delimiters
+        std::cout << "\n";
       }
 
       // Prepare pretty token names from the dynamic parser's spec

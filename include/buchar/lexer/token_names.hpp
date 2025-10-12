@@ -19,7 +19,7 @@ public:
   explicit TokenNameIndex(const LexerSpec& spec);
   std::string_view get(TokenId id, TokenKind kind) const noexcept;
 private:
-  std::unordered_map<TokenId, std::string_view> table_;
+  std::unordered_map<TokenId, std::string> table_;
 };
 
 // Convenience: O(n) scan (no cache). Useful for infrequent lookups.

@@ -13,16 +13,16 @@ TokenNameIndex::TokenNameIndex(const LexerSpec& spec) {
   table_.reserve(spec.terminals.size() + spec.delimiters.size() + 1);
   // Prefer terminals; then add delimiters if their id isn't taken.
   for (const auto& t : spec.terminals) {
-    if (!t.name.empty()) table_.emplace(t.id, std::string_view{t.name});
+    if (!t.name.empty()) table_.emplace(t.id, t.name);
   }
   for (const auto& d : spec.delimiters) {
-    if (!d.name.empty()) table_.emplace(d.id, std::string_view{d.name});
+    if (!d.name.empty()) table_.emplace(d.id, d.name);
   }
 }
 
 std::string_view TokenNameIndex::get(TokenId id, TokenKind kind) const noexcept {
   if (kind == TokenKind::EndOfFile) return std::string_view{"TK_EOF"};
-  if (auto it = table_.find(id); it != table_.end()) return it->second;
+  if (auto it = table_.find(id); it != table_.end()) return std::string_view{it->second};
   return std::string_view{}; // unknown
 }
 
