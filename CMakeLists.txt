@@ -22,7 +22,7 @@ option(BUCHAR_CLI_PARSE                "Enable 'parse' command" ON)
 #  Dev    – only from out/generated/languages/buchar/*
 #  Stable – only from languages/buchar/*
 #  Off    – do not build the hardcoded frontend
-set(BUCHAR_LANG_BUCHAR_SOURCE "Stable" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
+set(BUCHAR_LANG_BUCHAR_SOURCE "dev" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
 set_property(CACHE BUCHAR_LANG_BUCHAR_SOURCE PROPERTY STRINGS Auto Dev Stable Off)
 
 # =============================
@@ -256,11 +256,13 @@ else()
     ${BUCHAR_LANG_DIR}/buchar/interface/include
   )
   if(_USE STREQUAL "dev")
+    message(STATUS ">>> Setting up Buchar frontend from DEV sources")
     target_include_directories(buchar_lang_buchar PUBLIC
       ${_DEV_ROOT}/parser/include
       ${_DEV_ROOT}/lexer/include
     )
   elseif(_USE STREQUAL "stable")
+    message(STATUS ">>> Setting up Buchar frontend from STABLE sources")
     target_include_directories(buchar_lang_buchar PUBLIC
       ${_STABLE_ROOT}/parser/include
       ${_STABLE_ROOT}/lexer/include

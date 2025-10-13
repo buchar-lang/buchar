@@ -7,8 +7,8 @@
 #include <buchar/langs/buchar/interface/provider_hardcoded.hpp>
 
 // Generated lexer & parser public headers
-#include <buchar/langs/buchar/lexer/tokens.hpp>               // buchar::langs::buchar::lexer::makeCodeLexerSpec()
-#include <buchar/langs/buchar/parser/GeneratedParser.hpp>     // class BucharParser
+#include <buchar/langs/buchar/lexer/buchar_tokens.hpp>    // buchar::langs::buchar::lexer::makeCodeLexerSpec()
+#include <buchar/langs/buchar/parser/buchar_parser.hpp>     // class BucharParser
 
 // Language AST registry (registers the node classes used by this frontend)
 #include <buchar/langs/buchar/ast/registry.hpp>
@@ -17,7 +17,7 @@ namespace buchar::langs::buchar::provider {
 
 ::buchar::lex::LexerSpec make_lexer_spec() {
   // This is emitted by the lexer generator and declared in tokens.hpp.
-  return ::buchar::langs::buchar::lexer::makeCodeLexerSpec();
+  return ::buchar::langs::buchar::lexer::makeBucharLexerSpec();
 }
 
 bool parse_file(const std::string& path,
@@ -27,7 +27,7 @@ bool parse_file(const std::string& path,
   ::buchar::langs::buchar::ast::register_buchar_nodes();
 
   // Default behavior: use the generated base spec
-  auto spec = ::buchar::langs::buchar::lexer::makeCodeLexerSpec();
+  auto spec = ::buchar::langs::buchar::lexer::makeBucharLexerSpec();
   return parse_file(path, outRoot, spec);
 }
 

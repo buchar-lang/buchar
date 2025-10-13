@@ -22,15 +22,15 @@
     "lexer": {
       "clean": true,
       "ns": "buchar::langs::buchar::lexer",
-      "func": "makeCodeLexerSpec",
+      "func": "makeBucharLexerSpec",
       "header_guard": "BUCHAR_LANGS_BUCHAR_LEXER_HPP",
       "enum_prefix": "TK_",
       "ids_base": 1000,
       "identifiersCaseSensitive": true,
       "emit_banner": true,
       "out": {
-        "cpp": "${outRoot}/lexer/src/lexspec.cpp",
-        "hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/tokens.hpp",
+        "cpp": "${outRoot}/lexer/src/buchar_lexspec.cpp",
+        "hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/buchar_tokens.hpp",
         "ini": ""
       },
       "spec": {
@@ -55,9 +55,9 @@
       "deterministic": true,
 
       "scaffold": {
-        "out_hpp": "${outRoot}/parser/include/buchar/langs/buchar/parser/GeneratedParser.hpp",
-        "out_cpp": "${outRoot}/parser/src/GeneratedParser.cpp",
-        "out_tokens_hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/tokens.hpp"
+        "out_hpp": "${outRoot}/parser/include/buchar/langs/buchar/parser/buchar_parser.hpp",
+        "out_cpp": "${outRoot}/parser/src/buchar_parser.cpp",
+        "out_tokens_hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/buchar_tokens.hpp"
       },
 
       "rules": {
@@ -66,8 +66,8 @@
         "split": "per-source",
         "rules_subdir": "rules",
         "emit_banner": true,
-        "header": "${outRoot}/parser/include/buchar/langs/buchar/parser/GeneratedParser.hpp",
-        "common_header": "GeneratedParser_common.hpp"
+        "header": "${outRoot}/parser/include/buchar/langs/buchar/parser/buchar_parser.hpp",
+        "common_header": "buchar_parser_common.hpp"
       },
 
       "dump": {
