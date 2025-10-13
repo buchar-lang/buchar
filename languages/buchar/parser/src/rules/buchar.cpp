@@ -1,22 +1,22 @@
-// File: languages\buchar\parser\src\rules\buchar.cpp
 // AUTO-GENERATED rule TU. DO NOT EDIT.
 // === RULE TU: buchar.cpp ===
-#include "../GeneratedParser_common.hpp"
+#include "../buchar_parser_common.hpp"
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 
 namespace buchar { namespace langs { namespace buchar { namespace parser { 
 
-struct _Node_start { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ };
+struct _Node_start { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, -1, nullptr, 0, 6 },
-  { 1, 2009, -1, -1, nullptr, 0, -1 },
+  { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
+  { 1, 2009, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
 int BucharParser::parse_start() {
   int s = 0;
   if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "start");
   for (;;) {
     const auto& N = g_nodes_start[s];
     switch (N.kind) {
@@ -30,6 +30,7 @@ int BucharParser::parse_start() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
+          this->rememberMismatch(N.termId, N.expected, "start");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }

@@ -21,7 +21,7 @@ namespace buchar::langs::buchar::lexer {
     TK_BLOCKTEXT = ::buchar::lex::TK_BLOCKTEXT
   };
 
-  ::buchar::lex::LexerSpec makeCodeLexerSpec();
+  ::buchar::lex::LexerSpec makeBucharLexerSpec();
 
 } // namespace buchar::langs::buchar::lexer
 

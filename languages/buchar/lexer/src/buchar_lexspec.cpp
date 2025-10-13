@@ -3,11 +3,11 @@
 // Factory : makeCodeLexerSpec
 
 #include <buchar/lexer/lexer_config.hpp>
-#include <buchar/langs/buchar/lexer/tokens.hpp>
+#include <buchar/langs/buchar/lexer/buchar_tokens.hpp>
 #include <vector>
 
 namespace buchar::langs::buchar::lexer {
-::buchar::lex::LexerSpec makeCodeLexerSpec() {
+::buchar::lex::LexerSpec makeBucharLexerSpec() {
   ::buchar::lex::LexerSpec spec{};
   spec.identifiersCaseSensitive = true;
   spec.skipCommentsToWhitespace = true;
