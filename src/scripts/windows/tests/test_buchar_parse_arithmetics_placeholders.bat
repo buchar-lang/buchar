@@ -44,7 +44,7 @@ echo Running Buchar parse command DYNAMIC
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%BINDIRFULL%\buchar parse --language buchar --mode dynamic --syntax %SYNTAXDIRFULL%\%SYNTAXFILE%.syn --print-syntax %files%
+%BINDIRFULL%\buchardk parse --language buchar --mode dynamic --syntax %SYNTAXDIRFULL%\%SYNTAXFILE%.syn --print-syntax %files%
 
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -52,4 +52,4 @@ echo Running Buchar parse command HARDCODED
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 echo %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-%BINDIRFULL%\buchar parse --language buchar --mode hardcoded --print-syntax %files%
+%BINDIRFULL%\buchardk parse --language buchar --mode hardcoded --print-syntax %files%

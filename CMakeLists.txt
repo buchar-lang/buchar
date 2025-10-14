@@ -9,21 +9,30 @@ project(buchar
 # Options
 # =============================
 option(BUCHAR_BUILD_EXAMPLES           "Build example executables" ON)
-option(BUCHAR_BUILD_TOOLS              "Build CLI tools (buchar)" ON)
+option(BUCHAR_BUILD_TOOLS              "Build CLI tools (buchardk)" ON)
+option(BUCHAR_BUILD_CUT_TOOLS          "Build per-language cut CLI tools" ON)
+
 option(BUCHAR_SILENCE_WARNINGS         "Disable all compiler warnings" ON)
 option(BUCHAR_WARNINGS_AS_ERRORS       "Treat warnings as errors" OFF)
 
-option(BUCHAR_CLI_LEX                  "Enable 'lex' command"   ON)
-option(BUCHAR_CLI_GEN                  "Enable 'gen' command"   ON)
-option(BUCHAR_CLI_PARSE                "Enable 'parse' command" ON)
+option(BUCHAR_CLI_LEX                  "Enable 'lex' command (in buchardk)"   ON)
+option(BUCHAR_CLI_GEN                  "Enable 'gen' command (in buchardk)"   ON)
+option(BUCHAR_CLI_PARSE                "Enable 'parse' command (in buchardk)" ON)
 
-# Choose how the hardcoded Buchar frontend is sourced:
-#  Auto   – prefer Dev (out/generated/...) if present, else Stable (languages/...)
-#  Dev    – only from out/generated/languages/buchar/*
-#  Stable – only from languages/buchar/*
-#  Off    – do not build the hardcoded frontend
-set(BUCHAR_LANG_BUCHAR_SOURCE "stable" CACHE STRING "Buchar language source: Auto|Dev|Stable|Off")
-set_property(CACHE BUCHAR_LANG_BUCHAR_SOURCE PROPERTY STRINGS Auto Dev Stable Off)
+# --- Language selection (B2) ---
+# Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
+set(BUCHAR_ENABLED_LANGS "buchar" CACHE STRING "Languages to enable (e.g. \"buchar;qpascal\")")
+
+# Per-language source mode: Dev | Stable | Off  (A1/A2/A3, A4: no Auto)
+# A cache entry is created for each language listed in BUCHAR_ENABLED_LANGS.
+foreach(_L IN LISTS BUCHAR_ENABLED_LANGS)
+  string(TOUPPER "${_L}" _LU)
+  set(_VAR "BUCHAR_LANG_${_LU}_SOURCE")
+  if(NOT DEFINED ${_VAR})
+    set(${_VAR} "Stable" CACHE STRING "${_L} language source: Dev|Stable|Off")
+  endif()
+  set_property(CACHE ${_VAR} PROPERTY STRINGS Dev Stable Off)
+endforeach()
 
 # =============================
 # Basics
@@ -141,6 +150,7 @@ add_library(buchar_cppgen STATIC
   ${BUCHAR_SRC_DIR}/core/cppgen/first_sets.cpp
   ${BUCHAR_SRC_DIR}/core/cppgen/parser_ir.cpp
   ${BUCHAR_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
+  ${BUCHAR_SRC_DIR}/core/cppgen/lookahead.cpp  
 )
 target_include_directories(buchar_cppgen PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(buchar_cppgen PUBLIC buchar::lexer buchar::syntax)
@@ -175,177 +185,252 @@ target_include_directories(buchar_lexer_ini PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini_wrapper)
 
 # =============================
-# Hardcoded Language: Buchar
+# Language frontends (A1/A2/A3, B2)
 # =============================
-set(_DEV_ROOT    "${BUCHAR_OUT_GEN}/languages/buchar")
-set(_STABLE_ROOT "${BUCHAR_LANG_DIR}/buchar")
 
-# Gather generated sources (recursive to include src/rules)
-file(GLOB_RECURSE _DEV_PARSER_SRCS
-  "${_DEV_ROOT}/parser/src/*.cpp"
-)
-file(GLOB_RECURSE _DEV_LEXER_SRCS
-  "${_DEV_ROOT}/lexer/src/*.cpp"
-)
-file(GLOB_RECURSE _STABLE_PARSER_SRCS
-  "${_STABLE_ROOT}/parser/src/*.cpp"
-)
-file(GLOB_RECURSE _STABLE_LEXER_SRCS
-  "${_STABLE_ROOT}/lexer/src/*.cpp"
-)
+# This function wires one language frontend according to its mode (Dev|Stable|Off).
+# It also exports a few variables for use by the per-language "cut" CLI builder.
+set(BUCHAR_FRONTENDS_BUILT "")
 
-# Decide which set to use
-set(_USE "none")
-if(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Off")
-  set(_USE "none")
-elseif(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Dev")
-  if(_DEV_PARSER_SRCS AND _DEV_LEXER_SRCS)
-    set(_USE "dev")
-  else()
-    message(WARNING "BUCHAR_LANG_BUCHAR_SOURCE=Dev but no Dev sources under ${_DEV_ROOT}")
-    set(_USE "none")
-  endif()
-elseif(BUCHAR_LANG_BUCHAR_SOURCE STREQUAL "Stable")
-  if(_STABLE_PARSER_SRCS AND _STABLE_LEXER_SRCS)
-    set(_USE "stable")
-  else()
-    message(WARNING "BUCHAR_LANG_BUCHAR_SOURCE=Stable but no Stable sources under ${_STABLE_ROOT}")
-    set(_USE "none")
-  endif()
-else() # Auto
-  if(_DEV_PARSER_SRCS AND _DEV_LEXER_SRCS)
-    set(_USE "dev")
-  elseif(_STABLE_PARSER_SRCS AND _STABLE_LEXER_SRCS)
-    set(_USE "stable")
-  else()
-    set(_USE "none")
-  endif()
-endif()
+function(buchar_add_language_frontend L)
+  string(TOUPPER "${L}" LU)
+  # Read per-language mode from cache
+  set(_MODE "${BUCHAR_LANG_${LU}_SOURCE}")
 
-if(_USE STREQUAL "none")
-  message(STATUS "Buchar hardcoded frontend skipped (no generated sources).")
-else()
-  # Language AST sources (always from languages tree)
-  set(_LANG_AST_SRCS
-    ${BUCHAR_LANG_DIR}/buchar/ast/src/buchar_arithmetic.cpp
-    ${BUCHAR_LANG_DIR}/buchar/ast/src/registry.cpp
-  )
+  set(_DEV_ROOT    "${BUCHAR_OUT_GEN}/languages/${L}")
+  set(_STABLE_ROOT "${BUCHAR_LANG_DIR}/${L}")
 
-  # Provider glue file (optional, only if present in stable tree)
+  # Always take AST + interface from the stable tree
+  file(GLOB_RECURSE _LANG_AST_SRCS      "${_STABLE_ROOT}/ast/src/*.cpp")
   set(_PROVIDER "${_STABLE_ROOT}/interface/src/provider_hardcoded.cpp")
   set(_PROVIDER_SRC "")
   if(EXISTS "${_PROVIDER}")
     set(_PROVIDER_SRC "${_PROVIDER}")
   endif()
 
-  # Compose source list
-  set(_BUCHAR_LANG_SRCS ${_PROVIDER_SRC} ${_LANG_AST_SRCS})
-  if(_USE STREQUAL "dev")
-    list(APPEND _BUCHAR_LANG_SRCS ${_DEV_PARSER_SRCS} ${_DEV_LEXER_SRCS})
-  elseif(_USE STREQUAL "stable")
-    list(APPEND _BUCHAR_LANG_SRCS ${_STABLE_PARSER_SRCS} ${_STABLE_LEXER_SRCS})
+  set(_PARSER_SRCS "")
+  set(_LEXER_SRCS  "")
+  set(_PARSER_INC  "")
+  set(_LEXER_INC   "")
+
+  if(_MODE STREQUAL "Dev")
+    file(GLOB_RECURSE _PARSER_SRCS "${_DEV_ROOT}/parser/src/*.cpp")
+    file(GLOB_RECURSE _LEXER_SRCS  "${_DEV_ROOT}/lexer/src/*.cpp")
+    set(_PARSER_INC "${_DEV_ROOT}/parser/include")
+    set(_LEXER_INC  "${_DEV_ROOT}/lexer/include")
+  elseif(_MODE STREQUAL "Stable")
+    file(GLOB_RECURSE _PARSER_SRCS "${_STABLE_ROOT}/parser/src/*.cpp")
+    file(GLOB_RECURSE _LEXER_SRCS  "${_STABLE_ROOT}/lexer/src/*.cpp")
+    set(_PARSER_INC "${_STABLE_ROOT}/parser/include")
+    set(_LEXER_INC  "${_STABLE_ROOT}/lexer/include")
+  elseif(_MODE STREQUAL "Off")
+    message(STATUS "Language '${L}': Off — skipping hardcoded frontend.")
+    return()
+  else()
+    message(FATAL_ERROR "Language '${L}': invalid source mode '${_MODE}'. Use Dev|Stable|Off.")
   endif()
 
-  add_library(buchar_lang_buchar STATIC ${_BUCHAR_LANG_SRCS})
-  add_library(buchar::lang_buchar ALIAS buchar_lang_buchar)
+  if(NOT _PARSER_SRCS OR NOT _LEXER_SRCS)
+    message(WARNING "Language '${L}' in mode ${_MODE}: missing parser/lexer sources. Skipping.")
+    return()
+  endif()
 
-  # Includes for language frontend
-  target_include_directories(buchar_lang_buchar PUBLIC
-    ${BUCHAR_INCLUDE_DIR}
-    ${BUCHAR_LANG_DIR}/buchar/ast/include
-    ${BUCHAR_LANG_DIR}/buchar/interface/include
+  add_library(buchar_lang_${L} STATIC
+    ${_PROVIDER_SRC}
+    ${_LANG_AST_SRCS}
+    ${_PARSER_SRCS}
+    ${_LEXER_SRCS}
   )
-  if(_USE STREQUAL "dev")
-    message(STATUS ">>> Setting up Buchar frontend from DEV sources")
-    target_include_directories(buchar_lang_buchar PUBLIC
-      ${_DEV_ROOT}/parser/include
-      ${_DEV_ROOT}/lexer/include
-    )
-  elseif(_USE STREQUAL "stable")
-    message(STATUS ">>> Setting up Buchar frontend from STABLE sources")
-    target_include_directories(buchar_lang_buchar PUBLIC
-      ${_STABLE_ROOT}/parser/include
-      ${_STABLE_ROOT}/lexer/include
-    )
-  endif()
+  add_library(buchar::lang_${L} ALIAS buchar_lang_${L})
 
-  target_link_libraries(buchar_lang_buchar
+  target_include_directories(buchar_lang_${L} PUBLIC
+    ${BUCHAR_INCLUDE_DIR}
+    ${_STABLE_ROOT}/ast/include
+    ${_STABLE_ROOT}/interface/include
+    ${_PARSER_INC}
+    ${_LEXER_INC}
+  )
+
+  target_link_libraries(buchar_lang_${L}
     PUBLIC buchar::lexer buchar::ast_core buchar::ast_engine
   )
-  target_compile_features(buchar_lang_buchar PUBLIC cxx_std_17)
-  target_compile_definitions(buchar_lang_buchar PRIVATE
-    $<$<STREQUAL:${_USE},dev>:BUCHAR_LANG_BUCHAR_SOURCE_DEV=1>
-    $<$<STREQUAL:${_USE},stable>:BUCHAR_LANG_BUCHAR_SOURCE_STABLE=1>
+  target_compile_features(buchar_lang_${L} PUBLIC cxx_std_17)
+  target_compile_definitions(buchar_lang_${L} PRIVATE
+    $<$<STREQUAL:${_MODE},Dev>:BUCHAR_LANG_${LU}_SOURCE_DEV=1>
+    $<$<STREQUAL:${_MODE},Stable>:BUCHAR_LANG_${LU}_SOURCE_STABLE=1>
   )
-  set_target_properties(buchar_lang_buchar PROPERTIES FOLDER "languages/buchar")
+  set_target_properties(buchar_lang_${L} PROPERTIES FOLDER "languages/${L}")
 
-  message(STATUS "Buchar hardcoded frontend wired from: ${_USE} sources")
+  # Export for parent scope (cut tool wiring)
+  set(BUCHAR_LANG_${LU}_MODE        "${_MODE}"          PARENT_SCOPE)
+  set(BUCHAR_LANG_${LU}_PARSER_INC  "${_PARSER_INC}"    PARENT_SCOPE)
+  set(BUCHAR_LANG_${LU}_LEXER_INC   "${_LEXER_INC}"     PARENT_SCOPE)
+  set(BUCHAR_LANG_${LU}_STABLE_ROOT "${_STABLE_ROOT}"   PARENT_SCOPE)
+
+  # Mark as built
+  set(BUCHAR_FRONTENDS_BUILT "${BUCHAR_FRONTENDS_BUILT};${L}" PARENT_SCOPE)
+  message(STATUS "Language '${L}' wired from ${_MODE} sources.")
+endfunction()
+
+# Build selected languages
+foreach(_L IN LISTS BUCHAR_ENABLED_LANGS)
+  buchar_add_language_frontend("${_L}")
+endforeach()
+
+# Helper: any frontend built?
+set(_ANY_FRONTEND FALSE)
+if(BUCHAR_FRONTENDS_BUILT)
+  string(LENGTH "${BUCHAR_FRONTENDS_BUILT}" _len_tmp)
+  if(_len_tmp GREATER 1)
+    set(_ANY_FRONTEND TRUE)
+  endif()
 endif()
 
 # =============================
-# Swiss-army CLI: buchar
+# Per-language "cut" CLIs (B1)
+# =============================
+function(buchar_add_cut_cli L)
+  if(NOT BUCHAR_BUILD_CUT_TOOLS)
+    return()
+  endif()
+  if(NOT TARGET buchar_lang_${L})
+    message(STATUS "Cut CLI for '${L}' skipped (frontend OFF or missing).")
+    return()
+  endif()
+
+  string(TOUPPER "${L}" LU)
+  set(_STABLE_ROOT "${BUCHAR_LANG_DIR}/${L}")
+
+  file(GLOB _CUT_CLI_SRCS "${_STABLE_ROOT}/tools/${L}/cli/*.cpp")
+  file(GLOB _CUT_CMD_SRCS "${_STABLE_ROOT}/tools/${L}/commands/*.cpp")
+
+  if(NOT _CUT_CLI_SRCS)
+    message(WARNING "Cut CLI for '${L}': no sources found under ${_STABLE_ROOT}/tools/${L}")
+    return()
+  endif()
+
+  add_executable(${L}
+    ${_CUT_CLI_SRCS}
+    ${_CUT_CMD_SRCS}
+  )
+  target_include_directories(${L} PRIVATE
+    ${BUCHAR_INCLUDE_DIR}
+    ${_STABLE_ROOT}/interface/include
+    ${_STABLE_ROOT}/ast/include
+    ${BUCHAR_LANG_${LU}_PARSER_INC}
+    ${BUCHAR_LANG_${LU}_LEXER_INC}
+  )
+  # THIS WILL NEED UPDATING IF CUT TOOLS WILL REDUCE THEIR FUNCTIONALITY
+  # (e.g. no dynamic lexing, no dynamic parsing, etc.)
+  # Link like buchardk does: needs CodeParser (parser) and generator helpers too.
+  target_link_libraries(${L} PRIVATE
+    cxxopts
+    buchar_json_wrapper
+    buchar::lexer
+    buchar::syntax
+    buchar::ast_core
+    buchar::ast_engine
+    buchar::parser        # <-- fixes unresolved CodeParser::* symbols
+    buchar_cppgen         # parity with buchardk parse command
+    buchar::lang_${L}
+    buchar_lexer_ini      # parity with buchardk when using lex presets/INI
+  )
+  set_target_properties(${L} PROPERTIES FOLDER "tools/${L}")
+  message(STATUS "Cut CLI built: '${L}'")
+endfunction()
+
+# Build cut tool for Buchar if available now (others will plug in later the same way)
+buchar_add_cut_cli("buchar")
+
+# =============================
+# Swiss-army CLI: buchardk (buchar development kit)
 # =============================
 if(BUCHAR_BUILD_TOOLS)
-  # Commands as object libs (enabled by options)
-  if(BUCHAR_CLI_LEX)
-    add_library(cmd_lex OBJECT
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/lex_command.cpp
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/lex_command.hpp
-    )
-    target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
-    target_include_directories(cmd_lex PRIVATE 
-      ${BUCHAR_INCLUDE_DIR}
-      # For <buchar/langs/buchar/interface/provider_hardcoded.hpp>
-      ${BUCHAR_LANG_DIR}/buchar/interface/include
-      ${BUCHAR_LANG_DIR}/buchar/ast/include
-    )
-    target_link_libraries(cmd_lex PRIVATE buchar_json_wrapper cxxopts buchar::lexer buchar::syntax)
+  # If no language frontends are built (all Off), force buchardk to include only 'gen' (A3).
+  set(_ENABLE_LEX ${BUCHAR_CLI_LEX})
+  set(_ENABLE_PARSE ${BUCHAR_CLI_PARSE})
+  if(NOT _ANY_FRONTEND)
+    set(_ENABLE_LEX OFF)
+    set(_ENABLE_PARSE OFF)
+  endif()
+
+  # Commands as object libs (enabled by options and by presence of a frontend where needed)
+  if(_ENABLE_LEX)
+    # Current lex command uses Buchar provider headers; only build if Buchar frontend exists
+    if(TARGET buchar_lang_buchar)
+      add_library(cmd_lex OBJECT
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/lex_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/lex_command.hpp
+      )
+      target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
+      target_include_directories(cmd_lex PRIVATE 
+        ${BUCHAR_INCLUDE_DIR}
+        ${BUCHAR_LANG_DIR}/buchar/interface/include
+        ${BUCHAR_LANG_DIR}/buchar/ast/include
+      )
+      target_link_libraries(cmd_lex PRIVATE buchar_json_wrapper cxxopts buchar::lexer buchar::syntax)
+    else()
+      message(STATUS "buchardk: 'lex' command disabled (Buchar frontend not built).")
+      set(_ENABLE_LEX OFF)
+    endif()
   endif()
 
   if(BUCHAR_CLI_GEN)
     add_library(cmd_gen OBJECT
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/gen_command.cpp
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/gen_command.hpp
+      ${BUCHAR_SRC_DIR}/tools/buchardk/commands/gen_command.cpp
+      ${BUCHAR_SRC_DIR}/tools/buchardk/commands/gen_command.hpp
     )
     target_compile_definitions(cmd_gen PRIVATE BUCHAR_CLI_GEN=1)
     target_include_directories(cmd_gen PRIVATE ${BUCHAR_INCLUDE_DIR})
     target_link_libraries(cmd_gen PRIVATE buchar_json_wrapper cxxopts buchar_cppgen buchar::lexer buchar::syntax)
   endif()
 
-  if(BUCHAR_CLI_PARSE)
-    add_library(cmd_parse OBJECT
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/parse_command.cpp
-      ${BUCHAR_SRC_DIR}/tools/buchar/commands/parse_command.hpp
-    )
-    target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
-    target_include_directories(cmd_parse PRIVATE
-      ${BUCHAR_INCLUDE_DIR}
-      # For <buchar/langs/buchar/interface/provider_hardcoded.hpp>
-      ${BUCHAR_LANG_DIR}/buchar/interface/include
-      ${BUCHAR_LANG_DIR}/buchar/ast/include
-    )
-    target_link_libraries(cmd_parse PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+  if(_ENABLE_PARSE)
+    # Current parse command uses Buchar provider headers; only build if Buchar frontend exists
+    if(TARGET buchar_lang_buchar)
+      add_library(cmd_parse OBJECT
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/parse_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/parse_command.hpp
+      )
+      target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
+      target_include_directories(cmd_parse PRIVATE
+        ${BUCHAR_INCLUDE_DIR}
+        ${BUCHAR_LANG_DIR}/buchar/interface/include
+        ${BUCHAR_LANG_DIR}/buchar/ast/include
+      )
+      target_link_libraries(cmd_parse PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+    else()
+      message(STATUS "buchardk: 'parse' command disabled (Buchar frontend not built).")
+      set(_ENABLE_PARSE OFF)
+    endif()
   endif()
 
-  add_executable(buchar
-    ${BUCHAR_SRC_DIR}/tools/buchar/cli/main.cpp
-    ${BUCHAR_SRC_DIR}/tools/buchar/cli/registry.cpp
-    ${BUCHAR_SRC_DIR}/tools/buchar/cli/manifest_utils.cpp
+  add_executable(buchardk
+    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/main.cpp
+    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/registry.cpp
+    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/manifest_utils.cpp
+    $<$<BOOL:${_ENABLE_LEX}>:$<TARGET_OBJECTS:cmd_lex>>
+    $<$<BOOL:${BUCHAR_CLI_GEN}>:$<TARGET_OBJECTS:cmd_gen>>
+    $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
   )
-  target_include_directories(buchar PRIVATE ${BUCHAR_INCLUDE_DIR})
-  target_link_libraries(buchar PRIVATE
+  target_include_directories(buchardk PRIVATE ${BUCHAR_INCLUDE_DIR})
+  target_link_libraries(buchardk PRIVATE
     buchar_json_wrapper cxxopts
     buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
-    $<$<BOOL:${BUCHAR_CLI_LEX}>:cmd_lex>
-    $<$<BOOL:${BUCHAR_CLI_LEX}>:buchar_lexer_ini>
-    $<$<BOOL:${BUCHAR_CLI_GEN}>:cmd_gen>
-    $<$<BOOL:${BUCHAR_CLI_PARSE}>:cmd_parse>
+    # Link libs required by OBJECT command sources:
+    # - gen command needs buchar_cppgen
+    # - parse command needs buchar::parser (and sometimes cppgen helpers)
+    $<$<OR:$<BOOL:${BUCHAR_CLI_GEN}>,$<BOOL:${_ENABLE_PARSE}>>:buchar_cppgen>
+    $<$<BOOL:${_ENABLE_PARSE}>:buchar::parser>
+    $<$<BOOL:${_ENABLE_LEX}>:buchar_lexer_ini>
   )
 
-  # Link the hardcoded Buchar frontend into the CLI if it exists
-  if(TARGET buchar_lang_buchar)
-    target_link_libraries(buchar PRIVATE buchar::lang_buchar)
-  endif()
+  # Link all built language frontends into buchardk
+  foreach(_L IN LISTS BUCHAR_FRONTENDS_BUILT)
+    if(TARGET buchar_lang_${_L})
+      target_link_libraries(buchardk PRIVATE buchar::lang_${_L})
+    endif()
+  endforeach()
 endif()
 
 # =============================

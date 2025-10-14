@@ -132,7 +132,7 @@ public:
       rest.erase(rest.begin());
     }
 
-    cxxopts::Options opts("buchar gen", "Generate artifacts from language manifest");
+    cxxopts::Options opts("buchardk gen", "Generate artifacts from language manifest");
     opts.add_options()
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
@@ -146,7 +146,7 @@ public:
       ("verbosity",        "Verbosity (0-2)",                           cxxopts::value<int>()->default_value("0"))
       ("h,help", "Show help");
 
-    auto ap = make_argv("buchar gen", rest);
+    auto ap = make_argv("buchardk gen", rest);
 
     cxxopts::ParseResult res;
     try {

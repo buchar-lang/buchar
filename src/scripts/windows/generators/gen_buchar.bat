@@ -32,7 +32,7 @@ rem Repo root (this .bat is under src\scripts\windows\generators\… → go 4 le
 for %%I in ("%~dp0..\..\..\..") do set "ROOT=%%~fI"
 
 set "BINDIR=%ROOT%\out\build\%MODE%"
-set "BUCHAR=%BINDIR%\buchar.exe"
+set "BUCHAR=%BINDIR%\buchardk.exe"
 set "MANIFEST=%ROOT%\languages\%LANGUAGE%\manifest.json"
 
 if not exist "%BUCHAR%" (

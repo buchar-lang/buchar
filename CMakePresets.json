@@ -7,8 +7,8 @@
   },
   "configurePresets": [
     {
-      "name": "clang-cl-debug",
-      "displayName": "[Win] Clang-CL + Ninja [Debug]",
+      "name": "clang-cl-debug (buchar/dev)",
+      "displayName": "[Win] Clang-CL + Ninja [Debug] (buchar/dev)",
       "description": "LLVM clang-cl with Debug flags",
       "generator": "Ninja",
       "binaryDir": "${workspaceFolder}/out/build/clang-debug-win",
@@ -21,12 +21,14 @@
         "LLVM_USE_DIA_SDK": "OFF",
         "LLVM_DIR": "E:/Code/llvm-install/debug/lib/cmake/llvm",
         "CMAKE_C_FLAGS": "/Zi /Od",
-        "CMAKE_CXX_FLAGS": "/Zi /Od"
+        "CMAKE_CXX_FLAGS": "/Zi /Od",
+        "BUCHAR_ENABLED_LANGS": "buchar",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev"
       }
     },
     {
-      "name": "clang-cl-release",
-      "displayName": "[Win] Clang-CL + Ninja [Release]",
+      "name": "clang-cl-release (buchar/stable)",
+      "displayName": "[Win] Clang-CL + Ninja [Release] (buchar/stable)",
       "description": "LLVM clang-cl with Release flags",
       "generator": "Ninja",
       "binaryDir": "${workspaceFolder}/out/build/clang-release-win",
@@ -39,7 +41,29 @@
         "LLVM_USE_DIA_SDK": "OFF",
         "LLVM_DIR": "E:/Code/llvm-install/release/lib/cmake/llvm",
         "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
-        "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG"
+        "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
+        "BUCHAR_ENABLED_LANGS": "buchar",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Stable"
+      }
+    },
+    {
+      "name": "clang-cl-release (buchar/dev)",
+      "displayName": "[Win] Clang-CL + Ninja [Release] (buchar/dev)",
+      "description": "LLVM clang-cl with Release flags",
+      "generator": "Ninja",
+      "binaryDir": "${workspaceFolder}/out/build/clang-release-win",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
+        "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
+        "CMAKE_LINKER": "E:/Code/llvm-install/release/bin/lld-link.exe",
+        "CMAKE_RC_COMPILER": "E:/Code/llvm-install/release/bin/llvm-rc.exe",
+        "CMAKE_BUILD_TYPE": "Release",
+        "LLVM_USE_DIA_SDK": "OFF",
+        "LLVM_DIR": "E:/Code/llvm-install/release/lib/cmake/llvm",
+        "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
+        "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
+        "BUCHAR_ENABLED_LANGS": "buchar",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev"
       }
     },
     {
@@ -111,12 +135,16 @@
   ],
   "buildPresets": [
     {
-      "name": "build-clang-cl-debug",
-      "configurePreset": "clang-cl-debug"
+      "name": "build-clang-cl-debug-(buchar/dev)",
+      "configurePreset": "clang-cl-debug (buchar/dev)"
     },
     {
-      "name": "build-clang-cl-release",
-      "configurePreset": "clang-cl-release"
+      "name": "build-clang-cl-release-(buchar/dev)",
+      "configurePreset": "clang-cl-release (buchar/dev)"
+    },
+    {
+      "name": "build-clang-cl-release-(buchar/stable)",
+      "configurePreset": "clang-cl-release (buchar/stable)"
     },
     {
       "name": "build-msvc-debug",

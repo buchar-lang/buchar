@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run buchar lex",
+      "name": "Run buchardk lex",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -20,7 +20,7 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchar parse",
+      "name": "Run buchardk parse",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",

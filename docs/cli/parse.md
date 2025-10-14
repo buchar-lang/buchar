@@ -1,4 +1,4 @@
-# `buchar parse` — Parse program code by a given grammar rules
+# `buchardk parse` — Parse program code by a given grammar rules
 
 Parse code files using a grammar-driven (dynamic) parser, with options to print the compiled grammar and resulting ASTs, or to run in a “syntax-only” validation mode.
 
@@ -12,17 +12,17 @@ Parse code files using a grammar-driven (dynamic) parser, with options to print 
 ## Usage
 
 ```bash
-buchar parse [options] [--] <program_files>...
+buchardk parse [options] [--] <program_files>...
 ```
 
 ### Most common
 
 ```bash
 # Parse one or more program files using a grammar
-buchar parse -m dynamic -s path/to/grammar.syn path/to/code1.prg path/to/code2.prg
+buchardk parse -m dynamic -s path/to/grammar.syn path/to/code1.prg path/to/code2.prg
 
 # Validate grammar only (don’t parse any code files)
-buchar parse -m dynamic -s path/to/grammar.syn --syntax-only --print-syntax
+buchardk parse -m dynamic -s path/to/grammar.syn --syntax-only --print-syntax
 ```
 
 ---
@@ -116,25 +116,25 @@ path/to/code.prg:12:8: error: Unexpected token. Expected '^', got '+'. While mat
 **Parse multiple files and print ASTs (default):**
 
 ```bash
-buchar parse -s grammar/arithmetics.syn code/a.prg code/b.prg
+buchardk parse -s grammar/arithmetics.syn code/a.prg code/b.prg
 ```
 
 **Print grammar only:**
 
 ```bash
-buchar parse -s grammar/arithmetics.syn --syntax-only --print-syntax
+buchardk parse -s grammar/arithmetics.syn --syntax-only --print-syntax
 ```
 
 **Quiet parse (no ASTs):**
 
 ```bash
-buchar parse -s grammar/arithmetics.syn --print-ast=false code/a.prg
+buchardk parse -s grammar/arithmetics.syn --print-ast=false code/a.prg
 ```
 
 **Debug: echo lines while parsing and print inline code in grammar:**
 
 ```bash
-buchar parse -s grammar/arithmetics.syn --copy --print-syntax --printcode
+buchardk parse -s grammar/arithmetics.syn --copy --print-syntax --printcode
 ```
 
 ---

@@ -1,10 +1,10 @@
-# Buchar CLI – Purpose & Philosophy
+# buchardk CLI – Purpose & Philosophy
 
-**Goal:** one **Swiss‑army** binary (`buchar`) that exposes all dev/user tooling via subcommands. This avoids N small binaries, unifies UX, and lets us share plumbing (logging, colors, diagnostics, error codes).
+**Goal:** one **Swiss‑army** binary (`buchardk`), i.e. **Buchar Development Kit**  that exposes all dev/user tooling via subcommands. This avoids N small binaries, unifies UX, and lets us share plumbing (logging, colors, diagnostics, error codes).
 
 ## Design principles
 
-* **One binary, many subcommands**: `buchar <command> [options]`.
+* **One binary, many subcommands**: `buchardk <command> [options]`.
 * **Predictable flags**: global flags are consistent; commands keep their own clean option set.
 * **Zero duplication**: all core logic lives in libraries; CLI is thin adapters.
 * **Determinism**: configs are versioned; generators can be run at build time or use bundled outputs.
@@ -25,9 +25,9 @@ cmake --preset clang-debug-win
 cmake --build --preset build-clang-debug-win -j
 
 # help
-buchar --help
-buchar lex --help
-buchar gen lexer --help
+buchardk --help
+buchardk lex --help
+buchardk gen lexer --help
 ```
 
 ## Where this doc lives
@@ -38,6 +38,6 @@ Command‑specific docs live alongside it, e.g. **`docs/cli/lex.md`**.
 
 ## See also
 
-* [`docs/cli/lex.md`](./lex.md) – command reference for `buchar lex`.
-* [`docs/cli/gen_lexer.md`](./gen_lexer.md) – command reference for `buchar gen lexer`.
+* [`docs/cli/lex.md`](./lex.md) – command reference for `buchardk lex`.
+* [`docs/cli/gen.md`](./gen.md) – command reference for `buchardk gen`.
 * [`docs/references/ini_api.md`](../references/ini_api.md) – INI module & lexer-specs schema.

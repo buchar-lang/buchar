@@ -43,7 +43,7 @@ set "BINDIRFULL=%CD%"
 popd
 echo Bin Directory Full Path: %BINDIRFULL%
 
-if not exist "%BINDIRFULL%\buchar.exe" (
+if not exist "%BINDIRFULL%\buchardk.exe" (
   echo ERROR: buchar.exe not found in "%BINDIRFULL%"
   exit /b 1
 )

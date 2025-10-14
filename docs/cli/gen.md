@@ -1,4 +1,4 @@
-# `buchar gen lexer` — Generate C++ LexerSpec (and enum) from a grammar
+# `buchardk gen lexer` — Generate C++ LexerSpec (and enum) from a grammar
 
 Generate a C++ factory and `enum` for the **CodeParser’s** lexer directly from your grammar.
 This command parses the grammar, collects terminal symbols, validates them, and emits a `.cpp` (and optional `.hpp`) that reconstructs a `buchar::lex::LexerSpec`. It can also export the spec as an **INI** for round-trip testing.
@@ -8,14 +8,14 @@ This command parses the grammar, collects terminal symbols, validates them, and 
 ## Usage
 
 ```bat
-buchar gen lexer --grammar <file> [options]
+buchardk gen lexer --grammar <file> [options]
 ```
 
-Like other `buchar` subcommands, unknown positionals are treated as the primary input when reasonable.
+Like other `buchardk` subcommands, unknown positionals are treated as the primary input when reasonable.
 So this also works (with cxxopts ≥ 3):
 
 ```bat
-buchar gen lexer <file> [options]
+buchardk gen lexer <file> [options]
 ```
 
 ---
@@ -113,14 +113,14 @@ buchar gen lexer <file> [options]
 ### Basic: generate `.cpp` with defaults
 
 ```bash
-buchar gen lexer --grammar syntax/lang.syn \
+buchardk gen lexer --grammar syntax/lang.syn \
   --out-cpp out/generated/lexer/lexspec.cpp
 ```
 
 ### Emit header too + customize namespace/function/guard
 
 ```bash
-buchar gen lexer --grammar syntax/lang.syn \
+buchardk gen lexer --grammar syntax/lang.syn \
   --out-cpp out/generated/lexer/lexspec.cpp \
   --out-hpp out/generated/lexer/lexspec.hpp \
   --ns buchar::cppgen::lexspec \
@@ -131,7 +131,7 @@ buchar gen lexer --grammar syntax/lang.syn \
 ### Change enum prefix and identifiers case behavior
 
 ```bash
-buchar gen lexer --grammar syntax/lang.syn \
+buchardk gen lexer --grammar syntax/lang.syn \
   --out-cpp out/generated/lexer/lexspec.cpp \
   --enum-prefix TOK_ \
   --ids-base 2000 \
@@ -141,7 +141,7 @@ buchar gen lexer --grammar syntax/lang.syn \
 ### Also export an INI snapshot
 
 ```bash
-buchar gen lexer --grammar syntax/lang.syn \
+buchardk gen lexer --grammar syntax/lang.syn \
   --out-cpp out/generated/lexer/lexspec.cpp \
   --export-ini out/generated/lexer/lexspec.ini
 ```
@@ -149,13 +149,13 @@ buchar gen lexer --grammar syntax/lang.syn \
 ### Print the `.cpp` to stdout (no header)
 
 ```bash
-buchar gen lexer syntax/lang.syn --stdout > out/generated/lexer/lexspec.cpp
+buchardk gen lexer syntax/lang.syn --stdout > out/generated/lexer/lexspec.cpp
 ```
 
 ### Validate only (don’t write files)
 
 ```bash
-buchar gen lexer --grammar syntax/lang.syn --validate-only
+buchardk gen lexer --grammar syntax/lang.syn --validate-only
 ```
 
 ---
@@ -243,7 +243,7 @@ Directory missing or permission issue.
 
 ## See also
 
-* `buchar lex` — run the lexer (syntax / generated / ini) over inputs
+* `buchardk lex` — run the lexer (syntax / generated / ini) over inputs
 * INI: `readLexerSpecsIni`, `writeLexerSpecsIni`, DTO adapters
 * Token naming utilities & `TokenNameIndex` (printer and caches)
 
