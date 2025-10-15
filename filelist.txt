@@ -1,6 +1,7 @@
 \.gitignore
 \.vscode
 \CMakeLists.txt
+\CMakeLists_bak.txt
 \CMakePresets.json
 \docs
 \filelist.txt
@@ -26,6 +27,7 @@
 \docs\concepts\generated_source_code_vs_development_outputs.md
 \docs\concepts\lexer_dto_layer_rationale.md
 \docs\concepts\lexer_engine.md
+\docs\howto\build_buchar.md
 \docs\howto\embed_a_lexer_in_cpp.md
 \docs\howto\token_naming_and_printing.md
 \docs\howto\use_ast_assembler_in_syntax_description_files.md
@@ -170,10 +172,11 @@
 \languages\buchar\tools\buchar\commands\parse_command.hpp
 \out\build
 \out\generated
-\out\tests
 \out\build\clang-debug-win
 \out\build\clang-release-win
 \out\generated\languages
+\out\generated\lexer
+\out\generated\parser
 \out\generated\languages\buchar
 \out\generated\languages\buchar\lexer
 \out\generated\languages\buchar\parser
@@ -197,6 +200,8 @@
 \out\generated\languages\buchar\parser\src\rules
 \out\generated\languages\buchar\parser\src\rules\arithmetics.cpp
 \out\generated\languages\buchar\parser\src\rules\buchar.cpp
+\out\generated\lexer\tests
+\out\generated\parser\tests
 \src\core
 \src\examples
 \src\scripts

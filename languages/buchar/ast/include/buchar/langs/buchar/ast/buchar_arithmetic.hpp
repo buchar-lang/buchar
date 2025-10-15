@@ -1,5 +1,5 @@
 // =============================================
-// File: languages\buchar\ast\include\buchar\langs\buchar\ast\buchar_arithmetic.hpp
+// File: languages/buchar/ast/include/buchar/langs/buchar/ast/buchar_arithmetic.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -8,7 +8,8 @@
 #define BUCHAR_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP
 
 #include <memory>
-#include <buchar/ast/ast_kernel.hpp> // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
+#include <buchar/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
+#include <buchar/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
 namespace buchar::langs::buchar::ast {
 
@@ -59,7 +60,11 @@ public:
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
+// Legacy registration (plain names)
 void registerArithmeticNodes();
+
+// New: if 'reg' is provided, also register prefixed names via reg.add<>().
+void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg);
 
 } // namespace buchar::langs::buchar::ast
 

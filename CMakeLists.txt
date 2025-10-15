@@ -163,6 +163,13 @@ target_include_directories(parser PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(parser PUBLIC buchar::lexer buchar::syntax buchar::ast_engine)
 add_library(buchar::parser ALIAS parser)
 
+# ---- core registry ----
+add_library(buchar_lang_registry
+  src/core/lang/provider_registry.cpp
+)
+target_include_directories(buchar_lang_registry PUBLIC include)
+target_link_libraries(buchar_lang_registry PUBLIC buchar_json_wrapper)
+
 # ---- util wrappers (ini/json) ----
 add_library(buchar_ini_wrapper STATIC
   ${BUCHAR_SRC_DIR}/util/buchar_ini_wrapper.cpp
@@ -183,6 +190,24 @@ add_library(buchar_lexer_ini STATIC
 )
 target_include_directories(buchar_lexer_ini PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini_wrapper)
+
+# ---- shared CLI engines ----
+add_library(buchar_cli_cmd_engines
+  src/cli/cmd/lex_engine.cpp
+  src/cli/cmd/parse_engine.cpp
+  src/cli/manifest_utils.cpp   
+)
+target_include_directories(buchar_cli_cmd_engines PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(buchar_cli_cmd_engines
+  PUBLIC
+    buchar_lang_registry
+    buchar_json_wrapper
+    buchar::lexer
+    buchar::syntax
+    buchar::parser       # for dynamic path
+    buchar::ast_core
+    buchar::ast_engine
+)
 
 # =============================
 # Language frontends (A1/A2/A3, B2)
@@ -286,6 +311,24 @@ if(BUCHAR_FRONTENDS_BUILT)
   endif()
 endif()
 
+# ---- Buchar provider adapter as OBJECTs ----
+if(TARGET buchar_lang_buchar)
+  add_library(buchar_lang_buchar_provider_adapter OBJECT
+    languages/buchar/interface/src/provider_adapter.cpp
+  )
+  target_include_directories(buchar_lang_buchar_provider_adapter PUBLIC
+    ${BUCHAR_INCLUDE_DIR}
+    ${BUCHAR_LANG_DIR}/buchar/interface/include
+    ${BUCHAR_LANG_DIR}/buchar/ast/include
+    ${BUCHAR_LANG_BUCHAR_PARSER_INC}   # <-- add this
+    ${BUCHAR_LANG_BUCHAR_LEXER_INC}    # <-- and this
+    ${PROJECT_SOURCE_DIR}/third_party         # <-- needed for <nlohmann/json.hpp>
+  )
+  # No target_link_libraries() needed here; object files don’t link by themselves.
+  set_target_properties(buchar_lang_buchar_provider_adapter PROPERTIES
+    FOLDER "languages/buchar")
+endif()
+
 # =============================
 # Per-language "cut" CLIs (B1)
 # =============================
@@ -313,6 +356,10 @@ function(buchar_add_cut_cli L)
     ${_CUT_CLI_SRCS}
     ${_CUT_CMD_SRCS}
   )
+  # Ensure the provider registrar object is linked into this CLI
+  if(TARGET buchar_lang_${L}_provider_adapter)
+    target_sources(${L} PRIVATE $<TARGET_OBJECTS:buchar_lang_${L}_provider_adapter>)
+  endif()  
   target_include_directories(${L} PRIVATE
     ${BUCHAR_INCLUDE_DIR}
     ${_STABLE_ROOT}/interface/include
@@ -334,6 +381,7 @@ function(buchar_add_cut_cli L)
     buchar_cppgen         # parity with buchardk parse command
     buchar::lang_${L}
     buchar_lexer_ini      # parity with buchardk when using lex presets/INI
+    buchar_cli_cmd_engines
   )
   set_target_properties(${L} PROPERTIES FOLDER "tools/${L}")
   message(STATUS "Cut CLI built: '${L}'")
@@ -408,15 +456,24 @@ if(BUCHAR_BUILD_TOOLS)
   add_executable(buchardk
     ${BUCHAR_SRC_DIR}/tools/buchardk/cli/main.cpp
     ${BUCHAR_SRC_DIR}/tools/buchardk/cli/registry.cpp
-    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/manifest_utils.cpp
+    # ${BUCHAR_SRC_DIR}/tools/buchardk/cli/manifest_utils.cpp
     $<$<BOOL:${_ENABLE_LEX}>:$<TARGET_OBJECTS:cmd_lex>>
     $<$<BOOL:${BUCHAR_CLI_GEN}>:$<TARGET_OBJECTS:cmd_gen>>
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
   )
   target_include_directories(buchardk PRIVATE ${BUCHAR_INCLUDE_DIR})
+  # Ensure the provider registrar object is linked into buchardk
+  if(TARGET buchar_lang_buchar_provider_adapter)
+    target_sources(buchardk PRIVATE $<TARGET_OBJECTS:buchar_lang_buchar_provider_adapter>)
+  endif()
   target_link_libraries(buchardk PRIVATE
-    buchar_json_wrapper cxxopts
-    buchar::lexer buchar::syntax buchar::ast_core buchar::ast_engine
+    buchar_json_wrapper 
+    cxxopts
+    buchar::lexer 
+    buchar::syntax 
+    buchar::ast_core 
+    buchar::ast_engine
+    buchar_cli_cmd_engines
     # Link libs required by OBJECT command sources:
     # - gen command needs buchar_cppgen
     # - parse command needs buchar::parser (and sometimes cppgen helpers)
@@ -424,7 +481,6 @@ if(BUCHAR_BUILD_TOOLS)
     $<$<BOOL:${_ENABLE_PARSE}>:buchar::parser>
     $<$<BOOL:${_ENABLE_LEX}>:buchar_lexer_ini>
   )
-
   # Link all built language frontends into buchardk
   foreach(_L IN LISTS BUCHAR_FRONTENDS_BUILT)
     if(TARGET buchar_lang_${_L})
@@ -432,6 +488,7 @@ if(BUCHAR_BUILD_TOOLS)
     endif()
   endforeach()
 endif()
+
 
 # =============================
 # Examples (optional)

@@ -1,5 +1,5 @@
 // =============================================
-// File: languages\buchar\ast\src\buchar_arithmetic.cpp
+// File: languages/buchar/ast/src/buchar_arithmetic.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -13,10 +13,7 @@
 namespace buchar::langs::buchar::ast {
 
 // NumberASTNode
-NumberASTNode::NumberASTNode(double V) : Value(V) {
-    // nothing else    
-    //std::cout << "NumberASTNode created with value: " << Value << std::endl;
-}
+NumberASTNode::NumberASTNode(double V) : Value(V) {}
 
 void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -36,13 +33,11 @@ void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 }
 
 // VariableASTNode
-VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {
-    //std::cout << "VariableASTNode created with identifier: " << Identifier << std::endl;
-}
+VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {}
 
 void VariableASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -62,14 +57,12 @@ void VariableASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescr
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 }
 
 // UnaryOperatorASTNode
 UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
-    : Operator(op), Operand(std::move(operand)) {
-        //std::cout << "UnaryOperatorASTNode created with operator: " << Operator << std::endl;
-    }
+    : Operator(op), Operand(std::move(operand)) {}
 
 void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
     // Operator (scalar)
@@ -84,7 +77,7 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Field
         },
         {}, {}
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 
     // Operand (child)
     _fields.push_back({
@@ -102,14 +95,12 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Field
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
 }
 
 // BinaryOperatorASTNode
 BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
-    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {
-       //std::cout << "BinaryOperatorASTNode created with operator: " << Operator << std::endl;
-    }
+    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
 
 void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
     // Operator (scalar)
@@ -124,7 +115,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
         },
         {}, {}
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 
     // LHS (child)
     _fields.push_back({
@@ -142,7 +133,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
 
     // RHS (child)
     _fields.push_back({
@@ -160,10 +151,12 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child; // NEW
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
 }
 
-// Register aritmetic nodes
+// --- Registration helpers ---
+
+// Legacy: register plain names only
 void registerArithmeticNodes() {
     ::buchar::ast::ASTNodeTypeRegistry<NumberASTNode>::registerType("NumberASTNode");
     ::buchar::ast::ASTNodeTypeRegistry<VariableASTNode>::registerType("VariableASTNode");
@@ -171,4 +164,20 @@ void registerArithmeticNodes() {
     ::buchar::ast::ASTNodeTypeRegistry<BinaryOperatorASTNode>::registerType("BinaryOperatorASTNode");
 }
 
-} // namespace buchar::lang::buchar::ast
+// New: also allow prefixed names via LangRegistrar.
+// Strategy: always register legacy plain names (back-compat), then if reg != nullptr,
+// register prefixed aliases ("buchar::NumberASTNode", etc.). Registering prefixed *last*
+// makes ASTNodeFactory's id->name map prefer the prefixed name for diagnostics.
+void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg) {
+    // Always keep legacy names
+    registerArithmeticNodes();
+
+    if (reg) {
+        reg->add<NumberASTNode>("NumberASTNode");
+        reg->add<VariableASTNode>("VariableASTNode");
+        reg->add<UnaryOperatorASTNode>("UnaryOperatorASTNode");
+        reg->add<BinaryOperatorASTNode>("BinaryOperatorASTNode");
+    }
+}
+
+} // namespace buchar::langs::buchar::ast

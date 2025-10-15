@@ -1,10 +1,10 @@
 // =============================================
-// File: src\tools\buchar\cli\manifest_utils.cpp
+// File: src\cli\manifest_utils.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include "manifest_utils.hpp"
+#include <buchar/cli/manifest_utils.hpp>
 #include <cstdlib>
 #if defined(_WIN32)
 static constexpr char kPathSep = ';';

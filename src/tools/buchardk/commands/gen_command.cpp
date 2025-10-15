@@ -6,7 +6,7 @@
 
 #include "gen_command.hpp"
 #include "../cli/args.hpp"
-#include "../cli/manifest_utils.hpp"
+#include <buchar/cli/manifest_utils.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>

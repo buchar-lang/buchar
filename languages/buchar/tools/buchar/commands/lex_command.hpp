@@ -1,5 +1,5 @@
 // =============================================
-// File: src\tools\buchar\commands\lex_command.hpp
+// File: languages\buchar\tools\buchar\commands\lex_command.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research

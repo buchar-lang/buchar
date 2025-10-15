@@ -9,8 +9,6 @@
 #include <unordered_map>
 #include <stdexcept>
 #include <mutex>
-#include <algorithm>
-#include <cctype>
 
 namespace buchar::ast {
 
@@ -30,12 +28,6 @@ bool& caseSensitiveFlag() { static bool flag = true; return flag; }
 // A single mutex to protect both registries and the flag.
 std::mutex& regMutex() { static std::mutex mtx; return mtx; }
 
-std::string toLower(std::string s) {
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
-    return s;
-}
-
 void ASTNodeFactory::setCaseSensitive(bool enabled) {
     std::lock_guard<std::mutex> lock(regMutex());
     caseSensitiveFlag() = enabled;
@@ -54,7 +46,7 @@ void ASTNodeFactory::registerNodeType(const std::string& name, Creator fn) {
 
     // Also (re)populate the case-insensitive map with a lowercase key.
     // We copy the Creator because we already moved into csRegistry.
-    const std::string folded = toLower(name);
+    const std::string folded = ast_lower_copy(name);    
     ciRegistry()[folded] = csRegistry()[name];
 
     // NOTE: If you register two different types whose names differ only by case,
@@ -80,7 +72,7 @@ std::unique_ptr<BaseASTNode> ASTNodeFactory::create(const std::string& name) {
         }
         return (it->second)();
     } else {
-        auto it = ciRegistry().find(toLower(name));
+        auto it = ciRegistry().find(ast_lower_copy(name));
         if (it == ciRegistry().end()) {
             throw std::runtime_error("ASTNodeFactory::create> Unknown AST node type: " + name);
         }

@@ -4,9 +4,6 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-\scripts\windows
-\sources
-
 set "SYNTAXFILE=buchar.syn"
 set "LANGUAGESDIR=..\..\..\..\..\languages"
 set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
@@ -48,7 +45,7 @@ for /r %%f in ("*.buchar") do (
     set "sep= "    
 )
 
-"%BINDIRFULL%\buchar" parse^
+"%BINDIRFULL%\buchardk" parse^
     --language buchar^
     --mode dynamic^
     --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
