@@ -60,9 +60,6 @@ public:
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
-// Legacy registration (plain names)
-void registerArithmeticNodes();
-
 // New: if 'reg' is provided, also register prefixed names via reg.add<>().
 void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg);
 

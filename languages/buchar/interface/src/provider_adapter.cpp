@@ -40,8 +40,15 @@ bool BucharHardcodedProvider::parse_file_with_spec(
   std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot,
   const ::buchar::lex::LexerSpec& spec) const
 {
+  // 1) Ensure this language’s AST nodes are registered (prefixed only)
+  ::buchar::ast::LangRegistrar reg(language_key()); // "buchar"
+  this->register_ast_nodes(reg);
+
+  // 2) Create parser and inject the language key so CREATE uses "buchar::<name>"
   ::buchar::langs::buchar::parser::BucharParser P;
+  P.setAstLanguageKey(language_key());
   P.resetSpec(spec);
+
   if (!P.parseFile(path)) { outRoot.reset(); return false; }
   outRoot = std::move(P.rootHandle());
   return static_cast<bool>(outRoot);

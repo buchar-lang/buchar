@@ -436,6 +436,12 @@ void CodeParser::clearRootNode() noexcept {
     rootNode.reset();
 }
 
+// --------------------------------- Language Management --------------------
+
+void CodeParser::setAstLanguageKey(const std::string& langKey) {
+    machine.setLanguageKey(langKey);
+}
+
 // --------------------------------- Verbosity / CopySources --------------------
 
 void CodeParser::setVerbosity(int verbosity) {

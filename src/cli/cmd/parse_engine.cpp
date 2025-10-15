@@ -193,6 +193,18 @@ int run_parse(const ParseOptions& opt) {
   astOpt.print      = [](std::string_view line){ std::printf("%.*s\n", (int)line.size(), line.data()); };
   astOpt.tokenNames = &tokenNames;
 
+  // Register AST nodes for that language using the provider:
+  auto prov = buchar::lang::ProviderRegistry::instance().make(opt.language.value());
+  if (!prov) {
+      std::cerr << "Unknown language '" << opt.language.value() << "' (no provider loaded).\n";
+      return 2;
+  }  
+  buchar::ast::LangRegistrar reg(opt.language.value());
+  prov->register_ast_nodes(reg);
+
+  // Tell the CodeParser’s ASTComputer which language to use:
+  codeParser.setAstLanguageKey(opt.language.value());
+
   int rc = 0;
   for (const auto& path : opt.files) {
     std::printf("\n-- parsing (dynamic): %s --\n", path.c_str());

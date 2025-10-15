@@ -10,16 +10,9 @@
 #include <buchar/ast/lang_scoped.hpp> // buchar::ast::LangRegistrar (prefix helper)
 
 namespace buchar::langs::buchar::ast {
-
-  // Legacy entry point: registers Buchar AST node types using legacy (plain) names.
-  // Left as-is for backward compatibility.
-  void register_buchar_nodes();
-
-  // New entry point: optionally also register language-prefixed names via LangRegistrar.
-  // If 'reg' is non-null, both legacy plain names and "buchar::..." names are registered.
-  // If 'reg' is null, behaves like register_buchar_nodes().
+  // Register Buchar AST nodes under the language prefix held by LangRegistrar.
+  // (Prefixed ONLY; no plain names.)
   void register_buchar_nodes(::buchar::ast::LangRegistrar* reg);
-
-} // namespace buchar::langs::buchar::ast
+}
 
 #endif // BUCHAR_LANGUAGES_BUCHAR_AST_REGISTRY_HPP

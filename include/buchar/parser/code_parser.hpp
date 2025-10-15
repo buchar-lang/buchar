@@ -64,6 +64,7 @@ public:
     std::optional<std::string> currentIdentifier() const; // TK_IDENTIFIER
     std::optional<std::string> currentLexeme() const;    // TK_NUMBER / TK_STRING
 
+    void setAstLanguageKey(const std::string& langKey);
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
     void addIncludePath(std::string dir);

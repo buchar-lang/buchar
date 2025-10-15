@@ -17,6 +17,17 @@ namespace buchar::ast {
 // Constructor
 ASTComputer::ASTComputer() = default;
 
+std::string ASTComputer::normalizePrefix(std::string p) {
+    if (p.empty()) return p;
+    while (p.size() >= 2 && p[0] == ':' && p[1] == ':') p.erase(0, 2); // strip leading ::
+    if (p.size() < 2 || p[p.size()-1] != ':' || p[p.size()-2] != ':') p.append("::"); // ensure trailing ::
+    return p;
+}
+
+void ASTComputer::setLanguageKey(std::string langKey) {
+    langPrefix_ = normalizePrefix(std::move(langKey));
+}
+
 //----------------------------------------------------------------------
 // Map Register enum to the corresponding unique_ptr member
 std::unique_ptr<BaseASTNode>& ASTComputer::regRef(Register reg) {
@@ -42,17 +53,19 @@ void ASTComputer::seedNextCreateWithToken(lex::Token t, bool adopt) {
 
 std::unique_ptr<BaseASTNode>
 ASTComputer::buildNodeWithToken(const std::string& type, TokenSeedMode mode) {
-    auto node = ASTNodeFactory::create(type);
-    if (!node) return node;
-
-    // Removed: no consumption of pendingSeeds_ here.
-
-    // Supplier fallback (ident/number or immediate operator CREATEs):
-    if (!tokenSupplier_ || mode == TokenSeedMode::None) {
-        return node;
+    if (langPrefix_.empty()) {
+        throw std::runtime_error(
+          "ASTComputer: language key not set. Call setLanguageKey(\"<lang>\") before CREATE.");
     }
 
-    lex::Token t = tokenSupplier_(); // by value
+    // create "<lang>::<type>" node
+    const std::string fullName = langPrefix_ + type;
+    auto node = ASTNodeFactory::create(fullName);
+    if (!node) return node;
+
+    // existing token seeding (unchanged) ...
+    if (!tokenSupplier_ || mode == TokenSeedMode::None) return node;
+    lex::Token t = tokenSupplier_();
     switch (mode) {
         case TokenSeedMode::None: break;
         case TokenSeedMode::CopyFull:   node->setToken(t); break;
@@ -62,8 +75,7 @@ ASTComputer::buildNodeWithToken(const std::string& type, TokenSeedMode mode) {
             node->setSourceLoc(t.loc);
             break;
         case TokenSeedMode::AdoptFull:
-            node->adoptToken(std::move(t));
-            break;
+            node->adoptToken(std::move(t)); break;
     }
     return node;
 }

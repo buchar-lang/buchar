@@ -28,8 +28,14 @@ class ASTComputer {
 public:
     ASTComputer();
 
-    /// CREATE: make a new node of given type into reg
+    // Always required: set the language key once before any CREATE.
+    // Accepts "buchar" or "buchar::"; stored as "buchar::".
+    void setLanguageKey(std::string langKey);
+    const std::string& languagePrefix() const noexcept { return langPrefix_; }
+
+    /// CREATE: make a new node of given type into reg, always resolves to (langPrefix_ + nodeType)
     void create(Register reg, const std::string& nodeType);
+    void create(Register r, const std::string& type, TokenSeedMode overrideMode);
 
     // --- token plumbing ---
     using TokenSupplier = std::function<buchar::lex::Token()>; // by value (move-friendly)
@@ -39,9 +45,6 @@ public:
 
     // One-shot override for the *next* create (priority over supplier+default)
     void seedNextCreateWithToken(buchar::lex::Token t, bool adopt = true);
-
-    /// CREATE: (Optional) Per-call override without changing default:
-    void create(Register r, const std::string& type, TokenSeedMode overrideMode);
 
     /// PUSH: move the node from reg onto the stack
     void push(Register reg);
@@ -104,7 +107,9 @@ private:
     };
     std::vector<PendingSeed> pendingSeeds_; // LIFO stack
 
-    /// Helper to build + seed a node
+    std::string langPrefix_; // normalized "buchar::"; empty means "not set" => error
+
+    static std::string normalizePrefix(std::string p);
     std::unique_ptr<BaseASTNode> buildNodeWithToken(const std::string& type, TokenSeedMode mode);
 
     /// Helper to map Register → member

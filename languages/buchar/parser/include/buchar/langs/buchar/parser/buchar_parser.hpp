@@ -35,6 +35,7 @@ public:
 
   const ::buchar::ast::BaseASTNode* root() const noexcept { return root_.get(); }
   std::unique_ptr<::buchar::ast::BaseASTNode>& rootHandle() noexcept { return root_; }
+  void setAstLanguageKey(const std::string& langKey){ vm_.setLanguageKey(langKey); }
 
 private:
   // --- Core state ---

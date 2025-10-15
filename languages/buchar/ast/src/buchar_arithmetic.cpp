@@ -155,23 +155,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
 }
 
 // --- Registration helpers ---
-
-// Legacy: register plain names only
-void registerArithmeticNodes() {
-    ::buchar::ast::ASTNodeTypeRegistry<NumberASTNode>::registerType("NumberASTNode");
-    ::buchar::ast::ASTNodeTypeRegistry<VariableASTNode>::registerType("VariableASTNode");
-    ::buchar::ast::ASTNodeTypeRegistry<UnaryOperatorASTNode>::registerType("UnaryOperatorASTNode");
-    ::buchar::ast::ASTNodeTypeRegistry<BinaryOperatorASTNode>::registerType("BinaryOperatorASTNode");
-}
-
-// New: also allow prefixed names via LangRegistrar.
-// Strategy: always register legacy plain names (back-compat), then if reg != nullptr,
-// register prefixed aliases ("buchar::NumberASTNode", etc.). Registering prefixed *last*
-// makes ASTNodeFactory's id->name map prefer the prefixed name for diagnostics.
 void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg) {
-    // Always keep legacy names
-    registerArithmeticNodes();
-
     if (reg) {
         reg->add<NumberASTNode>("NumberASTNode");
         reg->add<VariableASTNode>("VariableASTNode");

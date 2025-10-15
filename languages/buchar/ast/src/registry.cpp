@@ -9,11 +9,6 @@
 
 namespace buchar::langs::buchar::ast {
 
-// Legacy entry point
-void register_buchar_nodes() {
-    registerArithmeticNodes(/*reg=*/nullptr);
-}
-
 // New entry point (preferred by provider adapters)
 void register_buchar_nodes(::buchar::ast::LangRegistrar* reg) {
     registerArithmeticNodes(reg);
