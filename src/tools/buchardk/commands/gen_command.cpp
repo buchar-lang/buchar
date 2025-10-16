@@ -380,6 +380,16 @@ public:
       const std::string tokenPrefix    = S(JG(Jparser, "token_prefix"), "TOK_");
       const bool deterministic         = B(JG(Jparser, "deterministic"), true);
 
+      // Optional cleanup of the whole parser outRoot (opt-in)
+      const bool cleanParser = B(JG(Jparser, "clean"), false) || B(JG(Jgen, "clean"), false);
+      if (cleanParser) {
+        const fs::path parserRoot = fs::path(outRoot) / "parser";
+        std::string eclean;
+        if (!reset_dir(parserRoot, &eclean)) { std::cerr << eclean << "\n"; return 3; }
+      }else{
+        std::cout << "Skipping parser cleanup (disabled).\n";
+      }
+
       // Derive class name if empty from grammar stem
       const std::string stem = fs::path(grammarFile).stem().string();
       auto to_pascal = [](const std::string& s)->std::string {
@@ -445,18 +455,6 @@ public:
                                 ? buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::SingleTU
                                 : buchar::cppgen::parsergen::ParserRuleGenOptions::SplitMode::PerSource;
       popt.emit_banner        = B(JG(Jrules, "emit_banner"), true);
-
-      // Optional cleanup of rules subdir (opt-in; safe: doesn’t touch header/cpp scaffold)
-      const bool cleanParser = B(JG(Jparser, "clean"), false) || B(JG(Jrules, "clean"), false);
-      if (cleanParser) {
-        fs::path rulesDir = fs::path(popt.out_dir);
-        if (!popt.rules_subdir.empty() && popt.rules_subdir != ".")
-          rulesDir /= popt.rules_subdir;
-        std::string eclean;
-        if (!reset_dir(rulesDir, &eclean)) { std::cerr << eclean << "\n"; return 3; }
-      }else{
-       std::cout << "Skipping parser rules cleanup (disabled).\n"; 
-      }
 
       // Ensure parent dir exists for the common header/TUs when not cleaned
       std::cout << "Generated parser:\n"

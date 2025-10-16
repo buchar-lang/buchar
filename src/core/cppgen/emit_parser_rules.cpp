@@ -431,6 +431,7 @@ bool emit_parser_rules(const IRProgram& prog,
             stem = unique_stem(stem, usedFileStems);
 
             fs::path tu = rulesDir / (stem + ".cpp");
+            std::cout << (tu.empty() ? "" : ("    " + stem + ".cpp")) << "\n";
             emit_rules_tu(group, prog, opt, tu, calleeIndex);
         }
 

@@ -29,7 +29,7 @@ foreach(_L IN LISTS BUCHAR_ENABLED_LANGS)
   string(TOUPPER "${_L}" _LU)
   set(_VAR "BUCHAR_LANG_${_LU}_SOURCE")
   if(NOT DEFINED ${_VAR})
-    set(${_VAR} "Stable" CACHE STRING "${_L} language source: Dev|Stable|Off")
+    set(${_VAR} "Dev" CACHE STRING "${_L} language source: Dev|Stable|Off")
   endif()
   set_property(CACHE ${_VAR} PROPERTY STRINGS Dev Stable Off)
 endforeach()
@@ -320,9 +320,9 @@ if(TARGET buchar_lang_buchar)
     ${BUCHAR_INCLUDE_DIR}
     ${BUCHAR_LANG_DIR}/buchar/interface/include
     ${BUCHAR_LANG_DIR}/buchar/ast/include
-    ${BUCHAR_LANG_BUCHAR_PARSER_INC}   # <-- add this
-    ${BUCHAR_LANG_BUCHAR_LEXER_INC}    # <-- and this
-    ${PROJECT_SOURCE_DIR}/third_party         # <-- needed for <nlohmann/json.hpp>
+    ${BUCHAR_LANG_BUCHAR_PARSER_INC}      # <-- add this
+    ${BUCHAR_LANG_BUCHAR_LEXER_INC}       # <-- and this
+    ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
   set_target_properties(buchar_lang_buchar_provider_adapter PROPERTIES
