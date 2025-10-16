@@ -1,5 +1,5 @@
 // =============================================
-// File: src/tools/buchar/commands/gen_command.cpp
+// File: src\tools\buchardk\commands\gen_command.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -7,6 +7,7 @@
 #include "gen_command.hpp"
 #include "../cli/args.hpp"
 #include <buchar/cli/manifest_utils.hpp>
+#include <buchar/cli/fs_utils.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>
@@ -24,8 +25,8 @@
 #include <buchar/syntax/terminal_catalog.hpp>
 #include <buchar/syntax/catalog_to_lexerspec.hpp>
 #include <buchar/syntax/lexerspec_export.hpp>
-#include <buchar/cppgen/emit_lexer_spec.hpp>
 
+#include <buchar/cppgen/emit_lexer_spec.hpp>
 #include <buchar/cppgen/emit_code_parser.hpp>
 #include <buchar/cppgen/emit_parser_rules.hpp>
 #include <buchar/cppgen/parser_ir.hpp>
@@ -35,67 +36,14 @@ namespace fs = std::filesystem;
 
 namespace buchar::cli {
 
+using buchar::cli::fsutil::ensure_parent_dir;
+using buchar::cli::fsutil::reset_dir;
+using buchar::cli::fsutil::substitute_outroot;
+using buchar::cli::fsutil::ensure_dir;
+
 static int print_usage_and_exit(const cxxopts::Options& opts, int code = 0) {
   std::cout << opts.help() << "\n";
   return code;
-}
-
-static bool ensure_parent_dir(const std::string& path, std::string& err) {
-  fs::path p(path);
-  const auto dir = p.parent_path();
-  if (dir.empty()) return true;
-  std::error_code ec;
-  if (fs::exists(dir)) return true;
-  if (!fs::create_directories(dir, ec) && ec) {
-    err = "Failed to create directory: " + dir.string() + " (" + ec.message() + ")";
-    return false;
-  }
-  return true;
-}
-
-static bool ensure_dir(const std::string& dir, std::string& err) {
-  if (dir.empty()) return true;
-  std::error_code ec;
-  if (fs::exists(dir)) return true;
-  if (!fs::create_directories(dir, ec) && ec) {
-    err = "Failed to create directory: " + dir + " (" + ec.message() + ")";
-    return false;
-  }
-  return true;
-}
-
-// Reset a directory: remove it if present, then recreate it.
-// Returns true on success, puts a message into *err on failure.
-static bool reset_dir(const fs::path& dir, std::string* err = nullptr, bool quiet = false) {
-  std::error_code ec;
-  if (!quiet) std::cout << "Resetting directory: " << dir.string() << "\n";
-  fs::remove_all(dir, ec); // ignore if missing
-  if (ec) {
-    if (err) *err = "Failed to remove '" + dir.string() + "': " + ec.message();
-    return false;
-  }
-  ec.clear();
-  fs::create_directories(dir, ec);
-  if (ec) {
-    if (err) *err = "Failed to create '" + dir.string() + "': " + ec.message();
-    return false;
-  }
-  return true;
-}
-
-// Replace ${outRoot} occurrences
-static std::string substitute_outroot(std::string s, const std::string& outRoot) {
-  const std::string key = "${outRoot}";
-  std::string out;
-  out.reserve(s.size() + outRoot.size());
-  std::size_t pos = 0, prev = 0;
-  while ((pos = s.find(key, prev)) != std::string::npos) {
-    out.append(s, prev, pos - prev);
-    out.append(outRoot);
-    prev = pos + key.size();
-  }
-  out.append(s, prev, std::string::npos);
-  return out;
 }
 
 static std::optional<nlohmann::json> load_manifest(const std::string& lang, std::string& err) {
@@ -355,9 +303,9 @@ public:
       }
 
       std::string e1, e2, e3;
-      if (!ensure_parent_dir(out_cpp, e1)) { std::cerr << e1 << "\n"; return 3; }
-      if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, e2)) { std::cerr << e2 << "\n"; return 3; }
-      if (!out_ini.empty() && !ensure_parent_dir(out_ini, e3)) { std::cerr << e3 << "\n"; return 3; }
+      if (!ensure_parent_dir(out_cpp, &e1)) { std::cerr << e1 << "\n"; return 3; }
+      if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, &e2)) { std::cerr << e2 << "\n"; return 3; }
+      if (!out_ini.empty() && !ensure_parent_dir(out_ini, &e3)) { std::cerr << e3 << "\n"; return 3; }
 
       std::string genErr;
       if (!buchar::cppgen::lexspec::emit_lexer_spec_cpp(lexCatalog, opt, out_cpp, out_hpp, &genErr)) {
@@ -422,9 +370,9 @@ public:
 
       // Ensure scaffold dirs
       std::string e;
-      if (!ensure_parent_dir(out_parser_hpp, e)) { std::cerr << e << "\n"; return 3; }
-      if (!ensure_parent_dir(out_parser_cpp, e)) { std::cerr << e << "\n"; return 3; }
-      if (!out_tokens_hpp.empty() && !ensure_parent_dir(out_tokens_hpp, e)) { std::cerr << e << "\n"; return 3; }
+      if (!ensure_parent_dir(out_parser_hpp, &e)) { std::cerr << e << "\n"; return 3; }
+      if (!ensure_parent_dir(out_parser_cpp, &e)) { std::cerr << e << "\n"; return 3; }
+      if (!out_tokens_hpp.empty() && !ensure_parent_dir(out_tokens_hpp, &e)) { std::cerr << e << "\n"; return 3; }
 
       try {
         buchar::cppgen::CodeParserGenOptions opt;
@@ -462,10 +410,10 @@ public:
                 << "  " << out_parser_cpp << "\n"
                 << "  (rules under) " << popt.out_dir << '/' << popt.rules_subdir << "\n";
 
-      if (!ensure_dir(popt.out_dir, e)) { std::cerr << e << "\n"; return 3; }
+      if (!ensure_dir(popt.out_dir, &e)) { std::cerr << e << "\n"; return 3; }
       if (!popt.rules_subdir.empty() && popt.rules_subdir != ".") {
         const std::string rulesDir = (fs::path(popt.out_dir) / popt.rules_subdir).string();
-        if (!ensure_dir(rulesDir, e)) { std::cerr << e << "\n"; return 3; }
+        if (!ensure_dir(rulesDir, &e)) { std::cerr << e << "\n"; return 3; }
       }
 
       std::string genErr;

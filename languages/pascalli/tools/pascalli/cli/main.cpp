@@ -1,0 +1,45 @@
+// =============================================
+// File: languages\buchar\tools\buchar\cli\main.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#include "registry.hpp"
+#include "buchar/cli/subcommand.hpp"
+
+// per-command factories
+#include "../commands/lex_command.hpp"
+#include "../commands/parse_command.hpp"
+
+#include <iostream>
+#include <vector>
+#include <string>
+
+using namespace buchar::cli;
+
+static void register_all(Registry& reg) {
+  reg.add("lex",   &make_lex_command);
+  reg.add("parse", &make_parse_command);
+  //reg.add("ast", &make_ast_command);  
+}
+
+static void print_usage(const Registry& reg) {
+  std::cerr << "Usage: buchar <command> [options]\nCommands:";
+  for (auto& n : reg.names()) std::cerr << " " << n;
+  std::cerr << "\nTry: buchar <command> --help\n";
+}
+
+int main(int argc, char** argv) {
+  printf("Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
+  printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+  Registry reg; register_all(reg);
+  if (argc < 2) { print_usage(reg); return 0; }
+
+  std::string cmd = argv[1];
+  auto sub = reg.make(cmd);
+  if (!sub) { std::cerr << "Unknown command: " << cmd << "\n"; print_usage(reg); return 2; }
+
+  std::vector<std::string> subargs; subargs.reserve(argc-2);
+  for (int i = 2; i < argc; ++i) subargs.emplace_back(argv[i]);
+  return sub->run(subargs);
+}

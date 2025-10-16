@@ -78,5 +78,16 @@
         "only": false
       }
     }
+  },
+
+  "submit": {
+    "sourceRoot": "${generator.outRoot}",
+    "destRoot": "languages/${language}",
+    "artifacts": {
+      "lexer":  { "from": "lexer",  "to": "lexer"  },
+      "parser": { "from": "parser", "to": "parser" }
+    },
+    "backup": false,
+    "clean": true
   }
 }

@@ -9,13 +9,12 @@
 * **Zero duplication**: all core logic lives in libraries; CLI is thin adapters.
 * **Determinism**: configs are versioned; generators can be run at build time or use bundled outputs.
 
-## Commands: current & planned
+## Commands
 
-* **`lex`** (implemented): tokenize input using syntax|generated|INI lexer specs.
-* **`gen`** (partially implemented): generate hard‑coded RD parsers/lexers from grammar.
-* `parse` (planned): dynamic AST parser; `--checkonly`/`--noast`.
-* `ast` (planned): AST utilities (print, walk, transform).
-* `syntax` (planned): syntax‑file helpers (lint, fmt, etc.).
+* **`lex`** tokenize input using syntax|generated|INI lexer specs.
+* **`gen`** generate hard‑coded RD parsers/lexers from grammar.
+* **`submit`** promote generated lexer/parser into `languages/<lang>`.
+* **`parse`** source program code parser.
 
 ## Build & run
 
@@ -26,8 +25,10 @@ cmake --build --preset build-clang-debug-win -j
 
 # help
 buchardk --help
+buchardk gen --help
+buchardk submit --help
 buchardk lex --help
-buchardk gen lexer --help
+buchardk parse --help
 ```
 
 ## Where this doc lives
@@ -38,6 +39,8 @@ Command‑specific docs live alongside it, e.g. **`docs/cli/lex.md`**.
 
 ## See also
 
-* [`docs/cli/lex.md`](./lex.md) – command reference for `buchardk lex`.
 * [`docs/cli/gen.md`](./gen.md) – command reference for `buchardk gen`.
+* [`docs/cli/submit.md`](./submit.md) – command reference for `buchardk submit`.
+* [`docs/cli/lex.md`](./lex.md) – command reference for `buchardk lex`.
+* [`docs/cli/parse.md`](./parse.md) – command reference for `buchardk parse`.
 * [`docs/references/ini_api.md`](../references/ini_api.md) – INI module & lexer-specs schema.

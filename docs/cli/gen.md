@@ -1,252 +1,269 @@
-# `buchardk gen lexer` — Generate C++ LexerSpec (and enum) from a grammar
+# `buchardk gen` — Generate lexer/parser code from a language manifest
 
-Generate a C++ factory and `enum` for the **CodeParser’s** lexer directly from your grammar.
-This command parses the grammar, collects terminal symbols, validates them, and emits a `.cpp` (and optional `.hpp`) that reconstructs a `buchar::lex::LexerSpec`. It can also export the spec as an **INI** for round-trip testing.
+Generate C++ sources for a language’s **lexer** and **parser** based on `languages/<lang>/manifest.json` and its grammar. Supports printing the compiled grammar, dumping the parser IR, and selectively generating components.
 
 ---
 
 ## Usage
 
-```bat
-buchardk gen lexer --grammar <file> [options]
+```bash
+# Legacy subcommand form is supported:
+buchardk gen [lexer|parser] --language <lang> [options]
+
+# Or without the legacy subcommand (use ON/OFF switches):
+buchardk gen --language <lang> [--lexer ON|OFF] [--parser ON|OFF] [options]
 ```
 
-Like other `buchardk` subcommands, unknown positionals are treated as the primary input when reasonable.
-So this also works (with cxxopts ≥ 3):
+### Most common
 
-```bat
-buchardk gen lexer <file> [options]
+```bash
+# Generate both lexer and parser for a language described by its manifest
+buchardk gen --language buchar
+
+# Generate only the lexer
+buchardk gen lexer --language buchar
+# (equivalent)
+buchardk gen --language buchar --lexer ON --parser OFF
+
+# Generate only the parser
+buchardk gen parser --language buchar
+# (equivalent)
+buchardk gen --language buchar --lexer OFF --parser ON
+
+# Print compiled grammar and IR, but don’t emit code
+buchardk gen --language buchar --print --dump-ir --dump-only
 ```
 
 ---
 
 ## Options
 
-| Option               | Alias |                Value | Default                           | Description                                                                                                                                |
-| -------------------- | ----- | -------------------: | :-------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--grammar`          |       |             `<path>` | (required)                        | Path to the main `.syn` grammar file.                                                                                                      |
-| `--include`          | `-I`  | `<dir>` (repeatable) |                                   | Add an include search directory for grammar `#include "..."`.                                                                              |
-| `--out-cpp`          |       |             `<path>` | `out/generated/lexer/lexspec.cpp` | Output C++ implementation file.                                                                                                            |
-| `--out-hpp`          |       |             `<path>` | *(empty)*                         | Also emit a header with include guards. If empty, no header is generated.                                                                  |
-| `--export-ini`       |       |             `<path>` | *(empty)*                         | Additionally export the effective LexerSpec to an INI file.                                                                                |
-| `--ns`               |       |    `<c++ namespace>` | `buchar::cppgen::lexspec`         | Namespace for the generated factory + enum.                                                                                                |
-| `--func`             |       |           `<symbol>` | `makeCodeLexerSpec`               | Factory function name returning `buchar::lex::LexerSpec`.                                                                                  |
-| `--header-guard`     |       |            `<MACRO>` | `BUCHAR_CPPGEN_LEXSPEC_HPP`       | Include guard used in the generated header.                                                                                                |
-| `--enum-prefix`      |       |             `<text>` | `TK_`                             | Prefix for generated enum constants (e.g., `TK_PLUS`). Also used as the token-name prefix recorded in the terminal catalog during parsing. |
-| `--ids-base`         |       |              `<int>` | `1000`                            | First auto-assigned token ID. Explicit IDs in grammar (if any) are respected and validated.                                                |
-| `--ident-case`       |       |           `0` or `1` | `1`                               | Sets `identifiersCaseSensitive` in the generated `LexerSpec`.                                                                              |
-| `--emit-banner`      |       |           `0` or `1` | `1`                               | Controls the provenance banner comment at the top of the `.cpp`.                                                                           |
-| `--validate-only`    |       |               (flag) | `false`                           | Parse + validate only; do not write files.                                                                                                 |
-| `--fail-on-warnings` |       |               (flag) | `false`                           | Treat **warnings** as fatal. (See *Validation & Warnings*.)                                                                                |
-| `--stdout`           |       |               (flag) | `false`                           | Write generated `.cpp` to **stdout** (header is skipped). Useful for piping to files or quick inspection.                                  |
-| `--help`             | `-h`  |                      |                                   | Show help for this subcommand.                                                                                                             |
+### Selection
+
+* `--language <name>`
+  Language folder under `languages/<name>`. **Required.**
+  (If omitted, the first unmatched positional argument is used as the language name.)
+
+* `-L, --languages-dir <dir>`
+  Root directory containing language folders. Use this if your tree isn’t at the default location.
+
+* `lexer|parser` (legacy subcommand)
+  If present **as the first argument**, narrows generation to just that component.
+
+* `--lexer <ON|OFF>`, `--parser <ON|OFF>`
+  Override the manifest’s `generator.enabled` flags from the CLI.
+
+### Printing & diagnostics
+
+* `--print`
+  Print the **compiled syntax rules** (the grammar rule graph).
+
+* `--printcode`
+  When printing grammar, include inline assembler snippets attached to grammar nodes.
+
+* `--dump-ir`
+  Dump the parser **IR** built from the compiled grammar (before codegen).
+
+* `--dump-only`
+  Dump IR and **exit** without emitting any sources.
+
+* `--verbosity <0..2>`
+  Verbosity for grammar compilation and codegen steps. Default: `0`.
 
 ---
 
-## What it does (step by step)
+## What it reads from `manifest.json`
 
-1. **Parse the grammar** with `SyntaxParser`, which records each `'terminal'` it encounters into a **TerminalCatalog**.
+The command expects (keys shown with typical defaults):
 
-   * *Only terminals* are captured here; delimiters for the CodeParser are independent.
-   * Include paths from `-I/--include` are respected for `#include "..."` in grammar files.
+```jsonc
+{
+  "grammar": {
+    "main": "languages/<lang>/grammar/whatever.syn",
+    "includePaths": ["languages/<lang>/grammar/modules"]
+  },
+  "generator": {
+    "outRoot": "out/generated/languages/<lang>",   // default if absent
+    "clean": false,                                // optional global cleanup
+    "enabled": { "lexer": true, "parser": true },
 
-2. **Validate** the collected terminals:
+    "lexer": {
+      "clean": false,
+      "ns":   "buchar::langs::<Lang>::lexer",
+      "func": "makeCodeLexerSpec",
+      "header_guard": "BUCHAR_LANG_LEXER_HPP",
+      "enum_prefix": "TK_",
+      "ids_base": 1000,
+      "emit_banner": true,
+      "identifiersCaseSensitive": true,
+      "out": {
+        "cpp": "${outRoot}/lexer/src/lexspec.cpp",
+        "hpp": "${outRoot}/lexer/include/buchar/langs/<lang>/lexer/tokens.hpp",
+        "ini": "" // optional
+      },
+      // Optional presets influencing the generated LexerSpec body:
+      "spec": {
+        "identifiersCaseSensitive": true,
+        "skipCommentsToWhitespace": true,
+        "handleDirectives": false,
+        "includePaths": ["languages/<lang>/includes"],
+        "delimiters": [
+          // id may be a number or a token symbol string like "TK_STRING"
+          { "id":"TK_STRING", "name":"String", "open":"\"", "close":"\"", "allowEscapes":true },
+          { "id":"TK_BLOCKTEXT","name":"Block","open":"/*","close":"*/","isComment":true,"allowNesting":true }
+        ]
+      }
+    },
 
-   * **Errors**: empty spelling, duplicate explicit IDs.
-   * **Emitter pre-check**: potential enum name collisions are surfaced during codegen (see below).
-   * **Warnings** (optional rules — see *Validation & Warnings*): suspicious duplicates, Unicode, whitespace, etc.
+    "parser": {
+      "ns": "buchar::generated",
+      "class": "",                  // if empty: derived from grammar file stem (PascalCase + "Parser")
+      "token_prefix": "TOK_",
+      "deterministic": true,
+      "clean": false,
+      "dump": {
+        "ir": false,
+        "by_source": true,
+        "show_code": false,
+        "snippet_max": 80,
+        "only": false
+      },
+      "scaffold": {
+        "out_hpp": "${outRoot}/parser/include/buchar/langs/<lang>/parser/GeneratedParser.hpp",
+        "out_cpp": "${outRoot}/parser/src/GeneratedParser.cpp",
+        "out_tokens_hpp": "${outRoot}/lexer/include/buchar/langs/<lang>/lexer/tokens.hpp"
+      },
+      "rules": {
+        "out_dir": "${outRoot}/parser/src",
+        "rules_subdir": "rules",
+        "header": "GeneratedParser.hpp",
+        "common_header": "GeneratedParser_common.hpp",
+        "split": "per-source",      // or "single"
+        "emit_banner": true,
+        "clean": false
+      }
+    }
+  }
+}
+```
 
-3. **Build the LexerSpec** deterministically from the catalog:
-
-   * `identifiersCaseSensitive` from `--ident-case` (default `true`).
-   * `skipCommentsToWhitespace = true`, `handleDirectives = false`.
-   * Token IDs assigned from `--ids-base` unless explicitly set.
-
-4. **Emit code**:
-
-   * `.cpp` (and optional `.hpp`) that defines:
-
-     * `namespace`: `--ns` (default `buchar::cppgen::lexspec`)
-     * `factory`: `--func` (default `makeCodeLexerSpec`)
-     * `enum` constants with `--enum-prefix` (default `TK_`)
-     * header guard: `--header-guard`
-   * The output is **deterministic** (stable ordering/formatting) for clean diffs.
-
-5. *(Optional)* **Export INI**: serialize the effective spec to an INI file for round-trip testing.
+> Placeholders:
+>
+> * `${outRoot}` is expanded using `generator.outRoot` (or the default).
+> * `<lang>` inside configured paths is replaced by the value of `--language`.
 
 ---
 
-## Output layout
+## What it does
 
-* **Dev/experimental:** write generated artifacts under your working tree, typically:
+1. **Resolve and load manifest**
+   Honors `--languages-dir` if provided.
 
-  * `out/generated/lexer/lexspec.cpp`
-  * `out/generated/lexer/lexspec.hpp` (if requested)
-* **Shipped (snapshots):** when you decide to vendor generated code, move it under:
+2. **Compile the grammar**
+   Loads `grammar.main`, adds `grammar.includePaths`, builds a `TerminalCatalog`, and compiles the grammar.
 
-  * `src/generated/**` and/or `include/buchar/generated/**`
+   * Prints the **rule graph** when `--print` is on (optionally including code with `--printcode`).
 
-> This matches the project’s “Generated vs dev outputs” policy.
+3. **(Optional) Dump IR**
+   Builds the parser IR and dumps it when `--dump-ir` is set (and exits immediately with `--dump-only`).
 
----
+4. **Emit lexer (if enabled / selected)**
 
-## Enum names & token names
+   * Optional cleanup of `${outRoot}/lexer` when `generator.clean` or `generator.lexer.clean` is `true`.
+   * Generates:
 
-* The **enum** constants use the `--enum-prefix` (default `TK_`), applied to a safe canonical base derived from spelling (`'+'` → `PLUS`, `'->'` → `MINUS_GT`, `'begin'` → `BEGIN`, etc.).
-* The **TerminalCatalog** also uses this prefix when recording token display names (so the names you see in the spec align with the enum).
+     * `tokens.hpp` (token enum in the configured namespace and header guard)
+     * `lexspec.cpp` (factory function, honoring **spec presets** from the manifest)
+     * optional `.ini` export if `generator.lexer.out.ini` is set
+   * The manifest’s `lexer.spec` allows setting identifier case sensitivity, comment/whitespace handling, include paths, and **delimiters** (with numeric or **symbolic** IDs like `"TK_STRING"`).
 
-> If two different spellings canonicalize to the same base (e.g., `'+'` and `'plus'` → `PLUS`), codegen will **error** with an enum name collision. See *Troubleshooting*.
+5. **Emit parser (if enabled / selected)**
 
----
+   * Computes the class name from the grammar file (if not specified).
+   * Emits the **scaffold**:
 
-## Return codes
+     * `GeneratedParser.hpp` / `.cpp`
+     * `out_tokens_hpp` include path wired to the lexer’s `tokens.hpp`
+   * Emits **per-rule** sources into `rules_subdir` under `rules.out_dir` (or a **single** TU if `"split":"single"`).
+   * Optional cleanup of just the **rules directory** (safe: headers and main TU are preserved).
 
-* `0` — success
-* `1` — grammar or file error (parse failure, missing file, bad include)
-* `2` — validation error (empty spelling, duplicate explicit IDs, warnings when `--fail-on-warnings`, etc.)
-* `3` — codegen or I/O error (unable to write files, enum-name collision during emission, etc.)
+6. **Report outputs**
+   Paths of generated files are printed for convenience.
 
 ---
 
 ## Examples
 
-### Basic: generate `.cpp` with defaults
+**Generate everything with defaults (both lexer and parser):**
 
 ```bash
-buchardk gen lexer --grammar syntax/lang.syn \
-  --out-cpp out/generated/lexer/lexspec.cpp
+buchardk gen --language buchar
 ```
 
-### Emit header too + customize namespace/function/guard
+**Print grammar + IR, don’t emit code:**
 
 ```bash
-buchardk gen lexer --grammar syntax/lang.syn \
-  --out-cpp out/generated/lexer/lexspec.cpp \
-  --out-hpp out/generated/lexer/lexspec.hpp \
-  --ns buchar::cppgen::lexspec \
-  --func makeCodeLexerSpec \
-  --header-guard BUCHAR_CPPGEN_LEXSPEC_HPP
+buchardk gen --language buchar --print --dump-ir --dump-only
 ```
 
-### Change enum prefix and identifiers case behavior
+**Generate only lexer, cleaning its output directory first (via manifest):**
+
+```jsonc
+// languages/buchar/manifest.json (snippet)
+"generator": {
+  "clean": true,
+  "enabled": { "lexer": true, "parser": false }
+}
+```
 
 ```bash
-buchardk gen lexer --grammar syntax/lang.syn \
-  --out-cpp out/generated/lexer/lexspec.cpp \
-  --enum-prefix TOK_ \
-  --ids-base 2000 \
-  --ident-case 0
+buchardk gen --language buchar
 ```
 
-### Also export an INI snapshot
+**Generate only parser from CLI (ignore manifest enabled flags):**
 
 ```bash
-buchardk gen lexer --grammar syntax/lang.syn \
-  --out-cpp out/generated/lexer/lexspec.cpp \
-  --export-ini out/generated/lexer/lexspec.ini
+buchardk gen --language buchar --lexer OFF --parser ON
 ```
 
-### Print the `.cpp` to stdout (no header)
+**Use a non-standard languages root:**
 
 ```bash
-buchardk gen lexer syntax/lang.syn --stdout > out/generated/lexer/lexspec.cpp
+buchardk gen --language buchar -L D:/my-tree/languages
 ```
 
-### Validate only (don’t write files)
+**Emit parser into a single translation unit (manifest):**
 
-```bash
-buchardk gen lexer --grammar syntax/lang.syn --validate-only
+```jsonc
+"generator": {
+  "parser": {
+    "rules": { "split": "single" }
+  }
+}
 ```
 
 ---
 
-## Validation & Warnings
+## Exit codes
 
-The validator currently enforces:
-
-* **Errors**
-
-  * Empty terminal spelling
-  * Duplicate explicit Token IDs
-* **Emitter errors**
-
-  * **Enum name collisions** (e.g., `'+'` and `'plus'` both map to `PLUS` with the same prefix)
-
-You can optionally enable **warnings** to be promoted to errors with `--fail-on-warnings`. Typical warning ideas you may enable in your build:
-
-* **Case-variant duplicates**: `'print'` vs `'PRINT'`
-* **Canonical-base duplicates**: `'+'` vs `'plus'`
-* **Leading/trailing whitespace**: `'BEGIN '` or `' END'`
-* **Non-ASCII/confusables**: Unicode minus `U+2212` vs `'-'`
-* **Non-breaking spaces**: `U+00A0` within tokens
-* **Spaced operators**: `' - > '` vs `'->'`
-
-> Depending on your build, some of these may already appear as emitter errors (name collisions). Using warnings helps surface issues earlier, before writing files.
+* `0` — success
+* `1` — grammar failed to parse / internal start-rule error
+* `2` — CLI / manifest load error
+* `3` — emission or filesystem error (creating directories, writing files, etc.)
 
 ---
 
-## Determinism & diffs
+## Notes & tips
 
-* Terminals are recorded in **first-seen order** during parsing; IDs are assigned in ascending order from `--ids-base`.
-* Emitted sources are stable across runs given the same inputs and options, producing **diff-friendly** code and INI.
+* **Cleaning**:
 
----
+  * Lexer cleanup removes `${outRoot}/lexer` entirely when enabled.
+  * Parser cleanup removes only the **rules subdirectory**, preserving the scaffold (`GeneratedParser.hpp/.cpp`).
 
-## Grammar expectations (quick refresher)
+* **Token IDs**:
+  The generator emits `tokens.hpp` and uses those enums in `lexspec.cpp`. In delimiter presets you may use either numeric IDs or symbolic IDs (e.g., `"TK_STRING"`).
 
-* **Terminals** are single-quoted: `'+'`, `'begin'`, `'->'`
-* **Nonterminals** are angle-bracketed: `<Expr>`
-* **Optionals** use `[ ... ]`
-* **Alternation** uses `,`
-* **Rules** end with `;`
-* **Code blocks**: `{ ... }`
-* Placeholders seen by the parser: `#` (number), `$` (identifier)
-* Grammar may `#include "..."`; use `-I/--include` to add search paths.
+* **Placeholders**:
+  `${outRoot}` and `<lang>` are expanded wherever supported (see manifest table above).
 
-*Adjust if your local syntax differs; this reflects the parser’s current tokens.
-
----
-
-## Troubleshooting
-
-**“Enum name collision … between spellings ‘X’ and ‘Y’”**
-Two terminals canonicalize to the same name with your chosen `--enum-prefix`.
-→ Rename one spelling, change the naming policy, or pick a different `--enum-prefix`.
-
-**“Duplicate explicit TokenId …”**
-Two terminals were given the same explicit ID in grammar.
-→ Make IDs unique, or remove one to let the generator assign IDs.
-
-**“Failed to parse grammar …”**
-Bad path or syntax.
-→ Check `--grammar` and `-I` paths; make sure includes resolve.
-
-**“Cannot open output …”**
-Directory missing or permission issue.
-→ Create the parent directory, or adjust `--out-*` paths.
-
-**Linking errors (developers building the tool itself):**
-
-* Ensure the command is compiled into the CLI (`make_gen_command()` object is in the `buchar` target).
-* Ensure `terminal_catalog.cpp`, `catalog_to_lexerspec.cpp`, and `lexerspec_export.cpp` are part of **`syntax`** (or an extra lib that is linked into all tools using the parser).
-* Link the emitter library into `buchar` (e.g., `buchar_cppgen_lexspec`).
-
----
-
-## Notes
-
-* Generated headers use **include guards** (`#ifndef`/`#define`) as requested; no `#pragma once`.
-* The CodeParser’s delimiters are **not** inferred from the grammar; they remain defined independently.
-* The generator sets `skipCommentsToWhitespace = true` and `handleDirectives = false` in the emitted spec.
-
----
-
-## See also
-
-* `buchardk lex` — run the lexer (syntax / generated / ini) over inputs
-* INI: `readLexerSpecsIni`, `writeLexerSpecsIni`, DTO adapters
-* Token naming utilities & `TokenNameIndex` (printer and caches)
-
----
-
-*Last updated: this doc matches the current `gen lexer` implementation that wires `SyntaxParser` → `TerminalCatalog` → `LexerSpec` → C++/INI, honors `--enum-prefix` for both enum and token names, and uses deterministic emission.*
+* **Verbosity** helps when diagnosing include-path issues in grammar compilation.

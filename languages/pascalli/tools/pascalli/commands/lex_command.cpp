@@ -1,0 +1,51 @@
+// =============================================
+// File: languages\buchar\tools\buchar\commands\lex_command.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#include "lex_command.hpp"
+#include "../cli/args.hpp"
+#include <buchar/cli/subcommand.hpp>
+
+#include <buchar/cli/cmd/lex_engine.hpp>
+
+#include <cxxopts.hpp>
+#include <iostream>
+
+namespace buchar::cli {
+
+class LexCmd final : public Subcommand {
+public:
+  const char* name() const override { return "lex"; }
+  const char* help() const override { return "Lex input using the hardcoded Buchar lexer."; }
+
+  int run(const std::vector<std::string>& args) override {
+    cxxopts::Options opts("buchar lex", "Lex input using the built-in Buchar lexer.");
+    opts.add_options()
+      ("I,include","Extra include directories (repeatable).", cxxopts::value<std::vector<std::string>>()->default_value({}))
+      ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("files","Files to tokenize (positional).", cxxopts::value<std::vector<std::string>>())
+      ("h,help","Show help");
+    opts.parse_positional({"files"});
+    auto ap = make_argv("buchar lex", args);
+
+    cxxopts::ParseResult res;
+    try { res = opts.parse(ap.argc, ap.argv.data()); }
+    catch (const std::exception& e) { std::cerr << e.what() << "\n"; std::cout << opts.help() << "\n"; return 2; }
+    if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
+
+    buchar::cli::cmd::LexOptions o;
+    o.mode = buchar::cli::cmd::LexMode::Hardcoded;
+    o.language = std::string("buchar");
+    if (res.count("include")) o.include_dirs = res["include"].as<std::vector<std::string>>();
+    if (res.count("files"))   o.files        = res["files"].as<std::vector<std::string>>();
+    o.print_specs = res["print-specs"].as<bool>();
+
+    return buchar::cli::cmd::run_lex(o);
+  }
+};
+
+std::unique_ptr<Subcommand> make_lex_command() { return std::make_unique<LexCmd>(); }
+
+} // namespace buchar::cli

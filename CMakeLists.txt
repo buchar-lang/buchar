@@ -18,6 +18,7 @@ option(BUCHAR_WARNINGS_AS_ERRORS       "Treat warnings as errors" OFF)
 option(BUCHAR_CLI_LEX                  "Enable 'lex' command (in buchardk)"   ON)
 option(BUCHAR_CLI_GEN                  "Enable 'gen' command (in buchardk)"   ON)
 option(BUCHAR_CLI_PARSE                "Enable 'parse' command (in buchardk)" ON)
+option(BUCHAR_CLI_SUBMIT               "Enable 'submit' command (in buchardk)" ON)
 
 # --- Language selection (B2) ---
 # Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
@@ -195,7 +196,8 @@ target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini_wrapper)
 add_library(buchar_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
   src/cli/cmd/parse_engine.cpp
-  src/cli/manifest_utils.cpp   
+  src/cli/manifest_utils.cpp
+  src/cli/fs_utils.cpp
 )
 target_include_directories(buchar_cli_cmd_engines PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(buchar_cli_cmd_engines
@@ -397,9 +399,11 @@ if(BUCHAR_BUILD_TOOLS)
   # If no language frontends are built (all Off), force buchardk to include only 'gen' (A3).
   set(_ENABLE_LEX ${BUCHAR_CLI_LEX})
   set(_ENABLE_PARSE ${BUCHAR_CLI_PARSE})
+  set(_ENABLE_SUBMIT ${BUCHAR_CLI_SUBMIT})
   if(NOT _ANY_FRONTEND)
     set(_ENABLE_LEX OFF)
     set(_ENABLE_PARSE OFF)
+    set(_ENABLE_SUBMIT OFF)
   endif()
 
   # Commands as object libs (enabled by options and by presence of a frontend where needed)
@@ -453,13 +457,35 @@ if(BUCHAR_BUILD_TOOLS)
     endif()
   endif()
 
+  if(_ENABLE_SUBMIT)
+    # Current submit command uses Buchar provider headers; only build if Buchar frontend exists
+    if(TARGET buchar_lang_buchar)
+      add_library(cmd_submit OBJECT
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/submit_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/submit_command.hpp
+      )
+      target_compile_definitions(cmd_submit PRIVATE BUCHAR_CLI_SUBMIT=1)
+      target_include_directories(cmd_submit PRIVATE
+        ${BUCHAR_INCLUDE_DIR}
+        ${BUCHAR_LANG_DIR}/buchar/interface/include
+        ${BUCHAR_LANG_DIR}/buchar/ast/include
+      )
+      target_link_libraries(cmd_submit PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+    else()
+      message(STATUS "buchardk: 'submit' command disabled (Buchar frontend not built).")
+      set(_ENABLE_SUBMIT OFF)
+    endif()
+  endif()
+
   add_executable(buchardk
     ${BUCHAR_SRC_DIR}/tools/buchardk/cli/main.cpp
     ${BUCHAR_SRC_DIR}/tools/buchardk/cli/registry.cpp
     # ${BUCHAR_SRC_DIR}/tools/buchardk/cli/manifest_utils.cpp
+    # ${BUCHAR_SRC_DIR}/tools/buchardk/cli/fs_utils.cpp
     $<$<BOOL:${_ENABLE_LEX}>:$<TARGET_OBJECTS:cmd_lex>>
     $<$<BOOL:${BUCHAR_CLI_GEN}>:$<TARGET_OBJECTS:cmd_gen>>
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
+    $<$<BOOL:${_ENABLE_SUBMIT}>:$<TARGET_OBJECTS:cmd_submit>>
   )
   target_include_directories(buchardk PRIVATE ${BUCHAR_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into buchardk

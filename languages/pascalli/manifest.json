@@ -1,0 +1,93 @@
+{
+  "language": "pascalli",
+  "version": "0.1.0",
+
+  "grammar": {
+    "main": "languages/pascalli/grammar/pascalli.syn",
+    "includePaths": [
+      "languages/pascalli/grammar/modules"
+    ]
+  },
+
+  "generator": {
+    "clean": true,
+
+    "enabled": {
+      "lexer": true,
+      "parser": true
+    },
+
+    "outRoot": "out/generated/languages/pascalli",
+
+    "lexer": {
+      "clean": true,
+      "ns": "buchar::langs::pascalli::lexer",
+      "func": "makePascalliLexerSpec",
+      "header_guard": "BUCHAR_LANGS_PASCALLI_LEXER_HPP",
+      "enum_prefix": "TK_",
+      "ids_base": 1000,
+      "identifiersCaseSensitive": true,
+      "emit_banner": true,
+      "out": {
+        "cpp": "${outRoot}/lexer/src/pascalli_lexspec.cpp",
+        "hpp": "${outRoot}/lexer/include/buchar/langs/pascalli/lexer/pascalli_tokens.hpp",
+        "ini": ""
+      },
+      "spec": {
+        "identifiersCaseSensitive": true,
+        "skipCommentsToWhitespace": true,
+        "handleDirectives": true,
+        "includePaths": ["."],
+        "delimiters": [
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_BLOCKTEXT",  "name": "TK_BLOCKCOMMENT", "open": "(*",  "close": "*)",  "isComment": true,     "allowNesting": true  },
+          { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "//",  "close": "\\n", "isComment": true,     "includeDelims": false }
+        ]
+      }
+    },
+
+    "parser": {
+      "clean": true,
+      "ns": "buchar::langs::pascalli::parser",
+      "class": "PascalliParser",
+      "token_prefix": "TOK_",
+      "deterministic": true,
+
+      "scaffold": {
+        "out_hpp": "${outRoot}/parser/include/buchar/langs/pascalli/parser/pascalli_parser.hpp",
+        "out_cpp": "${outRoot}/parser/src/pascalli_parser.cpp",
+        "out_tokens_hpp": "${outRoot}/lexer/include/buchar/langs/pascalli/lexer/pascalli_tokens.hpp"
+      },
+
+      "rules": {
+        "clean": true,
+        "out_dir": "${outRoot}/parser/src",
+        "split": "per-source",
+        "rules_subdir": "rules",
+        "emit_banner": true,
+        "header": "${outRoot}/parser/include/buchar/langs/pascalli/parser/pascalli_parser.hpp",
+        "common_header": "pascalli_parser_common.hpp"
+      },
+
+      "dump": {
+        "ir": false,
+        "by_source": true,
+        "show_code": false,
+        "snippet_max": 80,
+        "only": false
+      }
+    }
+  },
+
+  "submit": {
+    "sourceRoot": "${generator.outRoot}",
+    "destRoot": "languages/${language}",
+    "artifacts": {
+      "lexer":  { "from": "lexer",  "to": "lexer"  },
+      "parser": { "from": "parser", "to": "parser" }
+    },
+    "backup": false,
+    "clean": true
+  }
+}

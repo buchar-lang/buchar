@@ -1,5 +1,5 @@
 // =============================================
-// File: src\tools\buchar\cli\main.cpp
+// File: src\tools\buchardk\cli\main.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
@@ -11,6 +11,7 @@
 #include "../commands/lex_command.hpp"
 #include "../commands/gen_command.hpp"
 #include "../commands/parse_command.hpp"
+#include "../commands/submit_command.hpp"
 
 #include <iostream>
 #include <vector>
@@ -22,7 +23,7 @@ static void register_all(Registry& reg) {
   reg.add("lex",   &make_lex_command);
   reg.add("gen",   &make_gen_command);
   reg.add("parse", &make_parse_command);
-  //reg.add("ast", &make_ast_command);  
+  reg.add("submit", &make_submit_command);
 }
 
 static void print_usage(const Registry& reg) {

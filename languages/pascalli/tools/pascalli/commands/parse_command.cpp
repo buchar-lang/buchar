@@ -1,0 +1,51 @@
+// =============================================
+// File: languages\buchar\tools\buchar\commands\parse_command.cpp
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#include "parse_command.hpp"
+#include "../cli/args.hpp"
+#include <buchar/cli/subcommand.hpp>
+
+#include <buchar/cli/cmd/parse_engine.hpp>
+
+#include <cxxopts.hpp>
+#include <iostream>
+
+namespace buchar::cli {
+
+class ParseCmd final : public Subcommand {
+public:
+  const char* name() const override { return "parse"; }
+  const char* help() const override { return "Parse program files with the hardcoded Buchar frontend and print ASTs."; }
+
+  int run(const std::vector<std::string>& args) override {
+    cxxopts::Options opts("buchar parse", "Parse program files and print ASTs.");
+    opts.add_options()
+      ("print-ast","Print AST for each program.", cxxopts::value<bool>()->default_value("true"))
+      ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("files","Program files (positional).", cxxopts::value<std::vector<std::string>>())
+      ("h,help","Show help");
+    opts.parse_positional({"files"});
+    auto ap = make_argv("buchar parse", args);
+
+    cxxopts::ParseResult res;
+    try { res = opts.parse(ap.argc, ap.argv.data()); }
+    catch (const std::exception& e) { std::cerr << e.what() << "\n"; std::cout << opts.help() << "\n"; return 2; }
+    if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
+
+    buchar::cli::cmd::ParseOptions o;
+    o.mode       = buchar::cli::cmd::ParseMode::Hardcoded;
+    o.language   = std::string("buchar");
+    o.print_ast  = res["print-ast"].as<bool>();
+    o.print_specs= res["print-specs"].as<bool>();
+    if (res.count("files")) o.files = res["files"].as<std::vector<std::string>>();
+
+    return buchar::cli::cmd::run_parse(o);
+  }
+};
+
+std::unique_ptr<Subcommand> make_parse_command() { return std::make_unique<ParseCmd>(); }
+
+} // namespace buchar::cli
