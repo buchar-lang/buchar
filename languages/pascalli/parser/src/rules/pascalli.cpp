@@ -5,11 +5,20 @@
 #include <vector>
 #include <optional>
 
-namespace buchar { namespace langs { namespace pascalli { namespace parser {
+namespace buchar { namespace langs { namespace pascalli { namespace parser { 
 
-struct _Node_start { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+struct _Node_start {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 10, nullptr },
   { 1, 2009, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
@@ -37,7 +46,7 @@ int PascalliParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 6: mr = this->parse_expression(); break;
+          case 10: mr = this->parse_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

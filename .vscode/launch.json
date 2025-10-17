@@ -33,7 +33,8 @@
         "--print-syntax",
         "--print-specs",
         "--print-ast",
-        "--log-ast-engine=true",
+        "--log-ast-engine",
+        "--verbosity", "2",
         "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_error.001.pas"
       ],
       "cwd": "${workspaceFolder}",

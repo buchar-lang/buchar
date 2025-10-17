@@ -57,12 +57,12 @@ void set_ast_engine_trace(std::ostream* os, ASTTraceLevel lvl) {
     g_ast_trace_lvl = (os ? lvl : ASTTraceLevel::Error);
 }
 
-static inline buchar::ast::ASTComputer::LogLevel to_ast_log_level(ASTTraceLevel t) {
+static inline buchar::ast::ASTComputer::LogLevel to_ast_log_level(int t) {
     using L = buchar::ast::ASTComputer::LogLevel;
     switch (t) {
-        case ASTTraceLevel::Ops:     return L::Ops;
-        case ASTTraceLevel::Verbose: return L::Verbose;
-        default:                     return L::Error;
+        case 1:     return L::Ops;
+        case 2:     return L::Verbose;
+        default:    return L::Error;
     }
 }
 
@@ -225,7 +225,7 @@ int run_parse(const ParseOptions& opt) {
   // Tell the CodeParser’s ASTComputer which language to use:
   codeParser.setAstLanguageKey(opt.language.value());
   if (opt.log_ast_engine) {
-    codeParser.setAstEngineLogger(&std::cout, to_ast_log_level(g_ast_trace_lvl));
+    codeParser.setAstEngineLogger(&std::cout, to_ast_log_level(opt.verbosity));
   }
 
   int rc = 0;
@@ -240,7 +240,7 @@ int run_parse(const ParseOptions& opt) {
       continue;
     }
     if (!ok) {
-      std::cerr << "Failed to parse: " << path << "\n";
+      std::cerr << "Failed to parse: " << path << "\n\n";
       rc = 4;
       continue;
     }

@@ -35,7 +35,7 @@ set "BUCHAR=%BINDIR%\buchardk.exe"
 set "MANIFEST=%ROOT%\languages\%LANGUAGE%\manifest.json"
 
 if not exist "%BUCHAR%" (
-  echo [ERROR] buchar.exe not found: "%BUCHAR%"
+  echo [ERROR] buchardk.exe not found: "%BUCHAR%"
   popd
   exit /b 1
 )

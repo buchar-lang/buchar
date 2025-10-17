@@ -24,8 +24,8 @@
 			SETA role, 'declaration';
 			CREATE RC, ConstDeclarationItemASTNode;
 			POPTOKENC;
-			SETNODEC IDENT, RA;
-			SETNODEC VALUE, RB;
+			SETNODEC IDENT, RB;
+			SETNODEC VALUE, RA;
 			PUSH RC
 		}
 	;
@@ -82,8 +82,8 @@
 			POP RB; 
 			CREATE RC, ConstDeclarationItemASTNode;
 			POPTOKENC;
-			SETNODEC IDENT, RA;
-			SETNODEC VALUE, RB;
+			SETNODEC IDENT, RB;
+			SETNODEC VALUE, RA;
 			PUSH RC
 		}
 	;

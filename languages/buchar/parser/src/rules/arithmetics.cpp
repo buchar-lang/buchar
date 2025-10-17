@@ -7,9 +7,68 @@
 
 namespace buchar { namespace langs { namespace buchar { namespace parser { 
 
-static const ::buchar::ast::assembler::Instr g_code_value_0[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "VariableASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Identifier", { ::buchar::ast::assembler::ValueKind::PlaceholderDollar, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_value_1[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "NumberASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Value", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_value { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_value_0[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"VariableASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Identifier",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderDollar, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_value_1[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"NumberASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Value",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_value {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_value g_nodes_value[] = {
   { 1, 1004, -1, 1, g_code_value_0, 3, -1, nullptr },
   { 1, 1003, -1, -1, g_code_value_1, 3, -1, nullptr },
@@ -54,9 +113,76 @@ int BucharParser::parse_value() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_operand_1[] = { { ::buchar::ast::assembler::Op::PushToken, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_operand_2[] = { { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "UnaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::PopToken, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::Literal, "-", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "Operand", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_operand { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_operand_1[] = {
+ {
+	::buchar::ast::assembler::Op::PushToken,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_operand_2[] = {
+ {
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"UnaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::PopToken,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "-", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operand",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_operand {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_operand g_nodes_operand[] = {
   { 2, 0, -1, 1, nullptr, 0, 2, nullptr },
   { 1, 2000, 2, 3, g_code_operand_1, 1, -1, "'-'" },
@@ -107,8 +233,66 @@ int BucharParser::parse_operand() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_expression_2[] = { { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RC, "", "LHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "RHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_expression { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_expression_2[] = {
+ {
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RC,
+	"",
+	"LHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"RHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_expression {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_expression g_nodes_expression[] = {
   { 2, 0, 1, -1, nullptr, 0, 0, nullptr },
   { 2, 0, 2, 3, nullptr, 0, 3, nullptr },
@@ -157,9 +341,92 @@ int BucharParser::parse_expression() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_factor_1[] = { { ::buchar::ast::assembler::Op::PushToken, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_factor_2[] = { { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::PopToken, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::Literal, "^", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RB, "", "LHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "RHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_factor { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_factor_1[] = {
+ {
+	::buchar::ast::assembler::Op::PushToken,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_factor_2[] = {
+ {
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::PopToken,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "^", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RB,
+	"",
+	"LHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"RHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_factor {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_factor g_nodes_factor[] = {
   { 2, 0, 1, -1, nullptr, 0, 5, nullptr },
   { 1, 2003, 2, 3, g_code_factor_1, 1, -1, "'^'" },
@@ -207,11 +474,120 @@ int BucharParser::parse_factor() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_0[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_1[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_2[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_3[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_BinaryOperandsFirstPriority { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_0[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_1[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_2[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_3[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_BinaryOperandsFirstPriority {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_BinaryOperandsFirstPriority g_nodes_BinaryOperandsFirstPriority[] = {
   { 1, 2004, -1, 1, g_code_BinaryOperandsFirstPriority_0, 3, -1, "'*'" },
   { 1, 2005, -1, 2, g_code_BinaryOperandsFirstPriority_1, 3, -1, "'/'" },
@@ -258,9 +634,68 @@ int BucharParser::parse_BinaryOperandsFirstPriority() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_0[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_1[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "BinaryOperatorASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Operator", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_BinaryOperandsSecondPriority { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_0[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_1[] = {
+ {
+	::buchar::ast::assembler::Op::Create,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"BinaryOperatorASTNode",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Set,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"Operator",
+	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_BinaryOperandsSecondPriority {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_BinaryOperandsSecondPriority g_nodes_BinaryOperandsSecondPriority[] = {
   { 1, 2008, -1, 1, g_code_BinaryOperandsSecondPriority_0, 3, -1, "'+'" },
   { 1, 2000, -1, -1, g_code_BinaryOperandsSecondPriority_1, 3, -1, "'-'" },
@@ -305,8 +740,66 @@ int BucharParser::parse_BinaryOperandsSecondPriority() {
   } // for
 }
 
-static const ::buchar::ast::assembler::Instr g_code_term_2[] = { { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Pop, ::buchar::ast::assembler::Reg::RC, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RC, "", "LHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::SetNode, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "RHS", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RB, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
-struct _Node_term { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+static const ::buchar::ast::assembler::Instr g_code_term_2[] = {
+ {
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RA,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RC,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RC,
+	"",
+	"LHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::SetNode,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"RHS",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+	::buchar::ast::assembler::Op::Push,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_term {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_term g_nodes_term[] = {
   { 2, 0, 1, -1, nullptr, 0, 4, nullptr },
   { 2, 0, 2, 3, nullptr, 0, 7, nullptr },

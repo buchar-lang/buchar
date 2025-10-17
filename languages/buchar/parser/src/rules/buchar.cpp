@@ -7,7 +7,16 @@
 
 namespace buchar { namespace langs { namespace buchar { namespace parser { 
 
-struct _Node_start { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
+struct _Node_start {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::buchar::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
 static const _Node_start g_nodes_start[] = {
   { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
   { 1, 2009, -1, -1, nullptr, 0, -1, "'.'" },

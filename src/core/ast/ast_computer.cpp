@@ -267,7 +267,7 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
             "ASTComputer::setNode> no node in SRC register");
         }
 #if !defined(BUCHAR_ASTCOMPUTER_LOGGING_OFF)
-    log(LogLevel::Ops, std::string("SETNODE ") + regName(dest) + "." + field + " ← move(" + regName(src) + ")");
+    log(LogLevel::Ops, std::string("SETNODE ") + regName(dest) + "." + field + " <- move(" + regName(src) + ")");
 #endif
     // *** Move the unique_ptr into the parent's field ***
     dstPtr->setField(field, std::move(srcPtr));
