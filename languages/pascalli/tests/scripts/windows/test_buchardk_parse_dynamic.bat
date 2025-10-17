@@ -4,10 +4,10 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=buchar.syn"
+set "SYNTAXFILE=pascalli.syn"
 set "LANGUAGESDIR=..\..\..\..\..\languages"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
+set "SYNTAXFILEDIR=..\..\..\..\..\languages\pascalli\grammar"
+set "INCLUDEDIR=..\..\..\..\..\languages\pascalli\grammar\modules"
 set "SOURCESDIR=..\..\sources"
 set "BINDIR=..\..\..\..\..\out\build\%MODE%"
 
@@ -39,14 +39,14 @@ echo Languages Directory Full Path: %LANGUAGESDIRFULL%
 pushd "%SOURCESDIRFULL%"
 set "files="
 set "sep="
-for /r %%f in ("*.buchar") do (
+for /r %%f in ("*.pas") do (
     echo Testing file: %%~nxf
     set "files=!files!!sep!"%%~nxf""
     set "sep= "    
 )
 
 "%BINDIRFULL%\buchardk" parse^
-    --language buchar^
+    --language pascalli^
     --mode dynamic^
     --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
     --languages-dir "%LANGUAGESDIRFULL%"^
@@ -54,6 +54,7 @@ for /r %%f in ("*.buchar") do (
     --print-syntax^
     --print-specs^
     --print-ast^
+    --log-ast-engine=true^
     !files!
 
 popd

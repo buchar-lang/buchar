@@ -1,41 +1,41 @@
 // =============================================
-// File: languages\buchar\interface\src\provider_adapter.cpp
+// File: languages\pascalli\interface\src\provider_adapter.cpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/buchar/interface/provider_adapter.hpp>
+#include <buchar/langs/pascalli/interface/provider_adapter.hpp>
 
 // New registry hook
 #include <buchar/lang/provider_registry.hpp>
 
 // Language AST registry (your current function)
-#include <buchar/langs/buchar/ast/registry.hpp>
+#include <buchar/langs/pascalli/ast/registry.hpp>
 
-#include <buchar/langs/buchar/lexer/buchar_tokens.hpp>   // makeBucharLexerSpec()
-#include <buchar/langs/buchar/parser/buchar_parser.hpp>  // BucharParser
+#include <buchar/langs/pascalli/lexer/pascalli_tokens.hpp>   // makePascalliLexerSpec()
+#include <buchar/langs/pascalli/parser/pascalli_parser.hpp>  // PascalliParser
 
-namespace buchar::langs::buchar {
+namespace buchar::langs::pascalli {
 
-const ::buchar::lex::LexerSpec& BucharHardcodedProvider::lexer_spec() const {
+const ::buchar::lex::LexerSpec& PascalliHardcodedProvider::lexer_spec() const {
   if (!cached_) {
     cached_ = std::make_unique<::buchar::lex::LexerSpec>(
-      ::buchar::langs::buchar::lexer::makeBucharLexerSpec()
+      ::buchar::langs::pascalli::lexer::makePascalliLexerSpec()
     );
   }
   return *cached_;
 }
 
-bool BucharHardcodedProvider::parse_file(
+bool PascalliHardcodedProvider::parse_file(
   const std::string& path,
   std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot) const
 {
   // Build a default spec and delegate
-  auto spec = ::buchar::langs::buchar::lexer::makeBucharLexerSpec();
+  auto spec = ::buchar::langs::pascalli::lexer::makePascalliLexerSpec();
   return parse_file_with_spec(path, outRoot, spec);
 }
 
-bool BucharHardcodedProvider::parse_file_with_spec(
+bool PascalliHardcodedProvider::parse_file_with_spec(
   const std::string& path,
   std::unique_ptr<::buchar::ast::BaseASTNode>& outRoot,
   const ::buchar::lex::LexerSpec& spec) const
@@ -45,7 +45,7 @@ bool BucharHardcodedProvider::parse_file_with_spec(
   this->register_ast_nodes(reg);
 
   // 2) Create parser and inject the language key so CREATE uses "buchar::<name>"
-  ::buchar::langs::buchar::parser::BucharParser P;
+  ::buchar::langs::pascalli::parser::PascalliParser P;
   P.setAstLanguageKey(language_key());
   P.resetSpec(spec);
 
@@ -54,11 +54,11 @@ bool BucharHardcodedProvider::parse_file_with_spec(
   return static_cast<bool>(outRoot);
 }
 
-void BucharHardcodedProvider::register_ast_nodes(::buchar::ast::LangRegistrar& reg) const {
-  ::buchar::langs::buchar::ast::register_buchar_nodes(&reg);
+void PascalliHardcodedProvider::register_ast_nodes(::buchar::ast::LangRegistrar& reg) const {
+  ::buchar::langs::pascalli::ast::register_pascalli_nodes(&reg);
 }
 
 // ---- static registration into the global ProviderRegistry ----
-BUCHAR_REGISTER_PROVIDER("buchar", BucharHardcodedProvider)
+BUCHAR_REGISTER_PROVIDER("pascalli", PascalliHardcodedProvider)
 
-} // namespace buchar::langs::buchar
+} // namespace buchar::langs::pascalli

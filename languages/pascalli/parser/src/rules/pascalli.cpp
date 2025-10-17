@@ -1,11 +1,11 @@
 // AUTO-GENERATED rule TU. DO NOT EDIT.
-// === RULE TU: buchar.cpp ===
-#include "../buchar_parser_common.hpp"
+// === RULE TU: pascalli.cpp ===
+#include "../pascalli_parser_common.hpp"
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 
-namespace buchar { namespace langs { namespace buchar { namespace parser { 
+namespace buchar { namespace langs { namespace pascalli { namespace parser {
 
 struct _Node_start { uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ int termId; int next; int alt; const ::buchar::ast::assembler::Instr* code; int codeLen; int calleeTag; /*-1 if none*/ const char* expected; };
 static const _Node_start g_nodes_start[] = {
@@ -13,7 +13,7 @@ static const _Node_start g_nodes_start[] = {
   { 1, 2009, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
-int BucharParser::parse_start() {
+int PascalliParser::parse_start() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "start");

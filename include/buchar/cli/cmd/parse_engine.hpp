@@ -11,11 +11,20 @@
 #include <vector>
 #include <optional>
 #include <filesystem>
+#include <iosfwd> // std::ostream forward declaration
+
 #include <buchar/lang/provider.hpp>
 
 namespace buchar::cli::cmd {
 
 enum class ParseMode { Dynamic, Hardcoded };
+
+// Logging control for ASTComputer inside parse_engine
+enum class ASTTraceLevel : unsigned char { Error = 0, Ops = 1, Verbose = 2 };
+
+// Set/clear tracing for all parses done via parse_engine.
+// Pass nullptr to disable.
+void set_ast_engine_trace(std::ostream* os, ASTTraceLevel lvl);
 
 struct ParseOptions {
   ParseMode mode = ParseMode::Hardcoded;
@@ -34,6 +43,7 @@ struct ParseOptions {
   std::optional<std::string> syntax_file;
   bool print_syntax_rules = false;
   bool print_syntax_code  = false;
+  bool log_ast_engine = false;
 };
 
 /// Returns 0 on success; >0 on error (mirrors your current return codes).

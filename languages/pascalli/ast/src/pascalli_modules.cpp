@@ -4,92 +4,162 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/buchar/ast/buchar_arithmetic.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_modules.hpp>
 #include <buchar/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::buchar::ast {
+namespace buchar::langs::pascalli::ast {
+
+// IdentifierASTNode
+IdentifierASTNode::IdentifierASTNode(const std::string& id, const std::string& r) : identifier(id), role(r) {}
+
+void IdentifierASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "identifier",
+        [](void* obj, const std::string& txt) {
+            static_cast<IdentifierASTNode*>(obj)->identifier = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<IdentifierASTNode*>(obj)->identifier;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<IdentifierASTNode*>(obj)->identifier = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<IdentifierASTNode*>(obj)->identifier;
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "role",
+        [](void* obj, const std::string& txt) {
+            static_cast<IdentifierASTNode*>(obj)->role = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<IdentifierASTNode*>(obj)->role;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<IdentifierASTNode*>(obj)->role = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<IdentifierASTNode*>(obj)->role;
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+}
+
 
 // NumberASTNode
-NumberASTNode::NumberASTNode(double V) : Value(V) {}
+NumberASTNode::NumberASTNode(double V) : value(V) {}
 
 void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "Value",
+        "value",
         [](void* obj, const std::string& txt) {
-            static_cast<NumberASTNode*>(obj)->Value = std::stod(txt);
+            static_cast<NumberASTNode*>(obj)->value = std::stod(txt);
         },
         [](void* obj, std::string& out) -> bool {
-            out = std::to_string(static_cast<NumberASTNode*>(obj)->Value);
+            out = std::to_string(static_cast<NumberASTNode*>(obj)->value);
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<NumberASTNode*>(obj)->Value = *static_cast<double*>(vptr);
+            static_cast<NumberASTNode*>(obj)->value = *static_cast<double*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<NumberASTNode*>(obj)->Value;
+            vptr = &static_cast<NumberASTNode*>(obj)->value;
             return true;
         }
     });
     _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 }
 
-// VariableASTNode
-VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {}
 
-void VariableASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+// ConstDeclarationItemASTNode
+ConstDeclarationItemASTNode::ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> val)
+    : IDENT(std::move(ident)), VALUE(std::move(val)) {}
+
+void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // IDENT (child)
     _fields.push_back({
-        "Identifier",
+        "IDENT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->IDENT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->IDENT;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+
+    // VALUE (child)
+    _fields.push_back({
+        "VALUE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->VALUE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
+// TypeSpecificationItemASTNode
+TypeSpecificationItemASTNode::TypeSpecificationItemASTNode(const std::string& tn) : tname(tn) {}
+
+void TypeSpecificationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "tname",
         [](void* obj, const std::string& txt) {
-            static_cast<VariableASTNode*>(obj)->Identifier = txt;
+            static_cast<TypeSpecificationItemASTNode*>(obj)->tname = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<VariableASTNode*>(obj)->Identifier;
+            out = static_cast<TypeSpecificationItemASTNode*>(obj)->tname;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<VariableASTNode*>(obj)->Identifier = *static_cast<std::string*>(vptr);
+            static_cast<TypeSpecificationItemASTNode*>(obj)->tname = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<VariableASTNode*>(obj)->Identifier;
+            vptr = &static_cast<TypeSpecificationItemASTNode*>(obj)->tname;
             return true;
         }
     });
     _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 }
 
-// UnaryOperatorASTNode
-UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
-    : Operator(op), Operand(std::move(operand)) {}
-
-void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
-    // Operator (scalar)
+// ConstDeclarationBlockASTNode
+void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // CONSTANTS (child)
     _fields.push_back({
-        "Operator",
-        [](void* obj, const std::string& txt) {
-            static_cast<UnaryOperatorASTNode*>(obj)->Operator = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<UnaryOperatorASTNode*>(obj)->Operator;
-            return true;
-        },
-        {}, {}
-    });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
-
-    // Operand (child)
-    _fields.push_back({
-        "Operand",
+        "CONSTANTS",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
+            auto& fieldPtr = static_cast<ConstDeclarationBlockASTNode*>(obj)->CONSTANTS;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->Operand;
+            auto& fieldPtr = static_cast<ConstDeclarationBlockASTNode*>(obj)->CONSTANTS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -98,36 +168,23 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Field
     _fields.back().role = ::buchar::ast::FieldRole::Child;
 }
 
-// BinaryOperatorASTNode
-BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
-    : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
 
-void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
-    // Operator (scalar)
-    _fields.push_back({
-        "Operator",
-        [](void* obj, const std::string& txt) {
-            static_cast<BinaryOperatorASTNode*>(obj)->Operator = txt;
-        },
-        [](void* obj, std::string& out) {
-            out = static_cast<BinaryOperatorASTNode*>(obj)->Operator;
-            return true;
-        },
-        {}, {}
-    });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+// SequenceItemASTNode
+SequenceItemASTNode::SequenceItemASTNode(std::unique_ptr<BaseASTNode> item, std::unique_ptr<BaseASTNode> next)
+    : ITEM(std::move(item)), NEXT(std::move(next)) {}
 
-    // LHS (child)
+void SequenceItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // ITEM (child)
     _fields.push_back({
-        "LHS",
+        "ITEM",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
+            auto& fieldPtr = static_cast<SequenceItemASTNode*>(obj)->ITEM;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
+            auto& fieldPtr = static_cast<SequenceItemASTNode*>(obj)->ITEM;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -135,17 +192,17 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
     });
     _fields.back().role = ::buchar::ast::FieldRole::Child;
 
-    // RHS (child)
+    // NEXT (child)
     _fields.push_back({
-        "RHS",
+        "NEXT",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
+            auto& fieldPtr = static_cast<SequenceItemASTNode*>(obj)->NEXT;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
+            auto& fieldPtr = static_cast<SequenceItemASTNode*>(obj)->NEXT;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -154,13 +211,81 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
     _fields.back().role = ::buchar::ast::FieldRole::Child;
 }
 
-// --- Registration helpers ---
-void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg) {
+// VariableDeclarationItemASTNode
+VariableDeclarationItemASTNode::VariableDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> type)
+    : IDENTIFIERS(std::move(ident)), TYPE(std::move(type)) {}
+
+void VariableDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // IDENTIFIERS (child)
+    _fields.push_back({
+        "IDENTIFIERS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariableDeclarationItemASTNode*>(obj)->IDENTIFIERS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariableDeclarationItemASTNode*>(obj)->IDENTIFIERS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+
+    // TYPE (child)
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VariableDeclarationItemASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VariableDeclarationItemASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
+// VarDeclarationBlockASTNode
+void VarDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // VARIABLES (child)
+    _fields.push_back({
+        "VARIABLES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VarDeclarationBlockASTNode*>(obj)->VARIABLES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VarDeclarationBlockASTNode*>(obj)->VARIABLES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
+
+/// --- Registration helpers ---
+void registerModulesNodes(::buchar::ast::LangRegistrar* reg) {
     if (reg) {
+        reg->add<IdentifierASTNode>("IdentifierASTNode");
         reg->add<NumberASTNode>("NumberASTNode");
-        reg->add<VariableASTNode>("VariableASTNode");
-        reg->add<UnaryOperatorASTNode>("UnaryOperatorASTNode");
-        reg->add<BinaryOperatorASTNode>("BinaryOperatorASTNode");
+        reg->add<ConstDeclarationItemASTNode>("ConstDeclarationItemASTNode");
+        reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");        
+        reg->add<ConstDeclarationBlockASTNode>("ConstDeclarationBlockASTNode");
+        reg->add<SequenceItemASTNode>("SequenceItemASTNode");
+        reg->add<VariableDeclarationItemASTNode>("VariableDeclarationItemASTNode");
+        reg->add<VarDeclarationBlockASTNode>("VarDeclarationBlockASTNode");
     }
 }
 

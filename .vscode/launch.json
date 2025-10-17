@@ -26,11 +26,15 @@
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "parse",
-        "--language", "buchar",
-        "--mode", "hardcoded",
-        "--syntax", "${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
+        "--language", "pascalli",
+        "--mode", "dynamic",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.syn",
+        "--languages-dir", "${workspaceFolder}/languages",
+        "--print-syntax",
+        "--print-specs",
         "--print-ast",
-        "${workspaceFolder}/src/tests/fixtures/parser/arithmetics_placeholders_pass.004.prg"
+        "--log-ast-engine=true",
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_error.001.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

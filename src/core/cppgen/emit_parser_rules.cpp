@@ -129,14 +129,14 @@ static void emit_instr(std::ostream& os, const buchar::ast::assembler::Instr& I)
         return "RA";
     };
 
-    os << "{ ";
-    os << "::buchar::ast::assembler::Op::" << opName(I.op) << ", ";
-    os << "::buchar::ast::assembler::Reg::" << regName(I.dst) << ", ";
-    os << "::buchar::ast::assembler::Reg::" << regName(I.src) << ", ";
-    os << "\"" << I.nodeType << "\", ";
-    os << "\"" << I.field    << "\", ";
+    os << "{\n";
+    os << "\t::buchar::ast::assembler::Op::" << opName(I.op) << ",\n";
+    os << "\t::buchar::ast::assembler::Reg::" << regName(I.dst) << ",\n";
+    os << "\t::buchar::ast::assembler::Reg::" << regName(I.src) << ",\n";
+    os << "\t\"" << I.nodeType << "\",\n";
+    os << "\t\"" << I.field    << "\",\n\t";
     emit_value(os, I.value);
-    os << " }";
+    os << "\n}";
 }
 
 // Turn an absolute or project-relative file path into a public include like
@@ -234,20 +234,20 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             const IRNode& n = rr->nodes[i];
             if (n.codeIR.empty()) continue;
             out << "static const ::buchar::ast::assembler::Instr "
-                << "g_code_" << srn << "_" << i << "[] = { ";
+                << "g_code_" << srn << "_" << i << "[] = {\n ";
             for (std::size_t k=0;k<n.codeIR.size();++k) {
-                if (k) out << ", ";
+                if (k) out << ",\n";
                 emit_instr(out, n.codeIR[k]);
             }
-            out << " };\n";
-        }
+            out << "\n};\n";
+        } 
 
         // Compact node table
-        out << "struct _Node_" << srn << " { "
-               "uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ "
-               "int termId; int next; int alt; "
-               "const ::buchar::ast::assembler::Instr* code; int codeLen; "
-               "int calleeTag; /*-1 if none*/ const char* expected; "
+        out << "struct _Node_" << srn << " {\n "
+               "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ \n"
+               "\tint termId; \n\tint next; \n\tint alt; \n"
+               "\tconst ::buchar::ast::assembler::Instr* code; \n\tint codeLen; \n"
+               "\tint calleeTag; /*-1 if none*/ \n\tconst char* expected; \n"
                "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";

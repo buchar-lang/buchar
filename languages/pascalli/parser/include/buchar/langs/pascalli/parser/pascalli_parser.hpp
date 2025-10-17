@@ -6,10 +6,10 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#ifndef BUCHAR_GENERATED_BUCHARPARSER_HPP
-#define BUCHAR_GENERATED_BUCHARPARSER_HPP
+#ifndef BUCHAR_GENERATED_PASCALLIPARSER_HPP
+#define BUCHAR_GENERATED_PASCALLIPARSER_HPP
 
-#include <buchar/langs/buchar/lexer/buchar_tokens.hpp>
+#include <buchar/langs/pascalli/lexer/pascalli_tokens.hpp>
 #include <memory>
 #include <string>
 #include <optional>
@@ -20,12 +20,12 @@
 #include <buchar/ast/ast_assembler_ir.hpp>
 #include <buchar/ast/ast_assembler_exec.hpp>
 
-namespace buchar { namespace langs { namespace buchar { namespace parser { 
+namespace buchar { namespace langs { namespace pascalli { namespace parser {
 
-class BucharParser {
+class PascalliParser {
 public:
-  BucharParser();
-  ~BucharParser() = default;
+  PascalliParser();
+  ~PascalliParser() = default;
 
   // Supply/reset a LexerSpec before parsing (call once per session or as needed)
   void resetSpec(const ::buchar::lex::LexerSpec& spec);
@@ -68,8 +68,8 @@ private:
 
   std::vector<std::string> ruleStack_;
   struct RuleScope {
-    BucharParser* self; bool active{true};
-    RuleScope(BucharParser* s, const char* name) : self(s) { if (self && name) self->ruleStack_.emplace_back(name); }
+    PascalliParser* self; bool active{true};
+    RuleScope(PascalliParser* s, const char* name) : self(s) { if (self && name) self->ruleStack_.emplace_back(name); }
     ~RuleScope(){ if (active && self && !self->ruleStack_.empty()) self->ruleStack_.pop_back(); }
     RuleScope(const RuleScope&) = delete; RuleScope& operator=(const RuleScope&) = delete;
   };

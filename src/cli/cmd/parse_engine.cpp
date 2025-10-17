@@ -7,7 +7,9 @@
 #include <buchar/cli/cmd/parse_engine.hpp>
 
 #include <buchar/ast/ast_node_print.hpp>
-#include <buchar/lexer/token_names.hpp>
+#include <buchar/ast/ast_computer.hpp>
+
+#include <buchar/lexer/token_names.hpp> 
 #include <buchar/lexer/lexer_specs_print.hpp>
 
 // dynamic parser bits
@@ -45,6 +47,24 @@ static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out)
 } // namespace
 
 namespace buchar::cli::cmd {
+
+// -------- global trace knob (minimal-intrusive) --------
+static std::ostream* g_ast_trace_os  = nullptr;
+static ASTTraceLevel g_ast_trace_lvl = ASTTraceLevel::Error;
+
+void set_ast_engine_trace(std::ostream* os, ASTTraceLevel lvl) {
+    g_ast_trace_os  = os;
+    g_ast_trace_lvl = (os ? lvl : ASTTraceLevel::Error);
+}
+
+static inline buchar::ast::ASTComputer::LogLevel to_ast_log_level(ASTTraceLevel t) {
+    using L = buchar::ast::ASTComputer::LogLevel;
+    switch (t) {
+        case ASTTraceLevel::Ops:     return L::Ops;
+        case ASTTraceLevel::Verbose: return L::Verbose;
+        default:                     return L::Error;
+    }
+}
 
 int run_parse(const ParseOptions& opt) {
   if (opt.files.empty()) {
@@ -204,6 +224,9 @@ int run_parse(const ParseOptions& opt) {
 
   // Tell the CodeParser’s ASTComputer which language to use:
   codeParser.setAstLanguageKey(opt.language.value());
+  if (opt.log_ast_engine) {
+    codeParser.setAstEngineLogger(&std::cout, to_ast_log_level(g_ast_trace_lvl));
+  }
 
   int rc = 0;
   for (const auto& path : opt.files) {

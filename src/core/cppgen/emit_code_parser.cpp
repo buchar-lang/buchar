@@ -284,7 +284,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
          "  return t.lexeme;\n"
          "}\n\n";
 
-    c << "bool BucharParser::termMatches(int grammarTermId) const {\n"
+    c << "bool " << cls << "::termMatches(int grammarTermId) const {\n"
          "  using namespace ::buchar;\n"
          "  const auto t = this->peek();\n"
          "  // Exact id match\n"

@@ -26,7 +26,14 @@ enum class Register { RA, RB, RC };
 /// and exposes the primitive operations.
 class ASTComputer {
 public:
+    enum class LogLevel : uint8_t { Error = 0, Ops = 1, Verbose = 2 };
+
     ASTComputer();
+
+    // --- logging API ---
+    void setLogger(std::ostream* os, LogLevel lvl = LogLevel::Ops) noexcept;
+    void setLogLevel(LogLevel lvl) noexcept;
+    void clearLogger() noexcept { setLogger(nullptr, LogLevel::Error); }
 
     // Always required: set the language key once before any CREATE.
     // Accepts "buchar" or "buchar::"; stored as "buchar::".
@@ -114,6 +121,21 @@ private:
 
     /// Helper to map Register → member
     std::unique_ptr<BaseASTNode>& regRef(Register reg);
+    
+#if !defined(BUCHAR_ASTCOMPUTER_LOGGING_OFF)
+    std::ostream* logOs_ = nullptr;
+    LogLevel      logLevel_ = LogLevel::Error;
+    int           logIndent_ = 0;
+
+    const char* regName(Register r) const noexcept;
+    std::string pad() const; // returns string of spaces of size 2*logIndent_
+    void log(LogLevel lvl, std::string_view msg) const;
+    struct IndentGuard {
+        const ASTComputer* self;
+        explicit IndentGuard(const ASTComputer* s) : self(s) { const_cast<ASTComputer*>(self)->logIndent_++; }
+        ~IndentGuard() { const_cast<ASTComputer*>(self)->logIndent_--; }
+    };
+#endif    
 };
 
 } // namespace buchar::ast

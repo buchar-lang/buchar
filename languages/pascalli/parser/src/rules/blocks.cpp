@@ -1,11 +1,11 @@
 // AUTO-GENERATED rule TU. DO NOT EDIT.
 // === RULE TU: arithmetics.cpp ===
-#include "../buchar_parser_common.hpp"
+#include "../pascalli_parser_common.hpp"
 #include <buchar/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 
-namespace buchar { namespace langs { namespace buchar { namespace parser { 
+namespace buchar { namespace langs { namespace pascalli { namespace parser {  
 
 static const ::buchar::ast::assembler::Instr g_code_value_0[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "VariableASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Identifier", { ::buchar::ast::assembler::ValueKind::PlaceholderDollar, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
 static const ::buchar::ast::assembler::Instr g_code_value_1[] = { { ::buchar::ast::assembler::Op::Create, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "NumberASTNode", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } }, { ::buchar::ast::assembler::Op::Set, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "Value", { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true } }, { ::buchar::ast::assembler::Op::Push, ::buchar::ast::assembler::Reg::RA, ::buchar::ast::assembler::Reg::RA, "", "", { ::buchar::ast::assembler::ValueKind::Literal, "", true } } };
@@ -15,7 +15,7 @@ static const _Node_value g_nodes_value[] = {
   { 1, 1003, -1, -1, g_code_value_1, 3, -1, nullptr },
 };
 
-int BucharParser::parse_value() {
+int PascalliParser::parse_value() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "value");
@@ -66,7 +66,7 @@ static const _Node_operand g_nodes_operand[] = {
   { 1, 2002, -1, -1, nullptr, 0, -1, "')'" },
 };
 
-int BucharParser::parse_operand() {
+int PascalliParser::parse_operand() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "operand");
@@ -116,7 +116,7 @@ static const _Node_expression g_nodes_expression[] = {
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
-int BucharParser::parse_expression() {
+int PascalliParser::parse_expression() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "expression");
@@ -167,7 +167,7 @@ static const _Node_factor g_nodes_factor[] = {
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
-int BucharParser::parse_factor() {
+int PascalliParser::parse_factor() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "factor");
@@ -219,7 +219,7 @@ static const _Node_BinaryOperandsFirstPriority g_nodes_BinaryOperandsFirstPriori
   { 1, 2007, -1, -1, g_code_BinaryOperandsFirstPriority_3, 3, -1, "'mod'" },
 };
 
-int BucharParser::parse_BinaryOperandsFirstPriority() {
+int PascalliParser::parse_BinaryOperandsFirstPriority() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "BinaryOperandsFirstPriority");
@@ -266,7 +266,7 @@ static const _Node_BinaryOperandsSecondPriority g_nodes_BinaryOperandsSecondPrio
   { 1, 2000, -1, -1, g_code_BinaryOperandsSecondPriority_1, 3, -1, "'-'" },
 };
 
-int BucharParser::parse_BinaryOperandsSecondPriority() {
+int PascalliParser::parse_BinaryOperandsSecondPriority() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "BinaryOperandsSecondPriority");
@@ -314,7 +314,7 @@ static const _Node_term g_nodes_term[] = {
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
-int BucharParser::parse_term() {
+int PascalliParser::parse_term() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "term");

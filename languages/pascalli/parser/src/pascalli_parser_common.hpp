@@ -6,14 +6,14 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#ifndef BUCHAR_GENERATED_BUCHARPARSER_COMMON_HPP
-#define BUCHAR_GENERATED_BUCHARPARSER_COMMON_HPP
+#ifndef BUCHAR_GENERATED_PASCALLIPARSER_COMMON_HPP
+#define BUCHAR_GENERATED_PASCALLIPARSER_COMMON_HPP
 
 // === COMMON HEADER ===
 // Shared helpers for rule TUs.
 
-#include <buchar/langs/buchar/parser/buchar_parser.hpp>
+#include <buchar/langs/pascalli/parser/pascalli_parser.hpp>
 #include <buchar/ast/ast_assembler_ir.hpp>
 #include <buchar/ast/ast_assembler_exec.hpp>
 
-#endif // BUCHAR_GENERATED_BUCHARPARSER_COMMON_HPP
+#endif // BUCHAR_GENERATED_PASCALLIPARSER_COMMON_HPP

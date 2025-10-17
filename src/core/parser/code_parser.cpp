@@ -442,6 +442,10 @@ void CodeParser::setAstLanguageKey(const std::string& langKey) {
     machine.setLanguageKey(langKey);
 }
 
+void CodeParser::setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level) {
+    machine.setLogger(os, level);
+}
+
 // --------------------------------- Verbosity / CopySources --------------------
 
 void CodeParser::setVerbosity(int verbosity) {

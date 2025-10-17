@@ -22,8 +22,9 @@
         "LLVM_DIR": "E:/Code/llvm-install/debug/lib/cmake/llvm",
         "CMAKE_C_FLAGS": "/Zi /Od",
         "CMAKE_CXX_FLAGS": "/Zi /Od",
-        "BUCHAR_ENABLED_LANGS": "buchar",
-        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev"
+        "BUCHAR_ENABLED_LANGS": "buchar;pascalli",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev",
+        "BUCHAR_LANG_PASCALLI_SOURCE": "Dev"
       }
     },
     {
@@ -42,8 +43,9 @@
         "LLVM_DIR": "E:/Code/llvm-install/release/lib/cmake/llvm",
         "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
-        "BUCHAR_ENABLED_LANGS": "buchar",
-        "BUCHAR_LANG_BUCHAR_SOURCE": "Stable"
+        "BUCHAR_ENABLED_LANGS": "buchar;pascalli",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Stable",
+        "BUCHAR_LANG_PASCALLI_SOURCE": "Stable"
       }
     },
     {
@@ -62,8 +64,9 @@
         "LLVM_DIR": "E:/Code/llvm-install/release/lib/cmake/llvm",
         "CMAKE_C_FLAGS": "/O2 /DNDEBUG",
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
-        "BUCHAR_ENABLED_LANGS": "buchar",
-        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev"
+        "BUCHAR_ENABLED_LANGS": "buchar;pascalli",
+        "BUCHAR_LANG_BUCHAR_SOURCE": "Dev",
+        "BUCHAR_LANG_PASCALLI_SOURCE": "Dev"
       }
     },
     {

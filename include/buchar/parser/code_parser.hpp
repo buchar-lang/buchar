@@ -65,6 +65,7 @@ public:
     std::optional<std::string> currentLexeme() const;    // TK_NUMBER / TK_STRING
 
     void setAstLanguageKey(const std::string& langKey);
+    void setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level);
     void setVerbosity(int verbosity);
     void setCopySources(bool copy);
     void addIncludePath(std::string dir);

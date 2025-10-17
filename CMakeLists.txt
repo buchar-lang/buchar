@@ -22,7 +22,7 @@ option(BUCHAR_CLI_SUBMIT               "Enable 'submit' command (in buchardk)" O
 
 # --- Language selection (B2) ---
 # Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
-set(BUCHAR_ENABLED_LANGS "buchar" CACHE STRING "Languages to enable (e.g. \"buchar;qpascal\")")
+set(BUCHAR_ENABLED_LANGS "buchar;pascalli" CACHE STRING "Languages to enable (e.g. \"buchar;pascalli\")")
 
 # Per-language source mode: Dev | Stable | Off  (A1/A2/A3, A4: no Auto)
 # A cache entry is created for each language listed in BUCHAR_ENABLED_LANGS.
@@ -276,6 +276,7 @@ function(buchar_add_language_frontend L)
     ${_STABLE_ROOT}/interface/include
     ${_PARSER_INC}
     ${_LEXER_INC}
+    ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp> if any lang TU needs it
   )
 
   target_link_libraries(buchar_lang_${L}
@@ -329,6 +330,24 @@ if(TARGET buchar_lang_buchar)
   # No target_link_libraries() needed here; object files don’t link by themselves.
   set_target_properties(buchar_lang_buchar_provider_adapter PROPERTIES
     FOLDER "languages/buchar")
+endif()
+
+# ---- Pascalli provider adapter as OBJECTs ----
+if(TARGET buchar_lang_pascalli)
+  add_library(buchar_lang_pascalli_provider_adapter OBJECT
+    languages/pascalli/interface/src/provider_adapter.cpp
+  )
+  target_include_directories(buchar_lang_pascalli_provider_adapter PUBLIC
+    ${BUCHAR_INCLUDE_DIR}
+    ${BUCHAR_LANG_DIR}/pascalli/interface/include
+    ${BUCHAR_LANG_DIR}/pascalli/ast/include
+    ${BUCHAR_LANG_PASCALLI_PARSER_INC}      # <-- add this
+    ${BUCHAR_LANG_PASCALLI_LEXER_INC}       # <-- and this
+    ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
+  )
+  # No target_link_libraries() needed here; object files don’t link by themselves.
+  set_target_properties(buchar_lang_pascalli_provider_adapter PROPERTIES
+    FOLDER "languages/pascalli")
 endif()
 
 # =============================
@@ -391,6 +410,7 @@ endfunction()
 
 # Build cut tool for Buchar if available now (others will plug in later the same way)
 buchar_add_cut_cli("buchar")
+buchar_add_cut_cli("pascalli")
 
 # =============================
 # Swiss-army CLI: buchardk (buchar development kit)
@@ -491,6 +511,10 @@ if(BUCHAR_BUILD_TOOLS)
   # Ensure the provider registrar object is linked into buchardk
   if(TARGET buchar_lang_buchar_provider_adapter)
     target_sources(buchardk PRIVATE $<TARGET_OBJECTS:buchar_lang_buchar_provider_adapter>)
+  endif()
+  # Register Pascalli provider in the swiss-army CLI as well
+  if(TARGET buchar_lang_pascalli_provider_adapter)
+    target_sources(buchardk PRIVATE $<TARGET_OBJECTS:buchar_lang_pascalli_provider_adapter>)
   endif()
   target_link_libraries(buchardk PRIVATE
     buchar_json_wrapper 

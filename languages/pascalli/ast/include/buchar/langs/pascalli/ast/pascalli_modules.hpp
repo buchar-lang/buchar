@@ -1,68 +1,118 @@
 // =============================================
-// File: languages/buchar/ast/include/buchar/langs/buchar/ast/buchar_arithmetic.hpp
+// File: languages\pascalli\ast\include\buchar\langs\pascalli\ast\pascalli_modules.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#ifndef BUCHAR_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP
-#define BUCHAR_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP
+#ifndef BUCHAR_LANGUAGES_PASCALLI_AST_PASCALLI_MODULES_HPP
+#define BUCHAR_LANGUAGES_PASCALLI_AST_PASCALLI_MODULES_HPP
 
 #include <memory>
 #include <buchar/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <buchar/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
-namespace buchar::langs::buchar::ast {
+namespace buchar::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
-// 1) Number Expression AST
+// 1) Identifier AST
+// -----------------------------------------------------------------------------
+class IdentifierASTNode : public ::buchar::ast::ReflectableASTNode<IdentifierASTNode> {
+    std::string identifier;
+    std::string role;
+public:
+    IdentifierASTNode() : identifier(""), role("") {}
+    explicit IdentifierASTNode(const std::string& id, const std::string& r);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+
+// -----------------------------------------------------------------------------
+// 2) Number AST
 // -----------------------------------------------------------------------------
 class NumberASTNode : public ::buchar::ast::ReflectableASTNode<NumberASTNode> {
-    double Value;
+    double value;
 public:
-    NumberASTNode() : Value(0.0) {}
+    NumberASTNode() : value(0.0) {}
     explicit NumberASTNode(double V);
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
 // -----------------------------------------------------------------------------
-// 2) Variable Expression AST
+// 4) Const Declaration Item AST
 // -----------------------------------------------------------------------------
-class VariableASTNode : public ::buchar::ast::ReflectableASTNode<VariableASTNode> {
-    std::string Identifier;
+class ConstDeclarationItemASTNode : public ::buchar::ast::ReflectableASTNode<ConstDeclarationItemASTNode> {
+    std::unique_ptr<BaseASTNode> IDENT;
+    std::unique_ptr<BaseASTNode> VALUE;
 public:
-    VariableASTNode() : Identifier("") {}
-    explicit VariableASTNode(const std::string& Id);
+    ConstDeclarationItemASTNode() : IDENT(nullptr), VALUE(nullptr) {}
+    ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> value);
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
 // -----------------------------------------------------------------------------
-// 3) Unary Expression AST
+// 5) Type specification Item AST
 // -----------------------------------------------------------------------------
-class UnaryOperatorASTNode : public ::buchar::ast::ReflectableASTNode<UnaryOperatorASTNode> {
-    std::string Operator;
-    std::unique_ptr<BaseASTNode> Operand;
+class TypeSpecificationItemASTNode : public ::buchar::ast::ReflectableASTNode<TypeSpecificationItemASTNode> {
+    std::string tname;    
 public:
-    UnaryOperatorASTNode() : Operator(""), Operand(nullptr) {}
-    UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand);
+    TypeSpecificationItemASTNode() : tname("") {}
+    explicit TypeSpecificationItemASTNode(const std::string& tn);
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
 // -----------------------------------------------------------------------------
-// 4) Binary Expression AST
+// 6) Const Declaration Block AST
 // -----------------------------------------------------------------------------
-class BinaryOperatorASTNode : public ::buchar::ast::ReflectableASTNode<BinaryOperatorASTNode> {
-    std::string Operator;
-    std::unique_ptr<BaseASTNode> LHS;
-    std::unique_ptr<BaseASTNode> RHS;
+class ConstDeclarationBlockASTNode : public ::buchar::ast::ReflectableASTNode<ConstDeclarationBlockASTNode> {
+    std::unique_ptr<BaseASTNode> CONSTANTS;
 public:
-    BinaryOperatorASTNode() : Operator(""), LHS(nullptr), RHS(nullptr) {}
-    BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs);
+    ConstDeclarationBlockASTNode() : CONSTANTS() {}
+    ConstDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> const);
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 
-// New: if 'reg' is provided, also register prefixed names via reg.add<>().
-void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg);
+// -----------------------------------------------------------------------------
+// 7) Sequence Item AST
+// -----------------------------------------------------------------------------
+class SequenceItemASTNode : public ::buchar::ast::ReflectableASTNode<SequenceItemASTNode> {
+    std::unique_ptr<BaseASTNode> ITEM;
+    std::unique_ptr<BaseASTNode> NEXT;
+public:
+    SequenceItemASTNode() : ITEM(nullptr), NEXT(nullptr) {}
+    SequenceItemASTNode(std::unique_ptr<BaseASTNode> item, std::unique_ptr<BaseASTNode> next);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
 
-} // namespace buchar::langs::buchar::ast
+// -----------------------------------------------------------------------------
+// 8) Variable Declaration Item AST
+// -----------------------------------------------------------------------------
+class VariableDeclarationItemASTNode : public ::buchar::ast::ReflectableASTNode<VariableDeclarationItemASTNode> {
+    std::unique_ptr<BaseASTNode> IDENTIFIERS;
+    std::unique_ptr<BaseASTNode> TYPE;
+public:
+    VariableDeclarationItemASTNode() : IDENTIFIERS(nullptr), TYPE(nullptr) {}
+    VariableDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> type);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
+// 9) Var Declaration Block AST
+// -----------------------------------------------------------------------------
+class VarDeclarationBlockASTNode : public ::buchar::ast::ReflectableASTNode<VarDeclarationBlockASTNode> {
+    std::unique_ptr<BaseASTNode> VARIABLES;
+public:
+    VarDeclarationBlockASTNode() : VARIABLES() {}
+    VarDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> variables);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+
+
+// -----------------------------------------------------------------------------
+// Registration of all AST nodes in this module
+// -----------------------------------------------------------------------------
+void registerModulesNodes(::buchar::ast::LangRegistrar* reg);
+
+} // namespace buchar::langs::pascalli::ast
 
 #endif // BUCHAR_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP

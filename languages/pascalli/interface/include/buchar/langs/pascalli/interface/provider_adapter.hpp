@@ -1,11 +1,11 @@
 // =============================================
-// File: languages\buchar\interface\include\buchar\langs\buchar\interface\provider_adapter.hpp
+// File: languages\pascalli\interface\include\buchar\langs\pascalli\interface\provider_adapter.hpp
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#ifndef BUCHAR_LANGUAGES_BUCHAR_PARSER_PROVIDER_ADAPTER_HPP
-#define BUCHAR_LANGUAGES_BUCHAR_PARSER_PROVIDER_ADAPTER_HPP
+#ifndef BUCHAR_LANGUAGES_PASCALLI_PARSER_PROVIDER_ADAPTER_HPP
+#define BUCHAR_LANGUAGES_PASCALLI_PARSER_PROVIDER_ADAPTER_HPP
 
 #pragma once
 #include <memory>
@@ -13,11 +13,11 @@
 #include <string>
 #include <buchar/lang/provider.hpp>
 
-namespace buchar::langs::buchar {
+namespace buchar::langs::pascalli {
 
-class BucharHardcodedProvider final : public ::buchar::lang::Provider {
+class PascalliHardcodedProvider final : public ::buchar::lang::Provider {
 public:
-  std::string language_key() const override { return "buchar"; }
+  std::string language_key() const override { return "pascalli"; }
 
   const ::buchar::lex::LexerSpec& lexer_spec() const override;
 
@@ -40,6 +40,6 @@ private:
   mutable std::unique_ptr<::buchar::lex::LexerSpec> cached_;
 };
 
-} // namespace buchar::langs::buchar
+} // namespace buchar::langs::pascalli
 
-#endif // BUCHAR_LANGUAGES_BUCHAR_PARSER_PROVIDER_ADAPTER_HPP
+#endif // BUCHAR_LANGUAGES_PASCALLI_PARSER_PROVIDER_ADAPTER_HPP

@@ -32,6 +32,7 @@ public:
       ("print-syntax-code","Print inline assembler snippets (dynamic).", cxxopts::value<bool>()->default_value("false"))
       ("print-ast",  "Print AST on success.", cxxopts::value<bool>()->default_value("true"))
       ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("log-ast-engine",  "Log AST engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("verbosity",  "Verbosity (0..2).", cxxopts::value<int>()->default_value("0"))
       ("files",      "Program files to parse (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help",     "Show help");
@@ -56,6 +57,7 @@ public:
     if (res.count("syntax"))       o.syntax_file = res["syntax"].as<std::string>();
     if (res.count("files"))        o.files = res["files"].as<std::vector<std::string>>();
     o.print_ast         = res["print-ast"].as<bool>();
+    o.log_ast_engine    = res["log-ast-engine"].as<bool>();
     o.print_specs       = res["print-specs"].as<bool>();
     o.print_syntax_rules= res["print-syntax"].as<bool>();
     o.print_syntax_code = res["print-syntax-code"].as<bool>();
