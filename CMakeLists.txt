@@ -103,6 +103,7 @@ add_library(ast_core STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_kernel.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_node_factory.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_node_print.cpp
+  ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
 target_include_directories(ast_core PUBLIC ${BUCHAR_INCLUDE_DIR})
 add_library(buchar::ast_core ALIAS ast_core)
@@ -112,7 +113,6 @@ add_library(ast_engine STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_ir.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_compiler.cpp
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_exec.cpp
-  ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
 target_include_directories(ast_engine PUBLIC ${BUCHAR_INCLUDE_DIR})
 target_link_libraries(ast_engine PUBLIC buchar::ast_core)

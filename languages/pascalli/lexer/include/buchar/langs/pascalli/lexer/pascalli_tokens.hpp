@@ -17,11 +17,11 @@ namespace buchar::langs::pascalli::lexer {
   enum : ::buchar::lex::TokenId {
     TK_INTEGER = 2003,
     TK_STRING = 2005,
-    TK_CONST = 2001,
+    TK_CONST = 2002,
     TK_REAL = 2004,
     TK_VAR = 2008,
     TK_ASSIGN = 2000,
-    TK_SEMI = 2002,
+    TK_SEMI = 2001,
     TK_COMMA = 2006,
     TK_COLON = 2007,
     TK_DOT = 2009,

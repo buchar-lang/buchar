@@ -16,7 +16,7 @@ namespace buchar::ast::assembler {
 
 struct CompileOptions {
     bool allowHashComments = false;     // if true, lines starting with '#' are ignored (not to confuse with placeholder)
-    bool allowCppComments  = false;     // if true, '//' comments until newline are ignored
+    bool allowCppComments  = true;      // if true, '//' comments until newline are ignored
 };
 
 struct CompileError {

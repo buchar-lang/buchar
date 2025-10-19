@@ -37,7 +37,11 @@ enum class Op {
     Set,        // SET<Reg> <Field>, <Value>
     SetNode,    // SETNODE<Reg> <Field>, <Reg>
     PushToken,  // PUSHTOKEN [ADOPT|COPY]
-    PopToken    // POPTOKEN<Reg> [ADOPT|COPY]
+    PopToken,   // POPTOKEN<Reg> [ADOPT|COPY]
+    Dup,        // DUP
+    Swap,       // SWAP
+    Over,       // OVER
+    Log         // LOG <Message>
 };
 
 // One IR instruction. Only some fields are used per-op.

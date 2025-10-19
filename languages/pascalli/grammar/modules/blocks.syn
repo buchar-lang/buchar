@@ -1,5 +1,8 @@
-//This is a typical definition of syntax characteristic of program blocks
-//(definition of variables, constants, procedures, instructions, etc.).
+// =============================================
+// File: languages\pascalli\grammar\modules\blocks.syn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
 
 <identifier> =
     $ : {
@@ -18,115 +21,141 @@
 	;
 
 <constdeclarationitem> =
-	<identifier> '=' <number> : {
+	<identifier> '=' <number> ';' : {
 			POP RA; 
 			POP RB; 
-			SETA role, 'declaration';
+			SETB role, declaration;
 			CREATE RC, ConstDeclarationItemASTNode;
-			POPTOKENC;
 			SETNODEC IDENT, RB;
 			SETNODEC VALUE, RA;
+			LOG Point 1;
 			PUSH RC
 		}
 	;
-		
+
 <constdeclaration> =
 	'const': {
 			CREATE RA, ConstDeclarationBlockASTNode; 
 			PUSH RA
-		} <constdeclarationitem> [';' <constdeclarationitem> : {
-			POP RA;
-			CREATE RB, SequenceItemASTNode;
-			SETNODEB CHILD, RA;
-			POP RC;
-			SETNODEB NEXT, RC;
+		} <constdeclarationitem> : {
+			POP RA;                                  
+			CREATE RB, SequenceItemASTNode;          
+			SETNODEB ITEM, RA;
 			PUSH RB
-		}]
+		} [ <constdeclarationitem> : {
+			POP RA;                                   
+      		POP RB;                                   
+      		CREATE RC, SequenceItemASTNode;
+      		SETNODEC ITEM, RA;
+      		SETNODEC NEXT, RB;
+			LOG Point 2;
+      		PUSH RC
+		}] : {
+      		POP RA;                                   
+      		POP RB;                                   
+      		SETNODEB CONSTANTS, RA;
+      		PUSH RB                                   
+		}
 	;
+
 
 <typespecification> =
 	'integer' : {
-			CREATE RA, TypeSpecificationASTNode;
+			CREATE RA, TypeSpecificationItemASTNode;
 			SETA tname, #; 
 			PUSH RA
 		}
 	,
 	'real' : {
-			CREATE RA, TypeSpecificationASTNode;
+			CREATE RA, TypeSpecificationItemASTNode;
 			SETA tname, #; 
 			PUSH RA
 		}
 	,
 	'string' : {
-			CREATE RA, TypeSpecificationASTNode;
+			CREATE RA, TypeSpecificationItemASTNode;
 			SETA tname, #; 
 			PUSH RA
 		}
 	;
 
-<variablessequence> = 
-	<identifier> [',' <identifier> : {
-			POP RA;
-			SETA role, 'declaration';
-			POP RB; 
-			SETB role, 'declaration';
-			CREATE RC, SequenceItemASTNode; 
-			SETNODEB CHILD, RA;
-			SETNODEB NEXT, RB;
-			PUSH RC
-		}];
+<variablessequence> =
+	<identifier> : {
+		POP RA;                                // RA = first identifier
+		SETA role, 'declaration';
+		CREATE RB, SequenceItemASTNode;        // head
+		SETNODEB ITEM, RA;                     // head.ITEM = ident
+		PUSH RB                                // [head]
+	}
+	[ ',' <identifier> : {
+		POP RA;                                // RA = next identifier
+		SETA role, 'declaration';
+		POP RB;                                // RB = old head (SequenceItem)
+		CREATE RC, SequenceItemASTNode;        // new head
+		SETNODEC ITEM, RA;                     // newHead.ITEM = ident
+		SETNODEC NEXT, RB;                     // newHead.NEXT = old head
+		LOG Point 3;
+		PUSH RC                                // [new head]
+	} ];
 
 <vardeclarationitem> =
-	<variablessequence> ':' <typespecification> : {
+	<variablessequence> ':' <typespecification> ';' : {
 			POP RA; 
 			POP RB; 
-			CREATE RC, ConstDeclarationItemASTNode;
-			POPTOKENC;
-			SETNODEC IDENT, RB;
-			SETNODEC VALUE, RA;
+			CREATE RC, VarDeclarationItemASTNode;
+			SETNODEC IDENTIFIERS, RB;
+			SETNODEC TYPE, RA;
+			LOG Point 4;
 			PUSH RC
 		}
 	;
 
 <vardeclaration> =
-	'var': {
-			CREATE RA, VarDeclarationBlockASTNode; 
-			PUSH RA
-		} <vardeclarationitem> [';' <vardeclarationitem> : {
-			POP RA;
-			CREATE RB, SequenceItemASTNode;
-			SETNODEB CHILD, RA;
-			POP RC;
-			SETNODEB NEXT, RC;
-			PUSH RB
-		}]
-	;
-
-<declaration> =
-	<constdeclaration> : {
+	'var' : {
+		CREATE RA, VarDeclarationBlockASTNode;
+		PUSH RA
+	}
+	<vardeclarationitem> : {
+		POP RA;
+		CREATE RB, SequenceItemASTNode;
+		SETNODEB ITEM, RA;
+		PUSH RB
+	}
+	[ <vardeclarationitem> : {
 		POP RA;
 		POP RB;
-		SETNODEB CONSTANTS, RA;
-		PUSH RB
-	},
-	<vardeclaration> : {
+		CREATE RC, SequenceItemASTNode;
+		SETNODEC ITEM, RA;
+		SETNODEC NEXT, RB;
+		LOG Point 5;
+		PUSH RC
+	} ]
+	: {
 		POP RA;
 		POP RB;
 		SETNODEB VARIABLES, RA;
 		PUSH RB
-	};
+	}
+	;
 
-<sequence> = <declaration> [';' <declaration> : {
-		POP RA;
-		POP RB;
-		CREATE RC, SequenceItemASTNode;
-		SETNODEC CHILD, RB;
-		SETNODEC NEXT, RA;
-		PUSH RC;
+<declaration> =
+	<constdeclaration> 
+	,
+	<vardeclaration> 
+	;
+
+<sequence> = <declaration> : {
+      	POP RA;
+      	CREATE RB, SequenceItemASTNode;
+      	SETNODEB ITEM, RA;
+      	PUSH RB
+	} [<declaration> : {
+      	POP RA;          
+      	POP RB;          
+      	CREATE RC, SequenceItemASTNode;
+      	SETNODEC ITEM, RA;
+      	SETNODEC NEXT, RB;
+		LOG Point 6;
+      	PUSH RC
 	}];
-
-// <declaration> = 'const', 'var', 'procedure', 'label';
-// <command> = 'begin' [<sequence>] 'end';
-// <block> = <declaration>, <command>;
-// <sequence> = <block> [';' <block>];
 

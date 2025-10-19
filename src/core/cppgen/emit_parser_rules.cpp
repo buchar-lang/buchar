@@ -117,6 +117,10 @@ static void emit_instr(std::ostream& os, const buchar::ast::assembler::Instr& I)
             case Op::SetNode:   return "SetNode";
             case Op::PushToken: return "PushToken";
             case Op::PopToken:  return "PopToken";
+            case Op::Dup:       return "Dup";
+            case Op::Swap:      return "Swap";      
+            case Op::Over:      return "Over";
+            case Op::Log:       return "Log";
         }
         return "Create";
     };

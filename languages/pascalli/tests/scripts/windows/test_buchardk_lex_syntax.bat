@@ -4,9 +4,9 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=buchar.syn"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
+set "SYNTAXFILE=pascalli.syn"
+set "SYNTAXFILEDIR=..\..\..\..\..\languages\pascalli\grammar"
+set "INCLUDEDIR=..\..\..\..\..\languages\pascalli\grammar\modules"
 set "BINDIR=..\..\..\..\..\out\build\%MODE%"
 
 pushd "%SYNTAXFILEDIR%"

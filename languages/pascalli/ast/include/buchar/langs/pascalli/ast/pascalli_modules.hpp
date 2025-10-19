@@ -86,12 +86,12 @@ public:
 // -----------------------------------------------------------------------------
 // 8) Variable Declaration Item AST
 // -----------------------------------------------------------------------------
-class VariableDeclarationItemASTNode : public ::buchar::ast::ReflectableASTNode<VariableDeclarationItemASTNode> {
+class VarDeclarationItemASTNode : public ::buchar::ast::ReflectableASTNode<VarDeclarationItemASTNode> {
     std::unique_ptr<BaseASTNode> IDENTIFIERS;
     std::unique_ptr<BaseASTNode> TYPE;
 public:
-    VariableDeclarationItemASTNode() : IDENTIFIERS(nullptr), TYPE(nullptr) {}
-    VariableDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> type);
+    VarDeclarationItemASTNode() : IDENTIFIERS(nullptr), TYPE(nullptr) {}
+    VarDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> type);
     static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
 };
 

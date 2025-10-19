@@ -1,9 +1,3 @@
-// =============================================
-// File: include\buchar\ast\ast_computer.hpp
-// =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
-
 #ifndef BUCHAR_AST_COMPUTER_HPP
 #define BUCHAR_AST_COMPUTER_HPP
 
@@ -33,12 +27,14 @@ public:
     // --- logging API ---
     void setLogger(std::ostream* os, LogLevel lvl = LogLevel::Ops) noexcept;
     void setLogLevel(LogLevel lvl) noexcept;
-    void clearLogger() noexcept { setLogger(nullptr, LogLevel::Error); }
+    void clearLogger() noexcept;
 
     // Always required: set the language key once before any CREATE.
     // Accepts "buchar" or "buchar::"; stored as "buchar::".
     void setLanguageKey(std::string langKey);
-    const std::string& languagePrefix() const noexcept { return langPrefix_; }
+    const std::string& languagePrefix()  const noexcept;
+
+    void setPreserveHandleOnAttach(bool on);
 
     /// CREATE: make a new node of given type into reg, always resolves to (langPrefix_ + nodeType)
     void create(Register reg, const std::string& nodeType);
@@ -53,10 +49,10 @@ public:
     // One-shot override for the *next* create (priority over supplier+default)
     void seedNextCreateWithToken(buchar::lex::Token t, bool adopt = true);
 
-    /// PUSH: move the node from reg onto the stack
+    /// PUSH: move the node from reg onto the stack (as a non-owning handle)
     void push(Register reg);
 
-    /// POP: pop top of stack back into reg
+    /// POP: pop top of stack back into reg (non-owning handle)
     void pop(Register reg);
 
     /// SETx: set a field on the node in reg.
@@ -64,12 +60,12 @@ public:
     ///   otherwise calls setField(name, std::string).
     void setField(Register reg, const std::string& field, const std::string& value);
 
-    /// SETLINKx: set a field on the node in reg from another register.
+    /// SETFIELD(dest <- src): set a pointer field on `dest` from register `src`.
+    /// Non-owning: `dest` stores a raw pointer; `src` is cleared (no deletion; arena owns).
     void setField(Register dest, const std::string& field, Register src);
 
-    /// Move the node from `src` into the field `field` of the node in `dest`.
-    /// After this, `src` is empty and the parent owns the child.
-    void setNode(Register dest, const std::string& field, Register src);    
+    /// SETNODE(dest <- src): same as setField for node-typed fields; kept for script clarity.
+    void setNode(Register dest, const std::string& field, Register src);
 
     /// Pull a token from the bound supplier and push it onto the pending seed stack.
     /// If adopt==true, the node will adopt (move) this token on CREATE.
@@ -79,32 +75,54 @@ public:
     // If no seed or register empty, it's a no-op.
     void popToken(Register r, bool adopt = true);
 
+    /// DUP: duplicate the top of stack. Error if the stack is empty.
+    void dup();
+
+    /// SWAP: swap the top two elements on the stack. Error if fewer than two elements.
+    void swap(); 
+
+    /// OVER: duplicate the second element on the stack and push it on top. Error if fewer than two elements.
+    void over();
+
+    ///LOG: log a custom message at Ops level.
+    void logMessage(const std::string& message);
+
     /// Transfer ownership of the node from `reg` out to the caller.
     /// After this call, the register becomes empty (nullptr).
-    std::unique_ptr<BaseASTNode> take(Register reg); 
+    /// Extracts the unique_ptr from the arena so there is a single owner.
+    std::unique_ptr<BaseASTNode> take(Register reg);
 
     /// For inspection / testing
     BaseASTNode* getRegister(Register reg) const;
 
-    /// Clear everything: RA/RB/RC and the stack.
+    /// Clear everything: RA/RB/RC, the stack and the arena.
     void clear() noexcept;
 
-    /// Clear only the given register.
+    /// Clear only the given register (non-owning handle).
     void clearRegister(Register reg) noexcept;
 
-    /// Clear only the stack.
+    /// Clear only the stack (non-owning handles).
     void clearStack() noexcept;
 
     /// Introspection helpers (handy for assertions / tests)
     bool stackEmpty() const noexcept { return stack_.empty(); }
-
     std::size_t stackSize() const noexcept { return stack_.size(); }
-
     bool empty(Register reg) const noexcept;
-private:
-    std::vector<std::unique_ptr<BaseASTNode>> stack_;
-    std::unique_ptr<BaseASTNode> ra_, rb_, rc_;
 
+private:
+    // ---- Ownership & handles ----
+    // Arena owns all nodes for the duration of the computation
+    std::vector<std::unique_ptr<BaseASTNode>> arena_;
+
+    // Operand stack carries non-owning handles
+    std::vector<BaseASTNode*> stack_;
+
+    // Registers are non-owning handles
+    BaseASTNode* ra_ = nullptr;
+    BaseASTNode* rb_ = nullptr;
+    BaseASTNode* rc_ = nullptr;
+
+    // ---- Token plumbing ----
     TokenSupplier   tokenSupplier_{};
     TokenSeedMode   defaultCreateTokMode_ = TokenSeedMode::None;
 
@@ -117,11 +135,19 @@ private:
     std::string langPrefix_; // normalized "buchar::"; empty means "not set" => error
 
     static std::string normalizePrefix(std::string p);
+
+    // Build a node (unique_ptr) seeded with a token according to mode
     std::unique_ptr<BaseASTNode> buildNodeWithToken(const std::string& type, TokenSeedMode mode);
 
-    /// Helper to map Register → member
-    std::unique_ptr<BaseASTNode>& regRef(Register reg);
-    
+    // Helper to look up a register by enum
+    BaseASTNode*& regRef(Register reg);
+
+    // If true, SETNODE/SETFIELD do not clear the src register after attaching
+    bool preserveHandleOnAttach_ = true; // new: keep src register after SETNODE/SETFIELD owning attach
+
+    // Extract ownership of a node pointer from the arena (returns null if not found)
+    std::unique_ptr<BaseASTNode> extractFromArena(BaseASTNode* ptr);
+
 #if !defined(BUCHAR_ASTCOMPUTER_LOGGING_OFF)
     std::ostream* logOs_ = nullptr;
     LogLevel      logLevel_ = LogLevel::Error;
@@ -135,7 +161,7 @@ private:
         explicit IndentGuard(const ASTComputer* s) : self(s) { const_cast<ASTComputer*>(self)->logIndent_++; }
         ~IndentGuard() { const_cast<ASTComputer*>(self)->logIndent_--; }
     };
-#endif    
+#endif
 };
 
 } // namespace buchar::ast

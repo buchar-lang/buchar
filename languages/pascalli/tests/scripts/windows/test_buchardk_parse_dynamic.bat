@@ -54,7 +54,8 @@ for /r %%f in ("*.pas") do (
     --print-syntax^
     --print-specs^
     --print-ast^
-    --log-ast-engine=true^
+    --log-ast-engine^
+    --verbosity=2^
     !files!
 
 popd

@@ -7,6 +7,16 @@
 
 namespace buchar { namespace langs { namespace pascalli { namespace parser { 
 
+static const ::buchar::ast::assembler::Instr g_code_start_0[] = {
+ {
+	::buchar::ast::assembler::Op::Pop,
+	::buchar::ast::assembler::Reg::RB,
+	::buchar::ast::assembler::Reg::RA,
+	"",
+	"",
+	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_start {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -18,7 +28,7 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, -1, nullptr, 0, 10, nullptr },
+  { 2, 0, 1, -1, g_code_start_0, 1, 10, nullptr },
   { 1, 2009, -1, -1, nullptr, 0, -1, "'.'" },
 };
 

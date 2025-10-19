@@ -49,14 +49,16 @@ static bool resolveValue(const Value& v,
 }
 
 bool executeIR(const Instr* ops, std::size_t count,
-             buchar::ast::ASTComputer& machine,
-             const ExecOptions& opt,
-             ExecError* err)
+               buchar::ast::ASTComputer& machine,
+               const ExecOptions& opt,
+               ExecError* err)
 {
     if (!ops || count == 0) return true;
 
     for (std::size_t i = 0; i < count; ++i) {
         const Instr& ins = ops[i];
+        std::string msg;
+        if (!resolveValue(ins.value, opt, msg, err)) {msg = "ERROR in setting the LOG message"; } // ignore errors for non-SET/LOG;
         switch (ins.op) {
             case Op::Create: {
                 if (ins.nodeType.empty()) {
@@ -69,24 +71,46 @@ bool executeIR(const Instr* ops, std::size_t count,
             case Op::Push:
                 machine.push(mapReg(ins.dst));
                 break;
+
             case Op::Pop:
                 machine.pop(mapReg(ins.dst));
                 break;
+
             case Op::Set: {
                 std::string val;
                 if (!resolveValue(ins.value, opt, val, err)) return false;
                 machine.setField(mapReg(ins.dst), ins.field, val);
                 break;
             }
+
             case Op::SetNode:
                 machine.setNode(mapReg(ins.dst), ins.field, mapReg(ins.src));
                 break;
+
             case Op::PushToken:
                 machine.pushToken(ins.value.adopt);
                 break;
+
             case Op::PopToken:
                 machine.popToken(mapReg(ins.dst), ins.value.adopt);
                 break;
+
+            case Op::Dup:
+                machine.dup();
+                break;        
+
+            case Op::Swap:
+                machine.swap(); 
+                break;
+            
+            case Op::Over:
+                machine.over(); 
+                break;
+
+            case Op::Log:                
+                machine.logMessage(msg);
+                break;
+
             default:
                 if (err) *err = ExecError{ExecError::Kind::Internal, "Unknown IR op"};
                 return false;
@@ -94,5 +118,6 @@ bool executeIR(const Instr* ops, std::size_t count,
     }
     return true;
 }
+
 
 } // namespace buchar::ast::assembler
