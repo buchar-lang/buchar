@@ -105,24 +105,109 @@ static void emit_value(std::ostream& os, const buchar::ast::assembler::Value& v)
     os << " }";
 }
 
+// Return true iff the instruction should be present in the generated C++.
+static inline bool should_emit(const ::buchar::ast::assembler::Instr& I) {
+    using ::buchar::ast::assembler::Op;
+    switch (I.op) {
+        case Op::Log:
+        case Op::LogIndentUp:
+        case Op::LogIndentDown:
+        case Op::LogIndentSet:
+        case Op::LogStack:
+        case Op::LogReg:
+        case Op::LogRegAll:
+            return false; // filtered out
+        default:
+            return true;  // keep
+    }
+}
+
+// Map Op to the enumerator suffix used in code (without the "Op::" prefix).
+static inline const char* op_name(::buchar::ast::assembler::Op op) {
+    using ::buchar::ast::assembler::Op;
+    switch (op) {
+        case Op::Create:    return "Create";
+        case Op::Push:      return "Push";
+        case Op::Pop:       return "Pop";
+        case Op::Set:       return "Set";
+        case Op::SetNode:   return "SetNode";
+        case Op::PushToken: return "PushToken";
+        case Op::PopToken:  return "PopToken";
+        case Op::Dup:       return "Dup";
+        case Op::Swap:      return "Swap";
+        case Op::Over:      return "Over";
+        // Logging ops are filtered by should_emit(). If one sneaks through,
+        // return nullptr to trip the assert in emit_instr().
+        case Op::Log:
+        case Op::LogIndentUp:
+        case Op::LogIndentDown:
+        case Op::LogIndentSet:
+        case Op::LogStack:
+        case Op::LogReg:
+        case Op::LogRegAll:
+            return nullptr;
+    }
+    return nullptr;
+}
+
+static inline const char* reg_name(::buchar::ast::assembler::Reg r) {
+    using ::buchar::ast::assembler::Reg;
+    switch (r) {
+        case Reg::RA: return "RA";
+        case Reg::RB: return "RB";
+        case Reg::RC: return "RC";
+    }
+    return "RA";
+}
+
+// Emit a properly escaped C++ string literal (including the surrounding quotes).
+static void emit_string_literal(std::ostream& os, const std::string& s) {
+    os << '"';
+    for (unsigned char c : s) {
+        switch (c) {
+            case '\\': os << "\\\\"; break;
+            case '\"': os << "\\\""; break;
+            case '\n': os << "\\n";  break;
+            case '\r': os << "\\r";  break;
+            case '\t': os << "\\t";  break;
+            default:
+                if (c < 0x20) {
+                    // Control character -> hex escape
+                    char buf[5];
+                    std::snprintf(buf, sizeof(buf), "\\x%02X", c);
+                    os << buf;
+                } else {
+                    os << c;
+                }
+        }
+    }
+    os << '"';
+}
+
+/*
 // Emit a C++ initializer for assembler::Instr
 static void emit_instr(std::ostream& os, const buchar::ast::assembler::Instr& I) {
     using namespace buchar::ast::assembler;
     auto opName = [](Op op)->const char* {
         switch (op) {
-            case Op::Create:    return "Create";
-            case Op::Push:      return "Push";
-            case Op::Pop:       return "Pop";
-            case Op::Set:       return "Set";
-            case Op::SetNode:   return "SetNode";
-            case Op::PushToken: return "PushToken";
-            case Op::PopToken:  return "PopToken";
-            case Op::Dup:       return "Dup";
-            case Op::Swap:      return "Swap";      
-            case Op::Over:      return "Over";
-            case Op::Log:       return "Log";
+            case Op::Create:            return "Create";
+            case Op::Push:              return "Push";
+            case Op::Pop:               return "Pop";
+            case Op::Set:               return "Set";
+            case Op::SetNode:           return "SetNode";
+            case Op::PushToken:         return "PushToken";
+            case Op::PopToken:          return "PopToken";
+            case Op::Dup:               return "Dup";
+            case Op::Swap:              return "Swap";      
+            case Op::Over:              return "Over";
+            case Op::Log:               return "NoInstr";
+            case Op::LogStack:          return "NoInstr";
+            case Op::LogReg:            return "NoInstr";   
+            case Op::LogRegAll:         return "NoInstr";
+            case Op::LogIndentUp:       return "NoInstr";
+            case Op::LogIndentDown:     return "NoInstr";
         }
-        return "Create";
+        return "NoInstr";
     };
     auto regName = [](Reg r)->const char* {
         switch (r) {
@@ -133,14 +218,47 @@ static void emit_instr(std::ostream& os, const buchar::ast::assembler::Instr& I)
         return "RA";
     };
 
+    auto opNameIs = opName(I.op);
+    if (std::string(opNameIs) != "NoInstr") {
+        os << "{\n";
+        os << "\t::buchar::ast::assembler::Op::" << opNameIs << ",\n";
+        os << "\t::buchar::ast::assembler::Reg::" << regName(I.dst) << ",\n";
+        os << "\t::buchar::ast::assembler::Reg::" << regName(I.src) << ",\n";
+        os << "\t\"" << I.nodeType << "\",\n";
+        os << "\t\"" << I.field    << "\",\n\t";
+        emit_value(os, I.value);
+        os << "\n}";
+    }
+}
+*/
+
+// Emit a C++ initializer for ::buchar::ast::assembler::Instr
+static void emit_instr(std::ostream& os, const ::buchar::ast::assembler::Instr& I) {
+    using ::buchar::ast::assembler::Op;
+    using ::buchar::ast::assembler::Reg;
+
+    const char* opname = op_name(I.op);
+    // We rely on should_emit(...) to keep logging ops out.
+    // If opname is null here, someone called emit_instr on a filtered op.
+    if (!opname) {
+        // Defensive: in case a logging op slipped through, just skip emitting.
+        return;
+    }
+
     os << "{\n";
-    os << "\t::buchar::ast::assembler::Op::" << opName(I.op) << ",\n";
-    os << "\t::buchar::ast::assembler::Reg::" << regName(I.dst) << ",\n";
-    os << "\t::buchar::ast::assembler::Reg::" << regName(I.src) << ",\n";
-    os << "\t\"" << I.nodeType << "\",\n";
-    os << "\t\"" << I.field    << "\",\n\t";
-    emit_value(os, I.value);
-    os << "\n}";
+    os << "  ::buchar::ast::assembler::Op::"  << opname                 << ",\n";
+    os << "  ::buchar::ast::assembler::Reg::" << reg_name(I.dst)        << ",\n";
+    os << "  ::buchar::ast::assembler::Reg::" << reg_name(I.src)        << ",\n  ";
+
+    // nodeType
+    emit_string_literal(os, I.nodeType); os << ",\n  ";
+
+    // field
+    emit_string_literal(os, I.field);    os << ",\n  ";
+
+    // value (delegated to your existing helper)
+    emit_value(os, I.value);             os << "\n";
+    os << "}";
 }
 
 // Turn an absolute or project-relative file path into a public include like
@@ -239,9 +357,13 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             if (n.codeIR.empty()) continue;
             out << "static const ::buchar::ast::assembler::Instr "
                 << "g_code_" << srn << "_" << i << "[] = {\n ";
+            bool first = true;
             for (std::size_t k=0;k<n.codeIR.size();++k) {
-                if (k) out << ",\n";
-                emit_instr(out, n.codeIR[k]);
+                auto instr = n.codeIR[k];
+                if (!should_emit(instr)) continue;           // skip logging ops
+                if (!first) out << ",\n";                    // print delimiter only after >=1 real item
+                emit_instr(out, instr);
+                first = false;
             }
             out << "\n};\n";
         } 

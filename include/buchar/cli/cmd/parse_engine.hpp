@@ -43,6 +43,7 @@ struct ParseOptions {
   std::optional<std::string> syntax_file;
   bool print_syntax_rules = false;
   bool print_syntax_code  = false;
+  bool log_lexer_engine = false;
   bool log_ast_engine = false;
 };
 

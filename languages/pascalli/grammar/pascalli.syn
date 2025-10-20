@@ -1,13 +1,5 @@
 #include "modules/blocks_reversed.syn"
 //#include "modules/blocks.syn"
 
-//#include "modules/toplevel.syn"
-//#include "modules/constants.syn"
-//#include "modules/variables.syn"
-//#include "modules/lowlevel.syn"
-//#include "modules/types.syn"
-
 <start> = 
-	<sequence> : {
-        POP RB                                   // drop tail, leave head
-    } '.'.
+	<sequence> '.'.

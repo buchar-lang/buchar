@@ -4,6 +4,7 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
+#include <buchar/lexer/token_print.hpp> // for buchar::lex::TokenNameIndex
 #include <buchar/ast/ast_node_factory.hpp>  // for buchar::ast::TokenSeedMode
 #include <buchar/parser/code_parser.hpp>
 #include <buchar/ast/ast_assembler_ir.hpp>
@@ -37,7 +38,7 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
     : startRule(startRule_)
     , isValid(false)
     , optLogVerbosity(0)
-    , optCopySources(false)
+    , optLogLexer(false)
     , error(0)
     , machine()
     , rootNode(nullptr)
@@ -153,7 +154,9 @@ buchar::lex::Token CodeParser::peek() const {
 
 buchar::lex::Token CodeParser::consume() {
     L.nextSymbol();
-    return L.current();
+    buchar::lex::Token t = L.current();
+    this->logCurrentTokenIfEnabled(t);
+    return t;
 }
 
 bool CodeParser::match(buchar::lex::TokenId id) {
@@ -176,7 +179,8 @@ void CodeParser::prepareForParse() {
     // Rebuild spec from the catalog (keeps IDs in lockstep with the grammar).
     buildSpecFromCatalog();
     L.resetSpec(spec_);
-    for (const auto& p : includePaths_) L.addIncludePath(p);
+    tokenNames_ = std::make_unique<buchar::lex::TokenNameIndex>(spec_);
+    for (const auto& p : includePaths_) L.addIncludePath(p);    
 }
 
 void CodeParser::finalizeParse(bool success) noexcept {
@@ -395,11 +399,6 @@ bool CodeParser::parseCode(const std::string& programPath) {
         rootNode = std::move(newRoot);
         isValid = true;
 
-        if (optCopySources) {
-            auto disp = expandTabs(L.currentLineStr());
-            Log(disp, 0);
-        }
-
         Log("Program parsed successfully.", 0);
         finalizeParse(true);
         return true;
@@ -452,8 +451,18 @@ void CodeParser::setVerbosity(int verbosity) {
     optLogVerbosity = verbosity;
 }
 
-void CodeParser::setCopySources(bool copy) {
-    optCopySources = copy;
+void buchar::parser::CodeParser::setLogLexer(bool enable) {
+  optLogLexer = enable;
+}
+
+// Centralized logging hook: prints the given token if logging is enabled.
+void buchar::parser::CodeParser::logCurrentTokenIfEnabled(const buchar::lex::Token& t) {
+  if (!optLogLexer) return;
+  if (!tokenNames_) {
+    tokenNames_ = std::make_unique<buchar::lex::TokenNameIndex>(spec_);
+  };
+  std::cout << "LexerEngine: ";
+  buchar::lex::print_token(t, *tokenNames_, std::cout);
 }
 
 // --------------------------------- Caret helpers ------------------------------

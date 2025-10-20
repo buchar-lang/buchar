@@ -67,7 +67,7 @@ public:
     void setAstLanguageKey(const std::string& langKey);
     void setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level);
     void setVerbosity(int verbosity);
-    void setCopySources(bool copy);
+    void setLogLexer(bool enable);
     void addIncludePath(std::string dir);
     // Apply manifest presets and rebuild the internal LexerSpec/engine
     void applyLexerPresets(const SpecPresets& p);
@@ -86,7 +86,7 @@ private:
     // Diagnostics/state
     bool isValid = false;
     int  optLogVerbosity = 0;
-    bool optCopySources  = false;
+    bool optLogLexer     = false;
     int  error = 0;
 
     // Parsing engines
@@ -115,6 +115,10 @@ private:
         RuleScope(const RuleScope&) = delete;
         RuleScope& operator=(const RuleScope&) = delete;
     };
+
+    // Pretty names for tokens (rebuilt when spec_ changes)
+    std::unique_ptr<buchar::lex::TokenNameIndex> tokenNames_;
+    void logCurrentTokenIfEnabled(const buchar::lex::Token& t);
 
     // --- Best-effort, single pending mismatch captured during parse (for final UX) ---
     struct PendingError {

@@ -20,7 +20,7 @@ enum class Register { RA, RB, RC };
 /// and exposes the primitive operations.
 class ASTComputer {
 public:
-    enum class LogLevel : uint8_t { Error = 0, Ops = 1, Verbose = 2 };
+    enum class LogLevel : uint8_t { Error = 0, Log = 1, Ops = 2, Verbose = 3 };
 
     ASTComputer();
 
@@ -75,17 +75,36 @@ public:
     // If no seed or register empty, it's a no-op.
     void popToken(Register r, bool adopt = true);
 
-    /// DUP: duplicate the top of stack. Error if the stack is empty.
+    // DUP: duplicate the top of stack. Error if the stack is empty.
     void dup();
 
-    /// SWAP: swap the top two elements on the stack. Error if fewer than two elements.
+    // SWAP: swap the top two elements on the stack. Error if fewer than two elements.
     void swap(); 
 
-    /// OVER: duplicate the second element on the stack and push it on top. Error if fewer than two elements.
+    // OVER: duplicate the second element on the stack and push it on top. Error if fewer than two elements.
     void over();
 
-    ///LOG: log a custom message at Ops level.
+    // LOG: log a custom message at Ops level.
     void logMessage(const std::string& message);
+
+    // Increase log indent by n levels.
+    void logIndentUp(int n = 1) noexcept;
+
+    // Decrease log indent by n levels.
+    void logIndentDown(int n = 1) noexcept;
+
+    // Log the current stack contents.
+    void logStack(LogLevel lvl = LogLevel::Ops) const;
+
+    // Log the contents of a register.
+    void logReg(Register r, LogLevel lvl = LogLevel::Ops) const;
+    void logRegAll(LogLevel lvl = LogLevel::Ops) const;
+
+    // Set exact log indent level.
+    void setLogIndent(int v) noexcept;   // optional convenience
+
+    // Get current log indent level.
+    int  getLogIndent() const noexcept;  // optional convenience
 
     /// Transfer ownership of the node from `reg` out to the caller.
     /// After this call, the register becomes empty (nullptr).
@@ -148,12 +167,13 @@ private:
     // Extract ownership of a node pointer from the arena (returns null if not found)
     std::unique_ptr<BaseASTNode> extractFromArena(BaseASTNode* ptr);
 
-#if !defined(BUCHAR_ASTCOMPUTER_LOGGING_OFF)
+    // ---- Logging ----
     std::ostream* logOs_ = nullptr;
     LogLevel      logLevel_ = LogLevel::Error;
     int           logIndent_ = 0;
 
     const char* regName(Register r) const noexcept;
+    const char* lvlString(LogLevel lvl) const noexcept;
     std::string pad() const; // returns string of spaces of size 2*logIndent_
     void log(LogLevel lvl, std::string_view msg) const;
     struct IndentGuard {
@@ -161,7 +181,6 @@ private:
         explicit IndentGuard(const ASTComputer* s) : self(s) { const_cast<ASTComputer*>(self)->logIndent_++; }
         ~IndentGuard() { const_cast<ASTComputer*>(self)->logIndent_--; }
     };
-#endif
 };
 
 } // namespace buchar::ast

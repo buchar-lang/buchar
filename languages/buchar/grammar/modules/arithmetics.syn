@@ -2,14 +2,14 @@
 
 <value> =
     $ : {
-			CREATE RA, VariableASTNode; 
-			SETA Identifier, $; 
+			CREATE RA VariableASTNode; 
+			SETA Identifier $; 
 			PUSH RA
 		}
 	, 
     # : {
-			CREATE RA, NumberASTNode; 
-			SETA Value, #; 
+			CREATE RA NumberASTNode; 
+			SETA Value #; 
 			PUSH RA
 		};
 
@@ -18,10 +18,10 @@
 	, 
 	'-' : { PUSHTOKEN } <value> : {
 			POP RA; 
-			CREATE RB, UnaryOperatorASTNode;
+			CREATE RB UnaryOperatorASTNode;
 			POPTOKENB;
-			SETB Operator, '-';
-			SETNODEB Operand, RA;
+			SETB Operator '-';
+			SETNODEB Operand RA;
 			PUSH RB
 		}
 	,
@@ -31,49 +31,49 @@
 	<operand> ['^' : { PUSHTOKEN } <operand>: {
 			POP RA; 
 			POP RB; 
-			CREATE RC, BinaryOperatorASTNode;
+			CREATE RC BinaryOperatorASTNode;
 			POPTOKENC;
-			SETC Operator, '^';
-			SETNODEC LHS, RB;
-			SETNODEC RHS, RA;
+			SETC Operator '^';
+			SETNODEC LHS RB;
+			SETNODEC RHS RA;
 			PUSH RC
 		}];
 
 <BinaryOperandsFirstPriority> = 
 	'*': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		}
 	,	
 	'/': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		}
 	, 
 	'div': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		}
 	, 
 	'mod': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		};
 	
 <BinaryOperandsSecondPriority> = 
 	'+': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		}
 	, 
 	'-': {
-			CREATE RA, BinaryOperatorASTNode;
-			SETA Operator, #; 
+			CREATE RA BinaryOperatorASTNode;
+			SETA Operator #; 
 			PUSH RA
 		};
 
@@ -82,8 +82,8 @@
 			POP RA; 
 			POP RB; 
 			POP RC; 
-			SETNODEB LHS, RC;
-			SETNODEB RHS, RA;
+			SETNODEB LHS RC;
+			SETNODEB RHS RA;
 			PUSH RB
 		}];
 
@@ -92,7 +92,7 @@
 			POP RA; 
 			POP RB; 
 			POP RC; 
-			SETNODEB LHS, RC;
-			SETNODEB RHS, RA;
+			SETNODEB LHS RC;
+			SETNODEB RHS RA;
 			PUSH RB
 		}];

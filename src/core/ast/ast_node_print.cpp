@@ -218,6 +218,20 @@ struct TreePrinter : BaseASTNode::IVisitor {
 };
 
 void printAST(const BaseASTNode& root, const ASTPrintOptions& opt) {
+    if (!opt.printChild) {
+        // Single-line header only (no children)
+        if (!opt.print) {
+            throw std::runtime_error("TreePrinter::emit> Undefined opt.print callback");
+        }
+        NodeNameProvider nameOf = opt.nameOf ? opt.nameOf : defaultNodeName;
+        std::string line = nameOf(root);
+        auto meta = combineTokenAndSummary(root, opt);
+        if (!meta.empty()) line += meta;
+        opt.print(line);
+        return;
+    }
+
+    // Full tree
     TreePrinter printer(opt);
     BaseASTNode::TraversalOptions to;
     to.fieldFilter = opt.fieldFilter;

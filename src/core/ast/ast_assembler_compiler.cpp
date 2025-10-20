@@ -207,11 +207,45 @@ bool compileScript(const std::string& script,
 
         Instr I{};
 
+        /*
         // ------------------- CREATE <Reg>, <NodeType> -------------------------
         if (opU == "CREATE") {
             std::string r, ty;
             if (!split_comma_pair(args, r, ty)) {
                 set_err(err, pre, pos, "Bad CREATE syntax. Expected: CREATE R?, NodeType");
+                return false;
+            }
+            Reg dst{};
+            if (!parse_full_reg(upper(r), dst)) {
+                set_err(err, pre, pos, "Bad CREATE register '" + r + "'");
+                return false;
+            }
+            I.op = Op::Create;
+            I.dst = dst;
+            I.nodeType = ty;
+            out.push_back(std::move(I));
+            continue;
+        }
+        */
+
+        // ------------------- CREATE <Reg> <NodeType> -------------------------
+        if (opU == "CREATE") {
+            // args: "<Reg> <NodeType>"
+            auto p = args.find_first_of(" \t\r\n");
+            if (p == std::string::npos) {
+                set_err(err, pre, pos, "Bad CREATE syntax. Expected: CREATE <Reg> <NodeType>");
+                return false;
+            }
+            std::string r  = args.substr(0, p);
+            std::string ty = args.substr(p + 1);
+            trim(ty);
+            if (ty.empty()) {
+                set_err(err, pre, pos, "Bad CREATE syntax. Missing NodeType.");
+                return false;
+            }
+            // NodeType must be a single token (no spaces)
+            if (ty.find_first_of(" \t\r\n") != std::string::npos) {
+                set_err(err, pre, pos, "Bad CREATE syntax. NodeType must be a single token.");
                 return false;
             }
             Reg dst{};
@@ -240,6 +274,7 @@ bool compileScript(const std::string& script,
             continue;
         }
 
+        /*
         // -------------------- SETA/SETB/SETC  field, value --------------------
         if (starts_with(opU, "SET") && opU.size() == 4) {
             // "SETA" / "SETB" / "SETC"
@@ -260,7 +295,37 @@ bool compileScript(const std::string& script,
             out.push_back(std::move(I));
             continue;
         }
+        */
 
+        // -------------------- SETA/SETB/SETC  Field Value --------------------
+        if (starts_with(opU, "SET") && opU.size() == 4) {
+            // "SETA" / "SETB" / "SETC"
+            char rc = opU[3];
+            if (rc != 'A' && rc != 'B' && rc != 'C') {
+                set_err(err, pre, pos, "Bad SET op; expected SETA/SETB/SETC");
+                return false;
+            }
+            auto p = args.find_first_of(" \t\r\n");
+            if (p == std::string::npos) {
+                set_err(err, pre, pos, "Bad SET syntax. Expected: SETx <Field> <Value>");
+                return false;
+            }
+            std::string field  = args.substr(0, p);
+            std::string rawVal = args.substr(p + 1);
+            trim(rawVal);
+            if (field.empty() || rawVal.empty()) {
+                set_err(err, pre, pos, "Bad SET syntax. Expected: SETx <Field> <Value>");
+                return false;
+            }
+            I.op    = Op::Set;
+            I.dst   = parse_reg_letter(rc, err);
+            I.field = field;
+            I.value = make_value_from_token(rawVal);
+            out.push_back(std::move(I));
+            continue;
+        }        
+
+        /*
         // ------------- SETNODEA/SETNODEB/SETNODEC  field, R? ------------------
         if (starts_with(opU, "SETNODE") && opU.size() == 8) {
             char rc = opU[7];
@@ -285,6 +350,44 @@ bool compileScript(const std::string& script,
             out.push_back(std::move(I));
             continue;
         }
+        */
+
+        // ------------- SETNODEA/SETNODEB/SETNODEC  Field R? ------------------
+        if (starts_with(opU, "SETNODE") && opU.size() == 8) {
+            char rc = opU[7];
+            if (rc != 'A' && rc != 'B' && rc != 'C') {
+                set_err(err, pre, pos, "Bad SETNODE op; expected SETNODEA/SETNODEB/SETNODEC");
+                return false;
+            }
+            auto p = args.find_first_of(" \t\r\n");
+            if (p == std::string::npos) {
+                set_err(err, pre, pos, "Bad SETNODE syntax. Expected: SETNODEx Field R?");
+                return false;
+            }
+            std::string field  = args.substr(0, p);
+            std::string srcReg = args.substr(p + 1);
+            trim(srcReg);
+            if (field.empty() || srcReg.empty()) {
+                set_err(err, pre, pos, "Bad SETNODE syntax. Expected: SETNODEx Field R?");
+                return false;
+            }
+            // srcReg must be a single token
+            if (srcReg.find_first_of(" \t\r\n") != std::string::npos) {
+                set_err(err, pre, pos, "Bad SETNODE syntax. Expected exactly two arguments: Field and R?.");
+                return false;
+            }
+            Reg sr{};
+            if (!parse_full_reg(upper(srcReg), sr)) {
+                set_err(err, pre, pos, "Bad SETNODE source register '" + srcReg + "'");
+                return false;
+            }
+            I.op    = Op::SetNode;
+            I.dst   = parse_reg_letter(rc, err);
+            I.src   = sr;
+            I.field = field;
+            out.push_back(std::move(I));
+            continue;
+        }        
 
         // ----------------- PUSHTOKEN [ADOPT|COPY] -----------------------------
         if (opU == "PUSHTOKEN") {
@@ -363,6 +466,120 @@ bool compileScript(const std::string& script,
             out.push_back(std::move(I));
             continue;
         }
+
+        // ---------------- LOGINDENT [UP|DOWN|RESET|<level>] --------------------------
+        if (opU == "LOGINDENT") {
+            std::string s = args; trim(s);
+            if (s.empty()) {
+                set_err(err, pre, pos, "LOGINDENT expects UP, DOWN, RESET, or <level>.");
+                return false;
+            }
+            // split first token and rest
+            std::string tok, rest;
+            auto p = s.find_first_of(" \t\r\n");
+            if (p == std::string::npos) { tok = s; }
+            else { tok = s.substr(0, p); rest = s.substr(p + 1); trim(rest); }
+
+            std::string tokU = upper(tok);
+
+            if (tokU == "UP") {
+                if (!rest.empty()) { set_err(err, pre, pos, "Unexpected tokens after LOGINDENT UP."); return false; }
+                I.op = Op::LogIndentUp;
+                out.push_back(std::move(I));
+                continue;
+            }
+            if (tokU == "DOWN") {
+                if (!rest.empty()) { set_err(err, pre, pos, "Unexpected tokens after LOGINDENT DOWN."); return false; }
+                I.op = Op::LogIndentDown;
+                out.push_back(std::move(I));
+                continue;
+            }
+            if (tokU == "RESET") {
+                if (!rest.empty()) { set_err(err, pre, pos, "Unexpected tokens after LOGINDENT RESET."); return false; }
+                I.op = Op::LogIndentSet;
+                I.ivalue = 0;
+                out.push_back(std::move(I));
+                continue;
+            }
+
+            // numeric level: LOGINDENT <level>
+            bool allDigits = !tok.empty();
+            for (char ch : tok) {
+                if (!std::isdigit(static_cast<unsigned char>(ch))) { allDigits = false; break; }
+            }
+            if (allDigits) {
+                if (!rest.empty()) { set_err(err, pre, pos, "Unexpected tokens after LOGINDENT <level>."); return false; }
+                int level = 0;
+                for (char ch : tok) level = level * 10 + (ch - '0');
+                I.op = Op::LogIndentSet;
+                I.ivalue = level; // non-negative
+                out.push_back(std::move(I));
+                continue;
+            }
+
+            set_err(err, pre, pos, "LOGINDENT expects UP, DOWN, RESET, or <level> (e.g., LOGINDENT 2).");
+            return false;
+        }
+
+        // ---------------- LOGSTACK --------------------------
+        if (opU == "LOGSTACK") {
+            std::string rest = args; trim(rest);
+            if (!rest.empty()) {
+                set_err(err, pre, pos, "LOGSTACK takes no arguments.");
+                return false;
+            }
+            I.op = Op::LogStack;
+            out.push_back(std::move(I));
+            continue;
+        }        
+
+        // ---------------- LOGREG [RA] [RB] [RC] --------------------------
+        if (opU == "LOGREG") {
+            std::string s = args; trim(s);
+            if (s.empty()) {
+                set_err(err, pre, pos, "LOGREG requires at least one register (RA/RB/RC).");
+                return false;
+            }
+            int mask = 0, count = 0;
+            while (!s.empty()) {
+                auto p = s.find_first_of(" \t\r\n");
+                std::string tok  = (p == std::string::npos) ? s : s.substr(0, p);
+                std::string rest = (p == std::string::npos) ? std::string() : s.substr(p + 1);
+                trim(rest);
+                s.swap(rest);
+
+                Reg rr{};
+                if (!parse_full_reg(upper(tok), rr)) {
+                    set_err(err, pre, pos, "LOGREG: bad register '" + tok + "'.");
+                    return false;
+                }
+                switch (rr) {
+                    case Reg::RA: mask |= 1; break;
+                    case Reg::RB: mask |= 2; break;
+                    case Reg::RC: mask |= 4; break;
+                }
+                if (++count > 3) {
+                    set_err(err, pre, pos, "LOGREG: too many arguments (at most RA RB RC).");
+                    return false;
+                }
+            }
+            I.op = Op::LogReg;
+            I.ivalue = mask;   // RA=1, RB=2, RC=4 (canonical order at execution)
+            out.push_back(std::move(I));
+            continue;
+        }        
+
+        // ---------------- LOGREGALL --------------------------
+        if (opU == "LOGREGALL") {
+            std::string rest = args; trim(rest);
+            if (!rest.empty()) {
+                set_err(err, pre, pos, "LOGREGALL takes no arguments.");
+                return false;
+            }
+            I.op = Op::LogRegAll;
+            out.push_back(std::move(I));
+            continue;
+        }        
 
         // ----------------------------- else: error ----------------------------
         set_err(err, pre, pos, "Unknown assembler opcode: '" + op + "'");

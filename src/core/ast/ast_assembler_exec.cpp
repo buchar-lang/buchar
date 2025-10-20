@@ -111,6 +111,34 @@ bool executeIR(const Instr* ops, std::size_t count,
                 machine.logMessage(msg);
                 break;
 
+            case Op::LogIndentUp:
+                machine.logIndentUp(1);
+                break;
+
+            case Op::LogIndentDown:
+                machine.logIndentDown(1);
+                break;
+
+            case Op::LogIndentSet:
+                machine.setLogIndent(ins.ivalue);
+                break;
+
+            case Op::LogStack:
+                machine.logStack();
+                break;  
+            
+            case Op::LogReg: {
+                int m = ins.ivalue;            // bitmask: RA=1, RB=2, RC=4
+                if (m & 1) machine.logReg(buchar::ast::Register::RA);
+                if (m & 2) machine.logReg(buchar::ast::Register::RB);
+                if (m & 4) machine.logReg(buchar::ast::Register::RC);
+                break;
+            }
+            case Op::LogRegAll: {
+                machine.logRegAll();
+                break;
+            }
+
             default:
                 if (err) *err = ExecError{ExecError::Kind::Internal, "Unknown IR op"};
                 return false;

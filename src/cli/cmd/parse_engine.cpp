@@ -149,6 +149,7 @@ int run_parse(const ParseOptions& opt) {
 
   buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
   codeParser.setVerbosity(opt.verbosity);
+  codeParser.setLogLexer(opt.log_lexer_engine);
 
   // Manifest-driven lexer presets to match hardcoded behavior
   if (opt.language) {

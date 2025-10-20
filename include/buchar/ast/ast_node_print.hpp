@@ -34,6 +34,9 @@ struct ASTPrintOptions {
 
     // If provided, used to emit lines. If absent, we write to the ostream passed to printAST.
     PrintFn print;
+
+    // When false, print only the root line (no children). Default: true.
+    bool printChild = true;
 };
 
 // Print the AST like:

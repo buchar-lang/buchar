@@ -31,17 +31,23 @@ struct Value {
 
 // Operation opcodes (normalized)
 enum class Op {
-    Create,     // CREATE <Reg>, <NodeType>
-    Push,       // PUSH <Reg>
-    Pop,        // POP  <Reg>
-    Set,        // SET<Reg> <Field>, <Value>
-    SetNode,    // SETNODE<Reg> <Field>, <Reg>
-    PushToken,  // PUSHTOKEN [ADOPT|COPY]
-    PopToken,   // POPTOKEN<Reg> [ADOPT|COPY]
-    Dup,        // DUP
-    Swap,       // SWAP
-    Over,       // OVER
-    Log         // LOG <Message>
+    Create,             // CREATE <Reg>, <NodeType>
+    Push,               // PUSH <Reg>
+    Pop,                // POP  <Reg>
+    Set,                // SET<Reg> <Field>, <Value>
+    SetNode,            // SETNODE<Reg> <Field>, <Reg>
+    PushToken,          // PUSHTOKEN [ADOPT|COPY]
+    PopToken,           // POPTOKEN<Reg> [ADOPT|COPY]
+    Dup,                // DUP
+    Swap,               // SWAP
+    Over,               // OVER
+    Log,                // LOG <Message>
+    LogIndentUp,        // LOGINDENT UP
+    LogIndentDown,      // LOGINDENT DOWN
+    LogIndentSet,       // LOGINDENT SET <level>
+    LogStack,           // LOGSTACK
+    LogReg,             // LOGREG <Reg>
+    LogRegAll           // LOGREGALL
 };
 
 // One IR instruction. Only some fields are used per-op.
@@ -55,6 +61,7 @@ struct Instr {
     std::string nodeType;           // CREATE
     std::string field;              // SET / SETNODE
     Value       value;              // SET value; or ADOPT/COPY flag carrier for token ops
+    int         ivalue{0};          // LOGINDENT SET <level> and similar immediate integer values
 };
 
 using Program = std::vector<Instr>;
