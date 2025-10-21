@@ -73,44 +73,6 @@ using buchar::lex::Token;
 using buchar::lex::TokenKind;
 using buchar::lex::TokenId;
 
-//------------------------------------------------------------------------------
-// Private implementation
-//------------------------------------------------------------------------------
-/*
-struct SyntaxParser::Impl {
-    LexerEngine L;
-    TerminalCatalog* termSink = nullptr; 
-
-    Impl() : L(makeSyntaxSpec()) {}
-
-    void addIncludePath(std::string dir) {
-        L.addIncludePath(std::move(dir));
-    }
-
-    // Debug-printing peek/consume wrappers that return by value
-    Token peek() const {
-        Token t = L.current();
-        #ifdef DEBUG_PRINT_LOG
-        std::cout << "peek():     ";
-        // printToken(t); // add your token printer if needed
-        #endif
-        return t;
-    }
-
-    Token consume() {
-        L.nextSymbol();
-        Token t = L.current();
-        #ifdef DEBUG_PRINT_LOG
-        std::cout << "consume():  ";
-        // printToken(t);
-        #endif
-        return t;
-    }
-
-    bool atEnd() const { return L.current().kind == TokenKind::EndOfFile; }
-};
-*/
-
 // -----------------------------------------------------------------------------
 // SyntaxParser ctor/dtor
 // -----------------------------------------------------------------------------
@@ -205,7 +167,8 @@ std::string SyntaxParser::prettyExpectedToken(buchar::lex::TokenId id) const
         id == lex::TK_IDENTIFIER)                   return "<identifier>";
     if (id == syntax::TK_NUM_PLACEHOLDER   ||
         id == lex::TK_NUMBER)                       return "<number>";
-    if (id == lex::TK_STRING)                       return "<string>";
+    if (id == lex::TK_STRING ||
+        id == syntax::TK_STRING_PLACEHOLDER)        return "<string>";
     if (id == syntax::TK_NONTERM)                   return "<NonTerminal>";  // e.g., "<name>"
     if (id == syntax::TK_TERMINAL)                  return "<terminal>";     // e.g., "'+'"
 
@@ -310,6 +273,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_TERMINAL:
         case TK_NUM_PLACEHOLDER:
         case TK_IDENT_PLACEHOLDER:
+        case TK_STRING_PLACEHOLDER:
         case TK_LBRACK:
             return true;
         default:
@@ -376,7 +340,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     const Token t = peek();
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
-        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER)
+        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -440,7 +404,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
         return;
     }
 
-    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_LBRACK });
+    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_LBRACK });
     Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);
 }
 
@@ -452,7 +416,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 // -----------------------------------------------------------------------------
 void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
     if (!isFactorStart(peek().id)) {
-        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_LBRACK });
+        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_LBRACK });
         Error("Expected factor at start of term (" + expected + "), got " + formatGotToken(peek()) + ".", 43);
         return;
     }

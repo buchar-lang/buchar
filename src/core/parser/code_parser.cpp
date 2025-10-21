@@ -18,7 +18,7 @@ static std::string describeExpected(buchar::lex::TokenId id, const buchar::synta
     // Map placeholders to readable names (handles either syntax placeholders or lexer builtins)
     if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return "<identifier>";
     if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return "<number>";
-    if (id == lex::TK_STRING)                                            return "<string>";
+    if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return "<string>";
 
     // If the grammar node carried a spelling, use it
     if (node && !node->terminalLexeme.empty()) {
@@ -249,6 +249,7 @@ static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::To
     // Placeholder ↔ builtin compatibility (until grammar stores builtin ids directly)
     if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
     if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
+    if (grammarId == syntax::TK_STRING_PLACEHOLDER && codeId == lex::TK_STRING)    return true;
     return false;
 }
 
@@ -274,6 +275,9 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
         return this->currentIdentifier();
     };
     execOpt.hashResolver   = [this]() -> std::optional<std::string> {
+        return this->currentLexeme();
+    };
+    execOpt.atResolver     = [this]() -> std::optional<std::string> {
         return this->currentLexeme();
     };
 

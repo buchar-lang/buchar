@@ -81,6 +81,8 @@ private:
   int parse_start();
   int parse_identifier();
   int parse_number();
+  int parse_string();
+  int parse_value();
   int parse_constdeclarationitem();
   int parse_constdeclaration();
   int parse_typespecification();

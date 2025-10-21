@@ -230,7 +230,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  if (pretty && *pretty) return std::string(pretty);\n"
         "  if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return std::string(\"<identifier>\");\n"
         "  if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return std::string(\"<number>\");\n"
-        "  if (id == lex::TK_STRING) return std::string(\"<string>\");\n"
+        "  if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return std::string(\"<string>\");\n"
         "  return std::string(\"token#\") + std::to_string(id);\n"
         "}\n\n";
 
@@ -251,6 +251,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  // Placeholder <-> builtin compatibility\n"
         "  if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;\n"
         "  if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;\n"
+        "  if (grammarId == syntax::TK_STRING_PLACEHOLDER && codeId == lex::TK_STRING)    return true;\n"
         "  return false;\n"
         "}\n\n";
 
@@ -294,6 +295,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
          "      (t.id == lex::TK_IDENTIFIER || t.kind == lex::TokenKind::Identifier)) return true;\n"
          "  if (grammarTermId == syntax::TK_NUM_PLACEHOLDER &&\n"
          "      t.id == lex::TK_NUMBER) return true;\n"
+         "  if (grammarTermId == syntax::TK_STRING_PLACEHOLDER &&\n"
+         "      (t.id == lex::TK_STRING || t.kind == lex::TokenKind::String)) return true;\n"
          "  // Treat generated EOF token (if any) as equivalent to lex::TK_EOF.\n"
          "  // If your generator emits an explicit EOF token id, add its value here:\n"
          "  //   if (grammarTermId == <your_generated_TOK_EOF> && t.id == lex::TK_EOF) return true;\n"
@@ -319,6 +322,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
          "  };\n"
          "  // # stays as the plain lexeme\n"
          "  opt.hashResolver   = [this]() { return this->currentLexeme(); };\n"
+         "  opt.atResolver     = [this]() { return this->currentLexeme(); };\n"
          "  ::buchar::ast::assembler::ExecError er;\n"
          "  if (!::buchar::ast::assembler::executeIR(P, vm_, opt, &er)) {\n"
          "    // Tiny, helpful diagnostic about the token at failure\n"

@@ -70,8 +70,9 @@ buchar::lex::LexerSpec makeSyntaxSpec() {
     op("=", "TK_ASSIGN", TK_ASSIGN);
     op("[", "TK_LBRACK", TK_LBRACK);
     op("]", "TK_RBRACK", TK_RBRACK);
-    op("#", "TK_NUM_PLACEHOLDER", TK_NUM_PLACEHOLDER);     // legacy: emit <number>
-    op("$", "TK_IDENT_PLACEHOLDER", TK_IDENT_PLACEHOLDER);   // legacy: emit <identifier>
+    op("#", "TK_NUM_PLACEHOLDER", TK_NUM_PLACEHOLDER);          // legacy: emit <number>
+    op("$", "TK_IDENT_PLACEHOLDER", TK_IDENT_PLACEHOLDER);      // legacy: emit <identifier>
+    op("@", "TK_STRING_PLACEHOLDER", TK_STRING_PLACEHOLDER);    // legacy: emit <string>
 
     return spec;
 }

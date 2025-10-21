@@ -43,6 +43,14 @@ static bool resolveValue(const Value& v,
             if (err) *err = ExecError{ExecError::Kind::MissingPlaceholder, "Placeholder `#` is unset"};
             return false;
         }
+        case ValueKind::PlaceholderAt: {
+            if (opt.atResolver) {
+                if (auto r = opt.atResolver(); r) { out = *r; return true; }
+            }
+            if (opt.staticAt) { out = *opt.staticAt; return true; }
+            if (err) *err = ExecError{ExecError::Kind::MissingPlaceholder, "Placeholder `@` is unset"};
+            return false;
+        }
     }
     if (err) *err = ExecError{ExecError::Kind::Internal, "Unknown ValueKind"};
     return false;

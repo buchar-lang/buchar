@@ -20,8 +20,26 @@
         }
     ;
 
+<string> =
+    @ : {
+            LOG Point 1;
+            CREATE RA StringASTNode; 
+            LOG Point 2;
+            SETA text @; 
+            LOG Point 3;
+            PUSH RA;
+            LOG Point 4;
+        }
+    ;
+
+<value> =
+    <number>
+    ,
+    <string>
+    ;
+
 <constdeclarationitem> =
-    <identifier> '=' <number> ';' : {
+    <identifier> '=' <value> ';' : {
             POP RA; 
             POP RB; 
             SETB role 'declaration';

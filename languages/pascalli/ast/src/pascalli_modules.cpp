@@ -80,6 +80,29 @@ void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
     _fields.back().role = ::buchar::ast::FieldRole::Scalar;
 }
 
+// StringASTNode
+StringASTNode::StringASTNode(const std::string& txt) : text(txt) {}
+
+void StringASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "text",
+        [](void* obj, const std::string& txt) {
+            static_cast<StringASTNode*>(obj)->text = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<StringASTNode*>(obj)->text;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<StringASTNode*>(obj)->text = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<StringASTNode*>(obj)->text;
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+}
 
 // ConstDeclarationItemASTNode
 ConstDeclarationItemASTNode::ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> val)
@@ -283,6 +306,7 @@ void registerModulesNodes(::buchar::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<IdentifierASTNode>("IdentifierASTNode");
         reg->add<NumberASTNode>("NumberASTNode");
+        reg->add<StringASTNode>("StringASTNode");
         reg->add<ConstDeclarationItemASTNode>("ConstDeclarationItemASTNode");
         reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");        
         reg->add<ConstDeclarationBlockASTNode>("ConstDeclarationBlockASTNode");

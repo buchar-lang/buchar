@@ -31,12 +31,14 @@ struct ExecOptions {
     // Placeholder resolvers (like dynamic CodeParser):
     //   $ → identifier
     //   # → literal
-    std::function<std::optional<std::string>()> dollarResolver;
-    std::function<std::optional<std::string>()> hashResolver;
+    std::function<std::optional<std::string>()> dollarResolver; // identifier
+    std::function<std::optional<std::string>()> hashResolver;   // number
+    std::function<std::optional<std::string>()> atResolver;     // string
 
     // Optional static fallbacks if resolvers are absent/nullopt
     std::optional<std::string> staticDollar;
     std::optional<std::string> staticHash;
+    std::optional<std::string> staticAt;
 };
 
 // Execute a contiguous IR table (best for generated code).

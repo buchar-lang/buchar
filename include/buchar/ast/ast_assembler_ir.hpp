@@ -17,9 +17,10 @@ enum class Reg { RA, RB, RC };
 
 // Value kind for SET arguments and token ops
 enum class ValueKind {
-    Literal,          // explicit text (already dequoted if it came from quotes)
-    PlaceholderHash,  // '#'
-    PlaceholderDollar // '$'
+    PlaceholderDollar, // '$' identifier
+    PlaceholderHash,   // '#' nmumber
+    PlaceholderAt,     // '@' string
+    Literal          // explicit text (already dequoted if it came from quotes)
 };
 
 // A value used in SET, and as mode carrier for token ops (via adopt flag).

@@ -38,6 +38,17 @@ public:
 };
 
 // -----------------------------------------------------------------------------
+// 2) Number AST
+// -----------------------------------------------------------------------------
+class StringASTNode : public ::buchar::ast::ReflectableASTNode<StringASTNode> {
+    std::string text;
+public:
+    StringASTNode() : text("") {}
+    explicit StringASTNode(const std::string& txt);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
 // 4) Const Declaration Item AST
 // -----------------------------------------------------------------------------
 class ConstDeclarationItemASTNode : public ::buchar::ast::ReflectableASTNode<ConstDeclarationItemASTNode> {

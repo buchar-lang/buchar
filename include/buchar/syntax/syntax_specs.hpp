@@ -19,6 +19,7 @@ enum : buchar::lex::TokenId {
     TK_TERMINAL,                // 'terminal'
     TK_NUM_PLACEHOLDER,         // #
     TK_IDENT_PLACEHOLDER,       // $
+    TK_STRING_PLACEHOLDER,      // &
     TK_CODEBLOCK,               // { ... }
     TK_ALTERNATIVE,             // ,
     TK_SEMI,                    // ;

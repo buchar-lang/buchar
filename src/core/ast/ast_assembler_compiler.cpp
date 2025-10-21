@@ -172,6 +172,9 @@ static Value make_value_from_token(const std::string& tok) {
     if (tok == "$") {
         Value v; v.kind = ValueKind::PlaceholderDollar; return v;
     }
+    if (tok == "@") {
+        Value v; v.kind = ValueKind::PlaceholderAt; return v;
+    }
     Value v; v.kind = ValueKind::Literal; v.text = strip_quotes(tok); return v;
 }
 
@@ -206,27 +209,6 @@ bool compileScript(const std::string& script,
         std::string opU = upper(op);
 
         Instr I{};
-
-        /*
-        // ------------------- CREATE <Reg>, <NodeType> -------------------------
-        if (opU == "CREATE") {
-            std::string r, ty;
-            if (!split_comma_pair(args, r, ty)) {
-                set_err(err, pre, pos, "Bad CREATE syntax. Expected: CREATE R?, NodeType");
-                return false;
-            }
-            Reg dst{};
-            if (!parse_full_reg(upper(r), dst)) {
-                set_err(err, pre, pos, "Bad CREATE register '" + r + "'");
-                return false;
-            }
-            I.op = Op::Create;
-            I.dst = dst;
-            I.nodeType = ty;
-            out.push_back(std::move(I));
-            continue;
-        }
-        */
 
         // ------------------- CREATE <Reg> <NodeType> -------------------------
         if (opU == "CREATE") {
@@ -274,29 +256,6 @@ bool compileScript(const std::string& script,
             continue;
         }
 
-        /*
-        // -------------------- SETA/SETB/SETC  field, value --------------------
-        if (starts_with(opU, "SET") && opU.size() == 4) {
-            // "SETA" / "SETB" / "SETC"
-            char rc = opU[3];
-            if (rc != 'A' && rc != 'B' && rc != 'C') {
-                set_err(err, pre, pos, "Bad SET op; expected SETA/SETB/SETC");
-                return false;
-            }
-            std::string field, rawVal;
-            if (!split_comma_pair(args, field, rawVal)) {
-                set_err(err, pre, pos, "Bad SET syntax. Expected: SETx Field, Value");
-                return false;
-            }
-            I.op   = Op::Set;
-            I.dst  = parse_reg_letter(rc, err);
-            I.field= field;
-            I.value= make_value_from_token(rawVal);
-            out.push_back(std::move(I));
-            continue;
-        }
-        */
-
         // -------------------- SETA/SETB/SETC  Field Value --------------------
         if (starts_with(opU, "SET") && opU.size() == 4) {
             // "SETA" / "SETB" / "SETC"
@@ -324,33 +283,6 @@ bool compileScript(const std::string& script,
             out.push_back(std::move(I));
             continue;
         }        
-
-        /*
-        // ------------- SETNODEA/SETNODEB/SETNODEC  field, R? ------------------
-        if (starts_with(opU, "SETNODE") && opU.size() == 8) {
-            char rc = opU[7];
-            if (rc != 'A' && rc != 'B' && rc != 'C') {
-                set_err(err, pre, pos, "Bad SETNODE op; expected SETNODEA/SETNODEB/SETNODEC");
-                return false;
-            }
-            std::string field, srcReg;
-            if (!split_comma_pair(args, field, srcReg)) {
-                set_err(err, pre, pos, "Bad SETNODE syntax. Expected: SETNODEx Field, R?");
-                return false;
-            }
-            Reg sr{};
-            if (!parse_full_reg(upper(srcReg), sr)) {
-                set_err(err, pre, pos, "Bad SETNODE source register '" + srcReg + "'");
-                return false;
-            }
-            I.op   = Op::SetNode;
-            I.dst  = parse_reg_letter(rc, err);
-            I.src  = sr;
-            I.field= field;
-            out.push_back(std::move(I));
-            continue;
-        }
-        */
 
         // ------------- SETNODEA/SETNODEB/SETNODEC  Field R? ------------------
         if (starts_with(opU, "SETNODE") && opU.size() == 8) {
