@@ -8,29 +8,29 @@
 namespace buchar { namespace langs { namespace pascalli { namespace parser { 
 
 static const ::buchar::ast::assembler::Instr g_code_identifier_0[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"IdentifierASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"identifier",
-	{ ::buchar::ast::assembler::ValueKind::PlaceholderDollar, "", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "identifier",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderDollar, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_identifier {
@@ -44,7 +44,7 @@ struct _Node_identifier {
 	const char* expected; 
 };
 static const _Node_identifier g_nodes_identifier[] = {
-  { 1, 1004, -1, -1, g_code_identifier_0, 3, -1, nullptr },
+  { 1, 1004, -1, -1, g_code_identifier_0, (int)(sizeof(g_code_identifier_0)/sizeof(g_code_identifier_0[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_identifier() {
@@ -87,29 +87,29 @@ int PascalliParser::parse_identifier() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_number_0[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"NumberASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "NumberASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"value",
-	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "value",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_number {
@@ -123,7 +123,7 @@ struct _Node_number {
 	const char* expected; 
 };
 static const _Node_number g_nodes_number[] = {
-  { 1, 1003, -1, -1, g_code_number_0, 3, -1, nullptr },
+  { 1, 1003, -1, -1, g_code_number_0, (int)(sizeof(g_code_number_0)/sizeof(g_code_number_0[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_number() {
@@ -166,69 +166,61 @@ int PascalliParser::parse_number() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_constdeclarationitem_3[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"role",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"ConstDeclarationItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "ConstDeclarationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RB,
-	"",
-	"IDENT",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RB,
+  "",
+  "IDENT",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"VALUE",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "VALUE",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 1", true }
-},
-{
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_constdeclarationitem {
@@ -245,7 +237,7 @@ static const _Node_constdeclarationitem g_nodes_constdeclarationitem[] = {
   { 2, 0, 1, -1, nullptr, 0, 2, nullptr },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 3, -1, nullptr, 0, 3, nullptr },
-  { 1, 2001, -1, -1, g_code_constdeclarationitem_3, 8, -1, "';'" },
+  { 1, 2001, -1, -1, g_code_constdeclarationitem_3, (int)(sizeof(g_code_constdeclarationitem_3)/sizeof(g_code_constdeclarationitem_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_constdeclarationitem() {
@@ -290,163 +282,155 @@ int PascalliParser::parse_constdeclarationitem() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_constdeclaration_0[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"ConstDeclarationBlockASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "ConstDeclarationBlockASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_constdeclaration_1[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Dup,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Dup,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_constdeclaration_2[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RC,
-	"",
-	"NEXT",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 2", true }
-},
-{
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_constdeclaration_3[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"CONSTANTS",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "CONSTANTS",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_constdeclaration {
@@ -460,10 +444,10 @@ struct _Node_constdeclaration {
 	const char* expected; 
 };
 static const _Node_constdeclaration g_nodes_constdeclaration[] = {
-  { 1, 2002, 1, -1, g_code_constdeclaration_0, 2, -1, "'const'" },
-  { 2, 0, 2, -1, g_code_constdeclaration_1, 5, 0, nullptr },
-  { 2, 0, 2, 3, g_code_constdeclaration_2, 7, 0, nullptr },
-  { 0, 0, -1, -1, g_code_constdeclaration_3, 5, -1, nullptr },
+  { 1, 2002, 1, -1, g_code_constdeclaration_0, (int)(sizeof(g_code_constdeclaration_0)/sizeof(g_code_constdeclaration_0[0])), -1, "'const'" },
+  { 2, 0, 2, -1, g_code_constdeclaration_1, (int)(sizeof(g_code_constdeclaration_1)/sizeof(g_code_constdeclaration_1[0])), 0, nullptr },
+  { 2, 0, 2, 3, g_code_constdeclaration_2, (int)(sizeof(g_code_constdeclaration_2)/sizeof(g_code_constdeclaration_2[0])), 0, nullptr },
+  { 0, 0, -1, -1, g_code_constdeclaration_3, (int)(sizeof(g_code_constdeclaration_3)/sizeof(g_code_constdeclaration_3[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_constdeclaration() {
@@ -507,81 +491,81 @@ int PascalliParser::parse_constdeclaration() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_typespecification_0[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"TypeSpecificationItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "TypeSpecificationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"tname",
-	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "tname",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_typespecification_1[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"TypeSpecificationItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "TypeSpecificationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"tname",
-	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "tname",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_typespecification_2[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"TypeSpecificationItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "TypeSpecificationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"tname",
-	{ ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "tname",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_typespecification {
@@ -595,9 +579,9 @@ struct _Node_typespecification {
 	const char* expected; 
 };
 static const _Node_typespecification g_nodes_typespecification[] = {
-  { 1, 2003, -1, 1, g_code_typespecification_0, 3, -1, "'integer'" },
-  { 1, 2004, -1, 2, g_code_typespecification_1, 3, -1, "'real'" },
-  { 1, 2005, -1, -1, g_code_typespecification_2, 3, -1, "'string'" },
+  { 1, 2003, -1, 1, g_code_typespecification_0, (int)(sizeof(g_code_typespecification_0)/sizeof(g_code_typespecification_0[0])), -1, "'integer'" },
+  { 1, 2004, -1, 2, g_code_typespecification_1, (int)(sizeof(g_code_typespecification_1)/sizeof(g_code_typespecification_1[0])), -1, "'real'" },
+  { 1, 2005, -1, -1, g_code_typespecification_2, (int)(sizeof(g_code_typespecification_2)/sizeof(g_code_typespecification_2[0])), -1, "'string'" },
 };
 
 int PascalliParser::parse_typespecification() {
@@ -640,129 +624,121 @@ int PascalliParser::parse_typespecification() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_variablessequence_0[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"role",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Dup,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Dup,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_variablessequence_2[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Set,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"role",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::buchar::ast::assembler::ValueKind::Literal, "declaration", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RC,
-	"",
-	"NEXT",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 3", true }
-},
-{
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_variablessequence_3[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_variablessequence {
@@ -776,10 +752,10 @@ struct _Node_variablessequence {
 	const char* expected; 
 };
 static const _Node_variablessequence g_nodes_variablessequence[] = {
-  { 2, 0, 1, -1, g_code_variablessequence_0, 6, 2, nullptr },
+  { 2, 0, 1, -1, g_code_variablessequence_0, (int)(sizeof(g_code_variablessequence_0)/sizeof(g_code_variablessequence_0[0])), 2, nullptr },
   { 1, 2006, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_variablessequence_2, 8, 2, nullptr },
-  { 0, 0, -1, -1, g_code_variablessequence_3, 1, -1, nullptr },
+  { 2, 0, 1, -1, g_code_variablessequence_2, (int)(sizeof(g_code_variablessequence_2)/sizeof(g_code_variablessequence_2[0])), 2, nullptr },
+  { 0, 0, -1, -1, g_code_variablessequence_3, (int)(sizeof(g_code_variablessequence_3)/sizeof(g_code_variablessequence_3[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_variablessequence() {
@@ -823,61 +799,53 @@ int PascalliParser::parse_variablessequence() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_vardeclarationitem_3[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"VarDeclarationItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "VarDeclarationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RB,
-	"",
-	"IDENTIFIERS",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RB,
+  "",
+  "IDENTIFIERS",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"TYPE",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "TYPE",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 4", true }
-},
-{
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_vardeclarationitem {
@@ -894,7 +862,7 @@ static const _Node_vardeclarationitem g_nodes_vardeclarationitem[] = {
   { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
   { 1, 2007, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, nullptr, 0, 5, nullptr },
-  { 1, 2001, -1, -1, g_code_vardeclarationitem_3, 7, -1, "';'" },
+  { 1, 2001, -1, -1, g_code_vardeclarationitem_3, (int)(sizeof(g_code_vardeclarationitem_3)/sizeof(g_code_vardeclarationitem_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_vardeclarationitem() {
@@ -939,163 +907,155 @@ int PascalliParser::parse_vardeclarationitem() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_vardeclaration_0[] = {
- {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"VarDeclarationBlockASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "VarDeclarationBlockASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_vardeclaration_1[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Dup,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Dup,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_vardeclaration_2[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RC,
-	"",
-	"NEXT",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 5", true }
-},
-{
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_vardeclaration_3[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"VARIABLES",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "VARIABLES",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_vardeclaration {
@@ -1109,10 +1069,10 @@ struct _Node_vardeclaration {
 	const char* expected; 
 };
 static const _Node_vardeclaration g_nodes_vardeclaration[] = {
-  { 1, 2008, 1, -1, g_code_vardeclaration_0, 2, -1, "'var'" },
-  { 2, 0, 2, -1, g_code_vardeclaration_1, 5, 7, nullptr },
-  { 2, 0, 2, 3, g_code_vardeclaration_2, 7, 7, nullptr },
-  { 0, 0, -1, -1, g_code_vardeclaration_3, 5, -1, nullptr },
+  { 1, 2008, 1, -1, g_code_vardeclaration_0, (int)(sizeof(g_code_vardeclaration_0)/sizeof(g_code_vardeclaration_0[0])), -1, "'var'" },
+  { 2, 0, 2, -1, g_code_vardeclaration_1, (int)(sizeof(g_code_vardeclaration_1)/sizeof(g_code_vardeclaration_1[0])), 7, nullptr },
+  { 2, 0, 2, 3, g_code_vardeclaration_2, (int)(sizeof(g_code_vardeclaration_2)/sizeof(g_code_vardeclaration_2[0])), 7, nullptr },
+  { 0, 0, -1, -1, g_code_vardeclaration_3, (int)(sizeof(g_code_vardeclaration_3)/sizeof(g_code_vardeclaration_3[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_vardeclaration() {
@@ -1212,103 +1172,105 @@ int PascalliParser::parse_declaration() {
 }
 
 static const ::buchar::ast::assembler::Instr g_code_sequence_0[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Dup,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Dup,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::buchar::ast::assembler::Instr g_code_sequence_1[] = {
- {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+{
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Pop,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Create,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"SequenceItemASTNode",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"ITEM",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::SetNode,
-	::buchar::ast::assembler::Reg::RB,
-	::buchar::ast::assembler::Reg::RC,
-	"",
-	"NEXT",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::SetNode,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-	::buchar::ast::assembler::Op::Log,
-	::buchar::ast::assembler::Reg::RA,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "Point 6", true }
-},
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::buchar::ast::assembler::Instr g_code_sequence_2[] = {
 {
-	::buchar::ast::assembler::Op::Push,
-	::buchar::ast::assembler::Reg::RC,
-	::buchar::ast::assembler::Reg::RA,
-	"",
-	"",
-	{ ::buchar::ast::assembler::ValueKind::Literal, "", true }
+  ::buchar::ast::assembler::Op::Pop,
+  ::buchar::ast::assembler::Reg::RB,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 struct _Node_sequence {
@@ -1322,9 +1284,9 @@ struct _Node_sequence {
 	const char* expected; 
 };
 static const _Node_sequence g_nodes_sequence[] = {
-  { 2, 0, 1, -1, g_code_sequence_0, 5, 9, nullptr },
-  { 2, 0, 1, 2, g_code_sequence_1, 7, 9, nullptr },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 1, -1, g_code_sequence_0, (int)(sizeof(g_code_sequence_0)/sizeof(g_code_sequence_0[0])), 9, nullptr },
+  { 2, 0, 1, 2, g_code_sequence_1, (int)(sizeof(g_code_sequence_1)/sizeof(g_code_sequence_1[0])), 9, nullptr },
+  { 0, 0, -1, -1, g_code_sequence_2, (int)(sizeof(g_code_sequence_2)/sizeof(g_code_sequence_2[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_sequence() {

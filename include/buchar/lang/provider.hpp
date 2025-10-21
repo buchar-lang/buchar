@@ -50,6 +50,7 @@ struct Provider {
 
   // Register language-specific AST nodes (prefer names "<lang>::LocalName").
   virtual void register_ast_nodes(buchar::ast::LangRegistrar& reg) const = 0;
+
 };
 
 } // namespace buchar::lang

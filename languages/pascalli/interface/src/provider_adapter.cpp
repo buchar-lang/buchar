@@ -48,7 +48,7 @@ bool PascalliHardcodedProvider::parse_file_with_spec(
   ::buchar::langs::pascalli::parser::PascalliParser P;
   P.setAstLanguageKey(language_key());
   P.resetSpec(spec);
-
+  
   if (!P.parseFile(path)) { outRoot.reset(); return false; }
   outRoot = std::move(P.rootHandle());
   return static_cast<bool>(outRoot);

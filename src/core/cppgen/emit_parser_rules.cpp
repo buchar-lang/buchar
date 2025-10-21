@@ -352,44 +352,57 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
         const std::string srn = sanitize_ident(rn);
 
         // Emit per-node code arrays (if any)
-        for (std::size_t i=0;i<rr->nodes.size();++i) {
+        std::vector<int> segLen(rr->nodes.size(), 0); // emitted (filtered) lengths
+
+        for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
             const IRNode& n = rr->nodes[i];
-            if (n.codeIR.empty()) continue;
+            if (n.codeIR.empty()) { segLen[i] = 0; continue; }
+
+            // Count after filtering
+            int emitted = 0;
+            for (const auto& instr : n.codeIR) {
+                if (should_emit(instr)) ++emitted;
+            }
+            segLen[i] = emitted;
+
+            // If nothing left after filtering, do NOT emit an array
+            if (emitted == 0) continue;
+
             out << "static const ::buchar::ast::assembler::Instr "
-                << "g_code_" << srn << "_" << i << "[] = {\n ";
+                << "g_code_" << srn << "_" << i << "[] = {\n";
+
             bool first = true;
-            for (std::size_t k=0;k<n.codeIR.size();++k) {
-                auto instr = n.codeIR[k];
-                if (!should_emit(instr)) continue;           // skip logging ops
-                if (!first) out << ",\n";                    // print delimiter only after >=1 real item
+            for (const auto& instr : n.codeIR) {
+                if (!should_emit(instr)) continue;
+                if (!first) out << ",\n";
                 emit_instr(out, instr);
                 first = false;
             }
             out << "\n};\n";
-        } 
+        }
 
         // Compact node table
         out << "struct _Node_" << srn << " {\n "
-               "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ \n"
-               "\tint termId; \n\tint next; \n\tint alt; \n"
-               "\tconst ::buchar::ast::assembler::Instr* code; \n\tint codeLen; \n"
-               "\tint calleeTag; /*-1 if none*/ \n\tconst char* expected; \n"
-               "};\n";
+            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ \n"
+            "\tint termId; \n\tint next; \n\tint alt; \n"
+            "\tconst ::buchar::ast::assembler::Instr* code; \n\tint codeLen; \n"
+            "\tint calleeTag; /*-1 if none*/ \n\tconst char* expected; \n"
+            "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
-        for (std::size_t i=0;i<rr->nodes.size();++i) {
+        for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
             const IRNode& n = rr->nodes[i];
-            int kind = 0;
-            switch (n.kind) {
-                case IRNode::Kind::Epsilon:     kind = 0; break;
-                case IRNode::Kind::Terminal:    kind = 1; break;
-                case IRNode::Kind::Nonterminal: kind = 2; break;
-            }
-            std::string codePtr  = "nullptr";
-            std::string codeLen  = "0";
-            if (!n.codeIR.empty()) {
+            int kind = (n.kind == IRNode::Kind::Epsilon) ? 0 :
+                    (n.kind == IRNode::Kind::Terminal) ? 1 : 2;
+
+            // code pointer & length (only if emitted > 0)
+            std::string codePtr = "nullptr";
+            std::string codeLen = "0";
+            if (segLen[i] > 0) {
                 std::ostringstream nm; nm << "g_code_" << srn << "_" << i;
-                codePtr = nm.str(); codeLen = std::to_string(n.codeIR.size());
+                const std::string arr = nm.str();
+                codePtr = arr;
+                codeLen = "(int)(sizeof(" + arr + ")/sizeof(" + arr + "[0]))";
             }
 
             int calleeTag = -1;
@@ -398,15 +411,14 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 if (it != calleeIndex.end()) calleeTag = it->second;
             }
 
-            // Pretty expectation for terminals: use grammar spelling if any
             std::string expected;
             if (n.kind == IRNode::Kind::Terminal) {
-                 if (n.src && !n.src->terminalLexeme.empty()) {
-                     expected.reserve(n.src->terminalLexeme.size() + 3);
-                     expected.push_back('\'');
-                     expected += cxx_escape(n.src->terminalLexeme);
-                     expected.push_back('\'');
-                 }
+                if (n.src && !n.src->terminalLexeme.empty()) {
+                    expected.reserve(n.src->terminalLexeme.size() + 3);
+                    expected.push_back('\'');
+                    expected += cxx_escape(n.src->terminalLexeme);
+                    expected.push_back('\'');
+                }
             }
 
             out << "  { "

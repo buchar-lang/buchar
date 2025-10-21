@@ -27,15 +27,16 @@
       "args": [
         "parse",
         "--language", "pascalli",
-        "--mode", "dynamic",
+        "--mode", "hardcoded",
         "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.syn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-syntax",
         "--print-specs",
         "--print-ast",
+        "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "2",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_error.001.pas"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.004.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

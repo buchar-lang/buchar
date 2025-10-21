@@ -11,6 +11,10 @@
 #include <vector>
 #include <string>
 
+// For logging output stream
+#include <iosfwd>   // for std::ostream
+
+
 namespace buchar::ast {
 
 /// Which of the three registers
@@ -23,6 +27,9 @@ public:
     enum class LogLevel : uint8_t { Error = 0, Log = 1, Ops = 2, Verbose = 3 };
 
     ASTComputer();
+
+    // Optional convenience (read-only)
+    size_t stackDepth() const noexcept { return stack_.size(); }
 
     // --- logging API ---
     void setLogger(std::ostream* os, LogLevel lvl = LogLevel::Ops) noexcept;
@@ -181,6 +188,7 @@ private:
         explicit IndentGuard(const ASTComputer* s) : self(s) { const_cast<ASTComputer*>(self)->logIndent_++; }
         ~IndentGuard() { const_cast<ASTComputer*>(self)->logIndent_--; }
     };
+
 };
 
 } // namespace buchar::ast
