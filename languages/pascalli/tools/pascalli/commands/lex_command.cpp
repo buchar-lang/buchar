@@ -18,17 +18,17 @@ namespace buchar::cli {
 class LexCmd final : public Subcommand {
 public:
   const char* name() const override { return "lex"; }
-  const char* help() const override { return "Lex input using the hardcoded Buchar lexer."; }
+  const char* help() const override { return "Lex input using the hardcoded Pascalli lexer."; }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchar lex", "Lex input using the built-in Buchar lexer.");
+    cxxopts::Options opts("pascalli lex", "Lex input using the built-in Pascalli lexer.");
     opts.add_options()
       ("I,include","Extra include directories (repeatable).", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
       ("files","Files to tokenize (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help","Show help");
     opts.parse_positional({"files"});
-    auto ap = make_argv("buchar lex", args);
+    auto ap = make_argv("pascalli lex", args);
 
     cxxopts::ParseResult res;
     try { res = opts.parse(ap.argc, ap.argv.data()); }
@@ -37,7 +37,7 @@ public:
 
     buchar::cli::cmd::LexOptions o;
     o.mode = buchar::cli::cmd::LexMode::Hardcoded;
-    o.language = std::string("buchar");
+    o.language = std::string("pascalli");
     if (res.count("include")) o.include_dirs = res["include"].as<std::vector<std::string>>();
     if (res.count("files"))   o.files        = res["files"].as<std::vector<std::string>>();
     o.print_specs = res["print-specs"].as<bool>();

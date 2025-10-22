@@ -20,13 +20,13 @@ echo Bind Directory Full Path: %BINDIRFULL%
 pushd "%SOURCESDIRFULL%"
 set "files="
 set "sep="
-for /r %%f in ("*.buchar") do (
+for /r %%f in ("*.pas") do (
     echo Testing file: %%~nxf
     set "files=!files!!sep!"%%~nxf""
     set "sep= "    
 )
 
-"%BINDIRFULL%\buchar" lex^
+"%BINDIRFULL%\pascalli" lex^
     --print-specs^
     !files!
 

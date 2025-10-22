@@ -24,13 +24,13 @@ static void register_all(Registry& reg) {
 }
 
 static void print_usage(const Registry& reg) {
-  std::cerr << "Usage: buchar <command> [options]\nCommands:";
+  std::cerr << "Usage: pascalli <command> [options]\nCommands:";
   for (auto& n : reg.names()) std::cerr << " " << n;
-  std::cerr << "\nTry: buchar <command> --help\n";
+  std::cerr << "\nTry: pascalli <command> --help\n";
 }
 
 int main(int argc, char** argv) {
-  printf("Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
+  printf("Pascalli made by Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
   printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }

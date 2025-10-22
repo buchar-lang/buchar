@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=pascalli.syn"
+set "SYNTAXFILE=pascalli.bgsyn"
 set "LANGUAGESDIR=..\..\..\..\..\languages"
 set "SYNTAXFILEDIR=..\..\..\..\..\languages\pascalli\grammar"
 set "INCLUDEDIR=..\..\..\..\..\languages\pascalli\grammar\modules"

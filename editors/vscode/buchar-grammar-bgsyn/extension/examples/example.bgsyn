@@ -1,0 +1,40 @@
+// Example Buchar grammar (.bgsyn)
+
+#include "modules/blocks.bgsyn"
+
+<start> =
+    <sequence> '.' ;
+
+<identifier> =
+    $ : {
+        CREATE RA IdentifierASTNode;
+        SETA identifier $;
+        PUSH RA;
+    }
+    ;
+
+<number> =
+    # : {
+        CREATE RA NumberASTNode;
+        SETA value #;
+        PUSH RA;
+    }
+    ;
+
+<string> =
+    @ : {
+        LOG Point 1;
+        CREATE RA StringASTNode;
+        LOG Point 2;
+        SETA text @;
+        LOG Point 3;
+        PUSH RA;
+        LOG Point 4;
+    }
+    ;
+
+<value> =
+    <number>
+    ,
+    <string>
+    ;

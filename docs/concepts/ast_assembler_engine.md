@@ -25,12 +25,12 @@
 
 ### Placeholders in `SETx`
 
-* Unquoted `#` and `$` are **placeholders**.
+* Unquoted `#`, `$`, and `@` are **placeholders**.
 
-  * Engine resolves them via callbacks: `bindHashResolver`, `bindDollarResolver`.
-  * If callbacks are absent/return empty, engine falls back to static values: `setPlaceholderHash`, `setPlaceholderDollar`.
+  * Engine resolves them via callbacks: `bindHashResolver`, `bindDollarResolver`, and , `bindAtResolver`.
+  * If callbacks are absent/return empty, engine falls back to static values: `setPlaceholderHash`, `setPlaceholderDollar`, `setPlaceholderAt`.
   * If still unset → throws.
-* Quoted `"#"` / `"$"` are **literals**, not placeholders.
+* Quoted `"#"` / `"$"` / `"@"` are **literals**, not placeholders.
 
 ## Grammar (informal)
 

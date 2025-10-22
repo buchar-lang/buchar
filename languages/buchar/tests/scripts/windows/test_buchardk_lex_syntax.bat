@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=buchar.syn"
+set "SYNTAXFILE=buchar.bgsyn"
 set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
 set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
 set "BINDIR=..\..\..\..\..\out\build\%MODE%"
@@ -27,7 +27,7 @@ echo Bind Directory Full Path: %BINDIRFULL%
 @REM pushd "%SYNTAXFILEDIR%"
 @REM set "files="
 @REM set "sep="
-@REM for /r %%f in ("*.syn") do (
+@REM for /r %%f in ("*.bgsyn") do (
 @REM     echo Testing file: %%~nxf
 @REM     set "files=!files!!sep!"%LEXERDIR%\%%~nxf""
 @REM     set "sep= "

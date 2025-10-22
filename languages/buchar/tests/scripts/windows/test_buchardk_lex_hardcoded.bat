@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=buchar.syn"
+set "SYNTAXFILE=buchar.bgsyn"
 set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
 set "LANGUAGESDIR=..\..\..\..\..\languages"
 set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"

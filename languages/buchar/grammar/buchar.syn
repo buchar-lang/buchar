@@ -1,4 +1,10 @@
-#include "modules/arithmetics.syn"
+// =============================================
+// File: languages\pascalli\grammar\pascalli.syn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+#include "modules/arithmetics.bgsyn"
 
 <start> = 
 	<expression> '.'.

@@ -1,0 +1,26 @@
+{
+  "Angle rule": {
+    "prefix": "rule",
+    "body": [
+      "<${1:Nonterminal}> = ${2:expression} ;"
+    ],
+    "description": "Insert a nonterminal rule skeleton with angle brackets"
+  },
+  "Alt (comma)": {
+    "prefix": "altc",
+    "body": [
+      "${1:Alt1} ,",
+      "${2:Alt2}"
+    ],
+    "description": "Comma-separated alternative"
+  },
+  "Action": {
+    "prefix": "act",
+    "body": [
+      ": {",
+      "    ${1:INSTR}",
+      "}"
+    ],
+    "description": "Attach an action block"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "buchar-grammar-bgsyn",
+  "displayName": "Buchar Grammar (BGSYN)",
+  "description": "Syntax highlighting for Buchar grammar description files (.bgsyn).",
+  "version": "0.2.0",
+  "publisher": "nbcf",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "license": "MIT",
+  "contributes": {
+    "languages": [
+      {
+        "id": "buchar-grammar",
+        "aliases": [
+          "Buchar Grammar",
+          "bgsyn"
+        ],
+        "extensions": [
+          ".bgsyn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "buchar-grammar",
+        "scopeName": "source.bgsyn",
+        "path": "./syntaxes/buchar-grammar.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "buchar-grammar",
+        "path": "./snippets/buchar-grammar.json"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://example.com/nbcf/buchar-grammar-bgsyn"
+  }
+}

@@ -18,17 +18,17 @@ namespace buchar::cli {
 class ParseCmd final : public Subcommand {
 public:
   const char* name() const override { return "parse"; }
-  const char* help() const override { return "Parse program files with the hardcoded Buchar frontend and print ASTs."; }
+  const char* help() const override { return "Parse program files with the hardcoded Pascalli frontend and print ASTs."; }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchar parse", "Parse program files and print ASTs.");
+    cxxopts::Options opts("pascalli parse", "Parse program files and print ASTs.");
     opts.add_options()
       ("print-ast","Print AST for each program.", cxxopts::value<bool>()->default_value("true"))
       ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
       ("files","Program files (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help","Show help");
     opts.parse_positional({"files"});
-    auto ap = make_argv("buchar parse", args);
+    auto ap = make_argv("pascalli parse", args);
 
     cxxopts::ParseResult res;
     try { res = opts.parse(ap.argc, ap.argv.data()); }
@@ -37,7 +37,7 @@ public:
 
     buchar::cli::cmd::ParseOptions o;
     o.mode       = buchar::cli::cmd::ParseMode::Hardcoded;
-    o.language   = std::string("buchar");
+    o.language   = std::string("pascalli");
     o.print_ast  = res["print-ast"].as<bool>();
     o.print_specs= res["print-specs"].as<bool>();
     if (res.count("files")) o.files = res["files"].as<std::vector<std::string>>();

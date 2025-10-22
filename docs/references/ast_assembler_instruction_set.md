@@ -40,7 +40,7 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
 
 1. **Quoted string** — `"hello"` or `'hello'` (outer quotes stripped; no escapes by default).
 2. **Bare string** — `hello_world` (used as-is, trimmed).
-3. **Placeholders** — `#` or `$` (unquoted) resolved by the host at runtime (see §6.3).
+3. **Placeholders** — `#`, `$`, and `@` (unquoted) resolved by the host at runtime (see §6.3).
    If quoted (`"#"`), treated as a literal.
 
 ---
@@ -129,7 +129,7 @@ SETC FieldName, Value;
 ```
 
 Set a **string** field on the node in `RA`/`RB`/`RC` respectively.
-`Value` may be quoted/bare or a placeholder (`#`/`$`).
+`Value` may be quoted/bare or a placeholder (`#`/`$`/`@`).
 
 Errors: empty target register; field not string-settable; unresolved placeholder.
 
@@ -186,6 +186,7 @@ If no token supplier is set, `PUSHTOKEN` is a no-op. If there’s no pending tok
 LOG "message text";
 LOG $;
 LOG #;
+LOG @;
 ```
 
 Emit a log line at **Ops** level. The operand is a **Value** (quoted/bare or placeholder). Placeholders resolve via the host’s resolvers.
@@ -234,7 +235,7 @@ Repeat as needed; the top of stack remains `newTail`. When finished, **drop `tai
 * `POP R?` when stack is empty → runtime error.
 * `CREATE R?, UnknownType` → runtime error.
 * `SETx Field, Value` on a non-string field → runtime error.
-* `SETx Field, #/$` when placeholder is unset → runtime error.
+* `SETx Field, #/$/@` when placeholder is unset → runtime error.
 * `SETNODE*` to a non-node field → runtime error.
 * `SETNODE*` on a node that was already moved from the arena → runtime error (“not in arena”).
 
@@ -254,10 +255,22 @@ Implementations should report the failing instruction op/position in diagnostics
 * `CREATE` can be configured with a **default token seed mode** (`None`, `CopyFull`, `CopyLocOnly`, `AdoptFull`).
 * `PUSHTOKEN/POPTOKEN*` provide explicit, per-node token attachment control.
 
-### 6.3 Placeholders (`#`, `$`)
+### 6.3 Placeholders (`#`, `$`, `@`)
 
 * Treated as exact single tokens when **unquoted**. Resolved through host-supplied resolvers.
-* If **quoted**, they are just literal `#` or `$`.
+* If **quoted**, they are just literal `#`, `$`, `@`.
+
+#### `$` --- Identifier placeholder
+
+* It accepts and consumes the token representing an identifier.
+
+#### `#` --- Number placeholder
+
+* It accepts and consumes the token representing a number.
+
+#### `@` --- String placeholder
+
+* It accepts and consumes the token representing quoted string.
 
 ---
 
@@ -289,39 +302,43 @@ TypeName      := Identifier ;
 Identifier    := letter { letter | digit | '_' } ;
 
 StrValue      := Placeholder | Quoted | Bare ;
-Placeholder   := '#' | '$' ;
+Placeholder   := '#' | '$' | '@' ;
 Quoted        := ('"' { any-but-quote } '"')
                | ('\'' { any-but-quote } '\'') ;
 Bare          := { any-non-comma-non-semicolon-trimmed } ;
 ```
 
-*(Whitespace allowed around tokens; case-sensitive identifiers. Quoted `"#"`/`"$"` are literals.)*
+*(Whitespace allowed around tokens; case-sensitive identifiers. Quoted `"#"`/`"$"`/`"@"` are literals.)*
 
 ---
 
 ## 8) Quick Reference
 
-| Instruction            | Meaning                              |                                           |
-| ---------------------- | ------------------------------------ | ----------------------------------------- |
-| `CREATE R?, Type`      | Create node; put **handle** in `R?`  |                                           |
-| `PUSH R?`              | Move handle from `R?` to stack       |                                           |
-| `POP R?`               | Pop top handle into `R?`             |                                           |
-| `DUP`                  | Duplicate top stack handle           |                                           |
-| `SWAP`                 | Swap top two stack handles           |                                           |
-| `OVER`                 | Duplicate 2nd stack handle to top    |                                           |
-| `SETA Field, Value`    | Set **string** field on node in `RA` |                                           |
-| `SETB Field, Value`    | Set **string** field on node in `RB` |                                           |
-| `SETC Field, Value`    | Set **string** field on node in `RC` |                                           |
-| `SETNODEA Field, Rsrc` | Attach node (owning) to `RA.Field`   |                                           |
-| `SETNODEB Field, Rsrc` | Attach node (owning) to `RB.Field`   |                                           |
-| `SETNODEC Field, Rsrc` | Attach node (owning) to `RC.Field`   |                                           |
-| `PUSHTOKEN [ADOPT      | COPY]`                               | Push current lexer token to pending seeds |
-| `POPTOKENA [..]`       | Attach pending token to node in `RA` |                                           |
-| `POPTOKENB [..]`       | Attach pending token to node in `RB` |                                           |
-| `POPTOKENC [..]`       | Attach pending token to node in `RC` |                                           |
-| `LOG StrValue`         | Log a message (placeholders allowed) |                                           |
+| Instruction                | Meaning                              |                                           |
+| -------------------------- | ------------------------------------ | ----------------------------------------- |
+| `CREATE R?, Type`          | Create node; put **handle** in `R?`  |                                           |
+| `PUSH R?`                  | Move handle from `R?` to stack       |                                           |
+| `POP R?`                   | Pop top handle into `R?`             |                                           |
+| `DUP`                      | Duplicate top stack handle           |                                           |
+| `SWAP`                     | Swap top two stack handles           |                                           |
+| `OVER`                     | Duplicate 2nd stack handle to top    |                                           |
+| `SETA Field, Value`        | Set **string** field on node in `RA` |                                           |
+| `SETB Field, Value`        | Set **string** field on node in `RB` |                                           |
+| `SETC Field, Value`        | Set **string** field on node in `RC` |                                           |
+| `SETNODEA Field, Rsrc`     | Attach node (owning) to `RA.Field`   |                                           |
+| `SETNODEB Field, Rsrc`     | Attach node (owning) to `RB.Field`   |                                           |
+| `SETNODEC Field, Rsrc`     | Attach node (owning) to `RC.Field`   |                                           |
+| `PUSHTOKEN [ADOPT\|COPY]`  | Push current lexer token to pending seeds |                                           |
+| `POPTOKENA [..]`           | Attach pending token to node in `RA` |                                           |
+| `POPTOKENB [..]`           | Attach pending token to node in `RB` |                                           |
+| `POPTOKENC [..]`           | Attach pending token to node in `RC` |                                           |
+| `LOG StrValue`             | Log a message (placeholders allowed) |                                           |
+| `LOGINDENT [UP\|DOWN\|RESET\|<num>]`             | Increases/decreases/resets the level of logindentation  |                                           |
+| `LOGSTACK`                 | Dumps a list of AST nodes stored in the stack |                                           |
+| `LOGREG [RA] [RB] [RB]`    | Logs the AST node stored in the registers |                                           |
+| `LOGREGALL`                | Dumps a list of AST nodes stored in all registers |                                           |
 
-**Values for `SETx`/`LOG`:** `"text"`, `'text'`, `text`, `#`, `$`.
+**Values for `SETx`/`LOG`:** `"text"`, `'text'`, `text`, `#`, `$`, `@`.
 
 ---
 

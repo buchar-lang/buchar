@@ -1,5 +1,0 @@
-#include "modules/blocks_reversed.syn"
-//#include "modules/blocks.syn"
-
-<start> = 
-	<sequence> '.'.

@@ -10,8 +10,12 @@ ASTComputer machine;
 ASTAssemblerEngine engine(machine);
 
 // Hook placeholders to the parser state
+// for parsing numbers
 engine.bindHashResolver([&parser]{ return parser.currentIdentifier(); });
+// for parsing identifiers
 engine.bindDollarResolver([&parser]{ return parser.currentLiteralText(); });
+// for parsing quoted strings
+engine.bindAtResolver([&parser]{ return parser.currentLiteralText(); });
 ```
 
 ## 2) Example: parse a primary expression

@@ -33,6 +33,9 @@ resources/
 clang-debug-win/
 clang-release-win/
 
+# VS Code extension build artifacts
+editors/vscode/**/node_modules/
+editors/vscode/**/*.vsix
 
 # CLion
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can

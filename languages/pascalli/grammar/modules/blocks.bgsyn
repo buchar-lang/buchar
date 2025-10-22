@@ -166,7 +166,7 @@
         CREATE RC SequenceItemASTNode;           // RC = newTail
         SETNODEC ITEM RA;                        // newTail.ITEM = item
         SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                   // [block, head, newTail]
+        PUSH RC                                  // [block, head, newTail]
     } ]
     : {
         // finalize: drop tail, attach head to block.VARIABLES
@@ -206,5 +206,4 @@
         LOG ******* FINALIZING SEQUENCE DECLARATION ********;
         POP RB                                   // drop tail, leave head
     } 
-    
     ;
