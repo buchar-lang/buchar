@@ -1,0 +1,41 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_declarations.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+<declaration> =
+    <constdeclaration> 
+    ,
+    <vardeclaration>
+    ,
+    <proceduredeclaration>
+    ,
+    <functiondeclaration>
+    ;
+
+<declarationssequence> =
+    <declaration> : {
+        // top-level list in source order: [head, tail=head]
+        LOG <declarationssequence> BEGIN;
+        LOGINDENT UP;
+        POP RA;                                  
+        CREATE RB SequenceItemASTNode;          
+        SETNODEB ITEM RA;                       
+        PUSH RB;                                 
+        DUP                                      
+    }
+    [ <declaration> : {
+        // append: [head, tail, decl]
+        POP RA;                                  
+        POP RB;                                  // RB = tail
+        CREATE RC SequenceItemASTNode;           // RC = newTail
+        SETNODEC ITEM RA;                        // newTail.ITEM = decl
+        SETNODEB NEXT RC;                        // tail.NEXT = newTail
+        PUSH RC                                  // [head, newTail]
+    } ]  : {
+        POP RB;                                  // drop tail, leave head
+        LOGINDENT DOWN;
+        LOG <declarationssequence> END;
+    } 
+    ;

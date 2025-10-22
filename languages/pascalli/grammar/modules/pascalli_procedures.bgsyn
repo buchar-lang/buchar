@@ -1,0 +1,39 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_procedures.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+<proceduredeclaration> =
+    'procedure' <identifier> <procedureparamlist> : {
+        // stack: [..., name, paramsHead]
+        LOG <proceduredeclaration> BEGIN;
+        LOGINDENT UP;
+        POP RB;                                   // RB = paramsHead
+        POP RA;                                   // RA = name
+        CREATE RC ProcedureDeclarationASTNode;
+        SETNODEC IDENT RA;
+        SETNODEC PARAMETERS RB;
+        PUSH RC;
+        LOGINDENT DOWN;
+        LOG <proceduredeclaration> END;
+    }
+    ;
+
+<functiondeclaration> =
+    'function' <identifier> <functionparamlist> <typespecification> ';' : {
+        // stack: [..., name, paramsHead, returnType]
+        LOG <functiondeclaration> BEGIN;
+        LOGINDENT UP;
+        CREATE RC FunctionDeclarationASTNode;
+        POP RA;                                   // RA = returnType
+        SETNODEC RETURNTYPE RA;
+        POP RA;                                   // RB = paramsHead
+        SETNODEC PARAMETERS RA;
+        POP RA;                                   // RC = name
+        SETNODEC IDENT RA;
+        PUSH RC;
+        LOGINDENT DOWN;
+        LOG <functiondeclaration> END;
+    }
+    ;

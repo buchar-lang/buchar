@@ -5,13 +5,26 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include <buchar/langs/pascalli/ast/registry.hpp>
-#include <buchar/langs/pascalli/ast/pascalli_modules.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_constants.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_declarations.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_parameters.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_procedures.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_types.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_values.hpp>
+#include <buchar/langs/pascalli/ast/pascalli_variables.hpp>
+
 
 namespace buchar::langs::pascalli::ast {
 
 // New entry point (preferred by provider adapters)
 void register_pascalli_nodes(::buchar::ast::LangRegistrar* reg) {
-    registerModulesNodes(reg);
+    registerConstantsNodes(reg);
+    registerDeclarationsNodes(reg);
+    registerParametersNodes(reg);
+    registerProceduresNodes(reg);
+    registerTypesNodes(reg);
+    registerValuesNodes(reg);
+    registerVariablesNodes(reg);
 }
 
 } // namespace buchar::langs::pascalli::ast

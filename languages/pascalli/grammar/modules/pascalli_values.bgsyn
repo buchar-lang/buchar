@@ -1,0 +1,36 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_values.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+<identifier> =
+    $ : {
+            CREATE RA IdentifierASTNode; 
+            SETA identifier $; 
+            PUSH RA
+        }
+    ;
+    
+<number> =
+    # : {
+            CREATE RA NumberASTNode; 
+            SETA value #; 
+            PUSH RA
+        }
+    ;
+
+<string> =
+    @ : {
+            CREATE RA StringASTNode; 
+            SETA text @; 
+            PUSH RA;
+        }
+    ;
+
+<value> =
+    <number>
+    ,
+    <string>
+    ;
+

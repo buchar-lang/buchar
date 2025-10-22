@@ -1,10 +1,16 @@
 // =============================================
-// File: languages\pascalli\grammar\pascalli.syn
+// File: languages\pascalli\grammar\pascalli_pascalli.syn
 // =============================================
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include "modules/blocks.bgsyn"
+#include "modules/pascalli_constants.bgsyn"
+#include "modules/pascalli_declarations.bgsyn"
+#include "modules/pascalli_parameters.bgsyn"
+#include "modules/pascalli_procedures.bgsyn"
+#include "modules/pascalli_types.bgsyn"
+#include "modules/pascalli_values.bgsyn"
+#include "modules/pascalli_variables.bgsyn"
 
 <start> = 
-	<sequence> '.'.
+	<declarationssequence> '.'.

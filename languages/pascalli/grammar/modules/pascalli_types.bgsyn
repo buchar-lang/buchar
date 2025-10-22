@@ -1,0 +1,26 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_types.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+<typespecification> =
+    'integer' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #; 
+            PUSH RA
+        }
+    ,
+    'real' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #; 
+            PUSH RA
+        }
+    ,
+    'string' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #; 
+            PUSH RA
+        }
+    ;
+

@@ -3,7 +3,7 @@
   "version": "0.1.0",
 
   "grammar": {
-    "main": "languages/pascalli/grammar/pascalli.syn",
+    "main": "languages/pascalli/grammar/pascalli.bgsyn",
     "includePaths": [
       "languages/pascalli/grammar/modules"
     ]

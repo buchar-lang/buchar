@@ -1,0 +1,54 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_constants.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+<constdeclarationitem> =
+    <identifier> '=' <value> ';' : {
+            POP RA; 
+            POP RB; 
+            SETB role 'declaration';
+            CREATE RC ConstDeclarationItemASTNode;
+            SETNODEC IDENT RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+<constdeclaration> =
+    'const' : {
+            LOG <constdeclaration> BEGIN;
+            LOGINDENT UP;
+			CREATE RA ConstDeclarationBlockASTNode; 
+            PUSH RA;                                  // [block]			
+        }
+    <constdeclarationitem> : {
+            // start list in source order: [block, head, tail=head]
+            POP RA;                                   // RA = first item
+            CREATE RB SequenceItemASTNode;            // RB = head
+            SETNODEB ITEM RA;                         // head.ITEM = item
+            PUSH RB;                                  // [block, head]
+            DUP                                       // [block, head, tail=head]
+        }
+    [ <constdeclarationitem> : {
+            // append: stack before action: [block, head, tail, item]
+            POP RA;                                   // RA = item
+            POP RB;                                   // RB = tail
+            CREATE RC SequenceItemASTNode;            // RC = newTail
+            SETNODEC ITEM RA;                         // newTail.ITEM = item
+            SETNODEB NEXT RC;                         // tail.NEXT = newTail
+            PUSH RC;                                  // [block, head, newTail]
+        } ]
+    : {
+        // finalize: drop tail, attach head to block
+        POP RB;                                   // drop tail  → [block, head]
+        POP RA;                                   // RA = head
+        POP RB;                                   // RB = block
+        SETNODEB CONSTANTS RA;                    // block.CONSTANTS = head
+        PUSH RB;
+    	LOGINDENT DOWN;
+        LOG <constdeclaration> END;
+    }
+    ;
+

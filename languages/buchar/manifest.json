@@ -3,7 +3,7 @@
   "version": "0.1.0",
 
   "grammar": {
-    "main": "languages/buchar/grammar/buchar.syn",
+    "main": "languages/buchar/grammar/buchar.bgsyn",
     "includePaths": [
       "languages/buchar/grammar/modules"
     ]
