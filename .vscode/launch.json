@@ -2,17 +2,35 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run buchardk lex",
+      "name": "Run buchardk lex dynamic",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "lex",
-        "--language", "buchar",
+        "--language", "pascalli",
         "--mode", "dynamic",
-        "--syntax", "${workspaceFolder}/src/tests/fixtures/grammar/arithmetics_placeholders.syn",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         "--print-specs",
-        "${workspaceFolder}/src/tests/fixtures/parser/arithmetics_placeholders_pass.004.prg"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.005.pas"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run buchardk lex syntax",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "lex",
+        "--language", "pascalli",
+        "--mode", "syntax",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
+        "--print-specs",
+        "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

@@ -67,11 +67,72 @@ static std::string unescape_basic(std::string_view s) {
     return out;
 }
 
+// 1-based column -> 0-based index (safe even if the source misreports 0)
+static inline std::size_t col_to_idx(unsigned column1) {
+    return (column1 ? column1 : 1) - 1;
+}
+
 } // namespace
 
 namespace buchar::lex {
 
 using std::string;
+
+// Compare a small literal against the current line slice; never crosses EOL.
+inline bool matchPrefix(const SourceStack& src, const std::string& s) {
+    if (s.empty()) return true;
+    const auto& line = src.currentLineStr();
+    const unsigned col1 = src.currentColumn();
+    const std::size_t idx = (col1 ? col1 : 1) - 1;
+    if (idx + s.size() > line.size()) return false;
+    return std::equal(s.begin(), s.end(), line.begin() + idx);
+}
+
+// In lexer_engine.cpp (file-local, above namespace buchar::lex)
+static inline bool matchPrefixAtCursor(const buchar::lex::SourceStack& src,
+                                       const std::string& s)
+{
+    if (s.empty()) {
+        #ifdef LEXER_DEBUG
+        std::cerr << "[matchPrefixAtCursor]=true empty string matches\n";
+        #endif
+        return true;
+    }
+
+    // First char must match what the engine would actually read next:
+    char c0 = src.peek();
+    if (c0 == '\0' || c0 == '\n') {
+        #ifdef LEXER_DEBUG
+        std::cerr << "[matchPrefixAtCursor]=false crossed EOL/EOF\n";
+        #endif
+        return false; // never cross EOL/EOF
+    }
+    if (c0 != s[0]) {
+        #ifdef LEXER_DEBUG
+        std::cerr << "[matchPrefixAtCursor]=false first char \"" << c0 << "\" mismatch\n";
+        #endif
+        return false;
+    }
+
+    // For the rest, read from current line buffer by index. Never cross EOL.
+    const std::string line = src.currentLineStr();
+    unsigned col1 = src.currentColumn();                 // 1-based
+    std::size_t idx = (col1 ? col1 : 1) - 1;             // safe 0-based
+
+    // If the pattern is longer than what's left on this physical line, fail.
+    if (idx + s.size() > line.size()) {
+        #ifdef LEXER_DEBUG
+        std::cerr << "[matchPrefixAtCursor]=false pattern longer than line slice\n";
+        #endif
+        return false;
+    }
+
+    // Compare the remaining chars
+    #ifdef LEXER_DEBUG
+    std::cerr << "[matchPrefixAtCursor]=comparing rest of string \"" << std::string(s.begin() + 1, s.end()) << "\" with \"" << std::string(line.begin() + idx + 1, line.end()) << "\"\n";
+    #endif  
+    return std::equal(s.begin() + 1, s.end(), line.begin() + idx + 1);
+}
 
 // Canonicalize paths for stable comparisons (and lower-case on Windows)
 std::string LexerEngine::canonicalKey(const std::string& path) {
@@ -93,10 +154,19 @@ static bool longerFirst(const TerminalDef& a, const TerminalDef& b) {
     return a.spelling < b.spelling; // stable tie-breaker
 }
 
-LexerEngine::LexerEngine(LexerSpec spec) : spec_(std::move(spec)) {
+LexerEngine::LexerEngine(LexerSpec spec)
+  : spec_(std::move(spec)),
+    haveLookahead_(false),              // <— important
+    current_{},                         // TK_INVALID by default
+    lookahead_{}                        // TK_INVALID by default
+{
     resetSpec(spec_); // builds tables
     // Initialize with EOF token
     emit(TK_EOF, TokenKind::EndOfFile, {});
+}
+
+void LexerEngine::addIncludePath(std::string path) { 
+    spec_.includePaths.push_back(std::move(path)); 
 }
 
 void LexerEngine::resetSpec(LexerSpec spec) {
@@ -123,6 +193,10 @@ void LexerEngine::resetSpec(LexerSpec spec) {
     }
 }
 
+const LexerSpec& LexerEngine::spec() const { 
+    return spec_; 
+}
+
 void LexerEngine::resetInput() {
     // Clear the source stack
     src_.clear();
@@ -131,6 +205,15 @@ void LexerEngine::resetInput() {
     haveLookahead_ = false;
     current_   = Token{};   // TK_INVALID, loc reset
     lookahead_ = Token{};
+    tokStart_  = {};
+
+    // Make 'current_' benign so comment/whitespace scanning doesn't trip on it.
+    // (You used to do this in the ctor; do it here too.)
+    current_.id   = TK_EOF;
+    current_.kind = TokenKind::EndOfFile;
+    current_.lexeme.clear();
+    current_.loc = {}; // optional
+
 }
 
 bool LexerEngine::setFileName(const std::string& filename) {
@@ -146,6 +229,19 @@ void LexerEngine::setString(const std::string& virtualName, std::string text) {
     registerTopUnit();            // record this top-level unit    
 }
 
+// Peek k-th char ahead within the *current line* without advancing.
+// Returns '\n' if you hit the logical end-of-line, '\0' only when at global EOF.
+char LexerEngine::peekInline(std::size_t k) const {
+    if (src_.atGlobalEof()) return '\0';
+    const auto line = src_.currentLineStr();
+    const auto idx  = col_to_idx(src_.currentColumn());
+    if (idx + k < line.size()) return line[idx + k];
+    // we present a logical newline at eol (matches SourceStack::peekChar())
+    if (idx + k == line.size()) return '\n';
+    // should not reach here for normal use; treat as newline
+    return '\n';
+}
+
 const Token& LexerEngine::peek() {
     if (!haveLookahead_) {
         Token save = current_;
@@ -158,16 +254,16 @@ const Token& LexerEngine::peek() {
 }
 
 void LexerEngine::emit(TokenId id, TokenKind kind, std::string lexeme) {
+    if (tokStart_.fileId == 0) {
+        tokStart_.fileId = src_.currentFileId();
+        tokStart_.line   = src_.currentLine();
+        tokStart_.column = src_.currentColumn();
+        tokStart_.unitId = src_.currentUnitId();
+    }
     current_.id    = id;
     current_.kind  = kind;
     current_.lexeme = std::move(lexeme);
-    current_.loc = tokStart_;
-    /*
-    current_.loc.fileId = src_.currentFileId();
-    current_.loc.line   = src_.currentLine();
-    current_.loc.column = src_.currentColumn();
-    current_.loc.unitId = src_.currentUnitId();
-    */
+    current_.loc   = tokStart_;
 }
 
 void LexerEngine::emitError(const std::string& message) {
@@ -198,86 +294,120 @@ void LexerEngine::skipTrivia() {
 }
 
 bool LexerEngine::consumeOneComment() {
+    // Try each configured comment opener at the cursor (by spec only)
     for (const auto& d : spec_.delimiters) {
         if (!d.isComment) continue;
-        if (!startsWithAtCursor(d.open)) continue;
 
-        // Remember where comment started
-        SourceLocation commentStart;
-        commentStart.fileId = src_.currentFileId();
-        commentStart.line   = src_.currentLine();
-        commentStart.column = src_.currentColumn();
-        commentStart.unitId = src_.currentUnitId();
+    #if 1
+    if (d.isComment) {
+        auto line = src_.currentLineStr();
+        auto col  = src_.currentColumn();
+        #ifdef LEXER_DEBUG
+        std::cerr << "[consumeOneComment] col=" << col
+                << " open='" << d.open << "' "
+                << "line.size=" << line.size()
+                << " first bytes="
+                << (line.size()>0 ? (int)(unsigned char)line[0] : -1) << ' '
+                << (line.size()>1 ? (int)(unsigned char)line[1] : -1) << "\n"
+                << "  match=" << matchPrefixAtCursor(src_, d.open) << "\n";
+        #endif
+    }
+    #endif
 
-        // Consume opener
+
+        if (!matchPrefixAtCursor(src_, d.open)) {
+            continue;
+        }
+
+        // Remember start for diagnostics
+        SourceLocation start;
+        start.fileId = src_.currentFileId();
+        start.line   = src_.currentLine();
+        start.column = src_.currentColumn();
+        start.unitId = src_.currentUnitId();
+
+        // consume opener
         for (std::size_t i = 0; i < d.open.size(); ++i) src_.advance();
 
-        const bool isLineComment = (d.open == "//" && d.close == "\n" && !d.allowNesting);
-        if (isLineComment) {
-            // Consume until logical newline or true EOF
+        // Line-comment style: close is the logical newline
+        const bool isLine = (d.close.size() == 1 && d.close[0] == '\n');
+
+        if (isLine) {
+            // consume until logical '\n' or EOF
             while (true) {
                 char ch = src_.peek();
-                if (ch == '\n') { src_.advance(); break; } // consume the logical NL
-                if (ch == '\0') break;                      // comment to EOF is fine
-                src_.advance();                              // regular char
+                if (ch == '\n') { src_.advance(); break; }
+                if (ch == '\0') break;
+                src_.advance();
             }
+            #ifdef LEXER_DEBUG
+            std::cerr << "[consumeOneComment] Consumed line comment\n";
+            #endif
             return true; // trivia consumed
         }
 
-        // Block / nestable comment
+        // Block / possibly nestable comment
         unsigned depth = 1;
         while (true) {
             char ch = src_.peek();
             if (ch == '\0') {
-                // true EOF with unclosed block
-                tokStart_ = commentStart;
-                emitError("Unterminated comment: " + d.open + "..." + d.close);
-
-                // Drain to global EOF so we don't trip on '\0' again on the next call
+                // Unterminated: surface once and drain to EOF (consistent w/ your engine)
+                tokStart_     = start;
+                current_.id   = TK_ERROR;
+                current_.kind = TokenKind::Error;
+                current_.lexeme = "Unterminated comment: " + d.open + "..." + d.close;
                 while (!src_.atGlobalEof()) src_.advance();
-                return true; // surfaced error ONCE
+                #ifdef LEXER_DEBUG
+                std::cerr << "[consumeOneComment] Consumed unterminated comment\n";
+                #endif
+                return true;
             }
-            
-            // Nesting?
-            if (d.allowNesting && startsWithAtCursor(d.open)) {
+
+            // Optional nesting on explicit request
+            if (d.allowNesting && matchPrefixAtCursor(src_, d.open)) {
                 for (std::size_t i = 0; i < d.open.size(); ++i) src_.advance();
                 ++depth;
+                #ifdef LEXER_DEBUG
+                std::cerr << "[consumeOneComment] Entered block comment, depth=" << depth << "\n";
+                #endif
                 continue;
             }
 
             // Close?
-            if (startsWithAtCursor(d.close)) {
+            #ifdef LEXER_DEBUG
+            std::cerr << "[consumeOneComment] testing for close, \"" << d.close << "\", depth=" << depth << "\n";
+            #endif
+            if (matchPrefixAtCursor(src_, d.close)) {
                 for (std::size_t i = 0; i < d.close.size(); ++i) src_.advance();
-                if (--depth == 0) return true; // done
+                if (--depth == 0) {
+                    #ifdef LEXER_DEBUG
+                    std::cerr << "[consumeOneComment] Consumed block comment\n";
+                    #endif
+                    return true;
+                }
+                #ifdef LEXER_DEBUG
+                std::cerr << "[consumeOneComment] Unclosed block comment, depth=" << depth << "\n";
+                #endif
                 continue;
             }
 
-            // Regular char (including logical '\n' between lines)
+            // Regular char (includes logical '\n' between lines)
             src_.advance();
         }
     }
-    return false; // no comment opener
-}
 
+    return false; // no comment opener here
+}
 
 bool LexerEngine::startsWithAtCursor(const std::string& s) const {
     if (s.empty()) return true;
+    const char at = src_.peek();
+    if (s[0] == '\n') return at == '\n';
+    if (at != s[0])  return false;
 
-    // Cheap & correct guard: the *actual* next char must match
-    char at = src_.peek();
-    if (s[0] == '\n') {
-        // We are “at newline” iff SourceStack exposes the logical '\n' at the cursor.
-        return at == '\n';
-    }
-    if (at != s[0]) return false;
-
-    // Compare inside the current line buffer using 1-based column
-    auto line = src_.currentLineStr();
-    unsigned col1 = src_.currentColumn();
-    // If a buggy column ever returns 0, treat as 1 (defensive)
-    std::size_t idx = (col1 ? col1 : 1) - 1;
-
-    if (idx + s.size() > line.size()) return false;
+    const auto line = src_.currentLineStr();
+    const auto idx  = col_to_idx(src_.currentColumn());
+    if (idx + s.size() > line.size()) return false; // openers never cross EOL
     return std::equal(s.begin(), s.end(), line.begin() + idx);
 }
 
@@ -434,10 +564,25 @@ bool LexerEngine::tryDirective() {
 }
 
 bool LexerEngine::tryDelimited() {
-    // Try each configured delimiter's opener (all are short, on one line)
     for (const auto& d : spec_.delimiters) {
-        if (d.isComment) continue;            // <-- ignore comments here
-        if (!startsWithAtCursor(d.open)) continue;
+
+        #ifdef LEXER_DEBUG
+        {
+            char c = src_.peek();
+            if (c == '<') {
+                auto ln = src_.currentLineStr();
+                auto col = src_.currentColumn();
+                std::cerr << "[DLIM] at col=" << col << " first bytes="
+                        << (ln.size()>0 ? (int)(unsigned char)ln[0] : -1) << ' '
+                        << (ln.size()>1 ? (int)(unsigned char)ln[1] : -1)
+                        << " matchOpen<'<'>=" << matchPrefixAtCursor(src_, std::string("<"))
+                        << "\n";
+            }
+        }
+        #endif
+
+        if (d.isComment) continue;                 // handled in trivia
+        if (!matchPrefixAtCursor(src_, d.open)) continue;
 
         // consume opener
         for (std::size_t i = 0; i < d.open.size(); ++i) src_.advance();
@@ -450,14 +595,15 @@ bool LexerEngine::tryDelimited() {
             char ch = src_.peek();
             if (ch == '\0') { ok = false; break; }
 
+            // single-char newline closer (rare but supported)
             if (d.close.size() == 1 && d.close[0] == '\n' && ch == '\n') {
-                src_.advance();               // consume the logical newline
-                if (--depth == 0) break;      // finished the block
-                payload.push_back('\n');      // nested case (unlikely for //), mirror non-\n behavior
+                src_.advance();
+                if (--depth == 0) break;
+                payload.push_back('\n');
                 continue;
             }
 
-            // escapes (only in single-character close contexts makes sense for now)
+            // escapes
             if (d.allowEscapes && ch == '\\') {
                 payload.push_back(ch); src_.advance();
                 char next = src_.peek();
@@ -466,16 +612,18 @@ bool LexerEngine::tryDelimited() {
                 continue;
             }
 
-            // check nested open/close (only if allowNesting; multi-char opens supported)
-            if (d.allowNesting && startsWithAtCursor(d.open)) {
+            // nesting
+            if (d.allowNesting && matchPrefixAtCursor(src_, d.open)) {
                 for (std::size_t i = 0; i < d.open.size(); ++i) src_.advance();
                 payload.append(d.open);
-                ++depth; continue;
+                ++depth;
+                continue;
             }
-            if (startsWithAtCursor(d.close)) {
-                // close one level
+
+            // close?
+            if (matchPrefixAtCursor(src_, d.close)) {
                 for (std::size_t i = 0; i < d.close.size(); ++i) src_.advance();
-                if (--depth == 0) break; // finished
+                if (--depth == 0) break;
                 payload.append(d.close);
                 continue;
             }
@@ -490,15 +638,11 @@ bool LexerEngine::tryDelimited() {
             return true;
         }
 
-        std::string lexeme = d.includeDelims ? (d.open + payload + d.close) : std::move(payload);
+        std::string lexeme = d.includeDelims ? (d.open + payload + d.close)
+                                             : std::move(payload);
 
-        if (d.isComment && spec_.skipCommentsToWhitespace) {
-            // discard comment and continue lexing next token
-            skipTrivia();
-            return tryDelimited(); // there may be another comment right away
-        }
-
-        TokenKind kind = (d.id == TK_STRING) ? TokenKind::String : TokenKind::BlockText;
+        TokenKind kind = (d.id == TK_STRING) ? TokenKind::String
+                                             : TokenKind::BlockText;
         emit(d.id, kind, std::move(lexeme));
         return true;
     }
@@ -506,14 +650,13 @@ bool LexerEngine::tryDelimited() {
 }
 
 bool LexerEngine::tryTerminal() {
-    // Try longest-first punctuators & textual terminals (operators and keywords)
     for (const auto& t : sortedTerminals_) {
-        if (t.isKeyword) continue; // textual keywords are handled in identifier path
-        if (startsWithAtCursor(t.spelling)) {
-            for (std::size_t i = 0; i < t.spelling.size(); ++i) src_.advance();
-            emit(t.id, TokenKind::Terminal, t.spelling); // NEW: keep spelling for width & debugging
-            return true;
-        }
+        if (t.isKeyword) continue; // keywords are recognized in the ident path
+        if (!matchPrefixAtCursor(src_, t.spelling)) continue;
+
+        for (std::size_t i = 0; i < t.spelling.size(); ++i) src_.advance();
+        emit(t.id, TokenKind::Terminal, t.spelling);
+        return true;
     }
     return false;
 }
@@ -539,47 +682,39 @@ bool LexerEngine::tryIdentifierOrKeyword() {
 }
 
 bool LexerEngine::tryNumber() {
-    // Minimal: [0-9]+(\.[0-9]*)?([eE][+-]?[0-9]+)?  |  \.[0-9]+([eE][+-]?[0-9]+)?
-    auto saveLine = src_.currentLine();
-    auto saveCol  = src_.currentColumn();
+    auto is_dig = [](unsigned char c){ return c >= '0' && c <= '9'; };
 
+    // Decide if this position can start a number
+    const char c0 = src_.peek();
+    bool starts = false;
+    if (is_dig(static_cast<unsigned char>(c0))) {
+        starts = true;
+    } else if (c0 == '.') {
+        // leading-dot form only if next is a digit → do not consume here
+        const char c1 = peekInline(1);
+        starts = is_dig(static_cast<unsigned char>(c1));
+    }
+    if (!starts) return false;
+
+    // Now actually consume
     std::string num;
+
     auto consumeDigits = [&](){
         int cnt = 0;
-        while (is_decimal_digit(static_cast<unsigned char>(src_.peek()))) {
+        while (is_dig(static_cast<unsigned char>(src_.peek()))) {
             num.push_back(src_.peek()); src_.advance(); ++cnt;
         }
         return cnt;
     };
 
-    bool seen = false;
-    if (is_decimal_digit(static_cast<unsigned char>(src_.peek()))) {
+    if (is_dig(static_cast<unsigned char>(src_.peek()))) {
         consumeDigits();
-        seen = true;
-        if (src_.peek() == '.') {
-            num.push_back('.'); src_.advance();
-            consumeDigits();
-        }
-    } else if (src_.peek() == '.') {
-        // .5 style
+        if (src_.peek() == '.') { num.push_back('.'); src_.advance(); consumeDigits(); }
+    } else {
+        // must be '.' + digits
         num.push_back('.'); src_.advance();
-        if (consumeDigits() == 0) {
-            // not a number actually (just a dot); rollback by emitting nothing
-            // (the caller will try terminals and find '.')
-            // We can't rollback cursor easily with this SourceStack, so bail out:
-            // Indicate failure and let caller treat '.' as a terminal.
-            // (To support rollback we'd need a more involved mark/restore.)
-            // Here we just signal failure and leave the '.' consumed – but then it becomes a bug.
-            // To avoid that, disallow the leading-dot form for now.
-            // === Simplification: we DO NOT support leading-dot numbers in this minimal pass ===
-            // Remove the dot we consumed by emitting it as an ERROR token with message
-            emitError("Standalone '.' encountered; leading-dot numbers disabled in minimal lexer.");
-            return true;
-        }
-        seen = true;
+        consumeDigits(); // at least one by predicate
     }
-
-    if (!seen) return false;
 
     // exponent part
     if (src_.peek() == 'e' || src_.peek() == 'E') {
@@ -595,51 +730,195 @@ bool LexerEngine::tryNumber() {
     return true;
 }
 
+inline void log_printer(buchar::lex::SourceStack & src__) {
+    auto fileid = src__.currentFileId();
+    #ifdef LEXER_DEBUG
+    std::cerr << "[TRACE] Lexing started in file ID=" << fileid;
+    #endif
+    auto line = src__.currentLineStr();
+    unsigned col = src__.currentColumn();
+    #ifdef LEXER_DEBUG
+    std::cerr << "[TRACE] first line size=" << line.size()
+            << " col=" << col
+            << " bytes: ";
+    #endif
+    for (size_t i = 0; i < std::min<size_t>(8, line.size()); ++i) {
+        unsigned b = static_cast<unsigned char>(line[i]);
+        std::cerr << std::hex << b << ' ';
+    }
+    #ifdef LEXER_DEBUG
+    std::cerr << std::dec << "\n[TRACE] first 4 chars: '"
+            << (line.size() > 0 ? line[0] : '?')
+            << (line.size() > 1 ? line[1] : '?')
+            << (line.size() > 2 ? line[2] : '?')
+            << (line.size() > 3 ? line[3] : '?')
+            << "'\n";
+    #endif
+}
+
 void LexerEngine::nextSymbol() {
-    if (haveLookahead_) { current_ = lookahead_; haveLookahead_ = false; return; }
+    
+    volatile int barrier = 0; (void)barrier; // prevent inlining and optimization across this function
+
+    if (haveLookahead_) { 
+        current_ = lookahead_;
+        haveLookahead_ = false;
+        return;
+    }
 
     while (true) {
+        // Step 8: consume whitespace eagerly
+        src_.skipHorizontalSpace();
+
+        // EOF?
         if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
 
-        skipTrivia();
-        
-        if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
-        
+        // (BOM eater at start-of-line)
+        if (src_.currentColumn() == 1) {
+            auto line = src_.currentLineStr();
+            if (line.size() >= 3 &&
+                static_cast<unsigned char>(line[0]) == 0xEF &&
+                static_cast<unsigned char>(line[1]) == 0xBB &&
+                static_cast<unsigned char>(line[2]) == 0xBF) {
+                src_.advance(); src_.advance(); src_.advance();
+                continue; // reloop: there might be whitespace/comments after BOM
+            }
+        }
+
+        // Step 1: comments → skip completely (repeat to coalesce runs)
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for comments at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
+        bool anyComment = false;
+        while (consumeOneComment()) {
+            #ifdef LEXER_DEBUG
+            std::cerr << "[nextSymbol] Consumed a comment at line "
+                      << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+            #endif
+            anyComment = true;
+            if (current_.kind == TokenKind::Error && !current_.lexeme.empty()) {
+                #ifdef LEXER_DEBUG
+                std::cerr << "[nextSymbol] Surfacing comment error: " << current_.lexeme << "\n";
+                #endif
+                return; // unterminated block → surfaced once
+            }
+            src_.skipHorizontalSpace();
+            if (src_.atGlobalEof()) { 
+                emit(TK_EOF, TokenKind::EndOfFile, {}); 
+                #ifdef LEXER_DEBUG
+                std::cerr << "[nextSymbol] Reached EOF while skipping comments\n";
+                #endif
+                return; 
+            }
+        }
+        if (anyComment) {
+            #ifdef LEXER_DEBUG
+            std::cerr << "[nextSymbol] Finished consuming comments, resuming at line "
+                      << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+            #endif
+            continue; // reloop: there might be more whitespace/comments
+        }
+
+        // capture token start (after trivia and comments)
         tokStart_.fileId = src_.currentFileId();
         tokStart_.line   = src_.currentLine();
         tokStart_.column = src_.currentColumn();
         tokStart_.unitId = src_.currentUnitId();
 
-        // 1) Directives (#include) – may push a new file (no token)
-        if (tryDirective()) {
-            if (current_.kind == TokenKind::Error) return;                // surfaced error
+        // Step 2: directives
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for directives at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
+
+        if (spec_.handleDirectives && tryDirective()) {
+            if (current_.kind == TokenKind::Error) {
+                #ifdef LEXER_DEBUG
+                std::cerr << "[nextSymbol] Surfacing directive error: " << current_.lexeme << "\n";
+                #endif
+                return;  // bad directive surfaced
+            }
             if (current_.id == TK_INVALID || current_.kind == TokenKind::EndOfFile) {
-                // e.g., pushed include → rescan from new location
+                // include pushed, etc. → rescan
+                #ifdef LEXER_DEBUG
+                std::cerr << "[nextSymbol] Rescanning after directive handling\n";
+                #endif
                 continue;
             }
-            return; // produced a directive token (unknown directive)
+            return; // emitted a directive token
         }
-
-        // 2) Delimited tokens (strings / block-text)
-        if (tryDelimited()) return;
-
-        // 3) Operators/punctuators
-        if (tryTerminal()) return;
-
-        // 4) Identifier / keyword
-        if (tryIdentifierOrKeyword()) return;
-
-        // 5) Number
+        
+        // Step 3: number
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for numbers at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
         if (tryNumber()) return;
 
-        // 6) Fallback: unknown single char → error and advance
+        // Step 4: delimited text (strings / code blocks; NOT comments)
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for delimited text at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
+        if (tryDelimited()) return;
+
+        // Step 5: terminals (longest-first; already sorted in resetSpec)
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for terminals at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
+        if (tryTerminal()) return;
+
+        // Step 6 + 7: keywords (first) and identifiers (fallback)
+        #ifdef LEXER_DEBUG
+        std::cerr << "[nextSymbol] Scanning for keywords at line "
+                  << src_.currentLine() << " col " << src_.currentColumn() << "\n";
+        #endif
+        if (tryIdentifierOrKeyword()) return;
+
+        // Fallback: unknown single char ⇒ error (and advance so we never loop)
         char bad = src_.peek();
         std::string msg = "Unexpected character '"; msg.push_back(bad); msg += "'";
-        src_.advance();
+        src_.advance();                     // make progress
         emitError(msg);
         return;
     }
 }
+
+const Token& LexerEngine::current() const { 
+    return current_; 
+}
+
+// Compatibility getters
+unsigned int LexerEngine::getSymbol() const { 
+    return current_.id; 
+}
+
+std::string  LexerEngine::getSymbolStr() const { 
+    return current_.lexeme; 
+}
+
+unsigned int LexerEngine::currentLine() const { 
+    return src_.currentLine(); 
+}
+
+unsigned int LexerEngine::currentColumn() const { 
+    return src_.currentColumn(); 
+}
+
+unsigned int LexerEngine::currentFileName() const { 
+    return src_.currentFileId(); 
+}
+
+std::string  LexerEngine::currentLineStr() const { 
+    return src_.currentLineStr(); 
+}
+
+bool LexerEngine::eof() const { 
+    return current_.kind == TokenKind::EndOfFile; 
+}
+
 
 std::vector<LexerEngine::IncludeFrame> LexerEngine::includeChain(uint32_t unitId) const {
     std::vector<IncludeFrame> chain;
@@ -660,6 +939,10 @@ std::vector<LexerEngine::IncludeFrame> LexerEngine::includeChain(uint32_t unitId
     // chain is [unit .. root]; reverse to [root .. unit]
     std::reverse(chain.begin(), chain.end());
     return chain;
+}
+
+std::string LexerEngine::fileNameById(uint32_t fileId) const {
+    return src_.fileNameById(fileId); 
 }
 
 void LexerEngine::reportErrorAt(const SourceLocation& loc,

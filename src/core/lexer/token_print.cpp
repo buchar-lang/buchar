@@ -29,8 +29,22 @@ std::string_view token_kind_name(TokenKind kind) noexcept {
 std::string_view token_id_name(const TokenNameIndex& names,
                                TokenId id,
                                TokenKind kind) noexcept {
-  if (kind == TokenKind::EndOfFile) return "TK_EOF";
-  return names.get(id, kind); // empty view if unknown
+  switch (kind) {
+    case TokenKind::EndOfFile:  return "TK_EOF";
+    case TokenKind::Error:      return "TK_ERROR";
+    case TokenKind::Identifier: return "TK_IDENTIFIER";
+    case TokenKind::Number:     return "TK_NUMBER";
+    case TokenKind::String:     return "TK_STRING";
+    case TokenKind::BlockText:  return "TK_BLOCKTEXT";
+    case TokenKind::Directive:  return "TK_DIRECTIVE";
+    case TokenKind::NewLine:    return "TK_NEWLINE";
+    case TokenKind::Keyword:
+    case TokenKind::Terminal:
+      // For things that actually come from the spec table
+      break;
+  }
+  // Fall back to the spec-provided map only for terminals/keywords.
+  return names.get(id, kind); // may be empty if unknown
 }
 
 static inline void print_escaped_lexeme(std::ostream& os, std::string_view lx) {

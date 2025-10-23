@@ -29,6 +29,24 @@ bool SourceStack::SourceCtx::loadNextLine() {
         idx = 0;
         return false;
     }
+
+    // --- NORMALIZE LINE ENDINGS & BOM ---
+
+    // 1) Strip a trailing '\r' left from CRLF (Windows text files)
+    if (!lineBuf.empty() && lineBuf.back() == '\r') {
+        lineBuf.pop_back();
+    }
+
+    // 2) Strip UTF-8 BOM at the very beginning of the *first* physical line.
+    //    (We key this on lineNo==0 which is your "not yet incremented" state.)
+    if (lineNo == 0 &&
+        lineBuf.size() >= 3 &&
+        static_cast<unsigned char>(lineBuf[0]) == 0xEF &&
+        static_cast<unsigned char>(lineBuf[1]) == 0xBB &&
+        static_cast<unsigned char>(lineBuf[2]) == 0xBF) {
+        lineBuf.erase(0, 3);
+    }
+
     ++lineNo;
     idx = 0;
     return true;

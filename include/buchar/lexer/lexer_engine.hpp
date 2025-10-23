@@ -30,24 +30,24 @@ public:
 
     // Stepping
     void nextSymbol();            // advances to next token
-    const Token& current() const { return current_; }
+    const Token& current() const;
 
     // Compatibility getters
-    unsigned int getSymbol() const { return current_.id; }
-    std::string  getSymbolStr() const { return current_.lexeme; }
-    unsigned int currentLine() const { return src_.currentLine(); }
-    unsigned int currentColumn() const { return src_.currentColumn(); }
-    unsigned int currentFileName() const { return src_.currentFileId(); }
-    std::string  currentLineStr() const { return src_.currentLineStr(); }
-    bool eof() const { return current_.kind == TokenKind::EndOfFile; }
+    unsigned int getSymbol() const;
+    std::string  getSymbolStr() const;
+    unsigned int currentLine() const;
+    unsigned int currentColumn() const;
+    unsigned int currentFileName() const;
+    std::string  currentLineStr() const;
+    bool eof() const;
 
     // Lookahead (1-token buffer)
     const Token& peek();
 
     // Config
-    void addIncludePath(std::string path) { spec_.includePaths.push_back(std::move(path)); }
+    void addIncludePath(std::string path);
     void resetSpec(LexerSpec spec);
-    const LexerSpec& spec() const { return spec_; }
+    const LexerSpec& spec() const;
 
     // File inclusion tracking
     // One include *edge* (instance) on the path root→...→unit.
@@ -74,7 +74,7 @@ public:
 
     // Include-chain + filenames
     std::vector<IncludeFrame> includeChain(uint32_t unitId) const; // root → unit
-    std::string fileNameById(uint32_t fileId) const { return src_.fileNameById(fileId); }    
+    std::string fileNameById(uint32_t fileId) const;  
 
 private:
     // -- include cycle tracking (active include chain) ---
@@ -91,6 +91,10 @@ private:
 
     // terminal matching against current line slice (longest-first via pre-sorted list)
     bool startsWithAtCursor(const std::string& s) const;
+
+    // Peek k-th char ahead within the *current line* without advancing.
+    // Returns '\n' if you hit the logical end-of-line, '\0' only when at global EOF.
+    char peekInline(std::size_t k) const;
 
     // token emitters
     void emit(TokenId id, TokenKind kind, std::string lexeme = {});
