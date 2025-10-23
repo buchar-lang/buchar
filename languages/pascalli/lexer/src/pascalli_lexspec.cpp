@@ -22,6 +22,14 @@ namespace buchar::langs::pascalli::lexer {
   spec.handleDirectives = true;
   spec.includePaths.push_back(".");
 	{
+		::buchar::lex::TerminalDef d; d.id=TK_PROCEDURE; d.name="TOK_PROCEDURE"; d.spelling="procedure";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_FUNCTION; d.name="TOK_FUNCTION"; d.spelling="function";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::buchar::lex::TerminalDef d; d.id=TK_INTEGER; d.name="TOK_INTEGER"; d.spelling="integer";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -55,6 +63,14 @@ namespace buchar::langs::pascalli::lexer {
 	}
 	{
 		::buchar::lex::TerminalDef d; d.id=TK_COLON; d.name="TOK_COLON"; d.spelling=":";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_LPAREN; d.name="TOK_LPAREN"; d.spelling="(";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_RPAREN; d.name="TOK_RPAREN"; d.spelling=")";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

@@ -76,7 +76,7 @@
         POP RA;                                   // RA = head
         POP RB;                                   // RB = block
         SETNODEB PARAMETERS RA;                    // block.PARAMETERS = head
-        POP RB;                                  // drop tail, leave head
+        PUSH RB;                                  // drop tail, leave head
         LOGINDENT DOWN;
         LOG <paramlist> END;
     }

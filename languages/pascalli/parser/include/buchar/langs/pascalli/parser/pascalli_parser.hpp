@@ -79,18 +79,25 @@ private:
 
   // --- One function per grammar rule (generated in rule TUs) ---
   int parse_start();
+  int parse_constdeclarationitem();
   int parse_identifier();
+  int parse_value();
+  int parse_constdeclaration();
+  int parse_declaration();
+  int parse_vardeclaration();
+  int parse_proceduredeclaration();
+  int parse_functiondeclaration();
+  int parse_declarationssequence();
+  int parse_paramvariablessequence();
+  int parse_paramdeclarationitem();
+  int parse_typespecification();
+  int parse_paramlist();
+  int parse_procedureparamlist();
+  int parse_functionparamlist();
   int parse_number();
   int parse_string();
-  int parse_value();
-  int parse_constdeclarationitem();
-  int parse_constdeclaration();
-  int parse_typespecification();
   int parse_variablessequence();
   int parse_vardeclarationitem();
-  int parse_vardeclaration();
-  int parse_declaration();
-  int parse_sequence();
 };
 
 } } } } 
