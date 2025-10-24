@@ -50,7 +50,7 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
 ### CREATE
 
 ```asm
-CREATE R?, TypeName;
+CREATE R? TypeName;
 ```
 
 Create a new AST node of type `TypeName` and store a **handle** in `R?`. The node itself is owned by the **arena**.
@@ -123,9 +123,9 @@ Errors: stack has < 2 elements.
 ### SETA / SETB / SETC  (string field set)
 
 ```asm
-SETA FieldName, Value;
-SETB FieldName, Value;
-SETC FieldName, Value;
+SETA FieldName Value;
+SETB FieldName Value;
+SETC FieldName Value;
 ```
 
 Set a **string** field on the node in `RA`/`RB`/`RC` respectively.
@@ -138,9 +138,9 @@ Errors: empty target register; field not string-settable; unresolved placeholder
 ### SETNODEA / SETNODEB / SETNODEC  (node → field attach)
 
 ```asm
-SETNODEA FieldName, Rsrc;
-SETNODEB FieldName, Rsrc;
-SETNODEC FieldName, Rsrc;
+SETNODEA FieldName Rsrc;
+SETNODEB FieldName Rsrc;
+SETNODEC FieldName Rsrc;
 ```
 
 Transfer **ownership** of the node (currently in the **arena**) referenced by `Rsrc` into `FieldName` of the node in `RA`/`RB`/`RC`.
@@ -154,10 +154,10 @@ Errors: empty destination/source; field not node-settable; node already moved (n
 > If you need to keep a handle to the newly created node after attaching it as `NEXT`, do:
 >
 > ``` asm
-> CREATE RC, SequenceItemASTNode
+> CREATE RC SequenceItemASTNode
 > ...init RC...
-> PUSH RC          ; save handle
-> SETNODEB NEXT, RC  ; attach (may clear RC in legacy mode)
+> PUSH RC          // save handle
+> SETNODEB NEXT RC  // attach (may clear RC in legacy mode)
 > ```
 >
 > The saved stack handle remains valid either way.
@@ -202,12 +202,12 @@ These idioms build a singly-linked list (`SequenceItemASTNode`) in **source orde
 ### 4.1 Initialize `[head, tail=head]`
 
 ```asm
-; assume RA holds the first payload node
-CREATE RB, SequenceItemASTNode
-SETNODEB ITEM, RA
-PUSH RB        ; [head]
-DUP            ; [head, head]
-; optional: POP RC  (keep tail in RC if you prefer regs)
+// assume RA holds the first payload node
+CREATE RB SequenceItemASTNode;
+SETNODEB ITEM RA;
+PUSH RB;        // [head]
+DUP;            // [head, head]
+// optional: POP RC  (keep tail in RC if you prefer regs)
 ```
 
 ### 4.2 Append one element (portable across attach modes)
@@ -215,14 +215,14 @@ DUP            ; [head, head]
 Stack invariant before append: `[...] head, tail, item`
 
 ```asm
-POP RA                 ; RA = item
-POP RB                 ; RB = tail
-CREATE RC, SequenceItemASTNode   ; RC = newTail
-SETNODEC ITEM, RA      ; newTail.ITEM = item
+POP RA;                 // RA = item
+POP RB;                 // RB = tail
+CREATE RC SequenceItemASTNode;   // RC = newTail
+SETNODEC ITEM RA;       // newTail.ITEM = item
 
-PUSH RC                ; save handle to newTail (works both modes)
-SETNODEB NEXT, RC      ; tail.NEXT = newTail (RC may clear in legacy mode)
-; stack top is still newTail (from PUSH RC)
+PUSH RC;                // save handle to newTail (works both modes)
+SETNODEB NEXT RC;       // tail.NEXT = newTail (RC may clear in legacy mode)
+// stack top is still newTail (from PUSH RC)
 ```
 
 Repeat as needed; the top of stack remains `newTail`. When finished, **drop `tail`** (if you keep both `head, tail` on stack) so the caller receives only `head`.
@@ -281,15 +281,15 @@ Script        := { Stmt ';' } ;
 Stmt          := Create | Push | Pop | Dup | Swap | Over
                | SetStr | SetNode | PushTok | PopTok | Log ;
 
-Create        := 'CREATE' Reg ',' TypeName ;
+Create        := 'CREATE' Reg TypeName ;
 Push          := 'PUSH'   Reg ;
 Pop           := 'POP'    Reg ;
 Dup           := 'DUP' ;
 Swap          := 'SWAP' ;
 Over          := 'OVER' ;
 
-SetStr        := ('SETA' | 'SETB' | 'SETC') Field ',' StrValue ;
-SetNode       := ('SETNODEA' | 'SETNODEB' | 'SETNODEC') Field ',' Reg ;
+SetStr        := ('SETA' | 'SETB' | 'SETC') Field StrValue ;
+SetNode       := ('SETNODEA' | 'SETNODEB' | 'SETNODEC') Field Reg ;
 
 PushTok       := 'PUSHTOKEN' [ 'ADOPT' | 'COPY' ] ;
 PopTok        := ('POPTOKENA' | 'POPTOKENB' | 'POPTOKENC') [ 'ADOPT' | 'COPY' ] ;
@@ -316,18 +316,18 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 
 | Instruction                | Meaning                              |                                           |
 | -------------------------- | ------------------------------------ | ----------------------------------------- |
-| `CREATE R?, Type`          | Create node; put **handle** in `R?`  |                                           |
+| `CREATE R? Type`          | Create node; put **handle** in `R?`  |                                           |
 | `PUSH R?`                  | Move handle from `R?` to stack       |                                           |
 | `POP R?`                   | Pop top handle into `R?`             |                                           |
 | `DUP`                      | Duplicate top stack handle           |                                           |
 | `SWAP`                     | Swap top two stack handles           |                                           |
 | `OVER`                     | Duplicate 2nd stack handle to top    |                                           |
-| `SETA Field, Value`        | Set **string** field on node in `RA` |                                           |
-| `SETB Field, Value`        | Set **string** field on node in `RB` |                                           |
-| `SETC Field, Value`        | Set **string** field on node in `RC` |                                           |
-| `SETNODEA Field, Rsrc`     | Attach node (owning) to `RA.Field`   |                                           |
-| `SETNODEB Field, Rsrc`     | Attach node (owning) to `RB.Field`   |                                           |
-| `SETNODEC Field, Rsrc`     | Attach node (owning) to `RC.Field`   |                                           |
+| `SETA Field Value`        | Set **string** field on node in `RA` |                                           |
+| `SETB Field Value`        | Set **string** field on node in `RB` |                                           |
+| `SETC Field Value`        | Set **string** field on node in `RC` |                                           |
+| `SETNODEA Field Rsrc`     | Attach node (owning) to `RA.Field`   |                                           |
+| `SETNODEB Field Rsrc`     | Attach node (owning) to `RB.Field`   |                                           |
+| `SETNODEC Field Rsrc`     | Attach node (owning) to `RC.Field`   |                                           |
 | `PUSHTOKEN [ADOPT\|COPY]`  | Push current lexer token to pending seeds |                                           |
 | `POPTOKENA [..]`           | Attach pending token to node in `RA` |                                           |
 | `POPTOKENB [..]`           | Attach pending token to node in `RB` |                                           |

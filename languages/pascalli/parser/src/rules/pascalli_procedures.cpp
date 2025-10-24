@@ -13,6 +13,16 @@
 
 namespace buchar { namespace langs { namespace pascalli { namespace parser { 
 
+static const ::buchar::ast::assembler::Instr g_code_proceduredeclaration_0[] = {
+{
+  ::buchar::ast::assembler::Op::PushToken,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 static const ::buchar::ast::assembler::Instr g_code_proceduredeclaration_2[] = {
 {
   ::buchar::ast::assembler::Op::Pop,
@@ -55,6 +65,14 @@ static const ::buchar::ast::assembler::Instr g_code_proceduredeclaration_2[] = {
   { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::buchar::ast::assembler::Op::PopToken,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::buchar::ast::assembler::Op::Push,
   ::buchar::ast::assembler::Reg::RC,
   ::buchar::ast::assembler::Reg::RA,
@@ -74,7 +92,7 @@ struct _Node_proceduredeclaration {
 	const char* expected; 
 };
 static const _Node_proceduredeclaration g_nodes_proceduredeclaration[] = {
-  { 1, 2007, 1, -1, nullptr, 0, -1, "'procedure'" },
+  { 1, 2007, 1, -1, g_code_proceduredeclaration_0, (int)(sizeof(g_code_proceduredeclaration_0)/sizeof(g_code_proceduredeclaration_0[0])), -1, "'procedure'" },
   { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
   { 2, 0, -1, -1, g_code_proceduredeclaration_2, (int)(sizeof(g_code_proceduredeclaration_2)/sizeof(g_code_proceduredeclaration_2[0])), 15, nullptr },
 };
@@ -120,6 +138,16 @@ int PascalliParser::parse_proceduredeclaration() {
   } // for
 }
 
+static const ::buchar::ast::assembler::Instr g_code_functiondeclaration_0[] = {
+{
+  ::buchar::ast::assembler::Op::PushToken,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 static const ::buchar::ast::assembler::Instr g_code_functiondeclaration_4[] = {
 {
   ::buchar::ast::assembler::Op::Create,
@@ -178,6 +206,14 @@ static const ::buchar::ast::assembler::Instr g_code_functiondeclaration_4[] = {
   { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::buchar::ast::assembler::Op::PopToken,
+  ::buchar::ast::assembler::Reg::RC,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::buchar::ast::assembler::Op::Push,
   ::buchar::ast::assembler::Reg::RC,
   ::buchar::ast::assembler::Reg::RA,
@@ -197,7 +233,7 @@ struct _Node_functiondeclaration {
 	const char* expected; 
 };
 static const _Node_functiondeclaration g_nodes_functiondeclaration[] = {
-  { 1, 2008, 1, -1, nullptr, 0, -1, "'function'" },
+  { 1, 2008, 1, -1, g_code_functiondeclaration_0, (int)(sizeof(g_code_functiondeclaration_0)/sizeof(g_code_functiondeclaration_0[0])), -1, "'function'" },
   { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
   { 2, 0, 3, -1, nullptr, 0, 16, nullptr },
   { 2, 0, 4, -1, nullptr, 0, 6, nullptr },

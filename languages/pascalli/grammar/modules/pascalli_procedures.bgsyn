@@ -5,7 +5,9 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 <proceduredeclaration> =
-    'procedure' <identifier> <procedureparamlist> : {
+    'procedure' : {
+        PUSHTOKEN;
+    } <identifier> <procedureparamlist> : {
         // stack: [..., name, paramsHead]
         LOG <proceduredeclaration> BEGIN;
         LOGINDENT UP;
@@ -14,6 +16,7 @@
         CREATE RC ProcedureDeclarationASTNode;
         SETNODEC IDENT RA;
         SETNODEC PARAMETERS RB;
+        POPTOKENC;
         PUSH RC;
         LOGINDENT DOWN;
         LOG <proceduredeclaration> END;
@@ -21,7 +24,9 @@
     ;
 
 <functiondeclaration> =
-    'function' <identifier> <functionparamlist> <typespecification> ';' : {
+    'function' : {
+        PUSHTOKEN;
+    } <identifier> <functionparamlist> <typespecification> ';' : {
         // stack: [..., name, paramsHead, returnType]
         LOG <functiondeclaration> BEGIN;
         LOGINDENT UP;
@@ -32,6 +37,7 @@
         SETNODEC PARAMETERS RA;
         POP RA;                                   // RC = name
         SETNODEC IDENT RA;
+        POPTOKENC;
         PUSH RC;
         LOGINDENT DOWN;
         LOG <functiondeclaration> END;
