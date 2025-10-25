@@ -23,11 +23,12 @@ public:
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("buchardk parse", "Parse program files and print ASTs.");
     opts.add_options()
-      ("language", "Language name (for nodes; required in hardcoded mode)", cxxopts::value<std::string>())
+      ("language", "Language name (required for building AST nodes)", cxxopts::value<std::string>()->default_value("none"))
       ("mode",     "Parser mode: dynamic | hardcoded", cxxopts::value<std::string>()->default_value("hardcoded"))
       ("syntax",   "Syntax grammar file (required for dynamic).", cxxopts::value<std::string>())
       ("I,include","(kept for parity; dynamic grammar includes are handled by the syntax parser).", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
+      ("syntax-check","Check syntax only (no parsing).", cxxopts::value<bool>()->default_value("false"))
       ("print-syntax",     "Print compiled syntax rules (dynamic).", cxxopts::value<bool>()->default_value("false"))
       ("print-syntax-code","Print inline assembler snippets (dynamic).", cxxopts::value<bool>()->default_value("false"))
       ("print-ast",  "Print AST on success.", cxxopts::value<bool>()->default_value("true"))
@@ -53,10 +54,11 @@ public:
     else if (mode == "hardcoded") o.mode = buchar::cli::cmd::ParseMode::Hardcoded;
     else { std::cerr << "Unknown --mode: " << mode << "\n"; return 2; }
 
-    if (res.count("language"))     o.language = res["language"].as<std::string>();
+    o.language          = res["language"].as<std::string>();          // "none" by default
     if (res.count("languages-dir"))o.languages_dir = res["languages-dir"].as<std::string>();
     if (res.count("syntax"))       o.syntax_file = res["syntax"].as<std::string>();
     if (res.count("files"))        o.files = res["files"].as<std::vector<std::string>>();
+    o.syntax_check      = res["syntax-check"].as<bool>();
     o.print_ast         = res["print-ast"].as<bool>();
     o.log_lexer_engine  = res["log-lexer-engine"].as<bool>();
     o.log_ast_engine    = res["log-ast-engine"].as<bool>();
@@ -64,6 +66,16 @@ public:
     o.print_syntax_rules= res["print-syntax"].as<bool>();
     o.print_syntax_code = res["print-syntax-code"].as<bool>();
     o.verbosity         = res["verbosity"].as<int>();
+
+    // Optional: make --syntax-check self-consistent with your “language none” intent:
+    if (o.syntax_check) {
+      o.language  = "none";         // force “no AST nodes”
+      o.print_ast = false;          // nothing to print
+    }    
+    if (o.language == "none") {
+      o.syntax_check = true;        // force syntax check only
+      o.print_ast = false;          // nothing to print
+    }
 
     return buchar::cli::cmd::run_parse(o);
   }

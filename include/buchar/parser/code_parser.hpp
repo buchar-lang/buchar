@@ -66,6 +66,7 @@ public:
 
     void setAstLanguageKey(const std::string& langKey);
     void setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level);
+    void setSyntaxCheck(bool enable);
     void setVerbosity(int verbosity);
     void setLogLexer(bool enable);
     void addIncludePath(std::string dir);
@@ -84,10 +85,11 @@ private:
     std::shared_ptr<buchar::syntax::TRule> startRule;
 
     // Diagnostics/state
-    bool isValid = false;
-    int  optLogVerbosity = 0;
-    bool optLogLexer     = false;
-    int  error = 0;
+    bool isValid            = false;
+    bool optSyntaxCheck     = false;
+    int  optLogVerbosity    = 0;
+    bool optLogLexer        = false;
+    int  error              = 0;
 
     // Parsing engines
     buchar::ast::ASTComputer        machine;

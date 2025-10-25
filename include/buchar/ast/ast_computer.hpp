@@ -43,6 +43,8 @@ public:
 
     void setPreserveHandleOnAttach(bool on);
 
+    void setSyntaxCheck(bool enable);
+
     /// CREATE: make a new node of given type into reg, always resolves to (langPrefix_ + nodeType)
     void create(Register reg, const std::string& nodeType);
     void create(Register r, const std::string& type, TokenSeedMode overrideMode);
@@ -173,6 +175,8 @@ private:
 
     // Extract ownership of a node pointer from the arena (returns null if not found)
     std::unique_ptr<BaseASTNode> extractFromArena(BaseASTNode* ptr);
+
+    bool optSyntaxCheck_ = false;
 
     // ---- Logging ----
     std::ostream* logOs_ = nullptr;

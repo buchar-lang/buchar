@@ -84,6 +84,11 @@ const std::string& ASTComputer::languagePrefix() const noexcept
     return langPrefix_; 
 }
 
+void ASTComputer::setSyntaxCheck(bool enable) {
+    optSyntaxCheck_ = enable;
+    log(LogLevel::Ops, std::string("Syntax check ") + (enable ? "enabled" : "disabled"));
+}
+
 void ASTComputer::setPreserveHandleOnAttach(bool on) noexcept 
 { 
     preserveHandleOnAttach_ = on; 
@@ -158,6 +163,8 @@ ASTComputer::buildNodeWithToken(const std::string& type, TokenSeedMode mode) {
 //----------------------------------------------------------------------
 // CREATE: Build with token seeding policy and place raw handle into a register.
 void ASTComputer::create(Register reg, const std::string& nodeType) {
+    // Skip CREATE Check syntax check mode
+    if (optSyntaxCheck_) {return; }
     // Ensure language key, so we don't log a bogus header:
     if (langPrefix_.empty()) {
         log(LogLevel::Error, "CREATE failed: language key not set");
@@ -184,6 +191,8 @@ void ASTComputer::create(Register reg, const std::string& nodeType) {
 
 // CREATE: Optional build with per-call overridden seeding policy
 void ASTComputer::create(Register reg, const std::string& nodeType, TokenSeedMode overrideMode) {
+    // Skip CREATE in syntax-check mode
+    if (optSyntaxCheck_) {return; }
     // Ensure language key, so we don't log a bogus header:
     if (langPrefix_.empty()) {
         log(LogLevel::Error, "CREATE failed: language key not set");
@@ -211,6 +220,9 @@ void ASTComputer::create(Register reg, const std::string& nodeType, TokenSeedMod
 //----------------------------------------------------------------------
 // PUSH (handles only)
 void ASTComputer::push(Register reg) {
+    // Skip PUSH in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     auto& r = regRef(reg);
     if (!r) {
         log(LogLevel::Error, std::string("PUSH from empty ") + regName(reg));
@@ -226,6 +238,9 @@ void ASTComputer::push(Register reg) {
 //----------------------------------------------------------------------
 // POP (handles only)
 void ASTComputer::pop(Register reg) {
+    // Skip POP in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     if (stack_.empty()) {
         log(LogLevel::Error, "POP from empty stack");
         throw std::runtime_error("ASTComputer::pop> POP from empty stack");
@@ -237,11 +252,15 @@ void ASTComputer::pop(Register reg) {
     log(LogLevel::Verbose, "Stack size = " + std::to_string(stack_.size()));
 }
 
+//----------------------------------------------------------------------
 // 1) STRING version — this satisfies the linker
 void ASTComputer::setField(Register reg,
                            const std::string& field,
                            const std::string& rawValue)
 {
+    // Skip SETFIELD in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+    
     BaseASTNode* node = regRef(reg);
     if (!node) throw std::runtime_error("ASTComputer::setField> empty register");
 
@@ -260,6 +279,9 @@ void ASTComputer::setField(Register reg,
 // SETFIELD (dest <- src) : move-attach child from arena into parent field (owning)
 void ASTComputer::setField(Register dest, const std::string& field, Register src)
 {
+    // Skip CREATE in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     BaseASTNode*& dstHandle = regRef(dest);
     BaseASTNode*& srcHandle = regRef(src);
 
@@ -295,6 +317,9 @@ void ASTComputer::setField(Register dest, const std::string& field, Register src
 // 2) NODE version — own child by extracting from arena and moving into parent
 void ASTComputer::setNode(Register dest, const std::string& field, Register src)
 {
+    // Skip CREATE in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     log(LogLevel::Ops,
         std::string("SETNODE ") + regName(dest) + "." + field +
         " <- move(" + regName(src) + ") [preserve=" + (preserveHandleOnAttach_ ? "yes" : "no") + "]");
@@ -316,6 +341,9 @@ void ASTComputer::setNode(Register dest, const std::string& field, Register src)
 
 
 void ASTComputer::pushToken(bool adopt) {
+    // Skip PUSHTOKEN in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     if (!tokenSupplier_) return;
     log(LogLevel::Verbose, adopt ? "pushToken(adopt)" : "pushToken(copy)");
     lex::Token t = tokenSupplier_();                 // current token (peek) at call site
@@ -323,6 +351,9 @@ void ASTComputer::pushToken(bool adopt) {
 }
 
 void ASTComputer::popToken(Register r, bool adopt) {
+    // Skip PUSHTOKEN in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     log(LogLevel::Verbose, std::string("popToken -> ") + regName(r) + (adopt ? " (adopt)" : " (copy)"));
     if (pendingSeeds_.empty()) {
         return;
@@ -342,6 +373,9 @@ void ASTComputer::popToken(Register r, bool adopt) {
 //----------------------------------------------------------------------
 // DUP: duplicate top of stack
 void ASTComputer::dup() {
+    // Skip CREATE in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     if (stack_.empty()) {
     log(LogLevel::Ops, std::string("DUP on empty stack"));
         throw std::runtime_error("DUP on empty stack");
@@ -355,6 +389,9 @@ void ASTComputer::dup() {
 //----------------------------------------------------------------------
 // SWAP: swap top two elements on stack
 void ASTComputer::swap() {
+    // Skip SWAP in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     if (stack_.size() < 2) {
         log(LogLevel::Ops, std::string("SWAP on shallow stack"));
         throw std::runtime_error("SWAP on shallow stack");
@@ -366,6 +403,9 @@ void ASTComputer::swap() {
 //----------------------------------------------------------------------
 // OVER: duplicate second element on stack and push on top
 void ASTComputer::over() {
+    // Skip OVER in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     if (stack_.size() < 2) {
         log(LogLevel::Ops, std::string("OVER on shallow stack"));
         throw std::runtime_error("OVER on shallow stack");
@@ -414,6 +454,9 @@ void ASTComputer::setLogIndent(int v) noexcept {
 // ----------------------------------------------------------------------
 // Log the current stack contents.
 void ASTComputer::logStack(LogLevel lvl) const {
+    // Skip LOGSTACK in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+    
     log(lvl, "LOGSTACK (top -> bottom)");
     IndentGuard guard(this);
 
@@ -442,6 +485,9 @@ void ASTComputer::logStack(LogLevel lvl) const {
 // ----------------------------------------------------------------------
 // Log the contents of a register.
 void ASTComputer::logReg(Register r, LogLevel lvl) const {
+    // Skip LOGREG in syntax-check mode
+    if (optSyntaxCheck_) {return; }
+
     BaseASTNode* p = const_cast<ASTComputer*>(this)->regRef(r); // non-owning
     if (!p) {
         log(lvl, std::string("LOGREG ") + std::string(regName(r)) + ": <null>");
@@ -458,6 +504,8 @@ void ASTComputer::logReg(Register r, LogLevel lvl) const {
 // ----------------------------------------------------------------------
 // Log the contents of all registers.
 void ASTComputer::logRegAll(LogLevel lvl) const {
+    // Skip LOGREGALL in syntax-check mode
+    if (optSyntaxCheck_) {return; }
     log(lvl, "LOGREGALL");
     IndentGuard guard(this);
     logReg(Register::RA, lvl);
@@ -489,6 +537,7 @@ std::unique_ptr<BaseASTNode> ASTComputer::extractFromArena(BaseASTNode* ptr) {
 //----------------------------------------------------------------------
 // Transfer ownership of the node from `reg` out to the caller.
 std::unique_ptr<BaseASTNode> ASTComputer::take(Register reg) {
+    if (optSyntaxCheck_) {return nullptr; }
     log(LogLevel::Ops, std::string("TAKE ") + regName(reg));
     BaseASTNode*& slot = regRef(reg);
     auto out = extractFromArena(slot);

@@ -350,6 +350,8 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
 // --------------------------------- Parse Code ---------------------------------
 
 bool CodeParser::parseCode(const std::string& programPath) {
+    Log("Parsing the program: " + programPath, 2);
+
     prepareForParse();
 
     // Open file via lexer and prime the stream.
@@ -361,8 +363,6 @@ bool CodeParser::parseCode(const std::string& programPath) {
 
     // Prime once to materialize the first token
     consume();
-
-    Log("Parsing the program: " + programPath, 0);
 
     int result = 1;
     try {
@@ -393,17 +393,22 @@ bool CodeParser::parseCode(const std::string& programPath) {
 
     if (result == 1 && error == 0) {
         // Successful parse: take AST from RA (your convention)
-        machine.pop(buchar::ast::Register::RA);
-        auto newRoot = machine.take(buchar::ast::Register::RA);
-        if (!newRoot) {
-            Error("Parsing failed: no AST in RA.", 1);
-            finalizeParse(false);
-            return false;
+        if (!optSyntaxCheck) {
+            machine.pop(buchar::ast::Register::RA);
+            auto newRoot = machine.take(buchar::ast::Register::RA);
+            if (!newRoot) {
+                Error("Parsing failed: no AST in RA.", 1);
+                finalizeParse(false);
+                return false;
+            }
+            rootNode = std::move(newRoot);
+            Log("Program parsed successfully. AST generated.", 0);
+        } else {
+            rootNode = nullptr;
+            Log("Syntax check passed. No AST generated.", 0);
         }
-        rootNode = std::move(newRoot);
         isValid = true;
 
-        Log("Program parsed successfully.", 0);
         finalizeParse(true);
         return true;
     }
@@ -447,6 +452,11 @@ void CodeParser::setAstLanguageKey(const std::string& langKey) {
 
 void CodeParser::setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level) {
     machine.setLogger(os, level);
+}
+
+void CodeParser::setSyntaxCheck(bool enable) {
+    optSyntaxCheck = enable;
+    machine.setSyntaxCheck(enable);
 }
 
 // --------------------------------- Verbosity / CopySources --------------------
