@@ -144,6 +144,20 @@ void CodeParser::Error(const std::string& message, int errorCode) {
     error = errorCode;
 }
 
+void CodeParser::ErrorAt(const buchar::lex::SourceLocation& loc,
+                         int width,
+                         const std::string& message,
+                         int errorCode)
+{
+    // Anchored, include-aware caret (uses LexerEngine's file/line map)
+    L.reportErrorAt(loc, width, message, /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+
+    if (!ruleStack_.empty()) {
+        std::cerr << "  while matching rule: " << ruleStack_.back() << "\n";
+    }
+
+    error = errorCode;
+}
 
 // --------------------------------- Token API ----------------------------------
 
@@ -162,6 +176,29 @@ buchar::lex::Token CodeParser::consume() {
 bool CodeParser::match(buchar::lex::TokenId id) {
     if (peek().id == id) { consume(); return true; }
     return false;
+}
+
+// Prefer farther token (by seq if available; else line/col)
+bool CodeParser::farther(const buchar::lex::Token& t,
+                    uint64_t newSeq,
+                    int newDepth,
+                    const buchar::parser::CodeParser::PendingError& e) {
+    // Primary: prefer later position in the stream
+    if (newSeq && e.gotSeq) {
+        if (newSeq != e.gotSeq) return newSeq > e.gotSeq;
+    } else if (t.loc.unitId == e.loc.unitId) {
+        if (t.loc.line != e.loc.line)   return t.loc.line > e.loc.line;
+        if (t.loc.column != e.loc.column) return t.loc.column > e.loc.column;
+    } else {
+        // Different units → prefer the newer token
+        return true;
+    }
+
+    // Position tie → prefer shallower (outer) rule
+    if (newDepth != e.ruleDepth) return newDepth < e.ruleDepth;
+
+    // Final tie → let the newer mismatch win (stable overwrite)
+    return true;
 }
 
 // ------------------------------- Lifecycle ------------------------------------
@@ -322,13 +359,19 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
             } else {
                 // Mismatch. Do NOT raise an error here (alternatives might still match).
                 // Record a best-effort hint ONCE so we can surface it if the whole parse fails.
-                if (!pendingErr_.has) {
+                const int depthNow = static_cast<int>(ruleStack_.size());
+                const uint64_t seqNow = t.seq; // filled by your LexerEngine
+                if (!pendingErr_.has ||
+                    farther(t, seqNow, depthNow, pendingErr_)) {
                     pendingErr_.has       = true;
                     pendingErr_.loc       = t.loc;
+                    pendingErr_.gotSeq    = seqNow;
                     pendingErr_.gotId     = t.id;
                     pendingErr_.gotLexeme = t.lexeme;
                     pendingErr_.expected  = describeExpected(s->terminalId, s.get());
                     pendingErr_.atRule    = targetRule->ruleName;
+                    pendingErr_.ruleDepth = depthNow;
+                    pendingErr_.width     = int(std::max<size_t>(1, t.lexeme.size()));
                 }
                 matchResult = 0;
             }
@@ -383,10 +426,13 @@ bool CodeParser::parseCode(const std::string& programPath) {
         if (!pendingErr_.has) {
             pendingErr_.has       = true;
             pendingErr_.loc       = L.current().loc;
+            pendingErr_.gotSeq    = L.current().seq;
             pendingErr_.gotId     = L.current().id;
             pendingErr_.gotLexeme = L.current().lexeme;
             pendingErr_.expected  = "<end of file>";
             pendingErr_.atRule    = startRule ? startRule->ruleName : std::string{};
+            pendingErr_.ruleDepth = 0;
+            pendingErr_.width     = int(std::max<size_t>(1, L.current().lexeme.size()));
         }
         result = 0;
     }
@@ -427,7 +473,7 @@ bool CodeParser::parseCode(const std::string& programPath) {
             if (!pendingErr_.atRule.empty()) {
                 msg += " While matching rule: " + pendingErr_.atRule + ".";
             }
-            Error(msg, /*code*/ 21);
+            ErrorAt(pendingErr_.loc, pendingErr_.width, msg, /*code*/ 21);
         } else {
             // Generic fallback
             Error("Program has a syntax error.", /*code*/ 2);

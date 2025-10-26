@@ -113,6 +113,33 @@ void StringASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
 }
 
 // ---------------------------------------------------------------------    
+// BooleanASTNode
+// ---------------------------------------------------------------------    
+
+BooleanASTNode::BooleanASTNode(bool v) : value(v) {}
+
+void BooleanASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "value",
+        [](void* obj, const std::string& txt) {
+            static_cast<BooleanASTNode*>(obj)->value = (txt == "true");
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<BooleanASTNode*>(obj)->value ? "true" : "false";
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<BooleanASTNode*>(obj)->value = *static_cast<bool*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<BooleanASTNode*>(obj)->value;
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+}
+
+// ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
@@ -121,6 +148,7 @@ void registerValuesNodes(::buchar::ast::LangRegistrar* reg) {
         reg->add<IdentifierASTNode>("IdentifierASTNode");
         reg->add<NumberASTNode>("NumberASTNode");
         reg->add<StringASTNode>("StringASTNode");
+        reg->add<BooleanASTNode>("BooleanASTNode");
     }
 }
 

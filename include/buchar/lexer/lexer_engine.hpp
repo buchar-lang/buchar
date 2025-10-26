@@ -71,6 +71,8 @@ public:
                     int tabWidth = 4,
                     bool useColor = false,
                     std::ostream& out = std::cerr) const;
+                    
+    std::string lineTextAt(uint32_t fileId, unsigned line) const;
 
     // Include-chain + filenames
     std::vector<IncludeFrame> includeChain(uint32_t unitId) const; // root → unit
@@ -79,6 +81,9 @@ public:
 private:
     // -- include cycle tracking (active include chain) ---
     static std::string canonicalKey(const std::string& path);
+
+    // --- scanning state ---
+    uint64_t serial_{0};                    // token sequence counter
 
     // --- scanning helpers ---
     void skipTrivia();

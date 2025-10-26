@@ -101,3 +101,26 @@
         PUSH RA;
     }
     ;
+
+<argumentlist>  =
+    <rvalue> : {
+        // start: [head, tail=head]
+        POP RA;                                   // RA = expr
+        CREATE RB SequenceItemASTNode;            // RB = head
+        SETNODEB ITEM RA;
+        PUSH RB;                                  // [head]
+        DUP                                       // [head, tail=head]
+    }
+    [ ',' <rvalue> : {
+        // append: [head, tail, expr]
+        POP RA;                                   // RA = expr
+        POP RB;                                   // RB = tail
+        CREATE RC SequenceItemASTNode;            // RC = newTail
+        SETNODEC ITEM RA;
+        SETNODEB NEXT RC;                         // tail.NEXT = newTail
+        PUSH RC                                   // [head, newTail]
+    } ]
+    : {
+        POP RB;                                   // drop tail, leave head
+    }
+    ;

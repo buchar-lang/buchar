@@ -121,25 +121,35 @@ private:
     // Pretty names for tokens (rebuilt when spec_ changes)
     std::unique_ptr<buchar::lex::TokenNameIndex> tokenNames_;
     void logCurrentTokenIfEnabled(const buchar::lex::Token& t);
+    buchar::lex::Token last_{};                  // last *consumed* token (for AST seeding)
 
     // --- Best-effort, single pending mismatch captured during parse (for final UX) ---
     struct PendingError {
         bool has = false;
         buchar::lex::SourceLocation loc{};
+        uint64_t gotSeq{0};                       // where it happened in the stream
         buchar::lex::TokenId        gotId = buchar::lex::TK_INVALID;
         std::string                 gotLexeme;
         std::string                 expected;     // human string ("';'", "<identifier>", etc.)
         std::string                 atRule;       // rule name where we recorded it
+        int                         width{1};     // underline width (usually lexeme length)
+        int ruleDepth = std::numeric_limits<int>::max(); // smaller = outer
     } pendingErr_;
 
     // --- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
+    void ErrorAt(const buchar::lex::SourceLocation& loc, int width,
+             const std::string& message, int errorCode);
 
     // --- Token API (mirror SyntaxParser style)
     buchar::lex::Token peek() const;   // current token (no advance)
     buchar::lex::Token consume();      // advance and return new current
     bool match(buchar::lex::TokenId id);
+    bool farther(const buchar::lex::Token& t,
+                    uint64_t newSeq,
+                    int newDepth,
+                    const buchar::parser::CodeParser::PendingError& e);
 
     // --- Lifecycle for each parse
     void prepareForParse();                    // fresh state before each run

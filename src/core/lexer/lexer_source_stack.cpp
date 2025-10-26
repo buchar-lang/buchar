@@ -6,10 +6,49 @@
 
 #include <buchar/lexer/lexer_source_stack.hpp>
 #include <filesystem>
+#include <iterator>   // istreambuf_iterator
+#include <cstring>
 
 namespace buchar::lex {
 
 using std::string;
+
+// Split text into normalized lines:
+// - strip trailing '\r' from CRLF
+// - strip UTF-8 BOM on the first physical line if present
+static std::vector<std::string> splitAndNormalizeLines(const std::string& text) {
+    std::vector<std::string> out;
+    out.reserve(128);
+    std::size_t i = 0, n = text.size();
+    bool first = true;
+    while (i <= n) {
+        std::size_t j = i;
+        while (j < n && text[j] != '\n') ++j;          // [i .. j) is one line (no '\n')
+
+        std::string line = (i < n) ? std::string(text.begin() + i, text.begin() + j)
+                                   : std::string();   // allow final empty after last '\n'
+
+        // Strip trailing '\r' (CRLF)
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+
+        // Strip UTF-8 BOM at start of very first physical line
+        if (first && line.size() >= 3 &&
+            static_cast<unsigned char>(line[0]) == 0xEF &&
+            static_cast<unsigned char>(line[1]) == 0xBB &&
+            static_cast<unsigned char>(line[2]) == 0xBF) {
+            line.erase(0, 3);
+        }
+        out.push_back(std::move(line));
+        first = false;
+
+        if (j == n) break;         // no more '\n'
+        i = j + 1;                 // skip '\n'
+    }
+
+    // Handle empty files consistently: ensure at least one empty line?
+    // We won't; callers already tolerate empty return.
+    return out;
+}
 
 unsigned SourceStack::ensureFileId(const std::string& filename) {
     auto it = fileIdMap_.find(filename);
@@ -73,24 +112,43 @@ void SourceStack::SourceCtx::consumeChar() {
 }
 
 bool SourceStack::pushFile(const std::string& filename) {
-    auto in = std::make_unique<std::ifstream>(filename, std::ios::in | std::ios::binary);
-    if (!*in) return false;
+    // Read whole file into memory (so we can cache lines and also lex from a stable buffer)
+    std::ifstream f(filename, std::ios::in | std::ios::binary);
+    if (!f) return false;
+    std::string text;
+    f.seekg(0, std::ios::end);
+    std::streampos sz = f.tellg();
+    if (sz > 0) {
+        text.resize(static_cast<std::size_t>(sz));
+        f.seekg(0, std::ios::beg);
+        f.read(&text[0], sz);
+    }
+
+    // Normalize and cache lines by fileId
+    const unsigned fid = ensureFileId(filename);
+    fileLinesById_[fid] = splitAndNormalizeLines(text);
+
+    // Create a stream from the same text for the active context
+    auto in = std::make_unique<std::istringstream>(text);
 
     SourceCtx ctx;
-    ctx.fileId = ensureFileId(filename);
+    ctx.fileId = fid;
     ctx.unitId = nextUnitId_++;              // allocate include-instance id
     ctx.name   = filename;
     ctx.in     = std::move(in);
-    (void)ctx.loadNextLine(); // prime first line (may set eof if file empty)
+    (void)ctx.loadNextLine(); // prime first line (may set eof if empty)
     stack_.push_back(std::move(ctx));
     return true;
 }
 
 void SourceStack::pushString(const std::string& virtualName, std::string text) {
+    // Cache normalized lines for this virtual source
+    const unsigned fid = ensureFileId(virtualName);
+    fileLinesById_[fid] = splitAndNormalizeLines(text);
     auto in = std::make_unique<std::istringstream>(std::move(text));
 
     SourceCtx ctx;
-    ctx.fileId = ensureFileId(virtualName);
+    ctx.fileId = fid;
     ctx.unitId = nextUnitId_++;              // allocate include-instance id
     ctx.name   = virtualName;
     ctx.in     = std::move(in);
@@ -187,6 +245,39 @@ unsigned SourceStack::currentUnitId() const {
 std::string SourceStack::fileNameById(unsigned fileId) const {
     auto it = fileNameById_.find(fileId);
     if (it != fileNameById_.end()) return it->second;
+    return {};
+}
+
+std::string SourceStack::lineTextAt(unsigned fileId, unsigned line) const {
+    if (fileId == 0 || line == 0) return {};
+
+    // Fast path: cached lines
+    auto it = fileLinesById_.find(fileId);
+    if (it != fileLinesById_.end()) {
+        const auto& lines = it->second;
+        if (line <= lines.size()) return lines[line - 1];
+        return {};
+    }
+
+    // Fallback: try to load and cache from disk by filename
+    const auto name = fileNameById(fileId);
+    if (name.empty()) return {};
+
+    std::ifstream f(name, std::ios::in | std::ios::binary);
+    if (!f) return {};
+    std::string text;
+    f.seekg(0, std::ios::end);
+    std::streampos sz = f.tellg();
+    if (sz > 0) {
+        text.resize(static_cast<std::size_t>(sz));
+        f.seekg(0, std::ios::beg);
+        f.read(&text[0], sz);
+    }
+    auto lines = splitAndNormalizeLines(text);
+    // cache (mutable)
+    fileLinesById_[fileId] = lines;
+
+    if (line <= lines.size()) return lines[line - 1];
     return {};
 }
 

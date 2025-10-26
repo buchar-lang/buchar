@@ -28,9 +28,36 @@
         }
     ;
 
-<value> =
+<true> =
+    'true' : {
+            CREATE RA BooleanASTNode; 
+            SETA value #;       // "true"
+            PUSH RA;
+        }
+    ;
+
+<false> =
+    'false' : {
+            CREATE RA BooleanASTNode; 
+            SETA value #;       // "false"
+            PUSH RA;
+        }
+    ;
+
+<cvalue> =
     <number>
     ,
     <string>
+    ,
+    <true>
+    ,
+    <false>
     ;
 
+// Categories
+<lvalue> =
+    <identifier>
+    ;
+
+<rvalue> =
+    <expression>;

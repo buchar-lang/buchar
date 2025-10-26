@@ -39,6 +39,30 @@ public:
 };
 
 // -----------------------------------------------------------------------------
+// ProcedureCallStatement AST
+// -----------------------------------------------------------------------------
+class ProcedureCallStatementASTNode : public ::buchar::ast::ReflectableASTNode<ProcedureCallStatementASTNode> {
+    std::unique_ptr<BaseASTNode> CALLEE;
+    std::unique_ptr<BaseASTNode> ARGUMENTS;
+public:
+    ProcedureCallStatementASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
+    ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
+// FunctionCallStatement AST
+// -----------------------------------------------------------------------------
+class FunctionCallASTNode : public ::buchar::ast::ReflectableASTNode<FunctionCallASTNode> {
+    std::unique_ptr<BaseASTNode> CALLEE;
+    std::unique_ptr<BaseASTNode> ARGUMENTS;
+public:
+    FunctionCallASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
+    FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
 // Registration of all AST nodes in this module
 // -----------------------------------------------------------------------------
 void registerProceduresNodes(::buchar::ast::LangRegistrar* reg);

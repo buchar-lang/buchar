@@ -49,6 +49,17 @@ public:
 };
 
 // -----------------------------------------------------------------------------
+// Boolean AST
+// -----------------------------------------------------------------------------
+class BooleanASTNode : public ::buchar::ast::ReflectableASTNode<BooleanASTNode> {
+    bool value;
+public:
+    BooleanASTNode() : value(false) {}
+    explicit BooleanASTNode(bool v);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
 // Registration of all AST nodes in this module
 // -----------------------------------------------------------------------------
 void registerValuesNodes(::buchar::ast::LangRegistrar* reg);

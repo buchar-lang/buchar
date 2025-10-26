@@ -206,6 +206,7 @@ void LexerEngine::resetInput() {
     current_   = Token{};   // TK_INVALID, loc reset
     lookahead_ = Token{};
     tokStart_  = {};
+    serial_    = 0;
 
     // Make 'current_' benign so comment/whitespace scanning doesn't trip on it.
     // (You used to do this in the ctor; do it here too.)
@@ -264,6 +265,7 @@ void LexerEngine::emit(TokenId id, TokenKind kind, std::string lexeme) {
     current_.kind  = kind;
     current_.lexeme = std::move(lexeme);
     current_.loc   = tokStart_;
+    current_.seq   = ++serial_;
 }
 
 void LexerEngine::emitError(const std::string& message) {
@@ -957,12 +959,7 @@ void LexerEngine::reportErrorAt(const SourceLocation& loc,
     if (!message.empty()) out << ": " << message;
     out << "\n";
 
-    // If we can show the *current* line, do so (typical for current token).
-    // Otherwise, we print only the header (parent-site lines will be shown via includeChain() printing).
-    std::string rawLine;
-    if (src_.currentFileId() == loc.fileId && src_.currentLine() == loc.line) {
-        rawLine = src_.currentLineStr();
-    }
+    std::string rawLine = lineTextAt(loc.fileId, loc.line);  // always fetch
 
     if (!rawLine.empty()) {
         std::string disp = expandTabs(rawLine, tabWidth);
@@ -1009,6 +1006,12 @@ void LexerEngine::reportCurrentError(const std::string& message,
 void LexerEngine::ensureUnitCapacity(uint32_t unitId) {
     if (units_.empty()) units_.resize(1);      // index 0 unused
     if (unitId >= units_.size()) units_.resize(unitId + 1);
+}
+
+std::string LexerEngine::lineTextAt(uint32_t fileId, unsigned line) const {
+    // Implement via SourceStack; e.g., src_.lineTextAt(fileId, line)
+    // If SourceStack lacks this, add it there; it's a small helper.
+    return src_.lineTextAt(fileId, line); // <-- implement this in SourceStack
 }
 
 // record a top-level push (no parent)

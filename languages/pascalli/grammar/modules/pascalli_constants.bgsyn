@@ -5,7 +5,7 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 <constdeclarationitem> =
-    <identifier> '=' <value> ';' : {
+    <identifier> '=' <cvalue> ';' : {
             POP RA; 
             POP RB; 
             SETB role 'declaration';

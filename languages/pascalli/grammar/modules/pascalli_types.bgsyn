@@ -22,5 +22,11 @@
             SETA tname #; 
             PUSH RA
         }
+    ,
+    'boolean' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #; 
+            PUSH RA
+        }
     ;
 

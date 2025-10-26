@@ -120,6 +120,95 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast:
     _fields.back().role = ::buchar::ast::FieldRole::Child;
 }
 
+// ---------------------------------------------------------------------
+// ProcedureCallStatementASTNode AST
+// ---------------------------------------------------------------------
+ProcedureCallStatementASTNode::ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
+    : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
+
+void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // CALLEE (child)
+    _fields.push_back({
+        "CALLEE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->CALLEE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->CALLEE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+
+    // ARGS (child)
+    _fields.push_back({
+        "ARGUMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->ARGUMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->ARGUMENTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
+// ---------------------------------------------------------------------
+// FunctionCallStatementASTNode AST
+// ---------------------------------------------------------------------
+
+FunctionCallASTNode::FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
+    : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
+
+void FunctionCallASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // CALLEE (child)
+    _fields.push_back({
+        "CALLEE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->CALLEE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->CALLEE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+
+    // ARGS (child)
+    _fields.push_back({
+        "ARGUMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->ARGUMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->ARGUMENTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
@@ -128,6 +217,8 @@ void registerProceduresNodes(::buchar::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<ProcedureDeclarationASTNode>("ProcedureDeclarationASTNode");
         reg->add<FunctionDeclarationASTNode>("FunctionDeclarationASTNode");
+        reg->add<ProcedureCallStatementASTNode>("ProcedureCallStatementASTNode");
+        reg->add<FunctionCallASTNode>("FunctionCallASTNode");
     }
 }
 

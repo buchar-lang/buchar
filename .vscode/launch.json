@@ -12,7 +12,7 @@
         "--mode", "dynamic",
         "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         "--print-specs",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.005.pas"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.007.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -54,7 +54,7 @@
         "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "2",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.004.pas"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.007.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -83,21 +83,21 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk parse (dev)",
+      "name": "Run buchardk parse (syntax dev)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "parse",
         "--mode", "dynamic",
-        "--syntax", "${workspaceFolder}/resources/tmp/tests/fixtures/empty_alternative_test.bgsyn",
+        "--syntax", "${workspaceFolder}/resources/development/grammar/pascalli_errtest.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-syntax",
         "--print-specs",
         "--print-ast",
         "--log-lexer-engine",
         "--log-ast-engine",
-        "${workspaceFolder}/resources/tmp/tests/fixtures/empty_alternative_test.txt"
+        "${workspaceFolder}/resources/development/grammar/pascalli_errtest_prog1.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

@@ -1,0 +1,135 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_arithmetics.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Operands (unary ops, grouping, and function calls in expressions)
+// Noncontextual note: each alternative starts with a distinct terminal: $, #, @, '-', '+', 'not', '('
+// ─────────────────────────────────────────────────────────────────────────────
+
+<operand> =
+    // identifier possibly followed by a function-call argument list
+    <identifier>
+      [ '(' : {
+                // turn [var] → [call]
+                POP RA;                                // RA = callee var
+                CREATE RB FunctionCallASTNode;         // expression context
+                SETNODEB CALLEE RA;
+                PUSH RB                                // [call]
+            }
+        <argumentlist> : {
+                // attach args to call
+                POP RA;                                // RA = argsHead
+                POP RB;                                // RB = call
+                SETNODEB ARGUMENTS RA;
+                PUSH RB                                // [call]
+            }
+        ')' : { LOG keep [call] }
+      ]?
+    ,
+    <number>
+    ,
+    <string>
+    ,
+    <true>
+    ,
+    <false>
+    ,
+    '-' : { PUSHTOKEN } <operand> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            POPTOKENB;                 // '-'
+            SETB Operator '-';
+            SETNODEB Operand RA;
+            PUSH RB
+        }
+    ,
+    '+' : { PUSHTOKEN } <operand> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            POPTOKENB;                 // '+'
+            SETB Operator '+';
+            SETNODEB Operand RA;
+            PUSH RB
+        }
+    ,
+    'not' : {
+            // Pascal unary boolean NOT
+        } <operand> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            SETB Operator 'not';
+            SETNODEB Operand RA;
+            PUSH RB
+        }
+    ,
+    '(' <expression> ')' ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Binary operator tiers (Pascal precedence)
+// * First:  *, /, div, mod, and
+// * Second: +, -, or
+// * Third:  =, <>, <, <=, >, >=
+// ─────────────────────────────────────────────────────────────────────────────
+
+<BinaryOperandsFirstPriority> =
+    '*'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '/'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    'div': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
+    'mod': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    'and': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
+
+<BinaryOperandsSecondPriority> =
+    '+'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '-'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    'or' : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
+
+<BinaryOperandsRelational> =
+    '='   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '<>'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
+    '<'   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '<='  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '>'   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
+    '>='  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tighter tiers assembly
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Power '^' is NOT a standard Pascal operator. If you want it, keep your earlier <factor> layer.
+// For strict Pascal, omit '^' as exponent and keep '^' for pointer dereference when you add pointers.
+<factor> =
+    <operand>;                                  // (power tier omitted for pure Pascal)
+
+<term> =
+    <factor> [ <BinaryOperandsFirstPriority> <factor> : {
+            POP RA;                              // RA = rhs
+            POP RB;                              // RB = op node
+            POP RC;                              // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB                              // result node
+        } ];
+
+<simpleexpression> =
+    <term> [ <BinaryOperandsSecondPriority> <term> : {
+            POP RA;                              // rhs
+            POP RB;                              // op
+            POP RC;                              // lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        } ];
+
+// Final expression: optional relational comparison (lowest precedence)
+<expression> =
+    <simpleexpression> [ <BinaryOperandsRelational> <simpleexpression> : {
+            POP RA;                              // rhs
+            POP RB;                              // op
+            POP RC;                              // lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        } ];

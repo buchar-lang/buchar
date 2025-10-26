@@ -6,13 +6,17 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 */
 
+#include "modules/pascalli_arithmetics.bgsyn"
 #include "modules/pascalli_constants.bgsyn"
 #include "modules/pascalli_declarations.bgsyn"
 #include "modules/pascalli_parameters.bgsyn"
 #include "modules/pascalli_procedures.bgsyn"
+#include "modules/pascalli_statements.bgsyn"
 #include "modules/pascalli_types.bgsyn"
 #include "modules/pascalli_values.bgsyn"
 #include "modules/pascalli_variables.bgsyn"
 
 <start> = 
-	<declarationssequence> '.'.
+	[ <declarationssequence> ]?
+	<compoundstatement> 
+	'.'.

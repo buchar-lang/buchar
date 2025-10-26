@@ -56,6 +56,10 @@ public:
     unsigned currentUnitId() const; // include-instance id of the current (top) source; 0 if none
     std::string fileNameById(unsigned fileId) const; // reverse-lookup filename by fileId (for diagnostics)
 
+    // Fetch the exact source line by fileId and 1-based line number.
+    // Returns empty string if unknown/out of range.
+    std::string lineTextAt(unsigned fileId, unsigned line) const;
+
 private:
     struct SourceCtx {
         unsigned fileId = 0;
@@ -81,6 +85,10 @@ private:
     unsigned nextFileId_ = 1;
     std::unordered_map<unsigned, std::string> fileNameById_; // reverse map
     unsigned nextUnitId_ = 1;         
+
+    // Per-file normalized lines (1-based access via [line-1]).
+    // Mutable to allow lazy fill in a const accessor.
+    mutable std::unordered_map<unsigned, std::vector<std::string>> fileLinesById_;
 };
 
 } // namespace buchar::lex

@@ -1,0 +1,87 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_statements.bgsyn
+// =============================================
+// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
+// Buchar's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statements
+// Noncontextual trick: factor the leading identifier.
+// <statement> has distinct starters: 'begin' vs '$'.
+// After '$' we branch by next terminal: ':=' vs '('.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<statement> =
+    <compoundstatement>
+  ,
+    // identifier-led statement (assignment or procedure call)
+    <identifier> <after_ident_stmt>
+  ;
+
+// After seeing an identifier, the next terminal distinguishes:
+// ':=' → assignment; '(' → procedure-call statement.
+<after_ident_stmt> =
+    ':=' <rvalue> : {
+            POP RB;                              // RB = rhs
+            POP RA;                              // RA = lhs var
+            CREATE RC AssignmentStatementASTNode;
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC
+        }
+  ,
+    '(' : {
+            // build a *statement* call node
+            POP RA;                              // RA = callee var
+            CREATE RB ProcedureCallStatementASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB
+        }
+        [ <argumentlist> : {
+            POP RA;                              // args head
+            POP RB;                              // call stmt
+            SETNODEB ARGUMENTS RA;
+            PUSH RB
+        } ]?
+        ')' : { LOG Call stmt left on stack }
+  ;
+
+// Compound statement with semicolon-separated <statement>s.
+// Allows empty block and optional trailing ';' before 'end'.
+<compoundstatement> =
+    'begin' : {
+            LOG <compoundstatement> BEGIN;
+            LOGINDENT UP;
+            CREATE RA CompoundStatementASTNode;
+            PUSH RA                                  // [block]
+        }
+    [ <statement> : {
+            // start list: [block, head, tail=head]
+            POP RA;                                   // RA = first stmt
+            CREATE RB SequenceItemASTNode;            // RB = head
+            SETNODEB ITEM RA;
+            PUSH RB;                                  // [block, head]
+            DUP                                       // [block, head, tail=head]
+        }
+      [ ';' <statement> : {
+            // append: [block, head, tail, stmt]
+            POP RA;                                   // RA = stmt
+            POP RB;                                   // RB = tail
+            CREATE RC SequenceItemASTNode;            // RC = newTail
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                                    // [block, head, newTail]
+        } ]
+       ]?
+    'end' : {
+            // finalize: drop tail, attach head to block.STATEMENTS
+            POP RB;                                   // drop tail → [block, head]
+            POP RA;                                   // RA = head
+            POP RB;                                   // RB = block
+            SETNODEB STATEMENTS RA;
+            PUSH RB;
+            LOGINDENT DOWN;
+            LOG <compoundstatement> END;
+        }
+    ;
+
