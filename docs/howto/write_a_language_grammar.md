@@ -1,0 +1,203 @@
+
+# How-To: Write a Language Grammar for BucharDK
+
+This guide shows how to author grammar files, attach semantic actions (AST Assembler), and use proven idioms for lists, precedence, and disambiguation.
+
+---
+
+## 1) Skeleton of a grammar file
+
+```bnf
+// Minimal example
+<start> = <stmt_list> '.' ;
+
+<stmt_list> = <stmt> [';' <stmt>]* ;
+
+<stmt> =
+    <assign>
+  , <call>
+  ;
+
+<assign> = $ '=' <expr> : { CREATE RA AssignNode; /* fill from resolvers */ } ;
+
+<call>   = $ "(" [ <expr> ["," <expr>]* ]? ")" : { CREATE RA CallNode; } ;
+
+<expr>   = <term> [ ('+' <term> : { /* make Add */ })
+                  , ('-' <term> : { /* make Sub */ })
+                  ]* ;
+<term>   = <factor> [ ('*' <factor> : { /* make Mul */ })
+                    , ('/' <factor> : { /* make Div */ })
+                    ]* ;
+<factor> = $                          : { CREATE RA VarNode; SETA name $; }
+         , #                          : { CREATE RA NumberNode; SETA value #; }
+         , "(" <expr> ")"             ;
+```
+
+### Notes
+
+* Nonterminals in `<angle>`; terminals in single quotes.
+* Placeholders: `$` (identifier), `#` (number), `&` (string).
+* Attach assembler with `: { … }` after the factor or group whose success should trigger it.
+
+---
+
+## 2) Optional vs repetition — choose the right tool
+
+### 2.1 Optional one time
+
+```bnf
+<maybe_args> = [ "(" <expr> ["," <expr>]* ")" ]? ;
+```
+
+### 2.2 Zero or more
+
+```bnf
+<items> = "(" <item> [ "," <item> ]* ")" ;
+```
+
+### 2.3 One or more
+
+```bnf
+<items1p> = "(" <item> [ "," <item> ]+ ")" ;
+```
+
+### 2.4 Explicit empty alternative
+
+```bnf
+<maybe> = <something> , empty ;
+```
+
+Use `empty` when you want to put an action *only* on the empty choice.
+
+---
+
+## 3) Where to place assembler actions
+
+* **On a terminal or nonterminal** when the action logically belongs to *that atom’s* successful match (e.g., “on reading the identifier, make an `IdentifierNode`”).
+
+* **On a bracketed group** when the action should run once after the whole group completes (or immediately if skipped).
+  Examples:
+
+  * finalize list construction,
+  * close scope,
+  * emit “call finished”.
+
+* **Per iteration in a loop (`*`/`+`)**: put the action on the **last inner factor** inside the group (e.g., on the comma or the closing delimiter).
+
+### Example: building a comma-separated list in source order
+
+```bnf
+<arg_list> =
+  "("
+    <expr> : {
+      CREATE RB SequenceItemASTNode;
+      SETNODEB ITEM RA;     // RA = ExprNode from inner action
+      PUSH RB;              // stack: [head]
+      DUP;                  // stack: [head, head]  (tail = head)
+    }
+    [ "," <expr> : {
+        POP RB;                 // RB = tail
+        // RA already holds ExprNode (from inner action)
+        CREATE RC SequenceItemASTNode;
+        SETNODEC ITEM RA;       // newTail.ITEM = Expr
+        PUSH RC;                // save newTail handle
+        SETNODEB NEXT RC;       // tail.NEXT = newTail
+      }
+    ]*
+  ")"
+  : { LOG "list done"; } ;
+```
+
+* Inner actions create/append nodes.
+* The outer group action runs once on exit.
+
+---
+
+## 4) Disambiguation patterns
+
+### 4.1 Variable vs call (no unlimited tails)
+
+```bnf
+<afteridentargs> = [ "(" <expr> ["," <expr>]* ")" ]? ;
+<identifier>     = $ <afteridentargs> ;
+```
+
+Rejects `f()( )` chains while still allowing a single `f(...)`.
+
+### 4.2 Dangling else (typical)
+
+Factor your rules so the preferred association is structurally forced, or use a group with an explicit `empty` on the unwanted branch.
+
+---
+
+## 5) Expression precedence (classic pattern)
+
+```bnf
+<expr>   = <sum> ;
+<sum>    = <prod> [ ('+' <prod> : { /* make add */ })
+                  , ('-' <prod> : { /* make sub */ }) ]* ;
+<prod>   = <un>   [ ('*' <un>   : { /* make mul */ })
+                  , ('/' <un>   : { /* make div */ }) ]* ;
+<un>     = ('-' <un> : { /* make neg */ })
+         , <primary> ;
+<primary>= # : { CREATE RA Number; SETA value #; }
+         , $ : { CREATE RA Var;    SETA name  $; }
+         , "(" <expr> ")" ;
+```
+
+Attach your node-construction code at the operator sites (inside the `[ … ]*` groups) or on the factors (`#`, `$`, …) as needed.
+
+---
+
+## 6) File hygiene & structure
+
+* Put one grammar per file; keep `<start>` at the top for readability.
+* Use small nonterminal names (`<expr>`, `<term>`, `<factor>`, `<args>`, …).
+* Prefer `[…] ?/*/+` over implicit cycles when clarity matters.
+* Use `empty` to document an epsilon branch explicitly (especially when you need an action only on the empty path).
+
+---
+
+## 7) Debugging your grammar
+
+* Turn on printing to verify your graph:
+
+  * The expected shapes:
+
+    * Optional `?` → `entry --alt--> e(out)` and `last --next--> e(out)`
+    * Star `*`     → `last --next--> entry` and `entry --alt--> e(out)`
+    * Plus `+`     → `last --next--> entry` and `last --alt--> e(out)`
+* With `optPrintCode = true`, confirm that actions are attached to the intended nodes (look for `: { … }` snippets in the dump).
+
+---
+
+## 8) Interfacing with your target lexer
+
+* Every `'terminal'` is interned in the **TerminalCatalog** with a stable `TokenId` before code generation/parse.
+* Placeholders `#/$/&` must correspond to actual token classes your **CodeParser**/lexer emits.
+* If you need token payloads in AST nodes, use the **AST Assembler** token seeding/resolvers (`PUSHTOKEN/POPTOKEN*`, or default seed mode on `CREATE`).
+
+---
+
+## 9) Practical checklist
+
+* [ ] `<start>` defined
+* [ ] Ambiguities either intentional or factored out
+* [ ] Optional/repetition expressed with `?/*/+` as intended
+* [ ] All terminals present in **TerminalCatalog**
+* [ ] Actions placed on the **node** that represents the desired completion point
+* [ ] Lists build in **source order** (use proven list idioms)
+* [ ] Dumps match mental model; cycles and exits look right
+
+---
+
+## 10) FAQ
+
+**Q: I put `: { … }` after a `[…] *` and it ran only once.**
+A: That’s correct — group actions on `*`/`+/?` are attached to the **exit**. For per-iteration work, put the action on a node **inside** the group (e.g., the comma, or the item).
+
+**Q: Can I allow either arguments or nothing and still run a “finalize” action?**
+A: Yes. Use `[…] ? : { finalize }`. The action runs for the **skip** *and* for the **taken** path.
+
+**Q: How do I run something only when the branch is empty?**
+A: Use `empty : { … }` as a distinct alternative and place the action there.

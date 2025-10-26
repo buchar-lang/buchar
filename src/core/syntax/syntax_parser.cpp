@@ -93,6 +93,11 @@ buchar::syntax::SyntaxParser::~SyntaxParser() = default;
 // -----------------------------------------------------------------------------
 // Configuration
 // -----------------------------------------------------------------------------
+
+void buchar::syntax::SyntaxParser::setBracketDefault(BracketDefault d) noexcept { 
+    bracketDefault_ = d; 
+}
+
 void buchar::syntax::SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept {
     termSink_ = tc;
 }
@@ -275,6 +280,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_IDENT_PLACEHOLDER:
         case TK_STRING_PLACEHOLDER:
         case TK_LBRACK:
+        case TK_EMPTY_KW:
             return true;
         default:
             return false;
@@ -340,7 +346,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     const Token t = peek();
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
-        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER)
+        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER || t.id == TK_EMPTY_KW)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -372,8 +378,14 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             // Keep human-readable spelling for debug printers (optional)
             startNode->terminalLexeme = t.lexeme;
             startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this terminal
-        }
-        else { // placeholders (<#>, <$>)
+        } else if (t.id == TK_EMPTY_KW) {
+            consume(); // 'empty'
+            startNode = std::make_shared<TNode>(); // TK_EMPTY
+            startNode->origin = makeOriginFrom(t);
+            endNode = startNode;
+            maybeAttachCode(startNode); // allow ": { ... }" after 'empty' if you like
+            return;
+        } else { // placeholders (<#>, <$>)
             consume(); // eat placeholder
             startNode = std::make_shared<TNode>(t.id, nullptr, nullptr);
             startNode->origin = makeOriginFrom(t); // record which syntax grammar file references this placeholder
@@ -387,22 +399,89 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     if (t.id == TK_LBRACK) {
         consume(); // '['
 
-        PNode innerStart, lastInner;
-        TermNode(startNode, innerStart, lastInner);
+        // Build the group's content *into the current factor slot*:
+        // TermNode writes the first inner node into 'startNode' (the hole),
+        // and returns the last inner node in the 2nd/3rd out-params.
+        PNode groupEnd = nullptr;
+        PNode groupLast = nullptr;
+        TermNode(startNode /* the outer "hole" to fill */, groupEnd, groupLast);
         if (error) return;
 
-        // path when optional is taken:
-        if (lastInner) lastInner->nextNode = startNode;
+        // Now 'startNode' is the group's ENTRY node
+        PNode groupEntry = startNode;
 
-        // path when optional is skipped: explicit epsilon node
-        PNode skip = std::make_shared<TNode>(); // TK_EMPTY via default ctor
-        skip->origin = makeOriginFrom(t); // record which syntax grammar file references this optional
-        if (innerStart) innerStart->altNode = skip;
-        endNode = skip;
-
+        // Expect closing ']'
         if (!expectAndConsume(TK_RBRACK, "to close '['")) return;
+
+        // Optional postfix quantifier after ']' : '*', '+', '?'
+        enum class Q { None, Star, Plus, QMark };
+        Q q = Q::None;
+        switch (peek().id) {
+            case TK_STAR:   q = Q::Star;  consume(); break;
+            case TK_PLUS:   q = Q::Plus;  consume(); break;
+            case TK_QMARK:  q = Q::QMark; consume(); break;
+            default:        q = Q::None;  break;
+        }
+
+        // Exit epsilon (used by ?,*,+ and by the Star/Optional default)
+        auto makeEps = [&](const NodeOrigin& o)->PNode {
+            auto e = std::make_shared<TNode>(); // TK_EMPTY
+            e->origin = o;
+            return e;
+        };
+        const NodeOrigin o = makeOriginFrom(t); // use '[' origin for these nodes
+
+        // Choose semantics for bare [] (keeps backward compatibility)
+        auto effectiveQ = q;
+        if (effectiveQ == Q::None) {
+            switch (bracketDefault_) {
+                case BracketDefault::Star:       effectiveQ = Q::Star;  break; // current behavior
+                case BracketDefault::Optional:   effectiveQ = Q::QMark; break;
+                case BracketDefault::ExactlyOne: /* stays None */       break;
+            }
+        }
+
+        // Wire according to quantifier
+        switch (effectiveQ) {
+            case Q::Star: {
+                // zero-or-more: loop from last to entry; skip via entry->alt
+                PNode out = makeEps(o);
+                if (groupLast) groupLast->nextNode = groupEntry; // repeat
+                if (groupEntry) groupEntry->altNode = out;       // skip/exit
+                // For the outer sequencer, the "end" of this factor is the OUT node
+                endNode = out;
+                break;
+            }
+            case Q::QMark: {
+                // zero-or-one: take path goes last->out; skip path is entry->out
+                PNode out = makeEps(o);
+                if (groupLast)  groupLast->nextNode  = out;
+                if (groupEntry) groupEntry->altNode  = out;
+                endNode = out;
+                break;
+            }
+            case Q::Plus: {
+                // one-or-more: must take once; then loop or exit
+                PNode out = makeEps(o);
+                if (groupLast) {
+                    groupLast->nextNode = groupEntry; // loop
+                    groupLast->altNode  = out;        // exit
+                }
+                endNode = out;
+                break;
+            }
+            case Q::None: {
+                // Exactly-one grouping: just pass-through (no epsilon, no loop)
+                endNode = groupLast; // next factor will attach at groupLast->nextNode
+                break;
+            }
+        }
+
+        // Attach code to the *exit* of the group so it fires once on completion
+        maybeAttachCode(endNode);
         return;
     }
+
 
     const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_LBRACK });
     Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);

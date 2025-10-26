@@ -40,6 +40,8 @@ public:
     SyntaxParser& operator=(const SyntaxParser&) = delete;
 
     // Configuration
+    enum class BracketDefault { Star, Optional, ExactlyOne };
+    void setBracketDefault(BracketDefault d) noexcept;
     void setTerminalCatalog(TerminalCatalog* tc) noexcept;
     void setVerbosity(int verbosity);
     void setPrintCode(bool print);
@@ -65,6 +67,8 @@ private:
     // Graph/rules
     PRule listRule{}, endRule{}, startRule{};
     PNode startNode{}, endNode{};
+
+    BracketDefault bracketDefault_ = BracketDefault::Star; // keep today’s behavior
 
     // State/diagnostics
     bool isValid{false};

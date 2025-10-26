@@ -27,8 +27,12 @@ enum : buchar::lex::TokenId {
     TK_DOT,                     // .
     TK_ASSIGN,                  // =
     TK_LBRACK,                  // [
-    TK_RBRACK                   // ]
-};    
+    TK_RBRACK,                  // ]
+    TK_STAR,                    // '*'
+    TK_PLUS,                    // '+'
+    TK_QMARK,                   // '?'
+    TK_EMPTY_KW                 // keyword: empty
+};
 
 // --- Buchar Syntax Specification ------------------------------------------------------
 buchar::lex::LexerSpec makeSyntaxSpec();

@@ -38,15 +38,15 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk parse",
+      "name": "Run buchardk parse (dynamic)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "parse",
         "--language", "pascalli",
-        "--mode", "hardcoded",
-        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.syn",
+        "--mode", "dynamic",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-syntax",
         "--print-specs",
@@ -54,6 +54,27 @@
         "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "2",
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.004.pas"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run buchardk parse (hardcoded)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "parse",
+        "--language", "pascalli",
+        "--mode", "hardcoded",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
+        "--languages-dir", "${workspaceFolder}/languages",
+        "--print-syntax",
+        "--print-specs",
+        "--print-ast",
         "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.004.pas"
       ],
       "cwd": "${workspaceFolder}",
