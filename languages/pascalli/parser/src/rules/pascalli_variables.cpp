@@ -176,9 +176,9 @@ struct _Node_vardeclaration {
 	const char* expected; 
 };
 static const _Node_vardeclaration g_nodes_vardeclaration[] = {
-  { 1, 2012, 1, -1, g_code_vardeclaration_0, (int)(sizeof(g_code_vardeclaration_0)/sizeof(g_code_vardeclaration_0[0])), -1, "'var'" },
-  { 2, 0, 2, -1, g_code_vardeclaration_1, (int)(sizeof(g_code_vardeclaration_1)/sizeof(g_code_vardeclaration_1[0])), 19, nullptr },
-  { 2, 0, 2, 3, g_code_vardeclaration_2, (int)(sizeof(g_code_vardeclaration_2)/sizeof(g_code_vardeclaration_2[0])), 19, nullptr },
+  { 1, 2033, 1, -1, g_code_vardeclaration_0, (int)(sizeof(g_code_vardeclaration_0)/sizeof(g_code_vardeclaration_0[0])), -1, "'var'" },
+  { 2, 0, 2, -1, g_code_vardeclaration_1, (int)(sizeof(g_code_vardeclaration_1)/sizeof(g_code_vardeclaration_1[0])), 37, nullptr },
+  { 2, 0, 2, 3, g_code_vardeclaration_2, (int)(sizeof(g_code_vardeclaration_2)/sizeof(g_code_vardeclaration_2[0])), 37, nullptr },
   { 0, 0, -1, -1, g_code_vardeclaration_3, (int)(sizeof(g_code_vardeclaration_3)/sizeof(g_code_vardeclaration_3[0])), -1, nullptr },
 };
 
@@ -206,7 +206,7 @@ int PascalliParser::parse_vardeclaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 19: mr = this->parse_vardeclarationitem(); break;
+          case 37: mr = this->parse_vardeclarationitem(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -351,9 +351,9 @@ struct _Node_variablessequence {
 	const char* expected; 
 };
 static const _Node_variablessequence g_nodes_variablessequence[] = {
-  { 2, 0, 1, -1, g_code_variablessequence_0, (int)(sizeof(g_code_variablessequence_0)/sizeof(g_code_variablessequence_0[0])), 5, nullptr },
-  { 1, 2003, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_variablessequence_2, (int)(sizeof(g_code_variablessequence_2)/sizeof(g_code_variablessequence_2[0])), 5, nullptr },
+  { 2, 0, 1, -1, g_code_variablessequence_0, (int)(sizeof(g_code_variablessequence_0)/sizeof(g_code_variablessequence_0[0])), 2, nullptr },
+  { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 1, -1, g_code_variablessequence_2, (int)(sizeof(g_code_variablessequence_2)/sizeof(g_code_variablessequence_2[0])), 2, nullptr },
   { 0, 0, -1, -1, g_code_variablessequence_3, (int)(sizeof(g_code_variablessequence_3)/sizeof(g_code_variablessequence_3[0])), -1, nullptr },
 };
 
@@ -381,7 +381,7 @@ int PascalliParser::parse_variablessequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
+          case 2: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -458,10 +458,10 @@ struct _Node_vardeclarationitem {
 	const char* expected; 
 };
 static const _Node_vardeclarationitem g_nodes_vardeclarationitem[] = {
-  { 2, 0, 1, -1, nullptr, 0, 18, nullptr },
-  { 1, 2004, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 6, nullptr },
-  { 1, 2001, -1, -1, g_code_vardeclarationitem_3, (int)(sizeof(g_code_vardeclarationitem_3)/sizeof(g_code_vardeclarationitem_3[0])), -1, "';'" },
+  { 2, 0, 1, -1, nullptr, 0, 10, nullptr },
+  { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 3, -1, nullptr, 0, 31, nullptr },
+  { 1, 2017, -1, -1, g_code_vardeclarationitem_3, (int)(sizeof(g_code_vardeclarationitem_3)/sizeof(g_code_vardeclarationitem_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_vardeclarationitem() {
@@ -488,8 +488,8 @@ int PascalliParser::parse_vardeclarationitem() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 18: mr = this->parse_variablessequence(); break;
-          case 6: mr = this->parse_typespecification(); break;
+          case 10: mr = this->parse_variablessequence(); break;
+          case 31: mr = this->parse_typespecification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

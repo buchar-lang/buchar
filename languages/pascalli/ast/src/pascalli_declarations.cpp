@@ -12,6 +12,33 @@
 
 namespace buchar::langs::pascalli::ast {
 
+// -----------------------------------------------------------------------------
+// ProgramDeclarationASTNode AST
+// -----------------------------------------------------------------------------
+
+ProgramDeclarationASTNode::ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name)
+    : NAME(std::move(name)) {}
+
+void ProgramDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+    // NAME (child)
+    _fields.push_back({
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::buchar::ast::FieldRole::Child;
+}
+
 // ---------------------------------------------------------------------    
 // SequenceItemASTNode
 // ---------------------------------------------------------------------    
@@ -64,10 +91,11 @@ void SequenceItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldD
 
 void registerDeclarationsNodes(::buchar::ast::LangRegistrar* reg) {
     if (reg) {
+        reg->add<ProgramDeclarationASTNode>("ProgramDeclarationASTNode");
         reg->add<SequenceItemASTNode>("SequenceItemASTNode");
     }
 }
 
-} // namespace buchar::langs::buchar::ast
+} // namespace buchar::langs::pascalli::ast
 
 

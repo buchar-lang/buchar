@@ -1,3 +1,4 @@
+program test_pass_001;
 const 
     pi = 3.14;
     e = 2.71;
@@ -5,4 +6,5 @@ const
     text = 'ahoj';
     mu0 = 1.256e-6;
     str = "Hello World!";
-.
+begin
+end.

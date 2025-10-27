@@ -1,3 +1,4 @@
+program test_pass_001;
 
 const 
     pi = 3.14;
@@ -17,4 +18,5 @@ function func1: integer;
 
 function func2(s: string): real;
 
-.
+begin
+end.

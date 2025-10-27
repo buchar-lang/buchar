@@ -14,16 +14,25 @@
     <functiondeclaration>
     ;
 
-<declarationssequence> =
-    <declaration> : {
+<programdeclaration> =
+    'program' <identifier> ';' : {
+        CREATE RA ProgramDeclarationASTNode;
+        POP RB;                               // RB = program name
+        SETNODEA NAME RB;                     // NAME = identifier
+        PUSH RA;                              // [programDecl]
+    }
+    ;
+
+<programsequence> =
+    <programdeclaration> : {
         // top-level list in source order: [head, tail=head]
-        LOG <declarationssequence> BEGIN;
+        LOG <programsequence> BEGIN;
         LOGINDENT UP;
-        POP RA;                                  
+        POP RA;                                 // RA = programDecl             
         CREATE RB SequenceItemASTNode;          
         SETNODEB ITEM RA;                       
-        PUSH RB;                                 
-        DUP                                      
+        PUSH RB;                                // [head]
+        DUP                                     // [head, tail=head] 
     }
     [ <declaration> : {
         // append: [head, tail, decl]
@@ -33,9 +42,16 @@
         SETNODEC ITEM RA;                        // newTail.ITEM = decl
         SETNODEB NEXT RC;                        // tail.NEXT = newTail
         PUSH RC                                  // [head, newTail]
-    } ]  : {
-        POP RB;                                  // drop tail, leave head
+    } ]  
+    <compoundstatement> : {
+        // append: [head, tail, stmt]
+        POP RA;                                  // RA = stmt
+        POP RB;                                  // RB = tail
+        CREATE RC SequenceItemASTNode;           // RC = newTail
+        SETNODEC ITEM RA;                        // newTail.ITEM = stmt
+        SETNODEB NEXT RC;                        // tail.NEXT = newTail
         LOGINDENT DOWN;
-        LOG <declarationssequence> END;
-    } 
+        LOG <programsequence> END;
+        LOGSTACK;                                // [head]
+    }
     ;

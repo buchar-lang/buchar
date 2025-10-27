@@ -26,10 +26,7 @@ PascalliParser::PascalliParser()
   : L_(::buchar::lex::LexerSpec{})
 {
   vm_.setDefaultCreateTokenMode(::buchar::ast::TokenSeedMode::CopyLocOnly);
-  // Mirror dynamic CodeParser: allow IR/token ops to see the current token.
-  vm_.bindTokenSupplier([this]() {
-    return this->peek();
-  });
+  vm_.bindTokenSupplier([this]() { return this->peek(); });
 }
 
 // Treat grammar placeholders as equivalent to lexer builtins (same as CodeParser).
@@ -46,6 +43,32 @@ static inline bool idsEquivalent(::buchar::lex::TokenId grammarId,
 
 void PascalliParser::resetSpec(const ::buchar::lex::LexerSpec& spec) {
   L_.resetSpec(spec);
+}
+
+bool PascalliParser::fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const {
+  if (!pendingErr_.has) return true;
+  const auto& a = pendingErr_.loc;
+  // Primary ordering: fileId, then unitId (include instance), then line, then column
+  if (loc.fileId != a.fileId)   return loc.fileId   > a.fileId;
+  if (loc.unitId != a.unitId)   return loc.unitId   > a.unitId;
+  if (loc.line   != a.line)     return loc.line     > a.line;
+  if (loc.column != a.column)   return loc.column   > a.column;
+  // Tie: prefer OUTER rule → smaller depth wins
+  return curDepth < pendingErr_.ruleDepth;
+}
+
+void PascalliParser::rememberMismatch(int termId, const char* expected, const char* ruleName) {
+  const auto t = this->peek();
+  const int depth = static_cast<int>(ruleStack_.size());
+  if (!fartherThanBest(t.loc, depth)) return;
+  pendingErr_.has       = true;
+  pendingErr_.loc       = t.loc;
+  pendingErr_.width     = std::max(1, (int)t.lexeme.size());
+  pendingErr_.ruleDepth = depth;
+  pendingErr_.gotId     = t.id;
+  pendingErr_.gotLexeme = t.lexeme;
+  pendingErr_.expected  = describeExpected(static_cast<::buchar::lex::TokenId>(termId), expected);
+  pendingErr_.atRule    = ruleName ? ruleName : std::string();
 }
 
 ::buchar::lex::Token PascalliParser::consume() {
@@ -127,18 +150,17 @@ bool PascalliParser::executeProgram(const ::buchar::ast::assembler::Instr* code,
 }
 
 bool PascalliParser::parseFile(const std::string& path) {
-  root_.reset();
-  vm_.clear();
-  pendingErr_ = PendingError{};
+  root_.reset(); vm_.clear(); pendingErr_ = PendingError{};
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
   int r = this->parse_start();
   if (r == 1 && L_.current().id != ::buchar::lex::TK_EOF) {
-    // trailing junk → expect EOF
     if (!pendingErr_.has) {
       pendingErr_.has = true; pendingErr_.loc = L_.current().loc;
+      pendingErr_.width = std::max(1, (int)L_.current().lexeme.size());
       pendingErr_.gotId = L_.current().id; pendingErr_.gotLexeme = L_.current().lexeme;
       pendingErr_.expected = "<end of file>";
+      pendingErr_.atRule.clear(); pendingErr_.ruleDepth = 0;
     }
     r = 0;
   }
@@ -150,20 +172,8 @@ bool PascalliParser::parseFile(const std::string& path) {
   return true;
 }
 
-void PascalliParser::rememberMismatch(int termId, const char* expected, const char* ruleName) {
-  if (pendingErr_.has) return;
-  const auto t = this->peek();
-  pendingErr_.has = true;
-  pendingErr_.loc = t.loc;
-  pendingErr_.gotId = t.id;
-  pendingErr_.gotLexeme = t.lexeme;
-  pendingErr_.expected = describeExpected(static_cast<::buchar::lex::TokenId>(termId), expected);
-  if (ruleName) pendingErr_.atRule = ruleName;
-}
-
 void PascalliParser::reportFailure() {
   if (!pendingErr_.has) {
-    // Generic fallback
     L_.reportCurrentError("Program has a syntax error.", 4, false, std::cerr);
     return;
   }
@@ -174,9 +184,7 @@ void PascalliParser::reportFailure() {
                                : (std::string("'") + pendingErr_.gotLexeme + "'"));
   std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
   if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
-  // Print include-aware caret diagnostic at the recorded location
-  L_.reportCurrentError(msg, 4, false, std::cerr);
-  // Extra: print the token we saw
+  L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
   std::cerr << "  got token: id=" << pendingErr_.gotId;
   if (!pendingErr_.gotLexeme.empty()) std::cerr << ", lexeme='" << pendingErr_.gotLexeme << "'";
   std::cerr << "\n";

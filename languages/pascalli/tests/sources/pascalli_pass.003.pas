@@ -1,3 +1,4 @@
+program test_pass_001;
 const 
     pi = 3.14;
     e = 2.71;
@@ -9,4 +10,5 @@ const
     b = 2;
     str = "Hello World!";
     c = 3;
-.
+begin
+end.

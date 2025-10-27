@@ -30,7 +30,15 @@ namespace buchar::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::buchar::lex::TerminalDef d; d.id=TK_PROGRAM; d.name="TOK_PROGRAM"; d.spelling="program";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::buchar::lex::TerminalDef d; d.id=TK_INTEGER; d.name="TOK_INTEGER"; d.spelling="integer";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_BOOLEAN; d.name="TOK_BOOLEAN"; d.spelling="boolean";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
@@ -42,7 +50,39 @@ namespace buchar::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::buchar::lex::TerminalDef d; d.id=TK_BEGIN; d.name="TOK_BEGIN"; d.spelling="begin";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_FALSE; d.name="TOK_FALSE"; d.spelling="false";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::buchar::lex::TerminalDef d; d.id=TK_REAL; d.name="TOK_REAL"; d.spelling="real";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_TRUE; d.name="TOK_TRUE"; d.spelling="true";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_NOT; d.name="TOK_NOT"; d.spelling="not";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_DIV; d.name="TOK_DIV"; d.spelling="div";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_MOD; d.name="TOK_MOD"; d.spelling="mod";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_AND; d.name="TOK_AND"; d.spelling="and";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_END; d.name="TOK_END"; d.spelling="end";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
@@ -50,7 +90,59 @@ namespace buchar::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::buchar::lex::TerminalDef d; d.id=TK_OR; d.name="TOK_OR"; d.spelling="or";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_LT_GT; d.name="TOK_LT_GT"; d.spelling="<>";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_LTE; d.name="TOK_LTE"; d.spelling="<=";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_GTE; d.name="TOK_GTE"; d.spelling=">=";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_COLON_EQ; d.name="TOK_COLON_EQ"; d.spelling=":=";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_LPAREN; d.name="TOK_LPAREN"; d.spelling="(";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_RPAREN; d.name="TOK_RPAREN"; d.spelling=")";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_MINUS; d.name="TOK_MINUS"; d.spelling="-";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_PLUS; d.name="TOK_PLUS"; d.spelling="+";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_STAR; d.name="TOK_STAR"; d.spelling="*";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_SLASH; d.name="TOK_SLASH"; d.spelling="/";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
 		::buchar::lex::TerminalDef d; d.id=TK_ASSIGN; d.name="TOK_ASSIGN"; d.spelling="=";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_LT; d.name="TOK_LT"; d.spelling="<";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::buchar::lex::TerminalDef d; d.id=TK_GT; d.name="TOK_GT"; d.spelling=">";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
@@ -63,14 +155,6 @@ namespace buchar::langs::pascalli::lexer {
 	}
 	{
 		::buchar::lex::TerminalDef d; d.id=TK_COLON; d.name="TOK_COLON"; d.spelling=":";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::buchar::lex::TerminalDef d; d.id=TK_LPAREN; d.name="TOK_LPAREN"; d.spelling="(";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::buchar::lex::TerminalDef d; d.id=TK_RPAREN; d.name="TOK_RPAREN"; d.spelling=")";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

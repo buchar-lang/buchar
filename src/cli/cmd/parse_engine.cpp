@@ -93,43 +93,50 @@ int run_parse(const ParseOptions& opt) {
   // Hardcoded (generated C++)
   // ---------------------------
   if (opt.mode == ParseMode::Hardcoded) {
-    if (!provider) {
-      std::cerr << "Hardcoded mode requires --language of a compiled-in provider.\n";
-      return 2;
-    }
-
-    const auto& spec = provider->lexer_spec();
-    buchar::lex::TokenNameIndex tokenNames(spec);
-
-    if (opt.print_specs) {
-      buchar::lex::print::print_lexer_spec_all(spec, std::cout);
-      std::cout << "\n";
-    }
-
-    buchar::ast::ASTPrintOptions astOpt;
-    astOpt.print = [](std::string_view line){
-      std::printf("%.*s\n", (int)line.size(), line.data());
-    };
-    astOpt.tokenNames = &tokenNames;
-
-    int rc = 0;
-    for (const auto& path : opt.files) {
-      std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
-      std::unique_ptr<buchar::ast::BaseASTNode> root;
-      bool ok = provider->parse_file_with_spec(path, root, spec) ||
-                provider->parse_file(path, root);
-
-      if (!ok) {
-        std::cerr << "Failed to parse: " << path << "\n";
-        rc = 4;
-        continue;
-      }
-      if (opt.print_ast && root) {
-        printAST(*root, astOpt);
-      }
-    }
-    return rc;
+  if (!provider) {
+    std::cerr << "Hardcoded mode requires --language of a compiled-in provider.\n";
+    return 2;
   }
+
+  const auto& spec = provider->lexer_spec();
+  buchar::lex::TokenNameIndex tokenNames(spec);
+
+  if (opt.print_specs) {
+    buchar::lex::print::print_lexer_spec_all(spec, std::cout);
+    std::cout << "\n";
+  }
+
+  buchar::ast::ASTPrintOptions astOpt;
+  astOpt.print = [](std::string_view line){
+    std::printf("%.*s\n", (int)line.size(), line.data());
+  };
+  astOpt.tokenNames = &tokenNames;
+
+  int rc = 0;
+  for (const auto& path : opt.files) {
+    std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
+    std::unique_ptr<buchar::ast::BaseASTNode> root;
+
+    // First try with the provided spec
+    bool ok = provider->parse_file_with_spec(path, root, spec);
+
+    // Only fall back to provider->parse_file(...) if the spec we passed is NOT the provider’s own spec.
+    // In your current flow it *is* the same object, so this fallback will be skipped.
+    if (!ok && &spec != &provider->lexer_spec()) {
+      ok = provider->parse_file(path, root);
+    }
+
+    if (!ok) {
+      std::cerr << "Failed to parse: " << path << "\n";
+      rc = 4;
+      continue;
+    }
+    if (opt.print_ast && root) {
+      printAST(*root, astOpt);
+    }
+  }
+  return rc;
+}
 
   // ---------------------------
   // Dynamic (grammar-led)

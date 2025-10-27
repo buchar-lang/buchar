@@ -91,6 +91,32 @@ static const ::buchar::ast::assembler::Instr g_code_typespecification_2[] = {
   { ::buchar::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::buchar::ast::assembler::Instr g_code_typespecification_3[] = {
+{
+  ::buchar::ast::assembler::Op::Create,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "TypeSpecificationItemASTNode",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::buchar::ast::assembler::Op::Set,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "tname",
+  { ::buchar::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::buchar::ast::assembler::Op::Push,
+  ::buchar::ast::assembler::Reg::RA,
+  ::buchar::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::buchar::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_typespecification {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -102,9 +128,10 @@ struct _Node_typespecification {
 	const char* expected; 
 };
 static const _Node_typespecification g_nodes_typespecification[] = {
-  { 1, 2009, -1, 1, g_code_typespecification_0, (int)(sizeof(g_code_typespecification_0)/sizeof(g_code_typespecification_0[0])), -1, "'integer'" },
-  { 1, 2010, -1, 2, g_code_typespecification_1, (int)(sizeof(g_code_typespecification_1)/sizeof(g_code_typespecification_1[0])), -1, "'real'" },
-  { 1, 2011, -1, -1, g_code_typespecification_2, (int)(sizeof(g_code_typespecification_2)/sizeof(g_code_typespecification_2[0])), -1, "'string'" },
+  { 1, 2027, -1, 1, g_code_typespecification_0, (int)(sizeof(g_code_typespecification_0)/sizeof(g_code_typespecification_0[0])), -1, "'integer'" },
+  { 1, 2028, -1, 2, g_code_typespecification_1, (int)(sizeof(g_code_typespecification_1)/sizeof(g_code_typespecification_1[0])), -1, "'real'" },
+  { 1, 2029, -1, 3, g_code_typespecification_2, (int)(sizeof(g_code_typespecification_2)/sizeof(g_code_typespecification_2[0])), -1, "'string'" },
+  { 1, 2030, -1, -1, g_code_typespecification_3, (int)(sizeof(g_code_typespecification_3)/sizeof(g_code_typespecification_3[0])), -1, "'boolean'" },
 };
 
 int PascalliParser::parse_typespecification() {

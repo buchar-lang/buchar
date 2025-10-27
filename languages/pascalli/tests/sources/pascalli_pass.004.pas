@@ -1,3 +1,4 @@
+program test_pass_001;
 const 
     pi = 3.14;
     e = 2.71;
@@ -13,4 +14,5 @@ var
     X: real;
     i,j,k: integer;
     s: string;
-.
+begin
+end.

@@ -1,3 +1,4 @@
+program test_pass_001;
 begin
     d := a;
     begin

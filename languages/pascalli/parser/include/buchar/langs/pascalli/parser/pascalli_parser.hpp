@@ -14,6 +14,7 @@
 #include <string>
 #include <optional>
 #include <vector>
+#include <limits>
 #include <buchar/lexer/lexer_engine.hpp>
 #include <buchar/ast/ast_kernel.hpp>
 #include <buchar/ast/ast_computer.hpp>
@@ -60,10 +61,12 @@ private:
   struct PendingError {
     bool has = false;
     ::buchar::lex::SourceLocation loc{};
-    ::buchar::lex::TokenId        gotId = ::buchar::lex::TK_INVALID;
-    std::string                   gotLexeme;
-    std::string                   expected;   // human string "'+'", "<identifier>", etc.
-    std::string                   atRule;     // rule name where we recorded it
+    int  width = 1;                 // NEW: caret width (>=1)
+    int  ruleDepth = std::numeric_limits<int>::max(); // NEW: prefer OUTER rule on tie (smaller depth)
+    ::buchar::lex::TokenId gotId = ::buchar::lex::TK_INVALID;
+    std::string            gotLexeme;
+    std::string            expected;
+    std::string            atRule;
   } pendingErr_;
 
   std::vector<std::string> ruleStack_;
@@ -74,28 +77,48 @@ private:
     RuleScope(const RuleScope&) = delete; RuleScope& operator=(const RuleScope&) = delete;
   };
 
+  // farthest comparator (loc + tie-break by outer rule)
+  bool fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const;
   void rememberMismatch(int termId, const char* expected, const char* ruleName);
   void reportFailure();
 
   // --- One function per grammar rule (generated in rule TUs) ---
   int parse_start();
-  int parse_constdeclarationitem();
+  int parse_operand();
   int parse_identifier();
-  int parse_value();
+  int parse_argumentlist();
+  int parse_number();
+  int parse_string();
+  int parse_true();
+  int parse_false();
+  int parse_expression();
+  int parse_BinaryOperandsFirstPriority();
+  int parse_BinaryOperandsSecondPriority();
+  int parse_BinaryOperandsRelational();
+  int parse_factor();
+  int parse_term();
+  int parse_simpleexpression();
+  int parse_constdeclarationitem();
+  int parse_cvalue();
   int parse_constdeclaration();
   int parse_declaration();
   int parse_vardeclaration();
   int parse_proceduredeclaration();
   int parse_functiondeclaration();
-  int parse_declarationssequence();
+  int parse_programdeclaration();
+  int parse_programsequence();
+  int parse_compoundstatement();
   int parse_paramvariablessequence();
   int parse_paramdeclarationitem();
   int parse_typespecification();
   int parse_paramlist();
   int parse_procedureparamlist();
   int parse_functionparamlist();
-  int parse_number();
-  int parse_string();
+  int parse_rvalue();
+  int parse_statement();
+  int parse_after_ident_stmt();
+  int parse_compoundstatement_end_or_body();
+  int parse_lvalue();
   int parse_variablessequence();
   int parse_vardeclarationitem();
 };

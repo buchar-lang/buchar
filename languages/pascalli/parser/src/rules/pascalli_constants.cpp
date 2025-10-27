@@ -82,10 +82,10 @@ struct _Node_constdeclarationitem {
 	const char* expected; 
 };
 static const _Node_constdeclarationitem g_nodes_constdeclarationitem[] = {
-  { 2, 0, 1, -1, nullptr, 0, 5, nullptr },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 7, nullptr },
-  { 1, 2001, -1, -1, g_code_constdeclarationitem_3, (int)(sizeof(g_code_constdeclarationitem_3)/sizeof(g_code_constdeclarationitem_3[0])), -1, "';'" },
+  { 2, 0, 1, -1, nullptr, 0, 2, nullptr },
+  { 1, 2011, 2, -1, nullptr, 0, -1, "'='" },
+  { 2, 0, 3, -1, nullptr, 0, 22, nullptr },
+  { 1, 2017, -1, -1, g_code_constdeclarationitem_3, (int)(sizeof(g_code_constdeclarationitem_3)/sizeof(g_code_constdeclarationitem_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_constdeclarationitem() {
@@ -112,8 +112,8 @@ int PascalliParser::parse_constdeclarationitem() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
-          case 7: mr = this->parse_value(); break;
+          case 2: mr = this->parse_identifier(); break;
+          case 22: mr = this->parse_cvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -292,9 +292,9 @@ struct _Node_constdeclaration {
 	const char* expected; 
 };
 static const _Node_constdeclaration g_nodes_constdeclaration[] = {
-  { 1, 2002, 1, -1, g_code_constdeclaration_0, (int)(sizeof(g_code_constdeclaration_0)/sizeof(g_code_constdeclaration_0[0])), -1, "'const'" },
-  { 2, 0, 2, -1, g_code_constdeclaration_1, (int)(sizeof(g_code_constdeclaration_1)/sizeof(g_code_constdeclaration_1[0])), 0, nullptr },
-  { 2, 0, 2, 3, g_code_constdeclaration_2, (int)(sizeof(g_code_constdeclaration_2)/sizeof(g_code_constdeclaration_2[0])), 0, nullptr },
+  { 1, 2018, 1, -1, g_code_constdeclaration_0, (int)(sizeof(g_code_constdeclaration_0)/sizeof(g_code_constdeclaration_0[0])), -1, "'const'" },
+  { 2, 0, 2, -1, g_code_constdeclaration_1, (int)(sizeof(g_code_constdeclaration_1)/sizeof(g_code_constdeclaration_1[0])), 21, nullptr },
+  { 2, 0, 2, 3, g_code_constdeclaration_2, (int)(sizeof(g_code_constdeclaration_2)/sizeof(g_code_constdeclaration_2[0])), 21, nullptr },
   { 0, 0, -1, -1, g_code_constdeclaration_3, (int)(sizeof(g_code_constdeclaration_3)/sizeof(g_code_constdeclaration_3[0])), -1, nullptr },
 };
 
@@ -322,7 +322,7 @@ int PascalliParser::parse_constdeclaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 0: mr = this->parse_constdeclarationitem(); break;
+          case 21: mr = this->parse_constdeclarationitem(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

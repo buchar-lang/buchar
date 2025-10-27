@@ -46,16 +46,15 @@
         ')' : { LOG Call stmt left on stack }
   ;
 
-// Compound statement with semicolon-separated <statement>s.
-// Allows empty block and optional trailing ';' before 'end'.
-<compoundstatement> =
-    'begin' : {
-            LOG <compoundstatement> BEGIN;
-            LOGINDENT UP;
-            CREATE RA CompoundStatementASTNode;
-            PUSH RA                                  // [block]
+<compoundstatement_end_or_body> = 
+    'end' : { 
+            LOG Empty compound statement;
+            LOGINDENT DOWN;
+            LOG <compoundstatement> END;            
+
         }
-    [ <statement> : {
+    ,
+    <statement> : {
             // start list: [block, head, tail=head]
             POP RA;                                   // RA = first stmt
             CREATE RB SequenceItemASTNode;            // RB = head
@@ -72,7 +71,6 @@
             SETNODEB NEXT RC;
             PUSH RC                                    // [block, head, newTail]
         } ]
-       ]?
     'end' : {
             // finalize: drop tail, attach head to block.STATEMENTS
             POP RB;                                   // drop tail → [block, head]
@@ -83,5 +81,18 @@
             LOGINDENT DOWN;
             LOG <compoundstatement> END;
         }
+    ;
+
+
+// Compound statement with semicolon-separated <statement>s.
+// Allows empty block and optional trailing ';' before 'end'.
+<compoundstatement> =
+    'begin' : {
+            LOG <compoundstatement> BEGIN;
+            LOGINDENT UP;
+            CREATE RA CompoundStatementASTNode;
+            PUSH RA                                  // [block]
+        }
+    <compoundstatement_end_or_body>
     ;
 

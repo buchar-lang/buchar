@@ -14,6 +14,7 @@
 #include <string>
 #include <optional>
 #include <vector>
+#include <limits>
 #include <buchar/lexer/lexer_engine.hpp>
 #include <buchar/ast/ast_kernel.hpp>
 #include <buchar/ast/ast_computer.hpp>
@@ -60,10 +61,12 @@ private:
   struct PendingError {
     bool has = false;
     ::buchar::lex::SourceLocation loc{};
-    ::buchar::lex::TokenId        gotId = ::buchar::lex::TK_INVALID;
-    std::string                   gotLexeme;
-    std::string                   expected;   // human string "'+'", "<identifier>", etc.
-    std::string                   atRule;     // rule name where we recorded it
+    int  width = 1;                 // NEW: caret width (>=1)
+    int  ruleDepth = std::numeric_limits<int>::max(); // NEW: prefer OUTER rule on tie (smaller depth)
+    ::buchar::lex::TokenId gotId = ::buchar::lex::TK_INVALID;
+    std::string            gotLexeme;
+    std::string            expected;
+    std::string            atRule;
   } pendingErr_;
 
   std::vector<std::string> ruleStack_;
@@ -74,6 +77,8 @@ private:
     RuleScope(const RuleScope&) = delete; RuleScope& operator=(const RuleScope&) = delete;
   };
 
+  // farthest comparator (loc + tie-break by outer rule)
+  bool fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const;
   void rememberMismatch(int termId, const char* expected, const char* ruleName);
   void reportFailure();
 

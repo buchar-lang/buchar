@@ -13,8 +13,20 @@
 
 namespace buchar::langs::pascalli::ast {
 
+
 // -----------------------------------------------------------------------------
-// 7) Sequence Item AST
+// ProgramDeclarationASTNode AST
+// -----------------------------------------------------------------------------
+class ProgramDeclarationASTNode : public ::buchar::ast::ReflectableASTNode<ProgramDeclarationASTNode> {
+    std::unique_ptr<BaseASTNode> NAME;
+public:
+    ProgramDeclarationASTNode() : NAME(nullptr) {}
+    ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name);
+    static void initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
+// Sequence Item AST
 // -----------------------------------------------------------------------------
 class SequenceItemASTNode : public ::buchar::ast::ReflectableASTNode<SequenceItemASTNode> {
     std::unique_ptr<BaseASTNode> ITEM;
