@@ -1,6 +1,7 @@
 {
   "language": "buchar",
   "version": "0.1.0",
+  "acronym": "BUCHAR's Universal Computational Hammer for Analysis and Research",
 
   "grammar": {
     "main": "languages/buchar/grammar/buchar.bgsyn",
@@ -21,16 +22,16 @@
 
     "lexer": {
       "clean": true,
-      "ns": "buchar::langs::buchar::lexer",
+      "ns": "bucle::langs::buchar::lexer",
       "func": "makeBucharLexerSpec",
-      "header_guard": "BUCHAR_LANGS_BUCHAR_LEXER_HPP",
+      "header_guard": "BUCLE_LANGS_BUCHAR_LEXER_HPP",
       "enum_prefix": "TK_",
       "ids_base": 1000,
       "identifiersCaseSensitive": true,
       "emit_banner": true,
       "out": {
         "cpp": "${outRoot}/lexer/src/buchar_lexspec.cpp",
-        "hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/buchar_tokens.hpp",
+        "hpp": "${outRoot}/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp",
         "ini": ""
       },
       "spec": {
@@ -49,15 +50,15 @@
 
     "parser": {
       "clean": true,
-      "ns": "buchar::langs::buchar::parser",
+      "ns": "bucle::langs::buchar::parser",
       "class": "BucharParser",
       "token_prefix": "TOK_",
       "deterministic": true,
 
       "scaffold": {
-        "out_hpp": "${outRoot}/parser/include/buchar/langs/buchar/parser/buchar_parser.hpp",
+        "out_hpp": "${outRoot}/parser/include/bucle/langs/buchar/parser/buchar_parser.hpp",
         "out_cpp": "${outRoot}/parser/src/buchar_parser.cpp",
-        "out_tokens_hpp": "${outRoot}/lexer/include/buchar/langs/buchar/lexer/buchar_tokens.hpp"
+        "out_tokens_hpp": "${outRoot}/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp"
       },
 
       "rules": {
@@ -66,7 +67,7 @@
         "split": "per-source",
         "rules_subdir": "rules",
         "emit_banner": true,
-        "header": "${outRoot}/parser/include/buchar/langs/buchar/parser/buchar_parser.hpp",
+        "header": "${outRoot}/parser/include/bucle/langs/buchar/parser/buchar_parser.hpp",
         "common_header": "buchar_parser_common.hpp"
       },
 

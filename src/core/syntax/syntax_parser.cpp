@@ -1,8 +1,8 @@
 // =============================================
 // File: src\core\syntax\syntax_parser.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 // Define DEBUG_PRINT_LOG to print syntax token feed
 

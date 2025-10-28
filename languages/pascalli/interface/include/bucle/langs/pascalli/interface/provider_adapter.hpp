@@ -1,8 +1,8 @@
 // =============================================
-// File: languages\pascalli\interface\include\buchar\langs\pascalli\interface\provider_adapter.hpp
+// File: languages\pascalli\interface\include\bucle\langs\pascalli\interface\provider_adapter.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #ifndef BUCLE_LANGUAGES_PASCALLI_PARSER_PROVIDER_ADAPTER_HPP
 #define BUCLE_LANGUAGES_PASCALLI_PARSER_PROVIDER_ADAPTER_HPP

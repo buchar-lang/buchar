@@ -1,11 +1,11 @@
 // =============================================
-// File: languages\buchar\tools\buchar\cli\args.hpp
+// File: languages\pascalli\tools\pascalli\cli\args.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCHAR_CLI_ARGS_HPP
-#define BUCHAR_CLI_ARGS_HPP
+#ifndef PASCALLI_CLI_ARGS_HPP
+#define PASCALLI_CLI_ARGS_HPP
 
 #include <string>
 #include <string_view>
@@ -37,4 +37,4 @@ inline ArgvPack make_argv(std::string_view progname,
 
 } // namespace bucle::cli
 
-#endif // BUCHAR_CLI_ARGS_HPP
+#endif // PASCALLI_CLI_ARGS_HPP

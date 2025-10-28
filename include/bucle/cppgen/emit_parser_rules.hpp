@@ -1,8 +1,8 @@
 // =============================================
-// File: include/buchar/cppgen/emit_parser_rules.hpp
+// File: include\bucle\cppgen\emit_parser_rules.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CPPGEN_EMIT_PARSER_RULES_HPP
 #define BUCLE_CPPGEN_EMIT_PARSER_RULES_HPP
@@ -18,6 +18,9 @@ namespace bucle::cppgen::parsergen {
 struct ParserRuleGenOptions {
     enum class SplitMode { SingleTU, PerSource };
 
+    // Acronym to place in generated file banners
+    std::string acronym = "Bucle's Unified Chassis for Language Engineering";
+    
     // Top-level directory where .cpp (and optional .inc shards) will be emitted
     std::string out_dir = "out/generated/parser";
 

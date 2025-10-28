@@ -1,8 +1,8 @@
 // =============================================
 // File: include\bucle\syntax\syntax_specs.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_SYNTAX_SPECS_HPP
 #define BUCLE_SYNTAX_SPECS_HPP

@@ -1,8 +1,8 @@
 // =============================================
 // File: include\bucle\lexer\lexer_specs_ini.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CORE_LEXER_LEXER_SPECS_INI_HPP
 #define BUCLE_CORE_LEXER_LEXER_SPECS_INI_HPP

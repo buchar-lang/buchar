@@ -1,8 +1,8 @@
 // =============================================
 // File: src\examples\lexer\demo_lexer_text\main.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #include <iostream>
 #include <iomanip>
@@ -111,7 +111,7 @@ static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {
 int main(int argc, char** argv) {
     std::ios::sync_with_stdio(false);
     std::cout << "Buchar Demo - Lexer Engine (c) 1995-2025 North Bohemian Computing Factory\n";
-    std::cout << "Buchar's Universal Computational Hammer for Analysis and Research\n";
+    std::cout << "Bucle's Unified Chassis for Language Engineering\n";
 
     std::vector<std::string> includeDirs;
     std::string filename;

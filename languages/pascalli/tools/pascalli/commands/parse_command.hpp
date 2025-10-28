@@ -1,11 +1,11 @@
 // =============================================
-// File: languages\buchar\tools\buchar\commands\parse_command.hpp
+// File: languages\pascalli\tools\pascalli\commands\parse_command.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCHAR_CLI_PARSE_COMMAND_HPP
-#define BUCHAR_CLI_PARSE_COMMAND_HPP
+#ifndef PASCALLI_CLI_PARSE_COMMAND_HPP
+#define PASCALLI_CLI_PARSE_COMMAND_HPP
 
 #include <bucle/cli/subcommand.hpp>
 #include <memory>
@@ -20,4 +20,4 @@ std::unique_ptr<Subcommand> make_parse_command();
 
 } // namespace bucle::cli
 
-#endif // BUCHAR_CLI_PARSE_COMMAND_HPP
+#endif // PASCALLI_CLI_PARSE_COMMAND_HPP

@@ -1,8 +1,8 @@
 // =============================================
-// File: include/bucle/ast/ast_assembler_exec.hpp
+// File: include\bucle\ast\ast_assembler_exec.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_AST_ASSEMBLER_EXEC_HPP
 #define BUCLE_AST_ASSEMBLER_EXEC_HPP

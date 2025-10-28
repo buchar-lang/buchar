@@ -1,11 +1,11 @@
 // =============================================
-// File: languages\buchar\tools\buchar\cli\registry.hpp
+// File: languages\pascalli\tools\pascalli\cli\registry.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCHAR_CLI_REGISTRY_HPP
-#define BUCHAR_CLI_REGISTRY_HPP
+#ifndef PASCALLI_CLI_REGISTRY_HPP
+#define PASCALLI_CLI_REGISTRY_HPP
 
 #include <memory>
 #include <string>
@@ -29,4 +29,4 @@ private:
 
 } // namespace bucle::cli
 
-#endif // BUCHAR_CLI_REGISTRY_HPP
+#endif // PASCALLI_CLI_REGISTRY_HPP

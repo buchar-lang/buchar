@@ -1,8 +1,8 @@
 // =============================================
 // File: src\core\ast\ast_kernel.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <algorithm>

@@ -1,8 +1,8 @@
 // =============================================
-// File: languages/buchar/ast/include/buchar/langs/buchar/ast/buchar_arithmetic.hpp
+// File: languages\buchar\ast\include\bucle\langs\buchar\ast\buchar_arithmetic.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #ifndef BUCLE_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP
 #define BUCLE_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP

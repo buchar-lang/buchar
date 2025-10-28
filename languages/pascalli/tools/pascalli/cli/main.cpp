@@ -1,8 +1,8 @@
 // =============================================
-// File: languages\buchar\tools\buchar\cli\main.cpp
+// File: languages\pascalli\tools\pascalli\cli\main.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "registry.hpp"
 #include <bucle/cli/subcommand.hpp>
@@ -30,8 +30,10 @@ static void print_usage(const Registry& reg) {
 }
 
 int main(int argc, char** argv) {
-  printf("Pascalli made by Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
-  printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+  printf("Pascalli - PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
+  //printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
+  //printf("Bucle - BUCLE's Unified Chassis for Language Engineering\n");
+  printf("Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory\n");
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 

@@ -1,8 +1,8 @@
 // =============================================
-// File: languages\pascalli\ast\include\buchar\langs\pascalli\ast\pascalli_declarations.hpp
+// File: languages\pascalli\ast\include\bucle\langs\pascalli\ast\pascalli_declarations.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #ifndef BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_DECLARATIONS_HPP
 #define BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_DECLARATIONS_HPP

@@ -1,8 +1,8 @@
 // =============================================
 // File: include\bucle\cppgen\emit_lexer_spec.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CPPGEN_EMIT_LEXSPEC_HPP
 #define BUCLE_CPPGEN_EMIT_LEXSPEC_HPP
@@ -16,6 +16,7 @@ namespace bucle::cppgen::lexspec {
 
 // Options for code emission of a LexerSpec factory + TK_* enum.
 struct GenOptions {
+    std::string acronym       = "Bucle's Unified Chassis for Language Engineering";
     std::string ns            = "bucle::cppgen::lexspec"; // target namespace
     std::string func_name     = "makeCodeLexerSpec";       // factory symbol
     std::string header_guard  = "BUCLE_CPPGEN_LEXSPEC_HPP";

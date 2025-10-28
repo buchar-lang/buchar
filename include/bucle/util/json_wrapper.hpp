@@ -1,8 +1,8 @@
 // =============================================
-// File: include\bucle\util\buchar_json_wrapper.hpp
+// File: include\bucle\util\json_wrapper.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_UTIL_JSON_HPP
 #define BUCLE_UTIL_JSON_HPP

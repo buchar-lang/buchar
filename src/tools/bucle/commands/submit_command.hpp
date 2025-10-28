@@ -1,11 +1,11 @@
 // =============================================
-// File: src\tools\buchardk\commands\submit_command.hpp
+// File: src\tools\bucle\commands\submit_command.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
-#ifndef BUCHAR_CLI_SUBMIT_COMMAND_HPP
-#define BUCHAR_CLI_SUBMIT_COMMAND_HPP
+#ifndef BUCLE_CLI_SUBMIT_COMMAND_HPP
+#define BUCLE_CLI_SUBMIT_COMMAND_HPP
 
 #include <memory>
 
@@ -19,4 +19,4 @@ std::unique_ptr<Subcommand> make_submit_command();
 
 } // namespace bucle::cli
 
-#endif // BUCHAR_CLI_SUBMIT_COMMAND_HPP
+#endif // BUCLE_CLI_SUBMIT_COMMAND_HPP

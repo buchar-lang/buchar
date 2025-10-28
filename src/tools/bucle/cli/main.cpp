@@ -1,8 +1,8 @@
 // =============================================
-// File: src\tools\buchardk\cli\main.cpp
+// File: src\tools\bucle\cli\main.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// Bucle's Unified Chassis for Language Engineering
 
 #include "registry.hpp"
 #include <bucle/cli/subcommand.hpp>
@@ -27,14 +27,16 @@ static void register_all(Registry& reg) {
 }
 
 static void print_usage(const Registry& reg) {
-  std::cerr << "Usage: buchardk <command> [options]\nCommands:";
+  std::cerr << "Usage: bucle <command> [options]\nCommands:";
   for (auto& n : reg.names()) std::cerr << " " << n;
-  std::cerr << "\nTry: buchardk <command> --help\n";
+  std::cerr << "\nTry: bucle <command> --help\n";
 }
 
 int main(int argc, char** argv) {
-  printf("Buchar v5.0 (c) 1995-2025 North Bohemian Computing Factory\n");
-  printf("Buchar's Universal Computational Hammer for Analysis and Research\n");
+  printf("Bucle - BUCLE's Unified Chassis for Language Engineering\n");
+  //printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
+  //printf("Pascalli - PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
+  printf("Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory\n");
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 

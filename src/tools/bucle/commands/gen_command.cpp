@@ -1,8 +1,8 @@
 // =============================================
-// File: src\tools\buchardk\commands\gen_command.cpp
+// File: src\tools\bucle\commands\gen_command.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// Bucle's Unified Chassis for Language Engineering
 
 #include "gen_command.hpp"
 #include "../cli/args.hpp"
@@ -154,6 +154,7 @@ public:
 
     const auto& Jgrammar   = J("grammar");
     const auto& Jgen       = J("generator");
+    //const auto& Jacronym   = J("acronym");
     const auto& Jenabled   = JG(Jgen, "enabled");
     const auto& Jlexer     = JG(Jgen, "lexer");
     const auto& Jparser    = JG(Jgen, "parser");
@@ -242,6 +243,7 @@ public:
       }
 
       bucle::cppgen::lexspec::GenOptions opt;
+      opt.acronym                  = S(J("acronym"), "Bucle's Unified Chassis for Language Engineering");
       opt.ns                       = S(JG(Jlexer, "ns"), "bucle::langs::X::lexer");
       opt.func_name                = S(JG(Jlexer, "func"), "makeCodeLexerSpec");
       opt.header_guard             = S(JG(Jlexer, "header_guard"), "BUCHAR_LANG_LEXER_HPP");
@@ -346,6 +348,7 @@ public:
         if (out.empty()) return "Grammar"; return out + "Parser";
       };
       const std::string className = cls.empty() ? to_pascal(stem) : cls;
+      const std::string acronym = S(J("acronym"), "Bucle's Unified Chassis for Language Engineering");
 
       // Scaffold outputs
       std::string out_parser_hpp = substitute_outroot(
@@ -376,6 +379,7 @@ public:
 
       try {
         bucle::cppgen::CodeParserGenOptions opt;
+        opt.acronym            = acronym;
         opt.grammarName        = stem;
         opt.className          = className;
         opt.targetNamespace    = ns;
@@ -392,6 +396,7 @@ public:
 
       // Rule emission
       bucle::cppgen::parsergen::ParserRuleGenOptions popt;
+      popt.acronym            = acronym;
       popt.out_dir            = substitute_outroot(S(JG(Jrules, "out_dir"), "${outRoot}/parser/src"), outRoot);
       popt.rules_subdir       = S(JG(Jrules, "rules_subdir"), "rules");
       popt.ns                 = ns;

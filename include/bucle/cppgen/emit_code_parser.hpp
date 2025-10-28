@@ -1,8 +1,8 @@
 // =============================================
-// File: include/buchar/cppgen/emit_code_parser.hpp
+// File: include\bucle\cppgen\emit_code_parser.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CPPGEN_EMIT_CODE_PARSER_HPP
 #define BUCLE_CPPGEN_EMIT_CODE_PARSER_HPP
@@ -20,8 +20,11 @@ namespace bucle::cppgen {
 // Options for emitting the parser scaffold (class + trivial .cpp)
 // Rule bodies are emitted separately via emit_parser_rules(...).
 struct CodeParserGenOptions {
-    // Human name of the grammar (usually stem of .syn)
+    // Human name of the grammar (usually stem of .bgsyn)
     std::string grammarName;
+
+    // Acronym for the language (for comments/banners), e.g. "BUCHAR"
+    std::string acronym; // e.g. "BUCHAR's Universal Computational Hammer for Analysis and Research"
 
     // Fully-qualified target namespace for the generated class, e.g. "bucle::langs::buchar::parser"
     std::string targetNamespace = "bucle::generated";

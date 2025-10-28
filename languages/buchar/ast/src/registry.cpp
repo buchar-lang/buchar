@@ -1,8 +1,8 @@
 // =============================================
-// File: languages/buchar/ast/src/registry.cpp
+// File: languages\buchar\ast\src\registry.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/ast/registry.hpp>
 #include <bucle/langs/buchar/ast/buchar_arithmetic.hpp>

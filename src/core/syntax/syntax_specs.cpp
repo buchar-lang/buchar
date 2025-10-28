@@ -1,8 +1,8 @@
 // =============================================
 // File: src\core\syntax\syntax_specs.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/syntax/syntax_specs.hpp> // Include the Syntax Specification header
 #include <bucle/lexer/lexer_kernel.hpp> // Include LexerSpec definition

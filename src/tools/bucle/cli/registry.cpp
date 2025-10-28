@@ -1,8 +1,8 @@
 // =============================================
-// File: src\tools\buchardk\cli\registry.cpp
+// File: src\tools\bucle\cli\registry.cpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// Bucle's Unified Chassis for Language Engineering
 
 #include "registry.hpp"
 #include <bucle/cli/subcommand.hpp>

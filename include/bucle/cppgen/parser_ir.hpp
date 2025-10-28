@@ -1,8 +1,8 @@
 // =============================================
-// File: include/buchar/cppgen/parser_ir.hpp
+// File: include\bucle\cppgen\parser_ir.hpp
 // =============================================
-// This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
-// Buchar's Universal Computational Hammer for Analysis and Research
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_CPPGEN_PARSER_IR_HPP
 #define BUCLE_CPPGEN_PARSER_IR_HPP
