@@ -12,8 +12,8 @@
 // === COMMON HEADER ===
 // Shared helpers for rule TUs.
 
-#include <buchar/langs/buchar/parser/buchar_parser.hpp>
-#include <buchar/ast/ast_assembler_ir.hpp>
-#include <buchar/ast/ast_assembler_exec.hpp>
+#include <bucle/langs/buchar/parser/buchar_parser.hpp>
+#include <bucle/ast/ast_assembler_ir.hpp>
+#include <bucle/ast/ast_assembler_exec.hpp>
 
 #endif // BUCHAR_GENERATED_BUCHARPARSER_COMMON_HPP

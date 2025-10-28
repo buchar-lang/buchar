@@ -6,8 +6,8 @@
 
 #include <iostream> // std::cerr
 
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/lexer_config.hpp>
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/lexer_config.hpp>
 #include <filesystem>
 #include <algorithm>
 
@@ -74,7 +74,7 @@ static inline std::size_t col_to_idx(unsigned column1) {
 
 } // namespace
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 using std::string;
 
@@ -88,8 +88,8 @@ inline bool matchPrefix(const SourceStack& src, const std::string& s) {
     return std::equal(s.begin(), s.end(), line.begin() + idx);
 }
 
-// In lexer_engine.cpp (file-local, above namespace buchar::lex)
-static inline bool matchPrefixAtCursor(const buchar::lex::SourceStack& src,
+// In lexer_engine.cpp (file-local, above namespace bucle::lex)
+static inline bool matchPrefixAtCursor(const bucle::lex::SourceStack& src,
                                        const std::string& s)
 {
     if (s.empty()) {
@@ -732,7 +732,7 @@ bool LexerEngine::tryNumber() {
     return true;
 }
 
-inline void log_printer(buchar::lex::SourceStack & src__) {
+inline void log_printer(bucle::lex::SourceStack & src__) {
     auto fileid = src__.currentFileId();
     #ifdef LEXER_DEBUG
     std::cerr << "[TRACE] Lexing started in file ID=" << fileid;
@@ -1036,4 +1036,4 @@ void LexerEngine::registerIncludeUnit(uint32_t parentUnitId, const SourceLocatio
 }    
 
 
-} // namespace buchar::lex
+} // namespace bucle::lex

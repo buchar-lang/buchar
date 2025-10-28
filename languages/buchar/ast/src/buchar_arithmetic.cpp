@@ -4,18 +4,18 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/buchar/ast/buchar_arithmetic.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/buchar/ast/buchar_arithmetic.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::buchar::ast {
+namespace bucle::langs::buchar::ast {
 
 // NumberASTNode
 NumberASTNode::NumberASTNode(double V) : Value(V) {}
 
-void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "Value",
         [](void* obj, const std::string& txt) {
@@ -33,13 +33,13 @@ void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // VariableASTNode
 VariableASTNode::VariableASTNode(const std::string& N) : Identifier(N) {}
 
-void VariableASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void VariableASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "Identifier",
         [](void* obj, const std::string& txt) {
@@ -57,14 +57,14 @@ void VariableASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescr
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // UnaryOperatorASTNode
 UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
     : Operator(op), Operand(std::move(operand)) {}
 
-void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // Operator (scalar)
     _fields.push_back({
         "Operator",
@@ -77,7 +77,7 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Field
         },
         {}, {}
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     // Operand (child)
     _fields.push_back({
@@ -95,14 +95,14 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Field
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // BinaryOperatorASTNode
 BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
     : Operator(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
 
-void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // Operator (scalar)
     _fields.push_back({
         "Operator",
@@ -115,7 +115,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
         },
         {}, {}
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     // LHS (child)
     _fields.push_back({
@@ -133,7 +133,7 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // RHS (child)
     _fields.push_back({
@@ -151,11 +151,11 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::buchar::ast::Fiel
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // --- Registration helpers ---
-void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg) {
+void registerArithmeticNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<NumberASTNode>("NumberASTNode");
         reg->add<VariableASTNode>("VariableASTNode");
@@ -164,4 +164,4 @@ void registerArithmeticNodes(::buchar::ast::LangRegistrar* reg) {
     }
 }
 
-} // namespace buchar::langs::buchar::ast
+} // namespace bucle::langs::buchar::ast

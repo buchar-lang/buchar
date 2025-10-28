@@ -4,7 +4,7 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cli/fs_utils.hpp>
+#include <bucle/cli/fs_utils.hpp>
 
 #include <chrono>
 #include <iomanip>
@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <system_error>
 
-namespace buchar::cli::fsutil {
+namespace bucle::cli::fsutil {
 
 bool dir_exists(const std::filesystem::path& p) noexcept {
   std::error_code ec;
@@ -139,4 +139,4 @@ std::string expand_vars(std::string s, const std::unordered_map<std::string, std
   return s;
 }
 
-} // namespace buchar::cli::fsutil
+} // namespace bucle::cli::fsutil

@@ -6,14 +6,14 @@
 
 #include "parse_command.hpp"
 #include "../cli/args.hpp"
-#include <buchar/cli/subcommand.hpp>
+#include <bucle/cli/subcommand.hpp>
 
-#include <buchar/cli/cmd/parse_engine.hpp>
+#include <bucle/cli/cmd/parse_engine.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>
 
-namespace buchar::cli {
+namespace bucle::cli {
 
 class ParseCmd final : public Subcommand {
 public:
@@ -35,17 +35,17 @@ public:
     catch (const std::exception& e) { std::cerr << e.what() << "\n"; std::cout << opts.help() << "\n"; return 2; }
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
-    buchar::cli::cmd::ParseOptions o;
-    o.mode       = buchar::cli::cmd::ParseMode::Hardcoded;
+    bucle::cli::cmd::ParseOptions o;
+    o.mode       = bucle::cli::cmd::ParseMode::Hardcoded;
     o.language   = std::string("buchar");
     o.print_ast  = res["print-ast"].as<bool>();
     o.print_specs= res["print-specs"].as<bool>();
     if (res.count("files")) o.files = res["files"].as<std::vector<std::string>>();
 
-    return buchar::cli::cmd::run_parse(o);
+    return bucle::cli::cmd::run_parse(o);
   }
 };
 
 std::unique_ptr<Subcommand> make_parse_command() { return std::make_unique<ParseCmd>(); }
 
-} // namespace buchar::cli
+} // namespace bucle::cli

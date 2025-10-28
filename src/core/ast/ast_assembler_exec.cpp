@@ -4,18 +4,18 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_assembler_exec.hpp>
+#include <bucle/ast/ast_assembler_exec.hpp>
 #include <utility>
 
-namespace buchar::ast::assembler {
+namespace bucle::ast::assembler {
 
-static inline buchar::ast::Register mapReg(Reg r) {
+static inline bucle::ast::Register mapReg(Reg r) {
     switch (r) {
-        case Reg::RA: return buchar::ast::Register::RA;
-        case Reg::RB: return buchar::ast::Register::RB;
-        case Reg::RC: return buchar::ast::Register::RC;
+        case Reg::RA: return bucle::ast::Register::RA;
+        case Reg::RB: return bucle::ast::Register::RB;
+        case Reg::RC: return bucle::ast::Register::RC;
     }
-    return buchar::ast::Register::RA;
+    return bucle::ast::Register::RA;
 }
 
 static bool resolveValue(const Value& v,
@@ -57,7 +57,7 @@ static bool resolveValue(const Value& v,
 }
 
 bool executeIR(const Instr* ops, std::size_t count,
-               buchar::ast::ASTComputer& machine,
+               bucle::ast::ASTComputer& machine,
                const ExecOptions& opt,
                ExecError* err)
 {
@@ -137,9 +137,9 @@ bool executeIR(const Instr* ops, std::size_t count,
             
             case Op::LogReg: {
                 int m = ins.ivalue;            // bitmask: RA=1, RB=2, RC=4
-                if (m & 1) machine.logReg(buchar::ast::Register::RA);
-                if (m & 2) machine.logReg(buchar::ast::Register::RB);
-                if (m & 4) machine.logReg(buchar::ast::Register::RC);
+                if (m & 1) machine.logReg(bucle::ast::Register::RA);
+                if (m & 2) machine.logReg(bucle::ast::Register::RB);
+                if (m & 4) machine.logReg(bucle::ast::Register::RC);
                 break;
             }
             case Op::LogRegAll: {
@@ -156,4 +156,4 @@ bool executeIR(const Instr* ops, std::size_t count,
 }
 
 
-} // namespace buchar::ast::assembler
+} // namespace bucle::ast::assembler

@@ -4,9 +4,9 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_node_print.hpp>
-#include <buchar/ast/ast_node_factory.hpp> // for type name by nodeTypeId()
-#include <buchar/lexer/token_print.hpp>    // token_kind_name, token_id_name
+#include <bucle/ast/ast_node_print.hpp>
+#include <bucle/ast/ast_node_factory.hpp> // for type name by nodeTypeId()
+#include <bucle/lexer/token_print.hpp>    // token_kind_name, token_id_name
 #include <stdexcept>
 #include <typeinfo>
 #include <unordered_map>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace buchar::ast {
+namespace bucle::ast {
 
 // 1) Default node name: try ASTNodeFactory by id → fall back to typeid name.
 static std::string defaultNodeName(const BaseASTNode& n) {
@@ -69,8 +69,8 @@ static std::string makeInlineSummary(const BaseASTNode& node, const ASTPrintOpti
 // 3) Token name helpers -------------------------------------------------
 
 // Built-in fallbacks when no TokenNameIndex is provided
-static std::string builtinTokenIdName(buchar::lex::TokenId id) {
-    using namespace buchar::lex;
+static std::string builtinTokenIdName(bucle::lex::TokenId id) {
+    using namespace bucle::lex;
     switch (id) {
         case TK_INVALID:    return "TK_INVALID";
         case TK_EOF:        return "TK_EOF";
@@ -93,7 +93,7 @@ static std::string tokenNameForNode(const BaseASTNode& node, const ASTPrintOptio
 
     // Prefer user-provided terminal name table (prints TK_PLUS, TK_ARROW, ...)
     if (opt.tokenNames) {
-        auto sv = buchar::lex::token_id_name(*opt.tokenNames, id, kind);
+        auto sv = bucle::lex::token_id_name(*opt.tokenNames, id, kind);
         if (!sv.empty()) return std::string(sv);
     }
 

@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_procedures.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------    
 // ProcedureDeclarationASTNode
@@ -19,7 +19,7 @@ namespace buchar::langs::pascalli::ast {
 ProcedureDeclarationASTNode::ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters)
     : IDENT(std::move(ident)), PARAMETERS(std::move(parameters)) {}
 
-void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // IDENT (child)
     _fields.push_back({
         "IDENT",
@@ -36,7 +36,7 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // PARAMETERS (child)
     _fields.push_back({
@@ -54,7 +54,7 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
@@ -64,7 +64,7 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast
 FunctionDeclarationASTNode::FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType)
     : IDENT(std::move(ident)), PARAMETERS(std::move(parameters)), RETURNTYPE(std::move(returnType)) {}
 
-void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // IDENT (child)
     _fields.push_back({
         "IDENT",
@@ -81,7 +81,7 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast:
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // PARAMETERS (child)
     _fields.push_back({
@@ -99,7 +99,7 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast:
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // RETURNTYPE (child)
     _fields.push_back({
@@ -117,7 +117,7 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast:
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------
@@ -126,7 +126,7 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::buchar::ast:
 ProcedureCallStatementASTNode::ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
     : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
 
-void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // CALLEE (child)
     _fields.push_back({
         "CALLEE",
@@ -143,7 +143,7 @@ void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::buchar::a
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // ARGS (child)
     _fields.push_back({
@@ -161,7 +161,7 @@ void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::buchar::a
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------
@@ -171,7 +171,7 @@ void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::buchar::a
 FunctionCallASTNode::FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
     : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
 
-void FunctionCallASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void FunctionCallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // CALLEE (child)
     _fields.push_back({
         "CALLEE",
@@ -188,7 +188,7 @@ void FunctionCallASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldD
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // ARGS (child)
     _fields.push_back({
@@ -206,14 +206,14 @@ void FunctionCallASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldD
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerProceduresNodes(::buchar::ast::LangRegistrar* reg) {
+void registerProceduresNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<ProcedureDeclarationASTNode>("ProcedureDeclarationASTNode");
         reg->add<FunctionDeclarationASTNode>("FunctionDeclarationASTNode");
@@ -222,4 +222,4 @@ void registerProceduresNodes(::buchar::ast::LangRegistrar* reg) {
     }
 }
 
-} // namespace buchar::langs::pascalli::ast
+} // namespace bucle::langs::pascalli::ast

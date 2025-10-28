@@ -4,63 +4,63 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/syntax/syntax_specs.hpp> // Include the Syntax Specification header
-#include <buchar/lexer/lexer_kernel.hpp> // Include LexerSpec definition
-#include <buchar/lexer/lexer_config.hpp> // Include LexerConfig definition
+#include <bucle/syntax/syntax_specs.hpp> // Include the Syntax Specification header
+#include <bucle/lexer/lexer_kernel.hpp> // Include LexerSpec definition
+#include <bucle/lexer/lexer_config.hpp> // Include LexerConfig definition
 
-namespace buchar::syntax {
+namespace bucle::syntax {
 
 // --- Buchar Syntax Specification ------------------------------------------------------
-buchar::lex::LexerSpec makeSyntaxSpec() {
-    buchar::lex::LexerSpec spec;
+bucle::lex::LexerSpec makeSyntaxSpec() {
+    bucle::lex::LexerSpec spec;
     spec.identifiersCaseSensitive = false;
     spec.skipCommentsToWhitespace = true;   // remove comments as trivia
     spec.handleDirectives = true;          // not needed in syntax files
 
     // --- Delimiters (scanned before terminals) ---
     // <NonTerminal>
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "<", ">", "TK_NONTERM", TK_NONTERM,
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/false
     });
 
     // 'terminal'
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "'", "'", "TK_TERMINAL", TK_TERMINAL,
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/false
     });
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "\"", "\"", "TK_TERMINAL", TK_TERMINAL,
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/false
     });
 
     // { code block }
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "{", "}", "TK_CODEBLOCK", TK_CODEBLOCK,
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/false
     });
 
     // // line comment (skipped as trivia)
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "//", "\n", "TK_LINE_COMMENT", /*id*/0,     // id is unused because it's trivia
         /*allowNesting*/false, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/true
     });
 
     // /* block comment (skipped as trivia) */
-    spec.delimiters.push_back(buchar::lex::DelimiterDef{
+    spec.delimiters.push_back(bucle::lex::DelimiterDef{
         "/*", "*/", "TK_BLOCK_COMMENT", /*id*/0,     // id is unused because it's trivia
         /*allowNesting*/true, /*allowEscapes*/false,
         /*includeDelims*/false, /*isComment*/true
     });
 
     // --- Single-char terminals / placeholders ---
-    auto op = [&](std::string s, std::string name, buchar::lex::TokenId id) {
-        spec.terminals.push_back(buchar::lex::TerminalDef{ s, name, id, /*caseSensitive*/true, /*isKeyword*/false });
+    auto op = [&](std::string s, std::string name, bucle::lex::TokenId id) {
+        spec.terminals.push_back(bucle::lex::TerminalDef{ s, name, id, /*caseSensitive*/true, /*isKeyword*/false });
     };
 
     op(",", "TK_ALTERNATIVE", TK_ALTERNATIVE);
@@ -81,4 +81,4 @@ buchar::lex::LexerSpec makeSyntaxSpec() {
     return spec;
 }
 
-} // namespace buchar::syntax
+} // namespace bucle::syntax

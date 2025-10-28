@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_statements.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------
 // CompoundStatement AST
@@ -18,7 +18,7 @@ namespace buchar::langs::pascalli::ast {
 CompoundStatementASTNode::CompoundStatementASTNode(std::unique_ptr<BaseASTNode> stmt)
     : STATEMENTS(std::move(stmt)) {}
 
-void CompoundStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void CompoundStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // STATEMENTS (child)
     _fields.push_back({
         "STATEMENTS",
@@ -35,7 +35,7 @@ void CompoundStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::F
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
     
 // ---------------------------------------------------------------------
@@ -44,7 +44,7 @@ void CompoundStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::F
 AssignmentStatementASTNode::AssignmentStatementASTNode(std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
     : LHS(std::move(lhs)), RHS(std::move(rhs)) {}
 
-void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // LHS (child)
     _fields.push_back({
         "LHS",
@@ -61,7 +61,7 @@ void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast:
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // RHS (child)
     _fields.push_back({
@@ -79,14 +79,14 @@ void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::buchar::ast:
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerStatementsNodes(::buchar::ast::LangRegistrar* reg) {
+void registerStatementsNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<CompoundStatementASTNode>("CompoundStatementASTNode");
         reg->add<AssignmentStatementASTNode>("AssignmentStatementASTNode");
@@ -94,4 +94,4 @@ void registerStatementsNodes(::buchar::ast::LangRegistrar* reg) {
 }
 
 
-} // namespace buchar::langs::pascalli::ast
+} // namespace bucle::langs::pascalli::ast

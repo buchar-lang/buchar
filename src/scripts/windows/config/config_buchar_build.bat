@@ -28,7 +28,7 @@ set "BUCHAR_GENERATOR=Ninja Multi-Config"
 rem --- Build & binary locations (derived) ------------------------------------
 set "BUCHAR_BUILD_DIR=%BUCHAR_ROOT%\out\build\%BUCHAR_PRESET%"
 set "BUCHAR_BIN_DIR=%BUCHAR_BUILD_DIR%\bin\%BUCHAR_CONFIG%"
-set "BUCHAR_EXE=%BUCHAR_BIN_DIR%\buchardk.exe"
+set "BUCHAR_EXE=%BUCHAR_BIN_DIR%\bucle.exe"
 
 rem --- Generated outputs root -------------------------------------------------
 set "BUCHAR_OUT_GEN=%BUCHAR_ROOT%\out\generated"

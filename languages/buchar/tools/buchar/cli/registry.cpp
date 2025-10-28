@@ -5,9 +5,9 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include "registry.hpp"
-#include "buchar/cli/subcommand.hpp"
+#include <bucle/cli/subcommand.hpp>
 
-using namespace buchar::cli;
+using namespace bucle::cli;
 
 void Registry::add(std::string name, Factory f) { map_.emplace(std::move(name), std::move(f)); }
 

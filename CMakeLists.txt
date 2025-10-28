@@ -9,16 +9,16 @@ project(buchar
 # Options
 # =============================
 option(BUCHAR_BUILD_EXAMPLES           "Build example executables" ON)
-option(BUCHAR_BUILD_TOOLS              "Build CLI tools (buchardk)" ON)
+option(BUCHAR_BUILD_TOOLS              "Build CLI tools (bucle)" ON)
 option(BUCHAR_BUILD_CUT_TOOLS          "Build per-language cut CLI tools" ON)
 
 option(BUCHAR_SILENCE_WARNINGS         "Disable all compiler warnings" ON)
 option(BUCHAR_WARNINGS_AS_ERRORS       "Treat warnings as errors" OFF)
 
-option(BUCHAR_CLI_LEX                  "Enable 'lex' command (in buchardk)"   ON)
-option(BUCHAR_CLI_GEN                  "Enable 'gen' command (in buchardk)"   ON)
-option(BUCHAR_CLI_PARSE                "Enable 'parse' command (in buchardk)" ON)
-option(BUCHAR_CLI_SUBMIT               "Enable 'submit' command (in buchardk)" ON)
+option(BUCHAR_CLI_LEX                  "Enable 'lex' command (in bucle)"   ON)
+option(BUCHAR_CLI_GEN                  "Enable 'gen' command (in bucle)"   ON)
+option(BUCHAR_CLI_PARSE                "Enable 'parse' command (in bucle)" ON)
+option(BUCHAR_CLI_SUBMIT               "Enable 'submit' command (in bucle)" ON)
 
 # --- Language selection (B2) ---
 # Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
@@ -106,7 +106,7 @@ add_library(ast_core STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_computer.cpp
 )
 target_include_directories(ast_core PUBLIC ${BUCHAR_INCLUDE_DIR})
-add_library(buchar::ast_core ALIAS ast_core)
+add_library(bucle::ast_core ALIAS ast_core)
 
 # ---- ast_engine (assembler+computer) ----
 add_library(ast_engine STATIC
@@ -115,8 +115,8 @@ add_library(ast_engine STATIC
   ${BUCHAR_SRC_DIR}/core/ast/ast_assembler_exec.cpp
 )
 target_include_directories(ast_engine PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(ast_engine PUBLIC buchar::ast_core)
-add_library(buchar::ast_engine ALIAS ast_engine)
+target_link_libraries(ast_engine PUBLIC bucle::ast_core)
+add_library(bucle::ast_engine ALIAS ast_engine)
 
 # ---- lexer ----
 add_library(lexer STATIC
@@ -129,7 +129,7 @@ add_library(lexer STATIC
   ${BUCHAR_SRC_DIR}/core/lexer/token_print.cpp
 )
 target_include_directories(lexer PUBLIC ${BUCHAR_INCLUDE_DIR})
-add_library(buchar::lexer ALIAS lexer)
+add_library(bucle::lexer ALIAS lexer)
 
 # ---- syntax ----
 add_library(syntax STATIC
@@ -141,10 +141,10 @@ add_library(syntax STATIC
   ${BUCHAR_SRC_DIR}/core/syntax/lexerspec_export.cpp
 )
 target_include_directories(syntax PUBLIC ${BUCHAR_INCLUDE_DIR})
-add_library(buchar::syntax ALIAS syntax)
+add_library(bucle::syntax ALIAS syntax)
 
 # ---- cppgen (generators) ----
-add_library(buchar_cppgen STATIC
+add_library(bucle_cppgen STATIC
   ${BUCHAR_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
   ${BUCHAR_SRC_DIR}/core/cppgen/emit_code_parser.cpp
   ${BUCHAR_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
@@ -153,62 +153,62 @@ add_library(buchar_cppgen STATIC
   ${BUCHAR_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
   ${BUCHAR_SRC_DIR}/core/cppgen/lookahead.cpp  
 )
-target_include_directories(buchar_cppgen PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(buchar_cppgen PUBLIC buchar::lexer buchar::syntax)
+target_include_directories(bucle_cppgen PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax)
 
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
   ${BUCHAR_SRC_DIR}/core/parser/code_parser.cpp
 )
 target_include_directories(parser PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(parser PUBLIC buchar::lexer buchar::syntax buchar::ast_engine)
-add_library(buchar::parser ALIAS parser)
+target_link_libraries(parser PUBLIC bucle::lexer bucle::syntax bucle::ast_engine)
+add_library(bucle::parser ALIAS parser)
 
 # ---- core registry ----
-add_library(buchar_lang_registry
+add_library(bucle_lang_registry
   src/core/lang/provider_registry.cpp
 )
-target_include_directories(buchar_lang_registry PUBLIC include)
-target_link_libraries(buchar_lang_registry PUBLIC buchar_json_wrapper)
+target_include_directories(bucle_lang_registry PUBLIC include)
+target_link_libraries(bucle_lang_registry PUBLIC bucle_json_wrapper)
 
 # ---- util wrappers (ini/json) ----
-add_library(buchar_ini_wrapper STATIC
-  ${BUCHAR_SRC_DIR}/util/buchar_ini_wrapper.cpp
+add_library(bucle_ini_wrapper STATIC
+  ${BUCHAR_SRC_DIR}/util/ini_wrapper.cpp
 )
-target_include_directories(buchar_ini_wrapper PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_include_directories(bucle_ini_wrapper PUBLIC ${BUCHAR_INCLUDE_DIR})
 
-add_library(buchar_json_wrapper STATIC
-  ${BUCHAR_SRC_DIR}/util/buchar_json_wrapper.cpp
+add_library(bucle_json_wrapper STATIC
+  ${BUCHAR_SRC_DIR}/util/json_wrapper.cpp
 )
-target_include_directories(buchar_json_wrapper PUBLIC
+target_include_directories(bucle_json_wrapper PUBLIC
   ${PROJECT_SOURCE_DIR}/include
   ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp>
 )
 
 # ---- lexer ini I/O ----
-add_library(buchar_lexer_ini STATIC
+add_library(bucle_lexer_ini STATIC
   ${BUCHAR_SRC_DIR}/core/lexer/lexer_specs_ini.cpp
 )
-target_include_directories(buchar_lexer_ini PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(buchar_lexer_ini PUBLIC buchar_ini_wrapper)
+target_include_directories(bucle_lexer_ini PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)
 
 # ---- shared CLI engines ----
-add_library(buchar_cli_cmd_engines
+add_library(bucle_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
   src/cli/cmd/parse_engine.cpp
   src/cli/manifest_utils.cpp
   src/cli/fs_utils.cpp
 )
-target_include_directories(buchar_cli_cmd_engines PUBLIC ${BUCHAR_INCLUDE_DIR})
-target_link_libraries(buchar_cli_cmd_engines
+target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(bucle_cli_cmd_engines
   PUBLIC
-    buchar_lang_registry
-    buchar_json_wrapper
-    buchar::lexer
-    buchar::syntax
-    buchar::parser       # for dynamic path
-    buchar::ast_core
-    buchar::ast_engine
+    bucle_lang_registry
+    bucle_json_wrapper
+    bucle::lexer
+    bucle::syntax
+    bucle::parser       # for dynamic path
+    bucle::ast_core
+    bucle::ast_engine
 )
 
 # =============================
@@ -219,7 +219,7 @@ target_link_libraries(buchar_cli_cmd_engines
 # It also exports a few variables for use by the per-language "cut" CLI builder.
 set(BUCHAR_FRONTENDS_BUILT "")
 
-function(buchar_add_language_frontend L)
+function(bucle_add_language_frontend L)
   string(TOUPPER "${L}" LU)
   # Read per-language mode from cache
   set(_MODE "${BUCHAR_LANG_${LU}_SOURCE}")
@@ -262,15 +262,15 @@ function(buchar_add_language_frontend L)
     return()
   endif()
 
-  add_library(buchar_lang_${L} STATIC
+  add_library(bucle_lang_${L} STATIC
     ${_PROVIDER_SRC}
     ${_LANG_AST_SRCS}
     ${_PARSER_SRCS}
     ${_LEXER_SRCS}
   )
-  add_library(buchar::lang_${L} ALIAS buchar_lang_${L})
+  add_library(bucle::lang_${L} ALIAS bucle_lang_${L})
 
-  target_include_directories(buchar_lang_${L} PUBLIC
+  target_include_directories(bucle_lang_${L} PUBLIC
     ${BUCHAR_INCLUDE_DIR}
     ${_STABLE_ROOT}/ast/include
     ${_STABLE_ROOT}/interface/include
@@ -279,15 +279,15 @@ function(buchar_add_language_frontend L)
     ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp> if any lang TU needs it
   )
 
-  target_link_libraries(buchar_lang_${L}
-    PUBLIC buchar::lexer buchar::ast_core buchar::ast_engine
+  target_link_libraries(bucle_lang_${L}
+    PUBLIC bucle::lexer bucle::ast_core bucle::ast_engine
   )
-  target_compile_features(buchar_lang_${L} PUBLIC cxx_std_17)
-  target_compile_definitions(buchar_lang_${L} PRIVATE
+  target_compile_features(bucle_lang_${L} PUBLIC cxx_std_17)
+  target_compile_definitions(bucle_lang_${L} PRIVATE
     $<$<STREQUAL:${_MODE},Dev>:BUCHAR_LANG_${LU}_SOURCE_DEV=1>
     $<$<STREQUAL:${_MODE},Stable>:BUCHAR_LANG_${LU}_SOURCE_STABLE=1>
   )
-  set_target_properties(buchar_lang_${L} PROPERTIES FOLDER "languages/${L}")
+  set_target_properties(bucle_lang_${L} PROPERTIES FOLDER "languages/${L}")
 
   # Export for parent scope (cut tool wiring)
   set(BUCHAR_LANG_${LU}_MODE        "${_MODE}"          PARENT_SCOPE)
@@ -302,7 +302,7 @@ endfunction()
 
 # Build selected languages
 foreach(_L IN LISTS BUCHAR_ENABLED_LANGS)
-  buchar_add_language_frontend("${_L}")
+  bucle_add_language_frontend("${_L}")
 endforeach()
 
 # Helper: any frontend built?
@@ -315,11 +315,11 @@ if(BUCHAR_FRONTENDS_BUILT)
 endif()
 
 # ---- Buchar provider adapter as OBJECTs ----
-if(TARGET buchar_lang_buchar)
-  add_library(buchar_lang_buchar_provider_adapter OBJECT
+if(TARGET bucle_lang_buchar)
+  add_library(bucle_lang_buchar_provider_adapter OBJECT
     languages/buchar/interface/src/provider_adapter.cpp
   )
-  target_include_directories(buchar_lang_buchar_provider_adapter PUBLIC
+  target_include_directories(bucle_lang_buchar_provider_adapter PUBLIC
     ${BUCHAR_INCLUDE_DIR}
     ${BUCHAR_LANG_DIR}/buchar/interface/include
     ${BUCHAR_LANG_DIR}/buchar/ast/include
@@ -328,16 +328,16 @@ if(TARGET buchar_lang_buchar)
     ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
-  set_target_properties(buchar_lang_buchar_provider_adapter PROPERTIES
+  set_target_properties(bucle_lang_buchar_provider_adapter PROPERTIES
     FOLDER "languages/buchar")
 endif()
 
 # ---- Pascalli provider adapter as OBJECTs ----
-if(TARGET buchar_lang_pascalli)
-  add_library(buchar_lang_pascalli_provider_adapter OBJECT
+if(TARGET bucle_lang_pascalli)
+  add_library(bucle_lang_pascalli_provider_adapter OBJECT
     languages/pascalli/interface/src/provider_adapter.cpp
   )
-  target_include_directories(buchar_lang_pascalli_provider_adapter PUBLIC
+  target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCHAR_INCLUDE_DIR}
     ${BUCHAR_LANG_DIR}/pascalli/interface/include
     ${BUCHAR_LANG_DIR}/pascalli/ast/include
@@ -346,18 +346,18 @@ if(TARGET buchar_lang_pascalli)
     ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
-  set_target_properties(buchar_lang_pascalli_provider_adapter PROPERTIES
+  set_target_properties(bucle_lang_pascalli_provider_adapter PROPERTIES
     FOLDER "languages/pascalli")
 endif()
 
 # =============================
 # Per-language "cut" CLIs (B1)
 # =============================
-function(buchar_add_cut_cli L)
+function(bucle_add_cut_cli L)
   if(NOT BUCHAR_BUILD_CUT_TOOLS)
     return()
   endif()
-  if(NOT TARGET buchar_lang_${L})
+  if(NOT TARGET bucle_lang_${L})
     message(STATUS "Cut CLI for '${L}' skipped (frontend OFF or missing).")
     return()
   endif()
@@ -378,8 +378,8 @@ function(buchar_add_cut_cli L)
     ${_CUT_CMD_SRCS}
   )
   # Ensure the provider registrar object is linked into this CLI
-  if(TARGET buchar_lang_${L}_provider_adapter)
-    target_sources(${L} PRIVATE $<TARGET_OBJECTS:buchar_lang_${L}_provider_adapter>)
+  if(TARGET bucle_lang_${L}_provider_adapter)
+    target_sources(${L} PRIVATE $<TARGET_OBJECTS:bucle_lang_${L}_provider_adapter>)
   endif()  
   target_include_directories(${L} PRIVATE
     ${BUCHAR_INCLUDE_DIR}
@@ -390,33 +390,33 @@ function(buchar_add_cut_cli L)
   )
   # THIS WILL NEED UPDATING IF CUT TOOLS WILL REDUCE THEIR FUNCTIONALITY
   # (e.g. no dynamic lexing, no dynamic parsing, etc.)
-  # Link like buchardk does: needs CodeParser (parser) and generator helpers too.
+  # Link like bucle does: needs CodeParser (parser) and generator helpers too.
   target_link_libraries(${L} PRIVATE
     cxxopts
-    buchar_json_wrapper
-    buchar::lexer
-    buchar::syntax
-    buchar::ast_core
-    buchar::ast_engine
-    buchar::parser        # <-- fixes unresolved CodeParser::* symbols
-    buchar_cppgen         # parity with buchardk parse command
-    buchar::lang_${L}
-    buchar_lexer_ini      # parity with buchardk when using lex presets/INI
-    buchar_cli_cmd_engines
+    bucle_json_wrapper
+    bucle::lexer
+    bucle::syntax
+    bucle::ast_core
+    bucle::ast_engine
+    bucle::parser        # <-- fixes unresolved CodeParser::* symbols
+    bucle_cppgen         # parity with bucle parse command
+    bucle::lang_${L}
+    bucle_lexer_ini      # parity with bucle when using lex presets/INI
+    bucle_cli_cmd_engines
   )
   set_target_properties(${L} PROPERTIES FOLDER "tools/${L}")
   message(STATUS "Cut CLI built: '${L}'")
 endfunction()
 
 # Build cut tool for Buchar if available now (others will plug in later the same way)
-buchar_add_cut_cli("buchar")
-buchar_add_cut_cli("pascalli")
+bucle_add_cut_cli("buchar")
+bucle_add_cut_cli("pascalli")
 
 # =============================
-# Swiss-army CLI: buchardk (buchar development kit)
+# Swiss-army CLI: bucle (bucle development kit)
 # =============================
 if(BUCHAR_BUILD_TOOLS)
-  # If no language frontends are built (all Off), force buchardk to include only 'gen' (A3).
+  # If no language frontends are built (all Off), force bucle to include only 'gen' (A3).
   set(_ENABLE_LEX ${BUCHAR_CLI_LEX})
   set(_ENABLE_PARSE ${BUCHAR_CLI_PARSE})
   set(_ENABLE_SUBMIT ${BUCHAR_CLI_SUBMIT})
@@ -429,10 +429,10 @@ if(BUCHAR_BUILD_TOOLS)
   # Commands as object libs (enabled by options and by presence of a frontend where needed)
   if(_ENABLE_LEX)
     # Current lex command uses Buchar provider headers; only build if Buchar frontend exists
-    if(TARGET buchar_lang_buchar)
+    if(TARGET bucle_lang_buchar)
       add_library(cmd_lex OBJECT
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/lex_command.cpp
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/lex_command.hpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/lex_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/lex_command.hpp
       )
       target_compile_definitions(cmd_lex PRIVATE BUCHAR_CLI_LEX=1)
       target_include_directories(cmd_lex PRIVATE 
@@ -440,29 +440,29 @@ if(BUCHAR_BUILD_TOOLS)
         ${BUCHAR_LANG_DIR}/buchar/interface/include
         ${BUCHAR_LANG_DIR}/buchar/ast/include
       )
-      target_link_libraries(cmd_lex PRIVATE buchar_json_wrapper cxxopts buchar::lexer buchar::syntax)
+      target_link_libraries(cmd_lex PRIVATE bucle_json_wrapper cxxopts bucle::lexer bucle::syntax)
     else()
-      message(STATUS "buchardk: 'lex' command disabled (Buchar frontend not built).")
+      message(STATUS "bucle: 'lex' command disabled (Buchar frontend not built).")
       set(_ENABLE_LEX OFF)
     endif()
   endif()
 
   if(BUCHAR_CLI_GEN)
     add_library(cmd_gen OBJECT
-      ${BUCHAR_SRC_DIR}/tools/buchardk/commands/gen_command.cpp
-      ${BUCHAR_SRC_DIR}/tools/buchardk/commands/gen_command.hpp
+      ${BUCHAR_SRC_DIR}/tools/bucle/commands/gen_command.cpp
+      ${BUCHAR_SRC_DIR}/tools/bucle/commands/gen_command.hpp
     )
     target_compile_definitions(cmd_gen PRIVATE BUCHAR_CLI_GEN=1)
     target_include_directories(cmd_gen PRIVATE ${BUCHAR_INCLUDE_DIR})
-    target_link_libraries(cmd_gen PRIVATE buchar_json_wrapper cxxopts buchar_cppgen buchar::lexer buchar::syntax)
+    target_link_libraries(cmd_gen PRIVATE bucle_json_wrapper cxxopts bucle_cppgen bucle::lexer bucle::syntax)
   endif()
 
   if(_ENABLE_PARSE)
     # Current parse command uses Buchar provider headers; only build if Buchar frontend exists
-    if(TARGET buchar_lang_buchar)
+    if(TARGET bucle_lang_buchar)
       add_library(cmd_parse OBJECT
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/parse_command.cpp
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/parse_command.hpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/parse_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/parse_command.hpp
       )
       target_compile_definitions(cmd_parse PRIVATE BUCHAR_CLI_PARSE=1)
       target_include_directories(cmd_parse PRIVATE
@@ -470,19 +470,19 @@ if(BUCHAR_BUILD_TOOLS)
         ${BUCHAR_LANG_DIR}/buchar/interface/include
         ${BUCHAR_LANG_DIR}/buchar/ast/include
       )
-      target_link_libraries(cmd_parse PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+      target_link_libraries(cmd_parse PRIVATE bucle_json_wrapper parser bucle_cppgen cxxopts bucle::lexer bucle::syntax)
     else()
-      message(STATUS "buchardk: 'parse' command disabled (Buchar frontend not built).")
+      message(STATUS "bucle: 'parse' command disabled (Buchar frontend not built).")
       set(_ENABLE_PARSE OFF)
     endif()
   endif()
 
   if(_ENABLE_SUBMIT)
     # Current submit command uses Buchar provider headers; only build if Buchar frontend exists
-    if(TARGET buchar_lang_buchar)
+    if(TARGET bucle_lang_buchar)
       add_library(cmd_submit OBJECT
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/submit_command.cpp
-        ${BUCHAR_SRC_DIR}/tools/buchardk/commands/submit_command.hpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/submit_command.cpp
+        ${BUCHAR_SRC_DIR}/tools/bucle/commands/submit_command.hpp
       )
       target_compile_definitions(cmd_submit PRIVATE BUCHAR_CLI_SUBMIT=1)
       target_include_directories(cmd_submit PRIVATE
@@ -490,51 +490,51 @@ if(BUCHAR_BUILD_TOOLS)
         ${BUCHAR_LANG_DIR}/buchar/interface/include
         ${BUCHAR_LANG_DIR}/buchar/ast/include
       )
-      target_link_libraries(cmd_submit PRIVATE buchar_json_wrapper parser buchar_cppgen cxxopts buchar::lexer buchar::syntax)
+      target_link_libraries(cmd_submit PRIVATE bucle_json_wrapper parser bucle_cppgen cxxopts bucle::lexer bucle::syntax)
     else()
-      message(STATUS "buchardk: 'submit' command disabled (Buchar frontend not built).")
+      message(STATUS "bucle: 'submit' command disabled (Buchar frontend not built).")
       set(_ENABLE_SUBMIT OFF)
     endif()
   endif()
 
-  add_executable(buchardk
-    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/main.cpp
-    ${BUCHAR_SRC_DIR}/tools/buchardk/cli/registry.cpp
-    # ${BUCHAR_SRC_DIR}/tools/buchardk/cli/manifest_utils.cpp
-    # ${BUCHAR_SRC_DIR}/tools/buchardk/cli/fs_utils.cpp
+  add_executable(bucle
+    ${BUCHAR_SRC_DIR}/tools/bucle/cli/main.cpp
+    ${BUCHAR_SRC_DIR}/tools/bucle/cli/registry.cpp
+    # ${BUCHAR_SRC_DIR}/tools/bucle/cli/manifest_utils.cpp
+    # ${BUCHAR_SRC_DIR}/tools/bucle/cli/fs_utils.cpp
     $<$<BOOL:${_ENABLE_LEX}>:$<TARGET_OBJECTS:cmd_lex>>
     $<$<BOOL:${BUCHAR_CLI_GEN}>:$<TARGET_OBJECTS:cmd_gen>>
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
     $<$<BOOL:${_ENABLE_SUBMIT}>:$<TARGET_OBJECTS:cmd_submit>>
   )
-  target_include_directories(buchardk PRIVATE ${BUCHAR_INCLUDE_DIR})
-  # Ensure the provider registrar object is linked into buchardk
-  if(TARGET buchar_lang_buchar_provider_adapter)
-    target_sources(buchardk PRIVATE $<TARGET_OBJECTS:buchar_lang_buchar_provider_adapter>)
+  target_include_directories(bucle PRIVATE ${BUCHAR_INCLUDE_DIR})
+  # Ensure the provider registrar object is linked into bucle
+  if(TARGET bucle_lang_buchar_provider_adapter)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:bucle_lang_buchar_provider_adapter>)
   endif()
   # Register Pascalli provider in the swiss-army CLI as well
-  if(TARGET buchar_lang_pascalli_provider_adapter)
-    target_sources(buchardk PRIVATE $<TARGET_OBJECTS:buchar_lang_pascalli_provider_adapter>)
+  if(TARGET bucle_lang_pascalli_provider_adapter)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:bucle_lang_pascalli_provider_adapter>)
   endif()
-  target_link_libraries(buchardk PRIVATE
-    buchar_json_wrapper 
+  target_link_libraries(bucle PRIVATE
+    bucle_json_wrapper 
     cxxopts
-    buchar::lexer 
-    buchar::syntax 
-    buchar::ast_core 
-    buchar::ast_engine
-    buchar_cli_cmd_engines
+    bucle::lexer 
+    bucle::syntax 
+    bucle::ast_core 
+    bucle::ast_engine
+    bucle_cli_cmd_engines
     # Link libs required by OBJECT command sources:
-    # - gen command needs buchar_cppgen
-    # - parse command needs buchar::parser (and sometimes cppgen helpers)
-    $<$<OR:$<BOOL:${BUCHAR_CLI_GEN}>,$<BOOL:${_ENABLE_PARSE}>>:buchar_cppgen>
-    $<$<BOOL:${_ENABLE_PARSE}>:buchar::parser>
-    $<$<BOOL:${_ENABLE_LEX}>:buchar_lexer_ini>
+    # - gen command needs bucle_cppgen
+    # - parse command needs bucle::parser (and sometimes cppgen helpers)
+    $<$<OR:$<BOOL:${BUCHAR_CLI_GEN}>,$<BOOL:${_ENABLE_PARSE}>>:bucle_cppgen>
+    $<$<BOOL:${_ENABLE_PARSE}>:bucle::parser>
+    $<$<BOOL:${_ENABLE_LEX}>:bucle_lexer_ini>
   )
-  # Link all built language frontends into buchardk
+  # Link all built language frontends into bucle
   foreach(_L IN LISTS BUCHAR_FRONTENDS_BUILT)
-    if(TARGET buchar_lang_${_L})
-      target_link_libraries(buchardk PRIVATE buchar::lang_${_L})
+    if(TARGET bucle_lang_${_L})
+      target_link_libraries(bucle PRIVATE bucle::lang_${_L})
     endif()
   endforeach()
 endif()
@@ -544,20 +544,20 @@ endif()
 # Examples (optional)
 # =============================
 if(BUCHAR_BUILD_EXAMPLES)
-  function(buchar_example NAME)
+  function(bucle_example NAME)
     add_executable(${NAME} ${ARGN})
     target_include_directories(${NAME} PRIVATE ${BUCHAR_INCLUDE_DIR})
     set_target_properties(${NAME} PROPERTIES FOLDER "examples")
   endfunction()
 
   # Lexer examples
-  buchar_example(example_lexer_text            ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)
-  target_link_libraries(example_lexer_text     PRIVATE buchar::lexer)
+  bucle_example(example_lexer_text            ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)
+  target_link_libraries(example_lexer_text     PRIVATE bucle::lexer)
 
-  buchar_example(example_lexer_syntax          ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
-  target_link_libraries(example_lexer_syntax   PRIVATE buchar::lexer buchar::syntax)
+  bucle_example(example_lexer_syntax          ${BUCHAR_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
+  target_link_libraries(example_lexer_syntax   PRIVATE bucle::lexer bucle::syntax)
 
   # INI roundtrip
-  buchar_example(example_lexer_specs_ini_roundtrip ${BUCHAR_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
-  target_link_libraries(example_lexer_specs_ini_roundtrip PRIVATE buchar_lexer_ini)
+  bucle_example(example_lexer_specs_ini_roundtrip ${BUCHAR_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
+  target_link_libraries(example_lexer_specs_ini_roundtrip PRIVATE bucle_lexer_ini)
 endif()

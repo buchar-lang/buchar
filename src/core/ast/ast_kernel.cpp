@@ -4,12 +4,12 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_kernel.hpp>
+#include <bucle/ast/ast_kernel.hpp>
 #include <algorithm>
 #include <atomic>
 #include <utility> // std::move
  
-namespace buchar::ast {
+namespace bucle::ast {
    
 // global id allocator (simple, thread-safe)
 unsigned _ast_impl_nextTypeId() {
@@ -17,22 +17,22 @@ unsigned _ast_impl_nextTypeId() {
     return counter.fetch_add(1, std::memory_order_relaxed);
 }
 
-void BaseASTNode::setToken(const buchar::lex::Token& t) {
+void BaseASTNode::setToken(const bucle::lex::Token& t) {
      token_ = t;
      tokenSet_ = true;
  }
 
- void BaseASTNode::setTokenId(buchar::lex::TokenId id) noexcept {
+ void BaseASTNode::setTokenId(bucle::lex::TokenId id) noexcept {
      token_.id = id;
      tokenSet_ = true;
  }
  
- void BaseASTNode::setTokenKind(buchar::lex::TokenKind k) noexcept {
+ void BaseASTNode::setTokenKind(bucle::lex::TokenKind k) noexcept {
      token_.kind = k;
      tokenSet_ = true;
  }
  
- void BaseASTNode::setSourceLoc(const buchar::lex::SourceLocation& loc) noexcept {
+ void BaseASTNode::setSourceLoc(const bucle::lex::SourceLocation& loc) noexcept {
      token_.loc = loc;
      tokenSet_ = true;
  }
@@ -43,7 +43,7 @@ void BaseASTNode::setLexeme(std::string s) {
     tokenSet_ = true;
 }
 
-void BaseASTNode::adoptToken(buchar::lex::Token&& t) noexcept {
+void BaseASTNode::adoptToken(bucle::lex::Token&& t) noexcept {
     token_ = std::move(t);
     tokenSet_ = true;
 }
@@ -137,4 +137,4 @@ void BaseASTNode::traverse(IVisitor& v, const TraversalOptions& opt) const {
     walk(this, 0);
 }
 
-} // namespace buchar::ast
+} // namespace bucle::ast

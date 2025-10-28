@@ -13,15 +13,15 @@
 #include <string_view>
 #include <vector>
 
-#include <buchar/lexer/lexer_kernel.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/token_names.hpp>
-#include <buchar/lexer/token_print.hpp>    // print_token(...)
-#include <buchar/syntax/syntax_specs.hpp>  // buchar::syntax::makeSyntaxSpec()
+#include <bucle/lexer/lexer_kernel.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/token_names.hpp>
+#include <bucle/lexer/token_print.hpp>    // print_token(...)
+#include <bucle/syntax/syntax_specs.hpp>  // bucle::syntax::makeSyntaxSpec()
 
 int main(int argc, char** argv) {
-  using namespace buchar::lex;
+  using namespace bucle::lex;
 
   std::cout << "Buchar Demo - Lexer Engine for Buchar Syntax (c) 1995-2025 North Bohemian Computing Factory\n";
   std::cout << "Buchar's Universal Computational Hammer for Analysis and Research\n";
@@ -43,7 +43,7 @@ int main(int argc, char** argv) {
   }
 
   // Build the syntax lexer spec and engine
-  LexerSpec specSyntax = buchar::syntax::makeSyntaxSpec();
+  LexerSpec specSyntax = bucle::syntax::makeSyntaxSpec();
   LexerEngine lexerSyntax(specSyntax);
 
   // Cached token-name lookup (TerminalDef.name / DelimiterDef.name)

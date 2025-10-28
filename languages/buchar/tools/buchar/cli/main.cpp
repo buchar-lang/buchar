@@ -5,7 +5,7 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include "registry.hpp"
-#include "buchar/cli/subcommand.hpp"
+#include <bucle/cli/subcommand.hpp>
 
 // per-command factories
 #include "../commands/lex_command.hpp"
@@ -15,7 +15,7 @@
 #include <vector>
 #include <string>
 
-using namespace buchar::cli;
+using namespace bucle::cli;
 
 static void register_all(Registry& reg) {
   reg.add("lex",   &make_lex_command);

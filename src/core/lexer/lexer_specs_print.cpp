@@ -4,9 +4,9 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/lexer_specs_print.hpp>
+#include <bucle/lexer/lexer_specs_print.hpp>
 
-#include <buchar/lexer/lexer_config.hpp>  // LexerSpec, TerminalDef, DelimiterDef
+#include <bucle/lexer/lexer_config.hpp>  // LexerSpec, TerminalDef, DelimiterDef
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <cstdio>
 
-namespace buchar::lex::print {
+namespace bucle::lex::print {
 
 // ---------- small table helper ----------
 
@@ -87,7 +87,7 @@ static std::string vis(std::string_view s) {
 
 // ---------- public printers ----------
 
-void print_lexer_spec_summary(const buchar::lex::LexerSpec& spec, std::ostream& os) {
+void print_lexer_spec_summary(const bucle::lex::LexerSpec& spec, std::ostream& os) {
   os << "\n[ LexerSpec Summary ]\n";
 
   // Flags & counts
@@ -117,7 +117,7 @@ void print_lexer_spec_summary(const buchar::lex::LexerSpec& spec, std::ostream& 
   }
 }
 
-void print_lexer_spec_terminals(const buchar::lex::LexerSpec& spec, std::ostream& os) {
+void print_lexer_spec_terminals(const bucle::lex::LexerSpec& spec, std::ostream& os) {
   os << "\n[ Terminals ]\n";
   std::vector<std::string> headers = {"Idx", "Id", "Name", "Spelling", "Keyword?", "CaseSens?"};
   std::vector<std::vector<std::string>> rows;
@@ -138,7 +138,7 @@ void print_lexer_spec_terminals(const buchar::lex::LexerSpec& spec, std::ostream
   print_table(os, headers, rows);
 }
 
-void print_lexer_spec_delimiters(const buchar::lex::LexerSpec& spec, std::ostream& os) {
+void print_lexer_spec_delimiters(const bucle::lex::LexerSpec& spec, std::ostream& os) {
   os << "\n[ Delimiters ]\n";
   std::vector<std::string> headers = {
     "Idx","Id","Name","Open","Close","Comment?","Nesting?","IncludeDelims?","AllowEscapes?"
@@ -164,11 +164,11 @@ void print_lexer_spec_delimiters(const buchar::lex::LexerSpec& spec, std::ostrea
   print_table(os, headers, rows);
 }
 
-void print_lexer_spec_all(const buchar::lex::LexerSpec& spec, std::ostream& os) {
+void print_lexer_spec_all(const bucle::lex::LexerSpec& spec, std::ostream& os) {
   print_lexer_spec_summary(spec, os);
   print_lexer_spec_terminals(spec, os);
   print_lexer_spec_delimiters(spec, os);
   os << '\n';
 }
 
-} // namespace buchar::lex::print
+} // namespace bucle::lex::print

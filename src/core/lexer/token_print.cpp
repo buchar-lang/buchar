@@ -4,11 +4,11 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/token_print.hpp>
+#include <bucle/lexer/token_print.hpp>
 #include <iostream>
 #include <iomanip>
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 std::string_view token_kind_name(TokenKind kind) noexcept {
   switch (kind) {
@@ -79,4 +79,4 @@ void print_token(const Token& t, const TokenNameIndex& names, std::ostream& os) 
   os << '\n';
 }
 
-} // namespace buchar::lex
+} // namespace bucle::lex

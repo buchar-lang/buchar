@@ -15,14 +15,14 @@
 #include <iostream>
 #include <functional>
 
-#include <buchar/syntax/syntax_parser.hpp>
-#include <buchar/syntax/syntax_specs.hpp>            // makeSyntaxSpec(), TK_* (syntax layer)
-#include <buchar/syntax/terminal_catalog.hpp>        // TerminalCatalog
-#include <buchar/lexer/lexer_kernel.hpp>
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/ast/ast_assembler_compiler.hpp>  // compile_script(...)
-#include <buchar/ast/ast_assembler_ir.hpp>        // Program, Instr, ...
+#include <bucle/syntax/syntax_parser.hpp>
+#include <bucle/syntax/syntax_specs.hpp>            // makeSyntaxSpec(), TK_* (syntax layer)
+#include <bucle/syntax/terminal_catalog.hpp>        // TerminalCatalog
+#include <bucle/lexer/lexer_kernel.hpp>
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/ast/ast_assembler_compiler.hpp>  // compile_script(...)
+#include <bucle/ast/ast_assembler_ir.hpp>        // Program, Instr, ...
 
 namespace {
     // Minimal escaping for display inside single quotes
@@ -55,8 +55,8 @@ namespace {
         return out;
     }
 
-    static inline std::string nodeLabel(const buchar::syntax::TNode& n) {
-        using namespace buchar::syntax;
+    static inline std::string nodeLabel(const bucle::syntax::TNode& n) {
+        using namespace bucle::syntax;
         if (n.isEpsilon())     return "e";
         if (n.isNonterminal()) return "[" + n.nonterminalSymbol->ruleName + "]";
         // terminal
@@ -65,18 +65,18 @@ namespace {
     }
 }
 
-namespace buchar::syntax {
+namespace bucle::syntax {
 
-using buchar::lex::LexerEngine;
-using buchar::lex::LexerSpec;
-using buchar::lex::Token;
-using buchar::lex::TokenKind;
-using buchar::lex::TokenId;
+using bucle::lex::LexerEngine;
+using bucle::lex::LexerSpec;
+using bucle::lex::Token;
+using bucle::lex::TokenKind;
+using bucle::lex::TokenId;
 
 // -----------------------------------------------------------------------------
 // SyntaxParser ctor/dtor
 // -----------------------------------------------------------------------------
-buchar::syntax::SyntaxParser::SyntaxParser()
+bucle::syntax::SyntaxParser::SyntaxParser()
     : spec_(makeSyntaxSpec())   // fixed SYNTAX spec
     , L(spec_)                  // construct engine with spec
     , isValid(false)
@@ -88,44 +88,44 @@ buchar::syntax::SyntaxParser::SyntaxParser()
     startRule = nullptr;
 }
 
-buchar::syntax::SyntaxParser::~SyntaxParser() = default;
+bucle::syntax::SyntaxParser::~SyntaxParser() = default;
 
 // -----------------------------------------------------------------------------
 // Configuration
 // -----------------------------------------------------------------------------
 
-void buchar::syntax::SyntaxParser::setBracketDefault(BracketDefault d) noexcept { 
+void bucle::syntax::SyntaxParser::setBracketDefault(BracketDefault d) noexcept { 
     bracketDefault_ = d; 
 }
 
-void buchar::syntax::SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept {
+void bucle::syntax::SyntaxParser::setTerminalCatalog(TerminalCatalog* tc) noexcept {
     termSink_ = tc;
 }
 
-void buchar::syntax::SyntaxParser::addIncludePath(std::string dir) {
+void bucle::syntax::SyntaxParser::addIncludePath(std::string dir) {
     L.addIncludePath(std::move(dir));
 }
 
-void buchar::syntax::SyntaxParser::setVerbosity(int verbosity) { optLogVerbosity = verbosity; }
-void buchar::syntax::SyntaxParser::setPrintCode(bool print)    { optPrintCode = print; }
+void bucle::syntax::SyntaxParser::setVerbosity(int verbosity) { optLogVerbosity = verbosity; }
+void bucle::syntax::SyntaxParser::setPrintCode(bool print)    { optPrintCode = print; }
 
 // -----------------------------------------------------------------------------
 // Centralized token API 
 // -----------------------------------------------------------------------------
-Token buchar::syntax::SyntaxParser::peek() const {
+Token bucle::syntax::SyntaxParser::peek() const {
     return L.current();
 }
 
-Token buchar::syntax::SyntaxParser::consume() {
+Token bucle::syntax::SyntaxParser::consume() {
     L.nextSymbol();
     return L.current();
 }
 
-bool buchar::syntax::SyntaxParser::atEnd() const {
+bool bucle::syntax::SyntaxParser::atEnd() const {
     return L.current().kind == TokenKind::EndOfFile;
 }
 
-bool buchar::syntax::SyntaxParser::match(TokenId id) {
+bool bucle::syntax::SyntaxParser::match(TokenId id) {
     if (peek().id == id) { consume(); return true; }
     return false;
 }
@@ -162,9 +162,9 @@ void SyntaxParser::Error(const std::string& message, int errorCode) {
 // -----------------------------------------------------------------------------
 // Pretty/format helpers (syntax-spec aware)
 // -----------------------------------------------------------------------------
-std::string SyntaxParser::prettyExpectedToken(buchar::lex::TokenId id) const
+std::string SyntaxParser::prettyExpectedToken(bucle::lex::TokenId id) const
 {
-    using namespace buchar;
+    using namespace bucle;
 
     // Syntax-layer placeholders & lexer builtins commonly seen in the grammar language
     if (id == lex::TK_EOF)                          return "<end of file>";
@@ -205,7 +205,7 @@ std::string SyntaxParser::prettyExpectedToken(buchar::lex::TokenId id) const
 
 std::string SyntaxParser::formatGotToken(const Token& t) const {
     if (!t.lexeme.empty()) return "'" + t.lexeme + "'";
-    if (t.id == buchar::lex::TK_EOF) return "<end of file>";
+    if (t.id == bucle::lex::TK_EOF) return "<end of file>";
     return "token#" + std::to_string(t.id);
 }
 
@@ -303,11 +303,11 @@ void SyntaxParser::maybeAttachCode(PNode& node) {
     node->codeRaw = t.lexeme;
 
     // 2) Compile assembler snippet into IR
-    buchar::ast::assembler::Program prog;
-    buchar::ast::assembler::CompileError cerr;
-    buchar::ast::assembler::CompileOptions copts; // use defaults; no SourceLocation* here
+    bucle::ast::assembler::Program prog;
+    bucle::ast::assembler::CompileError cerr;
+    bucle::ast::assembler::CompileOptions copts; // use defaults; no SourceLocation* here
 
-    if (!buchar::ast::assembler::compileScript(node->codeRaw, prog, copts, &cerr)) {
+    if (!bucle::ast::assembler::compileScript(node->codeRaw, prog, copts, &cerr)) {
         std::string msg = "Invalid assembler snippet";
         if (!cerr.message.empty()) {
             msg += ": " + cerr.message;
@@ -327,7 +327,7 @@ void SyntaxParser::maybeAttachCode(PNode& node) {
     // lookahead now sits at the next token
 }
 
-NodeOrigin SyntaxParser::makeOriginFrom(const buchar::lex::Token& t) const {
+NodeOrigin SyntaxParser::makeOriginFrom(const bucle::lex::Token& t) const {
     NodeOrigin o;
     o.fileId  = t.loc.fileId;
     o.unitId  = t.loc.unitId;
@@ -368,7 +368,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             auto [termId, firstSeen] = termSink_->note(t.lexeme, occur_ctx, /*forcedId=*/-1);
             (void)firstSeen; // not needed here, but available if you want diagnostics
 
-            if (termId == buchar::lex::TK_INVALID) {
+            if (termId == bucle::lex::TK_INVALID) {
                 Error("Internal: no TokenId assigned for terminal " + formatGotToken(t) + ".", 98);
                 return;
             }
@@ -567,7 +567,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
             Error("Expected <NonTerminal> at rule start, got " + formatGotToken(peek()) + ".", 10);
             return false;
         }
-        buchar::lex::Token ruleTok = peek();
+        bucle::lex::Token ruleTok = peek();
 
         PRule h;
         FindRule(peek().lexeme, h);
@@ -732,4 +732,4 @@ void SyntaxParser::printSyntax() {
 const PRule& SyntaxParser::getStartRule() const noexcept { return startRule; }
 const int SyntaxParser::getError() const noexcept { return error; }
 
-} // namespace buchar::syntax
+} // namespace bucle::syntax

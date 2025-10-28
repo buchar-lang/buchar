@@ -4,15 +4,15 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include "buchar/lexer/lexer_specs_ini.hpp"
-#include "buchar/util/buchar_ini_wrapper.hpp"
+#include <bucle/lexer/lexer_specs_ini.hpp>
+#include <bucle/util/ini_wrapper.hpp>
 
 // If you have the real types, include them:
-#include "buchar/lexer/lexer_config.hpp" // defines LexerSpec, TerminalDef, DelimiterDef
+#include <bucle/lexer/lexer_config.hpp> // defines LexerSpec, TerminalDef, DelimiterDef
 
-using buchar::util::Ini;
+using bucle::util::Ini;
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 static std::string sec_terminal(size_t i){ return "Terminal."  + std::to_string(i+1); }
 static std::string sec_delim   (size_t i){ return "Delimiter." + std::to_string(i+1); }
@@ -197,4 +197,4 @@ bool dtoToLexerSpec(const LexerSpecsDTO& in, LexerSpec& out) {
   return true;
 }
 
-} // namespace buchar::lex
+} // namespace bucle::lex

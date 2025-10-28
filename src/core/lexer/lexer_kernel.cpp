@@ -4,11 +4,11 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/lexer_kernel.hpp>
+#include <bucle/lexer/lexer_kernel.hpp>
 #include <algorithm>
 #include <cctype>
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 std::string to_lower_ascii(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c){
@@ -29,4 +29,4 @@ bool is_decimal_digit(unsigned char ch) {
     return ch >= '0' && ch <= '9';
 }
 
-} // namespace buchar::lex
+} // namespace bucle::lex

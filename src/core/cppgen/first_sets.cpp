@@ -4,10 +4,10 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/first_sets.hpp>
+#include <bucle/cppgen/first_sets.hpp>
 
-#include <buchar/syntax/syntax_kernel.hpp>   // TNode/TRule classification
-#include <buchar/lexer/lexer_kernel.hpp>     // TokenId (for type)
+#include <bucle/syntax/syntax_kernel.hpp>   // TNode/TRule classification
+#include <bucle/lexer/lexer_kernel.hpp>     // TokenId (for type)
 #include <unordered_set>
 #include <unordered_map>
 #include <vector>
@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cassert>
 
-namespace buchar::cppgen {
+namespace bucle::cppgen {
 
 // -----------------------------------------------------------------------------
 // Helpers
@@ -265,4 +265,4 @@ const FirstSet& first_of_rule(const FirstTables& t, const syntax::TRule* r) {
     return first_empty();
 }
 
-} // namespace buchar::cppgen
+} // namespace bucle::cppgen

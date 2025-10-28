@@ -10,10 +10,10 @@
 #include <optional>
 #include <cstdlib>
 
-#include <buchar/lexer/lexer_specs_ini.hpp>   // readLexerSpecsIni / writeLexerSpecsIni
+#include <bucle/lexer/lexer_specs_ini.hpp>   // readLexerSpecsIni / writeLexerSpecsIni
 // (No need to include the raw INI helper; it’s used inside the module)
 
-using namespace buchar::lex;
+using namespace bucle::lex;
 
 // -------- helpers to compare DTOs --------
 static bool eq(const std::optional<std::string>& a, const std::optional<std::string>& b) {

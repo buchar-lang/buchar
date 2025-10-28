@@ -6,14 +6,14 @@
 
 #include "lex_command.hpp"
 #include "../cli/args.hpp"
-#include <buchar/cli/subcommand.hpp>
+#include <bucle/cli/subcommand.hpp>
 
-#include <buchar/cli/cmd/lex_engine.hpp>
+#include <bucle/cli/cmd/lex_engine.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>
 
-namespace buchar::cli {
+namespace bucle::cli {
 
 class LexCmd final : public Subcommand {
 public:
@@ -35,17 +35,17 @@ public:
     catch (const std::exception& e) { std::cerr << e.what() << "\n"; std::cout << opts.help() << "\n"; return 2; }
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
-    buchar::cli::cmd::LexOptions o;
-    o.mode = buchar::cli::cmd::LexMode::Hardcoded;
+    bucle::cli::cmd::LexOptions o;
+    o.mode = bucle::cli::cmd::LexMode::Hardcoded;
     o.language = std::string("buchar");
     if (res.count("include")) o.include_dirs = res["include"].as<std::vector<std::string>>();
     if (res.count("files"))   o.files        = res["files"].as<std::vector<std::string>>();
     o.print_specs = res["print-specs"].as<bool>();
 
-    return buchar::cli::cmd::run_lex(o);
+    return bucle::cli::cmd::run_lex(o);
   }
 };
 
 std::unique_ptr<Subcommand> make_lex_command() { return std::make_unique<LexCmd>(); }
 
-} // namespace buchar::cli
+} // namespace bucle::cli

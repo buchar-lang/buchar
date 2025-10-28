@@ -4,11 +4,11 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include "buchar/syntax/catalog_to_lexerspec.hpp"
+#include <bucle/syntax/catalog_to_lexerspec.hpp>
 #include <unordered_map>
 #include <sstream>
 
-using namespace buchar;
+using namespace bucle;
 
 bool lex::validate_catalog_basic(const syntax::TerminalCatalog& cat,
                                  std::vector<ValidationIssue>& issues)

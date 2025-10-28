@@ -6,15 +6,15 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/parser/pascalli_parser.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER
+#include <bucle/langs/pascalli/parser/pascalli_parser.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER
 #include <iostream>
 
-namespace buchar { namespace langs { namespace pascalli { namespace parser { 
+namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static std::string describeExpected(::buchar::lex::TokenId id, const char* pretty) {
-  using namespace ::buchar;
+static std::string describeExpected(::bucle::lex::TokenId id, const char* pretty) {
+  using namespace ::bucle;
   if (pretty && *pretty) return std::string(pretty);
   if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return std::string("<identifier>");
   if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return std::string("<number>");
@@ -23,16 +23,16 @@ static std::string describeExpected(::buchar::lex::TokenId id, const char* prett
 }
 
 PascalliParser::PascalliParser()
-  : L_(::buchar::lex::LexerSpec{})
+  : L_(::bucle::lex::LexerSpec{})
 {
-  vm_.setDefaultCreateTokenMode(::buchar::ast::TokenSeedMode::CopyLocOnly);
+  vm_.setDefaultCreateTokenMode(::bucle::ast::TokenSeedMode::CopyLocOnly);
   vm_.bindTokenSupplier([this]() { return this->peek(); });
 }
 
 // Treat grammar placeholders as equivalent to lexer builtins (same as CodeParser).
-static inline bool idsEquivalent(::buchar::lex::TokenId grammarId,
-                                 ::buchar::lex::TokenId codeId) {
-  using namespace ::buchar;
+static inline bool idsEquivalent(::bucle::lex::TokenId grammarId,
+                                 ::bucle::lex::TokenId codeId) {
+  using namespace ::bucle;
   if (grammarId == codeId) return true;
   // Placeholder <-> builtin compatibility
   if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
@@ -41,11 +41,11 @@ static inline bool idsEquivalent(::buchar::lex::TokenId grammarId,
   return false;
 }
 
-void PascalliParser::resetSpec(const ::buchar::lex::LexerSpec& spec) {
+void PascalliParser::resetSpec(const ::bucle::lex::LexerSpec& spec) {
   L_.resetSpec(spec);
 }
 
-bool PascalliParser::fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const {
+bool PascalliParser::fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const {
   if (!pendingErr_.has) return true;
   const auto& a = pendingErr_.loc;
   // Primary ordering: fileId, then unitId (include instance), then line, then column
@@ -67,16 +67,16 @@ void PascalliParser::rememberMismatch(int termId, const char* expected, const ch
   pendingErr_.ruleDepth = depth;
   pendingErr_.gotId     = t.id;
   pendingErr_.gotLexeme = t.lexeme;
-  pendingErr_.expected  = describeExpected(static_cast<::buchar::lex::TokenId>(termId), expected);
+  pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);
   pendingErr_.atRule    = ruleName ? ruleName : std::string();
 }
 
-::buchar::lex::Token PascalliParser::consume() {
+::bucle::lex::Token PascalliParser::consume() {
   L_.nextSymbol();
   return L_.current();
 }
 
-bool PascalliParser::match(::buchar::lex::TokenId id) {
+bool PascalliParser::match(::bucle::lex::TokenId id) {
   // Use the same equivalence as the dynamic parser so placeholders work.
   if (idsEquivalent(id, peek().id)) {
     consume();
@@ -87,8 +87,8 @@ bool PascalliParser::match(::buchar::lex::TokenId id) {
 
 std::optional<std::string> PascalliParser::currentIdentifier() const {
   const auto& t = L_.current();
-  using ::buchar::lex::TokenKind;
-  if (t.kind == TokenKind::Identifier || t.id == ::buchar::lex::TK_IDENTIFIER) return t.lexeme;
+  using ::bucle::lex::TokenKind;
+  if (t.kind == TokenKind::Identifier || t.id == ::bucle::lex::TK_IDENTIFIER) return t.lexeme;
   return std::nullopt;
 }
 
@@ -98,7 +98,7 @@ std::optional<std::string> PascalliParser::currentLexeme() const {
 }
 
 bool PascalliParser::termMatches(int grammarTermId) const {
-  using namespace ::buchar;
+  using namespace ::bucle;
   const auto t = this->peek();
   // Exact id match
   if (t.id == static_cast<lex::TokenId>(grammarTermId)) return true;
@@ -117,12 +117,12 @@ bool PascalliParser::termMatches(int grammarTermId) const {
   return false;
 }
 
-bool PascalliParser::executeProgram(const ::buchar::ast::assembler::Instr* code, int count) {
+bool PascalliParser::executeProgram(const ::bucle::ast::assembler::Instr* code, int count) {
   if (!code || count <= 0) return true;
-  ::buchar::ast::assembler::Program P;
+  ::bucle::ast::assembler::Program P;
   P.reserve(static_cast<std::size_t>(count));
   for (int i=0;i<count;i++) P.push_back(code[i]);
-  ::buchar::ast::assembler::ExecOptions opt;
+  ::bucle::ast::assembler::ExecOptions opt;
   // $ should yield an identifier when present; otherwise fall back to the current token's lexeme
   // so IR using $ for operators or number-like tokens still works.
   opt.dollarResolver = [this]() -> std::optional<std::string> {
@@ -135,8 +135,8 @@ bool PascalliParser::executeProgram(const ::buchar::ast::assembler::Instr* code,
   // # stays as the plain lexeme
   opt.hashResolver   = [this]() { return this->currentLexeme(); };
   opt.atResolver     = [this]() { return this->currentLexeme(); };
-  ::buchar::ast::assembler::ExecError er;
-  if (!::buchar::ast::assembler::executeIR(P, vm_, opt, &er)) {
+  ::bucle::ast::assembler::ExecError er;
+  if (!::bucle::ast::assembler::executeIR(P, vm_, opt, &er)) {
     // Tiny, helpful diagnostic about the token at failure
     const auto t = this->peek();
     std::cerr << "IR exec failed: " << er.message
@@ -154,7 +154,7 @@ bool PascalliParser::parseFile(const std::string& path) {
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
   int r = this->parse_start();
-  if (r == 1 && L_.current().id != ::buchar::lex::TK_EOF) {
+  if (r == 1 && L_.current().id != ::bucle::lex::TK_EOF) {
     if (!pendingErr_.has) {
       pendingErr_.has = true; pendingErr_.loc = L_.current().loc;
       pendingErr_.width = std::max(1, (int)L_.current().lexeme.size());
@@ -165,8 +165,8 @@ bool PascalliParser::parseFile(const std::string& path) {
     r = 0;
   }
   if (r != 1) { reportFailure(); return false; }
-  vm_.pop(::buchar::ast::Register::RA);
-  auto taken = vm_.take(::buchar::ast::Register::RA);
+  vm_.pop(::bucle::ast::Register::RA);
+  auto taken = vm_.take(::bucle::ast::Register::RA);
   if (!taken) return false;
   root_ = std::move(taken);
   return true;
@@ -177,7 +177,7 @@ void PascalliParser::reportFailure() {
     L_.reportCurrentError("Program has a syntax error.", 4, false, std::cerr);
     return;
   }
-  const bool gotEOF = (pendingErr_.gotId == ::buchar::lex::TK_EOF);
+  const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
   std::string got = gotEOF ? std::string("<end of file>")
                             : (pendingErr_.gotLexeme.empty()
                                ? (std::string("token#") + std::to_string(pendingErr_.gotId))

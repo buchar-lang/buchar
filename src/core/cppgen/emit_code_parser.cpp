@@ -4,7 +4,7 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/emit_code_parser.hpp>
+#include <bucle/cppgen/emit_code_parser.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -14,12 +14,12 @@
 #include <vector>
 #include <cctype>
 
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/ast/ast_computer.hpp>
-#include <buchar/ast/ast_kernel.hpp>
-#include <buchar/ast/ast_assembler_ir.hpp>
-#include <buchar/ast/ast_assembler_exec.hpp>
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/ast/ast_computer.hpp>
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/ast_assembler_ir.hpp>
+#include <bucle/ast/ast_assembler_exec.hpp>
 
 namespace fs = std::filesystem;
 
@@ -45,7 +45,7 @@ static std::string to_public_include_path(std::string p)
 
 } // anonymous namespace
 
-namespace buchar::cppgen {
+namespace bucle::cppgen {
 
 static std::string ns_open(const std::string& ns) {
     std::ostringstream oss;
@@ -93,7 +93,7 @@ static std::string sanitize_ident(const std::string& s) {
 static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesIn,
                                       const CodeParserGenOptions& opt)
 {
-    const std::string ns  = opt.targetNamespace.empty() ? "buchar::langs::buchar::parser" : opt.targetNamespace;
+    const std::string ns  = opt.targetNamespace.empty() ? "bucle::langs::bucle::parser" : opt.targetNamespace;
     const std::string cls = opt.className.empty() ? "GeneratedParser" : opt.className;
 
     // Deduplicate & preserve order
@@ -135,18 +135,18 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
     if (!opt.tokensHeaderPath.empty()) {
         h << "#include <" << to_public_include_path(opt.tokensHeaderPath) << ">\n";
     } else {
-        h << "#include <buchar/langs/buchar/lexer/tokens.hpp>\n";
+        h << "#include <bucle/langs/buchar/lexer/tokens.hpp>\n";
     }
     h << "#include <memory>\n"
         "#include <string>\n"
         "#include <optional>\n"
         "#include <vector>\n"
         "#include <limits>\n"
-        "#include <buchar/lexer/lexer_engine.hpp>\n"
-        "#include <buchar/ast/ast_kernel.hpp>\n"
-        "#include <buchar/ast/ast_computer.hpp>\n"
-        "#include <buchar/ast/ast_assembler_ir.hpp>\n"
-        "#include <buchar/ast/ast_assembler_exec.hpp>\n\n";
+        "#include <bucle/lexer/lexer_engine.hpp>\n"
+        "#include <bucle/ast/ast_kernel.hpp>\n"
+        "#include <bucle/ast/ast_computer.hpp>\n"
+        "#include <bucle/ast/ast_assembler_ir.hpp>\n"
+        "#include <bucle/ast/ast_assembler_exec.hpp>\n\n";
 
     h << ns_open(ns) << "\n\n";
 
@@ -155,34 +155,34 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  " << cls << "();\n"
         "  ~" << cls << "() = default;\n\n"
         "  // Supply/reset a LexerSpec before parsing (call once per session or as needed)\n"
-        "  void resetSpec(const ::buchar::lex::LexerSpec& spec);\n\n"
+        "  void resetSpec(const ::bucle::lex::LexerSpec& spec);\n\n"
         "  // Parse from file; returns true on success; root() then holds the AST.\n"
         "  bool parseFile(const std::string& path);\n\n"
-        "  const ::buchar::ast::BaseASTNode* root() const noexcept { return root_.get(); }\n"
-        "  std::unique_ptr<::buchar::ast::BaseASTNode>& rootHandle() noexcept { return root_; }\n"
+        "  const ::bucle::ast::BaseASTNode* root() const noexcept { return root_.get(); }\n"
+        "  std::unique_ptr<::bucle::ast::BaseASTNode>& rootHandle() noexcept { return root_; }\n"
         "  void setAstLanguageKey(const std::string& langKey){ vm_.setLanguageKey(langKey); }\n\n"
         "private:\n"
         "  // --- Core state ---\n"
-        "  ::buchar::lex::LexerEngine L_;\n"
-        "  ::buchar::ast::ASTComputer  vm_;\n"
-        "  std::unique_ptr<::buchar::ast::BaseASTNode> root_;\n\n"
+        "  ::bucle::lex::LexerEngine L_;\n"
+        "  ::bucle::ast::ASTComputer  vm_;\n"
+        "  std::unique_ptr<::bucle::ast::BaseASTNode> root_;\n\n"
         "  // --- Token helpers ---\n"
-        "  ::buchar::lex::Token peek() const { return L_.current(); }\n"
-        "  ::buchar::lex::Token consume();\n"
-        "  bool match(::buchar::lex::TokenId id);\n"
+        "  ::bucle::lex::Token peek() const { return L_.current(); }\n"
+        "  ::bucle::lex::Token consume();\n"
+        "  bool match(::bucle::lex::TokenId id);\n"
         "  std::optional<std::string> currentIdentifier() const;\n"
         "  std::optional<std::string> currentLexeme() const;\n\n"
         "  // --- Placeholder-aware terminal matcher (IDENT/NUMBER placeholders)\n"
         "  bool termMatches(int grammarTermId) const;\n\n"
         "  // --- IR execution helper (wraps assembler::executeIR)\n"
-        "  bool executeProgram(const ::buchar::ast::assembler::Instr* code, int count);\n\n"
+        "  bool executeProgram(const ::bucle::ast::assembler::Instr* code, int count);\n\n"
         "  // --- Error plumbing (mirrors dynamic CodeParser)\n"
         "  struct PendingError {\n"
         "    bool has = false;\n"
-        "    ::buchar::lex::SourceLocation loc{};\n"
+        "    ::bucle::lex::SourceLocation loc{};\n"
         "    int  width = 1;                 // NEW: caret width (>=1)\n"
         "    int  ruleDepth = std::numeric_limits<int>::max(); // NEW: prefer OUTER rule on tie (smaller depth)\n"
-        "    ::buchar::lex::TokenId gotId = ::buchar::lex::TK_INVALID;\n"
+        "    ::bucle::lex::TokenId gotId = ::bucle::lex::TK_INVALID;\n"
         "    std::string            gotLexeme;\n"
         "    std::string            expected;\n"
         "    std::string            atRule;\n"
@@ -195,7 +195,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "    RuleScope(const RuleScope&) = delete; RuleScope& operator=(const RuleScope&) = delete;\n"
         "  };\n\n"
         "  // farthest comparator (loc + tie-break by outer rule)\n"
-        "  bool fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const;\n"
+        "  bool fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const;\n"
         "  void rememberMismatch(int termId, const char* expected, const char* ruleName);\n"
         "  void reportFailure();\n\n"
         "  // --- One function per grammar rule (generated in rule TUs) ---\n";
@@ -223,14 +223,14 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "// Buchar's Universal Computational Hammer for Analysis and Research\n\n";
 
     c << "#include <" << to_public_include_path(opt.parserHeaderPath) << ">\n"
-        "#include <buchar/lexer/lexer_config.hpp>\n"
-        "#include <buchar/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER\n"
+        "#include <bucle/lexer/lexer_config.hpp>\n"
+        "#include <bucle/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER\n"
         "#include <iostream>\n\n";
 
     c << ns_open(ns) << "\n\n";
 
     // Reuse dynamic parser's expectation pretty-printer\n"
-    c << "static std::string describeExpected(::buchar::lex::TokenId id, const char* pretty) {\n"
+    c << "static std::string describeExpected(::bucle::lex::TokenId id, const char* pretty) {\n"
         "  using namespace ::buchar;\n"
         "  if (pretty && *pretty) return std::string(pretty);\n"
         "  if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return std::string(\"<identifier>\");\n"
@@ -240,15 +240,15 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "}\n\n";
 
     c << cls << "::" << cls << "()\n"
-        "  : L_(::buchar::lex::LexerSpec{})\n"
+        "  : L_(::bucle::lex::LexerSpec{})\n"
         "{\n"
-        "  vm_.setDefaultCreateTokenMode(::buchar::ast::TokenSeedMode::CopyLocOnly);\n"
+        "  vm_.setDefaultCreateTokenMode(::bucle::ast::TokenSeedMode::CopyLocOnly);\n"
         "  vm_.bindTokenSupplier([this]() { return this->peek(); });\n"
         "}\n\n";
 
     c << "// Treat grammar placeholders as equivalent to lexer builtins (same as CodeParser).\n"
-        "static inline bool idsEquivalent(::buchar::lex::TokenId grammarId,\n"
-        "                                 ::buchar::lex::TokenId codeId) {\n"
+        "static inline bool idsEquivalent(::bucle::lex::TokenId grammarId,\n"
+        "                                 ::bucle::lex::TokenId codeId) {\n"
         "  using namespace ::buchar;\n"
         "  if (grammarId == codeId) return true;\n"
         "  // Placeholder <-> builtin compatibility\n"
@@ -258,11 +258,11 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  return false;\n"
         "}\n\n";
 
-    c << "void " << cls << "::resetSpec(const ::buchar::lex::LexerSpec& spec) {\n"
+    c << "void " << cls << "::resetSpec(const ::bucle::lex::LexerSpec& spec) {\n"
         "  L_.resetSpec(spec);\n"
         "}\n\n";
 
-    c << "bool " << cls << "::fartherThanBest(const ::buchar::lex::SourceLocation& loc, int curDepth) const {\n"
+    c << "bool " << cls << "::fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const {\n"
         "  if (!pendingErr_.has) return true;\n"
         "  const auto& a = pendingErr_.loc;\n"
         "  // Primary ordering: fileId, then unitId (include instance), then line, then column\n"
@@ -284,16 +284,16 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  pendingErr_.ruleDepth = depth;\n"
         "  pendingErr_.gotId     = t.id;\n"
         "  pendingErr_.gotLexeme = t.lexeme;\n"
-        "  pendingErr_.expected  = describeExpected(static_cast<::buchar::lex::TokenId>(termId), expected);\n"
+        "  pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);\n"
         "  pendingErr_.atRule    = ruleName ? ruleName : std::string();\n"
         "}\n\n";
 
-    c << "::buchar::lex::Token " << cls << "::consume() {\n"
+    c << "::bucle::lex::Token " << cls << "::consume() {\n"
         "  L_.nextSymbol();\n"
         "  return L_.current();\n"
         "}\n\n";
 
-    c << "bool " << cls << "::match(::buchar::lex::TokenId id) {\n"
+    c << "bool " << cls << "::match(::bucle::lex::TokenId id) {\n"
         "  // Use the same equivalence as the dynamic parser so placeholders work.\n"
         "  if (idsEquivalent(id, peek().id)) {\n"
         "    consume();\n"
@@ -304,8 +304,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
 
     c << "std::optional<std::string> " << cls << "::currentIdentifier() const {\n"
         "  const auto& t = L_.current();\n"
-        "  using ::buchar::lex::TokenKind;\n"
-        "  if (t.kind == TokenKind::Identifier || t.id == ::buchar::lex::TK_IDENTIFIER) return t.lexeme;\n"
+        "  using ::bucle::lex::TokenKind;\n"
+        "  if (t.kind == TokenKind::Identifier || t.id == ::bucle::lex::TK_IDENTIFIER) return t.lexeme;\n"
         "  return std::nullopt;\n"
         "}\n\n";
 
@@ -334,12 +334,12 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  return false;\n"
         "}\n\n";
 
-    c << "bool " << cls << "::executeProgram(const ::buchar::ast::assembler::Instr* code, int count) {\n"
+    c << "bool " << cls << "::executeProgram(const ::bucle::ast::assembler::Instr* code, int count) {\n"
         "  if (!code || count <= 0) return true;\n"
-        "  ::buchar::ast::assembler::Program P;\n"
+        "  ::bucle::ast::assembler::Program P;\n"
         "  P.reserve(static_cast<std::size_t>(count));\n"
         "  for (int i=0;i<count;i++) P.push_back(code[i]);\n"
-        "  ::buchar::ast::assembler::ExecOptions opt;\n"
+        "  ::bucle::ast::assembler::ExecOptions opt;\n"
         "  // $ should yield an identifier when present; otherwise fall back to the current token's lexeme\n"
         "  // so IR using $ for operators or number-like tokens still works.\n"
         "  opt.dollarResolver = [this]() -> std::optional<std::string> {\n"
@@ -352,8 +352,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  // # stays as the plain lexeme\n"
         "  opt.hashResolver   = [this]() { return this->currentLexeme(); };\n"
         "  opt.atResolver     = [this]() { return this->currentLexeme(); };\n"
-        "  ::buchar::ast::assembler::ExecError er;\n"
-        "  if (!::buchar::ast::assembler::executeIR(P, vm_, opt, &er)) {\n"
+        "  ::bucle::ast::assembler::ExecError er;\n"
+        "  if (!::bucle::ast::assembler::executeIR(P, vm_, opt, &er)) {\n"
         "    // Tiny, helpful diagnostic about the token at failure\n"
         "    const auto t = this->peek();\n"
         "    std::cerr << \"IR exec failed: \" << er.message\n"
@@ -371,7 +371,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "  if (!L_.setFileName(path)) { std::cerr << \"Cannot open: \" << path << \"\\n\"; return false; }\n"
         "  consume(); // prime\n"
         "  int r = this->parse_" << startSan << "();\n"
-        "  if (r == 1 && L_.current().id != ::buchar::lex::TK_EOF) {\n"
+        "  if (r == 1 && L_.current().id != ::bucle::lex::TK_EOF) {\n"
         "    if (!pendingErr_.has) {\n"
         "      pendingErr_.has = true; pendingErr_.loc = L_.current().loc;\n"
         "      pendingErr_.width = std::max(1, (int)L_.current().lexeme.size());\n"
@@ -382,8 +382,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "    r = 0;\n"
         "  }\n"
         "  if (r != 1) { reportFailure(); return false; }\n"
-        "  vm_.pop(::buchar::ast::Register::RA);\n"
-        "  auto taken = vm_.take(::buchar::ast::Register::RA);\n"
+        "  vm_.pop(::bucle::ast::Register::RA);\n"
+        "  auto taken = vm_.take(::bucle::ast::Register::RA);\n"
         "  if (!taken) return false;\n"
         "  root_ = std::move(taken);\n"
         "  return true;\n"
@@ -394,7 +394,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "    L_.reportCurrentError(\"Program has a syntax error.\", 4, false, std::cerr);\n"
         "    return;\n"
         "  }\n"
-        "  const bool gotEOF = (pendingErr_.gotId == ::buchar::lex::TK_EOF);\n"
+        "  const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);\n"
         "  std::string got = gotEOF ? std::string(\"<end of file>\")\n"
         "                            : (pendingErr_.gotLexeme.empty()\n"
         "                               ? (std::string(\"token#\") + std::to_string(pendingErr_.gotId))\n"
@@ -414,9 +414,9 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
 // ========== Old API (best-effort from TRule chain) ==========
 
 static std::vector<std::string> collect_rule_names_filtered(
-    const std::shared_ptr<buchar::syntax::TRule>& startRule)
+    const std::shared_ptr<bucle::syntax::TRule>& startRule)
 {
-    using buchar::syntax::TRule;
+    using bucle::syntax::TRule;
 
     std::vector<std::string> names;
     std::unordered_set<std::string> seenNames;
@@ -433,8 +433,8 @@ static std::vector<std::string> collect_rule_names_filtered(
     return names;
 }
 
-void emit_code_parser_scaffold(const std::shared_ptr<buchar::syntax::TRule>& startRule,
-                               const buchar::syntax::TerminalCatalog& /*catalog*/,
+void emit_code_parser_scaffold(const std::shared_ptr<bucle::syntax::TRule>& startRule,
+                               const bucle::syntax::TerminalCatalog& /*catalog*/,
                                const CodeParserGenOptions& opt)
 {
     if (!startRule) throw std::runtime_error("emit_code_parser_scaffold: startRule is null");
@@ -448,4 +448,4 @@ void emit_code_parser_scaffold(const std::vector<std::string>& ruleNames,
     write_scaffold_from_names(ruleNames, opt);
 }
 
-} // namespace buchar::cppgen
+} // namespace bucle::cppgen

@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_constants.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_constants.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------    
 // ConstDeclarationItemASTNode
@@ -19,7 +19,7 @@ namespace buchar::langs::pascalli::ast {
 ConstDeclarationItemASTNode::ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> val)
     : IDENT(std::move(ident)), VALUE(std::move(val)) {}
 
-void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // IDENT (child)
     _fields.push_back({
         "IDENT",
@@ -36,7 +36,7 @@ void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // VALUE (child)
     _fields.push_back({
@@ -54,7 +54,7 @@ void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
@@ -64,7 +64,7 @@ void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
 ConstDeclarationBlockASTNode::ConstDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> constants)
     : CONSTANTS(std::move(constants)) {}
 
-void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // CONSTANTS (child)
     _fields.push_back({
         "CONSTANTS",
@@ -81,18 +81,18 @@ void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::as
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerConstantsNodes(::buchar::ast::LangRegistrar* reg) {
+void registerConstantsNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<ConstDeclarationItemASTNode>("ConstDeclarationItemASTNode");
         reg->add<ConstDeclarationBlockASTNode>("ConstDeclarationBlockASTNode");
     }
 }
 
-} // namespace buchar::langs::buchar::ast
+} // namespace bucle::langs::bucle::ast

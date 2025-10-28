@@ -7,11 +7,11 @@
 #ifndef BUCHAR_CLI_LEX_COMMAND_HPP
 #define BUCHAR_CLI_LEX_COMMAND_HPP
 
-#include "buchar/cli/subcommand.hpp"
+#include <bucle/cli/subcommand.hpp>
 #include <memory>
 
-namespace buchar::cli {
+namespace bucle::cli {
 std::unique_ptr<Subcommand> make_lex_command(); // factory
-} // namespace buchar::cli
+} // namespace bucle::cli
 
 #endif // BUCHAR_CLI_LEX_COMMAND_HPP

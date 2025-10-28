@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_types.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_types.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------    
 // TypeSpecificationItemASTNode
@@ -18,7 +18,7 @@ namespace buchar::langs::pascalli::ast {
 
 TypeSpecificationItemASTNode::TypeSpecificationItemASTNode(const std::string& tn) : tname(tn) {}
 
-void TypeSpecificationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void TypeSpecificationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "tname",
         [](void* obj, const std::string& txt) {
@@ -36,17 +36,17 @@ void TypeSpecificationItemASTNode::initFieldDescriptors(std::vector<::buchar::as
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerTypesNodes(::buchar::ast::LangRegistrar* reg) {
+void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");        
     }
 }
 
-} // namespace buchar::langs::pascalli::ast
+} // namespace bucle::langs::pascalli::ast

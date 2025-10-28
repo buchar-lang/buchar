@@ -4,10 +4,10 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_computer.hpp>
-#include <buchar/ast/ast_node_factory.hpp>
-#include <buchar/ast/ast_kernel.hpp>
-#include <buchar/ast/ast_node_print.hpp>
+#include <bucle/ast/ast_computer.hpp>
+#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/ast_node_print.hpp>
 #include <utility>
 #include <stdexcept>
 #include <sstream>
@@ -16,7 +16,7 @@
 // For logging output stream
 #include <iosfwd>   // for std::ostream
 
-namespace buchar::ast {
+namespace bucle::ast {
 
 //----------------------------------------------------------------------
 // Constructor
@@ -590,4 +590,4 @@ bool ASTComputer::empty(Register reg) const noexcept {
     return true; // unreachable in practice
 }
 
-} // namespace buchar::ast
+} // namespace bucle::ast

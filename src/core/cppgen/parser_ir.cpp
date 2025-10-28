@@ -4,31 +4,31 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/parser_ir.hpp>
+#include <bucle/cppgen/parser_ir.hpp>
 
 #include <unordered_map>
 #include <utility>
 #include <cassert>
 
-namespace buchar::cppgen::parserir {
+namespace bucle::cppgen::parserir {
 
-using buchar::syntax::TRule;
-using buchar::syntax::TNode;
-using buchar::syntax::PNode;
-using buchar::lex::TokenId;
+using bucle::syntax::TRule;
+using bucle::syntax::TNode;
+using bucle::syntax::PNode;
+using bucle::lex::TokenId;
 
 // --------- small helpers -------------------------------------------------------
 
 static IRNode make_from_tnode(const TNode* tn) {
     IRNode out;
     out.src    = tn;
-    out.origin = tn ? tn->origin : buchar::syntax::NodeOrigin{};
+    out.origin = tn ? tn->origin : bucle::syntax::NodeOrigin{};
 
     if (!tn) {
         out.kind = IRNode::Kind::Epsilon;
         out.code.clear();
         out.codeIR.clear();
-        out.terminalId = buchar::lex::TK_INVALID;
+        out.terminalId = bucle::lex::TK_INVALID;
         out.nonterm = nullptr;
         return out;
     }
@@ -91,7 +91,7 @@ struct RuleBuilder {
 std::unique_ptr<IRRule> build_ir_for_rule(const TRule* r) {
     auto out = std::make_unique<IRRule>();
     out->rule   = r;
-    out->origin = r ? r->origin : buchar::syntax::NodeOrigin{};
+    out->origin = r ? r->origin : bucle::syntax::NodeOrigin{};
 
     if (!r || !r->inputNode) {
         out->entry = -1;
@@ -112,7 +112,7 @@ static const TRule* next_rule(const TRule* r) {
 }
 
 // Helper: returns true iff rule is “real” (defined) and has a source file
-static inline bool is_emittable_rule(const buchar::syntax::TRule* r) {
+static inline bool is_emittable_rule(const bucle::syntax::TRule* r) {
     if (!r) return false;
     if (!r->inputNode) return false;                   // forward-declared but never defined
     if (r->origin.fileName.empty()) return false;      // no usable source filename
@@ -145,4 +145,4 @@ IRProgram build_ir_program(const TRule* startRule) {
     return prog;
 }
 
-} // namespace buchar::cppgen::parserir
+} // namespace bucle::cppgen::parserir

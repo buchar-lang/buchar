@@ -4,14 +4,14 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/emit_lexer_spec.hpp>
+#include <bucle/cppgen/emit_lexer_spec.hpp>
 #include <unordered_map>
 #include <unordered_set>
 #include <fstream>
 #include <sstream>
 #include <cctype>
 
-using namespace buchar;
+using namespace bucle;
 
 // ---------- helpers
 
@@ -271,7 +271,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     // 4) Prepare enum items for header:
     //    - terminals: TK_* = numeric-id
     //    - PLUS: any delimiter IDs that are identifier-ish, add enum aliases
-    //            (e.g. TK_STRING = ::buchar::lex::TK_STRING)
+    //            (e.g. TK_STRING = ::bucle::lex::TK_STRING)
     std::vector<std::pair<std::string, std::string>> enumItems; // {name, valueExpr}
     std::unordered_map<std::string, size_t> enumIndex; // for de-dupe
     for (size_t i = 0; i < spec.terminals.size(); ++i) {
@@ -289,7 +289,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         if (has_scope_qual(d.id_expr)) continue;       // already qualified
         if (enumIndex.find(d.id_expr) != enumIndex.end()) continue; // already present
         std::string valueExpr = is_builtin_token(d.id_expr)
-                              ? std::string("::buchar::lex::") + d.id_expr
+                              ? std::string("::bucle::lex::") + d.id_expr
                               : d.id_expr; // assume user provided another enum in scope
         enumIndex.emplace(d.id_expr, enumItems.size());
         enumItems.emplace_back(d.id_expr, valueExpr);
@@ -310,19 +310,19 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
         h << "#ifndef " << opt.header_guard << "\n";
         h << "#define " << opt.header_guard << "\n\n";
-        h << "#include <buchar/lexer/lexer_kernel.hpp>\n";
-        h << "#include <buchar/lexer/lexer_config.hpp>\n\n";
+        h << "#include <bucle/lexer/lexer_kernel.hpp>\n";
+        h << "#include <bucle/lexer/lexer_config.hpp>\n\n";
         h << "namespace " << opt.ns << " {\n\n";
 
         // enum with explicit values (stable diffs)
-        h << "  enum : ::buchar::lex::TokenId {\n";
+        h << "  enum : ::bucle::lex::TokenId {\n";
         for (size_t i = 0; i < enumItems.size(); ++i) {
             h << "    " << enumItems[i].first << " = " << enumItems[i].second;
             h << (i + 1 < enumItems.size() ? ",\n" : "\n");
         }
         h << "  };\n\n";
 
-        h << "  ::buchar::lex::LexerSpec " << opt.func_name << "();\n\n";
+        h << "  ::bucle::lex::LexerSpec " << opt.func_name << "();\n\n";
         h << "} // namespace " << opt.ns << "\n\n";
         h << "#endif // " << opt.header_guard << "\n";
     }
@@ -348,16 +348,16 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     if (!out_hpp.empty()) {
         // Prefer local header when provided
         //c << "#include " << cpp_string_literal(out_hpp) << "\n";
-        c << "#include <buchar/lexer/lexer_config.hpp>\n";
+        c << "#include <bucle/lexer/lexer_config.hpp>\n";
         c << "#include <" << to_public_include_path(out_hpp) << ">\n";
     } else {
-        c << "#include <buchar/lexer/lexer_config.hpp>\n";
+        c << "#include <bucle/lexer/lexer_config.hpp>\n";
     }
     c << "#include <vector>\n\n";
 
     c << "namespace " << opt.ns << " {\n";
-    c << "::buchar::lex::LexerSpec " << opt.func_name << "() {\n";
-    c << indent(2) << "::buchar::lex::LexerSpec spec{};\n";
+    c << "::bucle::lex::LexerSpec " << opt.func_name << "() {\n";
+    c << indent(2) << "::bucle::lex::LexerSpec spec{};\n";
     c << indent(2) << "spec.identifiersCaseSensitive = " << (opt.identifiersCaseSensitive ? "true" : "false") << ";\n";
     c << indent(2) << "spec.skipCommentsToWhitespace = " << (opt.spec_skipCommentsToWhitespace ? "true" : "false") << ";\n";
     c << indent(2) << "spec.handleDirectives = " << (opt.spec_handleDirectives ? "true" : "false") << ";\n";
@@ -380,7 +380,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
             idExpr = oss.str();
         }
 
-        c << "\t{\n\t\t::buchar::lex::TerminalDef d; d.id=" << idExpr << "; "
+        c << "\t{\n\t\t::bucle::lex::TerminalDef d; d.id=" << idExpr << "; "
           << "d.name=\"" << t.name << "\"; "
           << "d.spelling=" << cpp_string_literal(t.spelling) << ";\n"
           << "\t\td.caseSensitive=" << (t.caseSensitive ? "true" : "false") << "; "
@@ -393,9 +393,9 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         std::string idExpr = d.id_expr.empty() ? "0" : d.id_expr; // emit verbatim by default
         if (!d.id_expr.empty() && !has_scope_qual(d.id_expr) && is_builtin_token(d.id_expr)) {
             // Qualify built-ins so they compile even if not added to our enum
-            idExpr = std::string("::buchar::lex::") + d.id_expr;
+            idExpr = std::string("::bucle::lex::") + d.id_expr;
         }
-        c << "\t{\n\t\t::buchar::lex::DelimiterDef d; "
+        c << "\t{\n\t\t::bucle::lex::DelimiterDef d; "
           << "d.id=" << idExpr << "; "
           << "d.name=" << cpp_string_literal(d.name) << "; "
           << "d.open=" << cpp_string_literal(d.open) << "; "

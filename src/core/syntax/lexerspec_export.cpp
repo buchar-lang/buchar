@@ -4,11 +4,11 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/syntax/lexerspec_export.hpp>
-#include <buchar/syntax/catalog_to_lexerspec.hpp>
-#include <buchar/lexer/lexer_specs_ini.hpp>  // dtoFromLexerSpec, writeLexerSpecsIni
+#include <bucle/syntax/lexerspec_export.hpp>
+#include <bucle/syntax/catalog_to_lexerspec.hpp>
+#include <bucle/lexer/lexer_specs_ini.hpp>  // dtoFromLexerSpec, writeLexerSpecsIni
 
-using namespace buchar;
+using namespace bucle;
 
 bool syntax::exportLexerSpecIni(const syntax::TerminalCatalog& cat,
                                 const std::string& out_ini_path,
@@ -35,10 +35,10 @@ bool syntax::exportLexerSpecIni(const syntax::TerminalCatalog& cat,
     // 2) Build spec and write INI
     auto spec = lex::build_lexer_spec_from_catalog(cat, idBase, identifiersCaseSensitive);
 
-    buchar::lex::LexerSpecsDTO dto;
+    bucle::lex::LexerSpecsDTO dto;
     dtoFromLexerSpec(spec, dto);  // matches your API style
 
-    if (!buchar::lex::writeLexerSpecsIni(out_ini_path, dto)) {
+    if (!bucle::lex::writeLexerSpecsIni(out_ini_path, dto)) {
         if (err) *err = "Failed to write INI: " + out_ini_path;
         return false;
     }

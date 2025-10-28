@@ -4,14 +4,14 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/parser_ir_dump.hpp>
+#include <bucle/cppgen/parser_ir_dump.hpp>
 
 #include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 
-namespace buchar::cppgen::parserir {
+namespace bucle::cppgen::parserir {
 
 std::string one_line_snippet(std::string_view s, std::size_t maxLen) {
     std::string out;
@@ -116,4 +116,4 @@ void dump_program(const IRProgram& prog, std::ostream& out, const DumpOptions& o
     }
 }
 
-} // namespace buchar::cppgen::parserir
+} // namespace bucle::cppgen::parserir

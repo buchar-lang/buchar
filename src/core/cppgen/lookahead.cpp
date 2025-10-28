@@ -4,19 +4,19 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/lookahead.hpp>
+#include <bucle/cppgen/lookahead.hpp>
 
 #include <algorithm>
 #include <sstream>
 
-namespace buchar::cppgen {
+namespace bucle::cppgen {
 
 // -----------------------------------------------------------------------------
 // Placeholder ↔ builtin mapping
 // -----------------------------------------------------------------------------
 
 lex::TokenId map_placeholder_to_builtin(lex::TokenId id) noexcept {
-    using namespace buchar;
+    using namespace bucle;
     if (id == syntax::TK_IDENT_PLACEHOLDER) return lex::TK_IDENTIFIER;
     if (id == syntax::TK_NUM_PLACEHOLDER)   return lex::TK_NUMBER;
     // TK_EMPTY is epsilon; it should NOT appear in tokens set (tracked via flag)
@@ -144,4 +144,4 @@ std::string make_if_guard_expr(const Predict& normalizedPredict,
     return oss.str();
 }
 
-} // namespace buchar::cppgen
+} // namespace bucle::cppgen

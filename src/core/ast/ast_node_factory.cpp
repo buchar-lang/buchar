@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/ast/ast_node_factory.hpp>
-#include <buchar/lexer/lexer_kernel.hpp>
+#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/lexer/lexer_kernel.hpp>
 #include <unordered_map>
 #include <stdexcept>
 #include <mutex>
 
-namespace buchar::ast {
+namespace bucle::ast {
 
 // Two registries:
 //  - csRegistry: case-sensitive keys exactly as registered.
@@ -81,7 +81,7 @@ std::unique_ptr<BaseASTNode> ASTNodeFactory::create(const std::string& name) {
 }
 
 std::unique_ptr<BaseASTNode> ASTNodeFactory::createAndSeed(const std::string& name,
-                              const buchar::lex::Token& tok,
+                              const bucle::lex::Token& tok,
                               TokenSeedMode mode)
 {
     auto node = create(name);
@@ -112,7 +112,7 @@ std::unique_ptr<BaseASTNode> ASTNodeFactory::createAndSeed(const std::string& na
 }
 
 std::unique_ptr<BaseASTNode> ASTNodeFactory::createAndAdopt(const std::string& name,
-                               buchar::lex::Token tok)
+                               bucle::lex::Token tok)
 {
     auto node = create(name);
     if (!node) return node;
@@ -129,4 +129,4 @@ bool ASTNodeFactory::tryGetTypeNameById(unsigned nodeTypeId, std::string& out) {
     return true;
 }
 
-} // namespace buchar::ast
+} // namespace bucle::ast

@@ -4,7 +4,7 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cli/manifest_utils.hpp>
+#include <bucle/cli/manifest_utils.hpp>
 #include <cstdlib>
 #if defined(_WIN32)
 static constexpr char kPathSep = ';';
@@ -14,7 +14,7 @@ static constexpr char kPathSep = ':';
 
 namespace fs = std::filesystem;
 
-namespace buchar::cli::paths {
+namespace bucle::cli::paths {
 
 std::vector<fs::path> split_path_list_env(const char* name) {
   std::vector<fs::path> out;
@@ -129,4 +129,4 @@ load_manifest_resolved(const std::string& languageArg,
   }
 }
 
-} // namespace buchar::cli::paths
+} // namespace bucle::cli::paths

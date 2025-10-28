@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_values.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_values.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------    
 // IdentifierASTNode
@@ -18,7 +18,7 @@ namespace buchar::langs::pascalli::ast {
 
 IdentifierASTNode::IdentifierASTNode(const std::string& id, const std::string& r) : identifier(id), role(r) {}
 
-void IdentifierASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "identifier",
         [](void* obj, const std::string& txt) {
@@ -36,7 +36,7 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDes
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
         "role",
@@ -55,7 +55,7 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDes
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // ---------------------------------------------------------------------    
@@ -64,7 +64,7 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDes
 
 NumberASTNode::NumberASTNode(double V) : value(V) {}
 
-void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "value",
         [](void* obj, const std::string& txt) {
@@ -82,7 +82,7 @@ void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // ---------------------------------------------------------------------    
@@ -91,7 +91,7 @@ void NumberASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
 
 StringASTNode::StringASTNode(const std::string& txt) : text(txt) {}
 
-void StringASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "text",
         [](void* obj, const std::string& txt) {
@@ -109,7 +109,7 @@ void StringASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // ---------------------------------------------------------------------    
@@ -118,7 +118,7 @@ void StringASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescrip
 
 BooleanASTNode::BooleanASTNode(bool v) : value(v) {}
 
-void BooleanASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void BooleanASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
         "value",
         [](void* obj, const std::string& txt) {
@@ -136,14 +136,14 @@ void BooleanASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescri
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerValuesNodes(::buchar::ast::LangRegistrar* reg) {
+void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<IdentifierASTNode>("IdentifierASTNode");
         reg->add<NumberASTNode>("NumberASTNode");
@@ -152,4 +152,4 @@ void registerValuesNodes(::buchar::ast::LangRegistrar* reg) {
     }
 }
 
-} // namespace buchar::langs::pascalli::ast
+} // namespace bucle::langs::pascalli::ast

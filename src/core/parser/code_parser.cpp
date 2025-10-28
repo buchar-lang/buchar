@@ -4,17 +4,17 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/token_print.hpp> // for buchar::lex::TokenNameIndex
-#include <buchar/ast/ast_node_factory.hpp>  // for buchar::ast::TokenSeedMode
-#include <buchar/parser/code_parser.hpp>
-#include <buchar/ast/ast_assembler_ir.hpp>
-#include <buchar/ast/ast_assembler_exec.hpp>
+#include <bucle/lexer/token_print.hpp> // for bucle::lex::TokenNameIndex
+#include <bucle/ast/ast_node_factory.hpp>  // for bucle::ast::TokenSeedMode
+#include <bucle/parser/code_parser.hpp>
+#include <bucle/ast/ast_assembler_ir.hpp>
+#include <bucle/ast/ast_assembler_exec.hpp>
 
-namespace buchar::parser {
+namespace bucle::parser {
 
 // Turn a grammar token id (and optional grammar node) into a user-facing expectation.
-static std::string describeExpected(buchar::lex::TokenId id, const buchar::syntax::TNode* node) {
-    using namespace buchar;
+static std::string describeExpected(bucle::lex::TokenId id, const bucle::syntax::TNode* node) {
+    using namespace bucle;
     // Map placeholders to readable names (handles either syntax placeholders or lexer builtins)
     if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return "<identifier>";
     if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return "<number>";
@@ -33,8 +33,8 @@ static std::string describeExpected(buchar::lex::TokenId id, const buchar::synta
 
 CodeParser::~CodeParser() = default;
 
-CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
-                       const buchar::syntax::TerminalCatalog* catalog)
+CodeParser::CodeParser(const std::shared_ptr<bucle::syntax::TRule>& startRule_,
+                       const bucle::syntax::TerminalCatalog* catalog)
     : startRule(startRule_)
     , isValid(false)
     , optLogVerbosity(0)
@@ -42,7 +42,7 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
     , error(0)
     , machine()
     , rootNode(nullptr)
-    , L(buchar::lex::LexerSpec{})   // construct with a trivial spec; we reset below
+    , L(bucle::lex::LexerSpec{})   // construct with a trivial spec; we reset below
     , spec_()
     , catalog_(catalog)
 {
@@ -51,7 +51,7 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
     machine.bindTokenSupplier([this]() {
         return this->peek(); 
     });
-    machine.setDefaultCreateTokenMode(buchar::ast::TokenSeedMode::CopyLocOnly); // cheap default
+    machine.setDefaultCreateTokenMode(bucle::ast::TokenSeedMode::CopyLocOnly); // cheap default
 
     // Build a base spec now; we’ll refresh from catalog on each parse.
     buildSpecFromCatalog();
@@ -61,11 +61,11 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
 
 // ------------------------------ Root accessors --------------------------------
 
-[[nodiscard]] const buchar::ast::BaseASTNode* CodeParser::root() const noexcept {
+[[nodiscard]] const bucle::ast::BaseASTNode* CodeParser::root() const noexcept {
     return rootNode.get();
 }
 
-[[nodiscard]] std::unique_ptr<buchar::ast::BaseASTNode>& CodeParser::rootHandle() noexcept {
+[[nodiscard]] std::unique_ptr<bucle::ast::BaseASTNode>& CodeParser::rootHandle() noexcept {
     return rootNode;
 }
 
@@ -74,28 +74,28 @@ CodeParser::CodeParser(const std::shared_ptr<buchar::syntax::TRule>& startRule_,
 std::optional<std::string> CodeParser::currentIdentifier() const {
     const auto& t = L.current();
     // Accept either by kind or by explicit ID (both are fine)
-    if (t.kind == buchar::lex::TokenKind::Identifier ||
-        t.id   == buchar::lex::TK_IDENTIFIER) {
+    if (t.kind == bucle::lex::TokenKind::Identifier ||
+        t.id   == bucle::lex::TK_IDENTIFIER) {
         return t.lexeme;
     }
     // If your language wants keywords to count as identifiers, add:
-    // if (t.kind == buchar::lex::TokenKind::Keyword) return t.lexeme;
+    // if (t.kind == bucle::lex::TokenKind::Keyword) return t.lexeme;
     return std::nullopt;
 }
 
 std::optional<std::string> CodeParser::currentLexeme() const {
     const auto& t = L.current();
-    // if (t.kind == buchar::lex::TokenKind::Number ||
-    //     t.id   == buchar::lex::TK_NUMBER) {
+    // if (t.kind == bucle::lex::TokenKind::Number ||
+    //     t.id   == bucle::lex::TK_NUMBER) {
     //     return t.lexeme;               // e.g., "42", "3.14", "1e-9"
     // }
-    // if (t.kind == buchar::lex::TokenKind::String ||
-    //     t.id   == buchar::lex::TK_STRING) {
+    // if (t.kind == bucle::lex::TokenKind::String ||
+    //     t.id   == bucle::lex::TK_STRING) {
     //     return t.lexeme;               // lexer already stripped/kept quotes per your spec
     // }
     // If you support block-text as a literal, uncomment:
-    // if (t.kind == buchar::lex::TokenKind::BlockText ||
-    //     t.id   == buchar::lex::TK_BLOCKTEXT) {
+    // if (t.kind == bucle::lex::TokenKind::BlockText ||
+    //     t.id   == bucle::lex::TK_BLOCKTEXT) {
     //     return t.lexeme;
     // }
     //return std::nullopt;
@@ -144,7 +144,7 @@ void CodeParser::Error(const std::string& message, int errorCode) {
     error = errorCode;
 }
 
-void CodeParser::ErrorAt(const buchar::lex::SourceLocation& loc,
+void CodeParser::ErrorAt(const bucle::lex::SourceLocation& loc,
                          int width,
                          const std::string& message,
                          int errorCode)
@@ -161,28 +161,28 @@ void CodeParser::ErrorAt(const buchar::lex::SourceLocation& loc,
 
 // --------------------------------- Token API ----------------------------------
 
-buchar::lex::Token CodeParser::peek() const {
+bucle::lex::Token CodeParser::peek() const {
     // In this parser, "peek" == current token (we don't need the lookahead buffer).
     return L.current();
 }
 
-buchar::lex::Token CodeParser::consume() {
+bucle::lex::Token CodeParser::consume() {
     L.nextSymbol();
-    buchar::lex::Token t = L.current();
+    bucle::lex::Token t = L.current();
     this->logCurrentTokenIfEnabled(t);
     return t;
 }
 
-bool CodeParser::match(buchar::lex::TokenId id) {
+bool CodeParser::match(bucle::lex::TokenId id) {
     if (peek().id == id) { consume(); return true; }
     return false;
 }
 
 // Prefer farther token (by seq if available; else line/col)
-bool CodeParser::farther(const buchar::lex::Token& t,
+bool CodeParser::farther(const bucle::lex::Token& t,
                     uint64_t newSeq,
                     int newDepth,
-                    const buchar::parser::CodeParser::PendingError& e) {
+                    const bucle::parser::CodeParser::PendingError& e) {
     // Primary: prefer later position in the stream
     if (newSeq && e.gotSeq) {
         if (newSeq != e.gotSeq) return newSeq > e.gotSeq;
@@ -216,7 +216,7 @@ void CodeParser::prepareForParse() {
     // Rebuild spec from the catalog (keeps IDs in lockstep with the grammar).
     buildSpecFromCatalog();
     L.resetSpec(spec_);
-    tokenNames_ = std::make_unique<buchar::lex::TokenNameIndex>(spec_);
+    tokenNames_ = std::make_unique<bucle::lex::TokenNameIndex>(spec_);
     for (const auto& p : includePaths_) L.addIncludePath(p);    
 }
 
@@ -230,7 +230,7 @@ void CodeParser::finalizeParse(bool success) noexcept {
 // --------------------------------- Spec build ---------------------------------
 
 void CodeParser::buildSpecFromCatalog() {
-    spec_ = buchar::lex::LexerSpec{}; // start clean
+    spec_ = bucle::lex::LexerSpec{}; // start clean
 
     // Global knobs (manifest presets; keep old defaults if not set)
     spec_.identifiersCaseSensitive = presets_.identifiersCaseSensitive;
@@ -279,8 +279,8 @@ void CodeParser::applyLexerPresets(const SpecPresets& p) {
 // --------------------------------- Analyze Code -------------------------------
 
 // Helper: treat syntax placeholders as equivalent to lexer builtins.
-static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::TokenId codeId) {
-    using namespace buchar;
+static inline bool idsEquivalent(bucle::lex::TokenId grammarId, bucle::lex::TokenId codeId) {
+    using namespace bucle;
     // Exact match
     if (grammarId == codeId) return true;
     // Placeholder ↔ builtin compatibility (until grammar stores builtin ids directly)
@@ -290,7 +290,7 @@ static inline bool idsEquivalent(buchar::lex::TokenId grammarId, buchar::lex::To
     return false;
 }
 
-void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
+void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                              int& matchResult,
                              int recursionTest)
 {
@@ -307,7 +307,7 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
 
     // Shared assembler exec options (consistent with the generated parser):
     //   $ → identifier,  # → literal/lexeme
-    buchar::ast::assembler::ExecOptions execOpt;
+    bucle::ast::assembler::ExecOptions execOpt;
     execOpt.dollarResolver = [this]() -> std::optional<std::string> {
         return this->currentIdentifier();
     };
@@ -319,10 +319,10 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
     };
 
     // Small helper that runs the IR attached to a node via the unified executor.
-    auto runIR = [&](const buchar::syntax::PNode& node) -> bool {
+    auto runIR = [&](const bucle::syntax::PNode& node) -> bool {
         if (!node || node->codeIR.empty()) return true;
-        buchar::ast::assembler::ExecError er;
-        if (!buchar::ast::assembler::executeIR(node->codeIR, this->machine, execOpt, &er)) {
+        bucle::ast::assembler::ExecError er;
+        if (!bucle::ast::assembler::executeIR(node->codeIR, this->machine, execOpt, &er)) {
             std::string msg = "Assembler IR execution failed";
             if (!er.message.empty()) msg += (": " + er.message);
             Error(msg, /*errorCode*/ 41);
@@ -331,7 +331,7 @@ void CodeParser::analyzeCode(const buchar::syntax::PRule& targetRule,
         return true;
     };
 
-    buchar::syntax::PNode s = targetRule->inputNode;
+    bucle::syntax::PNode s = targetRule->inputNode;
 
     while (s) {
         if (s->isNonterminal()) {
@@ -416,12 +416,12 @@ bool CodeParser::parseCode(const std::string& programPath) {
     }
 
     // Optional: enforce full consumption (no trailing tokens)
-    if (result == 1 && error == 0 && L.current().id != buchar::lex::TK_EOF) {
+    if (result == 1 && error == 0 && L.current().id != bucle::lex::TK_EOF) {
         result = 0; // trailing junk
     }
 
     // Optional: enforce full consumption (no trailing tokens)
-    if (result == 1 && error == 0 && L.current().id != buchar::lex::TK_EOF) {
+    if (result == 1 && error == 0 && L.current().id != bucle::lex::TK_EOF) {
         // Treat as a failure with "expected EOF"
         if (!pendingErr_.has) {
             pendingErr_.has       = true;
@@ -440,8 +440,8 @@ bool CodeParser::parseCode(const std::string& programPath) {
     if (result == 1 && error == 0) {
         // Successful parse: take AST from RA (your convention)
         if (!optSyntaxCheck) {
-            machine.pop(buchar::ast::Register::RA);
-            auto newRoot = machine.take(buchar::ast::Register::RA);
+            machine.pop(bucle::ast::Register::RA);
+            auto newRoot = machine.take(bucle::ast::Register::RA);
             if (!newRoot) {
                 Error("Parsing failed: no AST in RA.", 1);
                 finalizeParse(false);
@@ -463,7 +463,7 @@ bool CodeParser::parseCode(const std::string& programPath) {
     if (error == 0) {
         // Build a precise message from the pending hint if we have one.
         if (pendingErr_.has) {
-            const bool gotEOF = (pendingErr_.gotId == buchar::lex::TK_EOF);
+            const bool gotEOF = (pendingErr_.gotId == bucle::lex::TK_EOF);
             std::string got = gotEOF ? "<end of file>"
                                     : (pendingErr_.gotLexeme.empty()
                                         ? ("token#" + std::to_string(pendingErr_.gotId))
@@ -496,7 +496,7 @@ void CodeParser::setAstLanguageKey(const std::string& langKey) {
     machine.setLanguageKey(langKey);
 }
 
-void CodeParser::setAstEngineLogger(std::ostream* os, buchar::ast::ASTComputer::LogLevel level) {
+void CodeParser::setAstEngineLogger(std::ostream* os, bucle::ast::ASTComputer::LogLevel level) {
     machine.setLogger(os, level);
 }
 
@@ -511,18 +511,18 @@ void CodeParser::setVerbosity(int verbosity) {
     optLogVerbosity = verbosity;
 }
 
-void buchar::parser::CodeParser::setLogLexer(bool enable) {
+void bucle::parser::CodeParser::setLogLexer(bool enable) {
   optLogLexer = enable;
 }
 
 // Centralized logging hook: prints the given token if logging is enabled.
-void buchar::parser::CodeParser::logCurrentTokenIfEnabled(const buchar::lex::Token& t) {
+void bucle::parser::CodeParser::logCurrentTokenIfEnabled(const bucle::lex::Token& t) {
   if (!optLogLexer) return;
   if (!tokenNames_) {
-    tokenNames_ = std::make_unique<buchar::lex::TokenNameIndex>(spec_);
+    tokenNames_ = std::make_unique<bucle::lex::TokenNameIndex>(spec_);
   };
   std::cout << "LexerEngine: ";
-  buchar::lex::print_token(t, *tokenNames_, std::cout);
+  bucle::lex::print_token(t, *tokenNames_, std::cout);
 }
 
 // --------------------------------- Caret helpers ------------------------------
@@ -563,4 +563,4 @@ std::string CodeParser::caretLine(int visualCol) {
     return std::string(static_cast<std::size_t>(visualCol - 1), '-') + "^";
 }
 
-} // namespace buchar::parser
+} // namespace bucle::parser

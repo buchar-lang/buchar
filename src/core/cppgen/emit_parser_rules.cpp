@@ -4,10 +4,10 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cppgen/emit_parser_rules.hpp>
+#include <bucle/cppgen/emit_parser_rules.hpp>
 
-#include <buchar/ast/ast_assembler_ir.hpp>
-#include <buchar/ast/ast_assembler_exec.hpp>
+#include <bucle/ast/ast_assembler_ir.hpp>
+#include <bucle/ast/ast_assembler_exec.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -90,10 +90,10 @@ static std::string banner(const std::string& title) {
 }
 
 // Emit a compact C++ initializer for assembler::Value
-static void emit_value(std::ostream& os, const buchar::ast::assembler::Value& v) {
-    using namespace buchar::ast::assembler;
+static void emit_value(std::ostream& os, const bucle::ast::assembler::Value& v) {
+    using namespace bucle::ast::assembler;
     os << "{ ";
-    os << "::buchar::ast::assembler::ValueKind::";
+    os << "::bucle::ast::assembler::ValueKind::";
     switch (v.kind) {
         case ValueKind::Literal:           os << "Literal"; break;
         case ValueKind::PlaceholderDollar: os << "PlaceholderDollar"; break;
@@ -107,8 +107,8 @@ static void emit_value(std::ostream& os, const buchar::ast::assembler::Value& v)
 }
 
 // Return true iff the instruction should be present in the generated C++.
-static inline bool should_emit(const ::buchar::ast::assembler::Instr& I) {
-    using ::buchar::ast::assembler::Op;
+static inline bool should_emit(const ::bucle::ast::assembler::Instr& I) {
+    using ::bucle::ast::assembler::Op;
     switch (I.op) {
         case Op::Log:
         case Op::LogIndentUp:
@@ -124,8 +124,8 @@ static inline bool should_emit(const ::buchar::ast::assembler::Instr& I) {
 }
 
 // Map Op to the enumerator suffix used in code (without the "Op::" prefix).
-static inline const char* op_name(::buchar::ast::assembler::Op op) {
-    using ::buchar::ast::assembler::Op;
+static inline const char* op_name(::bucle::ast::assembler::Op op) {
+    using ::bucle::ast::assembler::Op;
     switch (op) {
         case Op::Create:    return "Create";
         case Op::Push:      return "Push";
@@ -151,8 +151,8 @@ static inline const char* op_name(::buchar::ast::assembler::Op op) {
     return nullptr;
 }
 
-static inline const char* reg_name(::buchar::ast::assembler::Reg r) {
-    using ::buchar::ast::assembler::Reg;
+static inline const char* reg_name(::bucle::ast::assembler::Reg r) {
+    using ::bucle::ast::assembler::Reg;
     switch (r) {
         case Reg::RA: return "RA";
         case Reg::RB: return "RB";
@@ -185,10 +185,10 @@ static void emit_string_literal(std::ostream& os, const std::string& s) {
     os << '"';
 }
 
-// Emit a C++ initializer for ::buchar::ast::assembler::Instr
-static void emit_instr(std::ostream& os, const ::buchar::ast::assembler::Instr& I) {
-    using ::buchar::ast::assembler::Op;
-    using ::buchar::ast::assembler::Reg;
+// Emit a C++ initializer for ::bucle::ast::assembler::Instr
+static void emit_instr(std::ostream& os, const ::bucle::ast::assembler::Instr& I) {
+    using ::bucle::ast::assembler::Op;
+    using ::bucle::ast::assembler::Reg;
 
     const char* opname = op_name(I.op);
     // We rely on should_emit(...) to keep logging ops out.
@@ -199,9 +199,9 @@ static void emit_instr(std::ostream& os, const ::buchar::ast::assembler::Instr& 
     }
 
     os << "{\n";
-    os << "  ::buchar::ast::assembler::Op::"  << opname                 << ",\n";
-    os << "  ::buchar::ast::assembler::Reg::" << reg_name(I.dst)        << ",\n";
-    os << "  ::buchar::ast::assembler::Reg::" << reg_name(I.src)        << ",\n  ";
+    os << "  ::bucle::ast::assembler::Op::"  << opname                 << ",\n";
+    os << "  ::bucle::ast::assembler::Reg::" << reg_name(I.dst)        << ",\n";
+    os << "  ::bucle::ast::assembler::Reg::" << reg_name(I.src)        << ",\n  ";
 
     // nodeType
     emit_string_literal(os, I.nodeType); os << ",\n  ";
@@ -230,11 +230,11 @@ static std::string to_public_include_path(std::string p)
 
 } // anonymous namespace
 
-namespace buchar::cppgen::parsergen {
+namespace bucle::cppgen::parsergen {
 
-using buchar::cppgen::parserir::IRProgram;
-using buchar::cppgen::parserir::IRRule;
-using buchar::cppgen::parserir::IRNode;
+using bucle::cppgen::parserir::IRProgram;
+using bucle::cppgen::parserir::IRRule;
+using bucle::cppgen::parserir::IRNode;
 
 static void emit_common_header(const ParserRuleGenOptions& opt) {
     fs::path dst = fs::path(opt.out_dir) / opt.common_header_name;
@@ -265,8 +265,8 @@ static void emit_common_header(const ParserRuleGenOptions& opt) {
     out << "// Shared helpers for rule TUs.\n\n";   
 
     out << "#include <" << to_public_include_path(opt.header_name) << ">\n";
-    out << "#include <buchar/ast/ast_assembler_ir.hpp>\n";
-    out << "#include <buchar/ast/ast_assembler_exec.hpp>\n\n";
+    out << "#include <bucle/ast/ast_assembler_ir.hpp>\n";
+    out << "#include <bucle/ast/ast_assembler_exec.hpp>\n\n";
     out << "#endif // " << guard << "\n";
     out.close();
 }
@@ -295,7 +295,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
     if (tuInRoot) out << "#include \"" << opt.common_header_name << "\"\n";
     else          out << "#include \"../" << opt.common_header_name << "\"\n";
 
-    out << "#include <buchar/lexer/lexer_kernel.hpp>\n";
+    out << "#include <bucle/lexer/lexer_kernel.hpp>\n";
     out << "#include <vector>\n";
     out << "#include <optional>\n\n";
 
@@ -324,7 +324,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             // If nothing left after filtering, do NOT emit an array
             if (emitted == 0) continue;
 
-            out << "static const ::buchar::ast::assembler::Instr "
+            out << "static const ::bucle::ast::assembler::Instr "
                 << "g_code_" << srn << "_" << i << "[] = {\n";
 
             bool first = true;
@@ -341,7 +341,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
         out << "struct _Node_" << srn << " {\n "
             "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ \n"
             "\tint termId; \n\tint next; \n\tint alt; \n"
-            "\tconst ::buchar::ast::assembler::Instr* code; \n\tint codeLen; \n"
+            "\tconst ::bucle::ast::assembler::Instr* code; \n\tint codeLen; \n"
             "\tint calleeTag; /*-1 if none*/ \n\tconst char* expected; \n"
             "};\n";
 
@@ -479,7 +479,7 @@ bool emit_parser_rules(const IRProgram& prog,
             for (const auto& up : prog.rules) {
                 const IRRule* r = up.get();
                 if (!r || !r->rule) continue;
-                if (buchar::cppgen::parserir::is_empty(*r)) continue;
+                if (bucle::cppgen::parserir::is_empty(*r)) continue;
                 all.push_back(r);
             }
             if (all.empty()) return true; // nothing to emit
@@ -511,7 +511,7 @@ bool emit_parser_rules(const IRProgram& prog,
             group.reserve(vec.size());
             for (auto* p : vec) {
                 if (!p || !p->rule) continue;
-                if (buchar::cppgen::parserir::is_empty(*p)) continue;
+                if (bucle::cppgen::parserir::is_empty(*p)) continue;
                 const std::string& rn = p->rule->ruleName;
                 if (emittedRuleNames.insert(rn).second) {
                     group.push_back(p);
@@ -533,7 +533,7 @@ bool emit_parser_rules(const IRProgram& prog,
         for (const auto& up : prog.rules) {
             const IRRule* rr = up.get();
             if (!rr || !rr->rule) continue;
-            if (buchar::cppgen::parserir::is_empty(*rr)) continue;
+            if (bucle::cppgen::parserir::is_empty(*rr)) continue;
             const std::string& rn = rr->rule->ruleName;
             if (!emittedRuleNames.insert(rn).second) continue; // already emitted
 
@@ -550,4 +550,4 @@ bool emit_parser_rules(const IRProgram& prog,
     }
 }
 
-} // namespace buchar::cppgen::parsergen
+} // namespace bucle::cppgen::parsergen

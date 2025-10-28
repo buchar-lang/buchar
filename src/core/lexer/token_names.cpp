@@ -4,10 +4,10 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/token_names.hpp>
+#include <bucle/lexer/token_names.hpp>
 #include <utility>
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 TokenNameIndex::TokenNameIndex(const LexerSpec& spec) {
   table_.reserve(spec.terminals.size() + spec.delimiters.size() + 1);
@@ -37,4 +37,4 @@ std::string_view token_name_from_specs(const LexerSpec& spec,
   return std::string_view{}; // unknown
 }
 
-} // namespace buchar::lex
+} // namespace bucle::lex

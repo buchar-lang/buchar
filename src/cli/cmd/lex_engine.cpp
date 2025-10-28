@@ -4,26 +4,26 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cli/cmd/lex_engine.hpp>
+#include <bucle/cli/cmd/lex_engine.hpp>
 
 // lexer
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/lexer/token_names.hpp>
-#include <buchar/lexer/token_print.hpp>
-#include <buchar/lexer/lexer_specs_print.hpp>
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/lexer/token_names.hpp>
+#include <bucle/lexer/token_print.hpp>
+#include <bucle/lexer/lexer_specs_print.hpp>
 
 // syntax (syntax + dynamic modes)
-#include <buchar/syntax/syntax_specs.hpp>     // makeSyntaxSpec()
-#include <buchar/syntax/syntax_parser.hpp>
-#include <buchar/syntax/terminal_catalog.hpp>
+#include <bucle/syntax/syntax_specs.hpp>     // makeSyntaxSpec()
+#include <bucle/syntax/syntax_parser.hpp>
+#include <bucle/syntax/terminal_catalog.hpp>
 
 // provider registry (hardcoded)
-#include <buchar/lang/provider_registry.hpp>
+#include <bucle/lang/provider_registry.hpp>
 
 // manifest utils for dynamic presets
-#include <buchar/cli/manifest_utils.hpp>
-#include <buchar/util/buchar_json_wrapper.hpp>
+#include <bucle/cli/manifest_utils.hpp>
+#include <bucle/util/json_wrapper.hpp>
 
 #include <cstdio>
 #include <iostream>
@@ -39,8 +39,8 @@ static const Json& J (const Json& M, const char* key){ static Json e; return M.c
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
 static bool B(const Json& v, bool def=false){ return v.is_boolean() ? v.get<bool>() : def; }
 
-static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out) {
-  using namespace buchar::lex;
+static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) {
+  using namespace bucle::lex;
   if (s == "TK_STRING")    { out = TK_STRING;    return true; }
   if (s == "TK_BLOCKTEXT") { out = TK_BLOCKTEXT; return true; }
   if (s == "TK_IDENTIFIER"){ out = TK_IDENTIFIER;return true; }
@@ -52,7 +52,7 @@ static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out)
 
 } // namespace
 
-namespace buchar::cli::cmd {
+namespace bucle::cli::cmd {
 
 int run_lex(const LexOptions& opt) {
   if (opt.files.empty()) {
@@ -61,11 +61,11 @@ int run_lex(const LexOptions& opt) {
   }
 
   // Build the effective LexerSpec
-  buchar::lex::LexerSpec spec;
+  bucle::lex::LexerSpec spec;
 
   switch (opt.mode) {
     case LexMode::Syntax: {
-      spec = buchar::syntax::makeSyntaxSpec();
+      spec = bucle::syntax::makeSyntaxSpec();
       for (const auto& d : opt.include_dirs) spec.includePaths.push_back(d);
       break;
     }
@@ -75,7 +75,7 @@ int run_lex(const LexOptions& opt) {
         std::cerr << "Missing --language for hardcoded mode.\n";
         return 1;
       }
-      auto prov = buchar::lang::ProviderRegistry::instance().make(*opt.language);
+      auto prov = bucle::lang::ProviderRegistry::instance().make(*opt.language);
       if (!prov) {
         std::cerr << "Unknown language '" << *opt.language << "' (no hardcoded provider).\n";
         return 2;
@@ -91,8 +91,8 @@ int run_lex(const LexOptions& opt) {
         return 2;
       }
 
-      buchar::syntax::TerminalCatalog catalog("TOK_");
-      buchar::syntax::SyntaxParser syn;
+      bucle::syntax::TerminalCatalog catalog("TOK_");
+      bucle::syntax::SyntaxParser syn;
       syn.setTerminalCatalog(&catalog);
       syn.setVerbosity(opt.verbosity);
       for (const auto& d : opt.include_dirs) syn.addIncludePath(d);
@@ -110,7 +110,7 @@ int run_lex(const LexOptions& opt) {
       // Manifest-driven presets (if language known)
       if (opt.language) {
         std::string err;
-        auto mj = buchar::cli::paths::load_manifest_resolved(*opt.language,
+        auto mj = bucle::cli::paths::load_manifest_resolved(*opt.language,
                   opt.languages_dir ? std::optional<fs::path>(*opt.languages_dir) : std::optional<fs::path>{},
                   err);
         if (!mj) {
@@ -139,10 +139,10 @@ int run_lex(const LexOptions& opt) {
               const auto& arr = JG(Jspec, "delimiters");
               if (arr.is_array()) {
                 for (const auto& d : arr) if (d.is_object()) {
-                  buchar::lex::DelimiterDef dd;
+                  bucle::lex::DelimiterDef dd;
                   if (d.contains("id")) {
                     if (d["id"].is_number_integer())
-                      dd.id = static_cast<buchar::lex::TokenId>(d["id"].get<int>());
+                      dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
                     else if (d["id"].is_string()) {
                       const std::string sym = d["id"].get<std::string>();
                       if (!map_builtin_token(sym, dd.id)) continue;
@@ -170,14 +170,14 @@ int run_lex(const LexOptions& opt) {
   } // switch
 
   if (opt.print_specs) {
-    buchar::lex::print::print_lexer_spec_all(spec, std::cout);
+    bucle::lex::print::print_lexer_spec_all(spec, std::cout);
     std::cout << "\n";
   }
 
-  buchar::lex::LexerEngine engine(spec);
+  bucle::lex::LexerEngine engine(spec);
   for (const auto& dir : spec.includePaths) engine.addIncludePath(dir);
 
-  buchar::lex::TokenNameIndex names(spec);
+  bucle::lex::TokenNameIndex names(spec);
 
   int rc = 0;
   const char* mode_str = (opt.mode == LexMode::Syntax) ? "syntax"
@@ -193,12 +193,12 @@ int run_lex(const LexOptions& opt) {
     while (true) {
       engine.nextSymbol();
       const auto& t = engine.current();
-      buchar::lex::print_token(t, names);
-      if (t.kind == buchar::lex::TokenKind::EndOfFile) break;
+      bucle::lex::print_token(t, names);
+      if (t.kind == bucle::lex::TokenKind::EndOfFile) break;
     }
   }
 
   return rc;
 }
 
-} // namespace buchar::cli::cmd
+} // namespace bucle::cli::cmd

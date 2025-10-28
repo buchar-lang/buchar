@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace buchar::cli {
+namespace bucle::cli {
 
 // Holds stable storage for argv-style parsing
 struct ArgvPack {
@@ -35,6 +35,6 @@ inline ArgvPack make_argv(std::string_view progname,
   return p;
 }
 
-} // namespace buchar::cli
+} // namespace bucle::cli
 
 #endif // BUCHAR_CLI_ARGS_HPP

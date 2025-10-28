@@ -4,25 +4,25 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/cli/cmd/parse_engine.hpp>
+#include <bucle/cli/cmd/parse_engine.hpp>
 
-#include <buchar/ast/ast_node_print.hpp>
-#include <buchar/ast/ast_computer.hpp>
+#include <bucle/ast/ast_node_print.hpp>
+#include <bucle/ast/ast_computer.hpp>
 
-#include <buchar/lexer/token_names.hpp> 
-#include <buchar/lexer/lexer_specs_print.hpp>
+#include <bucle/lexer/token_names.hpp> 
+#include <bucle/lexer/lexer_specs_print.hpp>
 
 // dynamic parser bits
-#include <buchar/syntax/syntax_parser.hpp>
-#include <buchar/syntax/terminal_catalog.hpp>
-#include <buchar/parser/code_parser.hpp>
+#include <bucle/syntax/syntax_parser.hpp>
+#include <bucle/syntax/terminal_catalog.hpp>
+#include <bucle/parser/code_parser.hpp>
 
 // provider registry (hardcoded)
-#include <buchar/lang/provider_registry.hpp>
+#include <bucle/lang/provider_registry.hpp>
 
 // manifest utils
-#include <buchar/cli/manifest_utils.hpp>
-#include <buchar/util/buchar_json_wrapper.hpp>
+#include <bucle/cli/manifest_utils.hpp>
+#include <bucle/util/json_wrapper.hpp>
 
 #include <iostream>
 
@@ -34,8 +34,8 @@ static const Json& J (const Json& M, const char* key){ static Json e; return M.c
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
 static bool B(const Json& v, bool def=false){ return v.is_boolean() ? v.get<bool>() : def; }
 
-static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out) {
-  using namespace buchar::lex;
+static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) {
+  using namespace bucle::lex;
   if (s == "TK_STRING")    { out = TK_STRING;    return true; }
   if (s == "TK_BLOCKTEXT") { out = TK_BLOCKTEXT; return true; }
   if (s == "TK_IDENTIFIER"){ out = TK_IDENTIFIER;return true; }
@@ -46,7 +46,7 @@ static bool map_builtin_token(const std::string& s, ::buchar::lex::TokenId& out)
 }
 } // namespace
 
-namespace buchar::cli::cmd {
+namespace bucle::cli::cmd {
 
 // -------- global trace knob (minimal-intrusive) --------
 static std::ostream* g_ast_trace_os  = nullptr;
@@ -57,8 +57,8 @@ void set_ast_engine_trace(std::ostream* os, ASTTraceLevel lvl) {
     g_ast_trace_lvl = (os ? lvl : ASTTraceLevel::Error);
 }
 
-static inline buchar::ast::ASTComputer::LogLevel to_ast_log_level(int t) {
-    using L = buchar::ast::ASTComputer::LogLevel;
+static inline bucle::ast::ASTComputer::LogLevel to_ast_log_level(int t) {
+    using L = bucle::ast::ASTComputer::LogLevel;
     switch (t) {
         case 1:     return L::Ops;
         case 2:     return L::Verbose;
@@ -73,15 +73,15 @@ int run_parse(const ParseOptions& opt) {
   }
 
   // For both modes, if we know the language and have a provider, register its nodes.
-  std::unique_ptr<buchar::lang::Provider> provider;
+  std::unique_ptr<bucle::lang::Provider> provider;
   if (opt.language) {
     if (opt.language != "none") {
-      provider = buchar::lang::ProviderRegistry::instance().make(*opt.language);
+      provider = bucle::lang::ProviderRegistry::instance().make(*opt.language);
       if (!provider) {
         std::cerr << "Unknown language '" << *opt.language << "' (no provider).\n";
         return 2;
       }
-      buchar::ast::LangRegistrar reg(provider->language_key());
+      bucle::ast::LangRegistrar reg(provider->language_key());
       provider->register_ast_nodes(reg);
     } else {
       // "none" means no AST nodes; enforce syntax-check mode
@@ -99,14 +99,14 @@ int run_parse(const ParseOptions& opt) {
   }
 
   const auto& spec = provider->lexer_spec();
-  buchar::lex::TokenNameIndex tokenNames(spec);
+  bucle::lex::TokenNameIndex tokenNames(spec);
 
   if (opt.print_specs) {
-    buchar::lex::print::print_lexer_spec_all(spec, std::cout);
+    bucle::lex::print::print_lexer_spec_all(spec, std::cout);
     std::cout << "\n";
   }
 
-  buchar::ast::ASTPrintOptions astOpt;
+  bucle::ast::ASTPrintOptions astOpt;
   astOpt.print = [](std::string_view line){
     std::printf("%.*s\n", (int)line.size(), line.data());
   };
@@ -115,7 +115,7 @@ int run_parse(const ParseOptions& opt) {
   int rc = 0;
   for (const auto& path : opt.files) {
     std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
-    std::unique_ptr<buchar::ast::BaseASTNode> root;
+    std::unique_ptr<bucle::ast::BaseASTNode> root;
 
     // First try with the provided spec
     bool ok = provider->parse_file_with_spec(path, root, spec);
@@ -146,9 +146,9 @@ int run_parse(const ParseOptions& opt) {
     return 2;
   }
 
-  buchar::syntax::TerminalCatalog termCatalog("TOK_");
+  bucle::syntax::TerminalCatalog termCatalog("TOK_");
 
-  buchar::syntax::SyntaxParser syn;
+  bucle::syntax::SyntaxParser syn;
   syn.setTerminalCatalog(&termCatalog);
   syn.setVerbosity(opt.verbosity);
   syn.setPrintCode(opt.print_syntax_code);
@@ -159,14 +159,14 @@ int run_parse(const ParseOptions& opt) {
   }
   if (opt.print_syntax_rules) syn.printSyntax();
 
-  buchar::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
+  bucle::parser::CodeParser codeParser(syn.getStartRule(), &termCatalog);
   codeParser.setVerbosity(opt.verbosity);
   codeParser.setLogLexer(opt.log_lexer_engine);
 
   // Manifest-driven lexer presets to match hardcoded behavior
   if (opt.language) {
     std::string merr;
-    auto mj = buchar::cli::paths::load_manifest_resolved(*opt.language,
+    auto mj = bucle::cli::paths::load_manifest_resolved(*opt.language,
               opt.languages_dir ? std::optional<fs::path>(*opt.languages_dir) : std::optional<fs::path>{},
               merr);
     if (!mj) {
@@ -178,7 +178,7 @@ int run_parse(const ParseOptions& opt) {
       const auto& Jspec = JG(Jlex, "spec");
 
       if (!Jspec.is_null()) {
-        buchar::parser::CodeParser::SpecPresets presets;
+        bucle::parser::CodeParser::SpecPresets presets;
         if (Jspec.contains("identifiersCaseSensitive"))
           presets.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), true);
         presets.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), true);
@@ -192,10 +192,10 @@ int run_parse(const ParseOptions& opt) {
         if (Jspec.contains("delimiters")) {
           const auto& arr = JG(Jspec, "delimiters");
           if (arr.is_array()) for (const auto& d : arr) if (d.is_object()) {
-            buchar::lex::DelimiterDef dd;
+            bucle::lex::DelimiterDef dd;
             if (d.contains("id")) {
               if (d["id"].is_number_integer()) {
-                dd.id = static_cast<buchar::lex::TokenId>(d["id"].get<int>());
+                dd.id = static_cast<bucle::lex::TokenId>(d["id"].get<int>());
               } else if (d["id"].is_string()) {
                 const std::string sym = d["id"].get<std::string>();
                 if (!map_builtin_token(sym, dd.id)) continue;
@@ -217,12 +217,12 @@ int run_parse(const ParseOptions& opt) {
   }
 
   if (opt.print_specs) {
-    buchar::lex::print::print_lexer_spec_all(codeParser.spec(), std::cout);
+    bucle::lex::print::print_lexer_spec_all(codeParser.spec(), std::cout);
     std::cout << "\n";
   }
 
-  buchar::lex::TokenNameIndex tokenNames(codeParser.spec());
-  buchar::ast::ASTPrintOptions astOpt;
+  bucle::lex::TokenNameIndex tokenNames(codeParser.spec());
+  bucle::ast::ASTPrintOptions astOpt;
   astOpt.print      = [](std::string_view line){ std::printf("%.*s\n", (int)line.size(), line.data()); };
   astOpt.tokenNames = &tokenNames;
 
@@ -231,12 +231,12 @@ int run_parse(const ParseOptions& opt) {
     codeParser.setSyntaxCheck(true);
   } else {
     // Register AST nodes for that language using the provider:
-    auto prov = buchar::lang::ProviderRegistry::instance().make(opt.language.value());
+    auto prov = bucle::lang::ProviderRegistry::instance().make(opt.language.value());
     if (!prov) {
         std::cerr << "Unknown language '" << opt.language.value() << "' (no provider loaded).\n";
         return 2;
     }  
-    buchar::ast::LangRegistrar reg(opt.language.value());
+    bucle::ast::LangRegistrar reg(opt.language.value());
     prov->register_ast_nodes(reg);
   }
 
@@ -271,4 +271,4 @@ int run_parse(const ParseOptions& opt) {
   return rc;
 }
 
-} // namespace buchar::cli::cmd
+} // namespace bucle::cli::cmd

@@ -14,7 +14,7 @@
 #include <functional>
 #include <string_view>
 
-namespace buchar::cli {
+namespace bucle::cli {
 
 class Registry {
 public:
@@ -27,6 +27,6 @@ private:
   std::unordered_map<std::string, Factory> map_;
 };
 
-} // namespace buchar::cli
+} // namespace bucle::cli
 
 #endif // BUCHAR_CLI_REGISTRY_HPP

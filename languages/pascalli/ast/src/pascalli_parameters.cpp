@@ -4,13 +4,13 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/langs/pascalli/ast/pascalli_parameters.hpp>
-#include <buchar/ast/ast_registry.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_parameters.hpp>
+#include <bucle/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
 
-namespace buchar::langs::pascalli::ast {
+namespace bucle::langs::pascalli::ast {
 
 // ---------------------------------------------------------------------    
 // ParamDeclarationItemASTNode
@@ -19,7 +19,7 @@ namespace buchar::langs::pascalli::ast {
 ParamDeclarationItemASTNode::ParamDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> type)
     : IDENTIFIERS(std::move(ident)), TYPE(std::move(type)) {}
 
-void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // IDENTIFIERS (child)
     _fields.push_back({
         "IDENTIFIERS",
@@ -36,7 +36,7 @@ void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     // TYPE (child)
     _fields.push_back({
@@ -54,7 +54,7 @@ void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
@@ -64,7 +64,7 @@ void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::buchar::ast
 ParamDeclarationBlockASTNode::ParamDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> parameters)
     : PARAMETERS(std::move(parameters)) {}
 
-void ParamDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::ast::FieldDescriptor>& _fields) {
+void ParamDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // PARAMETERS (child)
     _fields.push_back({
         "PARAMETERS",
@@ -81,18 +81,18 @@ void ParamDeclarationBlockASTNode::initFieldDescriptors(std::vector<::buchar::as
             return true;
         }
     });
-    _fields.back().role = ::buchar::ast::FieldRole::Child;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
 // ---------------------------------------------------------------------    
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
-void registerParametersNodes(::buchar::ast::LangRegistrar* reg) {
+void registerParametersNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<ParamDeclarationItemASTNode>("ParamDeclarationItemASTNode");
         reg->add<ParamDeclarationBlockASTNode>("ParamDeclarationBlockASTNode");
     }
 }
 
-} // namespace buchar::langs::pascalli::ast
+} // namespace bucle::langs::pascalli::ast

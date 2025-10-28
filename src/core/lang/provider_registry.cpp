@@ -4,9 +4,9 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lang/provider_registry.hpp>
+#include <bucle/lang/provider_registry.hpp>
 
-namespace buchar::lang {
+namespace bucle::lang {
 
 ProviderRegistry& ProviderRegistry::instance() {
   static ProviderRegistry inst;
@@ -33,4 +33,4 @@ std::vector<std::string> ProviderRegistry::keys() const {
   return out;
 }
 
-} // namespace buchar::lang
+} // namespace bucle::lang

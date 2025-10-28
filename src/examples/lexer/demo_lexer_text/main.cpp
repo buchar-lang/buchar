@@ -12,13 +12,13 @@
 #include <cstring>
 
 // Pull in the lexer public surface
-#include <buchar/lexer/lexer_engine.hpp>
-#include <buchar/lexer/lexer_config.hpp>
-#include <buchar/lexer/lexer_kernel.hpp>
-#include <buchar/lexer/token_names.hpp>
-#include <buchar/lexer/token_print.hpp>    // print_token(...)
+#include <bucle/lexer/lexer_engine.hpp>
+#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/lexer/lexer_kernel.hpp>
+#include <bucle/lexer/token_names.hpp>
+#include <bucle/lexer/token_print.hpp>    // print_token(...)
 
-using namespace buchar::lex;
+using namespace bucle::lex;
 
 // --- Demo specification ------------------------------------------------------
 static LexerSpec makeDemoSpec(bool identCaseSensitive=true) {

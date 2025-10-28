@@ -35,11 +35,11 @@ rem Repo root (this .bat is under src\scripts\windows\generators\… → go 4 le
 for %%I in ("%~dp0..\..\..\..") do set "ROOT=%%~fI"
 
 set "BINDIR=%ROOT%\out\build\%MODE%"
-set "BUCHAR=%BINDIR%\buchardk.exe"
+set "BUCHAR=%BINDIR%\bucle.exe"
 set "MANIFEST=%ROOT%\languages\%LANGUAGE%\manifest.json"
 
 if not exist "%BUCHAR%" (
-  echo [ERROR] buchardk.exe not found: "%BUCHAR%"
+  echo [ERROR] bucle.exe not found: "%BUCHAR%"
   popd
   exit /b 1
 )

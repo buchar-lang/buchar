@@ -7,18 +7,18 @@
 // Buchar's Universal Computational Hammer for Analysis and Research
 
 #include "../buchar_parser_common.hpp"
-#include <buchar/lexer/lexer_kernel.hpp>
+#include <bucle/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 
-namespace buchar { namespace langs { namespace buchar { namespace parser { 
+namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
 struct _Node_start {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
 	int alt; 
-	const ::buchar::ast::assembler::Instr* code; 
+	const ::bucle::ast::assembler::Instr* code; 
 	int codeLen; 
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 

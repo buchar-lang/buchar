@@ -7,10 +7,10 @@
 #ifndef BUCHAR_CLI_PARSE_COMMAND_HPP
 #define BUCHAR_CLI_PARSE_COMMAND_HPP
 
-#include <buchar/cli/subcommand.hpp>
+#include <bucle/cli/subcommand.hpp>
 #include <memory>
 
-namespace buchar::cli {
+namespace bucle::cli {
 
 class Subcommand; // forward-declared (provided by your CLI framework)
 
@@ -18,6 +18,6 @@ class Subcommand; // forward-declared (provided by your CLI framework)
 //   reg.add("parse", &make_parse_command);
 std::unique_ptr<Subcommand> make_parse_command();
 
-} // namespace buchar::cli
+} // namespace bucle::cli
 
 #endif // BUCHAR_CLI_PARSE_COMMAND_HPP

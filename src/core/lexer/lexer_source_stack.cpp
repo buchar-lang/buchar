@@ -4,12 +4,12 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/lexer/lexer_source_stack.hpp>
+#include <bucle/lexer/lexer_source_stack.hpp>
 #include <filesystem>
 #include <iterator>   // istreambuf_iterator
 #include <cstring>
 
-namespace buchar::lex {
+namespace bucle::lex {
 
 using std::string;
 
@@ -281,4 +281,4 @@ std::string SourceStack::lineTextAt(unsigned fileId, unsigned line) const {
     return {};
 }
 
-} // namespace buchar::lex
+} // namespace bucle::lex

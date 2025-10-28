@@ -4,9 +4,9 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/syntax/syntax_kernel.hpp>
+#include <bucle/syntax/syntax_kernel.hpp>
 
-namespace buchar::syntax {
+namespace bucle::syntax {
 
 // ----------------------------- TNode ------------------------------------------
 
@@ -25,7 +25,7 @@ TNode::TNode()
  * Terminal node: identified by TokenId (from TerminalCatalog / LexerSpec).
  * - 'id' must NOT be TK_NONTERM or TK_EMPTY.
  */
-TNode::TNode(buchar::lex::TokenId id, PNode next, PNode alt)
+TNode::TNode(bucle::lex::TokenId id, PNode next, PNode alt)
     : nextNode(std::move(next))
     , altNode(std::move(alt))
     , terminalId(id)
@@ -80,4 +80,4 @@ TRule::TRule(const std::string& name, PNode input, PRule next)
     , origin{}             // set/overwritten by SyntaxParser when discovered
 {}
 
-} // namespace buchar::syntax
+} // namespace bucle::syntax

@@ -4,15 +4,15 @@
 // This file is part of the Buchar project (c) 1995-2025 North Bohemian Computing Factory
 // Buchar's Universal Computational Hammer for Analysis and Research
 
-#include <buchar/syntax/terminal_catalog.hpp>
+#include <bucle/syntax/terminal_catalog.hpp>
 
 #include <algorithm>
 #include <cctype>
 #include <stdexcept>
 #include <utility>
 
-using buchar::syntax::TerminalCatalog;
-using buchar::syntax::TerminalRecord;
+using bucle::syntax::TerminalCatalog;
+using bucle::syntax::TerminalRecord;
 
 namespace {
 
@@ -28,7 +28,7 @@ inline bool isIdentChar(unsigned char ch) {
 } // namespace
 
 TerminalCatalog::TerminalCatalog(std::string tokenNamePrefix,
-                                 buchar::lex::TokenId startId)
+                                 bucle::lex::TokenId startId)
   : prefix_(std::move(tokenNamePrefix))
   , nextId_(startId)
 {}
@@ -135,7 +135,7 @@ bool TerminalCatalog::isKeywordLike(std::string_view s) {
 
 // ---- Core API -----------------------------------------------------------------
 
-std::pair<buchar::lex::TokenId, bool>
+std::pair<bucle::lex::TokenId, bool>
 TerminalCatalog::note(const std::string& spelling,
                       const std::string& occur_ctx,
                       int forcedId)
@@ -149,8 +149,8 @@ TerminalCatalog::note(const std::string& spelling,
     }
 
     // New spelling → assign id (honor forcedId only on first-seen).
-    buchar::lex::TokenId assigned =
-        (forcedId >= 0) ? static_cast<buchar::lex::TokenId>(forcedId) : nextId_;
+    bucle::lex::TokenId assigned =
+        (forcedId >= 0) ? static_cast<bucle::lex::TokenId>(forcedId) : nextId_;
 
     // Detect collision if forcedId is already used for a different spelling.
     if (forcedId >= 0) {
@@ -187,19 +187,19 @@ const TerminalRecord* TerminalCatalog::findBySpelling(std::string_view s) const 
     return nullptr;
 }
 
-const TerminalRecord* TerminalCatalog::findById(buchar::lex::TokenId id) const {
+const TerminalRecord* TerminalCatalog::findById(bucle::lex::TokenId id) const {
     if (auto it = byId_.find(id); it != byId_.end())
         return &ordered_[it->second];
     return nullptr;
 }
 
-std::string TerminalCatalog::tokenName(buchar::lex::TokenId id) const {
+std::string TerminalCatalog::tokenName(bucle::lex::TokenId id) const {
     if (auto rec = findById(id)) return rec->canonicalName;
     // Fallback: prefix + numeric id (shouldn’t usually happen)
     return prefix_ + std::to_string(id);
 }
 
-void TerminalCatalog::exportTo(buchar::lex::LexerSpec& spec, bool clearExisting) const {
+void TerminalCatalog::exportTo(bucle::lex::LexerSpec& spec, bool clearExisting) const {
     if (clearExisting) {
         spec.terminals.clear();
     }
@@ -215,7 +215,7 @@ void TerminalCatalog::exportTo(buchar::lex::LexerSpec& spec, bool clearExisting)
         });
 
     for (const TerminalRecord* r : sorted) {
-        buchar::lex::TerminalDef def;
+        bucle::lex::TerminalDef def;
         def.spelling       = r->spelling;
         def.name           = r->canonicalName;             // e.g., "TOK_PLUS"
         def.id             = r->id;                        // **authoritative**
