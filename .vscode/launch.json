@@ -54,7 +54,7 @@
         "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "2",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.008.pas"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.009.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

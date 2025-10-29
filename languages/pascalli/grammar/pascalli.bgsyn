@@ -7,6 +7,7 @@
 #include "modules/pascalli_arithmetics.bgsyn"
 #include "modules/pascalli_constants.bgsyn"
 #include "modules/pascalli_declarations.bgsyn"
+#include "modules/pascalli_labels.bgsyn"
 #include "modules/pascalli_parameters.bgsyn"
 #include "modules/pascalli_procedures.bgsyn"
 #include "modules/pascalli_statements.bgsyn"

@@ -36,7 +36,20 @@ public:
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 };
 
-// New: if 'reg' is provided, also register prefixed names via reg.add<>().
+// -----------------------------------------------------------------------------
+// GotoStatement AST
+// -----------------------------------------------------------------------------
+class GotoStatementASTNode : public ::bucle::ast::ReflectableASTNode<GotoStatementASTNode> {
+    std::unique_ptr<BaseASTNode> LABEL;
+public:
+    GotoStatementASTNode() : LABEL(nullptr) {}
+    explicit GotoStatementASTNode(std::unique_ptr<BaseASTNode> label);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+};
+
+// -----------------------------------------------------------------------------
+// Registration of all AST nodes in this module
+// -----------------------------------------------------------------------------
 void registerStatementsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

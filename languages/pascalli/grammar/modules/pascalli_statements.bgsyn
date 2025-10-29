@@ -13,10 +13,12 @@
 
 <statement> =
     <compoundstatement>
-  ,
-    // identifier-led statement (assignment or procedure call)
+    ,
+    // identifier-led statement (assignment / procedure call / label entry point)
     <identifier> <after_ident_stmt>
-  ;
+    ,
+    <gotostatement>
+    ;
 
 // After seeing an identifier, the next terminal distinguishes:
 // ':=' → assignment; '(' → procedure-call statement.
@@ -26,31 +28,61 @@
         }
     <rvalue> : {
             POP RB;                              // RB = rhs
-            POP RA;                              // RA = lhs var
+            POP RA;                              // RA = lhs
             SETA role 'variable_assignment_lhs';
             CREATE RC AssignmentStatementASTNode;
             POPTOKENC;
             SETNODEC LHS RA;
             SETNODEC RHS RB;
-            PUSH RC
+            PUSH RC                                // [assignment_stmt]
         } 
     ,
     '(' : {
             // build a *statement* call node
-            POP RA;                              // RA = callee var
+            POP RA;                              // RA = callee identifier
             SETA role 'procedure_callee';
             CREATE RB ProcedureCallStatementASTNode;
             SETNODEB CALLEE RA;
-            PUSH RB
+            PUSH RB                               // [procedure_call_stmt]  
         }
         [ <argumentlist> : {
-            POP RA;                              // args head
-            POP RB;                              // call stmt
+            POP RA;                              // RA = args head
+            POP RB;                              // RB = procedure call stmt
             SETNODEB ARGUMENTS RA;
-            PUSH RB
+            PUSH RB                              // [procedure_call_stmt]
         } ]?
-        ')' : { LOG Call stmt left on stack }
+        ')' : { 
+            LOG Call stmt left on stack ;
+        }
+    ,
+    ":" : {
+            // label statement
+            POP RA;                              // RA = label identifier
+            SETA role 'label_entry_point';
+            CREATE RB LabelEntryPointASTNode;
+            SETNODEB LABEL RA;
+            PUSH RB                              // [label_stmt]
+        }
+        <statement> : {
+            // attach nested statement to label
+            POP RA;                              // RA = nested stmt
+            POP RB;                              // RB = label entry point
+            SETNODEB STATEMENT RA;
+            PUSH RB                              // [label_stmt]
+        }
   ;
+
+// Compound statement with semicolon-separated <statement>s.
+// Allows empty block and optional trailing ';' before 'end'.
+<compoundstatement> =
+    'begin' : {
+            LOG <compoundstatement> BEGIN;
+            LOGINDENT UP;
+            CREATE RA CompoundStatementASTNode;
+            PUSH RA                                  // [block]
+        }
+    <compoundstatement_end_or_body>
+    ;
 
 <compoundstatement_end_or_body> = 
     'end' : { 
@@ -89,16 +121,16 @@
         }
     ;
 
-
-// Compound statement with semicolon-separated <statement>s.
-// Allows empty block and optional trailing ';' before 'end'.
-<compoundstatement> =
-    'begin' : {
-            LOG <compoundstatement> BEGIN;
-            LOGINDENT UP;
-            CREATE RA CompoundStatementASTNode;
-            PUSH RA                                  // [block]
+<gotostatement> =
+    'goto' : {
+            PUSHTOKEN;
         }
-    <compoundstatement_end_or_body>
+    <identifier> : {
+            POP RA;                                 // RA = label identifier
+            SETA role 'goto_label';
+            CREATE RB GotoStatementASTNode;
+            POPTOKENB;
+            SETNODEB LABEL RA;
+            PUSH RB                                // [goto_stmt]
+        }
     ;
-

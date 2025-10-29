@@ -1,0 +1,44 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_labels.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<labeldeclaration> =
+    'label' : {
+            LOG <labeldeclaration> BEGIN;
+            LOGINDENT UP;
+			CREATE RA LabelDeclarationBlockASTNode; 
+            PUSH RA;                                    // [labels_block]			
+        }
+    <identifier> : {
+            // start list in source order: [block, head, tail=head]
+            POP RA;                                     // RA = first item
+            SETA role 'label_declaration';
+            CREATE RB SequenceItemASTNode;              // RB = head
+            SETNODEB ITEM RA;                           // head.ITEM = item
+            PUSH RB;                                    // [block, head]
+            DUP                                         // [block, head, tail=head]
+        }
+    [',' <identifier> : {
+            // append: stack before action: [block, head, tail, item]
+            POP RA;                                     // RA = item
+            SETA role 'label_declaration';
+            POP RB;                                     // RB = tail
+            CREATE RC SequenceItemASTNode;              // RC = newTail
+            SETNODEC ITEM RA;                           // newTail.ITEM = item
+            SETNODEB NEXT RC;                           // tail.NEXT = newTail
+            PUSH RC;                                    // [block, head, newTail]
+        } ]
+    ';' : {
+        // finalize: drop tail, attach head to block
+        POP RB;                                         // drop tail  → [labels_, head]
+        POP RA;                                         // RA = head
+        POP RB;                                         // RB = block
+        SETNODEB LABELS RA;                             // block.LABELS = head
+        PUSH RB;
+    	LOGINDENT DOWN;
+        LOG <labeldeclaration> END;
+    }
+    ;
+

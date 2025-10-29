@@ -82,7 +82,33 @@ void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 }
 
-// ---------------------------------------------------------------------    
+// ---------------------------------------------------------------------
+// GotoStatement AST
+// ---------------------------------------------------------------------
+GotoStatementASTNode::GotoStatementASTNode(std::unique_ptr<BaseASTNode> label)
+    : LABEL(std::move(label)) {}
+
+void GotoStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    // LABEL (child)
+    _fields.push_back({
+        "LABEL",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<GotoStatementASTNode*>(obj)->LABEL;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<GotoStatementASTNode*>(obj)->LABEL;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+}
+
+// ---------------------------------------------------------------------
 // --- Registration helpers ---
 // ---------------------------------------------------------------------    
 
@@ -90,6 +116,7 @@ void registerStatementsNodes(::bucle::ast::LangRegistrar* reg) {
     if (reg) {
         reg->add<CompoundStatementASTNode>("CompoundStatementASTNode");
         reg->add<AssignmentStatementASTNode>("AssignmentStatementASTNode");
+        reg->add<GotoStatementASTNode>("GotoStatementASTNode"); 
     }
 }
 

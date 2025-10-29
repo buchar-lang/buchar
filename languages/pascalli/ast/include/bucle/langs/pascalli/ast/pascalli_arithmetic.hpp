@@ -38,7 +38,9 @@ public:
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 };
 
-// New: if 'reg' is provided, also register prefixed names via reg.add<>().
+// -----------------------------------------------------------------------------
+// Registration of all AST nodes in this module
+// -----------------------------------------------------------------------------
 void registerArithmeticNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast
