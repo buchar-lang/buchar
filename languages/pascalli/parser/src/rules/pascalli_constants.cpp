@@ -12,7 +12,17 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_constdeclarationitem_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_item_1[] = {
+{
+  ::bucle::ast::assembler::Op::PushToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_item_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -35,13 +45,21 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclarationitem_3[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "declaration", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "const_declaration", true }
 },
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
   "ConstDeclarationItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::PopToken,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
@@ -70,7 +88,7 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclarationitem_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_constdeclarationitem {
+struct _Node_const_declaration_item {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -80,19 +98,19 @@ struct _Node_constdeclarationitem {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_constdeclarationitem g_nodes_constdeclarationitem[] = {
-  { 2, 0, 1, -1, nullptr, 0, 2, nullptr },
-  { 1, 2011, 2, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 22, nullptr },
-  { 1, 2017, -1, -1, g_code_constdeclarationitem_3, (int)(sizeof(g_code_constdeclarationitem_3)/sizeof(g_code_constdeclarationitem_3[0])), -1, "';'" },
+static const _Node_const_declaration_item g_nodes_const_declaration_item[] = {
+  { 2, 0, 1, -1, nullptr, 0, 5, nullptr },
+  { 1, 2011, 2, -1, g_code_const_declaration_item_1, (int)(sizeof(g_code_const_declaration_item_1)/sizeof(g_code_const_declaration_item_1[0])), -1, "'='" },
+  { 2, 0, 3, -1, nullptr, 0, 28, nullptr },
+  { 1, 2022, -1, -1, g_code_const_declaration_item_3, (int)(sizeof(g_code_const_declaration_item_3)/sizeof(g_code_const_declaration_item_3[0])), -1, "';'" },
 };
 
-int PascalliParser::parse_constdeclarationitem() {
+int PascalliParser::parse_const_declaration_item() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "constdeclarationitem");
+  RuleScope _rs(this, "const_declaration_item");
   for (;;) {
-    const auto& N = g_nodes_constdeclarationitem[s];
+    const auto& N = g_nodes_const_declaration_item[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -104,15 +122,15 @@ int PascalliParser::parse_constdeclarationitem() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "constdeclarationitem");
+          this->rememberMismatch(N.termId, N.expected, "const_declaration_item");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
-          case 22: mr = this->parse_cvalue(); break;
+          case 5: mr = this->parse_identifier(); break;
+          case 28: mr = this->parse_cvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -128,7 +146,7 @@ int PascalliParser::parse_constdeclarationitem() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_constdeclaration_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -146,7 +164,7 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclaration_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_constdeclaration_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -188,7 +206,7 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclaration_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_constdeclaration_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -238,7 +256,7 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_constdeclaration_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_const_declaration_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -280,7 +298,7 @@ static const ::bucle::ast::assembler::Instr g_code_constdeclaration_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_constdeclaration {
+struct _Node_const_declaration {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -290,19 +308,19 @@ struct _Node_constdeclaration {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_constdeclaration g_nodes_constdeclaration[] = {
-  { 1, 2018, 1, -1, g_code_constdeclaration_0, (int)(sizeof(g_code_constdeclaration_0)/sizeof(g_code_constdeclaration_0[0])), -1, "'const'" },
-  { 2, 0, 2, -1, g_code_constdeclaration_1, (int)(sizeof(g_code_constdeclaration_1)/sizeof(g_code_constdeclaration_1[0])), 21, nullptr },
-  { 2, 0, 2, 3, g_code_constdeclaration_2, (int)(sizeof(g_code_constdeclaration_2)/sizeof(g_code_constdeclaration_2[0])), 21, nullptr },
-  { 0, 0, -1, -1, g_code_constdeclaration_3, (int)(sizeof(g_code_constdeclaration_3)/sizeof(g_code_constdeclaration_3[0])), -1, nullptr },
+static const _Node_const_declaration g_nodes_const_declaration[] = {
+  { 1, 2027, 1, -1, g_code_const_declaration_0, (int)(sizeof(g_code_const_declaration_0)/sizeof(g_code_const_declaration_0[0])), -1, "'const'" },
+  { 2, 0, 2, -1, g_code_const_declaration_1, (int)(sizeof(g_code_const_declaration_1)/sizeof(g_code_const_declaration_1[0])), 32, nullptr },
+  { 2, 0, 2, 3, g_code_const_declaration_2, (int)(sizeof(g_code_const_declaration_2)/sizeof(g_code_const_declaration_2[0])), 32, nullptr },
+  { 0, 0, -1, -1, g_code_const_declaration_3, (int)(sizeof(g_code_const_declaration_3)/sizeof(g_code_const_declaration_3[0])), -1, nullptr },
 };
 
-int PascalliParser::parse_constdeclaration() {
+int PascalliParser::parse_const_declaration() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "constdeclaration");
+  RuleScope _rs(this, "const_declaration");
   for (;;) {
-    const auto& N = g_nodes_constdeclaration[s];
+    const auto& N = g_nodes_const_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -314,14 +332,14 @@ int PascalliParser::parse_constdeclaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "constdeclaration");
+          this->rememberMismatch(N.termId, N.expected, "const_declaration");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 21: mr = this->parse_constdeclarationitem(); break;
+          case 32: mr = this->parse_const_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

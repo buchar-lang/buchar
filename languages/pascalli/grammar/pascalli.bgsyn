@@ -17,4 +17,4 @@
 #include "modules/pascalli_variables.bgsyn"
 
 <start> = 
-	<programsequence> '.'.
+	<program_sequence> '.'.

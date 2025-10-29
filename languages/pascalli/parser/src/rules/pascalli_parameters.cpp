@@ -12,7 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_argumentlist_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_argument_list_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -54,7 +54,7 @@ static const ::bucle::ast::assembler::Instr g_code_argumentlist_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_argumentlist_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_argument_list_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -104,7 +104,7 @@ static const ::bucle::ast::assembler::Instr g_code_argumentlist_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_argumentlist_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_argument_list_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -114,7 +114,7 @@ static const ::bucle::ast::assembler::Instr g_code_argumentlist_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_argumentlist {
+struct _Node_argument_list {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -124,19 +124,19 @@ struct _Node_argumentlist {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_argumentlist g_nodes_argumentlist[] = {
-  { 2, 0, 1, -1, g_code_argumentlist_0, (int)(sizeof(g_code_argumentlist_0)/sizeof(g_code_argumentlist_0[0])), 34, nullptr },
+static const _Node_argument_list g_nodes_argument_list[] = {
+  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 25, nullptr },
   { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_argumentlist_2, (int)(sizeof(g_code_argumentlist_2)/sizeof(g_code_argumentlist_2[0])), 34, nullptr },
-  { 0, 0, -1, -1, g_code_argumentlist_3, (int)(sizeof(g_code_argumentlist_3)/sizeof(g_code_argumentlist_3[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 25, nullptr },
+  { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr },
 };
 
-int PascalliParser::parse_argumentlist() {
+int PascalliParser::parse_argument_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "argumentlist");
+  RuleScope _rs(this, "argument_list");
   for (;;) {
-    const auto& N = g_nodes_argumentlist[s];
+    const auto& N = g_nodes_argument_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -148,14 +148,14 @@ int PascalliParser::parse_argumentlist() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "argumentlist");
+          this->rememberMismatch(N.termId, N.expected, "argument_list");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 34: mr = this->parse_rvalue(); break;
+          case 25: mr = this->parse_rvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -171,7 +171,7 @@ int PascalliParser::parse_argumentlist() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_variables_sequence_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -221,7 +221,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_0[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_variables_sequence_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -279,7 +279,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_2[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_variables_sequence_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -289,7 +289,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramvariablessequence_3[] = 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_paramvariablessequence {
+struct _Node_param_variables_sequence {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -299,19 +299,19 @@ struct _Node_paramvariablessequence {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_paramvariablessequence g_nodes_paramvariablessequence[] = {
-  { 2, 0, 1, -1, g_code_paramvariablessequence_0, (int)(sizeof(g_code_paramvariablessequence_0)/sizeof(g_code_paramvariablessequence_0[0])), 2, nullptr },
+static const _Node_param_variables_sequence g_nodes_param_variables_sequence[] = {
+  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 5, nullptr },
   { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_paramvariablessequence_2, (int)(sizeof(g_code_paramvariablessequence_2)/sizeof(g_code_paramvariablessequence_2[0])), 2, nullptr },
-  { 0, 0, -1, -1, g_code_paramvariablessequence_3, (int)(sizeof(g_code_paramvariablessequence_3)/sizeof(g_code_paramvariablessequence_3[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 5, nullptr },
+  { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr },
 };
 
-int PascalliParser::parse_paramvariablessequence() {
+int PascalliParser::parse_param_variables_sequence() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "paramvariablessequence");
+  RuleScope _rs(this, "param_variables_sequence");
   for (;;) {
-    const auto& N = g_nodes_paramvariablessequence[s];
+    const auto& N = g_nodes_param_variables_sequence[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -323,14 +323,14 @@ int PascalliParser::parse_paramvariablessequence() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "paramvariablessequence");
+          this->rememberMismatch(N.termId, N.expected, "param_variables_sequence");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
+          case 5: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -346,7 +346,7 @@ int PascalliParser::parse_paramvariablessequence() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_paramdeclarationitem_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_declaration_item_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -396,7 +396,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramdeclarationitem_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_paramdeclarationitem {
+struct _Node_param_declaration_item {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -406,18 +406,18 @@ struct _Node_paramdeclarationitem {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_paramdeclarationitem g_nodes_paramdeclarationitem[] = {
-  { 2, 0, 1, -1, nullptr, 0, 13, nullptr },
+static const _Node_param_declaration_item g_nodes_param_declaration_item[] = {
+  { 2, 0, 1, -1, nullptr, 0, 12, nullptr },
   { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_paramdeclarationitem_2, (int)(sizeof(g_code_paramdeclarationitem_2)/sizeof(g_code_paramdeclarationitem_2[0])), 31, nullptr },
+  { 2, 0, -1, -1, g_code_param_declaration_item_2, (int)(sizeof(g_code_param_declaration_item_2)/sizeof(g_code_param_declaration_item_2[0])), 39, nullptr },
 };
 
-int PascalliParser::parse_paramdeclarationitem() {
+int PascalliParser::parse_param_declaration_item() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "paramdeclarationitem");
+  RuleScope _rs(this, "param_declaration_item");
   for (;;) {
-    const auto& N = g_nodes_paramdeclarationitem[s];
+    const auto& N = g_nodes_param_declaration_item[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -429,15 +429,15 @@ int PascalliParser::parse_paramdeclarationitem() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "paramdeclarationitem");
+          this->rememberMismatch(N.termId, N.expected, "param_declaration_item");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_paramvariablessequence(); break;
-          case 31: mr = this->parse_typespecification(); break;
+          case 12: mr = this->parse_param_variables_sequence(); break;
+          case 39: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -453,7 +453,7 @@ int PascalliParser::parse_paramdeclarationitem() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_paramlist_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_list_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -471,7 +471,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramlist_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_paramlist_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_list_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -513,7 +513,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramlist_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_paramlist_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_list_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -563,7 +563,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramlist_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_paramlist_5[] = {
+static const ::bucle::ast::assembler::Instr g_code_param_list_5[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -605,7 +605,7 @@ static const ::bucle::ast::assembler::Instr g_code_paramlist_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_paramlist {
+struct _Node_param_list {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -615,21 +615,21 @@ struct _Node_paramlist {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_paramlist g_nodes_paramlist[] = {
-  { 1, 2000, 1, -1, g_code_paramlist_0, (int)(sizeof(g_code_paramlist_0)/sizeof(g_code_paramlist_0[0])), -1, "'('" },
-  { 2, 0, 2, -1, g_code_paramlist_1, (int)(sizeof(g_code_paramlist_1)/sizeof(g_code_paramlist_1[0])), 29, nullptr },
-  { 1, 2017, 3, 4, nullptr, 0, -1, "';'" },
-  { 2, 0, 2, -1, g_code_paramlist_3, (int)(sizeof(g_code_paramlist_3)/sizeof(g_code_paramlist_3[0])), 29, nullptr },
+static const _Node_param_list g_nodes_param_list[] = {
+  { 1, 2000, 1, -1, g_code_param_list_0, (int)(sizeof(g_code_param_list_0)/sizeof(g_code_param_list_0[0])), -1, "'('" },
+  { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 35, nullptr },
+  { 1, 2022, 3, 4, nullptr, 0, -1, "';'" },
+  { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 35, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2001, -1, -1, g_code_paramlist_5, (int)(sizeof(g_code_paramlist_5)/sizeof(g_code_paramlist_5[0])), -1, "')'" },
+  { 1, 2001, -1, -1, g_code_param_list_5, (int)(sizeof(g_code_param_list_5)/sizeof(g_code_param_list_5[0])), -1, "')'" },
 };
 
-int PascalliParser::parse_paramlist() {
+int PascalliParser::parse_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "paramlist");
+  RuleScope _rs(this, "param_list");
   for (;;) {
-    const auto& N = g_nodes_paramlist[s];
+    const auto& N = g_nodes_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -641,14 +641,14 @@ int PascalliParser::parse_paramlist() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "paramlist");
+          this->rememberMismatch(N.termId, N.expected, "param_list");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_paramdeclarationitem(); break;
+          case 35: mr = this->parse_param_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -664,7 +664,7 @@ int PascalliParser::parse_paramlist() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_procedureparamlist_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_procedure_param_list_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -682,7 +682,7 @@ static const ::bucle::ast::assembler::Instr g_code_procedureparamlist_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_procedureparamlist {
+struct _Node_procedure_param_list {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -692,18 +692,18 @@ struct _Node_procedureparamlist {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_procedureparamlist g_nodes_procedureparamlist[] = {
-  { 2, 0, 1, 2, nullptr, 0, 32, nullptr },
-  { 1, 2017, -1, -1, nullptr, 0, -1, "';'" },
-  { 1, 2017, -1, -1, g_code_procedureparamlist_2, (int)(sizeof(g_code_procedureparamlist_2)/sizeof(g_code_procedureparamlist_2[0])), -1, "';'" },
+static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
+  { 2, 0, 1, 2, nullptr, 0, 38, nullptr },
+  { 1, 2022, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2022, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
 };
 
-int PascalliParser::parse_procedureparamlist() {
+int PascalliParser::parse_procedure_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "procedureparamlist");
+  RuleScope _rs(this, "procedure_param_list");
   for (;;) {
-    const auto& N = g_nodes_procedureparamlist[s];
+    const auto& N = g_nodes_procedure_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -715,14 +715,14 @@ int PascalliParser::parse_procedureparamlist() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "procedureparamlist");
+          this->rememberMismatch(N.termId, N.expected, "procedure_param_list");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 32: mr = this->parse_paramlist(); break;
+          case 38: mr = this->parse_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -738,7 +738,7 @@ int PascalliParser::parse_procedureparamlist() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_functionparamlist_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_function_param_list_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -756,7 +756,7 @@ static const ::bucle::ast::assembler::Instr g_code_functionparamlist_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_functionparamlist {
+struct _Node_function_param_list {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -766,18 +766,18 @@ struct _Node_functionparamlist {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_functionparamlist g_nodes_functionparamlist[] = {
-  { 2, 0, 1, 2, nullptr, 0, 32, nullptr },
+static const _Node_function_param_list g_nodes_function_param_list[] = {
+  { 2, 0, 1, 2, nullptr, 0, 38, nullptr },
   { 1, 2021, -1, -1, nullptr, 0, -1, "':'" },
-  { 1, 2021, -1, -1, g_code_functionparamlist_2, (int)(sizeof(g_code_functionparamlist_2)/sizeof(g_code_functionparamlist_2[0])), -1, "':'" },
+  { 1, 2021, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
 };
 
-int PascalliParser::parse_functionparamlist() {
+int PascalliParser::parse_function_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "functionparamlist");
+  RuleScope _rs(this, "function_param_list");
   for (;;) {
-    const auto& N = g_nodes_functionparamlist[s];
+    const auto& N = g_nodes_function_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -789,14 +789,14 @@ int PascalliParser::parse_functionparamlist() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "functionparamlist");
+          this->rememberMismatch(N.termId, N.expected, "function_param_list");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 32: mr = this->parse_paramlist(); break;
+          case 38: mr = this->parse_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

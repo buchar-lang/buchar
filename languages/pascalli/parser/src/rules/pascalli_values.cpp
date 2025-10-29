@@ -286,7 +286,7 @@ struct _Node_true {
 	const char* expected; 
 };
 static const _Node_true g_nodes_true[] = {
-  { 1, 2031, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'" },
+  { 1, 2041, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'" },
 };
 
 int PascalliParser::parse_true() {
@@ -365,7 +365,7 @@ struct _Node_false {
 	const char* expected; 
 };
 static const _Node_false g_nodes_false[] = {
-  { 1, 2032, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'" },
+  { 1, 2042, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'" },
 };
 
 int PascalliParser::parse_false() {
@@ -407,66 +407,6 @@ int PascalliParser::parse_false() {
   } // for
 }
 
-struct _Node_cvalue {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 8, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 6, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 9, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 5, nullptr },
-};
-
-int PascalliParser::parse_cvalue() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "cvalue");
-  for (;;) {
-    const auto& N = g_nodes_cvalue[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "cvalue");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 8: mr = this->parse_number(); break;
-          case 6: mr = this->parse_string(); break;
-          case 9: mr = this->parse_true(); break;
-          case 5: mr = this->parse_false(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
 struct _Node_rvalue {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -478,7 +418,7 @@ struct _Node_rvalue {
 	const char* expected; 
 };
 static const _Node_rvalue g_nodes_rvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 11, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 15, nullptr },
 };
 
 int PascalliParser::parse_rvalue() {
@@ -505,7 +445,67 @@ int PascalliParser::parse_rvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_expression(); break;
+          case 15: mr = this->parse_expression(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_cvalue {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_cvalue g_nodes_cvalue[] = {
+  { 2, 0, -1, 1, nullptr, 0, 11, nullptr },
+  { 2, 0, -1, 2, nullptr, 0, 9, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 2, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 14, nullptr },
+};
+
+int PascalliParser::parse_cvalue() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "cvalue");
+  for (;;) {
+    const auto& N = g_nodes_cvalue[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "cvalue");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 11: mr = this->parse_number(); break;
+          case 9: mr = this->parse_string(); break;
+          case 2: mr = this->parse_true(); break;
+          case 14: mr = this->parse_false(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -532,7 +532,7 @@ struct _Node_lvalue {
 	const char* expected; 
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 2, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 5, nullptr },
 };
 
 int PascalliParser::parse_lvalue() {
@@ -559,7 +559,7 @@ int PascalliParser::parse_lvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
+          case 5: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

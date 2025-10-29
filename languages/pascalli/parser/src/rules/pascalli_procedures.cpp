@@ -12,7 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_proceduredeclaration_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_procedure_declaration_0[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -22,7 +22,7 @@ static const ::bucle::ast::assembler::Instr g_code_proceduredeclaration_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_proceduredeclaration_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_procedure_declaration_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -38,6 +38,14 @@ static const ::bucle::ast::assembler::Instr g_code_proceduredeclaration_2[] = {
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "procedure_name", true }
 },
 {
   ::bucle::ast::assembler::Op::Create,
@@ -78,9 +86,33 @@ static const ::bucle::ast::assembler::Instr g_code_proceduredeclaration_2[] = {
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_proceduredeclaration {
+struct _Node_procedure_declaration {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -90,18 +122,19 @@ struct _Node_proceduredeclaration {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_proceduredeclaration g_nodes_proceduredeclaration[] = {
-  { 1, 2022, 1, -1, g_code_proceduredeclaration_0, (int)(sizeof(g_code_proceduredeclaration_0)/sizeof(g_code_proceduredeclaration_0[0])), -1, "'procedure'" },
-  { 2, 0, 2, -1, nullptr, 0, 2, nullptr },
-  { 2, 0, -1, -1, g_code_proceduredeclaration_2, (int)(sizeof(g_code_proceduredeclaration_2)/sizeof(g_code_proceduredeclaration_2[0])), 18, nullptr },
+static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
+  { 1, 2030, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
+  { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 40, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 42, nullptr },
 };
 
-int PascalliParser::parse_proceduredeclaration() {
+int PascalliParser::parse_procedure_declaration() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "proceduredeclaration");
+  RuleScope _rs(this, "procedure_declaration");
   for (;;) {
-    const auto& N = g_nodes_proceduredeclaration[s];
+    const auto& N = g_nodes_procedure_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -113,15 +146,16 @@ int PascalliParser::parse_proceduredeclaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "proceduredeclaration");
+          this->rememberMismatch(N.termId, N.expected, "procedure_declaration");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
-          case 18: mr = this->parse_procedureparamlist(); break;
+          case 5: mr = this->parse_identifier(); break;
+          case 40: mr = this->parse_procedure_param_list(); break;
+          case 42: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -137,7 +171,7 @@ int PascalliParser::parse_proceduredeclaration() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_functiondeclaration_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_function_declaration_0[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -147,7 +181,7 @@ static const ::bucle::ast::assembler::Instr g_code_functiondeclaration_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_functiondeclaration_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_function_declaration_4[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RC,
@@ -197,6 +231,14 @@ static const ::bucle::ast::assembler::Instr g_code_functiondeclaration_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "function_name", true }
+},
+{
   ::bucle::ast::assembler::Op::SetNode,
   ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
@@ -219,9 +261,33 @@ static const ::bucle::ast::assembler::Instr g_code_functiondeclaration_4[] = {
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_functiondeclaration {
+struct _Node_function_declaration {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -231,20 +297,21 @@ struct _Node_functiondeclaration {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_functiondeclaration g_nodes_functiondeclaration[] = {
-  { 1, 2023, 1, -1, g_code_functiondeclaration_0, (int)(sizeof(g_code_functiondeclaration_0)/sizeof(g_code_functiondeclaration_0[0])), -1, "'function'" },
-  { 2, 0, 2, -1, nullptr, 0, 2, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 33, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 31, nullptr },
-  { 1, 2017, -1, -1, g_code_functiondeclaration_4, (int)(sizeof(g_code_functiondeclaration_4)/sizeof(g_code_functiondeclaration_4[0])), -1, "';'" },
+static const _Node_function_declaration g_nodes_function_declaration[] = {
+  { 1, 2031, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
+  { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 41, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 39, nullptr },
+  { 1, 2022, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'" },
+  { 2, 0, -1, -1, nullptr, 0, 42, nullptr },
 };
 
-int PascalliParser::parse_functiondeclaration() {
+int PascalliParser::parse_function_declaration() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "functiondeclaration");
+  RuleScope _rs(this, "function_declaration");
   for (;;) {
-    const auto& N = g_nodes_functiondeclaration[s];
+    const auto& N = g_nodes_function_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -256,16 +323,336 @@ int PascalliParser::parse_functiondeclaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "functiondeclaration");
+          this->rememberMismatch(N.termId, N.expected, "function_declaration");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
-          case 33: mr = this->parse_functionparamlist(); break;
-          case 31: mr = this->parse_typespecification(); break;
+          case 5: mr = this->parse_identifier(); break;
+          case 41: mr = this->parse_function_param_list(); break;
+          case 39: mr = this->parse_type_specification(); break;
+          case 42: mr = this->parse_routine_implementation(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_routine_implementation_1[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "StringASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "TEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "forward", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "IMPLEMENTATION",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_routine_implementation_3[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "StringASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "TEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "external", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "IMPLEMENTATION",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_routine_implementation_5[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_routine_implementation_7[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "IMPLEMENTATION",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_routine_implementation {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_routine_implementation g_nodes_routine_implementation[] = {
+  { 1, 2032, 1, 2, nullptr, 0, -1, "'forward'" },
+  { 1, 2022, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'" },
+  { 1, 2033, 3, 4, nullptr, 0, -1, "'external'" },
+  { 1, 2022, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'" },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 3, nullptr },
+  { 0, 0, 7, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 37, nullptr },
+  { 1, 2022, -1, -1, nullptr, 0, -1, "';'" },
+};
+
+int PascalliParser::parse_routine_implementation() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "routine_implementation");
+  for (;;) {
+    const auto& N = g_nodes_routine_implementation[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "routine_implementation");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 3: mr = this->parse_declaration(); break;
+          case 37: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

@@ -12,7 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_vardeclaration_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_var_declaration_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -30,7 +30,7 @@ static const ::bucle::ast::assembler::Instr g_code_vardeclaration_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_vardeclaration_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_var_declaration_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -72,7 +72,7 @@ static const ::bucle::ast::assembler::Instr g_code_vardeclaration_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_vardeclaration_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_var_declaration_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -122,7 +122,7 @@ static const ::bucle::ast::assembler::Instr g_code_vardeclaration_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_vardeclaration_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_var_declaration_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -164,7 +164,7 @@ static const ::bucle::ast::assembler::Instr g_code_vardeclaration_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_vardeclaration {
+struct _Node_var_declaration {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -174,19 +174,19 @@ struct _Node_vardeclaration {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_vardeclaration g_nodes_vardeclaration[] = {
-  { 1, 2033, 1, -1, g_code_vardeclaration_0, (int)(sizeof(g_code_vardeclaration_0)/sizeof(g_code_vardeclaration_0[0])), -1, "'var'" },
-  { 2, 0, 2, -1, g_code_vardeclaration_1, (int)(sizeof(g_code_vardeclaration_1)/sizeof(g_code_vardeclaration_1[0])), 37, nullptr },
-  { 2, 0, 2, 3, g_code_vardeclaration_2, (int)(sizeof(g_code_vardeclaration_2)/sizeof(g_code_vardeclaration_2[0])), 37, nullptr },
-  { 0, 0, -1, -1, g_code_vardeclaration_3, (int)(sizeof(g_code_vardeclaration_3)/sizeof(g_code_vardeclaration_3[0])), -1, nullptr },
+static const _Node_var_declaration g_nodes_var_declaration[] = {
+  { 1, 2043, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'" },
+  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 45, nullptr },
+  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 45, nullptr },
+  { 0, 0, -1, -1, g_code_var_declaration_3, (int)(sizeof(g_code_var_declaration_3)/sizeof(g_code_var_declaration_3[0])), -1, nullptr },
 };
 
-int PascalliParser::parse_vardeclaration() {
+int PascalliParser::parse_var_declaration() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "vardeclaration");
+  RuleScope _rs(this, "var_declaration");
   for (;;) {
-    const auto& N = g_nodes_vardeclaration[s];
+    const auto& N = g_nodes_var_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -198,14 +198,14 @@ int PascalliParser::parse_vardeclaration() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "vardeclaration");
+          this->rememberMismatch(N.termId, N.expected, "var_declaration");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_vardeclarationitem(); break;
+          case 45: mr = this->parse_var_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -221,7 +221,7 @@ int PascalliParser::parse_vardeclaration() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_variablessequence_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_variables_sequence_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -236,7 +236,7 @@ static const ::bucle::ast::assembler::Instr g_code_variablessequence_0[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "declaration", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "variable_declaration", true }
 },
 {
   ::bucle::ast::assembler::Op::Create,
@@ -271,7 +271,7 @@ static const ::bucle::ast::assembler::Instr g_code_variablessequence_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_variablessequence_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_variables_sequence_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -286,7 +286,7 @@ static const ::bucle::ast::assembler::Instr g_code_variablessequence_2[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "declaration", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "variable_declaration", true }
 },
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -329,7 +329,7 @@ static const ::bucle::ast::assembler::Instr g_code_variablessequence_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_variablessequence_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_variables_sequence_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -339,7 +339,7 @@ static const ::bucle::ast::assembler::Instr g_code_variablessequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_variablessequence {
+struct _Node_variables_sequence {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -349,19 +349,19 @@ struct _Node_variablessequence {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_variablessequence g_nodes_variablessequence[] = {
-  { 2, 0, 1, -1, g_code_variablessequence_0, (int)(sizeof(g_code_variablessequence_0)/sizeof(g_code_variablessequence_0[0])), 2, nullptr },
+static const _Node_variables_sequence g_nodes_variables_sequence[] = {
+  { 2, 0, 1, -1, g_code_variables_sequence_0, (int)(sizeof(g_code_variables_sequence_0)/sizeof(g_code_variables_sequence_0[0])), 5, nullptr },
   { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_variablessequence_2, (int)(sizeof(g_code_variablessequence_2)/sizeof(g_code_variablessequence_2[0])), 2, nullptr },
-  { 0, 0, -1, -1, g_code_variablessequence_3, (int)(sizeof(g_code_variablessequence_3)/sizeof(g_code_variablessequence_3[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_variables_sequence_2, (int)(sizeof(g_code_variables_sequence_2)/sizeof(g_code_variables_sequence_2[0])), 5, nullptr },
+  { 0, 0, -1, -1, g_code_variables_sequence_3, (int)(sizeof(g_code_variables_sequence_3)/sizeof(g_code_variables_sequence_3[0])), -1, nullptr },
 };
 
-int PascalliParser::parse_variablessequence() {
+int PascalliParser::parse_variables_sequence() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "variablessequence");
+  RuleScope _rs(this, "variables_sequence");
   for (;;) {
-    const auto& N = g_nodes_variablessequence[s];
+    const auto& N = g_nodes_variables_sequence[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -373,14 +373,14 @@ int PascalliParser::parse_variablessequence() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "variablessequence");
+          this->rememberMismatch(N.termId, N.expected, "variables_sequence");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
+          case 5: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -396,7 +396,7 @@ int PascalliParser::parse_variablessequence() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_vardeclarationitem_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_var_declaration_item_3[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -446,7 +446,7 @@ static const ::bucle::ast::assembler::Instr g_code_vardeclarationitem_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_vardeclarationitem {
+struct _Node_var_declaration_item {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -456,19 +456,19 @@ struct _Node_vardeclarationitem {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_vardeclarationitem g_nodes_vardeclarationitem[] = {
-  { 2, 0, 1, -1, nullptr, 0, 10, nullptr },
+static const _Node_var_declaration_item g_nodes_var_declaration_item[] = {
+  { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
   { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 31, nullptr },
-  { 1, 2017, -1, -1, g_code_vardeclarationitem_3, (int)(sizeof(g_code_vardeclarationitem_3)/sizeof(g_code_vardeclarationitem_3[0])), -1, "';'" },
+  { 2, 0, 3, -1, nullptr, 0, 39, nullptr },
+  { 1, 2022, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'" },
 };
 
-int PascalliParser::parse_vardeclarationitem() {
+int PascalliParser::parse_var_declaration_item() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "vardeclarationitem");
+  RuleScope _rs(this, "var_declaration_item");
   for (;;) {
-    const auto& N = g_nodes_vardeclarationitem[s];
+    const auto& N = g_nodes_var_declaration_item[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -480,15 +480,15 @@ int PascalliParser::parse_vardeclarationitem() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "vardeclarationitem");
+          this->rememberMismatch(N.termId, N.expected, "var_declaration_item");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 10: mr = this->parse_variablessequence(); break;
-          case 31: mr = this->parse_typespecification(); break;
+          case 6: mr = this->parse_variables_sequence(); break;
+          case 39: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

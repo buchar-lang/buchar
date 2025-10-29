@@ -9,7 +9,7 @@
 // Noncontextual note: each alternative starts with a distinct terminal: $, #, @, '-', '+', 'not', '('
 // ─────────────────────────────────────────────────────────────────────────────
 
-<after_ident_operand> = 
+<after_ident_operand_forking> = 
     '(' : {
                 // turn [var] → [call]
                 LOG <function_call_arguments> BEGIN;
@@ -20,7 +20,7 @@
                 SETNODEB CALLEE RA;
                 PUSH RB                                // [call]
             }
-        <argumentlist> : {
+        <argument_list> : {
                 // attach args to call
                 POP RA;                                // RA = argsHead
                 POP RB;                                // RB = call
@@ -41,7 +41,7 @@
 
 <operand> =
     // identifier possibly followed by a function-call argument list
-    <identifier> <after_ident_operand>
+    <identifier> <after_ident_operand_forking>
     ,
     <number>
     ,
@@ -96,19 +96,19 @@
 // * Third:  =, <>, <, <=, >, >=
 // ─────────────────────────────────────────────────────────────────────────────
 
-<BinaryOperandsFirstPriority> =
+<binary_operands_first_priority> =
     '*'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     '/'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     'div': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
     'mod': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     'and': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
 
-<BinaryOperandsSecondPriority> =
+<binary_operands_second_priority> =
     '+'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     '-'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     'or' : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
 
-<BinaryOperandsRelational> =
+<binary_operands_relational> =
     '='   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
     '<>'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
     '<'   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
@@ -126,7 +126,7 @@
     <operand>;                                  // (power tier omitted for pure Pascal)
 
 <term> =
-    <factor> [ <BinaryOperandsFirstPriority> <factor> : {
+    <factor> [ <binary_operands_first_priority> <factor> : {
             POP RA;                              // RA = rhs
             POP RB;                              // RB = op node
             POP RC;                              // RC = lhs
@@ -135,8 +135,8 @@
             PUSH RB                              // result node
         } ];
 
-<simpleexpression> =
-    <term> [ <BinaryOperandsSecondPriority> <term> : {
+<simple_expression> =
+    <term> [ <binary_operands_second_priority> <term> : {
             POP RA;                              // rhs
             POP RB;                              // op
             POP RC;                              // lhs
@@ -147,7 +147,7 @@
 
 // Final expression: optional relational comparison (lowest precedence)
 <expression> =
-    <simpleexpression> [ <BinaryOperandsRelational> <simpleexpression> : {
+    <simple_expression> [ <binary_operands_relational> <simple_expression> : {
             POP RA;                              // rhs
             POP RB;                              // op
             POP RC;                              // lhs

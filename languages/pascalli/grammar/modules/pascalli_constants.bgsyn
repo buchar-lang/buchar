@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-<constdeclarationitem> =
+<const_declaration_item> =
     <identifier> '=' : { 
             PUSHTOKEN; 
         } <cvalue> ';' : {
@@ -19,14 +19,14 @@
         }
     ;
 
-<constdeclaration> =
+<const_declaration> =
     'const' : {
-            LOG <constdeclaration> BEGIN;
+            LOG <const_declaration> BEGIN;
             LOGINDENT UP;
 			CREATE RA ConstDeclarationBlockASTNode; 
             PUSH RA;                                  // [block]			
         }
-    <constdeclarationitem> : {
+    <const_declaration_item> : {
             // start list in source order: [block, head, tail=head]
             POP RA;                                   // RA = first item
             CREATE RB SequenceItemASTNode;            // RB = head
@@ -34,7 +34,7 @@
             PUSH RB;                                  // [block, head]
             DUP                                       // [block, head, tail=head]
         }
-    [ <constdeclarationitem> : {
+    [ <const_declaration_item> : {
             // append: stack before action: [block, head, tail, item]
             POP RA;                                   // RA = item
             POP RB;                                   // RB = tail
@@ -51,7 +51,7 @@
         SETNODEB CONSTANTS RA;                    // block.CONSTANTS = head
         PUSH RB;
     	LOGINDENT DOWN;
-        LOG <constdeclaration> END;
+        LOG <const_declaration> END;
     }
     ;
 

@@ -4,10 +4,10 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-<variablessequence> =
+<variables_sequence> =
     <identifier> : {
         // begin id list in source order: [head, tail=head]
-        LOG <variablessequence> BEGIN;
+        LOG <variables_sequence> BEGIN;
         LOGINDENT UP;
 		POP RA;                                
         SETA role 'variable_declaration';
@@ -29,12 +29,12 @@
     : {
         POP RB;                                 // drop tail, leave head
         LOGINDENT DOWN;
-        LOG <variablessequence> END;
+        LOG <variables_sequence> END;
     }
     ;
 
-<vardeclarationitem> =
-    <variablessequence> ':' <typespecification> ';' : {
+<var_declaration_item> =
+    <variables_sequence> ':' <type_specification> ';' : {
             POP RA; 
             POP RB; 
             CREATE RC VarDeclarationItemASTNode;
@@ -44,14 +44,14 @@
         }
     ;
 
-<vardeclaration> =
+<var_declaration> =
     'var' : {
-        LOG <vardeclaration> BEGIN;
+        LOG <var_declaration> BEGIN;
         LOGINDENT UP;
         CREATE RA VarDeclarationBlockASTNode;
         PUSH RA                                  // [block]
     }
-    <vardeclarationitem> : {
+    <var_declaration_item> : {
         // start var-item list: [block, head, tail=head]
         POP RA;
         CREATE RB SequenceItemASTNode;
@@ -59,7 +59,7 @@
         PUSH RB;
         DUP
     }
-    [ <vardeclarationitem> : {
+    [ <var_declaration_item> : {
         // append: [block, head, tail, item]
         POP RA;
         POP RB;                                  // RB = tail
@@ -76,6 +76,6 @@
         SETNODEB VARIABLES RA;
         PUSH RB;
         LOGINDENT DOWN;
-        LOG <vardeclaration> END;
+        LOG <var_declaration> END;
     }
     ;

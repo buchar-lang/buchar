@@ -5,18 +5,18 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 <declaration> =
-    <labeldeclaration>
+    <label_declaration>
     ,
-    <constdeclaration> 
+    <const_declaration> 
     ,
-    <vardeclaration>
+    <var_declaration>
     ,
-    <proceduredeclaration>
+    <procedure_declaration>
     ,
-    <functiondeclaration>
+    <function_declaration>
     ;
 
-<programdeclaration> =
+<program_declaration> =
     'program' : {
         PUSHTOKEN; 
     } 
@@ -30,8 +30,8 @@
     }
     ;
 
-<programsequence> =
-    <programdeclaration> : {
+<program_sequence> =
+    <program_declaration> : {
         // top-level list in source order: [head, tail=head]
         LOG <programsequence> BEGIN;
         LOGINDENT UP;
@@ -50,7 +50,7 @@
         SETNODEB NEXT RC;                        // tail.NEXT = newTail
         PUSH RC                                  // [head, newTail]
     } ]  
-    <compoundstatement> : {
+    <compound_statement> : {
         // append: [head, tail, stmt]
         POP RA;                                  // RA = stmt
         POP RB;                                  // RB = tail

@@ -1,4 +1,4 @@
-program test_pass_001;
+program test_pass_002;
 const 
     pi = 3.14;
     e = 2.71;

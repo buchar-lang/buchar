@@ -19,9 +19,10 @@ namespace bucle::langs::pascalli::ast {
 class ProcedureDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ProcedureDeclarationASTNode> {
     std::unique_ptr<BaseASTNode> IDENT;
     std::unique_ptr<BaseASTNode> PARAMETERS;
+    std::unique_ptr<BaseASTNode> IMPLEMENTATION;
 public:
-    ProcedureDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr) {}
-    ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters);
+    ProcedureDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), IMPLEMENTATION(nullptr) {}
+    ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> implementation);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 };
 
@@ -32,9 +33,10 @@ class FunctionDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<Funct
     std::unique_ptr<BaseASTNode> IDENT;
     std::unique_ptr<BaseASTNode> PARAMETERS;
     std::unique_ptr<BaseASTNode> RETURNTYPE;
+    std::unique_ptr<BaseASTNode> IMPLEMENTATION;
 public:
-    FunctionDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), RETURNTYPE(nullptr) {}
-    FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType);
+    FunctionDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), RETURNTYPE(nullptr), IMPLEMENTATION(nullptr) {}
+    FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType, std::unique_ptr<BaseASTNode> implementation);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 };
 

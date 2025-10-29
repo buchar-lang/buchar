@@ -12,7 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_operand_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -20,6 +20,14 @@ static const ::bucle::ast::assembler::Instr g_code_operand_1[] = {
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "func_callee", true }
 },
 {
   ::bucle::ast::assembler::Op::Create,
@@ -46,7 +54,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -80,7 +88,90 @@ static const ::bucle::ast::assembler::Instr g_code_operand_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "variable_operand_rhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_after_ident_operand_forking {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_after_ident_operand_forking g_nodes_after_ident_operand_forking[] = {
+  { 1, 2000, 1, 3, g_code_after_ident_operand_forking_0, (int)(sizeof(g_code_after_ident_operand_forking_0)/sizeof(g_code_after_ident_operand_forking_0[0])), -1, "'('" },
+  { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 4, nullptr },
+  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
+  { 0, 0, -1, -1, g_code_after_ident_operand_forking_3, (int)(sizeof(g_code_after_ident_operand_forking_3)/sizeof(g_code_after_ident_operand_forking_3[0])), -1, nullptr },
+};
+
+int PascalliParser::parse_after_ident_operand_forking() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "after_ident_operand_forking");
+  for (;;) {
+    const auto& N = g_nodes_after_ident_operand_forking[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "after_ident_operand_forking");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 4: mr = this->parse_argument_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_operand_6[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -90,7 +181,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_7[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -140,7 +231,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_8[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -150,7 +241,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_12[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -200,7 +291,17 @@ static const ::bucle::ast::assembler::Instr g_code_operand_12[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_14[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
+{
+  ::bucle::ast::assembler::Op::PushToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -214,6 +315,14 @@ static const ::bucle::ast::assembler::Instr g_code_operand_14[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "UnaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::PopToken,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
@@ -253,23 +362,20 @@ struct _Node_operand {
 	const char* expected; 
 };
 static const _Node_operand g_nodes_operand[] = {
-  { 2, 0, 1, 5, nullptr, 0, 2, nullptr },
-  { 1, 2000, 2, 4, g_code_operand_1, (int)(sizeof(g_code_operand_1)/sizeof(g_code_operand_1[0])), -1, "'('" },
-  { 2, 0, 3, -1, g_code_operand_2, (int)(sizeof(g_code_operand_2)/sizeof(g_code_operand_2[0])), 4, nullptr },
-  { 1, 2001, 4, -1, nullptr, 0, -1, "')'" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 6, nullptr, 0, 8, nullptr },
-  { 2, 0, -1, 7, nullptr, 0, 6, nullptr },
-  { 2, 0, -1, 8, nullptr, 0, 9, nullptr },
-  { 2, 0, -1, 9, nullptr, 0, 5, nullptr },
-  { 1, 2002, 10, 11, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), -1, "'-'" },
-  { 2, 0, -1, -1, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), 3, nullptr },
-  { 1, 2003, 12, 13, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), -1, "'+'" },
-  { 2, 0, -1, -1, g_code_operand_12, (int)(sizeof(g_code_operand_12)/sizeof(g_code_operand_12[0])), 3, nullptr },
-  { 1, 2004, 14, 15, nullptr, 0, -1, "'not'" },
-  { 2, 0, -1, -1, g_code_operand_14, (int)(sizeof(g_code_operand_14)/sizeof(g_code_operand_14[0])), 3, nullptr },
-  { 1, 2000, 16, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 17, -1, nullptr, 0, 11, nullptr },
+  { 2, 0, 1, 2, nullptr, 0, 5, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 1, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 11, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 9, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 2, nullptr },
+  { 2, 0, -1, 6, nullptr, 0, 14, nullptr },
+  { 1, 2002, 7, 8, g_code_operand_6, (int)(sizeof(g_code_operand_6)/sizeof(g_code_operand_6[0])), -1, "'-'" },
+  { 2, 0, -1, -1, g_code_operand_7, (int)(sizeof(g_code_operand_7)/sizeof(g_code_operand_7[0])), 8, nullptr },
+  { 1, 2003, 9, 10, g_code_operand_8, (int)(sizeof(g_code_operand_8)/sizeof(g_code_operand_8[0])), -1, "'+'" },
+  { 2, 0, -1, -1, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), 8, nullptr },
+  { 1, 2004, 11, 12, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), -1, "'not'" },
+  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 8, nullptr },
+  { 1, 2000, 13, -1, nullptr, 0, -1, "'('" },
+  { 2, 0, 14, -1, nullptr, 0, 15, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -297,14 +403,14 @@ int PascalliParser::parse_operand() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 2: mr = this->parse_identifier(); break;
-          case 4: mr = this->parse_argumentlist(); break;
-          case 8: mr = this->parse_number(); break;
-          case 6: mr = this->parse_string(); break;
-          case 9: mr = this->parse_true(); break;
-          case 5: mr = this->parse_false(); break;
-          case 3: mr = this->parse_operand(); break;
-          case 11: mr = this->parse_expression(); break;
+          case 5: mr = this->parse_identifier(); break;
+          case 1: mr = this->parse_after_ident_operand_forking(); break;
+          case 11: mr = this->parse_number(); break;
+          case 9: mr = this->parse_string(); break;
+          case 2: mr = this->parse_true(); break;
+          case 14: mr = this->parse_false(); break;
+          case 8: mr = this->parse_operand(); break;
+          case 15: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -381,9 +487,9 @@ struct _Node_expression {
 	const char* expected; 
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 20, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 16, nullptr },
-  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 20, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 24, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 20, nullptr },
+  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 24, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -411,8 +517,8 @@ int PascalliParser::parse_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_simpleexpression(); break;
-          case 16: mr = this->parse_BinaryOperandsRelational(); break;
+          case 24: mr = this->parse_simple_expression(); break;
+          case 20: mr = this->parse_binary_operands_relational(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -428,7 +534,7 @@ int PascalliParser::parse_expression() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -454,7 +560,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_0
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_1[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -480,7 +586,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_1
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -506,7 +612,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_2
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_3[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -532,7 +638,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_3
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_4[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -558,7 +664,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsFirstPriority_4
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_BinaryOperandsFirstPriority {
+struct _Node_binary_operands_first_priority {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -568,20 +674,20 @@ struct _Node_BinaryOperandsFirstPriority {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_BinaryOperandsFirstPriority g_nodes_BinaryOperandsFirstPriority[] = {
-  { 1, 2005, -1, 1, g_code_BinaryOperandsFirstPriority_0, (int)(sizeof(g_code_BinaryOperandsFirstPriority_0)/sizeof(g_code_BinaryOperandsFirstPriority_0[0])), -1, "'*'" },
-  { 1, 2006, -1, 2, g_code_BinaryOperandsFirstPriority_1, (int)(sizeof(g_code_BinaryOperandsFirstPriority_1)/sizeof(g_code_BinaryOperandsFirstPriority_1[0])), -1, "'/'" },
-  { 1, 2007, -1, 3, g_code_BinaryOperandsFirstPriority_2, (int)(sizeof(g_code_BinaryOperandsFirstPriority_2)/sizeof(g_code_BinaryOperandsFirstPriority_2[0])), -1, "'div'" },
-  { 1, 2008, -1, 4, g_code_BinaryOperandsFirstPriority_3, (int)(sizeof(g_code_BinaryOperandsFirstPriority_3)/sizeof(g_code_BinaryOperandsFirstPriority_3[0])), -1, "'mod'" },
-  { 1, 2009, -1, -1, g_code_BinaryOperandsFirstPriority_4, (int)(sizeof(g_code_BinaryOperandsFirstPriority_4)/sizeof(g_code_BinaryOperandsFirstPriority_4[0])), -1, "'and'" },
+static const _Node_binary_operands_first_priority g_nodes_binary_operands_first_priority[] = {
+  { 1, 2005, -1, 1, g_code_binary_operands_first_priority_0, (int)(sizeof(g_code_binary_operands_first_priority_0)/sizeof(g_code_binary_operands_first_priority_0[0])), -1, "'*'" },
+  { 1, 2006, -1, 2, g_code_binary_operands_first_priority_1, (int)(sizeof(g_code_binary_operands_first_priority_1)/sizeof(g_code_binary_operands_first_priority_1[0])), -1, "'/'" },
+  { 1, 2007, -1, 3, g_code_binary_operands_first_priority_2, (int)(sizeof(g_code_binary_operands_first_priority_2)/sizeof(g_code_binary_operands_first_priority_2[0])), -1, "'div'" },
+  { 1, 2008, -1, 4, g_code_binary_operands_first_priority_3, (int)(sizeof(g_code_binary_operands_first_priority_3)/sizeof(g_code_binary_operands_first_priority_3[0])), -1, "'mod'" },
+  { 1, 2009, -1, -1, g_code_binary_operands_first_priority_4, (int)(sizeof(g_code_binary_operands_first_priority_4)/sizeof(g_code_binary_operands_first_priority_4[0])), -1, "'and'" },
 };
 
-int PascalliParser::parse_BinaryOperandsFirstPriority() {
+int PascalliParser::parse_binary_operands_first_priority() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "BinaryOperandsFirstPriority");
+  RuleScope _rs(this, "binary_operands_first_priority");
   for (;;) {
-    const auto& N = g_nodes_BinaryOperandsFirstPriority[s];
+    const auto& N = g_nodes_binary_operands_first_priority[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -593,7 +699,7 @@ int PascalliParser::parse_BinaryOperandsFirstPriority() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "BinaryOperandsFirstPriority");
+          this->rememberMismatch(N.termId, N.expected, "binary_operands_first_priority");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
@@ -615,7 +721,7 @@ int PascalliParser::parse_BinaryOperandsFirstPriority() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priority_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -641,7 +747,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priority_1[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -667,7 +773,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priority_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -693,7 +799,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsSecondPriority_
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_BinaryOperandsSecondPriority {
+struct _Node_binary_operands_second_priority {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -703,18 +809,18 @@ struct _Node_BinaryOperandsSecondPriority {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_BinaryOperandsSecondPriority g_nodes_BinaryOperandsSecondPriority[] = {
-  { 1, 2003, -1, 1, g_code_BinaryOperandsSecondPriority_0, (int)(sizeof(g_code_BinaryOperandsSecondPriority_0)/sizeof(g_code_BinaryOperandsSecondPriority_0[0])), -1, "'+'" },
-  { 1, 2002, -1, 2, g_code_BinaryOperandsSecondPriority_1, (int)(sizeof(g_code_BinaryOperandsSecondPriority_1)/sizeof(g_code_BinaryOperandsSecondPriority_1[0])), -1, "'-'" },
-  { 1, 2010, -1, -1, g_code_BinaryOperandsSecondPriority_2, (int)(sizeof(g_code_BinaryOperandsSecondPriority_2)/sizeof(g_code_BinaryOperandsSecondPriority_2[0])), -1, "'or'" },
+static const _Node_binary_operands_second_priority g_nodes_binary_operands_second_priority[] = {
+  { 1, 2003, -1, 1, g_code_binary_operands_second_priority_0, (int)(sizeof(g_code_binary_operands_second_priority_0)/sizeof(g_code_binary_operands_second_priority_0[0])), -1, "'+'" },
+  { 1, 2002, -1, 2, g_code_binary_operands_second_priority_1, (int)(sizeof(g_code_binary_operands_second_priority_1)/sizeof(g_code_binary_operands_second_priority_1[0])), -1, "'-'" },
+  { 1, 2010, -1, -1, g_code_binary_operands_second_priority_2, (int)(sizeof(g_code_binary_operands_second_priority_2)/sizeof(g_code_binary_operands_second_priority_2[0])), -1, "'or'" },
 };
 
-int PascalliParser::parse_BinaryOperandsSecondPriority() {
+int PascalliParser::parse_binary_operands_second_priority() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "BinaryOperandsSecondPriority");
+  RuleScope _rs(this, "binary_operands_second_priority");
   for (;;) {
-    const auto& N = g_nodes_BinaryOperandsSecondPriority[s];
+    const auto& N = g_nodes_binary_operands_second_priority[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -726,7 +832,7 @@ int PascalliParser::parse_BinaryOperandsSecondPriority() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "BinaryOperandsSecondPriority");
+          this->rememberMismatch(N.termId, N.expected, "binary_operands_second_priority");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
@@ -748,7 +854,7 @@ int PascalliParser::parse_BinaryOperandsSecondPriority() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -774,7 +880,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_0[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_1[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -800,7 +906,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_1[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -826,7 +932,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_2[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_3[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -852,7 +958,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_3[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_4[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -878,7 +984,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_4[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_5[] = {
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_5[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -904,7 +1010,7 @@ static const ::bucle::ast::assembler::Instr g_code_BinaryOperandsRelational_5[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_BinaryOperandsRelational {
+struct _Node_binary_operands_relational {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -914,21 +1020,21 @@ struct _Node_BinaryOperandsRelational {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_BinaryOperandsRelational g_nodes_BinaryOperandsRelational[] = {
-  { 1, 2011, -1, 1, g_code_BinaryOperandsRelational_0, (int)(sizeof(g_code_BinaryOperandsRelational_0)/sizeof(g_code_BinaryOperandsRelational_0[0])), -1, "'='" },
-  { 1, 2012, -1, 2, g_code_BinaryOperandsRelational_1, (int)(sizeof(g_code_BinaryOperandsRelational_1)/sizeof(g_code_BinaryOperandsRelational_1[0])), -1, "'<>'" },
-  { 1, 2013, -1, 3, g_code_BinaryOperandsRelational_2, (int)(sizeof(g_code_BinaryOperandsRelational_2)/sizeof(g_code_BinaryOperandsRelational_2[0])), -1, "'<'" },
-  { 1, 2014, -1, 4, g_code_BinaryOperandsRelational_3, (int)(sizeof(g_code_BinaryOperandsRelational_3)/sizeof(g_code_BinaryOperandsRelational_3[0])), -1, "'<='" },
-  { 1, 2015, -1, 5, g_code_BinaryOperandsRelational_4, (int)(sizeof(g_code_BinaryOperandsRelational_4)/sizeof(g_code_BinaryOperandsRelational_4[0])), -1, "'>'" },
-  { 1, 2016, -1, -1, g_code_BinaryOperandsRelational_5, (int)(sizeof(g_code_BinaryOperandsRelational_5)/sizeof(g_code_BinaryOperandsRelational_5[0])), -1, "'>='" },
+static const _Node_binary_operands_relational g_nodes_binary_operands_relational[] = {
+  { 1, 2011, -1, 1, g_code_binary_operands_relational_0, (int)(sizeof(g_code_binary_operands_relational_0)/sizeof(g_code_binary_operands_relational_0[0])), -1, "'='" },
+  { 1, 2012, -1, 2, g_code_binary_operands_relational_1, (int)(sizeof(g_code_binary_operands_relational_1)/sizeof(g_code_binary_operands_relational_1[0])), -1, "'<>'" },
+  { 1, 2013, -1, 3, g_code_binary_operands_relational_2, (int)(sizeof(g_code_binary_operands_relational_2)/sizeof(g_code_binary_operands_relational_2[0])), -1, "'<'" },
+  { 1, 2014, -1, 4, g_code_binary_operands_relational_3, (int)(sizeof(g_code_binary_operands_relational_3)/sizeof(g_code_binary_operands_relational_3[0])), -1, "'<='" },
+  { 1, 2015, -1, 5, g_code_binary_operands_relational_4, (int)(sizeof(g_code_binary_operands_relational_4)/sizeof(g_code_binary_operands_relational_4[0])), -1, "'>'" },
+  { 1, 2016, -1, -1, g_code_binary_operands_relational_5, (int)(sizeof(g_code_binary_operands_relational_5)/sizeof(g_code_binary_operands_relational_5[0])), -1, "'>='" },
 };
 
-int PascalliParser::parse_BinaryOperandsRelational() {
+int PascalliParser::parse_binary_operands_relational() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "BinaryOperandsRelational");
+  RuleScope _rs(this, "binary_operands_relational");
   for (;;) {
-    const auto& N = g_nodes_BinaryOperandsRelational[s];
+    const auto& N = g_nodes_binary_operands_relational[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -940,7 +1046,7 @@ int PascalliParser::parse_BinaryOperandsRelational() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "BinaryOperandsRelational");
+          this->rememberMismatch(N.termId, N.expected, "binary_operands_relational");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
@@ -973,7 +1079,7 @@ struct _Node_factor {
 	const char* expected; 
 };
 static const _Node_factor g_nodes_factor[] = {
-  { 2, 0, -1, -1, nullptr, 0, 3, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 8, nullptr },
 };
 
 int PascalliParser::parse_factor() {
@@ -1000,7 +1106,7 @@ int PascalliParser::parse_factor() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 3: mr = this->parse_operand(); break;
+          case 8: mr = this->parse_operand(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1077,9 +1183,9 @@ struct _Node_term {
 	const char* expected; 
 };
 static const _Node_term g_nodes_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 14, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 12, nullptr },
-  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 14, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 21, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 16, nullptr },
+  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 21, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1107,8 +1213,8 @@ int PascalliParser::parse_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 14: mr = this->parse_factor(); break;
-          case 12: mr = this->parse_BinaryOperandsFirstPriority(); break;
+          case 21: mr = this->parse_factor(); break;
+          case 16: mr = this->parse_binary_operands_first_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1124,7 +1230,7 @@ int PascalliParser::parse_term() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_simpleexpression_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_simple_expression_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -1174,7 +1280,7 @@ static const ::bucle::ast::assembler::Instr g_code_simpleexpression_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_simpleexpression {
+struct _Node_simple_expression {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -1184,19 +1290,19 @@ struct _Node_simpleexpression {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_simpleexpression g_nodes_simpleexpression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 19, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 15, nullptr },
-  { 2, 0, 1, -1, g_code_simpleexpression_2, (int)(sizeof(g_code_simpleexpression_2)/sizeof(g_code_simpleexpression_2[0])), 19, nullptr },
+static const _Node_simple_expression g_nodes_simple_expression[] = {
+  { 2, 0, 1, -1, nullptr, 0, 22, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 17, nullptr },
+  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 22, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
-int PascalliParser::parse_simpleexpression() {
+int PascalliParser::parse_simple_expression() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "simpleexpression");
+  RuleScope _rs(this, "simple_expression");
   for (;;) {
-    const auto& N = g_nodes_simpleexpression[s];
+    const auto& N = g_nodes_simple_expression[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1208,15 +1314,15 @@ int PascalliParser::parse_simpleexpression() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "simpleexpression");
+          this->rememberMismatch(N.termId, N.expected, "simple_expression");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 19: mr = this->parse_term(); break;
-          case 15: mr = this->parse_BinaryOperandsSecondPriority(); break;
+          case 22: mr = this->parse_term(); break;
+          case 17: mr = this->parse_binary_operands_second_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

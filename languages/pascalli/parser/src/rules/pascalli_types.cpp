@@ -12,7 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_typespecification_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -38,7 +38,7 @@ static const ::bucle::ast::assembler::Instr g_code_typespecification_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_typespecification_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_1[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -64,7 +64,7 @@ static const ::bucle::ast::assembler::Instr g_code_typespecification_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_typespecification_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_2[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -90,7 +90,7 @@ static const ::bucle::ast::assembler::Instr g_code_typespecification_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_typespecification_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_3[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -116,7 +116,7 @@ static const ::bucle::ast::assembler::Instr g_code_typespecification_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_typespecification {
+struct _Node_type_specification {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -126,19 +126,19 @@ struct _Node_typespecification {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_typespecification g_nodes_typespecification[] = {
-  { 1, 2027, -1, 1, g_code_typespecification_0, (int)(sizeof(g_code_typespecification_0)/sizeof(g_code_typespecification_0[0])), -1, "'integer'" },
-  { 1, 2028, -1, 2, g_code_typespecification_1, (int)(sizeof(g_code_typespecification_1)/sizeof(g_code_typespecification_1[0])), -1, "'real'" },
-  { 1, 2029, -1, 3, g_code_typespecification_2, (int)(sizeof(g_code_typespecification_2)/sizeof(g_code_typespecification_2[0])), -1, "'string'" },
-  { 1, 2030, -1, -1, g_code_typespecification_3, (int)(sizeof(g_code_typespecification_3)/sizeof(g_code_typespecification_3[0])), -1, "'boolean'" },
+static const _Node_type_specification g_nodes_type_specification[] = {
+  { 1, 2037, -1, 1, g_code_type_specification_0, (int)(sizeof(g_code_type_specification_0)/sizeof(g_code_type_specification_0[0])), -1, "'integer'" },
+  { 1, 2038, -1, 2, g_code_type_specification_1, (int)(sizeof(g_code_type_specification_1)/sizeof(g_code_type_specification_1[0])), -1, "'real'" },
+  { 1, 2039, -1, 3, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), -1, "'string'" },
+  { 1, 2040, -1, -1, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
 };
 
-int PascalliParser::parse_typespecification() {
+int PascalliParser::parse_type_specification() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "typespecification");
+  RuleScope _rs(this, "type_specification");
   for (;;) {
-    const auto& N = g_nodes_typespecification[s];
+    const auto& N = g_nodes_type_specification[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -150,7 +150,7 @@ int PascalliParser::parse_typespecification() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "typespecification");
+          this->rememberMismatch(N.termId, N.expected, "type_specification");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }

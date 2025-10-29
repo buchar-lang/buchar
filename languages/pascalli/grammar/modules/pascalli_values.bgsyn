@@ -60,4 +60,5 @@
     ;
 
 <rvalue> =
-    <expression>;
+    <expression>
+    ;

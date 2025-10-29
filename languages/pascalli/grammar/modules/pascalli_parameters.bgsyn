@@ -4,10 +4,10 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-<paramvariablessequence> =
+<param_variables_sequence> =
     <identifier> : {
         // begin id list in source order: [head, tail=head]
-        LOG <paramvariablessequence> BEGIN;
+        LOG <param_variables_sequence> BEGIN;
         LOGINDENT UP;
         POP RA;
         SETA role 'parameter';
@@ -29,12 +29,12 @@
     : {
         POP RB;                                   // drop tail, leave head
         LOGINDENT DOWN;
-        LOG <paramvariablessequence> END;
+        LOG <param_variables_sequence> END;
     }
     ;
 
-<paramdeclarationitem> =
-    <paramvariablessequence> ':' <typespecification> : {
+<param_declaration_item> =
+    <param_variables_sequence> ':' <type_specification> : {
         POP RA;                                   // RA = type
         POP RB;                                   // RB = identifiers(head)
         CREATE RC ParamDeclarationItemASTNode;
@@ -45,14 +45,14 @@
     ;
 
 // Builds a SequenceItem list of ParamDeclarationItemASTNode inside ( ... )
-<paramlist> =
+<param_list> =
     '(' : {
             LOG <paramlist> BEGIN;
             LOGINDENT UP;
 			CREATE RA ParamDeclarationBlockASTNode; 
             PUSH RA;                                  // [block]			
         }
-    <paramdeclarationitem> : {
+    <param_declaration_item> : {
         // start list: [head, tail=head]
         LOG <paramlist> BEGIN;
         LOGINDENT UP;
@@ -62,7 +62,7 @@
         PUSH RB;
         DUP
     }
-    [ ';' <paramdeclarationitem> : {
+    [ ';' <param_declaration_item> : {
         // append: [head, tail, item]
         POP RA;
         POP RB;                                  // RB = tail
@@ -82,8 +82,8 @@
     }
     ;
 
-<procedureparamlist> =
-    <paramlist>  ';'
+<procedure_param_list> =
+    <param_list>  ';'
     ,
     ';' : {
         // no parameters
@@ -92,8 +92,8 @@
     }
     ;
 
-<functionparamlist> =
-    <paramlist>  ':'
+<function_param_list> =
+    <param_list>  ':'
     ,
     ':' : {
         // no parameters
@@ -102,7 +102,7 @@
     }
     ;
 
-<argumentlist>  =
+<argument_list>  =
     <rvalue> : {
         // start: [head, tail=head]
         POP RA;                                   // RA = expr
