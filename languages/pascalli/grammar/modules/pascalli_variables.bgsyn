@@ -10,7 +10,7 @@
         LOG <variablessequence> BEGIN;
         LOGINDENT UP;
 		POP RA;                                
-        SETA role 'declaration';
+        SETA role 'variable_declaration';
         CREATE RB SequenceItemASTNode;        
         SETNODEB ITEM RA;                     
         PUSH RB;                        
@@ -18,8 +18,8 @@
     }
     [ ',' <identifier> : {
         // append: stack before action: [head, tail, ident]
-        POP RA;                                
-        SETA role 'declaration';
+        POP RA;                                 // RA = ident
+        SETA role 'variable_declaration';
         POP RB;                                 // RB = tail
         CREATE RC SequenceItemASTNode;          // RC = newTail
         SETNODEC ITEM RA;                       // newTail.ITEM = ident

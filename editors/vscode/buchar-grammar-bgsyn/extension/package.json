@@ -2,7 +2,7 @@
   "name": "buchar-grammar-bgsyn",
   "displayName": "Buchar Grammar (BGSYN)",
   "description": "Syntax highlighting for Buchar grammar description files (.bgsyn).",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "nbcf",
   "engines": {
     "vscode": "^1.85.0"

@@ -15,9 +15,14 @@
     ;
 
 <programdeclaration> =
-    'program' <identifier> ';' : {
+    'program' : {
+        PUSHTOKEN; 
+    } 
+    <identifier> ';' : {
         CREATE RA ProgramDeclarationASTNode;
-        POP RB;                               // RB = program name
+        POPTOKENA;
+        POP RB;                               // RB = program name [identifier]
+        SETB role 'program_name';
         SETNODEA NAME RB;                     // NAME = identifier
         PUSH RA;                              // [programDecl]
     }

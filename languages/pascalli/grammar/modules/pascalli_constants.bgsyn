@@ -5,11 +5,14 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 <constdeclarationitem> =
-    <identifier> '=' <cvalue> ';' : {
-            POP RA; 
-            POP RB; 
-            SETB role 'declaration';
+    <identifier> '=' : { 
+            PUSHTOKEN; 
+        } <cvalue> ';' : {
+            POP RA;                                 // RA = const value
+            POP RB;                                 // RB = identifier
+            SETB role 'const_declaration';
             CREATE RC ConstDeclarationItemASTNode;
+            POPTOKENC;
             SETNODEC IDENT RB;
             SETNODEC VALUE RA;
             PUSH RC

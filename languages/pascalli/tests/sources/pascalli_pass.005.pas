@@ -1,4 +1,5 @@
 program test_pass_001;
+
 procedure proc1;
 
 procedure proc2(a, b: integer; c: real);

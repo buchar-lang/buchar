@@ -1,0 +1,1 @@
+xcopy /E /I /Y "extension" "%USERPROFILE%\.vscode\extensions\buchar-grammar-bgsyn-0.2.0"

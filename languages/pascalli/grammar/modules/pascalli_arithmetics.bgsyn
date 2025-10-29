@@ -9,12 +9,13 @@
 // Noncontextual note: each alternative starts with a distinct terminal: $, #, @, '-', '+', 'not', '('
 // ─────────────────────────────────────────────────────────────────────────────
 
-<operand> =
-    // identifier possibly followed by a function-call argument list
-    <identifier>
-      [ '(' : {
+<after_ident_operand> = 
+    '(' : {
                 // turn [var] → [call]
+                LOG <function_call_arguments> BEGIN;
+                LOGINDENT UP;
                 POP RA;                                // RA = callee var
+                SETA role 'func_callee';
                 CREATE RB FunctionCallASTNode;         // expression context
                 SETNODEB CALLEE RA;
                 PUSH RB                                // [call]
@@ -26,8 +27,21 @@
                 SETNODEB ARGUMENTS RA;
                 PUSH RB                                // [call]
             }
-        ')' : { LOG keep [call] }
-      ]?
+        ')' : { 
+                LOGINDENT DOWN;
+                LOG <function_call_arguments> END;
+            }
+    ,
+    empty : { 
+                POP RA;                                // RA = var
+                SETA role 'variable_operand_rhs';
+                PUSH RA;                                // [var]
+            }  
+    ;
+
+<operand> =
+    // identifier possibly followed by a function-call argument list
+    <identifier> <after_ident_operand>
     ,
     <number>
     ,
@@ -37,7 +51,9 @@
     ,
     <false>
     ,
-    '-' : { PUSHTOKEN } <operand> : {
+    '-' : { 
+            PUSHTOKEN 
+        } <operand> : {
             POP RA;
             CREATE RB UnaryOperatorASTNode;
             POPTOKENB;                 // '-'
@@ -46,7 +62,9 @@
             PUSH RB
         }
     ,
-    '+' : { PUSHTOKEN } <operand> : {
+    '+' : { 
+            PUSHTOKEN 
+        } <operand> : {
             POP RA;
             CREATE RB UnaryOperatorASTNode;
             POPTOKENB;                 // '+'
@@ -57,15 +75,19 @@
     ,
     'not' : {
             // Pascal unary boolean NOT
+            PUSHTOKEN;
         } <operand> : {
             POP RA;
             CREATE RB UnaryOperatorASTNode;
+            POPTOKENB;                 // 'not'
             SETB Operator 'not';
             SETNODEB Operand RA;
             PUSH RB
         }
     ,
-    '(' <expression> ')' ;
+    '(' <expression> ')' 
+    ;
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Binary operator tiers (Pascal precedence)

@@ -21,18 +21,24 @@
 // After seeing an identifier, the next terminal distinguishes:
 // ':=' → assignment; '(' → procedure-call statement.
 <after_ident_stmt> =
-    ':=' <rvalue> : {
+    ':=' : {
+            PUSHTOKEN;
+        }
+    <rvalue> : {
             POP RB;                              // RB = rhs
             POP RA;                              // RA = lhs var
+            SETA role 'variable_assignment_lhs';
             CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;
             SETNODEC LHS RA;
             SETNODEC RHS RB;
             PUSH RC
-        }
-  ,
+        } 
+    ,
     '(' : {
             // build a *statement* call node
             POP RA;                              // RA = callee var
+            SETA role 'procedure_callee';
             CREATE RB ProcedureCallStatementASTNode;
             SETNODEB CALLEE RA;
             PUSH RB

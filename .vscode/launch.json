@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run buchardk lex dynamic",
+      "name": "Run bucle lex dynamic",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -20,7 +20,7 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk lex syntax",
+      "name": "Run bucle lex syntax",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -38,7 +38,7 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk parse (dynamic)",
+      "name": "Run bucle parse (dynamic)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -54,7 +54,7 @@
         "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "2",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.007.pas"
+        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.008.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -62,7 +62,7 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk parse (hardcoded)",
+      "name": "Run bucle parse (hardcoded)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
@@ -83,7 +83,7 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run buchardk parse (syntax dev)",
+      "name": "Run bucle parse (syntax dev)",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",

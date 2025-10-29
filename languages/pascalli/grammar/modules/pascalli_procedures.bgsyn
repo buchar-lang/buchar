@@ -13,6 +13,7 @@
         LOGINDENT UP;
         POP RB;                                   // RB = paramsHead
         POP RA;                                   // RA = name
+        SETA role 'procedure_name';
         CREATE RC ProcedureDeclarationASTNode;
         SETNODEC IDENT RA;
         SETNODEC PARAMETERS RB;
@@ -33,9 +34,10 @@
         CREATE RC FunctionDeclarationASTNode;
         POP RA;                                   // RA = returnType
         SETNODEC RETURNTYPE RA;
-        POP RA;                                   // RB = paramsHead
+        POP RA;                                   // RA = paramsHead
         SETNODEC PARAMETERS RA;
-        POP RA;                                   // RC = name
+        POP RA;                                   // RA = name
+        SETA role 'function_name';
         SETNODEC IDENT RA;
         POPTOKENC;
         PUSH RC;

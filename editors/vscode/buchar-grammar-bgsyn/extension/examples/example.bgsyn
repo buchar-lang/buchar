@@ -38,3 +38,33 @@
     ,
     <string>
     ;
+
+<sequence> =
+    <value>
+    [   
+        ','  <value>
+    ]* : {
+        CREATE RA SequenceASTNode;
+        POP RA value;
+        SETA identifier RA;
+        PUSH RA;
+    }
+
+<something_or_empty> =
+    'something' : {
+        CREATE RA SomethingASTNode;
+        PUSH RA;
+    },
+    empty : {
+        CREATE RA EmptyASTNode;
+        PUSH RA;
+    }
+    ;
+
+<conditional_repetition> = 
+    [ <items_to_repeat_or_skip> ]?
+    ;
+
+<compulsory_repetition> = 
+    [ <items_to_repeat_ar_least_once> ]+
+    ;    
