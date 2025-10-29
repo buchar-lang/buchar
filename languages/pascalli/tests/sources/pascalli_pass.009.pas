@@ -1,4 +1,4 @@
-program test_pass_001;
+program test_pass_009;
 label
     ep1;
 label   

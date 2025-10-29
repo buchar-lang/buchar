@@ -18,6 +18,10 @@
     <identifier> <after_ident_stmt>
     ,
     <gotostatement>
+    ,
+    <ifstatement>
+    ,
+    <casestatement>
     ;
 
 // After seeing an identifier, the next terminal distinguishes:

@@ -5,6 +5,7 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "modules/pascalli_arithmetics.bgsyn"
+#include "modules/pascalli_conditionals.bgsyn"
 #include "modules/pascalli_constants.bgsyn"
 #include "modules/pascalli_declarations.bgsyn"
 #include "modules/pascalli_labels.bgsyn"

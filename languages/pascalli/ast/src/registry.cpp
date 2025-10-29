@@ -6,6 +6,7 @@
 
 #include <bucle/langs/pascalli/ast/registry.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_arithmetic.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_conditionals.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_constants.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_labels.hpp>
@@ -22,6 +23,7 @@ namespace bucle::langs::pascalli::ast {
 // New entry point (preferred by provider adapters)
 void register_pascalli_nodes(::bucle::ast::LangRegistrar* reg) {
     registerArithmeticNodes(reg);
+    registerConditionalNodes(reg);
     registerConstantsNodes(reg);
     registerDeclarationsNodes(reg);
     registerLabelNodes(reg);
