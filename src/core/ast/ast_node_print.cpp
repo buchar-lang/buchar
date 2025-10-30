@@ -13,6 +13,8 @@
 #include <unordered_set>
 #include <string>
 #include <vector>
+#include <algorithm>
+#include <cctype>
 
 namespace bucle::ast {
 
@@ -138,8 +140,74 @@ struct TreePrinter : BaseASTNode::IVisitor {
     std::unordered_set<const BaseASTNode*> suppressHeader;
     std::unordered_set<const BaseASTNode*> pushedBranchFor;
 
+    // Nodes whose entire subtree we already printed manually; skip default traversal.
+    std::unordered_set<const BaseASTNode*> skipSubtree;
+
     explicit TreePrinter(const ASTPrintOptions& o)
         : opt(o), nameOf(o.nameOf ? o.nameOf : defaultNodeName) {}
+
+    static bool equals_icase(std::string_view a, std::string_view b) {
+        if (a.size() != b.size()) return false;
+        for (size_t i = 0; i < a.size(); ++i) {
+            if (std::tolower(static_cast<unsigned char>(a[i])) !=
+                std::tolower(static_cast<unsigned char>(b[i]))) return false;
+        }
+        return true;
+    }
+
+    struct SeqFields {
+        const FieldDescriptor* item = nullptr;
+        const FieldDescriptor* next = nullptr;
+    };
+
+    bool detectSequenceNode(const BaseASTNode& n, SeqFields& out) const {
+        if (!opt.flattenSequenceChains) return false;
+        const auto& fds = n.getFieldDescriptors();
+        const std::string& wantItem = opt.seqItemField;
+        const std::string& wantNext = opt.seqNextField;
+        const FieldDescriptor* item = nullptr;
+        const FieldDescriptor* next = nullptr;
+        for (const auto& f : fds) {
+            FieldRole role = f.role;
+            if (role == FieldRole::Auto && f.getterAny) role = FieldRole::Child;
+            if (role != FieldRole::Child || !f.getterAny) continue;
+            if (!item && equals_icase(f.name, wantItem)) item = &f;
+           else if (!next && equals_icase(f.name, wantNext)) next = &f;
+        }
+        if (item && next) { out.item = item; out.next = next; return true; }
+        return false;
+    }
+
+    static BaseASTNode* getChildPtr(const BaseASTNode& parent, const FieldDescriptor* fd) {
+        if (!fd || !fd->getterAny) return nullptr;
+        void* raw = nullptr;
+        if (!fd->getterAny(const_cast<BaseASTNode*>(&parent), raw)) return nullptr;
+        return static_cast<BaseASTNode*>(raw);
+    }
+
+    // Walk a SequenceItem chain and collect ITEM nodes in order.
+    // Also returns the corresponding list of the sequence nodes to allow cycle guard if needed.
+    void collectSequenceItems(const BaseASTNode& seqHead,
+                              const SeqFields& sf,
+                              std::vector<BaseASTNode*>& outItems,
+                              std::vector<const BaseASTNode*>& outSeqs) const {
+        const BaseASTNode* cur = &seqHead;
+        std::unordered_set<const BaseASTNode*> seen;
+        size_t guard = 0;
+        while (cur && seen.insert(cur).second && guard++ < 1'000'000) {
+            outSeqs.push_back(cur);
+            BaseASTNode* item = getChildPtr(*cur, sf.item);
+            if (item) outItems.push_back(item);
+            const BaseASTNode* next = getChildPtr(*cur, sf.next);
+            cur = next;
+        }
+   }
+
+    void traverseSubtreeNow(BaseASTNode& n, BaseASTNode::TraversalOptions& to) {
+        // Suppress the header for this node (we already printed one synthetic edge/header)
+        suppressHeader.insert(&n);
+        n.traverse(*this, to);
+    }   
 
     // --- emit one line (adds newline via ostream; for callback we pass line only) ---
     void emit(std::string&& line) {
@@ -150,17 +218,50 @@ struct TreePrinter : BaseASTNode::IVisitor {
         }
     }
 
-    std::string indentString(int depth) {
+    std::string indentString() {
         std::string s;
-        s.reserve(depth * 3);
-        for (int i = 0; i < depth; ++i) {
-            if (i < static_cast<int>(branchStack.size()) && branchStack[i]) s += "|  ";
-            else s += "   ";
+        s.reserve(branchStack.size() * 3);
+        for (size_t i = 0; i < branchStack.size(); ++i) {
+            s += (branchStack[i] ? "|  " : "   ");
         }
         return s;
     }
 
     BaseASTNode::VisitCtl::Action pre(const BaseASTNode& node, int depth) override {
+        // If we consumed this subtree elsewhere, skip it entirely.
+        if (skipSubtree.count(&node)) {
+            return BaseASTNode::VisitCtl::SkipChildren;
+        }
+
+        // Root-level flattening: if the root itself is a SequenceItem, print only its items.
+        if (opt.flattenSequenceChains && depth == 0) {
+            SeqFields sf;
+            if (detectSequenceNode(node, sf)) {
+                // Do not print header for the sequence node itself
+                suppressHeader.insert(&node);
+                skipSubtree.insert(&node); // do not traverse this node later
+
+                BaseASTNode::TraversalOptions to;
+                to.fieldFilter = opt.fieldFilter;
+
+                std::vector<BaseASTNode*> items;
+                std::vector<const BaseASTNode*> seqs;
+                collectSequenceItems(node, sf, items, seqs);
+
+                for (BaseASTNode* itm : items) {
+                    // print item header at top level
+                    std::string line = nameOf(*itm);
+                    auto meta = combineTokenAndSummary(*itm, opt);
+                    if (!meta.empty()) line += meta;
+                    emit(std::move(line));
+
+                    // immediately traverse its subtree (no extra push/pop needed at top level)
+                    traverseSubtreeNow(*itm, to);
+                }
+                return BaseASTNode::VisitCtl::SkipChildren;
+            }
+        }
+
         // Count children (respect filter)
         size_t cnt = 0;
         for (const auto& f : node.getFieldDescriptors()) {
@@ -175,7 +276,7 @@ struct TreePrinter : BaseASTNode::IVisitor {
         edgeIndex[&node] = 0;
 
         if (!suppressHeader.count(&node)) {
-            std::string line = indentString(depth);
+            std::string line = indentString();
             line += nameOf(node);
             // include token name first, then scalar fields (same as child lines)
             auto meta = combineTokenAndSummary(node, opt);
@@ -191,22 +292,90 @@ struct TreePrinter : BaseASTNode::IVisitor {
         size_t total = edgeTotal[&parent];
         bool isLast = (idx + 1 == total);
 
-        std::string line = indentString(depth);
-        line += (isLast ? "+- " : "|- ");
-        line += std::string(field) + ": " + nameOf(child);
+        const bool flatten = opt.flattenSequenceChains;
+        SeqFields sfParent{}, sfChild{};
+        const bool parentIsSeq = flatten && detectSequenceNode(parent, sfParent);
+        const bool childIsSeq  = flatten && detectSequenceNode(child,  sfChild);
 
-        // ---- child line gets (TK_..., fields...)
-        auto meta = combineTokenAndSummary(child, opt);
-        if (!meta.empty()) line += meta;
+        if (flatten && childIsSeq) {
+            // Case A: parent is also a SequenceItem -> never show "next:"
+            if (parentIsSeq) {
+                // Skip NEXT entirely
+                if (equals_icase(field, opt.seqNextField)) {
+                    suppressHeader.insert(&child);
+                    skipSubtree.insert(&child);
+                    return;
+                }
+                // ITEM here is handled by the root-consume case or by the outer container;
+                // do nothing special and let default flow below if we ever get here.
+            } else {
+                // Case B: non-sequence parent has a sequence child under 'field'
+                // Render as a container with flattened items, then fully skip child's subtree.
 
-        emit(std::move(line));
+                // 1) container line
+                {
+                    std::string line = indentString();
+                    line += (isLast ? "+- " : "|- ");
+                    line += std::string(field) + ":";
+                    emit(std::move(line));
+                }
 
-        branchStack.push_back(!isLast);
-        pushedBranchFor.insert(&child);
-        suppressHeader.insert(&child);
-    }
+                // 2) push container branch
+                branchStack.push_back(!isLast);
+
+                // 3) mark child to be skipped by the normal traversal
+                suppressHeader.insert(&child);
+                skipSubtree.insert(&child);
+
+                // 4) unroll items
+                std::vector<BaseASTNode*> items;
+                std::vector<const BaseASTNode*> seqsDummy;
+                collectSequenceItems(child, sfChild, items, seqsDummy);
+
+                BaseASTNode::TraversalOptions to;
+                to.fieldFilter = opt.fieldFilter;
+
+                for (size_t i = 0; i < items.size(); ++i) {
+                    BaseASTNode* itm = items[i];
+                    const bool lastItem = (i + 1 == items.size());
+
+                    // 4a) print item edge line under the container
+                    {
+                        std::string il = indentString();
+                        il += (lastItem ? "+- " : "|- ");
+                        il += nameOf(*itm);
+                        auto meta = combineTokenAndSummary(*itm, opt);
+                        if (!meta.empty()) il += meta;
+                        emit(std::move(il));
+                    }
+
+                    // 4b) push item branch, traverse its subtree now, then pop
+                    branchStack.push_back(!lastItem);
+                    traverseSubtreeNow(*itm, to);
+                    branchStack.pop_back();
+                }
+
+                // 5) pop container branch
+                branchStack.pop_back();
+                return;
+            }
+        }
+
+        // --- DEFAULT (non-flatten) behavior ---
+        {
+            std::string line = indentString();
+            line += (isLast ? "+- " : "|- ");
+            line += std::string(field) + ": " + nameOf(child);
+            auto meta = combineTokenAndSummary(child, opt);
+            if (!meta.empty()) line += meta;
+            emit(std::move(line));
+            branchStack.push_back(!isLast);
+            pushedBranchFor.insert(&child);
+            suppressHeader.insert(&child);
+        }    }
 
     void post(const BaseASTNode& node, int /*depth*/) override {
+        // Pop container branch created for a flattened SequenceItem child.
         if (pushedBranchFor.count(&node)) {
             if (!branchStack.empty()) branchStack.pop_back();
             pushedBranchFor.erase(&node);

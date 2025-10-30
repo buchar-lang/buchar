@@ -111,6 +111,10 @@ int run_parse(const ParseOptions& opt) {
     std::printf("%.*s\n", (int)line.size(), line.data());
   };
   astOpt.tokenNames = &tokenNames;
+  astOpt.flattenSequenceChains = opt.print_flattened;
+  // If your field names differ, override them (case-insensitive):
+  // opt.seqItemField = "ITEM";
+  // opt.seqNextField = "NEXT";
 
   int rc = 0;
   for (const auto& path : opt.files) {
@@ -225,6 +229,7 @@ int run_parse(const ParseOptions& opt) {
   bucle::ast::ASTPrintOptions astOpt;
   astOpt.print      = [](std::string_view line){ std::printf("%.*s\n", (int)line.size(), line.data()); };
   astOpt.tokenNames = &tokenNames;
+  astOpt.flattenSequenceChains = opt.print_flattened;
 
   if (opt.language == "none") {
     // enforce syntax-check mode
@@ -264,6 +269,13 @@ int run_parse(const ParseOptions& opt) {
       continue;
     }
     if (opt.print_ast) {
+
+      if (astOpt.flattenSequenceChains){
+        std::cout << "-- Flattened AST --\n";
+      } else {
+        std::cout << "-- AST --\n";
+      }
+
       if (const auto* r = codeParser.root()) printAST(*r, astOpt);
       else std::cerr << "Note: parse succeeded but no AST root was produced.\n";
     }

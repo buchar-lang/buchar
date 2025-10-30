@@ -51,8 +51,9 @@
         "--print-syntax",
         "--print-specs",
         "--print-ast",
-        "--log-lexer-engine",
-        "--log-ast-engine",
+        "--print-flattened",
+        //"--log-lexer-engine",
+        //"--log-ast-engine",
         "--verbosity", "2",
         "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.016.pas"
       ],

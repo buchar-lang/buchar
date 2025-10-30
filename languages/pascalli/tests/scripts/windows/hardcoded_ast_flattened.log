@@ -1,0 +1,728 @@
+Syntax File Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\grammar
+Include Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\grammar\modules
+Sources Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\sources
+Bind Directory Full Path: E:\Pavel\Projects\Programs\buchar\out\build\clang-release-win\bin\Release
+Languages Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages
+Testing file: pascalli_error.001.pas
+Testing file: pascalli_pass.001.pas
+Testing file: pascalli_pass.002.pas
+Testing file: pascalli_pass.003.pas
+Testing file: pascalli_pass.004.pas
+Testing file: pascalli_pass.005.pas
+Testing file: pascalli_pass.006.pas
+Testing file: pascalli_pass.007.pas
+Testing file: pascalli_pass.008.pas
+Testing file: pascalli_pass.009.pas
+Testing file: pascalli_pass.010.pas
+Testing file: pascalli_pass.011.pas
+Testing file: pascalli_pass.012.pas
+Testing file: pascalli_pass.013.pas
+Testing file: pascalli_pass.014.pas
+Testing file: pascalli_pass.015.pas
+Testing file: pascalli_pass.016.pas
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+[ LexerSpec Summary ]
++-------------------------+------+
+| Property                | Value|
++-------------------------+------+
+| identifiersCaseSensitive| yes  |
+| skipCommentsToWhitespace| yes  |
+| handleDirectives        | yes  |
+| terminals.count         | 45   |
+| delimiters.count        | 4    |
+| includePaths.count      | 1    |
++-------------------------+------+
++--+-------------+
+| #| Include Path|
++--+-------------+
+| 0| .           |
++--+-------------+
+
+[ Terminals ]
++----+-----+--------------+----------+---------+----------+
+| Idx| Id  | Name         | Spelling | Keyword?| CaseSens?|
++----+-----+--------------+----------+---------+----------+
+| 0  | 2025| TOK_OTHERWISE| otherwise| yes     | yes      |
+| 1  | 2030| TOK_PROCEDURE| procedure| yes     | yes      |
+| 2  | 2031| TOK_FUNCTION | function | yes     | yes      |
+| 3  | 2033| TOK_EXTERNAL | external | yes     | yes      |
+| 4  | 2028| TOK_PROGRAM  | program  | yes     | yes      |
+| 5  | 2032| TOK_FORWARD  | forward  | yes     | yes      |
+| 6  | 2037| TOK_INTEGER  | integer  | yes     | yes      |
+| 7  | 2040| TOK_BOOLEAN  | boolean  | yes     | yes      |
+| 8  | 2039| TOK_STRING   | string   | yes     | yes      |
+| 9  | 2027| TOK_CONST    | const    | yes     | yes      |
+| 10 | 2029| TOK_LABEL    | label    | yes     | yes      |
+| 11 | 2035| TOK_BEGIN    | begin    | yes     | yes      |
+| 12 | 2042| TOK_FALSE    | false    | yes     | yes      |
+| 13 | 2018| TOK_THEN     | then     | yes     | yes      |
+| 14 | 2019| TOK_ELSE     | else     | yes     | yes      |
+| 15 | 2023| TOK_CASE     | case     | yes     | yes      |
+| 16 | 2036| TOK_GOTO     | goto     | yes     | yes      |
+| 17 | 2038| TOK_REAL     | real     | yes     | yes      |
+| 18 | 2041| TOK_TRUE     | true     | yes     | yes      |
+| 19 | 2004| TOK_NOT      | not      | yes     | yes      |
+| 20 | 2007| TOK_DIV      | div      | yes     | yes      |
+| 21 | 2008| TOK_MOD      | mod      | yes     | yes      |
+| 22 | 2009| TOK_AND      | and      | yes     | yes      |
+| 23 | 2026| TOK_END      | end      | yes     | yes      |
+| 24 | 2043| TOK_VAR      | var      | yes     | yes      |
+| 25 | 2010| TOK_OR       | or       | yes     | yes      |
+| 26 | 2012| TOK_LT_GT    | <>       | no      | yes      |
+| 27 | 2014| TOK_LTE      | <=       | no      | yes      |
+| 28 | 2016| TOK_GTE      | >=       | no      | yes      |
+| 29 | 2017| TOK_IF       | if       | yes     | yes      |
+| 30 | 2024| TOK_OF       | of       | yes     | yes      |
+| 31 | 2034| TOK_COLON_EQ | :=       | no      | yes      |
+| 32 | 2000| TOK_LPAREN   | (        | no      | yes      |
+| 33 | 2001| TOK_RPAREN   | )        | no      | yes      |
+| 34 | 2002| TOK_MINUS    | -        | no      | yes      |
+| 35 | 2003| TOK_PLUS     | +        | no      | yes      |
+| 36 | 2005| TOK_STAR     | *        | no      | yes      |
+| 37 | 2006| TOK_SLASH    | /        | no      | yes      |
+| 38 | 2011| TOK_ASSIGN   | =        | no      | yes      |
+| 39 | 2013| TOK_LT       | <        | no      | yes      |
+| 40 | 2015| TOK_GT       | >        | no      | yes      |
+| 41 | 2020| TOK_COMMA    | ,        | no      | yes      |
+| 42 | 2021| TOK_COLON    | :        | no      | yes      |
+| 43 | 2022| TOK_SEMI     | ;        | no      | yes      |
+| 44 | 2044| TOK_DOT      | .        | no      | yes      |
++----+-----+--------------+----------+---------+----------+
+
+[ Delimiters ]
++----+---+----------------+-----+------+---------+---------+---------------+--------------+
+| Idx| Id| Name           | Open| Close| Comment?| Nesting?| IncludeDelims?| AllowEscapes?|
++----+---+----------------+-----+------+---------+---------+---------------+--------------+
+| 0  | 12| TK_STRING      | "   | "    | no      | no      | no            | yes          |
+| 1  | 12| TK_STRING      | '   | '    | no      | no      | no            | yes          |
+| 2  | 13| TK_BLOCKCOMMENT| (*  | *)   | yes     | yes     | yes           | no           |
+| 3  | 13| TK_LINECOMMENT | //  | \\n  | yes     | no      | no            | no           |
++----+---+----------------+-----+------+---------+---------+---------------+--------------+
+
+
+
+-- parsing (hardcoded): pascalli_error.001.pas --
+
+-- parsing (hardcoded): pascalli_pass.001.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_001, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.002.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_002, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=e, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.710000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=eps0, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=text, role=const_declaration)
+   |  +- value: pascalli::StringASTNode(TK_STRING, text=ahoj)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=mu0, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000001)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=str, role=const_declaration)
+      +- value: pascalli::StringASTNode(TK_STRING, text=Hello World!)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.003.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_003, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=e, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.710000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=text, role=const_declaration)
+   |  +- value: pascalli::StringASTNode(TK_STRING, text=ahoj)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=eps0, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000000)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=mu0, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000001)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=str, role=const_declaration)
+   |  +- value: pascalli::StringASTNode(TK_STRING, text=Hello World!)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.000000)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.004.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_004, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=e, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.710000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=text, role=const_declaration)
+   |  +- value: pascalli::StringASTNode(TK_STRING, text=ahoj)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=eps0, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000000)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=mu0, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=0.000001)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=str, role=const_declaration)
+   |  +- value: pascalli::StringASTNode(TK_STRING, text=Hello World!)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.000000)
+pascalli::VarDeclarationBlockASTNode(TOK_VAR)
++- variables:
+   |- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |  |- identifiers:
+   |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=X, role=variable_declaration)
+   |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
+   |- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |  |- identifiers:
+   |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=i, role=variable_declaration)
+   |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=j, role=variable_declaration)
+   |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=k, role=variable_declaration)
+   |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   +- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+      |- identifiers:
+      |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=variable_declaration)
+      +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.005.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_005, role=program_name)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc1, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_SEMI)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=forward)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc2, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     |- pascalli::ParamDeclarationItemASTNode(TOK_SEMI)
+|     |  |- identifiers:
+|     |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=parameter)
+|     |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=parameter)
+|     |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=forward)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func1, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_COLON)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func2, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.006.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_006, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+   |- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=e, role=const_declaration)
+   |  +- value: pascalli::NumberASTNode(TK_NUMBER, value=2.710000)
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=text, role=const_declaration)
+      +- value: pascalli::StringASTNode(TK_STRING, text=ahoj)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc1, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_SEMI)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc2, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     |- pascalli::ParamDeclarationItemASTNode(TOK_SEMI)
+|     |  |- identifiers:
+|     |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=parameter)
+|     |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=parameter)
+|     |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::VarDeclarationBlockASTNode(TOK_VAR)
++- variables:
+   |- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |  |- identifiers:
+   |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=X, role=variable_declaration)
+   |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
+   |- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |  |- identifiers:
+   |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=i, role=variable_declaration)
+   |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=j, role=variable_declaration)
+   |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=k, role=variable_declaration)
+   |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   +- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+      |- identifiers:
+      |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=variable_declaration)
+      +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func1, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_COLON)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func2, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.007.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_007, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=d, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   |  +- statements:
+   |     +- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |        |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=variable_assignment_lhs)
+   |        +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+   |           |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |           +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+   |  |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=aplly, role=procedure_callee)
+   |  +- arguments:
+   |     +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=variable_operand_rhs)
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=d, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::FunctionCallASTNode(TOK_LPAREN)
+   |     |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=getint, role=func_callee)
+   |     +- arguments:
+   |        |- pascalli::StringASTNode(TK_STRING, text=ahoj)
+   |        |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=n, role=variable_operand_rhs)
+   |        |- pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |        +- pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+      +- arguments:
+         +- pascalli::StringASTNode(TK_STRING, text=ahoj)
+
+-- parsing (hardcoded): pascalli_pass.008.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_tokens, role=program_name)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=K_ONE, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=101.000000)
+pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
++- constants:
+   +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+      |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=K_TWO, role=const_declaration)
+      +- value: pascalli::NumberASTNode(TK_NUMBER, value=202.000000)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=LHS_NUM, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=111.000000)
+   +- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+      +- statements:
+         |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=LHS_ID, role=variable_assignment_lhs)
+         |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=K_ONE, role=variable_operand_rhs)
+         +- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+            +- statements:
+               |- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+               |  |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=F2, role=procedure_callee)
+               |  +- arguments:
+               |     |- pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+               |     |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=LHS_ID, role=variable_operand_rhs)
+               |     |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=B_B, role=variable_operand_rhs)
+               |     +- pascalli::NumberASTNode(TK_NUMBER, value=222.000000)
+               +- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+                  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=SUM_AB, role=variable_assignment_lhs)
+                  +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+                     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=A_A, role=variable_operand_rhs)
+                     +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=B_B, role=variable_operand_rhs)
+
+-- parsing (hardcoded): pascalli_pass.009.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_009, role=program_name)
+pascalli::LabelDeclarationBlockASTNode(TOK_LABEL)
++- labels:
+   +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep1, role=label_declaration)
+pascalli::LabelDeclarationBlockASTNode(TOK_LABEL)
++- labels:
+   |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep2, role=label_declaration)
+   +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep3, role=label_declaration)
+pascalli::VarDeclarationBlockASTNode(TOK_VAR)
++- variables:
+   +- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+      |- identifiers:
+      |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=X, role=variable_declaration)
+      +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::GotoStatementASTNode(TOK_GOTO)
+   |  +- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep2, role=goto_label)
+   |- pascalli::LabelEntryPointASTNode(TOK_COLON)
+   |  |- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep1, role=label_entry_point)
+   |  +- statement: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+   |     |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc1, role=procedure_callee)
+   |     +- arguments:
+   |        |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |        +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+   |     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |     +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::GotoStatementASTNode(TOK_GOTO)
+   |  +- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep3, role=goto_label)
+   |- pascalli::LabelEntryPointASTNode(TOK_COLON)
+   |  |- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep2, role=label_entry_point)
+   |  +- statement: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_assignment_lhs)
+   |     +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+   |        |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |        +- rhs: pascalli::FunctionCallASTNode(TOK_LPAREN)
+   |           |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func1, role=func_callee)
+   |           +- arguments:
+   |              +- pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+   |                 |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |                 +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |- pascalli::GotoStatementASTNode(TOK_GOTO)
+   |  +- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep1, role=goto_label)
+   +- pascalli::LabelEntryPointASTNode(TOK_COLON)
+      |- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ep3, role=label_entry_point)
+      +- statement: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.010.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_010, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   |- pascalli::IfStatementASTNode(TOK_IF)
+   |  |- condition: pascalli::BinaryOperatorASTNode(TOK_LT, operator=<)
+   |  |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |  |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |  +- then_branch: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_assignment_lhs)
+   |     +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+      +- arguments:
+         +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_operand_rhs)
+
+-- parsing (hardcoded): pascalli_pass.011.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_011, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   |- pascalli::IfStatementASTNode(TOK_IF)
+   |  |- condition: pascalli::BinaryOperatorASTNode(TOK_LT, operator=<)
+   |  |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |  |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |  |- then_branch: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_assignment_lhs)
+   |  |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |  +- else_branch: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_assignment_lhs)
+   |     +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+      +- arguments:
+         +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_operand_rhs)
+
+-- parsing (hardcoded): pascalli_pass.012.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_012, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+   |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_assignment_lhs)
+   |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+   |- pascalli::IfStatementASTNode(TOK_IF)
+   |  |- condition: pascalli::BinaryOperatorASTNode(TOK_LT, operator=<)
+   |  |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |  |  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   |  |- then_branch: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   |  |  +- statements:
+   |  |     +- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |  |        |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_assignment_lhs)
+   |  |        +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |  +- else_branch: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   |     +- statements:
+   |        +- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |           |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_assignment_lhs)
+   |           +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+   +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+      +- arguments:
+         +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=min, role=variable_operand_rhs)
+
+-- parsing (hardcoded): pascalli_pass.013.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_013, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   +- pascalli::CaseStatementASTNode(TOK_CASE)
+      |- value: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+      |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+      |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=5.000000)
+      +- case_items:
+         |- pascalli::CaseStatementItemASTNode(TOK_SEMI)
+         |  |- selectors:
+         |  |  +- pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+         |  +- statement: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+         |     |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc1, role=procedure_callee)
+         |     +- arguments:
+         |        +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+         +- pascalli::CaseStatementItemASTNode(TOK_SEMI)
+            |- selectors:
+            |  +- pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+            +- statement: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+               |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc2, role=procedure_callee)
+               +- arguments:
+                  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+
+-- parsing (hardcoded): pascalli_pass.014.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_013, role=program_name)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   +- pascalli::CaseStatementASTNode(TOK_CASE)
+      |- value: pascalli::FunctionCallASTNode(TOK_LPAREN)
+      |  |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=getval, role=func_callee)
+      |  +- arguments:
+      |     +- pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+      |        |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+      |        +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=5.000000)
+      |- case_items:
+      |  |- pascalli::CaseStatementItemASTNode(TOK_SEMI)
+      |  |  |- selectors:
+      |  |  |  |- pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+      |  |  |  |- pascalli::NumberASTNode(TK_NUMBER, value=3.000000)
+      |  |  |  +- pascalli::NumberASTNode(TK_NUMBER, value=5.000000)
+      |  |  +- statement: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |  |     |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc_odd, role=procedure_callee)
+      |  |     +- arguments:
+      |  |        +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+      |  +- pascalli::CaseStatementItemASTNode(TOK_SEMI)
+      |     |- selectors:
+      |     |  |- pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+      |     |  +- pascalli::NumberASTNode(TK_NUMBER, value=4.000000)
+      |     +- statement: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |        |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc_even, role=procedure_callee)
+      |        +- arguments:
+      |           +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+      +- otherwise: pascalli::CompoundStatementASTNode(TOK_BEGIN)
+         +- statements:
+            |- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+            |  |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+            |  +- arguments:
+            |     +- pascalli::StringASTNode(TK_STRING, text=Computation error)
+            +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+               |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=halt, role=procedure_callee)
+               +- arguments:
+                  +- pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+
+-- parsing (hardcoded): pascalli_pass.015.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_001, role=program_name)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc1, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_SEMI)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=forward)
+pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=proc2, role=procedure_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     |- pascalli::ParamDeclarationItemASTNode(TOK_SEMI)
+|     |  |- identifiers:
+|     |  |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=parameter)
+|     |  |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=parameter)
+|     |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=c, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=forward)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func1, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_COLON)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- implementation:
+   +- pascalli::StringASTNode(TOK_SEMI, text=external)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func2, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_REAL, tname=real)
++- implementation:
+   +- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+      +- statements:
+         +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+            |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+            +- arguments:
+               +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ahoj, role=variable_operand_rhs)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
+
+-- parsing (hardcoded): pascalli_pass.016.pas --
+pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
++- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=test_pass_016, role=program_name)
+pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+|- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func_out, role=function_name)
+|- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+|  +- parameters:
+|     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |- identifiers:
+|        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=s, role=parameter)
+|        +- type: pascalli::TypeSpecificationItemASTNode(TOK_STRING, tname=string)
+|- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
++- implementation:
+   |- pascalli::ConstDeclarationBlockASTNode(TOK_CONST)
+   |  +- constants:
+   |     +- pascalli::ConstDeclarationItemASTNode(TOK_ASSIGN)
+   |        |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=pi, role=const_declaration)
+   |        +- value: pascalli::NumberASTNode(TK_NUMBER, value=3.140000)
+   |- pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+   |  +- variables:
+   |     +- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |        |- identifiers:
+   |        |  |- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_declaration)
+   |        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_declaration)
+   |        +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   |- pascalli::FunctionDeclarationASTNode(TOK_FUNCTION)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=func_in, role=function_name)
+   |  |- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
+   |  |  +- parameters:
+   |  |     +- pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+   |  |        |- identifiers:
+   |  |        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=parameter)
+   |  |        +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   |  |- returntype: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   |  +- implementation:
+   |     |- pascalli::VarDeclarationBlockASTNode(TOK_VAR)
+   |     |  +- variables:
+   |     |     +- pascalli::VarDeclarationItemASTNode(TOK_SEMI)
+   |     |        |- identifiers:
+   |     |        |  +- pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=inside, role=variable_declaration)
+   |     |        +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
+   |     +- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+   |        +- statements:
+   |           +- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+   |              |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=result, role=variable_assignment_lhs)
+   |              +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+   |                 |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+   |                 +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=5.000000)
+   +- pascalli::CompoundStatementASTNode(TOK_BEGIN)
+      +- statements:
+         |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
+         |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+         |- pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
+         |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_assignment_lhs)
+         |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=2.000000)
+         +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+            |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=doit, role=procedure_callee)
+            +- arguments:
+               +- pascalli::BinaryOperatorASTNode(TOK_PLUS, operator=+)
+                  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
+                  +- rhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=b, role=variable_operand_rhs)
+pascalli::CompoundStatementASTNode(TOK_BEGIN)
++- statements:
+   +- pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
+      |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=writeln, role=procedure_callee)
+      +- arguments:
+         +- pascalli::StringASTNode(TK_STRING, text=Hello World!)
+

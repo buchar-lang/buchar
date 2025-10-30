@@ -33,6 +33,7 @@ public:
       ("print-syntax-code","Print inline assembler snippets (dynamic).", cxxopts::value<bool>()->default_value("false"))
       ("print-ast",  "Print AST on success.", cxxopts::value<bool>()->default_value("true"))
       ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("print-flattened","Print flattened AST.", cxxopts::value<bool>()->default_value("false"))
       ("log-lexer-engine",  "Log lexer engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",  "Log AST engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("verbosity",  "Verbosity (0..2).", cxxopts::value<int>()->default_value("0"))
@@ -65,6 +66,7 @@ public:
     o.print_specs       = res["print-specs"].as<bool>();
     o.print_syntax_rules= res["print-syntax"].as<bool>();
     o.print_syntax_code = res["print-syntax-code"].as<bool>();
+    o.print_flattened   = res["print-flattened"].as<bool>();
     o.verbosity         = res["verbosity"].as<int>();
 
     // Optional: make --syntax-check self-consistent with your “language none” intent:

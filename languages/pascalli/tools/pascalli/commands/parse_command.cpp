@@ -25,6 +25,7 @@ public:
     opts.add_options()
       ("print-ast","Print AST for each program.", cxxopts::value<bool>()->default_value("true"))
       ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("print-flattened","Print flattened AST.", cxxopts::value<bool>()->default_value("false"))
       ("files","Program files (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help","Show help");
     opts.parse_positional({"files"});
@@ -36,10 +37,11 @@ public:
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
     bucle::cli::cmd::ParseOptions o;
-    o.mode       = bucle::cli::cmd::ParseMode::Hardcoded;
-    o.language   = std::string("pascalli");
-    o.print_ast  = res["print-ast"].as<bool>();
-    o.print_specs= res["print-specs"].as<bool>();
+    o.mode                          = bucle::cli::cmd::ParseMode::Hardcoded;
+    o.language                      = std::string("pascalli");
+    o.print_ast                     = res["print-ast"].as<bool>();
+    o.print_specs                   = res["print-specs"].as<bool>();
+    o.print_flattened               = res["print-flattened"].as<bool>();
     if (res.count("files")) o.files = res["files"].as<std::vector<std::string>>();
 
     return bucle::cli::cmd::run_parse(o);

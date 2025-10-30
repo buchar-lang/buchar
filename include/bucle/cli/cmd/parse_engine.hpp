@@ -31,9 +31,10 @@ struct ParseOptions {
 
   // shared
   std::vector<std::string> files;
-  bool print_ast   = true;
-  bool print_specs = false;
-  int  verbosity   = 0;
+  bool print_ast        = true;
+  bool print_specs      = false;
+  bool print_flattened  = false;
+  int  verbosity        = 0;
 
   // hardcoded + dynamic (for nodes + manifest)
   std::optional<std::string> language;

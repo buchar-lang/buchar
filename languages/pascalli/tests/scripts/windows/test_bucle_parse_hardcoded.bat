@@ -50,12 +50,15 @@ for /r %%f in ("*.pas") do (
     --mode hardcoded^
     --languages-dir "%LANGUAGESDIRFULL%"^
     --include "%INCLUDEDIRFULL%"^
+    --print-ast^
     --print-specs^
     --print-syntax^
+    --print-flattened^
     !files!
 
 popd
 
 rem    --print-syntax-code^
+rem    --print-flattened^
 
 echo.

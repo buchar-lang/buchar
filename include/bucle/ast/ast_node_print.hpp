@@ -37,6 +37,16 @@ struct ASTPrintOptions {
 
     // When false, print only the root line (no children). Default: true.
     bool printChild = true;
+
+    // When true, flatten chains formed by nodes that have two child fields
+    // named "item" and "next" (case-insensitive). Only ITEM subtrees are printed;
+    // NEXT links are followed but not printed as nodes.
+    bool flattenSequenceChains = false;
+
+    // Case-insensitive field names used to detect the sequence pattern.
+    // You can change these if your descriptors use different spellings.
+    std::string seqItemField = "item";
+    std::string seqNextField = "next";
 };
 
 // Print the AST like:
@@ -46,6 +56,12 @@ struct ASTPrintOptions {
 //    └─ Operand: NumberASTNode(Value=42.000000)
 void printAST(const BaseASTNode& root, const ASTPrintOptions& opt = {});
 
+// Convenience wrapper that enables sequence-chain flattening.
+inline void printASTFlattened(const BaseASTNode& root, ASTPrintOptions opt = {}) {
+    opt.flattenSequenceChains = true;
+    printAST(root, opt);
+}
+    
 } // namespace bucle::ast
 
 #endif // BUCLE_AST_NODE_PRINT_HPP
