@@ -1,0 +1,140 @@
+// =============================================
+// File: languages\pascalli\grammar\modules\pascalli_loops.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+<while_statement> =
+    'while' : {
+            LOG <while_statement> BEGIN;
+            LOGINDENT UP;
+            PUSHTOKEN;
+        } 
+    <expression> : {
+            POP RB;                              // RB = condition
+            CREATE RA WhileStatementASTNode;
+            POPTOKENA;
+            SETNODEA CONDITION RB;
+            PUSH RA                               // [while_stmt]
+        }
+    'do' <statement> : {
+            LOGSTACK;
+            POP RA;                              // RA = do-branch
+            POP RB;                              // RB = while_stmt
+            SETNODEB BODY RA;
+            PUSH RB;                              // [while_stmt]
+            LOGINDENT DOWN;
+            LOG <while_statement> END;
+        }   
+    ;
+
+<repeat_statement> =
+    'repeat' : {
+            LOG <repeat_statement> BEGIN;
+            LOGINDENT UP;
+            PUSHTOKEN;
+        }
+    <statement> : {
+        // start list: [head, tail=head]
+        POP RA;                                 // RA = first statement
+        CREATE RB SequenceItemASTNode;          
+        SETNODEB ITEM RA;                       
+        PUSH RB;                                // [head]
+        DUP                                     // [head, tail=head] 
+    }
+    [ ';' <statement> : {
+        // append: [head, tail, stmt]
+        POP RA;                                  
+        POP RB;                                  // RB = tail
+        CREATE RC SequenceItemASTNode;           // RC = newTail
+        SETNODEC ITEM RA;                        // newTail.ITEM = stmt
+        SETNODEB NEXT RC;                        // tail.NEXT = newTail
+        PUSH RC                                  // [head, newTail]
+    } ] : {
+        // finalize: drop tail, leave head
+        POP RB;                                  // drop tail, [head]
+        LOGINDENT DOWN;
+        LOG <repeatstatement> END;
+    }
+    'until' <expression> : {
+            POP RA;                              // RA = condition
+            POP RB;                              // RB = head of statements
+            CREATE RC RepeatStatementASTNode;
+            POPTOKENC;
+            SETNODEC BODY RB;
+            SETNODEC CONDITION RA;
+            PUSH RC;                               // [repeat_stmt]
+            LOGINDENT DOWN;
+            LOG <repeat_statement> END;
+        }
+    ;
+
+<loop_control_statement> =
+    // placeholder for future loop control statements (e.g., 'break', 'continue')
+    'break' : {
+            CREATE RA LoopControlStatementASTNode;
+            SETA type 'break';
+            PUSH RA                               // [loop_control_stmt]
+        }
+    ,
+    'continue' : {
+            CREATE RA LoopControlStatementASTNode;
+            SETA type 'continue';
+            PUSH RA                               // [loop_control_stmt]
+        }
+    ;
+
+<for_statement> =
+    'for' : {
+            LOG <for_statement> BEGIN;
+            LOGINDENT UP;
+            PUSHTOKEN;
+        }
+    <identifier> : {
+            POP RA;                                 // RA = loop variable
+            SETA role 'loop_variable';
+            CREATE RB ForStatementASTNode;
+            POPTOKENB;
+            SETNODEB VARIABLE RA;
+            PUSH RB                                // [for_stmt]
+        }
+    ':=' <expression> : {
+            POP RA;                                 // RA = start expression
+            POP RB;                                 // RB = for_stmt
+            SETNODEB INITIALIZATION RA;
+            PUSH RB                                // [for_stmt]
+        }
+    <step_value_controler>
+    <expression> : {
+            LOGSTACK;
+            POP RA;                                 // RA = expression
+            POP RB;                                 // RB = step value
+            POP RC;                                 // RC = for_stmt
+            SETNODEC CONDITION RA;
+            SETNODEC STEP_VALUE RB;
+            PUSH RC                                // [for_stmt]
+        }
+    'do' <statement> : {
+            LOGSTACK;
+            POP RA;                                 // RA = do-branch
+            POP RB;                                 // RB = for_stmt
+            SETNODEB BODY RA;
+            PUSH RB;                                 // [for_stmt]
+            LOGINDENT DOWN;
+            LOG <for_statement> END;
+        }
+    ;
+
+<step_value_controler> =
+    'to' : {
+            CREATE RA NumberASTNode; 
+            SETA value 1;
+            PUSH RA                               // [direction]
+        }
+    ,
+    'down' 'to' : {
+            CREATE RA NumberASTNode;
+            SETA value -1;
+            PUSH RA                               // [direction]
+        }
+    ;

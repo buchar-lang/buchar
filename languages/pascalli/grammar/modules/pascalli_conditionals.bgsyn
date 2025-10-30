@@ -6,6 +6,8 @@
 
 <if_statement> =
     'if' : {
+            LOG <if_statement> BEGIN;
+            LOGINDENT UP;
             PUSHTOKEN;
         } 
     <rvalue> : {
@@ -27,7 +29,10 @@
             SETNODEB ELSE_BRANCH RA;
             PUSH RB                               // [if_stmt]
         }
-    ]?
+    ]? : {
+        LOGINDENT DOWN;
+        LOG <if_statement> END;
+    }
     ;
 
 <selectors_list> = 
@@ -70,6 +75,8 @@
 
 <case_statement> =
     'case': {
+            LOG <case_statement> BEGIN;
+            LOGINDENT UP;
             PUSHTOKEN;
         }
     <rvalue> : {
@@ -112,5 +119,8 @@
         SETNODEB OTHERWISE RA;
         PUSH RB                               // [case_stmt]
     } ]?
-    'end'
+    'end' : {
+        LOGINDENT DOWN;
+        LOG <case_statement> END;
+    }
     ;

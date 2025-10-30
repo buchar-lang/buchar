@@ -115,6 +115,11 @@ private:
   int parse_program_declaration();
   int parse_program_sequence();
   int parse_compound_statement();
+  int parse_while_statement();
+  int parse_repeat_statement();
+  int parse_loop_control_statement();
+  int parse_for_statement();
+  int parse_step_value_controler();
   int parse_param_variables_sequence();
   int parse_param_declaration_item();
   int parse_type_specification();

@@ -54,13 +54,13 @@ for /r %%f in ("*.pas") do (
     --print-syntax^
     --print-specs^
     --print-ast^
-    --log-lexer-engine^
-    --log-ast-engine^
     --verbosity=2^
     !files!
 
 popd
 
 rem    --print-syntax-code^
+rem    --log-lexer-engine^
+rem    --log-ast-engine^
 
 echo.

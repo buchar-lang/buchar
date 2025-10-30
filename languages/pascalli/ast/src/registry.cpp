@@ -10,6 +10,7 @@
 #include <bucle/langs/pascalli/ast/pascalli_constants.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_labels.hpp>
+#include <bucle/langs/pascalli/ast/pascalli_loops.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_parameters.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
@@ -27,6 +28,7 @@ void register_pascalli_nodes(::bucle::ast::LangRegistrar* reg) {
     registerConstantsNodes(reg);
     registerDeclarationsNodes(reg);
     registerLabelNodes(reg);
+    registerLoopNodes(reg);
     registerParametersNodes(reg);
     registerProceduresNodes(reg);
     registerStatementsNodes(reg);

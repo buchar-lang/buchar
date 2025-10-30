@@ -43,5 +43,11 @@ int main(int argc, char** argv) {
 
   std::vector<std::string> subargs; subargs.reserve(argc-2);
   for (int i = 2; i < argc; ++i) subargs.emplace_back(argv[i]);
-  return sub->run(subargs);
+  try {
+    return sub->run(subargs);
+  } catch (const std::exception& e) {
+    std::cerr << "Exception while running command '" << cmd << "': " << e.what() << "\n";
+    return 3;
+  }  
+
 }

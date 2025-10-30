@@ -22,6 +22,14 @@
     <if_statement>
     ,
     <case_statement>
+    ,
+    <while_statement>
+    ,
+    <repeat_statement>
+    ,
+    <loop_control_statement>
+    ,
+    <for_statement>
     ;
 
 // After seeing an identifier, the next terminal distinguishes:
