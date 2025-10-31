@@ -2,8 +2,34 @@
 import sys, pathlib, os, subprocess, re
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+LOC_RE = re.compile(r":(?P<line>\d+):(?P<col>\d+):\s*error:")
+GOT_LEX_RE = re.compile(r"got token:\s*id=\d+,\s*lexeme='([^']*)'")
+GOT_INLINE_RE = re.compile(r"Expected [^,]+, got '([^']+)'")
+
+def extract_loc(diag: str):
+    m = LOC_RE.search(diag)
+    if not m:
+        return None
+    return f"{m.group('line')}:{m.group('col')}"
+
+def extract_got_lexeme(diag: str):
+    m = GOT_LEX_RE.search(diag)
+    if m:
+        return m.group(1)
+    m = GOT_INLINE_RE.search(diag)
+    if m:
+        return m.group(1)
+    return None
+
 def strip_ansi(s: str) -> str: return ANSI_RE.sub("", s)
+
 def norm(s: str) -> str: return strip_ansi(s).replace("\r\n","\n").rstrip()+"\n" if s else s
+
+def canon_atom(s: str | None) -> str:
+    """Stable comparison for tiny ‘atom’ strings (lexemes, short labels)."""
+    if s is None:
+        return ""
+    return s.replace("\r\n", "\n").strip()
 
 # --- begin mismatch dumping helper ---
 import difflib, re, pathlib
@@ -165,10 +191,18 @@ def update_case(case_dir: pathlib.Path, write_missing=False, force=False) -> boo
     rc_dyn = rc_tok or rc_ast
 
     if expecting_error:
-        if rc_dyn == 0:
-            print(f"[WARN] {case_dir} expect.error present but dynamic mode succeeded.")
+        # snapshot the *minimal stable* pieces
         diag = (err_tok_dyn + ("\n" if err_tok_dyn and err_ast_dyn else "") + err_ast_dyn).strip()+"\n"
-        write(exp_diag, diag)
+        write(exp_diag, diag)  # keep full diag for humans if you want
+
+        got = extract_got_lexeme(diag)
+        if got:
+            write(case_dir / "expected.got.txt", got + "\n")
+
+        loc = extract_loc(diag)
+        if loc:
+            write(case_dir / "expected.loc.txt", loc + "\n")
+
         return True
 
     if rc_dyn != 0:

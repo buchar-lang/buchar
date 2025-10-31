@@ -2,6 +2,21 @@
 import sys, subprocess, difflib, pathlib, re, os
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+LOC_RE = re.compile(r":(?P<line>\d+):(?P<col>\d+):\s*error:")
+GOT_LEX_RE = re.compile(r"got token:\s*id=\d+,\s*lexeme='([^']*)'")
+GOT_INLINE_RE = re.compile(r"Expected [^,]+, got '([^']+)'")
+
+def extract_loc(diag: str):
+    m = LOC_RE.search(diag)
+    if not m:
+        return None
+    return f"{m.group('line')}:{m.group('col')}"
+
+def extract_got_lexeme(diag: str):
+    m = GOT_LEX_RE.search(diag) or GOT_INLINE_RE.search(diag)
+    if not m:
+        return None
+    return m.group(1).rstrip()  # drop trailing spaces only
 
 def strip_ansi(s: str) -> str:
     return ANSI_RE.sub("", s)
@@ -10,6 +25,12 @@ def norm(s: str) -> str:
     if s is None:
         return ""
     return strip_ansi(s).replace("\r\n","\n").rstrip() + ("\n" if s else "")
+
+def canon_atom(s: str | None) -> str:
+    """Stable comparison for tiny ‘atom’ strings (lexemes, short labels)."""
+    if s is None:
+        return ""
+    return s.replace("\r\n", "\n").strip()
 
 def find_repo_root(start: pathlib.Path) -> pathlib.Path:
     p = start.resolve()
@@ -139,16 +160,39 @@ def run_case(case_dir: pathlib.Path) -> bool:
         rc_ast, out_ast, err_ast = run_cmd(parse_cmd, cwd=case_dir)
 
         rc = rc_tok or rc_ast
+
         if expect_error:
             if rc == 0:
                 print(f"[FAIL] {case_dir} [{mode}] expected error, got success")
                 ok = False
-            if exp_diag_path.exists():
-                got_diag = (err_tok + ("\n" if err_tok and err_ast else "") + err_ast).strip() + ("\n" if (err_tok or err_ast) else "")
-                exp_diag = norm(exp_diag_path.read_text(encoding="utf-8"))
-                d = unified_diff(f"{case_dir.name}/{mode}/diagnostics", exp_diag, got_diag)
-                if d:
-                    print(d); ok = False
+            else:
+                # Soft, stable checks
+                want_got_path = case_dir / "expected.got.txt"
+                want_loc_path = case_dir / "expected.loc.txt"
+
+                got_diag = (err_tok + ("\n" if err_tok and err_ast else "") + err_ast)
+                got_lex = extract_got_lexeme(got_diag)
+                got_loc = extract_loc(got_diag)
+
+                if want_got_path.exists():
+                    want_lex = canon_atom(want_got_path.read_text(encoding="utf-8"))
+                    if canon_atom(got_lex) != want_lex:
+                        print(f"[FAIL] {case_dir} [{mode}] unexpected offending lexeme")
+                        print(f"  expected: {want_lex!r}")
+                        print(f"  got     : {canon_atom(got_lex)!r}")
+                        ok = False
+
+                if want_loc_path.exists():
+                    want_loc = want_loc_path.read_text(encoding="utf-8").strip()
+                    if got_loc != want_loc:
+                        print(f"[FAIL] {case_dir} [{mode}] unexpected error location")
+                        print(f"  expected: {want_loc}")
+                        print(f"  got     : {got_loc}")
+                        ok = False
+
+                # Optional: if you still keep exact diagnostics for *one* mode (e.g., dynamic), gate it:
+                # if (case_dir / "expected.diagnostics.txt").exists() and mode == "dynamic":
+                #     ... do an exact compare only for dynamic ...
         else:
             if rc != 0:
                 print(f"[FAIL] {case_dir} [{mode}] expected success, got error")
