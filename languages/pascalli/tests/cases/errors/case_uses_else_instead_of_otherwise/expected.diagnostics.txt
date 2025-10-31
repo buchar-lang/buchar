@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\case_uses_else_instead_of_otherwise\main.pas:7:3: error: Unexpected token. Expected 'for', got 'else'. While matching rule: for_statement.
+  else
+--^~~~
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\case_uses_else_instead_of_otherwise\main.pas

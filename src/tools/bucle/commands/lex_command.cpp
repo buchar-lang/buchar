@@ -22,11 +22,11 @@ public:
   const char* name() const override { return "lex"; }
   const char* help() const override {
     return "Lex input with a chosen lexer engine.\n"
-           "Usage: buchardk lex --mode {syntax|dynamic|hardcoded} [--language <lang>] [--syntax <file.syn>] [-I dir]* [--print-specs] <files>...";
+           "Usage: bucle lex --mode {syntax|dynamic|hardcoded} [--language <lang>] [--syntax <file.syn>] [-I dir]* [--print-specs] <files>...";
   }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchardk lex", "Lex input using syntax, dynamic (grammar-led), or hardcoded lexer.");
+    cxxopts::Options opts("bucle lex", "Lex input using syntax, dynamic (grammar-led), or hardcoded lexer.");
     opts.add_options()
       ("mode",     "Lexer mode: syntax | dynamic | hardcoded", cxxopts::value<std::string>()->default_value("syntax"))
       ("language", "Language name (required for hardcoded; also used to load manifest presets).", cxxopts::value<std::string>())
@@ -34,13 +34,14 @@ public:
       ("I,include","Extra include directories (repeatable).", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
       ("print-specs", "Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("reference-output",  "Print output referenced for testing.", cxxopts::value<bool>()->default_value("false"))
       ("verbosity","Verbosity (0..2).", cxxopts::value<int>()->default_value("0"))
       ("files",    "Files to tokenize (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help",   "Show help");
 
     opts.parse_positional({"files"});
     opts.positional_help("<files>...");
-    auto ap = make_argv("buchardk lex", args);
+    auto ap = make_argv("bucle lex", args);
 
     cxxopts::ParseResult res;
     try { res = opts.parse(ap.argc, ap.argv.data()); }
@@ -60,6 +61,7 @@ public:
     if (res.count("languages-dir")) o.languages_dir = res["languages-dir"].as<std::string>();
     if (res.count("files"))     o.files = res["files"].as<std::vector<std::string>>();
     o.print_specs = res["print-specs"].as<bool>();
+    o.reference_output = res["reference-output"].as<bool>();
     o.verbosity   = res["verbosity"].as<int>();
 
     return bucle::cli::cmd::run_lex(o);

@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\unterminated_string\main.pas:4:8: error: Unexpected token. Expected '(', got 'Unterminated delimited block: '...''. While matching rule: operand.
+  s := 'oops
+-------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\unterminated_string\main.pas

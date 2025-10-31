@@ -21,7 +21,7 @@ public:
   const char* help() const override { return "Parse code with a dynamic grammar or a hard-coded (generated) frontend and print ASTs."; }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchardk parse", "Parse program files and print ASTs.");
+    cxxopts::Options opts("bucle parse", "Parse program files and print ASTs.");
     opts.add_options()
       ("language", "Language name (required for building AST nodes)", cxxopts::value<std::string>()->default_value("none"))
       ("mode",     "Parser mode: dynamic | hardcoded", cxxopts::value<std::string>()->default_value("hardcoded"))
@@ -36,13 +36,14 @@ public:
       ("print-flattened","Print flattened AST.", cxxopts::value<bool>()->default_value("false"))
       ("log-lexer-engine",  "Log lexer engine operations.", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",  "Log AST engine operations.", cxxopts::value<bool>()->default_value("false"))
+      ("reference-output",  "Print output referenced for testing.", cxxopts::value<bool>()->default_value("false"))
       ("verbosity",  "Verbosity (0..2).", cxxopts::value<int>()->default_value("0"))
       ("files",      "Program files to parse (positional).", cxxopts::value<std::vector<std::string>>())
       ("h,help",     "Show help");
 
     opts.parse_positional({"files"});
     opts.positional_help("<program_files>...");
-    auto ap = make_argv("buchardk parse", args);
+    auto ap = make_argv("bucle parse", args);
 
     cxxopts::ParseResult res;
     try { res = opts.parse(ap.argc, ap.argv.data()); }
@@ -67,6 +68,7 @@ public:
     o.print_syntax_rules= res["print-syntax"].as<bool>();
     o.print_syntax_code = res["print-syntax-code"].as<bool>();
     o.print_flattened   = res["print-flattened"].as<bool>();
+    o.reference_output  = res["reference-output"].as<bool>();
     o.verbosity         = res["verbosity"].as<int>();
 
     // Optional: make --syntax-check self-consistent with your “language none” intent:

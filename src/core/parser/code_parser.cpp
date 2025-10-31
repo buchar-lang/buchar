@@ -448,10 +448,10 @@ bool CodeParser::parseCode(const std::string& programPath) {
                 return false;
             }
             rootNode = std::move(newRoot);
-            Log("Program parsed successfully. AST generated.", 0);
+            Log("Program parsed successfully. AST generated.", 1);
         } else {
             rootNode = nullptr;
-            Log("Syntax check passed. No AST generated.", 0);
+            Log("Syntax check passed. No AST generated.", 1);
         }
         isValid = true;
 

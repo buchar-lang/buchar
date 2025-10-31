@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\repeat_without_until_expression\main.pas:5:3: error: Unexpected token. Expected 'for', got 'until'. While matching rule: for_statement.
+  until 
+--^~~~~
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\repeat_without_until_expression\main.pas

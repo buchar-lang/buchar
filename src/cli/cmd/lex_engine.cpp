@@ -184,7 +184,11 @@ int run_lex(const LexOptions& opt) {
                         : (opt.mode == LexMode::Dynamic) ? "dynamic" : "hardcoded";
 
   for (const auto& path : opt.files) {
-    std::printf("\n-- lexing (%s): %s --\n", mode_str, path.c_str());
+    if (opt.reference_output) {
+      std::printf("\n-- lexing reference output: %s --\n", path.c_str());
+    } else {
+      std::printf("\n-- lexing (%s): %s --\n", mode_str, path.c_str());
+    }
     if (!engine.setFileName(path)) {
       std::cerr << "Cannot open file: " << path << "\n";
       rc = 1;

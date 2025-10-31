@@ -542,7 +542,7 @@ void SyntaxParser::ExpressionNode(PNode& startNode, PNode& endNode) {
 // Syntax Parsing
 // -----------------------------------------------------------------------------
 bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
-    Log("Parsing syntax file: " + fileName, 0);
+    Log("Parsing syntax file: " + fileName, 1);
 
     // Fresh lexer state for each parse (fixed SYNTAX spec)
     L.resetSpec(spec_);
@@ -605,7 +605,7 @@ bool SyntaxParser::parseSyntaxFile(const std::string& fileName) {
     }
     if (!isValid) return false;
 
-    Log("Compiled " + std::to_string(rulesCount) + " rules", 0);
+    Log("Compiled " + std::to_string(rulesCount) + " rules", 1);
     return true;
 }
 

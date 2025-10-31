@@ -1,0 +1,4 @@
+program TrailingSemi;
+begin
+end;
+.

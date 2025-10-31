@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\procedure_header_missing_semicolon\main.pas:2:13: error: Unexpected token. Expected 'begin', got ')'. While matching rule: compound_statement.
+procedure P()  // grammar requires ';' after header
+------------^
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\procedure_header_missing_semicolon\main.pas

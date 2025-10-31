@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\function_header_missing_colon_before_type\main.pas:2:12: error: Unexpected token. Expected 'begin', got 'integer'. While matching rule: compound_statement.
+function F integer; // grammar requires ':' before type
+-----------^~~~~~~
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\function_header_missing_colon_before_type\main.pas

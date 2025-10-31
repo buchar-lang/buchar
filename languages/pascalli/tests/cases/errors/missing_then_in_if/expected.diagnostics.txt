@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\missing_then_in_if\main.pas:4:12: error: Unexpected token. Expected 'for', got 'a'. While matching rule: for_statement.
+  if a > 0 a := 1  // missing 'then'
+-----------^
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\missing_then_in_if\main.pas

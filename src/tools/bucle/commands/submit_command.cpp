@@ -61,12 +61,12 @@ public:
   const char* help() const override { return "Submit (promote) generated lexer/parser from out/ to languages/."; }
 
   int run(const std::vector<std::string>& args) override {
-    cxxopts::Options opts("buchar submit",
+    cxxopts::Options opts("bucle submit",
                           "Submit development lexer/parser from out/generated/languages/<lang>/... "
                           "into languages/<lang>/... (overridable by manifest or CLI).");
 
     opts.add_options()
-        ("l,language", "Language id, e.g. 'buchar'. If omitted, try to read from manifest.",
+        ("l,language", "Language id, e.g. 'bucle'. If omitted, try to read from manifest.",
             cxxopts::value<std::string>()->default_value(""))
         ("m,manifest", "Path to language manifest.json. Defaults to languages/<lang>/manifest.json.",
             cxxopts::value<std::string>()->default_value(""))
@@ -83,7 +83,7 @@ public:
             cxxopts::value<bool>()->default_value("true")->implicit_value("true"))
         ("h,help", "Show help");
 
-    auto ap = make_argv("buchar submit", args);
+    auto ap = make_argv("bucle submit", args);
 
     cxxopts::ParseResult res;
     try {

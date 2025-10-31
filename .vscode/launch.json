@@ -52,10 +52,11 @@
         "--print-specs",
         "--print-ast",
         "--print-flattened",
+        "--reference-output",
         "--log-lexer-engine",
         "--log-ast-engine",
-        "--verbosity", "2",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.023.pas"
+        "--verbosity", "0",
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.023.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

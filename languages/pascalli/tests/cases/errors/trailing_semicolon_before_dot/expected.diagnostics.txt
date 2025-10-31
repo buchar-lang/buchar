@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\trailing_semicolon_before_dot\main.pas:3:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
+end;
+---^
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\trailing_semicolon_before_dot\main.pas

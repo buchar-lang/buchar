@@ -24,6 +24,7 @@ struct LexOptions {
   std::vector<std::string> files;
   std::vector<std::string> include_dirs;
   bool print_specs = false;
+  bool reference_output = false;
   int  verbosity   = 0;
 
   // hardcoded + dynamic (for manifest discovery)

@@ -118,7 +118,11 @@ int run_parse(const ParseOptions& opt) {
 
   int rc = 0;
   for (const auto& path : opt.files) {
-    std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
+    if (opt.reference_output) {
+      std::printf("\n-- parsing: %s --\n", path.c_str());
+    } else {
+      std::printf("\n-- parsing (hardcoded): %s --\n", path.c_str());
+    }
     std::unique_ptr<bucle::ast::BaseASTNode> root;
 
     // First try with the provided spec
@@ -136,6 +140,11 @@ int run_parse(const ParseOptions& opt) {
       continue;
     }
     if (opt.print_ast && root) {
+      if (astOpt.flattenSequenceChains){
+        std::cout << "-- Flattened AST --\n";
+      } else {
+        std::cout << "-- Full AST --\n";
+      }
       printAST(*root, astOpt);
     }
   }
@@ -254,7 +263,11 @@ int run_parse(const ParseOptions& opt) {
 
   int rc = 0;
   for (const auto& path : opt.files) {
-    std::printf("\n-- parsing (dynamic): %s --\n", path.c_str());
+    if (opt.reference_output) {
+      std::printf("\n-- parsing: %s --\n", path.c_str());
+    } else {
+      std::printf("\n-- parsing (dynamic): %s --\n", path.c_str());
+    }
     bool ok = false;
     try {
       ok = codeParser.parseCode(path);
@@ -269,14 +282,14 @@ int run_parse(const ParseOptions& opt) {
       continue;
     }
     if (opt.print_ast) {
-
-      if (astOpt.flattenSequenceChains){
-        std::cout << "-- Flattened AST --\n";
-      } else {
-        std::cout << "-- AST --\n";
+      if (const auto* r = codeParser.root()) {
+        if (astOpt.flattenSequenceChains){
+          std::cout << "-- Flattened AST --\n";
+        } else {
+          std::cout << "-- Full AST --\n";
+        }
+        printAST(*r, astOpt);
       }
-
-      if (const auto* r = codeParser.root()) printAST(*r, astOpt);
       else std::cerr << "Note: parse succeeded but no AST root was produced.\n";
     }
   }

@@ -34,6 +34,7 @@ struct ParseOptions {
   bool print_ast        = true;
   bool print_specs      = false;
   bool print_flattened  = false;
+  bool reference_output = false;
   int  verbosity        = 0;
 
   // hardcoded + dynamic (for nodes + manifest)

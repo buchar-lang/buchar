@@ -1,0 +1,16 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+-- parsing: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\smoke\external_procedure_decl\main.pas --
+-- Full AST --
+pascalli::SequenceItemASTNode(TOK_PROCEDURE)
+|- item: pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
+|  +- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ExternalProc, role=program_name)
++- next: pascalli::SequenceItemASTNode(TOK_BEGIN)
+   |- item: pascalli::ProcedureDeclarationASTNode(TOK_PROCEDURE)
+   |  |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=P, role=procedure_name)
+   |  |- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_SEMI)
+   |  +- implementation: pascalli::SequenceItemASTNode(TOK_EXTERNAL)
+   |     +- item: pascalli::StringASTNode(TOK_SEMI, text=external)
+   +- next: pascalli::SequenceItemASTNode(TOK_DOT)
+      +- item: pascalli::CompoundStatementASTNode(TOK_BEGIN)

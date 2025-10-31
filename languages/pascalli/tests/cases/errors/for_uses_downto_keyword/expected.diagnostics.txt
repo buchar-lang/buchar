@@ -1,0 +1,4 @@
+E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\for_uses_downto_keyword\main.pas:4:14: error: Unexpected token. Expected 'down', got 'downto'. While matching rule: step_value_controler.
+  for i := 3 downto 1 do i := i - 1;  // grammar expects 'down to'
+-------------^~~~~~
+Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\for_uses_downto_keyword\main.pas
