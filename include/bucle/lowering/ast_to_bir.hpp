@@ -1,0 +1,42 @@
+// =============================================
+// File: include\bucle\lowering\ast_to_bir.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_LOWERING_AST_TO_BIR_HPP
+#define BUCLE_LOWERING_AST_TO_BIR_HPP
+
+#include <bucle/ast/ast_kernel.hpp>
+#include <string>
+#include <string_view>
+
+namespace bucle { namespace ast { struct BaseASTNode; } }
+
+namespace bucle::bir { struct Module; }
+
+namespace bucle::lowering {
+
+struct ASTLoweringOptions {
+  std::string languageKey;
+  // future: policy knobs (boolCoercion, divMode, fpFlags, etc.)
+};
+
+// Signature of a language-provided lowerer
+using AstToBirFn = void(*)(const bucle::ast::BaseASTNode&,
+                           bucle::bir::Module&,
+                           const ASTLoweringOptions&);
+
+// Register / query a language lowerer (idempotent; the last registration wins).
+void registerAstToBirLowerer(std::string_view languageKey, AstToBirFn fn);
+bool hasAstToBirLowerer(std::string_view languageKey);
+
+// Front-door dispatcher: calls the registered function for opts.languageKey.
+// If no lowerer is registered, throws std::runtime_error.
+void lowerASTtoBIR(const bucle::ast::BaseASTNode& root,
+                   bucle::bir::Module&            out,
+                   const ASTLoweringOptions&      opts);
+                   
+} // namespace bucle::lowering
+
+#endif // BUCLE_LOWERING_AST_TO_BIR_HPP

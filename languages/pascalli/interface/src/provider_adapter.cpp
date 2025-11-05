@@ -15,6 +15,44 @@
 #include <bucle/langs/pascalli/lexer/pascalli_tokens.hpp>   // makePascalliLexerSpec()
 #include <bucle/langs/pascalli/parser/pascalli_parser.hpp>  // PascalliParser
 
+// ---- Centralized language control panel (lowerers, passes) ------------------
+// Keep all language-specific registrations here so maintainers have one place
+// to review how this language integrates with the shared BUCLE pipeline.
+#include <bucle/ast/ast_kernel.hpp>            // BaseASTNode
+#include <bucle/bir/module.hpp>                // bucle::bir::Module
+#include <bucle/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
+//#include <bucle/passes/registry.hpp>         // (future) language BIR/AST pass registrations
+//#include <bucle/lowering/bir_to_llvm.hpp>    // (future) custom BIR->LLVM hooks if needed
+
+namespace {
+// Stub lowering function (replace with real walker). Lives here so that
+// “control panel” stays in one TU per language.
+static void lower_pascalli_ast_to_bir(const bucle::ast::BaseASTNode& root,
+                                      bucle::bir::Module&            mod,
+                                      const bucle::lowering::ASTLoweringOptions& opts)
+{
+    (void)root; (void)opts;
+    // TODO: Walk Pascalli AST and populate `mod`.
+    // Keep this TU as a thin delegator if the real implementation grows:
+    // call into languages/pascalli/lowering/... files from here.
+}
+
+// Static registrar: runs at load/link time when this object file is present.
+struct PascalliControlPanelRegistrar {
+    PascalliControlPanelRegistrar() {
+        // 1) AST -> BIR lowerer
+        bucle::lowering::registerAstToBirLowerer("pascalli", &lower_pascalli_ast_to_bir);
+
+        // 2) (Optional) AST/BIR pass aliases for this language
+        // bucle::passes::registerAstPassAlias("pascalli", "fold-const", "ConstFoldPass");
+        // bucle::passes::registerBirPassAlias("pascalli", "dce", "DeadCodeElim");
+    }
+};
+
+static PascalliControlPanelRegistrar _pascalliControlPanelRegistrar;
+
+} // namespace
+
 namespace bucle::langs::pascalli {
 
 const ::bucle::lex::LexerSpec& PascalliHardcodedProvider::lexer_spec() const {

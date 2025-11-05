@@ -6,6 +6,27 @@ project(buchar
   LANGUAGES CXX)
 
 # =============================
+# LLVM (required for lowering/emit)
+# =============================
+# Disable DIA on MSVC (parity with Kaleidoscope example)
+set(LLVM_USE_DIA_SDK OFF CACHE BOOL "" FORCE)
+
+# Find installed LLVM (looks for <prefix>/lib/cmake/llvm/LLVMConfig.cmake)
+find_package(LLVM REQUIRED CONFIG)
+
+# Pull in LLVM headers & compile definitions
+include_directories(${LLVM_INCLUDE_DIRS})
+add_definitions(${LLVM_DEFINITIONS})
+
+# Map LLVM components to library names we need now (extend later as pipeline grows)
+# Core = IR, Verifier; Support = raw_ostream, etc.; native for convenience.
+llvm_map_components_to_libnames(llvm_libs_bucle
+  Core
+  Support
+  native
+)
+
+# =============================
 # Options
 # =============================
 option(BUCHAR_BUILD_EXAMPLES           "Build example executables" ON)
@@ -19,6 +40,7 @@ option(BUCHAR_CLI_LEX                  "Enable 'lex' command (in bucle)"   ON)
 option(BUCHAR_CLI_GEN                  "Enable 'gen' command (in bucle)"   ON)
 option(BUCHAR_CLI_PARSE                "Enable 'parse' command (in bucle)" ON)
 option(BUCHAR_CLI_SUBMIT               "Enable 'submit' command (in bucle)" ON)
+# option(BUCHAR_CLI_COMPILE              "Enable 'compile' command (in bucle)" ON)
 
 # --- Language selection (B2) ---
 # Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
@@ -196,6 +218,7 @@ target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)
 add_library(bucle_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
   src/cli/cmd/parse_engine.cpp
+  src/cli/cmd/compile_engine.cpp
   src/cli/manifest_utils.cpp
   src/cli/fs_utils.cpp
 )
@@ -209,7 +232,50 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle::parser       # for dynamic path
     bucle::ast_core
     bucle::ast_engine
+    bucle_passes
+    bucle_bir
+    bucle_lowering
+    bucle_llvmutil
 )
+
+# ---- passes (AST/BIR) ----
+add_library(bucle_passes STATIC
+  ${BUCHAR_SRC_DIR}/passes/pass_manager.cpp
+  # headers are in include/, no need to list
+)
+target_include_directories(bucle_passes PUBLIC ${BUCHAR_INCLUDE_DIR})
+target_link_libraries(bucle_passes PUBLIC bucle::ast_core)
+
+# ---- BIR core ----
+add_library(bucle_bir STATIC
+  ${BUCHAR_SRC_DIR}/bir/builder.cpp
+  ${BUCHAR_SRC_DIR}/bir/verifier.cpp
+  ${BUCHAR_SRC_DIR}/bir/printer.cpp
+)
+target_include_directories(bucle_bir PUBLIC ${BUCHAR_INCLUDE_DIR})
+
+# ---- lowering ----
+add_library(bucle_lowering STATIC
+  ${BUCHAR_SRC_DIR}/lowering/ast_to_bir.cpp
+  ${BUCHAR_SRC_DIR}/lowering/bir_to_llvm.cpp
+)
+target_include_directories(bucle_lowering PUBLIC ${BUCHAR_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+target_link_libraries(bucle_lowering
+  PUBLIC
+    bucle_bir
+    bucle_passes
+    bucle::ast_core
+    bucle::ast_engine
+    bucle::parser
+    ${llvm_libs_bucle}
+)
+
+# ---- LLVM pipeline / emit ----
+add_library(bucle_llvmutil STATIC
+  ${BUCHAR_SRC_DIR}/llvm/pipeline.cpp
+)
+target_include_directories(bucle_llvmutil PUBLIC ${BUCHAR_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+target_link_libraries(bucle_llvmutil PUBLIC ${llvm_libs_bucle})
 
 # =============================
 # Language frontends (A1/A2/A3, B2)
@@ -497,15 +563,31 @@ if(BUCHAR_BUILD_TOOLS)
     endif()
   endif()
 
+  # compile command (always available; uses shared engines)
+  add_library(cmd_compile OBJECT
+    ${BUCHAR_SRC_DIR}/tools/bucle/commands/compile_command.cpp
+    ${BUCHAR_SRC_DIR}/tools/bucle/commands/compile_command.hpp
+  )
+  target_include_directories(cmd_compile PRIVATE ${BUCHAR_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+  target_link_libraries(cmd_compile PRIVATE
+    cxxopts
+    bucle_cli_cmd_engines
+    bucle_passes
+    bucle_bir
+    bucle_lowering
+    bucle_llvmutil
+    ${llvm_libs_bucle}
+  )
+
+
   add_executable(bucle
     ${BUCHAR_SRC_DIR}/tools/bucle/cli/main.cpp
     ${BUCHAR_SRC_DIR}/tools/bucle/cli/registry.cpp
-    # ${BUCHAR_SRC_DIR}/tools/bucle/cli/manifest_utils.cpp
-    # ${BUCHAR_SRC_DIR}/tools/bucle/cli/fs_utils.cpp
     $<$<BOOL:${_ENABLE_LEX}>:$<TARGET_OBJECTS:cmd_lex>>
     $<$<BOOL:${BUCHAR_CLI_GEN}>:$<TARGET_OBJECTS:cmd_gen>>
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
     $<$<BOOL:${_ENABLE_SUBMIT}>:$<TARGET_OBJECTS:cmd_submit>>
+    $<TARGET_OBJECTS:cmd_compile>
   )
   target_include_directories(bucle PRIVATE ${BUCHAR_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into bucle
@@ -524,6 +606,11 @@ if(BUCHAR_BUILD_TOOLS)
     bucle::ast_core 
     bucle::ast_engine
     bucle_cli_cmd_engines
+    bucle_passes
+    bucle_bir
+    bucle_lowering
+    bucle_llvmutil
+    ${llvm_libs_bucle}
     # Link libs required by OBJECT command sources:
     # - gen command needs bucle_cppgen
     # - parse command needs bucle::parser (and sometimes cppgen helpers)

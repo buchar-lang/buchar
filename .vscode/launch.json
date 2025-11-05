@@ -107,6 +107,32 @@
       "preLaunchTask": "CMake: build"
     },
     {
+      "name": "Run bucle compile (dynamic)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "compile",
+        "--language", "pascalli",
+        //"--language", "buchar",
+        "--mode", "dynamic",
+        //"--mode", "hardcoded",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
+        //"--syntax", "${workspaceFolder}/languages/buchar/grammar/buchar.bgsyn",
+        "--languages-dir", "${workspaceFolder}/languages",
+        "--print-ast",
+        "--print-flattened",
+        "--print-bir",
+        "--output-dir", "out/ir",
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.023.pas"
+        //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
       "name": "Run lexer_demo",
       "type": "cppvsdbg",
       "request": "launch",

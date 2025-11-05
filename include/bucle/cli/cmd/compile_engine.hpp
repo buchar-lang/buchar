@@ -1,0 +1,59 @@
+// =============================================
+// File: include\bucle\cli\cmd\compile_engine.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_CLI_CMD_COMPILE_ENGINE_HPP
+#define BUCLE_CLI_CMD_COMPILE_ENGINE_HPP
+
+#include <string>
+#include <vector>
+#include <optional>
+#include <filesystem>
+
+namespace bucle::cli::cmd {
+
+enum class CompileMode { Dynamic, Hardcoded };
+
+enum class EmitKind { LL, BC, OBJ, EXE };   // .ll, .bc, .o, linked exe
+enum class OptLevel { O0, O1, O2, O3 };
+
+struct CompileOptions {
+  CompileMode mode = CompileMode::Hardcoded;
+
+  // inputs
+  std::vector<std::string> files;
+  std::optional<std::string> language;                 // "none" means syntax-check only
+  std::optional<std::filesystem::path> languages_dir;  // root of language folders (manifests etc.)
+
+  // dynamic grammar (optional)
+  std::optional<std::string> syntax_file;
+  bool syntax_check = false;
+
+  // output control
+  EmitKind emit = EmitKind::LL;
+  OptLevel opt  = OptLevel::O2;
+  std::optional<std::string> output_dir;               // per-file outputs into this dir, if provided
+  bool print_ast = false;                              // before passes
+  bool print_flattened = true;                         // print flattened ASTs
+  bool print_bir = false;                              // after AST→BIR
+  bool verify_bir = true;
+  bool verify_llvm = true;
+
+  // pass controls (names are resolved in PassManager)
+  std::vector<std::string> ast_passes; // ordered
+  std::vector<std::string> bir_passes; // ordered
+
+  // tracing/logging
+  int  verbosity = 0;
+  bool log_lexer_engine = false;
+  bool log_ast_engine   = false;
+};
+
+/// Returns 0 on success; >0 on error (mirrors parse_engine convention).
+int run_compile(const CompileOptions& opt);
+
+} // namespace bucle::cli::cmd
+
+#endif // BUCLE_CLI_CMD_COMPILE_ENGINE_HPP

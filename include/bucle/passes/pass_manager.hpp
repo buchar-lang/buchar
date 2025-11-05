@@ -1,0 +1,48 @@
+// =============================================
+// File: include\bucle\passes\pass_manager.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_PASSES_PASS_MANAGER_HPP
+#define BUCLE_PASSES_PASS_MANAGER_HPP
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bucle/ast/ast_kernel.hpp>
+
+#include <bucle/passes/ast_pass.hpp>
+#include <bucle/passes/bir_pass.hpp>
+
+
+namespace bucle { namespace ast { struct BaseASTNode; } namespace bir { struct Module; } }
+
+namespace bucle::passes {
+
+class PassManager {
+public:
+  void configureForLanguage(const std::string& lang) { lang_ = lang; }
+  void addAST(std::unique_ptr<ASTPass> P) { ast_.push_back(std::move(P)); }
+  void addBIR(std::unique_ptr<BIRPass> P) { bir_.push_back(std::move(P)); }
+
+  // Lookup and add by name (resolved by language + registry; stub for now):
+  bool addASTByName(const std::string& name);
+  bool addBIRByName(const std::string& name);
+
+  bool runOnAST(::bucle::ast::BaseASTNode& root);
+  // Allow pipelines to run when only a const AST is available (e.g., dynamic parser API).
+  // Internally forwards to the non-const overload.
+  bool runOnAST(const ::bucle::ast::BaseASTNode& root);
+
+  bool runOnBIR(::bucle::bir::Module& m);
+private:
+  std::string lang_;
+  std::vector<std::unique_ptr<ASTPass>> ast_;
+  std::vector<std::unique_ptr<BIRPass>> bir_;
+};
+
+} // namespace bucle::passes
+
+#endif // BUCLE_PASSES_PASS_MANAGER_HPP

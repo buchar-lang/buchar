@@ -1,0 +1,37 @@
+// =============================================
+// File: include\bucle\bir\instruction.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_BIR_INSTRUCTION_HPP
+#define BUCLE_BIR_INSTRUCTION_HPP
+
+#include <vector>
+#include <string>
+#include <bucle/bir/types.hpp>
+#include <bucle/bir/value.hpp>
+
+namespace bucle::bir {
+
+enum class Op {
+  Add, Sub, Mul, UDiv, SDiv, FDiv,
+  And, Or, Xor, Shl, LShr, AShr,
+  Icmp, Fcmp,
+  Load, Store, Alloca, GEP,
+  Call, Ret, Br, CondBr, Phi,
+  Select, Cast
+};
+
+struct Instr {
+  Op op;
+  bool hasResult = false;
+  Type* ty = nullptr;
+  ValueId id = kNoValue;
+  std::vector<ValueId> ops; // operands
+  std::string dbg;          // source info (optional)
+};
+
+} // namespace bir
+
+#endif // BUCLE_BIR_INSTRUCTION_HPP

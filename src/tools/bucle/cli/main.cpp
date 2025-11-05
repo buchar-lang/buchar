@@ -12,6 +12,7 @@
 #include "../commands/gen_command.hpp"
 #include "../commands/parse_command.hpp"
 #include "../commands/submit_command.hpp"
+#include "../commands/compile_command.hpp"
 
 #include <iostream>
 #include <vector>
@@ -24,6 +25,7 @@ static void register_all(Registry& reg) {
   reg.add("gen",   &make_gen_command);
   reg.add("parse", &make_parse_command);
   reg.add("submit", &make_submit_command);
+  reg.add("compile", &make_compile_command); 
 }
 
 static void print_usage(const Registry& reg) {
