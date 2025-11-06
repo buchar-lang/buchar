@@ -189,6 +189,7 @@ add_library(bucle::parser ALIAS parser)
 # ---- core registry ----
 add_library(bucle_lang_registry
   src/core/lang/provider_registry.cpp
+  src/core/lang/provider.cpp
 )
 target_include_directories(bucle_lang_registry PUBLIC include)
 target_link_libraries(bucle_lang_registry PUBLIC bucle_json_wrapper)
@@ -241,6 +242,7 @@ target_link_libraries(bucle_cli_cmd_engines
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
   ${BUCHAR_SRC_DIR}/passes/pass_manager.cpp
+  ${BUCHAR_SRC_DIR}/passes/pass_plan.cpp
   # headers are in include/, no need to list
 )
 target_include_directories(bucle_passes PUBLIC ${BUCHAR_INCLUDE_DIR})

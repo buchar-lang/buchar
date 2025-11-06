@@ -13,7 +13,7 @@
 
 namespace bucle::bir {
 
-    struct BasicBlock {
+struct BasicBlock {
   std::string name;
   std::vector<Instr> insts;
 };

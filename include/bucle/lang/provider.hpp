@@ -28,25 +28,23 @@ struct Provider {
 
   // Optional manifest (dynamic providers can override).
   // Uses the project JSON wrapper type to avoid direct dependency on nlohmann in this header.
-  virtual std::optional<bucle::util::json::Json> manifest() const { return std::nullopt; }
+  virtual std::optional<bucle::util::json::Json> manifest() const;
 
   // A reference to a live LexerSpec. Keep storage alive in the provider.
   virtual const bucle::lex::LexerSpec& lexer_spec() const = 0;
 
   // Dynamic parser path (DK): return a CodeParser instance if supported, otherwise nullptr.
   // It's OK for hardcoded-only providers to return nullptr.
-  virtual std::unique_ptr<bucle::parser::CodeParser> make_parser() const { return {}; }
+  virtual std::unique_ptr<bucle::parser::CodeParser> make_parser() const;
 
   // Hardcoded parser path (single-language CLIs). Default = unsupported (false).
   virtual bool parse_file(const std::string& /*path*/,
-                          std::unique_ptr<bucle::ast::BaseASTNode>& /*outRoot*/) const
-  { return false; }
+                          std::unique_ptr<bucle::ast::BaseASTNode>& /*outRoot*/) const;
 
   // Optional variant using the exact LexerSpec (when the hardcoded parser supports it).
   virtual bool parse_file_with_spec(const std::string& path,
                                     std::unique_ptr<bucle::ast::BaseASTNode>& outRoot,
-                                    const bucle::lex::LexerSpec& spec) const
-  { return parse_file(path, outRoot); }
+                                    const bucle::lex::LexerSpec& spec) const;
 
   // Register language-specific AST nodes (prefer names "<lang>::LocalName").
   virtual void register_ast_nodes(bucle::ast::LangRegistrar& reg) const = 0;
