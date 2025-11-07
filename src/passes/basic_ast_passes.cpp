@@ -1,0 +1,48 @@
+// =============================================
+// File: src/passes/basic_ast_passes.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/passes/basic_ast_passes.hpp>
+#include <bucle/passes/registry.hpp>
+#include <bucle/passes/ast_pass.hpp>
+
+#include <bucle/ast/ast_kernel.hpp>
+
+#include <string>
+#include <memory>
+
+namespace bucle::passes {
+
+namespace {
+  // -------- CollectDeclsAST (no-op skeleton) --------
+  class CollectDeclsAST final : public ASTPass {
+  public:
+    const char* name() const override { return "CollectDeclsAST"; }
+    bool run(bucle::ast::BaseASTNode& /*root*/) override {
+      // TODO: Stage 2 – build a trivial symbol table / unit scope.
+      return true;
+    }
+  };
+
+  // -------- WireUsesAST (no-op skeleton) --------
+  class WireUsesAST final : public ASTPass {
+  public:
+    const char* name() const override { return "WireUsesAST"; }
+    bool run(bucle::ast::BaseASTNode& /*root*/) override {
+      // TODO: Stage 2 – resolve simple Identifier -> Decl links if available.
+      return true;
+    }
+  };
+} // namespace
+
+void register_basic_ast_passes() {
+  // Idempotent: registry ignores duplicates (we return bool, but we don't care).
+  registerAstPassFactory("CollectDeclsAST",
+    [](){ return std::make_unique<CollectDeclsAST>(); });
+  registerAstPassFactory("WireUsesAST",
+    [](){ return std::make_unique<WireUsesAST>(); });
+}
+
+} // namespace bucle::passes

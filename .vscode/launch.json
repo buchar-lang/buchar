@@ -12,7 +12,7 @@
         "--mode", "dynamic",
         "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         "--print-specs",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.007.pas"
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -56,7 +56,7 @@
         "--log-lexer-engine",
         "--log-ast-engine",
         "--verbosity", "0",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.023.pas"
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -77,7 +77,7 @@
         "--print-syntax",
         "--print-specs",
         "--print-ast",
-        "${workspaceFolder}/languages/pascalli/tests/sources/pascalli_pass.004.pas"
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -121,10 +121,11 @@
         //"--syntax", "${workspaceFolder}/languages/buchar/grammar/buchar.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-ast",
-        "--print-flattened",
+        "--print-flattened=false",
         "--print-bir",
         "--output-dir", "out/ir",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.023.pas"
+        "--emit", "exe",
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
         //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],
       "cwd": "${workspaceFolder}",

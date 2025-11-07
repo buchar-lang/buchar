@@ -15,6 +15,7 @@
 namespace bucle::bir {
 
 enum class Op {
+  ConstI64,
   Add, Sub, Mul, UDiv, SDiv, FDiv,
   And, Or, Xor, Shl, LShr, AShr,
   Icmp, Fcmp,
@@ -30,6 +31,10 @@ struct Instr {
   ValueId id = kNoValue;
   std::vector<ValueId> ops; // operands
   std::string dbg;          // source info (optional)
+  // minimal payload for ConstI64
+  long long immI64 = 0;     // valid iff op == Op::ConstI64
+  // valid when op == Op::Call
+  std::string callee;       // e.g. "writeln_i64"
 };
 
 } // namespace bir

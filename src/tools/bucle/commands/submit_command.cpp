@@ -7,8 +7,9 @@
 #include "submit_command.hpp"
 #include "../cli/args.hpp"
 #include <bucle/cli/subcommand.hpp>
-#include <bucle/cli/manifest_utils.hpp>
-#include <bucle/cli/fs_utils.hpp>
+
+#include <bucle/util/manifest_utils.hpp>
+#include <bucle/util/fs_utils.hpp>
 #include <bucle/util/json_wrapper.hpp> // nlohmann::json wrapper
 
 #include <cxxopts.hpp>

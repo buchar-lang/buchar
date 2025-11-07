@@ -22,7 +22,7 @@
 #include <bucle/lang/provider_registry.hpp>
 
 // manifest utils for dynamic presets
-#include <bucle/cli/manifest_utils.hpp>
+#include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
 #include <cstdio>

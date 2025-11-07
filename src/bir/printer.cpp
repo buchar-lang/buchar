@@ -6,22 +6,146 @@
 
 #include <bucle/bir/printer.hpp>
 #include <bucle/bir/module.hpp>
+#include <bucle/bir/instruction.hpp>
+#include <bucle/bir/function.hpp>
+#include <bucle/bir/basic_block.hpp>
+#include <bucle/bir/types.hpp>
 #include <iostream>
+#include <string>
 
 namespace bucle::bir {
+
+static std::string fmtType(const Type* T) {
+  if (!T) return "<nullty>";
+  switch (T->kind) {
+    case TypeKind::Void: return "void";
+    case TypeKind::I:    return "i" + std::to_string(T->bits);
+    case TypeKind::F:    return "f" + std::to_string(T->bits);
+    case TypeKind::Ptr:  return "ptr";       // minimal for now
+    case TypeKind::Array:return "array";     // minimal
+    case TypeKind::Struct:return "struct" + (T->name.empty() ? "" : (" " + T->name));
+    case TypeKind::Function: {
+      // Convention used earlier: params[0..n-1] are params, params.back() is return type
+      if (T->params.empty()) return "fn()";
+      std::string s = "fn(";
+      for (size_t i = 0; i + 1 < T->params.size(); ++i) {
+        if (i) s += ", ";
+        s += fmtType(T->params[i]);
+      }
+      s += ") -> " + fmtType(T->params.back());
+      return s;
+    }
+  }
+  return "<unk-ty>";
+}
+
+static const char* opName(Op op) {
+  switch (op) {
+    case Op::ConstI64: return "const.i64";
+    case Op::Add:      return "add";
+    case Op::Sub:      return "sub";
+    case Op::Mul:      return "mul";
+    case Op::UDiv:     return "udiv";
+    case Op::SDiv:     return "sdiv";
+    case Op::FDiv:     return "fdiv";
+    case Op::And:      return "and";
+    case Op::Or:       return "or";
+    case Op::Xor:      return "xor";
+    case Op::Shl:      return "shl";
+    case Op::LShr:     return "lshr";
+    case Op::AShr:     return "ashr";
+    case Op::Icmp:     return "icmp";
+    case Op::Fcmp:     return "fcmp";
+    case Op::Load:     return "load";
+    case Op::Store:    return "store";
+    case Op::Alloca:   return "alloca";
+    case Op::GEP:      return "gep";
+    case Op::Call:     return "call";
+    case Op::Ret:      return "ret";
+    case Op::Br:       return "br";
+    case Op::CondBr:   return "condbr";
+    case Op::Phi:      return "phi";
+    case Op::Select:   return "select";
+    case Op::Cast:     return "cast";
+  }
+  return "op";
+}
+
+static void printInstr(const Instr& I, std::ostream& os) {
+  if (I.hasResult) os << "%" << I.id << " = ";
+  const char* name = opName(I.op);
+  // Type suffix for typed ops
+  auto tySfx = fmtType(I.ty);
+
+  switch (I.op) {
+    case Op::ConstI64:
+      os << name << " " << I.immI64;             // e.g., "const.i64 42"
+      return;
+    case Op::Add:
+    case Op::Sub:
+    case Op::Mul:
+    case Op::UDiv:
+    case Op::SDiv:
+    case Op::FDiv:
+    case Op::And:
+    case Op::Or:
+    case Op::Xor:
+    case Op::Shl:
+    case Op::LShr:
+    case Op::AShr: {
+      os << name << "." << tySfx << " ";
+      for (size_t i = 0; i < I.ops.size(); ++i) {
+        if (i) os << ", ";
+        os << "%" << I.ops[i];
+      }
+      return;
+    }
+    case Op::Call: {
+      os << name << " " << fmtType(I.ty) << " @"
+         << (I.callee.empty() ? "<unknown>" : I.callee) << "(";
+      for (size_t i = 0; i < I.ops.size(); ++i) {
+        if (i) os << ", ";
+        os << "%" << I.ops[i];
+      }
+      os << ")";
+      return;
+    }
+    case Op::Ret: {
+      os << name << "." << tySfx;
+      if (!I.ops.empty()) os << " %" << I.ops[0];
+      return;
+    }
+    default: {
+      // Generic fallback
+      os << name;
+      if (I.ty) os << "." << tySfx;
+      os << "(";
+      for (size_t i=0;i<I.ops.size();++i){
+        if(i) os<<", ";
+        os << "%" << I.ops[i];
+      }
+      os << ")";
+      return;
+    }
+  }
+}
 
 void print(const Module& M, std::ostream& os) {
   os << "module " << M.name << " {\n";
   for (auto& f : M.funcs) {
-    os << "  func " << f.name << " {\n";
+    // Show a tiny signature header if we have the function type
+    if (f.type && f.type->kind == TypeKind::Function && !f.type->params.empty()) {
+      const Type* ret = f.type->params.back();
+      os << "  func " << f.name << "(): " << fmtType(ret) << " {\n";
+    } else {
+      os << "  func " << f.name << " {\n";
+    }
     for (auto& bb : f.blocks) {
       os << "    " << bb.name << ":\n";
       for (auto& I : bb.insts) {
         os << "      ";
-        if (I.hasResult) os << "%" << I.id << " = ";
-        os << (int)I.op << "(";
-        for (size_t i=0;i<I.ops.size();++i){ if(i) os<<", "; os << "%" << I.ops[i]; }
-        os << ")\n";
+        printInstr(I, os);
+        os << "\n";
       }
     }
     os << "  }\n";

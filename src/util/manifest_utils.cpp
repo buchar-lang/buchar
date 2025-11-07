@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/cli/manifest_utils.hpp>
+#include <bucle/util/manifest_utils.hpp>
 #include <cstdlib>
 #if defined(_WIN32)
 static constexpr char kPathSep = ';';

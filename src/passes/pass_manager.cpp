@@ -10,20 +10,36 @@
 #include <bucle/passes/pass_manager.hpp>
 #include <bucle/passes/ast_pass.hpp>
 #include <bucle/passes/bir_pass.hpp>
-// TODO: wire real registries; for now, resolve nothing and return true if lists empty.
+#include <bucle/passes/pass_plan.hpp>
+#include <bucle/passes/registry.hpp>
+
 
 namespace bucle::passes {
 
-bool PassManager::addASTByName(const std::string&) {
-  // TODO: real registry
+bool PassManager::addASTByName(const std::string& name) {
+  // Resolve language-scoped alias → concrete
+  auto concrete = resolveAstPassAlias(lang_, name);
+  auto p = makeAstPassByName(concrete);
+  if (!p) return false;
+  ast_.push_back(std::move(p));
   return true;
 }
-bool PassManager::addBIRByName(const std::string&) {
-  // TODO: real registry
+
+bool PassManager::addBIRByName(const std::string& name) {
+  auto concrete = resolveBirPassAlias(lang_, name);
+  auto p = makeBirPassByName(concrete);
+  if (!p) return false;
+  bir_.push_back(std::move(p));
   return true;
 }
 
 bool PassManager::runOnAST(::bucle::ast::BaseASTNode& root) {
+  // If caller provided nothing, auto-fill from per-language defaults.
+  if (ast_.empty()) {
+    for (auto& n : getDefaultAstPassPlan(lang_)) {
+      (void)addASTByName(n); // ignore missing ones; plan is advisory
+    }
+  }
   for (auto& p : ast_) {
     if (!p->run(root)) return false;
   }
@@ -36,6 +52,11 @@ bool PassManager::runOnAST(const ::bucle::ast::BaseASTNode& root) {
 }
 
 bool PassManager::runOnBIR(::bucle::bir::Module& m) {
+  if (bir_.empty()) {
+    for (auto& n : getDefaultBirPassPlan(lang_)) {
+      (void)addBIRByName(n);
+    }
+  }
   for (auto& p : bir_) {
     if (!p->run(m)) return false;
   }

@@ -5,20 +5,301 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/llvm/pipeline.hpp>
+
+/*
+#include <llvm/Support/InitLLVM.h>
+#include <llvm/Support/TargetSelect.h>
+#include <llvm/Support/FileSystem.h>
+#include <llvm/Support/Path.h>
+#include <llvm/Support/Program.h>
+#include <llvm/Support/FormattedStream.h>
+#include <llvm/Support/raw_ostream.h>
 #include <llvm/IR/LegacyPassManager.h>
 #include <llvm/IR/Verifier.h>
-#include <llvm/Support/raw_ostream.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/Bitcode/BitcodeWriter.h>
+#include <llvm/Target/TargetMachine.h>
+#include <llvm/Target/TargetOptions.h>
+#include <llvm/TargetParser/Host.h>
+*/
 
-// For real LLVM 22: use PassBuilder (new PM); this is a placeholder.
+#include <llvm/ADT/ArrayRef.h>
+#include <llvm/ADT/SmallVector.h>
+#include <llvm/Bitcode/BitcodeWriter.h>
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/DerivedTypes.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/GlobalVariable.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/Verifier.h>
+#include <llvm/IR/LegacyPassManager.h>
+#include <llvm/Support/FileSystem.h>
+#include <llvm/Support/Path.h>
+#include <llvm/Support/FileSystem.h>
+#include <llvm/Support/raw_ostream.h>
+#include <llvm/Support/TargetSelect.h>
+#include <llvm/Target/TargetMachine.h>
+#include <llvm/MC/TargetRegistry.h>
+#include <llvm/TargetParser/Host.h>
+
+#include <cstdlib>
+#include <system_error>
+#include <string>
+#include <vector>
+#include <optional>
+
+// --- LLD public API (must define driver set before including) ---
+#define LLD_HAS_DRIVERS
+#include "lld/Common/Driver.h"
+#include "lld/Common/ErrorHandler.h"
+
+// register only the COFF (Windows) driver
+LLD_HAS_DRIVER(coff)
 
 namespace bucle::llvmutil {
 
-bool optimizeAndEmit(llvm::LLVMContext&, llvm::Module& M, const EmitOptions& opt) {
-  // TODO: real PassBuilder pipeline for LLVM 22; verify if requested; then write .ll/.bc/.o/.exe
-  (void)opt;
-  // Minimal: always print .ll next to input, if requested:
-  // (emit stubs so the CLI integrates end-to-end today)
+static std::string changeExtension(const std::string& base, const char* newExt) {
+  llvm::SmallString<256> P(base);
+  llvm::sys::path::replace_extension(P, newExt);
+  return std::string(P.str());
+}
+
+static std::string deriveOutputPath(const std::string& baseInput,
+                                    const std::optional<std::string>& outDir,
+                                    const char* newExt)
+{
+  std::string filename = baseInput;
+  {
+    llvm::SmallString<256> S(baseInput);
+    filename = std::string(llvm::sys::path::filename(S).str());
+  }
+  std::string withExt = changeExtension(filename, newExt);
+  if (outDir && !outDir->empty()) {
+    llvm::SmallString<256> D(*outDir);
+    llvm::sys::fs::create_directories(D);
+    llvm::sys::path::append(D, withExt);
+    return std::string(D.str());
+  }
+  return withExt;
+}
+
+// map your CLI OptLevel to LLVM’s codegen opt level
+static llvm::CodeGenOptLevel mapOptLevel(OptLevel O) {
+  switch (O) {
+    case OptLevel::O0: return llvm::CodeGenOptLevel::None;
+    case OptLevel::O1: return llvm::CodeGenOptLevel::Less;
+    case OptLevel::O2: return llvm::CodeGenOptLevel::Default;
+    case OptLevel::O3: return llvm::CodeGenOptLevel::Aggressive;
+  }
+  return llvm::CodeGenOptLevel::Default;
+}
+
+// CodeGenOpt::Level is not available in some LLVM versions; rely on TargetMachine's default
+// optimization level instead of explicitly mapping OptLevel here.
+
+static bool emitLL(llvm::Module& M, const std::string& path) {
+  std::error_code EC;
+  llvm::raw_fd_ostream OS(path, EC, llvm::sys::fs::OF_Text);
+  if (EC) { llvm::errs() << "emitLL: " << EC.message() << "\n"; return false; }
+  M.print(OS, nullptr);
   return true;
+}
+
+static bool emitBC(llvm::Module& M, const std::string& path) {
+  std::error_code EC;
+  llvm::raw_fd_ostream OS(path, EC, llvm::sys::fs::OF_None);
+  if (EC) { llvm::errs() << "emitBC: " << EC.message() << "\n"; return false; }
+  llvm::WriteBitcodeToFile(M, OS);
+  return true;
+}
+
+static bool initTargetOnce() {
+  static bool inited = false;
+  if (inited) return true;
+  llvm::InitializeNativeTarget();
+  llvm::InitializeNativeTargetAsmPrinter();
+  llvm::InitializeNativeTargetAsmParser();
+  inited = true;
+  return true;
+}
+
+static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
+  initTargetOnce(); // your helper: InitializeNativeTarget/AsmPrinter/AsmParser
+
+  // target triple
+  std::string triple = llvm::sys::getDefaultTargetTriple();
+  M.setTargetTriple(llvm::Triple(triple));
+
+  // lookup target
+  std::string err;
+  const llvm::Target* T = llvm::TargetRegistry::lookupTarget(triple, err);
+  if (!T) { llvm::errs() << "lookupTarget: " << err << "\n"; return false; }
+
+  // create TM
+  llvm::TargetOptions topts;
+  auto RM = std::optional<llvm::Reloc::Model>(); // use default
+  auto CGOpt = mapOptLevel(O);
+  std::unique_ptr<llvm::TargetMachine> TM(
+      T->createTargetMachine(triple,
+                             llvm::sys::getHostCPUName().str(), // CPU
+                             "",                                // features
+                             topts, RM, std::nullopt, CGOpt));
+
+  if (!TM) { llvm::errs() << "createTargetMachine failed\n"; return false; }
+
+  M.setDataLayout(TM->createDataLayout());
+
+  // open output
+  std::error_code EC;
+  llvm::raw_fd_ostream dest(path, EC, llvm::sys::fs::OF_None);
+  if (EC) { 
+    llvm::errs() << "emitOBJ: " << EC.message() << "\n"; 
+    return false; 
+  }
+
+  // legacy PM + emit object
+  llvm::legacy::PassManager PM;
+  if (TM->addPassesToEmitFile(PM, dest, nullptr, llvm::CodeGenFileType::ObjectFile)) {
+    llvm::errs() << "TargetMachine can’t emit object files\n";
+    return false;
+  }
+
+  PM.run(M);
+  dest.flush();
+  return true;
+}
+
+// Link on Windows
+static bool linkEXE_Windows(const std::string& objPath, const std::string& exePath) {
+#if defined(_WIN32)
+  using namespace llvm;
+
+  // Build LLD argument vector
+  llvm::SmallVector<const char*, 32> args;
+  std::string outFlag = std::string("-out:") + exePath;
+  std::string objArg  = objPath;
+
+  args.push_back("lld-link");                 // argv[0] (ignored but required)
+  args.push_back(outFlag.c_str());
+  args.push_back(objArg.c_str());
+
+  // Basic console app + CRT for printf-family
+  args.push_back("-defaultlib:msvcrt");
+  args.push_back("-defaultlib:legacy_stdio_definitions");
+  args.push_back("-subsystem:console");
+
+  // Entry via C runtime (ok even if your 'main' is i32(), it just ignores argc/argv)
+  // If you ever switch to a freestanding program, use "-entry:main" instead.
+  args.push_back("-entry:mainCRTStartup");
+
+  // Optional: add library search paths from env BUCLE_LIBPATHS (semicolon-separated)
+  if (const char* envLibPaths = std::getenv("BUCLE_LIBPATHS")) {
+    std::string paths = envLibPaths;
+    llvm::SmallVector<llvm::StringRef, 8> splits;
+    llvm::StringRef(paths).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
+    for (auto s : splits) {
+      static thread_local std::string buf; // okay since we immediately use c_str()
+      buf = std::string("-libpath:") + s.str();
+      args.push_back(buf.c_str());
+    }
+  }
+
+  // Optional: extra default libs via env BUCLE_DEFAULTLIBS (semicolon-separated)
+  if (const char* envLibs = std::getenv("BUCLE_DEFAULTLIBS")) {
+    std::string libs = envLibs;
+    llvm::SmallVector<llvm::StringRef, 8> splits;
+    llvm::StringRef(libs).split(splits, ';', /*MaxSplit*/-1, /*KeepEmpty*/false);
+    // keep stable storage for c_str()
+    static thread_local std::vector<std::string> libFlags;
+    libFlags.clear();
+    for (auto s : splits) {
+      if (s.empty()) continue;
+      libFlags.push_back(std::string("-defaultlib:") + s.str());
+    }
+    for (auto& f : libFlags) args.push_back(f.c_str());
+  }
+
+  // Driver table: COFF only (faster + avoids pulling other drivers)
+  static const lld::DriverDef drivers[] = {
+    { lld::WinLink, &lld::coff::link }
+  };
+
+  // Call LLD
+  lld::Result res = lld::lldMain(args, llvm::outs(), llvm::errs(), drivers);
+
+  if (res.retCode != 0) {
+    if (!res.canRunAgain) {
+      // Fatal/unrecoverable: let LLD cleanup and exit; we mirror behaviour by returning false
+      // (If you prefer, you can call lld::exitLld(res.retCode); but returning false is cleaner here)
+    }
+    llvm::errs() << "lld-link failed with code " << res.retCode << "\n";
+    return false;
+  }
+
+  llvm::outs() << "wrote " << exePath << "\n";
+  return true;
+#else
+  (void)objPath; (void)exePath;
+  return false;
+#endif
+}
+
+bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& opt) {
+  (void)C;
+
+  if (opt.verify) {
+    if (llvm::verifyModule(M, &llvm::errs())) {
+      llvm::errs() << "IR verification failed.\n";
+      return false;
+    }
+  }
+
+  switch (opt.kind) {
+    case EmitKind::LL: {
+      auto out = deriveOutputPath(opt.baseInput, opt.outDir, ".ll");
+      if (!emitLL(M, out)) return false;
+      llvm::outs() << "wrote " << out << "\n";
+      return true;
+    }
+    case EmitKind::BC: {
+      auto out = deriveOutputPath(opt.baseInput, opt.outDir, ".bc");
+      if (!emitBC(M, out)) return false;
+      llvm::outs() << "wrote " << out << "\n";
+      return true;
+    }
+    case EmitKind::OBJ: {
+      auto out = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
+      if (!emitOBJ(M, out, opt.opt)) return false;
+      llvm::outs() << "wrote " << out << "\n";
+      return true;
+    }
+    case EmitKind::EXE: {
+      // Always create an object first
+      auto obj = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
+      if (!emitOBJ(M, obj, opt.opt)) return false;
+
+#if defined(_WIN32)
+      auto exe = deriveOutputPath(opt.baseInput, opt.outDir, ".exe");
+      if (linkEXE_Windows(obj, exe)) {
+        llvm::outs() << "wrote " << exe << "\n";
+        return true;
+      } else {
+        // Still consider success if .obj exists; user can link manually
+        llvm::outs() << "left object at " << obj
+                     << " (set LLD_LINK to lld-link.exe to auto-link)\n";
+        return true;
+      }
+#else
+      llvm::outs() << "EXE emission not implemented on this platform; left object at " << obj << "\n";
+      return true;
+#endif
+    }
+  }
+  return false;
 }
 
 } // namespace bucle::llvmutil
