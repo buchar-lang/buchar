@@ -483,6 +483,11 @@ function(bucle_add_cut_cli L)
     bucle_utils
     bucle_lexer_ini      # parity with bucle when using lex presets/INI
     bucle_cli_cmd_engines
+    bucle_passes
+    bucle_bir
+    bucle_lowering
+    bucle_llvmutil
+    ${llvm_libs_bucle}
   )
   set_target_properties(${L} PROPERTIES FOLDER "tools/${L}")
   message(STATUS "Cut CLI built: '${L}'")

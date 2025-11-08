@@ -240,7 +240,7 @@ static bool linkEXE_Windows(const std::string& objPath, const std::string& exePa
     return false;
   }
 
-  llvm::outs() << "wrote " << exePath << "\n";
+  //llvm::outs() << "wrote " << exePath << "\n";
   return true;
 #else
   (void)objPath; (void)exePath;

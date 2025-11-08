@@ -134,6 +134,22 @@
       "preLaunchTask": "CMake: build"
     },
     {
+      "name": "Run pascali compile",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "compile",
+        "--output-dir", "out/ir",
+        "--emit", "exe",
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
       "name": "Run lexer_demo",
       "type": "cppvsdbg",
       "request": "launch",
