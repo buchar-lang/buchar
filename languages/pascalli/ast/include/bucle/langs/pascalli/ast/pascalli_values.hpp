@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
@@ -23,6 +25,12 @@ public:
     IdentifierASTNode() : identifier(""), role("") {}
     explicit IdentifierASTNode(const std::string& id, const std::string& r);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_identifier() const noexcept { return identifier; }
+    const std::string& get_role() const noexcept { return role; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 
@@ -35,6 +43,11 @@ public:
     NumberASTNode() : value(0.0) {}
     explicit NumberASTNode(double V);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    double get_value() const noexcept { return value; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -46,6 +59,11 @@ public:
     StringASTNode() : text("") {}
     explicit StringASTNode(const std::string& txt);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_text() const noexcept { return text; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -57,6 +75,11 @@ public:
     BooleanASTNode() : value(false) {}
     explicit BooleanASTNode(bool v);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    bool get_value() const noexcept { return value; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

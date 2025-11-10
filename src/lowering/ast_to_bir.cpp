@@ -43,7 +43,7 @@ void lowerASTtoBIR(const ::bucle::ast::BaseASTNode& root, ::bucle::bir::Module& 
     if (it != getMap().end()) fn = it->second;
   }
   if (!fn) {
-    throw std::runtime_error("AST→BIR lowerer not registered for language: " + opt.languageKey);
+    throw std::runtime_error("AST -> BIR lowerer not registered for language: " + opt.languageKey);
   }
   fn(root, out, opt);
 }

@@ -49,6 +49,12 @@ struct Provider {
   // Register language-specific AST nodes (prefer names "<lang>::LocalName").
   virtual void register_ast_nodes(bucle::ast::LangRegistrar& reg) const = 0;
 
+  // Optional: allow a provider to perform pipeline wiring for its language
+  // (e.g., register AST -> BIR lowerer, pass aliases/default plans).
+  // Default: no-op. Control panel can either call this or register via the
+  // LanguageInit registry. This hook is used as a fallback by initLanguage().
+  virtual void init_language() const {}
+
 };
 
 } // namespace bucle::lang

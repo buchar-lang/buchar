@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
@@ -24,6 +26,13 @@ public:
     IfStatementASTNode() : CONDITION(nullptr), THEN_BRANCH(nullptr), ELSE_BRANCH(nullptr) {}
     explicit IfStatementASTNode(std::unique_ptr<BaseASTNode> condition, std::unique_ptr<BaseASTNode> then_branch, std::unique_ptr<BaseASTNode> else_branch);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_CONDITION() const noexcept { return CONDITION.get(); }
+    const BaseASTNode* get_THEN_BRANCH() const noexcept { return THEN_BRANCH.get(); }
+    const BaseASTNode* get_ELSE_BRANCH() const noexcept { return ELSE_BRANCH.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -36,6 +45,12 @@ public:
     CaseStatementItemASTNode() : SELECTORS(nullptr), STATEMENT(nullptr) {}
     explicit CaseStatementItemASTNode(std::unique_ptr<BaseASTNode> selectors, std::unique_ptr<BaseASTNode> statement);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_SELECTORS() const noexcept { return SELECTORS.get(); }
+    const BaseASTNode* get_STATEMENT() const noexcept { return STATEMENT.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -49,6 +64,13 @@ public:
     CaseStatementASTNode() : VALUE(nullptr), CASE_ITEMS(nullptr), OTHERWISE(nullptr) {}
     explicit CaseStatementASTNode(std::unique_ptr<BaseASTNode> value, std::unique_ptr<BaseASTNode> case_items, std::unique_ptr<BaseASTNode> otherwise);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const BaseASTNode* get_CASE_ITEMS() const noexcept { return CASE_ITEMS.get(); }
+    const BaseASTNode* get_OTHERWISE() const noexcept { return OTHERWISE.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

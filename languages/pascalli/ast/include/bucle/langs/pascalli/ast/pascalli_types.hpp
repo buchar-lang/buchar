@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 
@@ -23,6 +25,11 @@ public:
     TypeSpecificationItemASTNode() : tname("") {}
     explicit TypeSpecificationItemASTNode(const std::string& tn);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_tname() const noexcept { return tname; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

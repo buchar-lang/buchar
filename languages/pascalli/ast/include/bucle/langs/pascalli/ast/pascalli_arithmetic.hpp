@@ -11,31 +11,46 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp> 
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
 // Unary Expression AST
 // -----------------------------------------------------------------------------
 class UnaryOperatorASTNode : public ::bucle::ast::ReflectableASTNode<UnaryOperatorASTNode> {
-    std::string Operator;
-    std::unique_ptr<BaseASTNode> Operand;
+    std::string oper;
+    std::unique_ptr<BaseASTNode> OPERAND;
 public:
-    UnaryOperatorASTNode() : Operator(""), Operand(nullptr) {}
+    UnaryOperatorASTNode() : oper(""), OPERAND(nullptr) {}
     UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_oper() const noexcept { return oper; }
+    const BaseASTNode* get_OPERAND() const noexcept { return OPERAND.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
 // Binary Expression AST
 // -----------------------------------------------------------------------------
 class BinaryOperatorASTNode : public ::bucle::ast::ReflectableASTNode<BinaryOperatorASTNode> {
-    std::string Operator;
+    std::string oper;
     std::unique_ptr<BaseASTNode> LHS;
     std::unique_ptr<BaseASTNode> RHS;
 public:
-    BinaryOperatorASTNode() : Operator(""), LHS(nullptr), RHS(nullptr) {}
+    BinaryOperatorASTNode() : oper(""), LHS(nullptr), RHS(nullptr) {}
     BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_oper() const noexcept { return oper; }
+    const BaseASTNode* get_LHS() const noexcept { return LHS.get(); }
+    const BaseASTNode* get_RHS() const noexcept { return RHS.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

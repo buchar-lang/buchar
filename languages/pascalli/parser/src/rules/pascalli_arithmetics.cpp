@@ -211,7 +211,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_7[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::Literal, "-", true }
 },
 {
@@ -219,7 +219,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_7[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operand",
+  "OPERAND",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
@@ -271,7 +271,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::Literal, "+", true }
 },
 {
@@ -279,7 +279,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operand",
+  "OPERAND",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
@@ -331,7 +331,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::Literal, "not", true }
 },
 {
@@ -339,7 +339,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operand",
+  "OPERAND",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
@@ -548,7 +548,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -574,7 +574,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -600,7 +600,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -626,7 +626,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -652,7 +652,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -735,7 +735,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priori
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -761,7 +761,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priori
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -787,7 +787,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priori
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -868,7 +868,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_0[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -894,7 +894,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_1[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -920,7 +920,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_2[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -946,7 +946,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_3[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -972,7 +972,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_4[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
@@ -998,7 +998,7 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_5[
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
   "",
-  "Operator",
+  "oper",
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {

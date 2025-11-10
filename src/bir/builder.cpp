@@ -36,9 +36,17 @@ static Type* append_type(Module* M, Type t) {
   return M->types.back();
 }
 
-Type* Builder::typeVoid() { return append_type(M, Type{TypeKind::Void}); }
-Type* Builder::typeI32()  { return append_type(M, Type{TypeKind::I, 32}); }
-Type* Builder::typeI64()  { return append_type(M, Type{TypeKind::I, 64}); }
+Type* Builder::typeVoid() { 
+  return append_type(M, Type{TypeKind::Void}); 
+}
+
+Type* Builder::typeI32()  { 
+  return append_type(M, Type{TypeKind::I, 32}); 
+}
+
+Type* Builder::typeI64()  { 
+  return append_type(M, Type{TypeKind::I, 64}); 
+}
 
 Type* Builder::typeFn(Type* ret, std::initializer_list<Type*> params) {
   Type T; T.kind = TypeKind::Function;

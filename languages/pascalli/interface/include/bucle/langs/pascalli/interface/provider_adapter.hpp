@@ -9,30 +9,35 @@
 
 #pragma once
 #include <memory>
-#include <optional>
 #include <string>
 #include <bucle/lang/provider.hpp>
 
 namespace bucle::langs::pascalli {
 
+/// Hardcoded (non-dynamic) Pascalli provider:
+///  - exposes lexer spec
+///  - parses a file into a Pascalli AST
+///  - registers Pascalli AST node types via LangRegistrar
 class PascalliHardcodedProvider final : public ::bucle::lang::Provider {
 public:
   std::string language_key() const override { return "pascalli"; }
 
+  /// Lazily builds and caches the lexer spec for Pascalli.
   const ::bucle::lex::LexerSpec& lexer_spec() const override;
 
-  // Dynamic path not provided by the hardcoded provider; return nullptr.
+  /// Dynamic path is not supported by this provider.
   std::unique_ptr<::bucle::parser::CodeParser> make_parser() const override { return {}; }
 
-  // Hardcoded path: delegate to your existing functions.
+  /// Parse using a freshly created default Pascalli lexer spec.
   bool parse_file(const std::string& path,
                   std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot) const override;
 
+  /// Parse using a provided lexer spec (used by callers that build their own spec).
   bool parse_file_with_spec(const std::string& path,
                             std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,
                             const ::bucle::lex::LexerSpec& spec) const override;
 
-  // AST registration; for now we call your existing registry (plain names).
+  /// Register Pascalli AST node types (names are registered under the `language_key()` prefix).
   void register_ast_nodes(::bucle::ast::LangRegistrar& reg) const override;
 
 private:

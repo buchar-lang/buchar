@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
@@ -23,6 +25,12 @@ public:
     WhileStatementASTNode() : CONDITION(nullptr), BODY(nullptr) {}
     explicit WhileStatementASTNode(std::unique_ptr<BaseASTNode> condition, std::unique_ptr<BaseASTNode> body);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_CONDITION() const noexcept { return CONDITION.get(); }
+    const BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -35,6 +43,12 @@ public:
     RepeatStatementASTNode() : BODY(nullptr), CONDITION(nullptr) {}
     explicit RepeatStatementASTNode(std::unique_ptr<BaseASTNode> body, std::unique_ptr<BaseASTNode> condition);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+    const BaseASTNode* get_CONDITION() const noexcept { return CONDITION.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -46,6 +60,11 @@ public:
     LoopControlStatementASTNode() : type("") {}
     explicit LoopControlStatementASTNode(const std::string& type);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_type() const noexcept { return type; }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // ------------------------------------------------------------------------------
@@ -66,6 +85,15 @@ public:
                                  std::unique_ptr<BaseASTNode> step_value,
                                  std::unique_ptr<BaseASTNode> body);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_VARIABLE() const noexcept { return VARIABLE.get(); }
+    const BaseASTNode* get_INITIALIZATION() const noexcept { return INITIALIZATION.get(); }
+    const BaseASTNode* get_CONDITION() const noexcept { return CONDITION.get(); }
+    const BaseASTNode* get_STEP_VALUE() const noexcept { return STEP_VALUE.get(); }
+    const BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

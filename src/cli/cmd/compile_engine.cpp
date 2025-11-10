@@ -11,7 +11,9 @@
 #include <memory>
 
 #include <bucle/cli/cmd/parse_engine.hpp>  // reuse dynamic/hardcoded setup patterns
+
 #include <bucle/lang/provider_registry.hpp>
+#include <bucle/lang/language_init.hpp>
 
 #include <bucle/ast/ast_node_print.hpp>
 #include <bucle/ast/lang_scoped.hpp>
@@ -24,18 +26,20 @@
 
 #include <bucle/syntax/syntax_parser.hpp>
 #include <bucle/syntax/terminal_catalog.hpp>
+
 #include <bucle/parser/code_parser.hpp>
 
 #include <bucle/passes/pass_manager.hpp>          
 #include <bucle/passes/ast_pass.hpp>              
 #include <bucle/passes/bir_pass.hpp>              
 
-#include <bucle/lowering/ast_to_bir.hpp>          
 #include <bucle/bir/module.hpp>                   
 #include <bucle/bir/printer.hpp>                  
 #include <bucle/bir/verifier.hpp>                 
 
+#include <bucle/lowering/ast_to_bir.hpp>          
 #include <bucle/lowering/bir_to_llvm.hpp>         
+
 #include <bucle/llvm/pipeline.hpp>                
 
 // Need complete types for std::unique_ptr<llvm::LLVMContext/Module> in this TU
@@ -46,6 +50,7 @@
 namespace fs = std::filesystem;
 
 namespace {
+
 using Json = nlohmann::json;
 static const Json& J (const Json& M, const char* key){ static Json e; return M.contains(key) ? M.at(key) : e; }
 static const Json& JG(const Json& o, const char* key){ static Json e; return o.contains(key) ? o.at(key) : e; }
@@ -65,7 +70,9 @@ static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) 
 
 namespace bucle::cli::cmd {
 
-  // ---- Local helpers to map CLI enums -> llvmutil enums ----
+// -------------------------------------------------------------------------------
+// ---- Local helpers to map CLI enums -> llvmutil enums ----
+// -------------------------------------------------------------------------------
 static inline bucle::llvmutil::EmitKind toLlEmit(bucle::cli::cmd::EmitKind k) {
   using C = bucle::cli::cmd::EmitKind;
   using L = bucle::llvmutil::EmitKind;
@@ -77,6 +84,7 @@ static inline bucle::llvmutil::EmitKind toLlEmit(bucle::cli::cmd::EmitKind k) {
   }
   return L::LL; // fallback
 }
+
 static inline bucle::llvmutil::OptLevel toLlOpt(bucle::cli::cmd::OptLevel o) {
   using C = bucle::cli::cmd::OptLevel;
   using L = bucle::llvmutil::OptLevel;
@@ -89,11 +97,97 @@ static inline bucle::llvmutil::OptLevel toLlOpt(bucle::cli::cmd::OptLevel o) {
   return L::O2; // fallback
 }
 
+// -------------------------------------------------------------------------------
+// Unified pipeline for both dynamic & hardcoded paths.
+// Returns 0 on success; non-zero on failure (mirrors your existing codes).
+// -------------------------------------------------------------------------------
+static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
+                               const std::string&             languageKey,
+                               const bucle::cli::cmd::CompileOptions& opt,
+                               const std::string&             baseInputPath)
+{
+  // 1) AST passes
+  bucle::passes::PassManager pm;
+  pm.configureForLanguage(languageKey);
+  for (auto& name : opt.ast_passes) pm.addASTByName(name);
+  if (!pm.runOnAST(root)) {
+    std::cerr << "AST pass pipeline failed.\n";
+    return 5;
+  }
+
+  // 2) AST -> BIR (with guard that a lowerer exists)
+  bucle::bir::Module birMod;
+  {
+    bucle::lowering::ASTLoweringOptions lo;
+    lo.languageKey = languageKey;
+
+    if (!bucle::lowering::hasAstToBirLowerer(languageKey)) {
+      std::cerr << "Error: no AST -> BIR lowerer registered for language '"
+                << languageKey
+                << "'. Make sure the language control panel TU is linked (e.g., pascalli_control_panel.cpp).\n";
+      return 6; // use a free code near BIR verification
+    }
+
+    bucle::lowering::lowerASTtoBIR(root, birMod, lo);
+  }
+
+  // 3) BIR verify/print
+  if (opt.verify_bir) {
+    auto vr = bucle::bir::verify(birMod);
+    if (!vr.ok) {
+      std::cerr << "BIR verification failed: " << vr.message << "\n";
+      return 6;
+    }
+  }
+  if (opt.print_bir) {
+    std::cout << "-- BIR --\n";
+    bucle::bir::print(birMod, std::cout);
+  }
+
+  // 4) BIR passes
+  for (auto& name : opt.bir_passes) pm.addBIRByName(name);
+  if (!pm.runOnBIR(birMod)) {
+    std::cerr << "BIR pass pipeline failed.\n";
+    return 7;
+  }
+
+  // 5) BIR -> LLVM IR
+  std::unique_ptr<llvm::LLVMContext> llctx;
+  std::unique_ptr<llvm::Module>      llmod;
+  {
+    bucle::lowering::BIRToLLVMOptions ko;
+    ko.optLevel = (int)opt.opt;
+    auto out = bucle::lowering::lowerBIRtoLLVM(birMod, ko);
+    if (!out) {
+      std::cerr << "Lowering to LLVM failed.\n";
+      return 8;
+    }
+    llctx = std::move(out->ctx);
+    llmod = std::move(out->mod);
+  }
+
+  // 6) LLVM pipeline + emission
+  bucle::llvmutil::EmitOptions eo;
+  eo.kind     = toLlEmit(opt.emit);
+  eo.opt      = toLlOpt(opt.opt);
+  eo.outDir   = opt.output_dir;
+  eo.baseInput= baseInputPath;
+  eo.verify   = opt.verify_llvm;
+
+  if (!bucle::llvmutil::optimizeAndEmit(*llctx, *llmod, eo))
+    return 9;
+
+  return 0;
+}
+
+// -------------------------------------------------------------------------------
+// Compile one file in dynamic mode: parse -> AST -> passes -> BIR -> LLVM
+// -------------------------------------------------------------------------------
 static int compile_one_dynamic(const CompileOptions& opt,
                                bucle::parser::CodeParser& codeParser,
                                const std::string& path)
 {
-  // 1) Parse → AST
+  // 1) Parse -> AST
   if (!codeParser.parseCode(path)) {
     std::cerr << "Failed to parse: " << path << "\n";
     return 4;
@@ -115,72 +209,20 @@ static int compile_one_dynamic(const CompileOptions& opt,
     printAST(*root, p);
   }
 
-  // 2) AST passes (central PM, language-selected list)
-  bucle::passes::PassManager pm;
-  pm.configureForLanguage(opt.language.value_or(""));     // helps resolve pass names/aliases
-  for (auto& name : opt.ast_passes) pm.addASTByName(name);
-  if (!pm.runOnAST(*root)) {
-    std::cerr << "AST pass pipeline failed.\n";
-    return 5;
-  }
-
-  // 3) AST → BIR
-  bucle::bir::Module birMod;
   {
-    bucle::lowering::ASTLoweringOptions lo;
-    lo.languageKey = opt.language.value_or("");
-    bucle::lowering::lowerASTtoBIR(*root, birMod, lo);  // may throw or return status in your impl
-  }
-
-  // 4) BIR verification/print
-  if (opt.verify_bir) {
-    auto vr = bucle::bir::verify(birMod);
-    if (!vr.ok) {
-      std::cerr << "BIR verification failed: " << vr.message << "\n";
-      return 6;
+    const std::string langKey = opt.language.value_or("");
+    if (langKey.empty()) {
+      std::cerr << "Error: --language is required to select AST/BIR/LLVM pipelines in dynamic mode.\n";
+      return 2;
     }
+    return run_pipeline_on_ast(*root, langKey, opt, path);
   }
-  if (opt.print_bir) {
-    std::cout << "-- BIR --\n";
-    bucle::bir::print(birMod, std::cout);
-  }
-
-  // 5) BIR passes
-  for (auto& name : opt.bir_passes) pm.addBIRByName(name);
-  if (!pm.runOnBIR(birMod)) {
-    std::cerr << "BIR pass pipeline failed.\n";
-    return 7;
-  }
-
-  // 6) BIR → LLVM IR
-  std::unique_ptr<llvm::LLVMContext> llctx;
-  std::unique_ptr<llvm::Module>      llmod;
-  {
-    bucle::lowering::BIRToLLVMOptions ko;
-    ko.optLevel = (int)opt.opt;
-    auto out = bucle::lowering::lowerBIRtoLLVM(birMod, ko);
-    if (!out) {
-      std::cerr << "Lowering to LLVM failed.\n";
-      return 8;
-    }
-    llctx = std::move(out->ctx);
-    llmod = std::move(out->mod);
-  }
-
-  // 7) LLVM pipeline + emission
-  bucle::llvmutil::EmitOptions eo;
-  eo.kind = toLlEmit(opt.emit);
-  eo.opt  = toLlOpt(opt.opt);
-  eo.outDir = opt.output_dir;
-  eo.baseInput = path;
-  eo.verify = opt.verify_llvm;
-
-  auto ok = bucle::llvmutil::optimizeAndEmit(*llctx, *llmod, eo);
-  if (!ok) return 9;
-
   return 0;
 }
 
+// -------------------------------------------------------------------------------
+// Main compile function: dynamic or hardcoded path
+// -------------------------------------------------------------------------------
 int run_compile(const CompileOptions& opt) {
   if (opt.files.empty()) {
     std::cerr << "No input files.\n";
@@ -193,12 +235,16 @@ int run_compile(const CompileOptions& opt) {
       std::cerr << "Hardcoded mode requires --language of a compiled-in provider.\n";
       return 2;
     }
+
+    // Ensure the language control panel wiring (lowerers, passes) is registered.
+    bucle::lang::initLanguage(*opt.language);
+
     auto provider = bucle::lang::ProviderRegistry::instance().make(*opt.language);
     if (!provider) {
       std::cerr << "Unknown language '" << *opt.language << "' (no provider).\n";
       return 2;
     }
-    // For each file: provider->parse_file_with_spec(...) → AST → passes → BIR → LLVM
+    // For each file: provider->parse_file_with_spec(...) -> AST -> passes -> BIR -> LLVM
     const auto& spec = provider->lexer_spec();
 
     int rc = 0;
@@ -214,52 +260,14 @@ int run_compile(const CompileOptions& opt) {
         bucle::ast::ASTPrintOptions p;
         p.tokenNames = &tnames;
         p.print = [](std::string_view line){ std::printf("%.*s\n",(int)line.size(),line.data()); };
+        p.flattenSequenceChains = opt.print_flattened;
         std::cout << "-- AST --\n";
         printAST(*root, p);
       }
 
-      // AST passes
-      bucle::passes::PassManager pm;
-      pm.configureForLanguage(*opt.language);
-      for (auto& name : opt.ast_passes) pm.addASTByName(name);
-      if (!pm.runOnAST(*root)) { std::cerr << "AST pass pipeline failed.\n"; rc = 5; continue; }
-
-      // AST → BIR
-      bucle::bir::Module birMod;
-      bucle::lowering::ASTLoweringOptions lo;
-      lo.languageKey = *opt.language;
-      bucle::lowering::lowerASTtoBIR(*root, birMod, lo);
-
-      if (opt.verify_bir) {
-        auto vr = bucle::bir::verify(birMod);
-        if (!vr.ok) { std::cerr << "BIR verification failed: " << vr.message << "\n"; rc = 6; continue; }
-      }
-      if (opt.print_bir) {
-        std::cout << "-- BIR --\n";
-        bucle::bir::print(birMod, std::cout);
-      }
-
-      for (auto& name : opt.bir_passes) pm.addBIRByName(name);
-      if (!pm.runOnBIR(birMod)) { std::cerr << "BIR pass pipeline failed.\n"; rc = 7; continue; }
-
-      // BIR → LLVM IR
-      std::unique_ptr<llvm::LLVMContext> llctx;
-      std::unique_ptr<llvm::Module>      llmod;
-      {
-        bucle::lowering::BIRToLLVMOptions ko; ko.optLevel = (int)opt.opt;
-        auto out = bucle::lowering::lowerBIRtoLLVM(birMod, ko);
-        if (!out) { std::cerr << "Lowering to LLVM failed.\n"; rc = 8; continue; }
-        llctx = std::move(out->ctx); llmod = std::move(out->mod);
-      }
-
-      // LLVM pipeline + emission
-      bucle::llvmutil::EmitOptions eo;
-      eo.kind = toLlEmit(opt.emit);
-      eo.opt  = toLlOpt(opt.opt);
-      eo.outDir = opt.output_dir;
-      eo.baseInput = path;
-      eo.verify = opt.verify_llvm;
-      if (!bucle::llvmutil::optimizeAndEmit(*llctx, *llmod, eo)) { rc = 9; continue; }
+      // Unified pipeline call
+      int one = run_pipeline_on_ast(*root, *opt.language, opt, path);
+      if (one != 0) rc = one;
     }
     return rc;
   }
@@ -345,6 +353,10 @@ int run_compile(const CompileOptions& opt) {
   // This mirrors parse_engine: we must register node constructors under the
   // language prefix so that CREATE "pascalli::Foo" resolves during AST assembly.
   if (opt.language && *opt.language != "none") {
+
+    // Ensure the language control panel wiring (lowerers, passes) is registered.
+    bucle::lang::initLanguage(*opt.language);
+
     auto prov = bucle::lang::ProviderRegistry::instance().make(*opt.language);
     if (!prov) {
       std::cerr << "Unknown language '" << *opt.language << "' (no provider loaded).\n";

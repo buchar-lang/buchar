@@ -5,6 +5,8 @@ project(buchar
   DESCRIPTION "Buchar: lexer/syntax/AST core, examples, and CLI tools"
   LANGUAGES CXX)
 
+set(CMAKE_VERBOSE_MAKEFILE ON)
+
 # =============================
 # LLVM (required for lowering/emit)
 # =============================
@@ -88,7 +90,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 # =============================
 if(BUCLE_SILENCE_WARNINGS)
   if(MSVC)
-    add_compile_options(/W0 /EHsc /Zc:__cplusplus /bigobj /utf-8 /permissive-)
+    add_compile_options(/W0 /EHsc /Zc:__cplusplus /bigobj /utf-8 /permissive- /showIncludes)
   else()
     add_compile_options(-w -fexceptions)
   endif()
@@ -192,6 +194,7 @@ add_library(bucle::parser ALIAS parser)
 # ---- core registry ----
 add_library(bucle_lang_registry
   src/core/lang/provider_registry.cpp
+  src/core/lang/language_init.cpp
   src/core/lang/provider.cpp
 )
 target_include_directories(bucle_lang_registry PUBLIC include)
@@ -354,6 +357,7 @@ function(bucle_add_language_frontend L)
     ${BUCLE_INCLUDE_DIR}
     ${_STABLE_ROOT}/ast/include
     ${_STABLE_ROOT}/interface/include
+    ${_STABLE_ROOT}/lowering/include
     ${_PARSER_INC}
     ${_LEXER_INC}
     ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp> if any lang TU needs it
@@ -403,9 +407,9 @@ if(TARGET bucle_lang_buchar)
     ${BUCLE_INCLUDE_DIR}
     ${BUCLE_LANG_DIR}/buchar/interface/include
     ${BUCLE_LANG_DIR}/buchar/ast/include
-    ${BUCLE_LANG_BUCHAR_PARSER_INC}      # <-- add this
-    ${BUCLE_LANG_BUCHAR_LEXER_INC}       # <-- and this
-    ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
+    ${BUCLE_LANG_BUCHAR_PARSER_INC}      
+    ${BUCLE_LANG_BUCHAR_LEXER_INC}       
+    ${PROJECT_SOURCE_DIR}/third_party     
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
   set_target_properties(bucle_lang_buchar_provider_adapter PROPERTIES
@@ -416,14 +420,18 @@ endif()
 if(TARGET bucle_lang_pascalli)
   add_library(bucle_lang_pascalli_provider_adapter OBJECT
     languages/pascalli/interface/src/provider_adapter.cpp
+    languages/pascalli/interface/src/pascalli_control_panel.cpp
+    languages/pascalli/interface/src/lowering_entrypoint.cpp
+    languages/pascalli/lowering/src/bir_lowerer.cpp
   )
   target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
     ${BUCLE_LANG_DIR}/pascalli/interface/include
     ${BUCLE_LANG_DIR}/pascalli/ast/include
-    ${BUCLE_LANG_PASCALLI_PARSER_INC}      # <-- add this
-    ${BUCLE_LANG_PASCALLI_LEXER_INC}       # <-- and this
-    ${PROJECT_SOURCE_DIR}/third_party     # <-- needed for <nlohmann/json.hpp>
+    ${BUCLE_LANG_DIR}/pascalli/lowering/include   
+    ${BUCLE_LANG_PASCALLI_PARSER_INC}      
+    ${BUCLE_LANG_PASCALLI_LEXER_INC}       
+    ${PROJECT_SOURCE_DIR}/third_party     
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
   set_target_properties(bucle_lang_pascalli_provider_adapter PROPERTIES

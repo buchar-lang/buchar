@@ -57,8 +57,8 @@
             POP RA;
             CREATE RB UnaryOperatorASTNode;
             POPTOKENB;                 // '-'
-            SETB Operator '-';
-            SETNODEB Operand RA;
+            SETB oper '-';
+            SETNODEB OPERAND RA;
             PUSH RB
         }
     ,
@@ -68,8 +68,8 @@
             POP RA;
             CREATE RB UnaryOperatorASTNode;
             POPTOKENB;                 // '+'
-            SETB Operator '+';
-            SETNODEB Operand RA;
+            SETB oper '+';
+            SETNODEB OPERAND RA;
             PUSH RB
         }
     ,
@@ -80,8 +80,8 @@
             POP RA;
             CREATE RB UnaryOperatorASTNode;
             POPTOKENB;                 // 'not'
-            SETB Operator 'not';
-            SETNODEB Operand RA;
+            SETB oper 'not';
+            SETNODEB OPERAND RA;
             PUSH RB
         }
     ,
@@ -97,24 +97,23 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <binary_operands_first_priority> =
-    '*'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '/'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    'div': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
-    'mod': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    'and': { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
-
+    '*'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '/'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'div': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'mod': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'and': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 <binary_operands_second_priority> =
-    '+'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '-'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    'or' : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
+    '+'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '-'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'or' : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 
 <binary_operands_relational> =
-    '='   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '<>'  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ,
-    '<'   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '<='  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '>'   : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } , 
-    '>='  : { CREATE RA BinaryOperatorASTNode; SETA Operator #; PUSH RA } ;
+    '='   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '<>'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '<'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '<='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '>'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '>='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tighter tiers assembly

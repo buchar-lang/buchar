@@ -18,13 +18,17 @@
 
 namespace bucle::ast {
 
+// -----------------------------------------------------------------------------    
 // Small helper: make a lowercase copy (ASCII; adjust if you need locale-aware)
+// -----------------------------------------------------------------------------
 inline std::string ast_lower_copy(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(), [](unsigned char ch){ return static_cast<char>(std::tolower(ch)); });
     return s;
 }
 
+// -----------------------------------------------------------------------------
 // Forward-declare a helper implemented in ast_kernel.cpp
+// -----------------------------------------------------------------------------
 unsigned _ast_impl_nextTypeId();
 
 // -----------------------------------------------------------------------------
@@ -33,8 +37,8 @@ unsigned _ast_impl_nextTypeId();
 enum class FieldRole { Auto, Scalar, Child };
 
 // -----------------------------------------------------------------------------
-// 1) FieldDescriptor: supports both string-based and typed set/get
-//    (+ role metadata; defaults to Auto for full backward compatibility)
+// FieldDescriptor: supports both string-based and typed set/get
+// (+ role metadata; defaults to Auto for full backward compatibility)
 // -----------------------------------------------------------------------------
 struct FieldDescriptor {
     std::string name; // stored in LOWERCASE
@@ -47,7 +51,23 @@ struct FieldDescriptor {
 };
 
 // -----------------------------------------------------------------------------
-// 2) BaseASTNode base class
+// Forward decl so IAstVisitor can mention BaseASTNode
+// -----------------------------------------------------------------------------
+class BaseASTNode;
+
+// -----------------------------------------------------------------------------
+// visitor interface (purely typed, no dependencies)
+// -----------------------------------------------------------------------------
+struct IAstVisitor {
+    virtual ~IAstVisitor() = default;
+    // Single polymorphic entry point; language visitors down-dispatch as they like.
+    virtual void visit(const BaseASTNode&) {}
+    // Language layers can (optionally) add more-specific overloads in derived visitors:
+    //   void visit(const MyConcreteNode&);
+};
+
+// -----------------------------------------------------------------------------
+// BaseASTNode base class
 // -----------------------------------------------------------------------------
 class BaseASTNode {
 public:
@@ -162,14 +182,20 @@ public:
 
     void traverse(IVisitor& v, const TraversalOptions& opt = TraversalOptions{}) const;
 
+    // -------------------------------------------------------------------------
+    // AST to BIR traversal layer (visitor-based)
+    // -------------------------------------------------------------------------
+
+    virtual void accept(IAstVisitor& v) const = 0;
+
 private:
     bucle::lex::Token token_{};
     bool tokenSet_ = false;
 };
 
 // -----------------------------------------------------------------------------
-// 3) ReflectableASTNode CRTP helper
-//    - Ensures all descriptor names are LOWERCASED exactly once.
+// ReflectableASTNode CRTP helper
+//  - Ensures all descriptor names are LOWERCASED exactly once.
 // -----------------------------------------------------------------------------
 template<typename Derived>
 class ReflectableASTNode : public BaseASTNode {
@@ -195,6 +221,10 @@ public:
             }
         }
         return _fields;
+    }
+
+    virtual void accept(IAstVisitor& v) const override {
+        v.visit(static_cast<const Derived&>(*this)); // calls into IAstVisitor API
     }
 };
 

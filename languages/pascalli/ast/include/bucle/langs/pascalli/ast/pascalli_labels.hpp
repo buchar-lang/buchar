@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
@@ -22,6 +24,11 @@ public:
     LabelDeclarationBlockASTNode() : LABELS() {}
     LabelDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> labels);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_LABELS() const noexcept { return LABELS.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -34,6 +41,12 @@ public:
     LabelEntryPointASTNode() : LABEL(), STATEMENT() {}
     LabelEntryPointASTNode(std::unique_ptr<BaseASTNode> label, std::unique_ptr<BaseASTNode> statement);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_LABEL() const noexcept { return LABEL.get(); }
+    const BaseASTNode* get_STATEMENT() const noexcept { return STATEMENT.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------

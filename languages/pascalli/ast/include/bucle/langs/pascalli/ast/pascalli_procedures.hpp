@@ -11,6 +11,8 @@
 #include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
 #include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
+#include <bucle/langs/pascalli/ast/accept_hook.hpp>
+
 namespace bucle::langs::pascalli::ast {
 
 // -----------------------------------------------------------------------------
@@ -24,6 +26,13 @@ public:
     ProcedureDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), IMPLEMENTATION(nullptr) {}
     ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> implementation);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+    const BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -38,6 +47,14 @@ public:
     FunctionDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), RETURNTYPE(nullptr), IMPLEMENTATION(nullptr) {}
     FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType, std::unique_ptr<BaseASTNode> implementation);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+    const BaseASTNode* get_RETURNTYPE() const noexcept { return RETURNTYPE.get(); }
+    const BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -50,6 +67,12 @@ public:
     ProcedureCallStatementASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
     ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
+    const BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
@@ -62,6 +85,12 @@ public:
     FunctionCallASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
     FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
+    const BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
+
+    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
+    PASCALLI_ACCEPT()
 };
 
 // -----------------------------------------------------------------------------
