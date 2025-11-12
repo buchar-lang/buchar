@@ -19,6 +19,7 @@
 #include <bucle/ast/lang_scoped.hpp>
 
 #include <bucle/util/manifest_utils.hpp>
+#include <bucle/util/fs_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
 #include <bucle/lexer/token_names.hpp>
@@ -77,6 +78,7 @@ static inline bucle::llvmutil::EmitKind toLlEmit(bucle::cli::cmd::EmitKind k) {
   using C = bucle::cli::cmd::EmitKind;
   using L = bucle::llvmutil::EmitKind;
   switch (k) {
+    case C::BIR: return L::BIR;
     case C::LL:  return L::LL;
     case C::BC:  return L::BC;
     case C::OBJ: return L::OBJ;
@@ -149,6 +151,19 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   if (!pm.runOnBIR(birMod)) {
     std::cerr << "BIR pass pipeline failed.\n";
     return 7;
+  }
+
+  if (opt.emit == EmitKind::BIR) {
+    // Emit BIR module and return
+    const std::string outPath = bucle::cli::fsutil::deriveOutputPath(baseInputPath, opt.output_dir, ".bir");
+    std::ofstream ofs(outPath, std::ios::out);
+    if (!ofs) {
+      std::cerr << "Failed to open output file for BIR: " << outPath << "\n";
+      return 0; // non-fatal
+    }
+    bucle::bir::print(birMod, ofs);
+    std::cout << "Emitted BIR to " << outPath << "\n";
+    return 0;
   }
 
   // 5) BIR -> LLVM IR

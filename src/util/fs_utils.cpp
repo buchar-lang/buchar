@@ -12,6 +12,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
+#include <optional>
 
 namespace bucle::cli::fsutil {
 
@@ -138,5 +139,29 @@ std::string expand_vars(std::string s, const std::unordered_map<std::string, std
   }
   return s;
 }
+
+std::string replace_extension(const std::string& path, const char* newExt) {
+  std::filesystem::path p(path);
+  p.replace_extension(newExt);
+  return p.string();
+}
+std::string deriveOutputPath(const std::string& baseInput,
+               const std::optional<std::string>& outDir,
+               const char* newExt)
+{
+  std::filesystem::path input(baseInput);
+  const std::string filename = input.filename().string();
+  const std::string withExt = replace_extension(filename, newExt);
+
+  if (outDir && !outDir->empty()) {
+  std::filesystem::path dir(*outDir);
+  std::error_code ec;
+  std::filesystem::create_directories(dir, ec); // ignore errors like the original
+  return (dir / withExt).string();
+  }
+
+  return withExt;
+}
+
 
 } // namespace bucle::cli::fsutil

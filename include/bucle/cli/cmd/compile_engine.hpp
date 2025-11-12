@@ -16,7 +16,7 @@ namespace bucle::cli::cmd {
 
 enum class CompileMode { Dynamic, Hardcoded };
 
-enum class EmitKind { LL, BC, OBJ, EXE };   // .ll, .bc, .o, linked exe
+enum class EmitKind { BIR, LL, BC, OBJ, EXE };   // .ll, .bc, .o, linked exe
 enum class OptLevel { O0, O1, O2, O3 };
 
 struct CompileOptions {

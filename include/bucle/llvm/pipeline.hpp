@@ -15,7 +15,7 @@ namespace llvm { class LLVMContext; class Module; }
 
 namespace bucle::llvmutil {
 
-enum class EmitKind { LL, BC, OBJ, EXE };
+enum class EmitKind { BIR, LL, BC, OBJ, EXE };
 enum class OptLevel { O0, O1, O2, O3 };
 
 struct EmitOptions {

@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_map>
+#include <optional>
 
 namespace bucle::cli::fsutil {
 
@@ -40,6 +41,14 @@ std::string timestamp_yyyymmdd_hhmmss();
 // String helpers used for path templating.
 std::string substitute_outroot(const std::string& s, const std::string& outRoot);
 std::string expand_vars(std::string s, const std::unordered_map<std::string, std::string>& vars);
+
+// Replace file extension in 'path' with 'newExt' (including dot), e.g. ".ll"
+std::string replace_extension(const std::string& path, const char* newExt);
+
+// Derive output path from base input, optional output dir, and new extension.
+std::string deriveOutputPath(const std::string& baseInput,
+                                    const std::optional<std::string>& outDir,
+                                    const char* newExt);
 
 } // namespace bucle::cli::fsutil
 

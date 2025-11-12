@@ -28,7 +28,7 @@ public:
       ("L,languages-dir", "Root of language folders", cxxopts::value<std::string>())
       ("syntax-check","Check syntax only", cxxopts::value<bool>()->default_value("false"))
 
-      ("emit", "Emit kind: ll|bc|obj|exe", cxxopts::value<std::string>()->default_value("ll"))
+      ("emit", "Emit kind: bir|ll|bc|obj|exe", cxxopts::value<std::string>()->default_value("ll"))
       ("O",    "Opt level: 0|1|2|3",       cxxopts::value<int>()->default_value("2"))
       ("o,output-dir", "Output directory", cxxopts::value<std::string>())
 
@@ -70,7 +70,8 @@ public:
     o.syntax_check    = res["syntax-check"].as<bool>();
 
     const auto emit = res["emit"].as<std::string>();
-    if      (emit=="ll")  o.emit = bucle::cli::cmd::EmitKind::LL;
+    if      (emit=="bir") o.emit = bucle::cli::cmd::EmitKind::BIR;
+    else if (emit=="ll")  o.emit = bucle::cli::cmd::EmitKind::LL;
     else if (emit=="bc")  o.emit = bucle::cli::cmd::EmitKind::BC;
     else if (emit=="obj") o.emit = bucle::cli::cmd::EmitKind::OBJ;
     else if (emit=="exe") o.emit = bucle::cli::cmd::EmitKind::EXE;
