@@ -4,9 +4,9 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
-set "SOURCESDIR=..\..\sources"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
+set "INCLUDEDIR=%BUCLE_ROOT%\languages\buchar\grammar\modules"
+set "SOURCESDIR=%BUCLE_ROOT%\languages\buchar\tests\legacy\sources"
+set "BINDIR=%BUCLE_ROOT%\out\build\%MODE%"
 
 pushd "%INCLUDEDIR%"
 set "INCLUDEDIRFULL=%CD%"

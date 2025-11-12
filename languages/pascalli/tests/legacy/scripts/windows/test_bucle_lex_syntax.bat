@@ -5,9 +5,9 @@ rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
 set "SYNTAXFILE=pascalli.bgsyn"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\pascalli\grammar"
-set "INCLUDEDIR=..\..\..\..\..\languages\pascalli\grammar\modules"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
+set "SYNTAXFILEDIR=%BUCLE_ROOT%\languages\pascalli\grammar"
+set "INCLUDEDIR=%BUCLE_ROOT%\languages\pascalli\grammar\modules"
+set "BINDIR=%BUCLE_ROOT%\out\build\%MODE%"
 
 pushd "%SYNTAXFILEDIR%"
 set "SYNTAXFILEDIRFULL=%CD%"
