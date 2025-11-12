@@ -24,10 +24,10 @@ struct _Node_declaration {
 };
 static const _Node_declaration g_nodes_declaration[] = {
   { 2, 0, -1, 1, nullptr, 0, 8, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 35, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 21, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 36, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 25, nullptr },
+  { 2, 0, -1, 2, nullptr, 0, 36, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 22, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 37, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 26, nullptr },
 };
 
 int PascalliParser::parse_declaration() {
@@ -55,10 +55,10 @@ int PascalliParser::parse_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 8: mr = this->parse_label_declaration(); break;
-          case 35: mr = this->parse_const_declaration(); break;
-          case 21: mr = this->parse_var_declaration(); break;
-          case 36: mr = this->parse_procedure_declaration(); break;
-          case 25: mr = this->parse_function_declaration(); break;
+          case 36: mr = this->parse_const_declaration(); break;
+          case 22: mr = this->parse_var_declaration(); break;
+          case 37: mr = this->parse_procedure_declaration(); break;
+          case 26: mr = this->parse_function_declaration(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -190,7 +190,7 @@ int PascalliParser::parse_program_declaration() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_program_sequence_0[] = {
+static const ::bucle::ast::assembler::Instr g_code_program_body_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -232,7 +232,7 @@ static const ::bucle::ast::assembler::Instr g_code_program_sequence_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_program_sequence_1[] = {
+static const ::bucle::ast::assembler::Instr g_code_program_body_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -282,7 +282,7 @@ static const ::bucle::ast::assembler::Instr g_code_program_sequence_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_program_sequence_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_program_body_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -300,30 +300,157 @@ static const ::bucle::ast::assembler::Instr g_code_program_sequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
-  "SequenceItemASTNode",
+  "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
   ::bucle::ast::assembler::Op::SetNode,
   ::bucle::ast::assembler::Reg::RC,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "ITEM",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
   ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RC,
   "",
-  "NEXT",
+  "DECLARATIONS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_program_body_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "MAIN",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_program_body_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "MAIN",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_program_body {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_program_body g_nodes_program_body[] = {
+  { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 3, nullptr },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 3, nullptr },
+  { 0, 0, 3, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
+  { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 38, nullptr },
+  { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 38, nullptr },
+};
+
+int PascalliParser::parse_program_body() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "program_body");
+  for (;;) {
+    const auto& N = g_nodes_program_body[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "program_body");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 3: mr = this->parse_declaration(); break;
+          case 38: mr = this->parse_compound_statement(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 struct _Node_program_sequence {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -335,10 +462,8 @@ struct _Node_program_sequence {
 	const char* expected; 
 };
 static const _Node_program_sequence g_nodes_program_sequence[] = {
-  { 2, 0, 1, -1, g_code_program_sequence_0, (int)(sizeof(g_code_program_sequence_0)/sizeof(g_code_program_sequence_0[0])), 15, nullptr },
-  { 2, 0, 1, 2, g_code_program_sequence_1, (int)(sizeof(g_code_program_sequence_1)/sizeof(g_code_program_sequence_1[0])), 3, nullptr },
-  { 0, 0, 3, -1, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_program_sequence_3, (int)(sizeof(g_code_program_sequence_3)/sizeof(g_code_program_sequence_3[0])), 39, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 16, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 10, nullptr },
 };
 
 int PascalliParser::parse_program_sequence() {
@@ -365,9 +490,8 @@ int PascalliParser::parse_program_sequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_program_declaration(); break;
-          case 3: mr = this->parse_declaration(); break;
-          case 39: mr = this->parse_compound_statement(); break;
+          case 16: mr = this->parse_program_declaration(); break;
+          case 10: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

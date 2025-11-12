@@ -124,7 +124,7 @@
         "--print-flattened=false",
         "--print-bir",
         "--output-dir", "out/ir",
-        "--emit", "bir",
+        "--emit", "exe",
         "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
         //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],

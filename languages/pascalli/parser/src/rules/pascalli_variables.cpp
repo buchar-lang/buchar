@@ -176,8 +176,8 @@ struct _Node_var_declaration {
 };
 static const _Node_var_declaration g_nodes_var_declaration[] = {
   { 1, 2052, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'" },
-  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 50, nullptr },
-  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 50, nullptr },
+  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 51, nullptr },
+  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 51, nullptr },
   { 0, 0, -1, -1, g_code_var_declaration_3, (int)(sizeof(g_code_var_declaration_3)/sizeof(g_code_var_declaration_3[0])), -1, nullptr },
 };
 
@@ -205,7 +205,7 @@ int PascalliParser::parse_var_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 50: mr = this->parse_var_declaration_item(); break;
+          case 51: mr = this->parse_var_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -459,7 +459,7 @@ struct _Node_var_declaration_item {
 static const _Node_var_declaration_item g_nodes_var_declaration_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 6, nullptr },
   { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 44, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 45, nullptr },
   { 1, 2022, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'" },
 };
 
@@ -488,7 +488,7 @@ int PascalliParser::parse_var_declaration_item() {
         int mr = 0;
         switch (N.calleeTag) {
           case 6: mr = this->parse_variables_sequence(); break;
-          case 44: mr = this->parse_type_specification(); break;
+          case 45: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

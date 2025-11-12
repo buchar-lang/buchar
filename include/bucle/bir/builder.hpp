@@ -1,5 +1,5 @@
 // =============================================
-// File: include\bucle\bir\module.hpp
+// File: include\bucle\bir\builder.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
@@ -8,6 +8,7 @@
 #define BUCLE_BIR_BUILDER_HPP
 
 #include <bucle/bir/module.hpp>
+#include <bucle/bir/instruction.hpp>
 #include <initializer_list>
 
 namespace bucle::bir {

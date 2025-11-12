@@ -11,11 +11,18 @@
 #include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
+#include <bucle/bir/instruction.hpp>
 
 using namespace bucle::langs::pascalli::ast;
 using namespace bucle::bir;
 
 namespace bucle::langs::pascalli::lowering {
+
+static bool blockHasTerminator(const BasicBlock* BB) {
+  if (!BB || BB->insts.empty()) return false;
+  const auto op = BB->insts.back().op;
+  return op == Op::Ret || op == Op::Br || op == Op::CondBr;
+}
 
 Function* BirLowererVisitor::ensureMain() {
   for (auto& f : C.M.funcs) if (f.name == "main") return &f;
@@ -86,10 +93,33 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::CompoundState
   (void)n;
 }
 
-void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProgramDeclarationASTNode& n) {
-  // program header — ensure main exists & is positioned
-  (void)n;
-  (void)ensureMain();
+// -------- ProgramDeclaration orchestrates lowering --------
+void BirLowererVisitor::visit(const ProgramDeclarationASTNode& n) {
+  // 0) Ensure main exists and the builder is positioned
+  auto* F = ensureMain();
+  (void)F;
+
+  // 1) Predeclare/prepare: visit top-level declarations in source order.
+  //    Most visit methods are no-ops for now, but this is the natural place.
+  if (const auto* decls = n.get_DECLARATIONS()) {
+    forEachSequenceItem(decls, [&](const ::bucle::ast::BaseASTNode& node) {
+      const_cast<::bucle::ast::BaseASTNode&>(node).accept(*this);
+    });
+  }
+
+  // 2) Lower MAIN body in post-order so expr values are in C.val before stmt emission.
+  if (const auto* mainNode = n.get_MAIN()) {
+    auto order = collectPostOrder(*mainNode);
+    for (const auto* nd : order) {
+      const_cast<::bucle::ast::BaseASTNode*>(nd)->accept(*this);
+    }
+  }
+
+  // 3) If current block has no terminator, append "ret i32 0"
+  if (!blockHasTerminator(C.B.BB)) {
+    auto z = C.B.const_i64(0);     // we return i32; your Builder casts in LLVM lowering
+    C.B.ret_i32(z);
+  }
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::SequenceItemASTNode& n) {

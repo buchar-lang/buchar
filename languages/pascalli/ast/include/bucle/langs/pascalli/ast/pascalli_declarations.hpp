@@ -21,12 +21,17 @@ namespace bucle::langs::pascalli::ast {
 // -----------------------------------------------------------------------------
 class ProgramDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ProgramDeclarationASTNode> {
     std::unique_ptr<BaseASTNode> NAME;
+    std::unique_ptr<BaseASTNode> DECLARATIONS;
+    std::unique_ptr<BaseASTNode> MAIN;
 public:
-    ProgramDeclarationASTNode() : NAME(nullptr) {}
-    ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name);
+    ProgramDeclarationASTNode() : NAME(nullptr), DECLARATIONS(nullptr), MAIN(nullptr) {}
+    ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name, std::unique_ptr<BaseASTNode> declarations,
+                              std::unique_ptr<BaseASTNode> main);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const BaseASTNode* get_DECLARATIONS() const noexcept { return DECLARATIONS.get(); }
+    const BaseASTNode* get_MAIN() const noexcept { return MAIN.get(); }
 
     // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()

@@ -26,39 +26,60 @@
         POP RB;                               // RB = program name [identifier]
         SETB role 'program_name';
         SETNODEA NAME RB;                     // NAME = identifier
-        PUSH RA;                              // [programDecl]
+        PUSH RA;                              // [program]
+    }
+    ;
+
+<program_body> =
+    <declaration> : {
+        // start list: [program, head, tail=head]
+        POP RA;                                   // RA = first stmt
+        CREATE RB SequenceItemASTNode;            // RB = head
+        SETNODEB ITEM RA;
+        PUSH RB;                                  // [program, head]
+        DUP                                       // [program, head, tail=head]
+    }
+    [ <declaration> : {
+        // append: [program, head, tail, decl]
+        POP RA;                                   // RA = decl; [program, head, tail]
+        POP RB;                                   // RB = tail; [program, head]
+        CREATE RC SequenceItemASTNode;            // RC = newTail
+        SETNODEC ITEM RA;                         // newTail.ITEM = decl
+        SETNODEB NEXT RC;                         // tail.NEXT = newTail
+        PUSH RC                                  // [program, head, newTail]
+    } ] : {
+        // finishing: [program, head, tail]
+        POP RA;                                 // RA = tail; [program, head]
+        POP RB;                                 // RB = head; [program] 
+        POP RC;                                 // RC = program; []
+        SETNODEC DECLARATIONS RB;               // DECLARATIONS = head
+        PUSH RC;                                // [program with declarations]
+    }
+    <compound_statement> : {
+        // finishing: [program, stmt]
+        POP RA;                                 // RA = compound_statement
+        POP RB;                                 // RB = program
+        SETNODEB MAIN RA;                       // MAIN = compound_statement
+        PUSH RB;                                // [program with main and declarations]
+    }
+    ,
+    <compound_statement> : {
+        // finishing: [program, stmt]
+        POP RA;                                 // RA = compound_statement
+        POP RB;                                 // RB = program
+        SETNODEB MAIN RA;                       // MAIN = compound_statement
+        PUSH RB;                                // [program with main]
     }
     ;
 
 <program_sequence> =
     <program_declaration> : {
-        // top-level list in source order: [head, tail=head]
+        // top-level list in source order: [program]
         LOG <programsequence> BEGIN;
         LOGINDENT UP;
-        POP RA;                                 // RA = programDecl             
-        CREATE RB SequenceItemASTNode;          
-        SETNODEB ITEM RA;                       
-        PUSH RB;                                // [head]
-        DUP                                     // [head, tail=head] 
     }
-    [ <declaration> : {
-        // append: [head, tail, decl]
-        POP RA;                                  
-        POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = decl
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                  // [head, newTail]
-    } ]  
-    <compound_statement> : {
-        // append: [head, tail, stmt]
-        POP RA;                                  // RA = stmt
-        POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = stmt
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
+    <program_body> : {
         LOGINDENT DOWN;
         LOG <programsequence> END;
-        LOGSTACK;                                // [head]
     }
     ;

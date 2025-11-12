@@ -144,11 +144,11 @@ struct _Node_if_statement {
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
   { 1, 2017, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'" },
-  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 27, nullptr },
+  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 28, nullptr },
   { 1, 2018, 3, -1, nullptr, 0, -1, "'then'" },
-  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 28, nullptr },
+  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 29, nullptr },
   { 1, 2019, 5, 6, nullptr, 0, -1, "'else'" },
-  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 28, nullptr },
+  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 29, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -176,8 +176,8 @@ int PascalliParser::parse_if_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 27: mr = this->parse_rvalue(); break;
-          case 28: mr = this->parse_statement(); break;
+          case 28: mr = this->parse_rvalue(); break;
+          case 29: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -306,9 +306,9 @@ struct _Node_selectors_list {
 	const char* expected; 
 };
 static const _Node_selectors_list g_nodes_selectors_list[] = {
-  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 30, nullptr },
+  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 31, nullptr },
   { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 30, nullptr },
+  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 31, nullptr },
   { 0, 0, -1, -1, g_code_selectors_list_3, (int)(sizeof(g_code_selectors_list_3)/sizeof(g_code_selectors_list_3[0])), -1, nullptr },
 };
 
@@ -336,7 +336,7 @@ int PascalliParser::parse_selectors_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 30: mr = this->parse_cvalue(); break;
+          case 31: mr = this->parse_cvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -413,9 +413,9 @@ struct _Node_case_statement_item {
 	const char* expected; 
 };
 static const _Node_case_statement_item g_nodes_case_statement_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 29, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 30, nullptr },
   { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 28, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 29, nullptr },
   { 1, 2022, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'" },
 };
 
@@ -443,8 +443,8 @@ int PascalliParser::parse_case_statement_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_selectors_list(); break;
-          case 28: mr = this->parse_statement(); break;
+          case 30: mr = this->parse_selectors_list(); break;
+          case 29: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -692,13 +692,13 @@ struct _Node_case_statement {
 };
 static const _Node_case_statement g_nodes_case_statement[] = {
   { 1, 2023, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'" },
-  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 27, nullptr },
+  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 28, nullptr },
   { 1, 2024, 3, -1, nullptr, 0, -1, "'of'" },
-  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 32, nullptr },
-  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 32, nullptr },
+  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 33, nullptr },
+  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 33, nullptr },
   { 0, 0, 6, -1, g_code_case_statement_5, (int)(sizeof(g_code_case_statement_5)/sizeof(g_code_case_statement_5[0])), -1, nullptr },
   { 1, 2025, 7, 8, nullptr, 0, -1, "'otherwise'" },
-  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 28, nullptr },
+  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 29, nullptr },
   { 0, 0, 9, -1, nullptr, 0, -1, nullptr },
   { 1, 2026, -1, -1, nullptr, 0, -1, "'end'" },
 };
@@ -727,9 +727,9 @@ int PascalliParser::parse_case_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 27: mr = this->parse_rvalue(); break;
-          case 32: mr = this->parse_case_statement_item(); break;
-          case 28: mr = this->parse_statement(); break;
+          case 28: mr = this->parse_rvalue(); break;
+          case 33: mr = this->parse_case_statement_item(); break;
+          case 29: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

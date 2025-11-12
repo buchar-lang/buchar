@@ -16,8 +16,10 @@ namespace bucle::langs::pascalli::ast {
 // ProgramDeclarationASTNode AST
 // -----------------------------------------------------------------------------
 
-ProgramDeclarationASTNode::ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name)
-    : NAME(std::move(name)) {}
+ProgramDeclarationASTNode::ProgramDeclarationASTNode(std::unique_ptr<BaseASTNode> name, 
+                                                     std::unique_ptr<BaseASTNode> declarations,
+                                                     std::unique_ptr<BaseASTNode> main)
+    : NAME(std::move(name)), DECLARATIONS(std::move(declarations)), MAIN(std::move(main)) {}
 
 void ProgramDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     // NAME (child)
@@ -31,6 +33,42 @@ void ProgramDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::F
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    // DECLARATIONS (child)
+    _fields.push_back({
+        "DECLARATIONS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->DECLARATIONS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->DECLARATIONS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    // MAIN (child)
+    _fields.push_back({
+        "MAIN",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->MAIN;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProgramDeclarationASTNode*>(obj)->MAIN;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

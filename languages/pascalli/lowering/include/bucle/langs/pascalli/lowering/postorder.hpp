@@ -13,6 +13,7 @@
 
 namespace bucle::langs::pascalli::lowering {
 
+// Collect all nodes in post-order traversal  
 inline std::vector<const ::bucle::ast::BaseASTNode*>
 collectPostOrder(const ::bucle::ast::BaseASTNode& root) {
   struct PO : ::bucle::ast::BaseASTNode::IVisitor {
@@ -22,6 +23,17 @@ collectPostOrder(const ::bucle::ast::BaseASTNode& root) {
   ::bucle::ast::BaseASTNode::TraversalOptions opt;
   root.traverse(vis, opt);             // uses descriptors to walk children
   return std::move(vis.out);           // post-order by construction
+}
+
+// Apply fn(BaseASTNode&) to each ITEM in a SequenceItem chain
+template <class Fn>
+inline void forEachSequenceItem(const ::bucle::ast::BaseASTNode* head, Fn&& fn) {
+  using SI = ::bucle::langs::pascalli::ast::SequenceItemASTNode;
+  const SI* p = dynamic_cast<const SI*>(head);
+  while (p) {
+    if (const auto* it = p->get_ITEM()) fn(*it);
+    p = dynamic_cast<const SI*>(p->get_NEXT());
+  }
 }
 
 } // namespace bucle::langs::pascalli::lowering

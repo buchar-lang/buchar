@@ -11,6 +11,9 @@
 #include <bucle/langs/pascalli/lowering/bir_lowerer.hpp>
 #include <bucle/langs/pascalli/lowering/postorder.hpp>
 
+#include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
+
+
 using namespace bucle::langs::pascalli::lowering;
 using bucle::bir::ValueId;
 using bucle::bir::kNoValue;
@@ -23,20 +26,27 @@ void lower_ast_to_bir_entrypoint(const ::bucle::ast::BaseASTNode& root,
   Context C(mod);
   BirLowererVisitor V(C);
 
-  // Ensure main & entry block exist and are current (so stmt visitors can emit).
-  (void)V; // ensureMain() is called in ProgramDeclaration visitor; but programs can be a sequence.
-  // Strategy: we walk whole AST post-order, letting visitors emit as needed.
+  // If this is a Pascalli program, let its visitor orchestrate declarations + MAIN.
+  if (auto* prog = dynamic_cast<const ::bucle::langs::pascalli::ast::ProgramDeclarationASTNode*>(&root)) {
+    const_cast<::bucle::langs::pascalli::ast::ProgramDeclarationASTNode*>(prog)->accept(V);
+    return;
+  }
+
+  // Fallback: generic post-order for non-program roots (useful for unit tests)
   auto order = collectPostOrder(root);
   for (const auto* n : order) {
-    // Dispatch typed visit via virtual accept
     const_cast<::bucle::ast::BaseASTNode*>(n)->accept(V);
   }
 
-  // If main exists and we’re at end without an explicit return, append `ret_i32 0`.
+  // Final safety: if a main was created implicitly, ensure it returns
   for (auto& f : mod.funcs) if (f.name == "main") {
-    // naive: always emit return 0 at end of current block if no explicit ret was added
-    auto v0 = C.B.const_i64(0);
-    C.B.ret_i32(v0);
+    if (!C.B.BB || !C.B.BB->insts.size()
+        || (C.B.BB->insts.back().op != ::bucle::bir::Op::Ret
+            && C.B.BB->insts.back().op != ::bucle::bir::Op::Br
+            && C.B.BB->insts.back().op != ::bucle::bir::Op::CondBr)) {
+      auto z = C.B.const_i64(0);
+      C.B.ret_i32(z);
+    }
     break;
   }
 }
