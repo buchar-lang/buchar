@@ -97,15 +97,21 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <binary_operands_first_priority> =
-    '*'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    '/'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    'div': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
-    'mod': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    'and': { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
+    '*'  :  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '/'  :  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'div':  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'mod':  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'and':  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'shr':  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'shl':  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '<<':   { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '>>':   { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
+
 <binary_operands_second_priority> =
-    '+'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    '-'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    'or' : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
+    '+'  :  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '-'  :  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    'or' :  { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'xor' : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 
 <binary_operands_relational> =
     '='   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 

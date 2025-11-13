@@ -39,31 +39,63 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::NumberASTNode
   C.val[&n] = C.B.const_i64(static_cast<long long>(n.get_value()));
 }
 
-// Allow unary +/-
-void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::UnaryOperatorASTNode& n) {
+// Unary: '+', '-', 'not'
+void BirLowererVisitor::visit(const UnaryOperatorASTNode& n) {
   auto op = n.get_oper();
   auto* e = n.get_OPERAND();
-  if (!e) { C.val[&n] = C.B.const_i64(0); return; }
-  // value should be in C.val already (post-order)
-  auto v = C.val[e];
-  if (op == "+") { C.val[&n] = v; return; }
+  auto v = e ? C.val[e] : kNoValue;
+
+  if (op == "+") { 
+    C.val[&n] = v; return; 
+  }
+
   if (op == "-") {
     auto zero = C.B.const_i64(0);
-    C.val[&n] = C.B.add_i64(zero, v); // TODO: add sub_i64 helper; using add for sketch
+    C.val[&n] = C.B.sub_i64(zero, v);
     return;
   }
+
+  if (op == "not") {
+    // For now: bitwise NOT on i64. (Once types land: if i1, xor with 1.)
+    C.val[&n] = C.B.not_i64(v);
+    return;
+  }
+
+  // Fallback
   C.val[&n] = v;
 }
 
-void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::BinaryOperatorASTNode& n) {
+// Binary: full Pascal operator set (integer-only for this stage)
+void BirLowererVisitor::visit(const BinaryOperatorASTNode& n) {
   auto L = n.get_LHS() ? C.val[n.get_LHS()] : kNoValue;
   auto R = n.get_RHS() ? C.val[n.get_RHS()] : kNoValue;
-  if (n.get_oper() == "+") {
-    C.val[&n] = C.B.add_i64(L, R);
-  } else {
-    // TODO: other ops
-    C.val[&n] = L;
-  }
+  const std::string& op = n.get_oper();
+
+  // Tier 1: *, /, div, mod, and, shr, shl, <<, >>
+  if (op == "*")       { C.val[&n] = C.B.mul_i64(L, R); return; }
+  if (op == "/")       { C.val[&n] = C.B.sdiv_i64(L, R); return; } // NOTE: real '/' later with types
+  if (op == "div")     { C.val[&n] = C.B.sdiv_i64(L, R); return; } // integer division
+  if (op == "mod")     { C.val[&n] = C.B.srem_i64(L, R); return; } // signed remainder
+  if (op == "and")     { C.val[&n] = C.B.and_i64(L, R); return; }
+  if (op == "shr" || op == ">>") { C.val[&n] = C.B.lshr_i64(L, R); return; } // Pascal shr is logical
+  if (op == "shl" || op == "<<") { C.val[&n] = C.B.shl_i64 (L, R); return; }
+
+  // Tier 2: +, -, or, xor
+  if (op == "+")       { C.val[&n] = C.B.add_i64(L, R); return; }
+  if (op == "-")       { C.val[&n] = C.B.sub_i64(L, R); return; }
+  if (op == "or")      { C.val[&n] = C.B.or_i64 (L, R); return; }
+  if (op == "xor")     { C.val[&n] = C.B.xor_i64(L, R); return; }
+
+  // Tier 3: =, <>, <, <=, >, >=   → i1
+  if (op == "=")       { C.val[&n] = C.B.icmp_i64(ICmpPred::EQ,  L, R); return; }
+  if (op == "<>")      { C.val[&n] = C.B.icmp_i64(ICmpPred::NE,  L, R); return; }
+  if (op == "<")       { C.val[&n] = C.B.icmp_i64(ICmpPred::SLT, L, R); return; }
+  if (op == "<=")      { C.val[&n] = C.B.icmp_i64(ICmpPred::SLE, L, R); return; }
+  if (op == ">")       { C.val[&n] = C.B.icmp_i64(ICmpPred::SGT, L, R); return; }
+  if (op == ">=")      { C.val[&n] = C.B.icmp_i64(ICmpPred::SGE, L, R); return; }
+
+  // Unknown op: pass through left (keeps pipeline alive for now)
+  C.val[&n] = L;
 }
 
 // -------- Statements / structure --------

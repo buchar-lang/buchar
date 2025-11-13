@@ -113,7 +113,7 @@ struct _Node_compound_statement {
 	const char* expected; 
 };
 static const _Node_compound_statement g_nodes_compound_statement[] = {
-  { 1, 2044, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
+  { 1, 2049, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
   { 2, 0, -1, -1, nullptr, 0, 32, nullptr },
 };
 
@@ -396,13 +396,13 @@ struct _Node_after_ident_statement_forking {
 	const char* expected; 
 };
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
-  { 1, 2037, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
+  { 1, 2042, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_1, (int)(sizeof(g_code_after_ident_statement_forking_1)/sizeof(g_code_after_ident_statement_forking_1[0])), 28, nullptr },
   { 1, 2000, 3, 6, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), -1, "'('" },
   { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 4, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
-  { 1, 2021, 7, -1, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'" },
+  { 1, 2026, 7, -1, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), 29, nullptr },
 };
 
@@ -519,7 +519,7 @@ struct _Node_goto_statement {
 	const char* expected; 
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2045, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
+  { 1, 2050, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
   { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 5, nullptr },
 };
 
@@ -708,12 +708,12 @@ struct _Node_compound_statement_end_forking {
 	const char* expected; 
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
-  { 1, 2026, -1, 1, nullptr, 0, -1, "'end'" },
+  { 1, 2031, -1, 1, nullptr, 0, -1, "'end'" },
   { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 29, nullptr },
-  { 1, 2022, 3, 4, nullptr, 0, -1, "';'" },
+  { 1, 2027, 3, 4, nullptr, 0, -1, "';'" },
   { 2, 0, 2, -1, g_code_compound_statement_end_forking_3, (int)(sizeof(g_code_compound_statement_end_forking_3)/sizeof(g_code_compound_statement_end_forking_3[0])), 29, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2026, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'" },
+  { 1, 2031, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'" },
 };
 
 int PascalliParser::parse_compound_statement_end_forking() {

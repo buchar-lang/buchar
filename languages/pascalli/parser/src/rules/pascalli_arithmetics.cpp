@@ -664,6 +664,110 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priorit
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_5[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_6[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_7[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_first_priority_8[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_binary_operands_first_priority {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -679,7 +783,11 @@ static const _Node_binary_operands_first_priority g_nodes_binary_operands_first_
   { 1, 2006, -1, 2, g_code_binary_operands_first_priority_1, (int)(sizeof(g_code_binary_operands_first_priority_1)/sizeof(g_code_binary_operands_first_priority_1[0])), -1, "'/'" },
   { 1, 2007, -1, 3, g_code_binary_operands_first_priority_2, (int)(sizeof(g_code_binary_operands_first_priority_2)/sizeof(g_code_binary_operands_first_priority_2[0])), -1, "'div'" },
   { 1, 2008, -1, 4, g_code_binary_operands_first_priority_3, (int)(sizeof(g_code_binary_operands_first_priority_3)/sizeof(g_code_binary_operands_first_priority_3[0])), -1, "'mod'" },
-  { 1, 2009, -1, -1, g_code_binary_operands_first_priority_4, (int)(sizeof(g_code_binary_operands_first_priority_4)/sizeof(g_code_binary_operands_first_priority_4[0])), -1, "'and'" },
+  { 1, 2009, -1, 5, g_code_binary_operands_first_priority_4, (int)(sizeof(g_code_binary_operands_first_priority_4)/sizeof(g_code_binary_operands_first_priority_4[0])), -1, "'and'" },
+  { 1, 2010, -1, 6, g_code_binary_operands_first_priority_5, (int)(sizeof(g_code_binary_operands_first_priority_5)/sizeof(g_code_binary_operands_first_priority_5[0])), -1, "'shr'" },
+  { 1, 2011, -1, 7, g_code_binary_operands_first_priority_6, (int)(sizeof(g_code_binary_operands_first_priority_6)/sizeof(g_code_binary_operands_first_priority_6[0])), -1, "'shl'" },
+  { 1, 2012, -1, 8, g_code_binary_operands_first_priority_7, (int)(sizeof(g_code_binary_operands_first_priority_7)/sizeof(g_code_binary_operands_first_priority_7[0])), -1, "'<<'" },
+  { 1, 2013, -1, -1, g_code_binary_operands_first_priority_8, (int)(sizeof(g_code_binary_operands_first_priority_8)/sizeof(g_code_binary_operands_first_priority_8[0])), -1, "'>>'" },
 };
 
 int PascalliParser::parse_binary_operands_first_priority() {
@@ -799,6 +907,32 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priori
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_second_priority_3[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_binary_operands_second_priority {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -812,7 +946,8 @@ struct _Node_binary_operands_second_priority {
 static const _Node_binary_operands_second_priority g_nodes_binary_operands_second_priority[] = {
   { 1, 2003, -1, 1, g_code_binary_operands_second_priority_0, (int)(sizeof(g_code_binary_operands_second_priority_0)/sizeof(g_code_binary_operands_second_priority_0[0])), -1, "'+'" },
   { 1, 2002, -1, 2, g_code_binary_operands_second_priority_1, (int)(sizeof(g_code_binary_operands_second_priority_1)/sizeof(g_code_binary_operands_second_priority_1[0])), -1, "'-'" },
-  { 1, 2010, -1, -1, g_code_binary_operands_second_priority_2, (int)(sizeof(g_code_binary_operands_second_priority_2)/sizeof(g_code_binary_operands_second_priority_2[0])), -1, "'or'" },
+  { 1, 2014, -1, 3, g_code_binary_operands_second_priority_2, (int)(sizeof(g_code_binary_operands_second_priority_2)/sizeof(g_code_binary_operands_second_priority_2[0])), -1, "'or'" },
+  { 1, 2015, -1, -1, g_code_binary_operands_second_priority_3, (int)(sizeof(g_code_binary_operands_second_priority_3)/sizeof(g_code_binary_operands_second_priority_3[0])), -1, "'xor'" },
 };
 
 int PascalliParser::parse_binary_operands_second_priority() {
@@ -1021,12 +1156,12 @@ struct _Node_binary_operands_relational {
 	const char* expected; 
 };
 static const _Node_binary_operands_relational g_nodes_binary_operands_relational[] = {
-  { 1, 2011, -1, 1, g_code_binary_operands_relational_0, (int)(sizeof(g_code_binary_operands_relational_0)/sizeof(g_code_binary_operands_relational_0[0])), -1, "'='" },
-  { 1, 2012, -1, 2, g_code_binary_operands_relational_1, (int)(sizeof(g_code_binary_operands_relational_1)/sizeof(g_code_binary_operands_relational_1[0])), -1, "'<>'" },
-  { 1, 2013, -1, 3, g_code_binary_operands_relational_2, (int)(sizeof(g_code_binary_operands_relational_2)/sizeof(g_code_binary_operands_relational_2[0])), -1, "'<'" },
-  { 1, 2014, -1, 4, g_code_binary_operands_relational_3, (int)(sizeof(g_code_binary_operands_relational_3)/sizeof(g_code_binary_operands_relational_3[0])), -1, "'<='" },
-  { 1, 2015, -1, 5, g_code_binary_operands_relational_4, (int)(sizeof(g_code_binary_operands_relational_4)/sizeof(g_code_binary_operands_relational_4[0])), -1, "'>'" },
-  { 1, 2016, -1, -1, g_code_binary_operands_relational_5, (int)(sizeof(g_code_binary_operands_relational_5)/sizeof(g_code_binary_operands_relational_5[0])), -1, "'>='" },
+  { 1, 2016, -1, 1, g_code_binary_operands_relational_0, (int)(sizeof(g_code_binary_operands_relational_0)/sizeof(g_code_binary_operands_relational_0[0])), -1, "'='" },
+  { 1, 2017, -1, 2, g_code_binary_operands_relational_1, (int)(sizeof(g_code_binary_operands_relational_1)/sizeof(g_code_binary_operands_relational_1[0])), -1, "'<>'" },
+  { 1, 2018, -1, 3, g_code_binary_operands_relational_2, (int)(sizeof(g_code_binary_operands_relational_2)/sizeof(g_code_binary_operands_relational_2[0])), -1, "'<'" },
+  { 1, 2019, -1, 4, g_code_binary_operands_relational_3, (int)(sizeof(g_code_binary_operands_relational_3)/sizeof(g_code_binary_operands_relational_3[0])), -1, "'<='" },
+  { 1, 2020, -1, 5, g_code_binary_operands_relational_4, (int)(sizeof(g_code_binary_operands_relational_4)/sizeof(g_code_binary_operands_relational_4[0])), -1, "'>'" },
+  { 1, 2021, -1, -1, g_code_binary_operands_relational_5, (int)(sizeof(g_code_binary_operands_relational_5)/sizeof(g_code_binary_operands_relational_5[0])), -1, "'>='" },
 };
 
 int PascalliParser::parse_binary_operands_relational() {

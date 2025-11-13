@@ -17,11 +17,19 @@ namespace bucle::bir {
 enum class Op {
   ConstI64,
   Add, Sub, Mul, UDiv, SDiv, FDiv,
+  URem, SRem,
   And, Or, Xor, Shl, LShr, AShr,
   Icmp, Fcmp,
   Load, Store, Alloca, GEP,
   Call, Ret, Br, CondBr, Phi,
   Select, Cast
+};
+
+// Integer compare predicates (Pascal relational ops)
+enum class ICmpPred {
+  EQ, NE,
+  ULT, ULE, UGT, UGE,
+  SLT, SLE, SGT, SGE
 };
 
 struct Instr {
@@ -35,6 +43,8 @@ struct Instr {
   long long immI64 = 0;     // valid iff op == Op::ConstI64
   // valid when op == Op::Call
   std::string callee;       // e.g. "writeln_i64"
+  // valid iff op == Op::Icmp (ignored otherwise)
+  ICmpPred icmpPred = ICmpPred::EQ;
 };
 
 } // namespace bir

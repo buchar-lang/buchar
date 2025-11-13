@@ -32,10 +32,32 @@ struct Builder {
   Type* typeI64();
   Type* typeFn(Type* ret, std::initializer_list<Type*> params);
 
-  // ---- Minimal IR helpers for Stage-2 ----
+  // ---- IR operator helpers ----
   // position is already tracked by BB/F
   ValueId const_i64(long long v);
+
   ValueId add_i64(ValueId a, ValueId b);
+  ValueId sub_i64(ValueId a, ValueId b);
+  ValueId mul_i64(ValueId a, ValueId b);
+  ValueId sdiv_i64(ValueId a, ValueId b);
+  ValueId udiv_i64(ValueId a, ValueId b);
+  ValueId srem_i64(ValueId a, ValueId b);
+  ValueId urem_i64(ValueId a, ValueId b);
+
+  ValueId and_i64(ValueId a, ValueId b);
+  ValueId or_i64 (ValueId a, ValueId b);
+  ValueId xor_i64(ValueId a, ValueId b);
+  ValueId shl_i64(ValueId v, ValueId amt);
+  ValueId lshr_i64(ValueId v, ValueId amt);
+  ValueId ashr_i64(ValueId v, ValueId amt);
+
+  // Booleans (i1) — useful for comparisons
+  Type* typeI1();
+  ValueId icmp_i64(ICmpPred p, ValueId a, ValueId b);
+
+  // Convenience: bitwise NOT as xor with -1
+  ValueId not_i64(ValueId v);  
+
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
   void    ret_i32(ValueId v);
 

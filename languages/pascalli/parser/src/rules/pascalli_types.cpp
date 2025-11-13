@@ -127,10 +127,10 @@ struct _Node_type_specification {
 	const char* expected; 
 };
 static const _Node_type_specification g_nodes_type_specification[] = {
-  { 1, 2046, -1, 1, g_code_type_specification_0, (int)(sizeof(g_code_type_specification_0)/sizeof(g_code_type_specification_0[0])), -1, "'integer'" },
-  { 1, 2047, -1, 2, g_code_type_specification_1, (int)(sizeof(g_code_type_specification_1)/sizeof(g_code_type_specification_1[0])), -1, "'real'" },
-  { 1, 2048, -1, 3, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), -1, "'string'" },
-  { 1, 2049, -1, -1, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
+  { 1, 2051, -1, 1, g_code_type_specification_0, (int)(sizeof(g_code_type_specification_0)/sizeof(g_code_type_specification_0[0])), -1, "'integer'" },
+  { 1, 2052, -1, 2, g_code_type_specification_1, (int)(sizeof(g_code_type_specification_1)/sizeof(g_code_type_specification_1[0])), -1, "'real'" },
+  { 1, 2053, -1, 3, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), -1, "'string'" },
+  { 1, 2054, -1, -1, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
 };
 
 int PascalliParser::parse_type_specification() {

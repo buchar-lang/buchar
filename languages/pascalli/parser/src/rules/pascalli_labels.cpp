@@ -191,12 +191,12 @@ struct _Node_label_declaration {
 	const char* expected; 
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
-  { 1, 2029, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
+  { 1, 2034, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
   { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 5, nullptr },
-  { 1, 2020, 3, 4, nullptr, 0, -1, "','" },
+  { 1, 2025, 3, 4, nullptr, 0, -1, "','" },
   { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 5, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2022, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'" },
+  { 1, 2027, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_label_declaration() {

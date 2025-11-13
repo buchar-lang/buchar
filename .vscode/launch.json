@@ -125,7 +125,7 @@
         "--print-bir",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
         //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],
       "cwd": "${workspaceFolder}",
@@ -141,8 +141,8 @@
       "args": [
         "compile",
         "--output-dir", "out/ir",
-        "--emit", "exe",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.024.pas"
+        "--emit", "bir",
+        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

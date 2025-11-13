@@ -126,7 +126,7 @@ struct _Node_argument_list {
 };
 static const _Node_argument_list g_nodes_argument_list[] = {
   { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 28, nullptr },
-  { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
+  { 1, 2025, 2, 3, nullptr, 0, -1, "','" },
   { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 28, nullptr },
   { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr },
 };
@@ -301,7 +301,7 @@ struct _Node_param_variables_sequence {
 };
 static const _Node_param_variables_sequence g_nodes_param_variables_sequence[] = {
   { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 5, nullptr },
-  { 1, 2020, 2, 3, nullptr, 0, -1, "','" },
+  { 1, 2025, 2, 3, nullptr, 0, -1, "','" },
   { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 5, nullptr },
   { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr },
 };
@@ -408,7 +408,7 @@ struct _Node_param_declaration_item {
 };
 static const _Node_param_declaration_item g_nodes_param_declaration_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 14, nullptr },
-  { 1, 2021, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2026, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_param_declaration_item_2, (int)(sizeof(g_code_param_declaration_item_2)/sizeof(g_code_param_declaration_item_2[0])), 45, nullptr },
 };
 
@@ -618,7 +618,7 @@ struct _Node_param_list {
 static const _Node_param_list g_nodes_param_list[] = {
   { 1, 2000, 1, -1, g_code_param_list_0, (int)(sizeof(g_code_param_list_0)/sizeof(g_code_param_list_0[0])), -1, "'('" },
   { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 39, nullptr },
-  { 1, 2022, 3, 4, nullptr, 0, -1, "';'" },
+  { 1, 2027, 3, 4, nullptr, 0, -1, "';'" },
   { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 39, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
   { 1, 2001, -1, -1, g_code_param_list_5, (int)(sizeof(g_code_param_list_5)/sizeof(g_code_param_list_5[0])), -1, "')'" },
@@ -694,8 +694,8 @@ struct _Node_procedure_param_list {
 };
 static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
   { 2, 0, 1, 2, nullptr, 0, 44, nullptr },
-  { 1, 2022, -1, -1, nullptr, 0, -1, "';'" },
-  { 1, 2022, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
+  { 1, 2027, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2027, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_procedure_param_list() {
@@ -768,8 +768,8 @@ struct _Node_function_param_list {
 };
 static const _Node_function_param_list g_nodes_function_param_list[] = {
   { 2, 0, 1, 2, nullptr, 0, 44, nullptr },
-  { 1, 2021, -1, -1, nullptr, 0, -1, "':'" },
-  { 1, 2021, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
+  { 1, 2026, -1, -1, nullptr, 0, -1, "':'" },
+  { 1, 2026, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
 };
 
 int PascalliParser::parse_function_param_list() {

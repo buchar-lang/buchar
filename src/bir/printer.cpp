@@ -18,14 +18,13 @@ namespace bucle::bir {
 static std::string fmtType(const Type* T) {
   if (!T) return "<nullty>";
   switch (T->kind) {
-    case TypeKind::Void: return "void";
-    case TypeKind::I:    return "i" + std::to_string(T->bits);
-    case TypeKind::F:    return "f" + std::to_string(T->bits);
-    case TypeKind::Ptr:  return "ptr";       // minimal for now
-    case TypeKind::Array:return "array";     // minimal
-    case TypeKind::Struct:return "struct" + (T->name.empty() ? "" : (" " + T->name));
+    case TypeKind::Void:   return "void";
+    case TypeKind::I:      return "i" + std::to_string(T->bits);
+    case TypeKind::F:      return "f" + std::to_string(T->bits);
+    case TypeKind::Ptr:    return "ptr";
+    case TypeKind::Array:  return "array";
+    case TypeKind::Struct: return "struct" + (T->name.empty() ? "" : (" " + T->name));
     case TypeKind::Function: {
-      // Convention used earlier: params[0..n-1] are params, params.back() is return type
       if (T->params.empty()) return "fn()";
       std::string s = "fn(";
       for (size_t i = 0; i + 1 < T->params.size(); ++i) {
@@ -48,6 +47,8 @@ static const char* opName(Op op) {
     case Op::UDiv:     return "udiv";
     case Op::SDiv:     return "sdiv";
     case Op::FDiv:     return "fdiv";
+    case Op::URem:     return "urem";   // NEW
+    case Op::SRem:     return "srem";   // NEW
     case Op::And:      return "and";
     case Op::Or:       return "or";
     case Op::Xor:      return "xor";
@@ -71,37 +72,73 @@ static const char* opName(Op op) {
   return "op";
 }
 
+static const char* icmpPredName(ICmpPred p) {
+  switch (p) {
+    case ICmpPred::EQ:  return "eq";
+    case ICmpPred::NE:  return "ne";
+    case ICmpPred::ULT: return "ult";
+    case ICmpPred::ULE: return "ule";
+    case ICmpPred::UGT: return "ugt";
+    case ICmpPred::UGE: return "uge";
+    case ICmpPred::SLT: return "slt";
+    case ICmpPred::SLE: return "sle";
+    case ICmpPred::SGT: return "sgt";
+    case ICmpPred::SGE: return "sge";
+  }
+  return "eq";
+}
+
+static void printOperands(const Instr& I, std::ostream& os) {
+  for (size_t i = 0; i < I.ops.size(); ++i) {
+    if (i) os << ", ";
+    os << "%" << I.ops[i];
+  }
+}
+
 static void printInstr(const Instr& I, std::ostream& os) {
   if (I.hasResult) os << "%" << I.id << " = ";
+
   const char* name = opName(I.op);
-  // Type suffix for typed ops
-  auto tySfx = fmtType(I.ty);
+  const std::string tySfx = I.ty ? fmtType(I.ty) : "";
 
   switch (I.op) {
     case Op::ConstI64:
-      os << name << " " << I.immI64;             // e.g., "const.i64 42"
+      os << name << " " << I.immI64; // e.g., "const.i64 42"
       return;
+
+    // typed N-ary integer/bitwise ops
     case Op::Add:
     case Op::Sub:
     case Op::Mul:
     case Op::UDiv:
     case Op::SDiv:
     case Op::FDiv:
+    case Op::URem:   // NEW
+    case Op::SRem:   // NEW
     case Op::And:
     case Op::Or:
     case Op::Xor:
     case Op::Shl:
     case Op::LShr:
     case Op::AShr: {
-      os << name << "." << tySfx << " ";
-      for (size_t i = 0; i < I.ops.size(); ++i) {
-        if (i) os << ", ";
-        os << "%" << I.ops[i];
-      }
+      os << name;
+      if (I.ty) os << "." << tySfx;
+      os << " ";
+      printOperands(I, os);
       return;
     }
+
+    case Op::Icmp: {
+      // icmp.<pred>[.<restype>] %a, %b
+      os << name << "." << icmpPredName(I.icmpPred);
+      if (I.ty) os << "." << tySfx; // typically i1
+      os << " ";
+      printOperands(I, os);
+      return;
+    }
+
     case Op::Call: {
-      os << name << " " << fmtType(I.ty) << " @"
+      os << name << " " << (I.ty ? fmtType(I.ty) : std::string("void")) << " @"
          << (I.callee.empty() ? "<unknown>" : I.callee) << "(";
       for (size_t i = 0; i < I.ops.size(); ++i) {
         if (i) os << ", ";
@@ -110,18 +147,21 @@ static void printInstr(const Instr& I, std::ostream& os) {
       os << ")";
       return;
     }
+
     case Op::Ret: {
-      os << name << "." << tySfx;
+      os << name;
+      if (I.ty) os << "." << tySfx;
       if (!I.ops.empty()) os << " %" << I.ops[0];
       return;
     }
+
     default: {
       // Generic fallback
       os << name;
       if (I.ty) os << "." << tySfx;
       os << "(";
-      for (size_t i=0;i<I.ops.size();++i){
-        if(i) os<<", ";
+      for (size_t i = 0; i < I.ops.size(); ++i) {
+        if (i) os << ", ";
         os << "%" << I.ops[i];
       }
       os << ")";
@@ -133,7 +173,6 @@ static void printInstr(const Instr& I, std::ostream& os) {
 void print(const Module& M, std::ostream& os) {
   os << "module " << M.name << " {\n";
   for (auto& f : M.funcs) {
-    // Show a tiny signature header if we have the function type
     if (f.type && f.type->kind == TypeKind::Function && !f.type->params.empty()) {
       const Type* ret = f.type->params.back();
       os << "  func " << f.name << "(): " << fmtType(ret) << " {\n";

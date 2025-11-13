@@ -109,9 +109,9 @@ struct _Node_while_statement {
 	const char* expected; 
 };
 static const _Node_while_statement g_nodes_while_statement[] = {
-  { 1, 2030, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'" },
+  { 1, 2035, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'" },
   { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 18, nullptr },
-  { 1, 2031, 3, -1, nullptr, 0, -1, "'do'" },
+  { 1, 2036, 3, -1, nullptr, 0, -1, "'do'" },
   { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 29, nullptr },
 };
 
@@ -337,12 +337,12 @@ struct _Node_repeat_statement {
 	const char* expected; 
 };
 static const _Node_repeat_statement g_nodes_repeat_statement[] = {
-  { 1, 2032, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'" },
+  { 1, 2037, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'" },
   { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 29, nullptr },
-  { 1, 2022, 3, 4, nullptr, 0, -1, "';'" },
+  { 1, 2027, 3, 4, nullptr, 0, -1, "';'" },
   { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 29, nullptr },
   { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr },
-  { 1, 2033, 6, -1, nullptr, 0, -1, "'until'" },
+  { 1, 2038, 6, -1, nullptr, 0, -1, "'until'" },
   { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 18, nullptr },
 };
 
@@ -450,8 +450,8 @@ struct _Node_loop_control_statement {
 	const char* expected; 
 };
 static const _Node_loop_control_statement g_nodes_loop_control_statement[] = {
-  { 1, 2034, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'" },
-  { 1, 2035, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'" },
+  { 1, 2039, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'" },
+  { 1, 2040, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'" },
 };
 
 int PascalliParser::parse_loop_control_statement() {
@@ -682,13 +682,13 @@ struct _Node_for_statement {
 	const char* expected; 
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2036, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'" },
+  { 1, 2041, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'" },
   { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 5, nullptr },
-  { 1, 2037, 3, -1, nullptr, 0, -1, "':='" },
+  { 1, 2042, 3, -1, nullptr, 0, -1, "':='" },
   { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 18, nullptr },
   { 2, 0, 5, -1, nullptr, 0, 43, nullptr },
   { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 18, nullptr },
-  { 1, 2031, 7, -1, nullptr, 0, -1, "'do'" },
+  { 1, 2036, 7, -1, nullptr, 0, -1, "'do'" },
   { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 29, nullptr },
 };
 
@@ -798,9 +798,9 @@ struct _Node_step_value_controler {
 	const char* expected; 
 };
 static const _Node_step_value_controler g_nodes_step_value_controler[] = {
-  { 1, 2038, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'" },
-  { 1, 2039, 2, -1, nullptr, 0, -1, "'down'" },
-  { 1, 2038, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'" },
+  { 1, 2043, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'" },
+  { 1, 2044, 2, -1, nullptr, 0, -1, "'down'" },
+  { 1, 2043, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'" },
 };
 
 int PascalliParser::parse_step_value_controler() {

@@ -11,24 +11,6 @@
 #include <bucle/bir/instruction.hpp>
 #include <bucle/bir/types.hpp>
 
-/*
-#include "llvm/ADT/ArrayRef.h"
-#include "llvm/IR/BasicBlock.h"
-#include "llvm/IR/Constants.h"
-#include "llvm/IR/DerivedTypes.h"
-#include "llvm/IR/Function.h"
-#include "llvm/IR/GlobalVariable.h"
-#include "llvm/IR/IRBuilder.h"
-#include "llvm/IR/LLVMContext.h"
-#include "llvm/IR/Module.h"
-#include "llvm/IR/Type.h"
-#include "llvm/IR/Verifier.h"
-#include "llvm/Support/FileSystem.h"
-#include "llvm/TargetParser/Host.h"
-#include "llvm/Support/raw_ostream.h"
-#include "llvm/Bitcode/BitcodeWriter.h"
-*/
-
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Module.h>
@@ -42,6 +24,7 @@
 #include <string>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace bucle::lowering {
 
@@ -66,27 +49,21 @@ static llvm::Type* lowerType(const bucle::bir::Type* T, llvm::LLVMContext& C) {
       return llvm::Type::getDoubleTy(C);
     }
     case TK::Ptr: {
-      // params[0] = pointee
       llvm::Type* elem = T->params.empty() ? llvm::Type::getInt8Ty(C) : lowerType(T->params[0], C);
       return llvm::PointerType::getUnqual(elem);
     }
     case TK::Array: {
-      // params[0] = element; bits = count (abusing bits as size here if you use it so)
       llvm::Type* elem = T->params.empty() ? llvm::Type::getInt8Ty(C) : lowerType(T->params[0], C);
       uint64_t count = T->bits ? T->bits : 0;
       return llvm::ArrayType::get(elem, count);
     }
-    case TK::Struct: {
-      // Minimal: opaque struct with no fields for now
+    case TK::Struct:
       return llvm::StructType::create(C, T->name.empty() ? "anon.struct" : T->name);
-    }
     case TK::Function: {
-      // Convention (matches printer): params[0..n-2] = args, params[n-1] = return type
-      if (T->params.empty()) {
+      if (T->params.empty())
         return llvm::FunctionType::get(llvm::Type::getVoidTy(C), /*isVarArg*/ false);
-      }
       std::vector<llvm::Type*> argTys;
-      argTys.reserve(T->params.size() > 0 ? T->params.size()-1 : 0);
+      argTys.reserve(T->params.size() - 1);
       for (size_t i = 0; i + 1 < T->params.size(); ++i)
         argTys.push_back(lowerType(T->params[i], C));
       llvm::Type* retTy = lowerType(T->params.back(), C);
@@ -96,30 +73,65 @@ static llvm::Type* lowerType(const bucle::bir::Type* T, llvm::LLVMContext& C) {
   return llvm::Type::getVoidTy(C);
 }
 
-// ---------- helpers: parse constants from Instr.dbg ----------
+// ---------- tiny helpers: make operands type-compatible ----------
 
-static std::optional<long long> tryParseSignedLL(const std::string& s) {
-  if (s.empty()) return std::nullopt;
-  char* end = nullptr;
-  const long long v = std::strtoll(s.c_str(), &end, 10);
-  if (end && *end == '\0') return v;
-  return std::nullopt;
+static inline bool isFP(llvm::Type* T)  { return T && T->isFloatingPointTy(); }
+static inline bool isInt(llvm::Type* T) { return T && T->isIntegerTy(); }
+
+static std::pair<llvm::Value*, llvm::Value*>
+promoteToCommonFP(llvm::IRBuilder<>& B, llvm::Value* L, llvm::Value* R) {
+  llvm::Type* LT = L->getType();
+  llvm::Type* RT = R->getType();
+  // prefer double when mixed
+  if (LT->isDoubleTy() || RT->isDoubleTy()) {
+    if (!LT->isDoubleTy()) L = B.CreateFPExt(L, llvm::Type::getDoubleTy(B.getContext()));
+    if (!RT->isDoubleTy()) R = B.CreateFPExt(R, llvm::Type::getDoubleTy(B.getContext()));
+  } else if (LT->isFloatTy() && RT->isFloatTy()) {
+    // ok
+  } else if (LT->isFloatTy() && RT->isHalfTy()) {
+    R = B.CreateFPExt(R, LT);
+  } else if (RT->isFloatTy() && LT->isHalfTy()) {
+    L = B.CreateFPExt(L, RT);
+  }
+  return {L, R};
 }
 
-// We encode immediates by stashing the literal into Instr.dbg (Stage 2).
-// This helper reads it and returns an llvm::Value* Constant accordingly.
-static llvm::Value* lowerConst(const bucle::bir::Instr& I, llvm::LLVMContext& C) {
-  // Only integer immediates for Stage 3
-  auto maybeVal = tryParseSignedLL(I.dbg);
-  long long v = maybeVal.value_or(0);
-  llvm::Type* ty = lowerType(I.ty, C);
-  if (ty->isIntegerTy())
-    return llvm::ConstantInt::get(ty, v, /*isSigned*/ true);
-  if (ty->isFloatingPointTy())
-    return ty->isFloatTy() ? llvm::ConstantFP::get(ty, static_cast<float>(v))
-                           : llvm::ConstantFP::get(ty, static_cast<double>(v));
-  // Fallback: i64
-  return llvm::ConstantInt::get(llvm::Type::getInt64Ty(C), v, true);
+static std::pair<llvm::Value*, llvm::Value*>
+promoteToCommonInt(llvm::IRBuilder<>& B, llvm::Value* L, llvm::Value* R, bool signedOps) {
+  auto* LC = llvm::dyn_cast<llvm::IntegerType>(L->getType());
+  auto* RC = llvm::dyn_cast<llvm::IntegerType>(R->getType());
+  unsigned wL = LC ? LC->getBitWidth() : 64;
+  unsigned wR = RC ? RC->getBitWidth() : 64;
+  unsigned wT = std::max(wL, wR);
+  auto* TT = llvm::IntegerType::get(B.getContext(), wT);
+  if (wL != wT) L = B.CreateIntCast(L, TT, signedOps);
+  if (wR != wT) R = B.CreateIntCast(R, TT, signedOps);
+  return {L, R};
+}
+
+// If one side is FP and the other INT, cast INT → FP (Pascal ints are signed)
+static std::pair<llvm::Value*, llvm::Value*>
+harmonizeForAddSubMul(llvm::IRBuilder<>& B, llvm::Value* L, llvm::Value* R) {
+  bool lfp = isFP(L->getType()), rfp = isFP(R->getType());
+  if (lfp && rfp) return promoteToCommonFP(B, L, R);
+  if (isInt(L->getType()) && isInt(R->getType())) return promoteToCommonInt(B, L, R, /*signedOps*/true);
+
+  // mixed: int -> fp (to the wider fp)
+  if (lfp && isInt(R->getType())) {
+    if (L->getType()->isDoubleTy())
+      R = B.CreateSIToFP(R, llvm::Type::getDoubleTy(B.getContext()));
+    else
+      R = B.CreateSIToFP(R, llvm::Type::getFloatTy(B.getContext()));
+    return {L, R};
+  }
+  if (rfp && isInt(L->getType())) {
+    if (R->getType()->isDoubleTy())
+      L = B.CreateSIToFP(L, llvm::Type::getDoubleTy(B.getContext()));
+    else
+      L = B.CreateSIToFP(L, llvm::Type::getFloatTy(B.getContext()));
+    return {L, R};
+  }
+  return {L, R};
 }
 
 // ---------- helpers: runtime shim for writeln_i64 ----------
@@ -147,8 +159,8 @@ static llvm::GlobalVariable* getOrCreateFmtI64(llvm::Module& M, llvm::LLVMContex
 
 static void defineWritelnI64BodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("writeln_i64");
-  if (!W) return;                  // language didn’t declare it
-  if (!W->empty()) return;         // already has a body
+  if (!W) return;
+  if (!W->empty()) return;
 
   auto& C = M.getContext();
   auto *BB = llvm::BasicBlock::Create(C, "entry", W);
@@ -158,9 +170,7 @@ static void defineWritelnI64BodyIfNeeded(llvm::Module& M) {
   auto *fmtG    = getOrCreateFmtI64(M, C);
 
   auto *zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
-  auto *fmtPtr = B.CreateInBoundsGEP(
-      fmtG->getValueType(), fmtG,
-      {zero32, zero32}, ".fmt.gep");
+  auto *fmtPtr = B.CreateInBoundsGEP(fmtG->getValueType(), fmtG, {zero32, zero32}, ".fmt.gep");
 
   llvm::Value *x = W->getArg(0);
   B.CreateCall(printfF, {fmtPtr, x});
@@ -181,15 +191,12 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
   for (auto& F : BM.funcs) {
     llvm::Type* FTyLL = lowerType(F.type, C);
     auto *FTy = llvm::dyn_cast<llvm::FunctionType>(FTyLL);
-    if (!FTy) {
-      // If not a function type, fall back to i32() for "main"
+    if (!FTy)
       FTy = llvm::FunctionType::get(llvm::Type::getInt32Ty(C), /*isVarArg*/ false);
-    }
+
     auto *LF = llvm::Function::Create(
-        FTy,
-        llvm::Function::ExternalLinkage,
-        F.name.empty() ? "fn" : F.name,
-        &M);
+        FTy, llvm::Function::ExternalLinkage,
+        F.name.empty() ? "fn" : F.name, &M);
     FMap[&F] = LF;
   }
 
@@ -207,12 +214,14 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
   for (auto& F : BM.funcs) {
     llvm::Function* LF = FMap[&F];
 
-    // map of %id -> llvm::Value*
     std::unordered_map<bucle::bir::ValueId, llvm::Value*> VMap;
     auto putIfHasResult = [&](const bucle::bir::Instr& I, llvm::Value* V) {
       if (!I.hasResult) return;
-      // Guard: only first-class, non-void things go to VMap
       if (V && !V->getType()->isVoidTy()) VMap[I.id] = V;
+    };
+    auto valueOrNull = [&](bucle::bir::ValueId id) -> llvm::Value* {
+      auto it = VMap.find(id);
+      return it == VMap.end() ? nullptr : it->second;
     };
 
     for (auto& BB : F.blocks) {
@@ -221,78 +230,106 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
       for (auto& I : BB.insts) {
         using Op = bucle::bir::Op;
 
-        auto valueOrNull = [&](bucle::bir::ValueId id) -> llvm::Value* {
-          auto it = VMap.find(id);
-          return it == VMap.end() ? nullptr : it->second;
-        };
-
         switch (I.op) {
           case Op::ConstI64: {
-            // Type-aware constant: prefer I.ty if present, else i64
             llvm::Type* ty = I.ty ? lowerType(I.ty, C) : llvm::Type::getInt64Ty(C);
             if (!ty->isIntegerTy()) ty = llvm::Type::getInt64Ty(C);
             auto *Cst = llvm::ConstantInt::get(ty, static_cast<uint64_t>(I.immI64), /*isSigned*/ true);
             putIfHasResult(I, Cst);
             break;
           }
-          case Op::Select: // fallthrough (not used in Stage 3)
-          case Op::Cast:
-          case Op::Load:
-          case Op::Store:
-          case Op::Alloca:
-          case Op::GEP:
-          case Op::Icmp:
-          case Op::Fcmp:
-          case Op::And: case Op::Or: case Op::Xor:
-          case Op::Shl: case Op::LShr: case Op::AShr:
-          case Op::UDiv: case Op::SDiv: case Op::FDiv:
-            // Not implemented yet in Stage 3 (silent skip or assert)
-            break;
 
-          // We’ll treat your “const.*” as a dedicated op (Op::Select/Cast slots unused above),
-          // but in your code base you likely added Op::Const. If you have Op::Const, replace here:
-          default:
+          // ---------- helpers ----------
+          default: break; // keep default; fallthrough cases are below.
 
-          case Op::Add: {
-            // integer add: ops[0], ops[1]
-            if (I.op == Op::Add) {
-              llvm::Value* L = valueOrNull(I.ops.size() > 0 ? I.ops[0] : 0);
-              llvm::Value* R = valueOrNull(I.ops.size() > 1 ? I.ops[1] : 0);
-              if (L && R) {
-                llvm::Value* S = B.CreateAdd(L, R, "add");
-                if (I.hasResult) VMap[I.id] = S;
+          case Op::Add:
+          case Op::Sub:
+          case Op::Mul:
+          case Op::UDiv:
+          case Op::SDiv:
+          /* If your enum has them: */ case Op::URem: case Op::SRem:
+          case Op::Shl:  case Op::LShr: case Op::AShr:
+          case Op::And:  case Op::Or:   case Op::Xor: {
+            auto need = [&](size_t i)->llvm::Value* {
+              return (i < I.ops.size()) ? valueOrNull(I.ops[i]) : nullptr;
+            };
+            llvm::Value* L = need(0);
+            llvm::Value* R = need(1);
+            if (!L || !R) break; // arity guard: leave unmapped; call will assert below
+
+            // Minimal type harmonization (integers only for now)
+            llvm::Type* LT = L->getType();
+            llvm::Type* RT = R->getType();
+            if (LT != RT) {
+              if (LT->isIntegerTy() && RT->isIntegerTy()) {
+                R = B.CreateIntCast(R, LT, /*isSigned*/ true);
+              } else if (LT->isFloatingPointTy() && RT->isFloatingPointTy()) {
+                R = B.CreateFPCast(R, LT);
               }
-              break;
+              // else: leave as-is; later you can add ptr/vec cases
             }
+
+            llvm::Value* V = nullptr;
+            switch (I.op) {
+              case Op::Add:  V = LT->isFloatingPointTy() ? B.CreateFAdd(L, R) : B.CreateAdd(L, R);  break;
+              case Op::Sub:  V = LT->isFloatingPointTy() ? B.CreateFSub(L, R) : B.CreateSub(L, R);  break;
+              case Op::Mul:  V = LT->isFloatingPointTy() ? B.CreateFMul(L, R) : B.CreateMul(L, R);  break;
+              case Op::UDiv: V = LT->isFloatingPointTy() ? B.CreateFDiv(L, R) : B.CreateUDiv(L, R); break;
+              case Op::SDiv: V = LT->isFloatingPointTy() ? B.CreateFDiv(L, R) : B.CreateSDiv(L, R); break;
+              /* If present in your enum: */
+              case Op::URem: V = B.CreateURem(L, R); break;
+              case Op::SRem: V = B.CreateSRem(L, R); break;
+
+              case Op::Shl:  V = B.CreateShl (L, R);  break;
+              case Op::LShr: V = B.CreateLShr(L, R);  break;
+              case Op::AShr: V = B.CreateAShr(L, R);  break;
+              case Op::And:  V = B.CreateAnd (L, R);  break;
+              case Op::Or:   V = B.CreateOr  (L, R);  break;
+              case Op::Xor:  V = B.CreateXor (L, R);  break;
+              default: break;
+            }
+            if (V) putIfHasResult(I, V);
             break;
           }
 
           case Op::Call: {
-            // Callee name is carried in I.callee
             const std::string& calleeName = I.callee.empty() ? I.dbg : I.callee;
             llvm::Function* Callee = M.getFunction(calleeName);
-            // If not declared from BIR function list, declare a prototype from operands’ types (rough)
-            if (!Callee) {
-              std::vector<llvm::Type*> argTys;
-              argTys.reserve(I.ops.size());
-              for (auto id : I.ops) {
-                llvm::Value* V = valueOrNull(id);
-                argTys.push_back(V ? V->getType() : llvm::Type::getInt64Ty(C));
-              }
-              llvm::Type* retTy = lowerType(I.ty, C);
-              auto *FT = llvm::FunctionType::get(
-                  retTy ? retTy : llvm::Type::getVoidTy(C),
-                  argTys,
-                  /*vararg*/ false);
-              Callee = llvm::Function::Create(FT, llvm::Function::ExternalLinkage, calleeName, &M);
-            }
+
+            // Build arg list from mapped values (don’t silently drop!)
             std::vector<llvm::Value*> args;
             args.reserve(I.ops.size());
-            for (auto id : I.ops) if (auto* V = valueOrNull(id)) args.push_back(V);
-            llvm::CallInst* CI = B.CreateCall(Callee, args);
-            if (!Callee->getReturnType()->isVoidTy()) {
-              putIfHasResult(I, CI);
+            for (auto id : I.ops) {
+              auto* V = valueOrNull(id);
+              // Hard guard so we catch it early instead of producing () calls
+              if (!V) {
+                llvm::errs() << "BIR->LLVM: missing SSA value %" << id
+                            << " when calling @" << calleeName << "\n";
+              }
+              args.push_back(V ? V : llvm::UndefValue::get(llvm::Type::getInt64Ty(C)));
             }
+
+            auto buildFT = [&]{
+              std::vector<llvm::Type*> argTys;
+              argTys.reserve(args.size());
+              for (auto* V : args) argTys.push_back(V ? V->getType() : llvm::Type::getInt64Ty(C));
+              llvm::Type* retTy = lowerType(I.ty, C);
+              return llvm::FunctionType::get(retTy ? retTy : llvm::Type::getVoidTy(C), argTys, /*vararg*/ false);
+            };
+
+            if (!Callee) {
+              Callee = llvm::Function::Create(buildFT(), llvm::Function::ExternalLinkage, calleeName, &M);
+            } else {
+              auto* have = Callee->getFunctionType();
+              auto* want = buildFT();
+              if (!have->isVarArg() && (have->getNumParams() != want->getNumParams())) {
+                Callee->eraseFromParent();
+                Callee = llvm::Function::Create(want, llvm::Function::ExternalLinkage, calleeName, &M);
+              }
+            }
+
+            llvm::CallInst* CI = B.CreateCall(Callee, args);
+            if (!Callee->getReturnType()->isVoidTy()) putIfHasResult(I, CI);
             break;
           }
 
@@ -303,44 +340,38 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
             } else {
               llvm::Value* V = valueOrNull(I.ops[0]);
               if (!V) {
-                // Safe fallback to a zero of the declared return type
-                if (fnRetTy->isIntegerTy()) V = llvm::ConstantInt::get(fnRetTy, 0);
-                else if (fnRetTy->isFloatingPointTy()) V = llvm::ConstantFP::get(fnRetTy, 0.0);
-                else V = llvm::UndefValue::get(fnRetTy);
+                V = fnRetTy->isIntegerTy() ? static_cast<llvm::Value*>(llvm::ConstantInt::get(fnRetTy, 0))
+                    : fnRetTy->isFloatingPointTy() ? static_cast<llvm::Value*>(llvm::ConstantFP::get(fnRetTy, 0.0))
+                                                  : llvm::UndefValue::get(fnRetTy);
               } else if (V->getType() != fnRetTy) {
-                // Minimal integer cast to match the declared return
-                if (V->getType()->isIntegerTy() && fnRetTy->isIntegerTy()) {
-                  V = B.CreateIntCast(V, fnRetTy, /*isSigned*/ true);
-                } else if (V->getType()->isFloatingPointTy() && fnRetTy->isFloatingPointTy()) {
-                  V = B.CreateFPCast(V, fnRetTy);
-                } else {
-                  // Last resort for stage-3: zero of correct type
-                  if (fnRetTy->isIntegerTy()) V = llvm::ConstantInt::get(fnRetTy, 0);
-                  else if (fnRetTy->isFloatingPointTy()) V = llvm::ConstantFP::get(fnRetTy, 0.0);
-                  else V = llvm::UndefValue::get(fnRetTy);
-                }
+                if (V->getType()->isIntegerTy() && fnRetTy->isIntegerTy()) V = B.CreateIntCast(V, fnRetTy, true);
+                else if (V->getType()->isFloatingPointTy() && fnRetTy->isFloatingPointTy()) V = B.CreateFPCast(V, fnRetTy);
+                else V = fnRetTy->isIntegerTy() ? static_cast<llvm::Value*>(llvm::ConstantInt::get(fnRetTy, 0))
+                    : fnRetTy->isFloatingPointTy() ? static_cast<llvm::Value*>(llvm::ConstantFP::get(fnRetTy, 0.0))
+                                                    : llvm::UndefValue::get(fnRetTy);
               }
               B.CreateRet(V);
             }
             break;
           }
 
-          case Op::Br:
-          case Op::CondBr:
-          case Op::Phi:
-            // Not needed for Stage 3
+          case Op::Icmp:
+          case Op::Fcmp:
+          case Op::Load: case Op::Store: case Op::Alloca: case Op::GEP:
+          case Op::Br: case Op::CondBr: case Op::Phi:
+          case Op::Select: case Op::Cast:
+            // not needed yet
             break;
-        }
-      }
-    }
-  }
+        } // switch
+      }   // for I
+    }     // for BB
+  }       // for F
 
-  // (4) If writeln_i64 exists (your Stage 2 BIR declares it), define its body here
+  // (4) runtime shim for writeln_i64 (if declared)
   defineWritelnI64BodyIfNeeded(M);
 
-  // (5) Verify IR early while iterating
+  // (5) verify
   llvm::verifyModule(M, &llvm::errs());
-
   return out;
 }
 

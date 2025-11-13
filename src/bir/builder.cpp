@@ -68,6 +68,69 @@ ValueId Builder::add_i64(ValueId a, ValueId b) {
   return emit(std::move(I)).id;
 }
 
+Type* Builder::typeI1() { return append_type(M, Type{TypeKind::I, 1}); }
+
+ValueId Builder::sub_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Sub; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::mul_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Mul; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::sdiv_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::SDiv; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::udiv_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::UDiv; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::srem_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::SRem; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::urem_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::URem; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::and_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::And; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::or_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Or; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::xor_i64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Xor; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::shl_i64(ValueId v, ValueId amt) {
+  Instr I; I.op = Op::Shl; I.hasResult = true; I.ty = typeI64(); I.ops = {v,amt};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::lshr_i64(ValueId v, ValueId amt) {
+  Instr I; I.op = Op::LShr; I.hasResult = true; I.ty = typeI64(); I.ops = {v,amt};
+  return emit(std::move(I)).id;
+}
+ValueId Builder::ashr_i64(ValueId v, ValueId amt) {
+  Instr I; I.op = Op::AShr; I.hasResult = true; I.ty = typeI64(); I.ops = {v,amt};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::icmp_i64(ICmpPred p, ValueId a, ValueId b) {
+  Instr I; I.op = Op::Icmp; I.hasResult = true; I.ty = typeI1(); I.ops = {a,b}; I.icmpPred = p;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::not_i64(ValueId v) {
+  // v XOR -1
+  auto allOnes = const_i64(-1);
+  return xor_i64(v, allOnes);
+}
+
 ValueId Builder::call(Function& callee, std::initializer_list<ValueId> args, Type* retTy) {
   Instr I; I.op = Op::Call; I.ty = retTy; I.ops.assign(args.begin(), args.end());
   // If return type is void, the call has no result
