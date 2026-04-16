@@ -1,4 +1,4 @@
-# `buchardk gen` — Generate lexer/parser code from a language manifest
+# `bucle gen` — Generate lexer/parser code from a language manifest
 
 Generate C++ sources for a language’s **lexer** and **parser** based on `languages/<lang>/manifest.json` and its grammar. Supports printing the compiled grammar, dumping the parser IR, and selectively generating components.
 
@@ -8,30 +8,30 @@ Generate C++ sources for a language’s **lexer** and **parser** based on `langu
 
 ```bash
 # Legacy subcommand form is supported:
-buchardk gen [lexer|parser] --language <lang> [options]
+bucle gen [lexer|parser] --language <lang> [options]
 
 # Or without the legacy subcommand (use ON/OFF switches):
-buchardk gen --language <lang> [--lexer ON|OFF] [--parser ON|OFF] [options]
+bucle gen --language <lang> [--lexer ON|OFF] [--parser ON|OFF] [options]
 ```
 
 ### Most common
 
 ```bash
 # Generate both lexer and parser for a language described by its manifest
-buchardk gen --language buchar
+bucle gen --language buchar
 
 # Generate only the lexer
-buchardk gen lexer --language buchar
+bucle gen lexer --language buchar
 # (equivalent)
-buchardk gen --language buchar --lexer ON --parser OFF
+bucle gen --language buchar --lexer ON --parser OFF
 
 # Generate only the parser
-buchardk gen parser --language buchar
+bucle gen parser --language buchar
 # (equivalent)
-buchardk gen --language buchar --lexer OFF --parser ON
+bucle gen --language buchar --lexer OFF --parser ON
 
 # Print compiled grammar and IR, but don’t emit code
-buchardk gen --language buchar --print --dump-ir --dump-only
+bucle gen --language buchar --print --dump-ir --dump-only
 ```
 
 ---
@@ -197,13 +197,13 @@ The command expects (keys shown with typical defaults):
 **Generate everything with defaults (both lexer and parser):**
 
 ```bash
-buchardk gen --language buchar
+bucle gen --language buchar
 ```
 
 **Print grammar + IR, don’t emit code:**
 
 ```bash
-buchardk gen --language buchar --print --dump-ir --dump-only
+bucle gen --language buchar --print --dump-ir --dump-only
 ```
 
 **Generate only lexer, cleaning its output directory first (via manifest):**
@@ -217,19 +217,19 @@ buchardk gen --language buchar --print --dump-ir --dump-only
 ```
 
 ```bash
-buchardk gen --language buchar
+bucle gen --language buchar
 ```
 
 **Generate only parser from CLI (ignore manifest enabled flags):**
 
 ```bash
-buchardk gen --language buchar --lexer OFF --parser ON
+bucle gen --language buchar --lexer OFF --parser ON
 ```
 
 **Use a non-standard languages root:**
 
 ```bash
-buchardk gen --language buchar -L D:/my-tree/languages
+bucle gen --language buchar -L D:/my-tree/languages
 ```
 
 **Emit parser into a single translation unit (manifest):**

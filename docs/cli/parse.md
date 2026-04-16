@@ -1,4 +1,4 @@
-# `buchardk parse` — Parse program code using a dynamic or hardcoded parser
+# `bucle parse` — Parse program code using a dynamic or hardcoded parser
 
 Parse one or more source files either with a **dynamic (grammar-driven)** parser or with a **hardcoded (generated C++)** parser. You can also pretty-print the effective lexer spec and (in dynamic mode) the compiled grammar.
 
@@ -7,7 +7,7 @@ Parse one or more source files either with a **dynamic (grammar-driven)** parser
 ## Usage
 
 ```bash
-buchardk parse --language <lang> [options] [--] <program_files>...
+bucle parse --language <lang> [options] [--] <program_files>...
 ```
 
 > At least one `<program_file>` is required.
@@ -16,10 +16,10 @@ buchardk parse --language <lang> [options] [--] <program_files>...
 
 ```bash
 # Hardcoded parser (generated C++), parse a program and print its AST
-buchardk parse --language buchar --mode hardcoded examples/hello.prg
+bucle parse --language buchar --mode hardcoded examples/hello.prg
 
 # Dynamic parser, provide grammar + includes, print grammar and AST
-buchardk parse --language buchar --mode dynamic \
+bucle parse --language buchar --mode dynamic \
   --syntax languages/buchar/grammar/buchar.syn \
   -I languages/buchar/grammar/modules \
   --print-syntax --print-syntax-code \
@@ -84,7 +84,7 @@ buchardk parse --language buchar --mode dynamic \
    `buchar::langs::buchar::provider::parse_file(<path>, root, spec)`
 3. Pretty-prints AST (if `--print-ast`) using names derived from the lexer spec.
 
-Use this mode when you’ve already run `buchardk gen` and linked the generated frontend into the CLI.
+Use this mode when you’ve already run `bucle gen` and linked the generated frontend into the CLI.
 
 ### Dynamic mode
 
@@ -100,19 +100,19 @@ Use this mode when you’ve already run `buchardk gen` and linked the generated 
 **Hardcoded parser, quiet (no AST):**
 
 ```bash
-buchardk parse --language buchar --mode hardcoded --print-ast=false examples/hello.prg
+bucle parse --language buchar --mode hardcoded --print-ast=false examples/hello.prg
 ```
 
 **Hardcoded parser, print the effective lexer spec:**
 
 ```bash
-buchardk parse --language buchar --mode hardcoded --print-specs examples/hello.prg
+bucle parse --language buchar --mode hardcoded --print-specs examples/hello.prg
 ```
 
 **Dynamic parser with module include dir and grammar printout:**
 
 ```bash
-buchardk parse --language buchar --mode dynamic \
+bucle parse --language buchar --mode dynamic \
   --syntax languages/buchar/grammar/buchar.syn \
   -I languages/buchar/grammar/modules \
   --print-syntax --print-syntax-code \
@@ -122,7 +122,7 @@ buchardk parse --language buchar --mode dynamic \
 **Dynamic parser, print effective lexer spec (after applying manifest presets):**
 
 ```bash
-buchardk parse --language buchar --mode dynamic \
+bucle parse --language buchar --mode dynamic \
   --syntax languages/buchar/grammar/buchar.syn \
   -L languages \
   --print-specs \

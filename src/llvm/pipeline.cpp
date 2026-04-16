@@ -144,7 +144,7 @@ static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
   auto RM = std::optional<llvm::Reloc::Model>(); // use default
   auto CGOpt = mapOptLevel(O);
   std::unique_ptr<llvm::TargetMachine> TM(
-      T->createTargetMachine(triple,
+      T->createTargetMachine(llvm::Triple(triple),
                              llvm::sys::getHostCPUName().str(), // CPU
                              "",                                // features
                              topts, RM, std::nullopt, CGOpt));

@@ -1,4 +1,4 @@
-# BucharDK Grammar Language (BNF) — Reference (v0.4)
+# BUCLE Grammar Language (BNF) — Reference (v0.4)
 
 A compact, declarative grammar notation used by **SyntaxParser** to build an NFA-like rule graph (**TNode**/**TRule**) and to hook tiny **AST Assembler** snippets that construct the final AST via the **ASTComputer**.
 
@@ -230,7 +230,7 @@ Equivalent to `[…] ?` but explicit. `empty : { … }` actions fire only on the
 
 ## 10) Versioning
 
-This document describes **v0.4** of the BucharDK grammar language, introducing:
+This document describes **v0.4** of the BUCLE grammar language, introducing:
 
 * Postfix quantifiers `?/*/+` for bracketed groups,
 * `empty` keyword,

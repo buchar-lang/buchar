@@ -1,4 +1,4 @@
-# `buchardk submit` – Promote generated lexer/parser into `languages/<lang>`
+# `bucle submit` – Promote generated lexer/parser into `languages/<lang>`
 
 Submit (promote) the **development** artifacts from `out/generated/languages/<lang>/...` into the **canonical** tree `languages/<lang>/...`.
 Works directly from your language’s `manifest.json` (the `submit` block) with CLI overrides.
@@ -6,7 +6,7 @@ Works directly from your language’s `manifest.json` (the `submit` block) with 
 ## Usage
 
 ```bash
-buchardk submit [options]
+bucle submit [options]
 ```
 
 ## Options
@@ -120,22 +120,22 @@ Add a minimal `submit` section to your language manifest. It **reuses** existing
 
 ```bash
 # Submit both lexer and parser using manifest defaults
-buchardk submit --language buchar
+bucle submit --language buchar
 
 # Submit only the parser; keep existing lexer untouched
-buchardk submit --language buchar --what parser
+bucle submit --language buchar --what parser
 
 # Submit both, make a backup and keep destination files (no clean)
-buchardk submit --language buchar --backup --clean=false
+bucle submit --language buchar --backup --clean=false
 
 # Promote from a custom generated root into a custom destination
-buchardk submit \
+bucle submit \
   --language buchar \
   --from "E:/work/out/generated/languages/buchar" \
   --to   "E:/repo/languages/buchar"
 
 # Submit lexer only, with explicit manifest path
-buchardk submit -m languages/buchar/manifest.json --what lexer
+bucle submit -m languages/buchar/manifest.json --what lexer
 ```
 
 ## Implementation notes

@@ -27,6 +27,7 @@ filelist.txt
 
 # Directories to ignore anywhere in the repository
 .backup/
+.codex/
 _mismatch/
 out/
 local/

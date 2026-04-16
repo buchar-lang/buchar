@@ -1,4 +1,4 @@
-# `buchardk lex` – Lexer driver
+# `bucle lex` – Lexer driver
 
 Lex one or more source files using one of three modes: **syntax**, **dynamic**, or **hardcoded**.
 It can also pretty-print the *effective* `LexerSpec` (summary, terminals, delimiters).
@@ -6,7 +6,7 @@ It can also pretty-print the *effective* `LexerSpec` (summary, terminals, delimi
 ## Usage
 
 ```bash
-buchardk lex --mode {syntax|dynamic|hardcoded} [options] <files>...
+bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 ```
 
 ## Options
@@ -130,24 +130,24 @@ When present, the **code lexer** presets come from the language’s `manifest.js
 
 ```bash
 # Built-in SYNTAX lexer on a syntax file
-buchardk lex --mode syntax \
+bucle lex --mode syntax \
   -I languages/buchar/grammar/modules \
   languages/buchar/grammar/buchar.syn
 
 # Dynamic lexer from grammar, applying manifest presets for 'buchar'
-buchardk lex --mode dynamic --language buchar \
+bucle lex --mode dynamic --language buchar \
   --syntax languages/buchar/grammar/buchar.syn \
   -L /path/to/languages-root \
   -I languages/buchar/grammar/modules \
   examples/arith/buchar_pass.002.buchar
 
 # Hardcoded (generated) lexer for 'buchar'
-buchardk lex --mode hardcoded --language buchar \
+bucle lex --mode hardcoded --language buchar \
   -I include \
   examples/arith/buchar_pass.002.buchar
 
 # Inspect the effective specs before lexing
-buchardk lex --mode dynamic --language buchar \
+bucle lex --mode dynamic --language buchar \
   --syntax languages/buchar/grammar/buchar.syn \
   --print-specs \
   examples/arith/buchar_pass.002.buchar
