@@ -1,0 +1,337 @@
+# AGENTS.md
+
+## Mission
+Work as a conservative contributor to the **BUCHAR / BUCLE** compiler environment.
+
+Primary stack:
+- C++17
+- CMake
+- LLVM + LLD
+- Visual Studio Code
+- Native Windows development workflow
+
+Default behavior:
+- make the smallest correct change
+- preserve existing architecture
+- preserve the current Windows + VS Code + CMake workflow
+- do not improvise infrastructure when the repository already contains one
+
+---
+
+## Non-negotiable operating rules
+
+1. **Do not guess project philosophy.**
+   Before changing architecture, CLI behavior, AST behavior, lexer/syntax/parser contracts, lowering rules, generation flow, or testing philosophy, inspect the project docs first:
+   - `docs/cli/`
+   - `docs/concepts/`
+   - `docs/references/`
+   - `docs/howto/`
+
+2. **Do not treat generated code as canonical.**
+   Files under `out/generated/` are development-side generated outputs, not the final source of truth.
+
+3. **A fix proven in `out/generated/` is not a completed fix.**
+   Temporary edits in `out/generated/` may be used only to diagnose or verify a compile/runtime fix.
+   If such an edit works, the real fix must be made in the generator path, then the generated output must be regenerated.
+   Never leave a final solution implemented only in `out/generated/`.
+
+4. **Never hand-edit build artifacts.**
+   Do not edit `out/build/`.
+
+5. **Do not broaden scope.**
+   No opportunistic refactors, renames, reorganizations, or style sweeps unless explicitly requested.
+
+6. **Do not change Git/Codex safety setup unless explicitly asked.**
+   Do not modify remotes, push behavior, `.codex/config.toml`, or `.codex/rules/*` unless the task is specifically about those files.
+
+---
+
+## Canonical source-of-truth rules
+
+### Build system
+The authoritative build system is:
+- `CMakeLists.txt`
+- `CMakePresets.json`
+
+Before modifying build logic, inspect:
+- `CMakeLists.txt`
+- `CMakePresets.json`
+- `.vscode/launch.json`
+- relevant scripts under `src/scripts/windows/`
+
+Prefer existing presets over ad hoc configure/build commands.
+
+### Language source modes
+Language wiring is controlled by:
+- `BUCLE_ENABLED_LANGS`
+- `BUCLE_LANG_<LANG>_SOURCE`
+
+Supported modes:
+- `Dev`
+- `Stable`
+- `Off`
+
+Critical rule:
+- AST + interface come from stable trees under `languages/<lang>/...`
+- parser + lexer come from:
+  - `out/generated/languages/<lang>/...` in **Dev**
+  - `languages/<lang>/...` in **Stable**
+
+Implications:
+- do not move files casually between `languages/` and `out/generated/`
+- do not implement final fixes only in generated parser/lexer files
+- when Dev-mode generated files reveal the right fix, move that fix into the generator path and regenerate
+
+### Generator workflow
+When the issue concerns code generated into `out/generated/`, the real fix usually belongs in one or more of:
+- `src/core/cppgen/`
+- `src/tools/bucle/commands/gen_command.*`
+- language grammar files under `languages/<lang>/grammar/`
+- language submission/generation scripts under `src/scripts/windows/generators/`
+
+Rule:
+- **diagnose in generated output if needed**
+- **fix in generator or source inputs**
+- **regenerate**
+- **rebuild and revalidate**
+
+---
+
+## Preferred build / validation path
+
+Default day-to-day Windows development path:
+- configure with preset: `clang-cl-debug (buchar/dev)`
+- build with preset: `build-clang-cl-debug-(buchar/dev)`
+
+Important additional paths:
+- release/stable validation:
+  - `clang-cl-release (buchar/stable)`
+  - `build-clang-cl-release-(buchar/stable)`
+
+Do not assume WSL is the primary workflow.
+
+After a change:
+1. run the smallest relevant configure/build step
+2. run the narrowest relevant executable/test path
+3. only then broaden validation if the change touches shared infrastructure
+
+---
+
+## Repository map
+
+Primary areas:
+- `include/` — public BUCLE headers
+- `src/` — core implementation
+- `languages/` — stable language trees
+- `out/generated/` — generated development outputs
+- `out/build/` — build products
+- `docs/` — project philosophy, contracts, references, how-tos
+- `.vscode/` — active VS Code launch/debug workflow
+- `tests/` — harnesses and regression tooling
+- `third_party/` — vendored dependencies
+
+Core implementation areas:
+- `src/core/lexer/`
+- `src/core/syntax/`
+- `src/core/parser/`
+- `src/core/ast/`
+- `src/core/cppgen/`
+- `src/core/lang/`
+- `src/passes/`
+- `src/bir/`
+- `src/lowering/`
+- `src/llvm/`
+- `src/tools/bucle/`
+
+Language-specific code:
+- `languages/buchar/`
+- `languages/pascalli/`
+
+---
+
+## LLVM-aligned coding rules for this repository
+
+These are **project rules**. When LLVM itself is looser, follow the stricter rule below.
+
+### Namespaces
+- **Header files:** any `using` directive or `using` declaration is forbidden.
+- **Implementation files (`.cpp`, `.cxx`):** `using namespace ...;` is strongly discouraged.
+- Prefer explicit namespace blocks such as:
+
+```cpp
+namespace bucle::lex {
+
+// code
+
+} // namespace bucle::lex
+```
+
+- When defining previously declared free functions or variables out-of-line, fully qualified - definitions are acceptable and sometimes preferred if they reduce mismatch risk.
+- Always close namespaces with a trailing namespace comment.
+
+## Standard library qualification
+- Always write `std::....`
+- Do not use `using namespace std;` anywhere. 
+
+## Headers
+- Headers must be self-contained.
+- Headers must include what they use.
+- Public headers must not rely on hidden include order.
+- Implementation files should include their own primary header first.
+- Keep internal/private helper headers `private;` do not leak private implementation helpers into public `include/` unless there is a real API reason.
+
+## Includes
+
+Prefer include order:
+
+1. main module header for the current implementation file
+2. local/private headers
+3. project headers
+4. LLVM/LLD headers
+5. system/standard headers
+
+Within each block, keep includes stable and tidy.
+
+## LLVM-style type and error discipline
+- Do not introduce C++ exceptions.
+- Do not use RTTI features such as dynamic_cast or typeid for LLVM-style class hierarchies.
+- Where LLVM-style casting is relevant, prefer the appropriate LLVM idioms (isa, cast, dyn_cast) rather than RTTI-based mechanisms.
+- Do not introduce global objects with non-trivial static construction/destruction unless there is no practical alternative.
+
+## Output / diagnostics
+- In LLVM-facing or compiler infrastructure code, prefer `llvm::raw_ostream` style output over `<iostream>` where practical.
+- Avoid `std::endl;` prefer `'\n'` unless flushing is explicitly required.
+
+## Control flow / readability
+- Prefer early exits and continue to reduce nesting.
+- Prefer range-based for loops when appropriate.
+- Avoid deeply nested conditionals when a guard clause is clearer.
+
+## Warnings / portability
+- Treat warnings as real problems.
+- Do not silence warnings by hiding the issue if a small code change makes the warning disappear correctly.
+- Prefer portable code. If a platform-specific path is required, isolate it behind a clear interface.
+
+## In-class definitions
+- Do not add redundant inline on member functions defined inside class definitions.
+
+## Project-specific implementation rules
+### Preserve target/layer structure
+
+Do not casually blur the separation between:
+
+- lexer
+- syntax
+- parser
+- AST core / AST engine
+- passes
+- BIR
+- lowering
+- LLVM pipeline
+- CLI engines
+- per-language frontend code
+
+Respect existing target layering from `CMakeLists.txt`.
+Do not introduce circular dependencies or hidden cross-layer coupling.
+
+### Core vs language-specific code
+
+Before adding code, decide whether it belongs in:
+
+- generic BUCLE infrastructure under `src/` / `include/`
+- a language-specific tree under `languages/<lang>/...`
+
+Do not place language-specific policy into generic infrastructure unless the abstraction is already intentionally shared.
+
+### CLI behavior
+
+Main tools:
+
+- bucle
+- per-language cut CLIs such as `buchar` and `pascalli`
+
+Do not casually rename, remove, or break existing commands:
+
+- `lex`
+- `gen`
+- `parse`
+- `submit`
+- `compile`
+
+### VS Code workflow
+
+`.vscode/launch.json` is part of the real developer workflow.
+When validating CLI behavior, prefer flows already represented there before inventing new ones.
+
+### Windows scripts
+
+Existing batch files are meaningful.
+Before inventing a new manual workflow, inspect:
+
+- `src/scripts/windows/`
+- `languages/*/tests/scripts/windows/`
+- `tests/harness/python/`
+
+## Validation rules by change type
+
+### If you changed build logic
+- reconfigure with the relevant preset
+- rebuild the relevant preset
+- check that no preset-specific assumption was broken
+
+### If you changed lexer / syntax / parser logic
+- inspect the relevant grammar and language tree
+- run the narrowest relevant CLI path
+- use existing Windows test scripts or existing VS Code launch patterns where possible
+
+### If you changed generator logic
+- regenerate
+- rebuild
+- revalidate behavior against the regenerated output
+- do not stop after a successful manual edit in out/generated/
+
+### If you changed lowering / LLVM pipeline / compile flow
+- validate using the relevant compile path
+- check the narrowest affected language frontend first
+- preserve LLVM/LLD integration assumptions
+
+### If you changed CLI behavior
+- validate the affected command
+- preserve argument naming and existing behavior unless the task explicitly demands a breaking change
+
+## Preferred problem-solving order
+
+When fixing a bug:
+
+1. identify whether the failing code is canonical or generated
+2. locate the true source of authority
+3. implement the smallest fix at the authority point
+4. regenerate if needed
+5. rebuild
+6. run the narrowest relevant validation
+7. summarize exactly what was changed and why
+
+## Forbidden shortcuts
+- final fixes only in `out/generated/`
+- header-level `using`
+- `using namespace std;`
+- hidden include dependencies
+- `dynamic_cast` / RTTI-based design in LLVM-style areas
+- new exception-based control flow
+- manual edits to `out/build/`
+- broad refactors without request
+- replacing the current Windows + VS Code + CMake workflow with a different workflow without request
+
+## Completion criteria
+
+A task is complete only if:
+
+- the change is made in the correct source-of-truth location
+- generated output is regenerated when required
+- the relevant preset still configures/builds
+- the narrowest relevant execution/test path was exercised
+- the final summary states:
+    - which files were changed
+    - whether generated files were regenerated
+    - what was validated
+    - any remaining risk or follow-up needed
