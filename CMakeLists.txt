@@ -242,6 +242,7 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_passes
     bucle_bir
     bucle_lowering
+    bucle_runtime
     bucle_llvmutil
 )
 
@@ -253,6 +254,13 @@ add_library(bucle_sem STATIC
 target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_sem PUBLIC bucle::ast_core)
 add_library(bucle::sem ALIAS bucle_sem)
+
+# ---- runtime helpers ----
+add_library(bucle_runtime STATIC
+  ${BUCLE_SRC_DIR}/runtime/llvm_runtime.cpp
+)
+target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
+target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})
 
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC

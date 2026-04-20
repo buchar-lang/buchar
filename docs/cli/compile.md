@@ -1,0 +1,113 @@
+# `bucle compile` - Compilation driver
+
+Compile one or more source files through the BUCLE pipeline:
+
+```text
+AST -> semantic passes -> BIR -> LLVM IR -> artifact
+```
+
+Depending on `--emit`, the command can stop at BIR, or continue to LLVM-based emission of `.ll`, `.bc`, `.obj`, or `.exe`.
+
+## Usage
+
+```bash
+bucle compile [options] <files>...
+```
+
+## Options
+
+* `--language <lang>` - language name. Required in practice for selecting the frontend in shared `bucle` mode.
+* `--mode <dynamic|hardcoded>` - compile through the dynamic grammar-driven frontend or a compiled-in hardcoded provider. Default: `hardcoded`.
+* `--syntax <file>` - syntax grammar file for dynamic mode.
+* `-L, --languages-dir <dir>` - root directory that contains language folders and manifests.
+* `--syntax-check` - stop after syntax checking.
+* `--emit <bir|ll|bc|obj|exe>` - output artifact kind. Default: `ll`.
+* `-O <0|1|2|3>` - optimization level. Default: `2`.
+* `-o, --output-dir <dir>` - output directory for emitted artifacts.
+* `--ast-pass <name>` - AST pass, repeatable, applied in order.
+* `--bir-pass <name>` - BIR pass, repeatable, applied in order.
+* `--print-ast` - print AST before lowering.
+* `--print-flattened` - flatten sequence chains in AST printing. Default: `true`.
+* `--print-bir` - print BIR after AST -> BIR lowering.
+* `--verify-bir` - verify BIR before LLVM lowering. Default: `true`.
+* `--verify-llvm` - verify LLVM IR before emission. Default: `true`.
+* `--log-lexer-engine` - enable lexer-engine logging in dynamic mode.
+* `--log-ast-engine` - enable ASTComputer / ASTAssembler logging in dynamic mode.
+* `--verbosity <0|1|2>` - frontend verbosity. Default: `0`.
+* `-h, --help` - show help.
+
+## Behavior
+
+### Hardcoded mode
+
+`--mode=hardcoded` uses a compiled-in language provider:
+
+1. initialize the selected language control panel
+2. parse source into AST
+3. run configured AST passes
+4. lower AST to BIR
+5. verify / print / transform BIR
+6. lower BIR to LLVM IR
+7. materialize the built-in runtime layer
+8. emit the requested artifact
+
+This is the normal path for compiled frontends such as `pascalli`.
+
+### Dynamic mode
+
+`--mode=dynamic` first compiles the grammar and builds a runtime `CodeParser`, then runs the same downstream pipeline:
+
+1. syntax grammar -> grammar IR
+2. dynamic `CodeParser`
+3. source -> AST
+4. AST passes
+5. BIR
+6. LLVM
+7. emission
+
+## Emission kinds
+
+* `bir` - textual BIR dump written to a `.bir` file
+* `ll` - textual LLVM IR
+* `bc` - LLVM bitcode
+* `obj` - object file
+* `exe` - linked executable
+
+On Windows, executable emission currently links through LLVM/LLD and the CRT-based console runtime path.
+
+## Current lowering notes
+
+For the current Pascalli implementation:
+
+* semantic passes build scopes, collect declarations, resolve names, resolve builtins, and resolve basic types
+* lowering is already semantic-aware for:
+  * identifiers
+  * assignments
+  * typed `write/writeln`
+* built-in output runtime is now materialized from a dedicated runtime layer, not from shared BIR -> LLVM lowering
+
+## Examples
+
+```bash
+# Compile a hardcoded Pascalli source directly to an executable
+bucle compile --language pascalli --mode hardcoded --emit exe -o out/ir file.pas
+
+# Print AST and BIR while compiling
+bucle compile --language pascalli --mode hardcoded --print-ast --print-bir --emit exe file.pas
+
+# Emit only textual BIR
+bucle compile --language pascalli --mode hardcoded --emit bir -o out/ir file.pas
+
+# Dynamic mode from a grammar file
+bucle compile --language pascalli --mode dynamic \
+  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --languages-dir languages \
+  --emit exe file.pas
+```
+
+## Related commands
+
+* [`lex.md`](./lex.md) - inspect tokenization
+* [`parse.md`](./parse.md) - inspect AST construction without full code generation
+* [`gen.md`](./gen.md) - generate hardcoded frontends
+* [`submit.md`](./submit.md) - promote generated frontend outputs into stable language trees

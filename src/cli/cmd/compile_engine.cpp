@@ -40,6 +40,7 @@
 
 #include <bucle/lowering/ast_to_bir.hpp>          
 #include <bucle/lowering/bir_to_llvm.hpp>         
+#include <bucle/runtime/llvm_runtime.hpp>
 
 #include <bucle/llvm/pipeline.hpp>                
 
@@ -181,6 +182,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     llctx = std::move(out->ctx);
     llmod = std::move(out->mod);
   }
+
+  ::bucle::runtime::materializeBuiltinRuntime(*llmod);
 
   // 6) LLVM pipeline + emission
   bucle::llvmutil::EmitOptions eo;

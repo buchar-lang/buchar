@@ -1,46 +1,45 @@
-# BUCLE CLI – Purpose & Philosophy
+# BUCLE CLI
 
-**Goal:** one **Swiss‑army** binary (`bucle`), i.e. **Buchar Development Kit**  that exposes all dev/user tooling via subcommands. This avoids N small binaries, unifies UX, and lets us share plumbing (logging, colors, diagnostics, error codes).
+The `bucle` binary is the shared command-line entry point for the BUCLE environment.
+It keeps frontend generation, parsing, and compilation flows behind one stable command shape:
 
-## Design principles
-
-* **One binary, many subcommands**: `bucle <command> [options]`.
-* **Predictable flags**: global flags are consistent; commands keep their own clean option set.
-* **Zero duplication**: all core logic lives in libraries; CLI is thin adapters.
-* **Determinism**: configs are versioned; generators can be run at build time or use bundled outputs.
+```text
+bucle <command> [options]
+```
 
 ## Commands
 
-* **`lex`** tokenize input using syntax|generated|INI lexer specs.
-* **`gen`** generate hard‑coded RD parsers/lexers from grammar.
-* **`submit`** promote generated lexer/parser into `languages/<lang>`.
-* **`parse`** source program code parser.
+* `gen` - generate hardcoded lexer/parser sources from grammar inputs
+* `submit` - promote generated frontend outputs into stable language trees
+* `lex` - inspect tokenization
+* `parse` - inspect AST construction
+* `compile` - run the full lowering pipeline to BIR / LLVM / executable artifacts
 
-## Build & run
+## Preferred workflow
+
+For the current Windows-first development flow, prefer the repository CMake presets and VS Code launch configurations rather than ad hoc command lines.
+
+Typical command discovery:
 
 ```bash
-# build with presets
-cmake --preset clang-debug-win
-cmake --build --preset build-clang-debug-win -j
-
-# help
 bucle --help
 bucle gen --help
 bucle submit --help
 bucle lex --help
 bucle parse --help
+bucle compile --help
 ```
 
-## Where this doc lives
+## Command references
 
-This file: **`docs/cli/README.md`**.
-
-Command‑specific docs live alongside it, e.g. **`docs/cli/lex.md`**.
+* [`gen.md`](./gen.md)
+* [`submit.md`](./submit.md)
+* [`lex.md`](./lex.md)
+* [`parse.md`](./parse.md)
+* [`compile.md`](./compile.md)
 
 ## See also
 
-* [`docs/cli/gen.md`](./gen.md) – command reference for `bucle gen`.
-* [`docs/cli/submit.md`](./submit.md) – command reference for `bucle submit`.
-* [`docs/cli/lex.md`](./lex.md) – command reference for `bucle lex`.
-* [`docs/cli/parse.md`](./parse.md) – command reference for `bucle parse`.
-* [`docs/references/ini_api.md`](../references/ini_api.md) – INI module & lexer-specs schema.
+* [`../readme.md`](../readme.md) - documentation index
+* [`../to-do.md`](../to-do.md) - tracked planned / ongoing / finished work
+* [`../references/ini_api.md`](../references/ini_api.md) - INI and lexer-spec support
