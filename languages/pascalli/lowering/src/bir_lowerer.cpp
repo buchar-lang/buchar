@@ -24,6 +24,20 @@ static bool blockHasTerminator(const BasicBlock* BB) {
   return op == Op::Ret || op == Op::Br || op == Op::CondBr;
 }
 
+static bool is_writeln_call(const Context& C,
+                            const ::bucle::langs::pascalli::ast::ProcedureCallStatementASTNode& n) {
+  if (C.S) {
+    auto it = C.S->resolvedCall.find(&n);
+    if (it != C.S->resolvedCall.end()) {
+      return it->second.builtin == ::bucle::sem::BuiltinKind::WriteLn;
+    }
+  }
+
+  const auto* id =
+      dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(n.get_CALLEE());
+  return id && id->get_identifier() == "writeln";
+}
+
 Function* BirLowererVisitor::ensureMain() {
   for (auto& f : C.M.funcs) if (f.name == "main") return &f;
   auto* i32 = C.B.typeI32();
@@ -100,12 +114,10 @@ void BirLowererVisitor::visit(const BinaryOperatorASTNode& n) {
 
 // -------- Statements / structure --------
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureCallStatementASTNode& n) {
-  auto* callee = n.get_CALLEE();
   auto* args   = n.get_ARGUMENTS();
 
-  // (demo) handle writeln(value)
-  const ::bucle::langs::pascalli::ast::IdentifierASTNode* id = dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(callee);
-  if (id && id->get_identifier() == "writeln") {
+  // (demo) handle writeln(value), preferring semantic builtin classification when available
+  if (is_writeln_call(C, n)) {
     auto* W = C.hooks.ensure_writeln_i64(C.B);
     ValueId argV = kNoValue;
 

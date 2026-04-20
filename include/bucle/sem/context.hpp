@@ -1,0 +1,77 @@
+// =============================================
+// File: include\bucle\sem\context.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_SEM_CONTEXT_HPP
+#define BUCLE_SEM_CONTEXT_HPP
+
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/sem/builtin.hpp>
+#include <bucle/sem/scope.hpp>
+#include <bucle/sem/symbol.hpp>
+#include <bucle/sem/type.hpp>
+#include <bucle/sem/value.hpp>
+
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace bucle::sem {
+
+struct Context {
+  std::string languageKey;
+
+  std::vector<std::unique_ptr<Scope>> scopes;
+  std::vector<std::unique_ptr<Symbol>> symbols;
+  std::vector<std::unique_ptr<Type>> types;
+
+  const Scope* globalScope = nullptr;
+
+  std::unordered_map<const bucle::ast::BaseASTNode*, const Scope*> owningScope;
+  std::unordered_map<const bucle::ast::BaseASTNode*, const Symbol*> resolvedSymbol;
+  std::unordered_map<const bucle::ast::BaseASTNode*, const Type*> resolvedType;
+  std::unordered_map<const bucle::ast::BaseASTNode*, ConstValue> constValue;
+  std::unordered_map<const bucle::ast::BaseASTNode*, CallBinding> resolvedCall;
+  std::unordered_map<const bucle::ast::BaseASTNode*, ValueCategory> valueCategory;
+
+  Scope* createScope(ScopeKind kind,
+                     const Scope* parent = nullptr,
+                     const bucle::ast::BaseASTNode* owner = nullptr) {
+    auto scope = std::make_unique<Scope>();
+    scope->kind = kind;
+    scope->parent = parent;
+    scope->owner = owner;
+    Scope* raw = scope.get();
+    scopes.push_back(std::move(scope));
+    if (kind == ScopeKind::Global && !globalScope) {
+      globalScope = raw;
+    }
+    return raw;
+  }
+
+  Symbol* createSymbol(SymbolKind kind, std::string name) {
+    auto symbol = std::make_unique<Symbol>();
+    symbol->kind = kind;
+    symbol->name = std::move(name);
+    Symbol* raw = symbol.get();
+    symbols.push_back(std::move(symbol));
+    return raw;
+  }
+
+  Type* createType(TypeKind kind, std::string name = {}) {
+    auto type = std::make_unique<Type>();
+    type->kind = kind;
+    type->name = std::move(name);
+    Type* raw = type.get();
+    types.push_back(std::move(type));
+    return raw;
+  }
+};
+
+} // namespace bucle::sem
+
+#endif // BUCLE_SEM_CONTEXT_HPP

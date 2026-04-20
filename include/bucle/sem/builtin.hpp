@@ -1,0 +1,30 @@
+// =============================================
+// File: include\bucle\sem\builtin.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_SEM_BUILTIN_HPP
+#define BUCLE_SEM_BUILTIN_HPP
+
+namespace bucle::sem {
+
+struct Symbol;
+
+enum class BuiltinKind {
+  None,
+  Write,
+  WriteLn,
+  Read,
+  ReadLn
+};
+
+struct CallBinding {
+  const Symbol* calleeSymbol = nullptr;
+  BuiltinKind builtin = BuiltinKind::None;
+  bool isRuntimeIntrinsic = false;
+};
+
+} // namespace bucle::sem
+
+#endif // BUCLE_SEM_BUILTIN_HPP

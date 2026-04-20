@@ -245,6 +245,14 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_llvmutil
 )
 
+# ---- semantic analysis core ----
+add_library(bucle_sem STATIC
+  ${BUCLE_SRC_DIR}/sem/context.cpp
+)
+target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
+target_link_libraries(bucle_sem PUBLIC bucle::ast_core)
+add_library(bucle::sem ALIAS bucle_sem)
+
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
   ${BUCLE_SRC_DIR}/passes/pass_manager.cpp
@@ -254,7 +262,7 @@ add_library(bucle_passes STATIC
   # headers are in include/, no need to list
 )
 target_include_directories(bucle_passes PUBLIC ${BUCLE_INCLUDE_DIR})
-target_link_libraries(bucle_passes PUBLIC bucle::ast_core)
+target_link_libraries(bucle_passes PUBLIC bucle::ast_core bucle_sem)
 
 # ---- BIR core ----
 add_library(bucle_bir STATIC
@@ -273,6 +281,7 @@ target_include_directories(bucle_lowering PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INC
 target_link_libraries(bucle_lowering
   PUBLIC
     bucle_bir
+    bucle_sem
     bucle_passes
     bucle::ast_core
     bucle::ast_engine
@@ -422,12 +431,14 @@ if(TARGET bucle_lang_pascalli)
     languages/pascalli/interface/src/provider_adapter.cpp
     languages/pascalli/interface/src/pascalli_control_panel.cpp
     languages/pascalli/interface/src/lowering_entrypoint.cpp
+    languages/pascalli/sem/src/passes.cpp
     languages/pascalli/lowering/src/bir_lowerer.cpp
   )
   target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
     ${BUCLE_LANG_DIR}/pascalli/interface/include
     ${BUCLE_LANG_DIR}/pascalli/ast/include
+    ${BUCLE_LANG_DIR}/pascalli/sem/include
     ${BUCLE_LANG_DIR}/pascalli/lowering/include   
     ${BUCLE_LANG_PASCALLI_PARSER_INC}      
     ${BUCLE_LANG_PASCALLI_LEXER_INC}       

@@ -11,6 +11,7 @@
 
 #include <bucle/bir/module.hpp>
 #include <bucle/bir/builder.hpp>
+#include <bucle/sem/context.hpp>
 
 #include <unordered_map>
 
@@ -31,11 +32,13 @@ struct Hooks {
 struct Context {
   ::bucle::bir::Module& M;
   ::bucle::bir::Builder B;
+  const ::bucle::sem::Context* S = nullptr;
   Hooks hooks;
   // per-node value cache for expressions
   std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> val;
 
-  explicit Context(::bucle::bir::Module& m) : M(m), B(&m) {}
+  explicit Context(::bucle::bir::Module& m, const ::bucle::sem::Context* sem = nullptr)
+      : M(m), B(&m), S(sem) {}
 };
 
 } // namespace bucle::langs::pascalli::lowering

@@ -12,6 +12,7 @@
 #include <string_view>
 
 namespace bucle { namespace ast { struct BaseASTNode; } }
+namespace bucle::sem { struct Context; }
 
 namespace bucle::bir { struct Module; }
 
@@ -19,6 +20,7 @@ namespace bucle::lowering {
 
 struct ASTLoweringOptions {
   std::string languageKey;
+  const bucle::sem::Context* sem = nullptr;
   // future: policy knobs (boolCoercion, divMode, fpFlags, etc.)
 };
 

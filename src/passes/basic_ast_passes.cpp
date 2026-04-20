@@ -20,7 +20,7 @@ namespace {
   class CollectDeclsAST final : public ASTPass {
   public:
     const char* name() const override { return "CollectDeclsAST"; }
-    bool run(bucle::ast::BaseASTNode& /*root*/) override {
+    bool run(bucle::ast::BaseASTNode& /*root*/, ASTPassContext& /*ctx*/) override {
       // TODO: Stage 2 – build a trivial symbol table / unit scope.
       return true;
     }
@@ -30,7 +30,7 @@ namespace {
   class WireUsesAST final : public ASTPass {
   public:
     const char* name() const override { return "WireUsesAST"; }
-    bool run(bucle::ast::BaseASTNode& /*root*/) override {
+    bool run(bucle::ast::BaseASTNode& /*root*/, ASTPassContext& /*ctx*/) override {
       // TODO: Stage 2 – resolve simple Identifier -> Decl links if available.
       return true;
     }

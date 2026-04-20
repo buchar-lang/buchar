@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <bucle/ast/ast_kernel.hpp>
+#include <bucle/sem/context.hpp>
 
 #include <bucle/passes/ast_pass.hpp>
 #include <bucle/passes/bir_pass.hpp>
@@ -23,7 +24,11 @@ namespace bucle::passes {
 
 class PassManager {
 public:
-  void configureForLanguage(const std::string& lang) { lang_ = lang; }
+  void configureForLanguage(const std::string& lang) {
+    lang_ = lang;
+    sem_ = {};
+    sem_.languageKey = lang;
+  }
   void addAST(std::unique_ptr<ASTPass> P) { ast_.push_back(std::move(P)); }
   void addBIR(std::unique_ptr<BIRPass> P) { bir_.push_back(std::move(P)); }
 
@@ -37,10 +42,13 @@ public:
   bool runOnAST(const ::bucle::ast::BaseASTNode& root);
 
   bool runOnBIR(::bucle::bir::Module& m);
+  const ::bucle::sem::Context& semanticContext() const { return sem_; }
+  ::bucle::sem::Context& semanticContext() { return sem_; }
 private:
   std::string lang_;
   std::vector<std::unique_ptr<ASTPass>> ast_;
   std::vector<std::unique_ptr<BIRPass>> bir_;
+  ::bucle::sem::Context sem_;
 };
 
 } // namespace bucle::passes

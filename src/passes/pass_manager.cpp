@@ -40,8 +40,10 @@ bool PassManager::runOnAST(::bucle::ast::BaseASTNode& root) {
       (void)addASTByName(n); // ignore missing ones; plan is advisory
     }
   }
+  ASTPassContext ctx;
+  ctx.sem = &sem_;
   for (auto& p : ast_) {
-    if (!p->run(root)) return false;
+    if (!p->run(root, ctx)) return false;
   }
   return true;
 }

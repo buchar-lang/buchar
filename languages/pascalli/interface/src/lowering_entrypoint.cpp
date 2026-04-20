@@ -22,8 +22,8 @@ namespace bucle::langs::pascalli::lowering {
 
 void lower_ast_to_bir_entrypoint(const ::bucle::ast::BaseASTNode& root,
                                  ::bucle::bir::Module& mod,
-                                 const ::bucle::lowering::ASTLoweringOptions&) {
-  Context C(mod);
+                                 const ::bucle::lowering::ASTLoweringOptions& opts) {
+  Context C(mod, opts.sem);
   BirLowererVisitor V(C);
 
   // If this is a Pascalli program, let its visitor orchestrate declarations + MAIN.

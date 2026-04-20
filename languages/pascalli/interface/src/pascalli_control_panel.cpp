@@ -28,6 +28,7 @@
 #include <bucle/lang/language_init.hpp>      // register_language_init, BUCLE_REGISTER_LANGUAGE_INIT
 #include <bucle/lowering/ast_to_bir.hpp>     // registerAstToBirLowerer, ASTLoweringOptions
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>  // lower_ast_to_bir_entrypoint(...)
+#include <bucle/langs/pascalli/sem/passes.hpp>
 
 #include <bucle/passes/pass_plan.hpp>
 #include <bucle/passes/basic_ast_passes.hpp> // register_basic_ast_passes()
@@ -44,6 +45,7 @@ static void register_pascalli_language()
 {
     // 0) Ensure common AST pass factories are available (idempotent).
     bucle::passes::register_basic_ast_passes();
+    ::bucle::langs::pascalli::sem::register_pascalli_semantic_passes();
 
     // 1) AST → BIR lowerer
     bucle::lowering::registerAstToBirLowerer(
@@ -51,10 +53,12 @@ static void register_pascalli_language()
       &::bucle::langs::pascalli::lowering::lower_ast_to_bir_entrypoint);
 
     // 2) AST pass aliases + default plan (skeleton; extend as real passes land)
-    bucle::passes::registerAstPassAlias("pascalli", "collect-decls", "CollectDeclsAST");
-    bucle::passes::registerAstPassAlias("pascalli", "wire-uses",     "WireUsesAST");
+    bucle::passes::registerAstPassAlias("pascalli", "build-scopes",     "PascalliBuildScopesAST");
+    bucle::passes::registerAstPassAlias("pascalli", "resolve-builtins", "PascalliResolveBuiltinsAST");
+    bucle::passes::registerAstPassAlias("pascalli", "collect-decls",    "PascalliBuildScopesAST");
+    bucle::passes::registerAstPassAlias("pascalli", "wire-uses",        "PascalliResolveBuiltinsAST");
     bucle::passes::registerDefaultAstPassPlan("pascalli",
-        { "collect-decls", "wire-uses" }
+        { "build-scopes", "resolve-builtins" }
     );
 
     // 3) (Optional) BIR pass aliases / defaults — none for now.

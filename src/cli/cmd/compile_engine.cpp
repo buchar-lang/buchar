@@ -122,6 +122,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   {
     bucle::lowering::ASTLoweringOptions lo;
     lo.languageKey = languageKey;
+    lo.sem = &pm.semanticContext();
 
     if (!bucle::lowering::hasAstToBirLowerer(languageKey)) {
       std::cerr << "Error: no AST -> BIR lowerer registered for language '"
