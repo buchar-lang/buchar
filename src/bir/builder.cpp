@@ -1,7 +1,7 @@
 // =============================================
 // File: src\bir\builder.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/bir/builder.hpp>
@@ -40,12 +40,31 @@ Type* Builder::typeVoid() {
   return append_type(M, Type{TypeKind::Void}); 
 }
 
+Type* Builder::typeI1() {
+  return append_type(M, Type{TypeKind::I, 1});
+}
+
+Type* Builder::typeI8() {
+  return append_type(M, Type{TypeKind::I, 8});
+}
+
+Type* Builder::typePtr(Type* elem) {
+  Type T;
+  T.kind = TypeKind::Ptr;
+  if (elem) T.params.push_back(elem);
+  return append_type(M, std::move(T));
+}
+
 Type* Builder::typeI32()  { 
   return append_type(M, Type{TypeKind::I, 32}); 
 }
 
 Type* Builder::typeI64()  { 
   return append_type(M, Type{TypeKind::I, 64}); 
+}
+
+Type* Builder::typeF64() {
+  return append_type(M, Type{TypeKind::F, 64});
 }
 
 Type* Builder::typeFn(Type* ret, std::initializer_list<Type*> params) {
@@ -63,12 +82,37 @@ ValueId Builder::const_i64(long long v) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::const_i1(bool v) {
+  Instr I;
+  I.op = Op::ConstI64;
+  I.hasResult = true;
+  I.ty = typeI1();
+  I.immI64 = v ? 1 : 0;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::const_f64(double v) {
+  Instr I;
+  I.op = Op::ConstF64;
+  I.hasResult = true;
+  I.ty = typeF64();
+  I.immF64 = v;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::const_cstr(const std::string& text) {
+  Instr I;
+  I.op = Op::ConstCString;
+  I.hasResult = true;
+  I.ty = typePtr(typeI8());
+  I.immStr = text;
+  return emit(std::move(I)).id;
+}
+
 ValueId Builder::add_i64(ValueId a, ValueId b) {
   Instr I; I.op = Op::Add; I.hasResult = true; I.ty = typeI64(); I.ops = {a, b};
   return emit(std::move(I)).id;
 }
-
-Type* Builder::typeI1() { return append_type(M, Type{TypeKind::I, 1}); }
 
 ValueId Builder::sub_i64(ValueId a, ValueId b) {
   Instr I; I.op = Op::Sub; I.hasResult = true; I.ty = typeI64(); I.ops = {a,b};
@@ -129,6 +173,32 @@ ValueId Builder::not_i64(ValueId v) {
   // v XOR -1
   auto allOnes = const_i64(-1);
   return xor_i64(v, allOnes);
+}
+
+ValueId Builder::alloca_ty(Type* elemTy) {
+  Instr I;
+  I.op = Op::Alloca;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::load_ty(Type* valTy, ValueId ptr) {
+  Instr I;
+  I.op = Op::Load;
+  I.hasResult = true;
+  I.ty = valTy;
+  I.ops = {ptr};
+  return emit(std::move(I)).id;
+}
+
+void Builder::store_ty(Type* valTy, ValueId ptr, ValueId val) {
+  Instr I;
+  I.op = Op::Store;
+  I.hasResult = false;
+  I.ty = valTy;
+  I.ops = {ptr, val};
+  emit(std::move(I));
 }
 
 ValueId Builder::call(Function& callee, std::initializer_list<ValueId> args, Type* retTy) {

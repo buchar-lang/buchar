@@ -16,6 +16,8 @@ namespace bucle::bir {
 
 enum class Op {
   ConstI64,
+  ConstF64,
+  ConstCString,
   Add, Sub, Mul, UDiv, SDiv, FDiv,
   URem, SRem,
   And, Or, Xor, Shl, LShr, AShr,
@@ -41,6 +43,8 @@ struct Instr {
   std::string dbg;          // source info (optional)
   // minimal payload for ConstI64
   long long immI64 = 0;     // valid iff op == Op::ConstI64
+  double immF64 = 0.0;      // valid iff op == Op::ConstF64
+  std::string immStr;       // valid iff op == Op::ConstCString
   // valid when op == Op::Call
   std::string callee;       // e.g. "writeln_i64"
   // valid iff op == Op::Icmp (ignored otherwise)

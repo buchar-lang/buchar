@@ -1,8 +1,8 @@
 // =============================================
 // File: languages\pascalli\interface\src\pascalli_control_panel.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
-// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 //
 // Purpose:
 //   Centralized "control panel" that wires Pascalli-specific infrastructure
@@ -52,13 +52,15 @@ static void register_pascalli_language()
       "pascalli",
       &::bucle::langs::pascalli::lowering::lower_ast_to_bir_entrypoint);
 
-    // 2) AST pass aliases + default plan (skeleton; extend as real passes land)
+    // 2) AST pass aliases + default plan
     bucle::passes::registerAstPassAlias("pascalli", "build-scopes",     "PascalliBuildScopesAST");
+    bucle::passes::registerAstPassAlias("pascalli", "collect-decls",    "PascalliCollectDeclsAST");
+    bucle::passes::registerAstPassAlias("pascalli", "resolve-names",    "PascalliResolveNamesAST");
     bucle::passes::registerAstPassAlias("pascalli", "resolve-builtins", "PascalliResolveBuiltinsAST");
-    bucle::passes::registerAstPassAlias("pascalli", "collect-decls",    "PascalliBuildScopesAST");
-    bucle::passes::registerAstPassAlias("pascalli", "wire-uses",        "PascalliResolveBuiltinsAST");
+    bucle::passes::registerAstPassAlias("pascalli", "resolve-types",    "PascalliResolveTypesAST");
+    bucle::passes::registerAstPassAlias("pascalli", "wire-uses",        "PascalliResolveNamesAST");
     bucle::passes::registerDefaultAstPassPlan("pascalli",
-        { "build-scopes", "resolve-builtins" }
+        { "build-scopes", "collect-decls", "resolve-names", "resolve-builtins", "resolve-types" }
     );
 
     // 3) (Optional) BIR pass aliases / defaults — none for now.

@@ -1,7 +1,7 @@
 // =============================================
 // File: include\bucle\bir\builder.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
 #ifndef BUCLE_BIR_BUILDER_HPP
@@ -28,13 +28,20 @@ struct Builder {
 
   // ---- Minimal type helpers (owned by Module->types) ----
   Type* typeVoid();
+  Type* typeI1();
+  Type* typeI8();
+  Type* typePtr(Type* elem);
   Type* typeI32();
   Type* typeI64();
+  Type* typeF64();
   Type* typeFn(Type* ret, std::initializer_list<Type*> params);
 
   // ---- IR operator helpers ----
   // position is already tracked by BB/F
   ValueId const_i64(long long v);
+  ValueId const_i1(bool v);
+  ValueId const_f64(double v);
+  ValueId const_cstr(const std::string& text);
 
   ValueId add_i64(ValueId a, ValueId b);
   ValueId sub_i64(ValueId a, ValueId b);
@@ -52,11 +59,14 @@ struct Builder {
   ValueId ashr_i64(ValueId v, ValueId amt);
 
   // Booleans (i1) — useful for comparisons
-  Type* typeI1();
   ValueId icmp_i64(ICmpPred p, ValueId a, ValueId b);
 
   // Convenience: bitwise NOT as xor with -1
   ValueId not_i64(ValueId v);  
+
+  ValueId alloca_ty(Type* elemTy);
+  ValueId load_ty(Type* valTy, ValueId ptr);
+  void    store_ty(Type* valTy, ValueId ptr, ValueId val);
 
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
   void    ret_i32(ValueId v);

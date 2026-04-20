@@ -1,7 +1,7 @@
 // =============================================
 // File: src\lowering\bir_to_llvm.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/lowering/bir_to_llvm.hpp>
@@ -134,7 +134,7 @@ harmonizeForAddSubMul(llvm::IRBuilder<>& B, llvm::Value* L, llvm::Value* R) {
   return {L, R};
 }
 
-// ---------- helpers: runtime shim for writeln_i64 ----------
+// ---------- helpers: runtime shims ----------
 
 static llvm::Function* getOrCreatePrintf(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto *F = M.getFunction("printf")) return F;
@@ -145,36 +145,111 @@ static llvm::Function* getOrCreatePrintf(llvm::Module& M, llvm::LLVMContext& C) 
   return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, "printf", &M);
 }
 
-static llvm::GlobalVariable* getOrCreateFmtI64(llvm::Module& M, llvm::LLVMContext& C) {
-  if (auto *G = M.getNamedGlobal(".fmt.i64.nl")) return G;
-  auto fmtBytes = llvm::ConstantDataArray::getString(C, "%lld\n", /*AddNull*/ true);
+static llvm::GlobalVariable* getOrCreateCString(llvm::Module& M,
+                                                llvm::LLVMContext& C,
+                                                const char* name,
+                                                const char* text) {
+  if (auto* G = M.getNamedGlobal(name)) return G;
+  auto fmtBytes = llvm::ConstantDataArray::getString(C, text, /*AddNull*/ true);
   auto *arrTy = fmtBytes->getType();
   auto *G = new llvm::GlobalVariable(
       M, arrTy, /*isConstant*/ true, llvm::GlobalValue::PrivateLinkage,
-      fmtBytes, ".fmt.i64.nl");
+      fmtBytes, name);
   G->setUnnamedAddr(llvm::GlobalValue::UnnamedAddr::Global);
   G->setAlignment(llvm::MaybeAlign(1));
   return G;
 }
 
-static void defineWritelnI64BodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("writeln_i64");
-  if (!W) return;
-  if (!W->empty()) return;
+static llvm::Value* cStringPtr(llvm::IRBuilder<>& B, llvm::GlobalVariable* G) {
+  auto& C = B.getContext();
+  auto *zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
+  return B.CreateInBoundsGEP(G->getValueType(), G, {zero32, zero32});
+}
 
+static void defineWriteI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_i64");
+  if (!W || !W->empty()) return;
   auto& C = M.getContext();
   auto *BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
 
   auto *printfF = getOrCreatePrintf(M, C);
-  auto *fmtG    = getOrCreateFmtI64(M, C);
-
-  auto *zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
-  auto *fmtPtr = B.CreateInBoundsGEP(fmtG->getValueType(), fmtG, {zero32, zero32}, ".fmt.gep");
-
+  auto *fmtG = getOrCreateCString(M, C, ".fmt.i64", "%lld");
+  auto *fmtPtr = cStringPtr(B, fmtG);
   llvm::Value *x = W->getArg(0);
   B.CreateCall(printfF, {fmtPtr, x});
   B.CreateRetVoid();
+}
+
+static void defineWriteF64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_f64");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto *BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto *printfF = getOrCreatePrintf(M, C);
+  auto *fmtG = getOrCreateCString(M, C, ".fmt.f64", "%g");
+  auto *fmtPtr = cStringPtr(B, fmtG);
+  llvm::Value *x = W->getArg(0);
+  B.CreateCall(printfF, {fmtPtr, x});
+  B.CreateRetVoid();
+}
+
+static void defineWriteCStrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_cstr");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto *BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto *printfF = getOrCreatePrintf(M, C);
+  auto *fmtG = getOrCreateCString(M, C, ".fmt.cstr", "%s");
+  auto *fmtPtr = cStringPtr(B, fmtG);
+  llvm::Value* text = W->getArg(0);
+  B.CreateCall(printfF, {fmtPtr, text});
+  B.CreateRetVoid();
+}
+
+static void defineWriteBoolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_bool");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto *BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto *printfF = getOrCreatePrintf(M, C);
+  auto *fmtG = getOrCreateCString(M, C, ".fmt.bool", "%s");
+  auto *trueG = getOrCreateCString(M, C, ".str.true", "true");
+  auto *falseG = getOrCreateCString(M, C, ".str.false", "false");
+
+  llvm::Value* cond = W->getArg(0);
+  llvm::Value* truePtr = cStringPtr(B, trueG);
+  llvm::Value* falsePtr = cStringPtr(B, falseG);
+  llvm::Value* text = B.CreateSelect(cond, truePtr, falsePtr);
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), text});
+  B.CreateRetVoid();
+}
+
+static void defineWriteNewlineBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_newline");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto *BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto *printfF = getOrCreatePrintf(M, C);
+  auto *nlG = getOrCreateCString(M, C, ".str.nl", "\n");
+  B.CreateCall(printfF, {cStringPtr(B, nlG)});
+  B.CreateRetVoid();
+}
+
+static void defineRuntimeBodiesIfNeeded(llvm::Module& M) {
+  defineWriteI64BodyIfNeeded(M);
+  defineWriteF64BodyIfNeeded(M);
+  defineWriteBoolBodyIfNeeded(M);
+  defineWriteCStrBodyIfNeeded(M);
+  defineWriteNewlineBodyIfNeeded(M);
 }
 
 // ---------- main lowering function ----------
@@ -236,6 +311,21 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
             if (!ty->isIntegerTy()) ty = llvm::Type::getInt64Ty(C);
             auto *Cst = llvm::ConstantInt::get(ty, static_cast<uint64_t>(I.immI64), /*isSigned*/ true);
             putIfHasResult(I, Cst);
+            break;
+          }
+
+          case Op::ConstF64: {
+            llvm::Type* ty = I.ty ? lowerType(I.ty, C) : llvm::Type::getDoubleTy(C);
+            if (!ty->isFloatingPointTy()) ty = llvm::Type::getDoubleTy(C);
+            auto* Cst = llvm::ConstantFP::get(ty, I.immF64);
+            putIfHasResult(I, Cst);
+            break;
+          }
+
+          case Op::ConstCString: {
+            auto* G = getOrCreateCString(M, C, (".str.lit." + std::to_string(I.id)).c_str(), I.immStr.c_str());
+            auto* Ptr = cStringPtr(B, G);
+            putIfHasResult(I, Ptr);
             break;
           }
 
@@ -357,9 +447,41 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
 
           case Op::Icmp:
           case Op::Fcmp:
-          case Op::Load: case Op::Store: case Op::Alloca: case Op::GEP:
+          case Op::Load:
+          case Op::Store:
+          case Op::Alloca:
+          case Op::GEP:
           case Op::Br: case Op::CondBr: case Op::Phi:
           case Op::Select: case Op::Cast:
+            if (I.op == Op::Alloca) {
+              llvm::Type* elemTy = llvm::Type::getInt64Ty(C);
+              if (I.ty && I.ty->kind == bucle::bir::TypeKind::Ptr && !I.ty->params.empty()) {
+                elemTy = lowerType(I.ty->params[0], C);
+              }
+              llvm::Value* V = B.CreateAlloca(elemTy);
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::Load) {
+              if (I.ops.empty()) break;
+              llvm::Value* Ptr = valueOrNull(I.ops[0]);
+              if (!Ptr) break;
+              llvm::Type* valTy = lowerType(I.ty, C);
+              llvm::Value* V = B.CreateLoad(valTy, Ptr);
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::Store) {
+              if (I.ops.size() < 2) break;
+              llvm::Value* Ptr = valueOrNull(I.ops[0]);
+              llvm::Value* Val = valueOrNull(I.ops[1]);
+              if (!Ptr || !Val) break;
+              B.CreateStore(Val, Ptr);
+              break;
+            }
+
             // not needed yet
             break;
         } // switch
@@ -367,8 +489,8 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
     }     // for BB
   }       // for F
 
-  // (4) runtime shim for writeln_i64 (if declared)
-  defineWritelnI64BodyIfNeeded(M);
+  // (4) runtime shims (if declared)
+  defineRuntimeBodiesIfNeeded(M);
 
   // (5) verify
   llvm::verifyModule(M, &llvm::errs());

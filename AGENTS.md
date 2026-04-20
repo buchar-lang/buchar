@@ -179,6 +179,48 @@ namespace bucle::lex {
 - Public headers must not rely on hidden include order.
 - Implementation files should include their own primary header first.
 - Keep internal/private helper headers `private;` do not leak private implementation helpers into public `include/` unless there is a real API reason.
+- Prefer declarations in `.hpp` and implementations in `.cpp`.
+- Even trivial or minimal implementations should stay in `.cpp` unless in-header definition is required by the language or the defining structure itself.
+- Keep compile-time growth under control; do not casually move implementation into headers.
+- Do not introduce `#pragma once`; use classic include guards in project headers.
+
+## Header guards
+
+Project preference is the classic pattern:
+
+```cpp
+#ifndef EXPLAINED_FILE_NAME_HPP
+#define EXPLAINED_FILE_NAME_HPP
+
+namespace ... {
+
+// code...
+
+} // namespace ...
+
+#endif // EXPLAINED_FILE_NAME_HPP
+```
+
+Choose a clear, file-derived macro name and keep the opening and closing macro text identical.
+
+## File banners
+
+Use the standard project header banner in source files:
+
+```cpp
+// =============================================
+// File: [relative/file/name]
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+```
+
+Then use the appropriate project subheader for the file's area:
+- BUCLE infrastructure:
+  `// BUCLE's Unified Chassis for Language Engineering`
+- BUCHAR implementation:
+  `// BUCHAR's Universal Computational Hammer for Analysis and Research`
+- PASCALLI implementation:
+  `// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation`
 
 ## Includes
 
@@ -233,6 +275,43 @@ Do not casually blur the separation between:
 
 Respect existing target layering from `CMakeLists.txt`.
 Do not introduce circular dependencies or hidden cross-layer coupling.
+
+### Lowering architecture and semantic layering
+
+Keep the lowering pipeline conceptually clean:
+
+- `AST` stays source-oriented and language-shaped.
+- semantic analysis may live as AST-adjacent shared data, side tables, and pass-produced context rather than requiring a separate semantic tree for every frontend.
+- `BIR` means **BUCLE's Internal Representation**.
+- `BIR` is the shared execution-oriented IR between frontend semantics and LLVM.
+- `LLVM IR` is the backend realization layer; do not push language policy into it.
+
+For current BUCLE direction, prefer the pipeline:
+
+- source text -> AST
+- AST + semantic analysis context
+- BIR
+- LLVM IR / object / executable
+
+Do not collapse semantic interpretation directly into ad hoc backend logic if the same meaning should be reusable by multiple frontends.
+
+### Frontend strategy and language roles
+
+Keep the broader project intent visible when changing infrastructure:
+
+- `ASTComputer` + `ASTAssembler` are a core strength of BUCLE and should remain the main frontend authoring foundation.
+- `PASCALLI` is a proving ground for BUCLE infrastructure, not a throwaway experiment.
+- work done for `PASCALLI` should, where reasonable, prepare reusable infrastructure for `BUCHAR`.
+- avoid implementing a feature in a way that forces the same core work to be redone later for `BUCHAR`.
+- keep language-specific syntax/policy in language trees, but extract genuinely shared semantic, lowering, and runtime-support helpers into BUCLE infrastructure when the abstraction is real.
+
+### BUCLE vs language-specific responsibilities
+
+Aim for this split unless the task clearly requires something else:
+
+- BUCLE provides reusable AST support, passes, semantic-analysis helpers, BIR infrastructure, lowering helpers, and backend integration.
+- language frontends provide syntax, grammar-driven AST construction, and language-specific semantic policy.
+- shared infrastructure should help frontends build semantic layers and lower into BIR similarly to how LLVM helps backends build LLVM IR.
 
 ### Core vs language-specific code
 

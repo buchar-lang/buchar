@@ -1,7 +1,7 @@
 // =============================================
 // File: src\bir\printer.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/bir/printer.hpp>
@@ -41,6 +41,8 @@ static std::string fmtType(const Type* T) {
 static const char* opName(Op op) {
   switch (op) {
     case Op::ConstI64: return "const.i64";
+    case Op::ConstF64: return "const.f64";
+    case Op::ConstCString: return "const.cstr";
     case Op::Add:      return "add";
     case Op::Sub:      return "sub";
     case Op::Mul:      return "mul";
@@ -104,6 +106,14 @@ static void printInstr(const Instr& I, std::ostream& os) {
   switch (I.op) {
     case Op::ConstI64:
       os << name << " " << I.immI64; // e.g., "const.i64 42"
+      return;
+
+    case Op::ConstF64:
+      os << name << " " << I.immF64;
+      return;
+
+    case Op::ConstCString:
+      os << name << " \"" << I.immStr << "\"";
       return;
 
     // typed N-ary integer/bitwise ops

@@ -67,7 +67,7 @@ public:
   // virtual void visit(const ::bucle::langs::pascalli::ast::FunctionCallASTNode& n) override;
 
   // Statements
-  // virtual void visit(const ::bucle::langs::pascalli::ast::AssignmentStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::AssignmentStatementASTNode& n) override;
   virtual void visit(const ::bucle::langs::pascalli::ast::CompoundStatementASTNode& n) override;
   // virtual void visit(const ::bucle::langs::pascalli::ast::GotoStatementASTNode& n) override;
 
@@ -76,13 +76,13 @@ public:
 
   // Values
   virtual void visit(const ::bucle::langs::pascalli::ast::NumberASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::StringASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::BooleanASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::IdentifierASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::StringASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::BooleanASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::IdentifierASTNode& n) override;
 
   // Variables
-  // virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationBlockASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationBlockASTNode& n) override;
 
 private:
   Context& C;

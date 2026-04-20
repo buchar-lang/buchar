@@ -1,7 +1,7 @@
 // =============================================
 // File: languages\pascalli\lowering\include\bucle\langs\pascalli\lowering\context.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #ifndef BUCLE_LANGUAGES_PASCALLI_CONTEXT_HPP
@@ -12,6 +12,7 @@
 #include <bucle/bir/module.hpp>
 #include <bucle/bir/builder.hpp>
 #include <bucle/sem/context.hpp>
+#include <bucle/sem/symbol.hpp>
 
 #include <unordered_map>
 
@@ -19,14 +20,11 @@
 namespace bucle::langs::pascalli::lowering {
 
 struct Hooks {
-  // lazily create or find "writeln_i64"
-  ::bucle::bir::Function* ensure_writeln_i64(::bucle::bir::Builder& B) {
-    for (auto& f : B.M->funcs) if (f.name == "writeln_i64") return &f;
-    auto* i64 = B.typeI64();
-    auto* v   = B.typeVoid();
-    auto* fnT = B.typeFn(v, {i64});
-    return &B.createFunction("writeln_i64", fnT);
-  }
+  ::bucle::bir::Function* ensure_write_i64(::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_write_f64(::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_write_bool(::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_write_cstr(::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_newline(::bucle::bir::Builder& B);
 };
 
 struct Context {
@@ -36,6 +34,10 @@ struct Context {
   Hooks hooks;
   // per-node value cache for expressions
   std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> val;
+  // per-node lvalue address cache
+  std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> addr;
+  // storage slots for resolved symbols
+  std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::ValueId> slots;
 
   explicit Context(::bucle::bir::Module& m, const ::bucle::sem::Context* sem = nullptr)
       : M(m), B(&m), S(sem) {}
