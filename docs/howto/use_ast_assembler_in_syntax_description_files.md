@@ -1,71 +1,90 @@
-# How‑To: Use the AST Assembler during Parsing
+# How-To: Use the AST Assembler during Parsing
 
-This walkthrough shows how a parser can wire AST fragments using the assembler engine and **placeholders** for current tokens.
+This walkthrough shows the current AST assembler flow during parsing:
+
+```text
+assembler source -> compileScript(...) -> executeIR(...) -> ASTComputer
+```
 
 ## 1) Setup
 
 ```cpp
 registerArithmeticNodes();
-ASTComputer machine;
-ASTAssemblerEngine engine(machine);
 
-// Hook placeholders to the parser state
-// for parsing numbers
-engine.bindHashResolver([&parser]{ return parser.currentIdentifier(); });
-// for parsing identifiers
-engine.bindDollarResolver([&parser]{ return parser.currentLiteralText(); });
-// for parsing quoted strings
-engine.bindAtResolver([&parser]{ return parser.currentLiteralText(); });
+bucle::ast::ASTComputer machine;
+machine.setLanguageKey("pascalli::");
+
+bucle::ast::assembler::Program program;
+bucle::ast::assembler::CompileError cerr;
+const std::string script =
+    "CREATE RB, VariableASTNode; SETB Name, $;";
+
+if (!bucle::ast::assembler::compileScript(script, program, {}, &cerr)) {
+    // handle compile error
+}
+
+bucle::ast::assembler::ExecOptions opt;
+opt.dollarResolver = [&parser]() { return parser.currentIdentifier(); };
+opt.hashResolver   = [&parser]() { return parser.currentLexeme(); };
+opt.atResolver     = [&parser]() { return parser.currentLexeme(); };
 ```
 
 ## 2) Example: parse a primary expression
 
 ```cpp
-// Suppose the current token kind decides which node to create
 switch (tok.kind) {
 case Token::Ident: {
-    engine.run("CREATE RB, VariableASTNode; SETB Name, #;");
+    bucle::ast::assembler::Program p;
+    bucle::ast::assembler::compileScript(
+        "CREATE RB, VariableASTNode; SETB Name, $;",
+        p);
+    bucle::ast::assembler::executeIR(p, machine, opt);
     break;
 }
 case Token::Number: {
-    engine.run("CREATE RB, NumberASTNode; SETB Val, $;");
+    bucle::ast::assembler::Program p;
+    bucle::ast::assembler::compileScript(
+        "CREATE RB, NumberASTNode; SETB Val, #;",
+        p);
+    bucle::ast::assembler::executeIR(p, machine, opt);
     break;
 }
-// ...
 }
 ```
 
 ## 3) Example: build a binary expression `lhs + rhs`
 
 ```cpp
-// Assume RB holds lhs, RC holds rhs after parsing subexpressions
-engine.run(R"(
+bucle::ast::assembler::Program p;
+bucle::ast::assembler::compileScript(R"(
   CREATE RA, BinaryOperatorASTNode;
-  SETA   Operator, "+";
+  SETA Operator, "+";
   SETNODEA LHS, RB;
   SETNODEA RHS, RC;
-)"
-);
-// RA now owns the full expression tree; RB and RC are empty
+)", p);
+
+bucle::ast::assembler::executeIR(p, machine, opt);
 ```
 
-## 4) Stack usage (parking a node)
+## 4) Stack usage
 
 ```cpp
-engine.run("PUSH RB; /* … parse something else … */ POP RC;");
+bucle::ast::assembler::Program p;
+bucle::ast::assembler::compileScript("PUSH RB; POP RC;", p);
+bucle::ast::assembler::executeIR(p, machine, opt);
 ```
 
-## 5) Error Diagnostics
+## 5) Error diagnostics
 
-* If placeholders are used but unset, the engine throws with a clear message.
-* Bad opcodes/registers/args are reported with the instruction text.
+* `compileScript(...)` reports assembler syntax problems.
+* `executeIR(...)` reports runtime execution problems such as missing placeholders or bad operands.
 
-## 6) Case‑Insensitive Fields
+## 6) Case-insensitive fields
 
-Your parser can uppercase field names freely; the kernel stores field descriptors in lowercase and lowercases lookup keys.
+AST field lookup is case-insensitive in the AST kernel. The assembler layer forwards field names; the receiving AST node descriptors normalize field lookup.
 
 ## 7) Tips
 
-* For large scripts, consider issuing instructions in smaller batches so you can pinpoint errors.
-* Keep node registrations centralized (e.g., one `registerXXXNodes()` per domain).
-* If you need non‑string assignments, add typed opcodes (e.g., `SETI` for integers) rather than overloading `SETx`.
+* Reuse compiled assembler IR when the same snippet executes repeatedly.
+* Keep parser-side resolver wiring explicit, especially for `$`, `#`, and `@`.
+* Use `--log-ast-engine` in CLI flows when you want to log AST engine activity during parsing.

@@ -32,7 +32,7 @@ bucle compile [options] <files>...
 * `--verify-bir` - verify BIR before LLVM lowering. Default: `true`.
 * `--verify-llvm` - verify LLVM IR before emission. Default: `true`.
 * `--log-lexer-engine` - enable lexer-engine logging in dynamic mode.
-* `--log-ast-engine` - enable ASTComputer / ASTAssembler logging in dynamic mode.
+* `--log-ast-engine` - log AST engine activity in dynamic mode.
 * `--verbosity <0|1|2>` - frontend verbosity. Default: `0`.
 * `-h, --help` - show help.
 

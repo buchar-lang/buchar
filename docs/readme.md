@@ -7,7 +7,7 @@ This `docs/` tree collects the working documentation for the BUCLE compiler-buil
 BUCLE is the shared compiler chassis:
 
 * grammar-driven frontend construction
-* ASTComputer + ASTAssembler based AST building
+* AST Engine based AST building
 * shared semantic-pass infrastructure
 * BIR - BUCLE's Internal Representation
 * LLVM-based backend and executable emission
@@ -41,16 +41,17 @@ source text
 
 ### Concepts
 
+* [`concepts/ast_engine.md`](./concepts/ast_engine.md)
 * [`concepts/ast_computer.md`](./concepts/ast_computer.md)
-* [`concepts/ast_assembler_engine.md`](./concepts/ast_assembler_engine.md)
+* [`concepts/ast_assembler.md`](./concepts/ast_assembler.md)
 * [`concepts/lowering_contract.md`](./concepts/lowering_contract.md)
 * [`concepts/generated_source_code_vs_development_outputs.md`](./concepts/generated_source_code_vs_development_outputs.md)
 
 ### References
 
+* [`references/ast_engine_overview.md`](./references/ast_engine_overview.md)
 * [`references/ast_computer_api.md`](./references/ast_computer_api.md)
 * [`references/ast_assembler_instruction_set.md`](./references/ast_assembler_instruction_set.md)
-* [`references/ast_engine_api.md`](./references/ast_engine_api.md)
 * [`references/bucle_grammar.md`](./references/bucle_grammar.md)
 
 ### How-to guides
