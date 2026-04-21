@@ -10,6 +10,12 @@
     ]
   },
 
+  "ast": {
+    "enabled": true,
+    "main": "languages/pascalli/ast/pascalli_ast.json",
+    "outRoot": "out/generated/languages/pascalli/ast"
+  },
+
   "generator": {
     "clean": true,
 
@@ -82,9 +88,10 @@
   },
 
   "submit": {
-    "sourceRoot": "${generator.outRoot}",
+    "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
     "artifacts": {
+      "ast":    { "from": "ast",    "to": "ast"    },
       "lexer":  { "from": "lexer",  "to": "lexer"  },
       "parser": { "from": "parser", "to": "parser" }
     },

@@ -60,6 +60,12 @@ foreach(_L IN LISTS BUCLE_ENABLED_LANGS)
     set(${_VAR} "Dev" CACHE STRING "${_L} language source: Dev|Stable|Off")
   endif()
   set_property(CACHE ${_VAR} PROPERTY STRINGS Dev Stable Off)
+
+  set(_AST_VAR "BUCLE_LANG_${_LU}_AST_SOURCE")
+  if(NOT DEFINED ${_AST_VAR})
+    set(${_AST_VAR} "Stable" CACHE STRING "${_L} AST source: Dev|Stable")
+  endif()
+  set_property(CACHE ${_AST_VAR} PROPERTY STRINGS Dev Stable)
 endforeach()
 
 # =============================
@@ -172,6 +178,7 @@ add_library(bucle::syntax ALIAS syntax)
 
 # ---- cppgen (generators) ----
 add_library(bucle_cppgen STATIC
+  ${BUCLE_SRC_DIR}/core/cppgen/emit_ast_nodes.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_code_parser.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
@@ -181,7 +188,7 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/core/cppgen/lookahead.cpp
 )
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
-target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax)
+target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils)
 
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
@@ -324,12 +331,19 @@ function(bucle_add_language_frontend L)
   string(TOUPPER "${L}" LU)
   # Read per-language mode from cache
   set(_MODE "${BUCLE_LANG_${LU}_SOURCE}")
+  set(_AST_MODE "${BUCLE_LANG_${LU}_AST_SOURCE}")
 
   set(_DEV_ROOT    "${BUCLE_OUT_GEN}/languages/${L}")
   set(_STABLE_ROOT "${BUCLE_LANG_DIR}/${L}")
 
-  # Always take AST + interface from the stable tree
-  file(GLOB_RECURSE _LANG_AST_SRCS      "${_STABLE_ROOT}/ast/src/*.cpp")
+  set(_AST_ROOT "${_STABLE_ROOT}")
+  if(_AST_MODE STREQUAL "Dev")
+    set(_AST_ROOT "${_DEV_ROOT}")
+  elseif(NOT _AST_MODE STREQUAL "Stable")
+    message(FATAL_ERROR "Language '${L}': invalid AST source mode '${_AST_MODE}'. Use Dev|Stable.")
+  endif()
+
+  file(GLOB_RECURSE _LANG_AST_SRCS      "${_AST_ROOT}/ast/src/*.cpp")
   set(_PROVIDER "${_STABLE_ROOT}/interface/src/provider_hardcoded.cpp")
   set(_PROVIDER_SRC "")
   if(EXISTS "${_PROVIDER}")
@@ -363,6 +377,11 @@ function(bucle_add_language_frontend L)
     return()
   endif()
 
+  if(NOT _LANG_AST_SRCS)
+    message(WARNING "Language '${L}' with AST mode ${_AST_MODE}: missing AST sources. Skipping.")
+    return()
+  endif()
+
   add_library(bucle_lang_${L} STATIC
     ${_PROVIDER_SRC}
     ${_LANG_AST_SRCS}
@@ -373,6 +392,7 @@ function(bucle_add_language_frontend L)
 
   target_include_directories(bucle_lang_${L} PUBLIC
     ${BUCLE_INCLUDE_DIR}
+    ${_AST_ROOT}/ast/include
     ${_STABLE_ROOT}/ast/include
     ${_STABLE_ROOT}/interface/include
     ${_STABLE_ROOT}/lowering/include
@@ -388,18 +408,22 @@ function(bucle_add_language_frontend L)
   target_compile_definitions(bucle_lang_${L} PRIVATE
     $<$<STREQUAL:${_MODE},Dev>:BUCLE_LANG_${LU}_SOURCE_DEV=1>
     $<$<STREQUAL:${_MODE},Stable>:BUCLE_LANG_${LU}_SOURCE_STABLE=1>
+    $<$<STREQUAL:${_AST_MODE},Dev>:BUCLE_LANG_${LU}_AST_SOURCE_DEV=1>
+    $<$<STREQUAL:${_AST_MODE},Stable>:BUCLE_LANG_${LU}_AST_SOURCE_STABLE=1>
   )
   set_target_properties(bucle_lang_${L} PROPERTIES FOLDER "languages/${L}")
 
   # Export for parent scope (cut tool wiring)
   set(BUCLE_LANG_${LU}_MODE        "${_MODE}"          PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_AST_MODE    "${_AST_MODE}"      PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_PARSER_INC  "${_PARSER_INC}"    PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_LEXER_INC   "${_LEXER_INC}"     PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_STABLE_ROOT "${_STABLE_ROOT}"   PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_AST_ROOT    "${_AST_ROOT}"      PARENT_SCOPE)
 
   # Mark as built
   set(BUCLE_FRONTENDS_BUILT "${BUCLE_FRONTENDS_BUILT};${L}" PARENT_SCOPE)
-  message(STATUS "Language '${L}' wired from ${_MODE} sources.")
+  message(STATUS "Language '${L}' wired from ${_MODE} sources with AST ${_AST_MODE}.")
 endfunction()
 
 # Build selected languages
@@ -424,6 +448,7 @@ if(TARGET bucle_lang_buchar)
   target_include_directories(bucle_lang_buchar_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
     ${BUCLE_LANG_DIR}/buchar/interface/include
+    ${BUCLE_LANG_BUCHAR_AST_ROOT}/ast/include
     ${BUCLE_LANG_DIR}/buchar/ast/include
     ${BUCLE_LANG_BUCHAR_PARSER_INC}      
     ${BUCLE_LANG_BUCHAR_LEXER_INC}       
@@ -447,6 +472,7 @@ if(TARGET bucle_lang_pascalli)
   target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
     ${BUCLE_LANG_DIR}/pascalli/interface/include
+    ${BUCLE_LANG_PASCALLI_AST_ROOT}/ast/include
     ${BUCLE_LANG_DIR}/pascalli/ast/include
     ${BUCLE_LANG_DIR}/pascalli/sem/include
     ${BUCLE_LANG_DIR}/pascalli/lowering/include   
@@ -493,6 +519,7 @@ function(bucle_add_cut_cli L)
   target_include_directories(${L} PRIVATE
     ${BUCLE_INCLUDE_DIR}
     ${_STABLE_ROOT}/interface/include
+    ${BUCLE_LANG_${LU}_AST_ROOT}/ast/include
     ${_STABLE_ROOT}/ast/include
     ${BUCLE_LANG_${LU}_PARSER_INC}
     ${BUCLE_LANG_${LU}_LEXER_INC}

@@ -1,0 +1,298 @@
+{
+  "language": "pascalli",
+  "cppNamespace": "bucle::langs::pascalli::ast",
+  "visitorNamespace": "bucle::langs::pascalli::lowering",
+  "visitorName": "IPascalliVisitor",
+  "acceptHookHeader": "bucle/langs/pascalli/ast/accept_hook.hpp",
+  "acceptHookMacro": "PASCALLI_ACCEPT",
+  "batches": [
+    {
+      "name": "pascalli_values",
+      "registerFunction": "registerValuesNodes",
+      "nodes": [
+        {
+          "name": "IdentifierASTNode",
+          "fields": [
+            { "name": "identifier", "kind": "scalar", "type": "string" },
+            { "name": "role", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "NumberASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "double" }
+          ]
+        },
+        {
+          "name": "StringASTNode",
+          "fields": [
+            { "name": "text", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "BooleanASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "bool" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_arithmetic",
+      "registerFunction": "registerArithmeticNodes",
+      "nodes": [
+        {
+          "name": "UnaryOperatorASTNode",
+          "fields": [
+            { "name": "oper", "kind": "scalar", "type": "string" },
+            { "name": "OPERAND", "kind": "child" }
+          ]
+        },
+        {
+          "name": "BinaryOperatorASTNode",
+          "fields": [
+            { "name": "oper", "kind": "scalar", "type": "string" },
+            { "name": "LHS", "kind": "child" },
+            { "name": "RHS", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_conditionals",
+      "registerFunction": "registerConditionalNodes",
+      "nodes": [
+        {
+          "name": "IfStatementASTNode",
+          "fields": [
+            { "name": "CONDITION", "kind": "child" },
+            { "name": "THEN_BRANCH", "kind": "child" },
+            { "name": "ELSE_BRANCH", "kind": "child" }
+          ]
+        },
+        {
+          "name": "CaseStatementItemASTNode",
+          "fields": [
+            { "name": "SELECTORS", "kind": "child" },
+            { "name": "STATEMENT", "kind": "child" }
+          ]
+        },
+        {
+          "name": "CaseStatementASTNode",
+          "fields": [
+            { "name": "VALUE", "kind": "child" },
+            { "name": "CASE_ITEMS", "kind": "child" },
+            { "name": "OTHERWISE", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_constants",
+      "registerFunction": "registerConstantsNodes",
+      "nodes": [
+        {
+          "name": "ConstDeclarationItemASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" },
+            { "name": "VALUE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ConstDeclarationBlockASTNode",
+          "fields": [
+            { "name": "CONSTANTS", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_declarations",
+      "registerFunction": "registerDeclarationsNodes",
+      "nodes": [
+        {
+          "name": "ProgramDeclarationASTNode",
+          "fields": [
+            { "name": "NAME", "kind": "child" },
+            { "name": "DECLARATIONS", "kind": "child" },
+            { "name": "MAIN", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SequenceItemASTNode",
+          "fields": [
+            { "name": "ITEM", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_labels",
+      "registerFunction": "registerLabelNodes",
+      "nodes": [
+        {
+          "name": "LabelDeclarationBlockASTNode",
+          "fields": [
+            { "name": "LABELS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "LabelEntryPointASTNode",
+          "fields": [
+            { "name": "LABEL", "kind": "child" },
+            { "name": "STATEMENT", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_loops",
+      "registerFunction": "registerLoopNodes",
+      "nodes": [
+        {
+          "name": "WhileStatementASTNode",
+          "fields": [
+            { "name": "CONDITION", "kind": "child" },
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "RepeatStatementASTNode",
+          "fields": [
+            { "name": "BODY", "kind": "child" },
+            { "name": "CONDITION", "kind": "child" }
+          ]
+        },
+        {
+          "name": "LoopControlStatementASTNode",
+          "fields": [
+            { "name": "type", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "ForStatementASTNode",
+          "fields": [
+            { "name": "VARIABLE", "kind": "child" },
+            { "name": "INITIALIZATION", "kind": "child" },
+            { "name": "CONDITION", "kind": "child" },
+            { "name": "STEP_VALUE", "kind": "child" },
+            { "name": "BODY", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_parameters",
+      "registerFunction": "registerParametersNodes",
+      "nodes": [
+        {
+          "name": "ParamDeclarationItemASTNode",
+          "fields": [
+            { "name": "IDENTIFIERS", "kind": "child" },
+            { "name": "TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ParamDeclarationBlockASTNode",
+          "fields": [
+            { "name": "PARAMETERS", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_procedures",
+      "registerFunction": "registerProceduresNodes",
+      "nodes": [
+        {
+          "name": "ProcedureDeclarationASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" },
+            { "name": "PARAMETERS", "kind": "child" },
+            { "name": "IMPLEMENTATION", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FunctionDeclarationASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" },
+            { "name": "PARAMETERS", "kind": "child" },
+            { "name": "RETURNTYPE", "kind": "child" },
+            { "name": "IMPLEMENTATION", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ProcedureCallStatementASTNode",
+          "fields": [
+            { "name": "CALLEE", "kind": "child" },
+            { "name": "ARGUMENTS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FunctionCallASTNode",
+          "fields": [
+            { "name": "CALLEE", "kind": "child" },
+            { "name": "ARGUMENTS", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_statements",
+      "registerFunction": "registerStatementsNodes",
+      "nodes": [
+        {
+          "name": "CompoundStatementASTNode",
+          "fields": [
+            { "name": "STATEMENTS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "AssignmentStatementASTNode",
+          "fields": [
+            { "name": "LHS", "kind": "child" },
+            { "name": "RHS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "GotoStatementASTNode",
+          "fields": [
+            { "name": "LABEL", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_types",
+      "registerFunction": "registerTypesNodes",
+      "nodes": [
+        {
+          "name": "TypeSpecificationItemASTNode",
+          "fields": [
+            { "name": "tname", "kind": "scalar", "type": "string" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pascalli_variables",
+      "registerFunction": "registerVariablesNodes",
+      "nodes": [
+        {
+          "name": "VarDeclarationItemASTNode",
+          "fields": [
+            { "name": "IDENTIFIERS", "kind": "child" },
+            { "name": "TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "VarDeclarationBlockASTNode",
+          "fields": [
+            { "name": "VARIABLES", "kind": "child" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ bucle <command> [options]
 
 ## Commands
 
-* `gen` - generate hardcoded lexer/parser sources from grammar inputs
+* `gen` - generate AST / lexer / parser sources from manifest-driven inputs
 * `submit` - promote generated frontend outputs into stable language trees
 * `lex` - inspect tokenization
 * `parse` - inspect AST construction

@@ -15,6 +15,7 @@
 #include <optional>
 #include <filesystem>
 #include <cctype>
+#include <memory>
 #include <unordered_map>
 
 #include <bucle/util/json_wrapper.hpp>   // nlohmann::json wrapper
@@ -27,6 +28,7 @@
 #include <bucle/syntax/lexerspec_export.hpp>
 
 #include <bucle/cppgen/emit_lexer_spec.hpp>
+#include <bucle/cppgen/emit_ast_nodes.hpp>
 #include <bucle/cppgen/emit_code_parser.hpp>
 #include <bucle/cppgen/emit_parser_rules.hpp>
 #include <bucle/cppgen/parser_ir.hpp>
@@ -69,13 +71,13 @@ static bool to_bool_onoff(const std::string& s, bool& out) {
 class GenCmd final : public Subcommand {
 public:
   const char* name() const override { return "gen"; }
-  const char* help() const override { return "Generate lexer/parser code for a language (driven by manifest.json)"; }
+  const char* help() const override { return "Generate lexer/parser/ast code for a language (driven by manifest.json)"; }
 
   int run(const std::vector<std::string>& args) override {
     // Back-compat: optional subcommand ["lexer"|"parser"]
     std::string sub;
     std::vector<std::string> rest = args;
-    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser")) {
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast")) {
       sub = rest[0];
       rest.erase(rest.begin());
     }
@@ -83,6 +85,7 @@ public:
     cxxopts::Options opts("bucle gen", "Generate artifacts from language manifest");
     opts.add_options()
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
+      ("ast",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
@@ -153,6 +156,7 @@ public:
     };
 
     const auto& Jgrammar   = J("grammar");
+    const auto& Jast       = J("ast");
     const auto& Jgen       = J("generator");
     //const auto& Jacronym   = J("acronym");
     const auto& Jenabled   = JG(Jgen, "enabled");
@@ -163,25 +167,25 @@ public:
     const auto& Jrules     = JG(Jparser, "rules");
 
     const std::string grammarFile = S(JG(Jgrammar, "main"));
-    if (grammarFile.empty()) {
-      std::cerr << "manifest.json: grammar.main is required.\n";
-      return 2;
-    }
     const auto includePaths = STRVEC(JG(Jgrammar, "includePaths"));
 
     const std::string outRoot = S(JG(Jgen, "outRoot"), ("out/generated/languages/" + lang).c_str());
 
     // Enabled flags (manifest defaults)
+    bool wantAst    = B(JG(Jast, "enabled"), false);
     bool wantLexer  = B(JG(Jenabled, "lexer"), true);
     bool wantParser = B(JG(Jenabled, "parser"), true);
 
     // Subcommand defaults (if used)
+    if (sub == "ast")    { wantAst = true;    wantLexer = false; wantParser = false; }
     if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
     if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
     // CLI overrides (if present)
+    const std::string ovAst = res["ast"].as<std::string>();
     const std::string ovLex = res["lexer"].as<std::string>();
     const std::string ovPar = res["parser"].as<std::string>();
+    if (!ovAst.empty())  { bool v; if (!to_bool_onoff(ovAst, v)) { std::cerr << "--ast expects ON|OFF\n"; return 2; }    wantAst=v; }
     if (!ovLex.empty())  { bool v; if (!to_bool_onoff(ovLex, v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; }  wantLexer=v; }
     if (!ovPar.empty())  { bool v; if (!to_bool_onoff(ovPar, v)) { std::cerr << "--parser expects ON|OFF\n"; return 2; } wantParser=v; }
 
@@ -191,36 +195,52 @@ public:
     const bool dumpOnly    = res["dump-only"].as<bool>();
     const int  verbosity   = res["verbosity"].as<int>();
 
-    // ----------------- Parse grammar into TerminalCatalog -----------------
-    bucle::syntax::TerminalCatalog catalog;
-    // Use parser token prefix for tokens header; lexer has its own prefix for enum.
-    catalog.setTokenNamePrefix( S(JG(Jparser, "token_prefix"), "TOK_") );
+    const bool dumpIR_manifest = B(JG(Jdump, "ir"), false);
+    const bool dumpOnlyManifest = B(JG(Jdump, "only"), false);
+    const bool needSyntax = wantLexer || wantParser || print_rules || dumpIR_cli || dumpOnly || dumpIR_manifest || dumpOnlyManifest;
 
+    std::unique_ptr<bucle::syntax::TerminalCatalog> catalog;
     bucle::syntax::SyntaxParser parser;
-    parser.setTerminalCatalog(&catalog);
-    for (const auto& dir : includePaths) parser.addIncludePath(dir);
-    parser.setVerbosity(verbosity);
-    parser.setPrintCode(print_code);
+    const bucle::syntax::PRule* startRule = nullptr;
+    if (needSyntax) {
+      if (grammarFile.empty()) {
+        std::cerr << "manifest.json: grammar.main is required for lexer/parser generation.\n";
+        return 2;
+      }
 
-    if (!parser.parseSyntaxFile(grammarFile)) {
-      std::cerr << "Failed to parse grammar '" << grammarFile << "': " << parser.getError() << "\n";
-      return 1;
+      catalog = std::make_unique<bucle::syntax::TerminalCatalog>();
+      catalog->setTokenNamePrefix(S(JG(Jparser, "token_prefix"), "TOK_"));
+
+      parser.setTerminalCatalog(catalog.get());
+      for (const auto& dir : includePaths) parser.addIncludePath(dir);
+      parser.setVerbosity(verbosity);
+      parser.setPrintCode(print_code);
+
+      if (!parser.parseSyntaxFile(grammarFile)) {
+        std::cerr << "Failed to parse grammar '" << grammarFile << "': " << parser.getError() << "\n";
+        return 1;
+      }
+      if (print_rules) parser.printSyntax();
+
+      startRule = &parser.getStartRule();
+      if (!(*startRule)) {
+        std::cerr << "Internal: start rule is null.\n";
+        return 1;
+      }
     }
-    if (print_rules) parser.printSyntax();
-
-    const auto& startRule = parser.getStartRule();
-    if (!startRule) { std::cerr << "Internal: start rule is null.\n"; return 1; }
 
     // ----------------- Optional IR dump knobs -----------------
-    const bool dumpIR = dumpIR_cli || B(JG(Jdump, "ir"), false);
+    const bool dumpIR = dumpIR_cli || dumpIR_manifest;
     const bool dumpBySource = B(JG(Jdump, "by_source"), true);
     const bool dumpShowCode = B(JG(Jdump, "show_code"), false);
     const int  dumpMaxLen = I(JG(Jdump, "snippet_max"), 80);
-    const bool dumpOnlyManifest = B(JG(Jdump, "only"), false);
     const bool dumpJustIR = dumpOnly || dumpOnlyManifest;
 
-    auto irProg = bucle::cppgen::parserir::build_ir_program(startRule.get());
-    if (dumpIR || dumpJustIR) {
+    bucle::cppgen::parserir::IRProgram irProg;
+    if (needSyntax && (dumpIR || dumpJustIR || wantParser)) {
+      irProg = bucle::cppgen::parserir::build_ir_program((*startRule).get());
+    }
+    if (needSyntax && (dumpIR || dumpJustIR)) {
       bucle::cppgen::parserir::DumpOptions dopt;
       dopt.groupBySource = dumpBySource;
       dopt.showCode      = dumpShowCode;
@@ -228,6 +248,45 @@ public:
       bucle::cppgen::parserir::dump_program(irProg, std::cout, dopt);
       std::cout.flush();
       if (dumpJustIR) return 0;
+    }
+
+    // ----------------- AST GENERATION (if enabled / selected) -----------------
+    if (wantAst) {
+      const std::string astMain = S(JG(Jast, "main"));
+      if (astMain.empty()) {
+        std::cerr << "manifest.json: ast.main is required when AST generation is enabled.\n";
+        return 2;
+      }
+
+      std::ifstream astIn(astMain, std::ios::binary);
+      if (!astIn) {
+        std::cerr << "Cannot open AST spec: " << astMain << "\n";
+        return 2;
+      }
+
+      nlohmann::json astSpec;
+      try {
+        astIn >> astSpec;
+      } catch (const std::exception& e) {
+        std::cerr << "Invalid JSON in AST spec '" << astMain << "': " << e.what() << "\n";
+        return 2;
+      }
+
+      bucle::cppgen::astgen::ASTEmitOptions astOpt;
+      astOpt.outRoot = S(JG(Jast, "outRoot"), ("out/generated/languages/" + lang + "/ast").c_str());
+      astOpt.acronym = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
+
+      bucle::cppgen::astgen::ASTEmitResult astResult;
+      std::string astErr;
+      if (!bucle::cppgen::astgen::emit_ast_from_json(astSpec, astOpt, &astResult, &astErr)) {
+        std::cerr << "ast codegen error: " << astErr << "\n";
+        return 3;
+      }
+
+      std::cout << "Generated AST artifacts:\n";
+      for (const auto& out : astResult.outputs) {
+        std::cout << "  " << out << "\n";
+      }
     }
 
     // ----------------- LEXER GENERATION (if enabled) -----------------
@@ -254,7 +313,7 @@ public:
       opt.fail_on_warnings         = false; // keep simple here; validation prints below
 
       // Re-validate catalog for lexer (use the lexer enum prefix)
-      bucle::syntax::TerminalCatalog lexCatalog = catalog;
+      bucle::syntax::TerminalCatalog lexCatalog = *catalog;
       lexCatalog.setTokenNamePrefix(opt.enum_prefix);
 
       const auto& Jout = JG(Jlexer, "out");
@@ -388,7 +447,7 @@ public:
         opt.parserSourcePath   = out_parser_cpp;
         opt.tokenNamePrefix    = tokenPrefix;
         opt.deterministicOrder = deterministic;
-        bucle::cppgen::emit_code_parser_scaffold(startRule, catalog, opt);
+        bucle::cppgen::emit_code_parser_scaffold(*startRule, *catalog, opt);
       } catch (const std::exception& ex) {
         std::cerr << "parser scaffold generation failed: " << ex.what() << "\n";
         return 3;
@@ -430,8 +489,8 @@ public:
       if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
 
-    if (!wantLexer && !wantParser) {
-      std::cout << "Nothing to generate (both lexer and parser disabled).\n";
+    if (!wantAst && !wantLexer && !wantParser) {
+      std::cout << "Nothing to generate (AST, lexer, and parser all disabled).\n";
     }
 
     return 0;

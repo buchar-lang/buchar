@@ -22,6 +22,7 @@
 #include <iomanip>
 #include <sstream>
 #include <optional>
+#include <map>
 #include <unordered_map>
 
 namespace fs = std::filesystem;
@@ -59,11 +60,11 @@ static std::optional<bool> parse_yes_no(const std::string& s) {
 class SubmitCmd final : public Subcommand {
 public:
   const char* name() const override { return "submit"; }
-  const char* help() const override { return "Submit (promote) generated lexer/parser from out/ to languages/."; }
+  const char* help() const override { return "Submit (promote) generated frontend artifacts from out/ to languages/."; }
 
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("bucle submit",
-                          "Submit development lexer/parser from out/generated/languages/<lang>/... "
+                          "Submit development frontend artifacts from out/generated/languages/<lang>/... "
                           "into languages/<lang>/... (overridable by manifest or CLI).");
 
     opts.add_options()
@@ -75,12 +76,12 @@ public:
             cxxopts::value<std::string>()->default_value(""))
         ("to", "Override destination root. Default: languages/<lang> or manifest.submit.destRoot.",
             cxxopts::value<std::string>()->default_value(""))
-        ("w,what", "Which artifacts to submit: all|lexer|parser. Default: all.",
+        ("w,what", "Which artifacts to submit: all or a manifest artifact name such as ast|lexer|parser. Default: all.",
             cxxopts::value<std::string>()->default_value("all"))
         // booleans: presence => true; allow explicit --backup=false, --clean=false
         ("backup", "Make a backup of destination subtree before overwriting",
             cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
-        ("clean", "Completely erase destination 'lexer'/'parser' before copying.",
+        ("clean", "Completely erase selected destination artifact subtrees before copying.",
             cxxopts::value<bool>()->default_value("true")->implicit_value("true"))
         ("h,help", "Show help");
 
@@ -101,12 +102,6 @@ public:
     std::string fromOv = res["from"].as<std::string>();
     std::string toOv   = res["to"].as<std::string>();
     std::string what   = yesno_lower(res["what"].as<std::string>());
-
-    
-    if (what != "all" && what != "lexer" && what != "parser") {
-      std::cerr << "Invalid --what value: " << what << " (expected all|lexer|parser)\n";
-      return 2;
-    }
 
     // ---- Resolve manifest path + load JSON
     // If lang missing but manifest provided, we try to read lang from manifest.
@@ -163,9 +158,9 @@ public:
 
     // Read submit defaults from manifest if present
     std::string srcRoot, dstRoot;
-    std::string lex_from = "lexer", lex_to = "lexer";
-    std::string par_from = "parser", par_to = "parser";
-    bool mf_backup = false, mf_clean = true;
+    std::map<std::string, std::pair<std::string, std::string>> artifacts;
+    artifacts["lexer"]  = {"lexer", "lexer"};
+    artifacts["parser"] = {"parser", "parser"};
 
     if (j.contains("submit") && j["submit"].is_object()) {
       const auto& s = j["submit"];
@@ -174,22 +169,26 @@ public:
       if (s.contains("destRoot") && s["destRoot"].is_string())
         dstRoot = expand_vars(s["destRoot"].get<std::string>(), vars);
 
-      if (s.contains("backup")) mf_backup = s["backup"].is_boolean() ? s["backup"].get<bool>() : mf_backup;
-      if (s.contains("clean"))  mf_clean  = s["clean"].is_boolean()  ? s["clean"].get<bool>()  : mf_clean;
-
       if (s.contains("artifacts") && s["artifacts"].is_object()) {
-        const auto& a = s["artifacts"];
-        if (a.contains("lexer") && a["lexer"].is_object()) {
-          const auto& L = a["lexer"];
-          if (L.contains("from") && L["from"].is_string()) lex_from = L["from"].get<std::string>();
-          if (L.contains("to")   && L["to"].is_string())   lex_to   = L["to"].get<std::string>();
-        }
-        if (a.contains("parser") && a["parser"].is_object()) {
-          const auto& P = a["parser"];
-          if (P.contains("from") && P["from"].is_string()) par_from = P["from"].get<std::string>();
-          if (P.contains("to")   && P["to"].is_string())   par_to   = P["to"].get<std::string>();
+        artifacts.clear();
+        for (auto it = s["artifacts"].begin(); it != s["artifacts"].end(); ++it) {
+          if (!it.value().is_object()) continue;
+          std::string from = it.key();
+          std::string to = it.key();
+          if (it.value().contains("from") && it.value()["from"].is_string()) from = it.value()["from"].get<std::string>();
+          if (it.value().contains("to")   && it.value()["to"].is_string())   to   = it.value()["to"].get<std::string>();
+          artifacts[it.key()] = {from, to};
         }
       }
+    }
+
+    if (what != "all" && artifacts.find(what) == artifacts.end()) {
+      std::cerr << "Invalid --what value: " << what << " (expected all";
+      for (const auto& kv : artifacts) {
+        std::cerr << "|" << kv.first;
+      }
+      std::cerr << ")\n";
+      return 2;
     }
 
     // Fill defaults when submit section is absent/partial
@@ -228,13 +227,16 @@ public:
     struct ArtifactPlan { std::string name; fs::path src; fs::path dst; };
     std::vector<ArtifactPlan> plan;
 
-    auto add_if = [&](const std::string& name, const std::string& from_sub, const std::string& to_sub) {
-      ArtifactPlan p{ name, fs::path(srcRoot) / from_sub, fs::path(dstRoot) / to_sub };
+    if (what == "all") {
+      for (const auto& kv : artifacts) {
+        ArtifactPlan p{ kv.first, fs::path(srcRoot) / kv.second.first, fs::path(dstRoot) / kv.second.second };
+        plan.push_back(std::move(p));
+      }
+    } else {
+      const auto it = artifacts.find(what);
+      ArtifactPlan p{ it->first, fs::path(srcRoot) / it->second.first, fs::path(dstRoot) / it->second.second };
       plan.push_back(std::move(p));
-    };
-
-    if (what == "all" || what == "lexer")  add_if("lexer",  lex_from, lex_to);
-    if (what == "all" || what == "parser") add_if("parser", par_from, par_to);
+    }
 
     // Validate sources exist
     for (const auto& p : plan) {

@@ -4,6 +4,29 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 
 ## Planned
 
+### Generated AST / SEM roadmap
+
+* Only after AST generation is trusted, proceed with `bucle gen sem -l <language>`.
+
+### Semantic generation contract
+
+* Define `bucle gen sem -l <language>` as a hybrid generator, not as a promise to synthesize every semantic rule from JSON.
+* Start the sem contract with declarative items that are genuinely table-driven, for example:
+  * builtin names and builtin kinds
+  * canonical scalar type names
+  * identifier canonicalization / case-sensitivity policy
+  * declaration categories
+  * operator typing tables
+  * simple constant-folding tables
+* Generate semantic tables, scaffolding, and pass skeletons before attempting full pass synthesis.
+* Keep custom semantic and lowering hooks as first-class supported extension points.
+* Allow language-specific custom semantic/lowering units to be referenced from `<lang>_sem.json`, generated into the Dev tree, and later promoted into Stable through `submit`.
+* Keep the sem contract aligned with the current architecture:
+  * AST stays source-oriented
+  * semantic context stays AST-adjacent
+  * BIR stays the shared execution-oriented IR
+  * LLVM remains backend realization only
+
 * Thread identifier case-sensitivity policy from language manifests into shared semantic helpers, so Pascalli can later switch from case-sensitive to ISO-Pascal-compatible case-insensitive identifier handling without semantic-pass rewrites.
 * Implement semantic dump / inspection tools for `bucle::sem`, then expose them in CLI commands.
 * Extend Pascalli lowering beyond the current scalar subset:
@@ -23,6 +46,81 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 * Keeping the shared backend generic while moving language/runtime policy into cleaner semantic and runtime layers.
 
 ## Finished
+
+### AST roadmap and contract design
+
+* Defined `manifest.json` as the entry point for AST/SEM generation while keeping detailed contracts in dedicated files such as:
+  * `languages/<lang>/ast/<lang>_ast.json`
+  * `languages/<lang>/sem/<lang>_sem.json`
+* Extended manifest-based AST generation configuration with:
+  * `ast.main`
+  * `ast.outRoot`
+  * `ast.enabled`
+* Defined the AST generation contract as source-shaped node description rather than lowering policy.
+* Split the AST contract into:
+  * AST Engine-facing data
+  * visitor / pass-facing data
+* Defined the AST Engine-facing contract to cover:
+  * node class name
+  * batch / module name
+  * scalar fields with names and scalar types
+  * child node fields with names
+  * optional defaults
+  * optional field roles / metadata
+  * generated registration names
+* Defined the visitor / pass-facing contract to cover:
+  * forward declaration generation
+  * typed visitor overload generation
+  * language-level visitor interface generation
+  * generated registration of all nodes into the language AST registry
+* Kept the contract broad enough for:
+  * simple expression trees
+  * declaration-oriented languages
+  * statement/block languages
+  * call-heavy languages
+  * expression-oriented languages
+* Kept the generic core `bucle::ast::IAstVisitor` as the shared visitor root.
+* Treated typed visitors as generated language scaffolding instead of mandatory handwritten boilerplate.
+* Preserved room for handwritten language-specific AST support files and visitor extensions where needed.
+
+### Phase 1 AST generation
+
+* Added the first manifest-driven `bucle gen ast --language <lang>` implementation.
+* Added the first Pascalli AST contract carrier:
+  * `languages/pascalli/ast/pascalli_ast.json`
+* Phase 1 AST generation now emits into:
+  * `out/generated/languages/<lang>/ast`
+* The first generated Pascalli subset covers:
+  * `pascalli_values`
+  * `pascalli_arithmetic`
+  * `pascalli_statements`
+* Phase 1 also emits:
+  * a generated registry source
+  * a generated typed visitor header
+
+### AST promotion and Dev-mode validation
+
+* `bucle submit` now supports manifest-declared artifacts beyond the old hardcoded `lexer|parser` set.
+* Pascalli manifest wiring now includes:
+  * `ast`
+  * `lexer`
+  * `parser`
+* Added separate AST source selection in CMake:
+  * `BUCLE_LANG_<LANG>_AST_SOURCE=Dev|Stable`
+* Validated Pascalli with:
+  * stable parser/lexer sources
+  * generated AST in Dev mode
+* Confirmed the generated Pascalli AST can:
+  * build as the active frontend AST source
+  * parse
+  * compile to LLVM IR
+  * emit and run an `.exe` successfully
+* Generated AST support files now also include:
+  * `accept_hook.hpp`
+  * `registry.hpp`
+* The generated Pascalli AST tree is now self-contained enough that:
+  * generated `registry.cpp` no longer depends on stable `registry.hpp`
+  * generated node headers no longer depend on stable `accept_hook.hpp`
 
 ### Semantic infrastructure
 
@@ -70,3 +168,8 @@ Current policy:
 * PASCALLI remains the active proving ground.
 * BUCLE architecture changes should keep the door open for BUCHAR.
 * Final fixes must remain in canonical sources, not only in generated outputs.
+* AST and SEM generation should be introduced sequentially:
+  * first AST generation
+  * then generalized submit/promotion
+  * then Dev/Stable AST source modes
+  * then hybrid SEM generation
