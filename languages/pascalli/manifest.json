@@ -16,6 +16,12 @@
     "outRoot": "out/generated/languages/pascalli/ast"
   },
 
+  "sem": {
+    "enabled": true,
+    "main": "languages/pascalli/sem/pascalli_sem.json",
+    "outRoot": "out/generated/languages/pascalli/sem"
+  },
+
   "generator": {
     "clean": true,
 

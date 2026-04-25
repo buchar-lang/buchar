@@ -65,4 +65,8 @@ bool PassManager::runOnBIR(::bucle::bir::Module& m) {
   return true;
 }
 
+::bucle::sem::Context PassManager::takeSemanticContext() {
+  return std::move(sem_);
+}
+
 } // namespace bucle::passes

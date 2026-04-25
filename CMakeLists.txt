@@ -256,9 +256,14 @@ target_link_libraries(bucle_cli_cmd_engines
 # ---- semantic analysis core ----
 add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/sem/context.cpp
+  ${BUCLE_SRC_DIR}/sem/execution.cpp
+  ${BUCLE_SRC_DIR}/sem/hook_registry.cpp
+  ${BUCLE_SRC_DIR}/sem/interpreter.cpp
   ${BUCLE_SRC_DIR}/sem/names.cpp
+  ${BUCLE_SRC_DIR}/sem/printer.cpp
 )
 target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
+target_include_directories(bucle_sem PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
 target_link_libraries(bucle_sem PUBLIC bucle::ast_core)
 add_library(bucle::sem ALIAS bucle_sem)
 
@@ -465,6 +470,7 @@ if(TARGET bucle_lang_pascalli)
     languages/pascalli/interface/src/provider_adapter.cpp
     languages/pascalli/interface/src/pascalli_control_panel.cpp
     languages/pascalli/interface/src/lowering_entrypoint.cpp
+    languages/pascalli/sem/src/json_hooks.cpp
     languages/pascalli/sem/src/passes.cpp
     languages/pascalli/lowering/src/context.cpp
     languages/pascalli/lowering/src/bir_lowerer.cpp

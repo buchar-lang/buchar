@@ -1,0 +1,1559 @@
+{
+  "language": "pascalli",
+  "contractVersion": 1,
+  "cppNamespace": "bucle::langs::pascalli::sem",
+  "generatedOutRoot": "out/generated/languages/pascalli/sem",
+  "namePolicy": {
+    "caseSensitive": true,
+    "canonicalization": "ascii"
+  },
+  "builtinTypes": [
+    "error",
+    "void",
+    "integer",
+    "real",
+    "boolean",
+    "string"
+  ],
+  "tables": {
+    "builtins": {
+      "write": "Write",
+      "writeln": "WriteLn",
+      "read": "Read",
+      "readln": "ReadLn"
+    },
+    "declarationRoles": [
+      "program_name",
+      "procedure_name",
+      "function_name",
+      "variable_declaration",
+      "parameter",
+      "const_declaration",
+      "label_declaration"
+    ],
+    "unaryOperatorTyping": [
+      {
+        "operator": "+",
+        "operandType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "-",
+        "operandType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "+",
+        "operandType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "-",
+        "operandType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "not",
+        "operandType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "not",
+        "operandType": "integer",
+        "resultType": "integer"
+      }
+    ],
+    "binaryOperatorTyping": [
+      {
+        "operator": "+",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "-",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "*",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "+",
+        "lhsType": "real",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "-",
+        "lhsType": "real",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "*",
+        "lhsType": "real",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "+",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "real"
+      },
+      {
+        "operator": "-",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "real"
+      },
+      {
+        "operator": "*",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "real"
+      },
+      {
+        "operator": "/",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "real"
+      },
+      {
+        "operator": "div",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "mod",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "shl",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "shr",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "<<",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": ">>",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "and",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "or",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "xor",
+        "lhsType": "integer",
+        "rhsType": "integer",
+        "resultType": "integer"
+      },
+      {
+        "operator": "and",
+        "lhsType": "boolean",
+        "rhsType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "or",
+        "lhsType": "boolean",
+        "rhsType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "xor",
+        "lhsType": "boolean",
+        "rhsType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "=",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<=",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">=",
+        "lhsType": "numeric",
+        "rhsType": "numeric",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "=",
+        "lhsType": "boolean",
+        "rhsType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "boolean",
+        "rhsType": "boolean",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "=",
+        "lhsType": "string",
+        "rhsType": "string",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "string",
+        "rhsType": "string",
+        "resultType": "boolean"
+      }
+    ]
+  },
+  "hooks": {
+    "pascalli.resolve_type_specification": {
+      "kind": "type",
+      "description": "Map TypeSpecificationItemASTNode::tname to one of the canonical builtin semantic types."
+    },
+    "pascalli.infer_number_literal_type": {
+      "kind": "type",
+      "description": "Classify NumberASTNode as integer when its double payload is integral, otherwise as real."
+    },
+    "pascalli.assign_declared_type_to_identifier_sequence": {
+      "kind": "declaration",
+      "description": "Assign one resolved declaration type to all symbols and declaration-site identifiers inside a sequence field."
+    },
+    "pascalli.resolve_parameter_declaration_item": {
+      "kind": "type",
+      "description": "Resolve ParamDeclarationItemASTNode from its TYPE child, mark it as an rvalue, and propagate the declared type to all parameter symbols and declaration-site identifiers."
+    },
+    "pascalli.resolve_variable_declaration_item": {
+      "kind": "type",
+      "description": "Resolve VarDeclarationItemASTNode from its TYPE child, mark it as an rvalue, and propagate the declared type to all variable symbols and declaration-site identifiers."
+    },
+    "pascalli.propagate_const_declaration_value": {
+      "kind": "const_eval",
+      "description": "Copy the constant value from a const declaration RHS node onto the declared identifier and its symbol."
+    },
+    "pascalli.resolve_identifier_type": {
+      "kind": "type",
+      "description": "Resolve an identifier node from its bound symbol, assign its declared type or the canonical error type, and set its value category to LValue, RValue, or Invalid exactly as the current handwritten Pascalli semantics do."
+    },
+    "pascalli.build_procedure_type": {
+      "kind": "type",
+      "description": "Collect parameter types in declaration order and build or reuse a canonical procedure semantic type."
+    },
+    "pascalli.build_function_type": {
+      "kind": "type",
+      "description": "Collect result type plus parameter types and build or reuse a canonical function semantic type."
+    },
+    "pascalli.resolve_function_call_type": {
+      "kind": "type",
+      "description": "Extract the return type from a resolved function symbol's declared routine type."
+    }
+  },
+  "passes": [
+    {
+      "name": "build_scopes",
+      "kind": "scope",
+      "reads": [],
+      "writes": [
+        "owningScope"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "program_global_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Global"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "literal",
+                  "value": null
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "procedure_routine_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Routine"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "function_routine_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Routine"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "compound_block_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CompoundStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        }
+      ],
+      "postconditions": []
+    },
+    {
+      "name": "collect_decls",
+      "kind": "declaration",
+      "requires": [
+        "build_scopes"
+      ],
+      "reads": [
+        "owningScope"
+      ],
+      "writes": [
+        "declaredSymbol",
+        "resolvedSymbol"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "declare_procedure_symbol",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbol",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Procedure"
+                },
+                "name": {
+                  "kind": "field",
+                  "name": "IDENT"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_function_symbol",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbol",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Function"
+                },
+                "name": {
+                  "kind": "field",
+                  "name": "IDENT"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_parameters",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ParamDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbols_from_sequence",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Parameter"
+                },
+                "names": {
+                  "kind": "field",
+                  "name": "IDENTIFIERS"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
+                },
+                "recordDeclIdentifiers": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_variables",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbols_from_sequence",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Variable"
+                },
+                "names": {
+                  "kind": "field",
+                  "name": "IDENTIFIERS"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
+                },
+                "recordDeclIdentifiers": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_const_symbol",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ConstDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbol",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Constant"
+                },
+                "name": {
+                  "kind": "field",
+                  "name": "IDENT"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_labels",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LabelDeclarationBlockASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbols_from_sequence",
+              "args": {
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Label"
+                },
+                "names": {
+                  "kind": "field",
+                  "name": "LABELS"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
+                },
+                "recordDeclIdentifiers": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        }
+      ],
+      "postconditions": []
+    },
+    {
+      "name": "resolve_names",
+      "kind": "binding",
+      "requires": [
+        "build_scopes",
+        "collect_decls"
+      ],
+      "reads": [
+        "owningScope",
+        "declaredSymbol",
+        "resolvedSymbol"
+      ],
+      "writes": [
+        "resolvedSymbol"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "bind_identifier_uses",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ],
+            "none": [
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "program_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "procedure_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "function_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "variable_declaration"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "parameter"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "const_declaration"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "label_declaration"
+                }
+              },
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "table": "resolvedSymbol",
+                    "node": {
+                      "kind": "currentNode"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "bind_identifier",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        }
+      ],
+      "postconditions": []
+    },
+    {
+      "name": "resolve_builtins",
+      "kind": "binding",
+      "requires": [
+        "resolve_names"
+      ],
+      "reads": [
+        "resolvedSymbol"
+      ],
+      "writes": [
+        "resolvedCall",
+        "resolvedSymbol"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "bind_builtin_procedure_call",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureCallStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "bind_builtin",
+              "args": {
+                "callee": {
+                  "kind": "field",
+                  "name": "CALLEE"
+                },
+                "builtinTable": {
+                  "kind": "table",
+                  "name": "builtins"
+                },
+                "onlyIfNoResolvedSymbol": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "bind_builtin_function_call",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionCallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "bind_builtin",
+              "args": {
+                "callee": {
+                  "kind": "field",
+                  "name": "CALLEE"
+                },
+                "builtinTable": {
+                  "kind": "table",
+                  "name": "builtins"
+                },
+                "onlyIfNoResolvedSymbol": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        }
+      ],
+      "postconditions": []
+    },
+    {
+      "name": "resolve_types",
+      "kind": "typing",
+      "requires": [
+        "collect_decls",
+        "resolve_names",
+        "resolve_builtins"
+      ],
+      "reads": [
+        "resolvedSymbol",
+        "resolvedCall"
+      ],
+      "writes": [
+        "resolvedType",
+        "valueCategory",
+        "constValue"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "postorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "type_specification_item",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeSpecificationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.resolve_type_specification"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "number_literal",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "NumberASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.infer_number_literal_type"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "string_literal",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "StringASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "builtinType",
+                  "name": "string"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "set_const_literal",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "constKind": {
+                  "kind": "literal",
+                  "value": "String"
+                },
+                "value": {
+                  "kind": "field",
+                  "name": "text"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "boolean_literal",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BooleanASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "builtinType",
+                  "name": "boolean"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "set_const_literal",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "constKind": {
+                  "kind": "literal",
+                  "value": "Bool"
+                },
+                "value": {
+                  "kind": "field",
+                  "name": "value"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "identifier_type_from_symbol",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.resolve_identifier_type"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "parameter_decl_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ParamDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.resolve_parameter_declaration_item"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "variable_decl_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.resolve_variable_declaration_item"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "const_decl_type_and_value",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ConstDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.propagate_const_declaration_value"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "procedure_decl_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.build_procedure_type"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "function_decl_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.build_function_type"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "unary_operator_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UnaryOperatorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "apply_unary_operator_typing",
+              "args": {
+                "operatorField": {
+                  "kind": "field",
+                  "name": "oper"
+                },
+                "operand": {
+                  "kind": "field",
+                  "name": "OPERAND"
+                },
+                "table": {
+                  "kind": "table",
+                  "name": "unaryOperatorTyping"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "binary_operator_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BinaryOperatorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "apply_binary_operator_typing",
+              "args": {
+                "operatorField": {
+                  "kind": "field",
+                  "name": "oper"
+                },
+                "lhs": {
+                  "kind": "field",
+                  "name": "LHS"
+                },
+                "rhs": {
+                  "kind": "field",
+                  "name": "RHS"
+                },
+                "table": {
+                  "kind": "table",
+                  "name": "binaryOperatorTyping"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "function_call_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionCallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "invoke_hook",
+              "args": {
+                "hook": {
+                  "kind": "literal",
+                  "value": "pascalli.resolve_function_call_type"
+                },
+                "node": {
+                  "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "procedure_call_statement_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureCallStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "builtinType",
+                  "name": "void"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "continue"
+        }
+      ],
+      "postconditions": []
+    }
+  ]
+}

@@ -37,6 +37,7 @@ public:
 
       ("print-ast", "Print AST", cxxopts::value<bool>()->default_value("false"))
       ("print-flattened","Print flattened AST.", cxxopts::value<bool>()->default_value("true"))
+      ("print-sem", "Print semantic tables", cxxopts::value<bool>()->default_value("false"))
       ("print-bir", "Print BIR", cxxopts::value<bool>()->default_value("false"))
       ("verify-bir",  "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM", cxxopts::value<bool>()->default_value("true"))
@@ -88,6 +89,7 @@ public:
 
     o.print_ast = res["print-ast"].as<bool>();
     o.print_flattened = res["print-flattened"].as<bool>();
+    o.print_sem = res["print-sem"].as<bool>();
     o.print_bir = res["print-bir"].as<bool>();
     o.verify_bir = res["verify-bir"].as<bool>();
     o.verify_llvm = res["verify-llvm"].as<bool>();

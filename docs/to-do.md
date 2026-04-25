@@ -45,6 +45,10 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 * Preparing BUCLE semantic and lowering infrastructure so work done for PASCALLI remains reusable for BUCHAR.
 * Keeping the shared backend generic while moving language/runtime policy into cleaner semantic and runtime layers.
 
+### Semantic JSON interpretation and side-by-side validation
+
+* Use this comparison loop to tighten the semantic instruction vocabulary and the JSON contract before implementing `bucle gen sem`.
+
 ## Finished
 
 ### AST roadmap and contract design
@@ -125,12 +129,49 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 ### Semantic infrastructure
 
 * Added shared `bucle::sem` core and threaded it through AST pass execution.
+* Added a shared semantic execution entrypoint in BUCLE so compile flow no longer owns hardcoded semantic-pass execution directly.
+  * The current Phase 1 behavior is unchanged:
+    * both existing compile flows still execute the native C++ semantic passes
+  * This boundary is the preparation point for later:
+    * JSON-interpreted dynamic semantics in `bucle.exe`
+    * generated C++ semantic passes in hardcoded mode
+* Finished refactoring the hardcoded semantic path onto the shared semantic runner.
+  * Compile flow now receives semantic results from the semantic runner as a standalone stage.
+  * BIR pass management is separate from semantic execution again.
+  * Validated against the current Pascalli reference path:
+    * semantic dump content matched modulo stdout interleaving of the final `wrote ...` status line
+    * LLVM IR output matched exactly
+    * executable console output matched exactly
+    * hardcoded BIR emission still worked
+* Added the first concrete Pascalli semantic contract carrier:
+  * `languages/pascalli/sem/pascalli_sem.json`
+* Added a shared semantic printer for `bucle::sem::Context`.
+  * `bucle compile --print-sem` now dumps semantic tables after semantic analysis.
+  * `pascalli compile --print-sem` now dumps semantic tables after semantic analysis.
 * Added Pascalli semantic passes for:
   * scope construction
   * declaration collection
   * name resolution
   * builtin resolution
   * basic type resolution
+* Finalized a generator-oriented semantic pass contract and instruction vocabulary so future semantic contracts can target:
+  * an interpreted semantic rule engine
+  * generated C++ semantic passes
+  * a possible AST Engine-backed semantic executor
+* Implemented the semantic JSON loader and interpreter in `bucle.exe`.
+  * `bucle --mode dynamic` now loads `manifest.json`, follows `sem.main`, and interprets the semantic JSON package.
+  * The current interpreter supports the Pascalli semantic package and its named JSON hooks.
+  * `pascalli.exe` and `buchar.exe` remain hardcoded compilers.
+* Extended semantic execution so the existing `bucle --mode dynamic|hardcoded` split now controls the semantic engine as well.
+  * `dynamic` mode uses interpreted semantic JSON.
+  * `hardcoded` mode uses native C++ semantic passes.
+  * No separate `--sem-json` option is needed.
+* Added Pascalli JSON semantic hook registration and native hook implementations for the current hybrid semantic contract.
+* Completed the first side-by-side semantic comparison loop on the focused Pascalli sample `local/playground/pascalli/write_typed_001.pas`.
+  * Semantic tables match the current hardcoded Pascalli behavior modulo normal CLI stdout interleaving of the final `wrote ...` line.
+  * BIR output matches exactly.
+  * LLVM IR output matches exactly.
+  * Dynamic-mode emitted executable output matches exactly.
 
 ### Semantic-aware lowering
 

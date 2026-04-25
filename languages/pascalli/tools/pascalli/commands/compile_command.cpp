@@ -29,6 +29,7 @@ public:
       ("ast-pass", "AST pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
 
+      ("print-sem", "Print semantic tables", cxxopts::value<bool>()->default_value("false"))
       ("verify-bir",  "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM", cxxopts::value<bool>()->default_value("true"))
 
@@ -68,6 +69,7 @@ public:
 
     o.print_ast = false;
     o.print_flattened = true;
+    o.print_sem = res["print-sem"].as<bool>();
     o.print_bir = false;
     o.verify_bir = res["verify-bir"].as<bool>();
     o.verify_llvm = res["verify-llvm"].as<bool>();

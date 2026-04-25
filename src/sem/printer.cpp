@@ -1,0 +1,324 @@
+// =============================================
+// File: src\sem\printer.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/sem/printer.hpp>
+
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/sem/builtin.hpp>
+#include <bucle/sem/context.hpp>
+#include <bucle/sem/scope.hpp>
+#include <bucle/sem/symbol.hpp>
+#include <bucle/sem/type.hpp>
+#include <bucle/sem/value.hpp>
+
+#include <algorithm>
+#include <ostream>
+#include <string>
+#include <typeinfo>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace bucle::sem {
+namespace {
+
+std::string node_name(const ::bucle::ast::BaseASTNode& node) {
+  std::string name;
+  if (::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), name)) {
+    return name;
+  }
+
+#if defined(_MSC_VER)
+  std::string raw = typeid(node).name();
+  const char* prefixes[] = {"class ", "struct "};
+  for (const char* prefix : prefixes) {
+    if (raw.rfind(prefix, 0) == 0) {
+      raw.erase(0, std::char_traits<char>::length(prefix));
+      break;
+    }
+  }
+  return raw;
+#else
+  return typeid(node).name();
+#endif
+}
+
+const char* scope_kind_name(ScopeKind kind) {
+  switch (kind) {
+    case ScopeKind::Global: return "Global";
+    case ScopeKind::Routine: return "Routine";
+    case ScopeKind::Block: return "Block";
+    case ScopeKind::Loop: return "Loop";
+    case ScopeKind::Conditional: return "Conditional";
+    case ScopeKind::Type: return "Type";
+  }
+  return "Unknown";
+}
+
+const char* symbol_kind_name(SymbolKind kind) {
+  switch (kind) {
+    case SymbolKind::Variable: return "Variable";
+    case SymbolKind::Constant: return "Constant";
+    case SymbolKind::Parameter: return "Parameter";
+    case SymbolKind::Procedure: return "Procedure";
+    case SymbolKind::Function: return "Function";
+    case SymbolKind::TypeName: return "TypeName";
+    case SymbolKind::Label: return "Label";
+    case SymbolKind::Builtin: return "Builtin";
+  }
+  return "Unknown";
+}
+
+const char* type_kind_name(TypeKind kind) {
+  switch (kind) {
+    case TypeKind::Error: return "Error";
+    case TypeKind::Void: return "Void";
+    case TypeKind::Integer: return "Integer";
+    case TypeKind::Real: return "Real";
+    case TypeKind::Boolean: return "Boolean";
+    case TypeKind::String: return "String";
+    case TypeKind::Procedure: return "Procedure";
+    case TypeKind::Function: return "Function";
+    case TypeKind::UserDefined: return "UserDefined";
+    case TypeKind::PhysicalQuantity: return "PhysicalQuantity";
+    case TypeKind::SymbolicExpr: return "SymbolicExpr";
+  }
+  return "Unknown";
+}
+
+const char* value_category_name(ValueCategory kind) {
+  switch (kind) {
+    case ValueCategory::Invalid: return "Invalid";
+    case ValueCategory::RValue: return "RValue";
+    case ValueCategory::LValue: return "LValue";
+  }
+  return "Unknown";
+}
+
+const char* builtin_kind_name(BuiltinKind kind) {
+  switch (kind) {
+    case BuiltinKind::None: return "None";
+    case BuiltinKind::Write: return "Write";
+    case BuiltinKind::WriteLn: return "WriteLn";
+    case BuiltinKind::Read: return "Read";
+    case BuiltinKind::ReadLn: return "ReadLn";
+  }
+  return "Unknown";
+}
+
+std::string const_value_string(const ConstValue& value) {
+  switch (value.kind) {
+    case ConstValue::Kind::None:
+      return "None";
+    case ConstValue::Kind::Int:
+      return "Int(" + std::to_string(value.intValue) + ")";
+    case ConstValue::Kind::Real:
+      return "Real(" + std::to_string(value.realValue) + ")";
+    case ConstValue::Kind::Bool:
+      return std::string("Bool(") + (value.boolValue ? "true" : "false") + ")";
+    case ConstValue::Kind::String:
+      return "String(\"" + value.stringValue + "\")";
+  }
+  return "Unknown";
+}
+
+template <class T>
+std::unordered_map<const T*, std::size_t> make_index_map(const std::vector<std::unique_ptr<T>>& items) {
+  std::unordered_map<const T*, std::size_t> index;
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    if (items[i]) index.emplace(items[i].get(), i);
+  }
+  return index;
+}
+
+std::unordered_map<const ::bucle::ast::BaseASTNode*, std::size_t>
+make_node_index_map(const ::bucle::ast::BaseASTNode& root) {
+  struct Collector final : ::bucle::ast::BaseASTNode::IVisitor {
+    std::vector<const ::bucle::ast::BaseASTNode*> nodes;
+
+    ::bucle::ast::BaseASTNode::VisitCtl::Action pre(const ::bucle::ast::BaseASTNode& node,
+                                                    int depth) override {
+      (void)depth;
+      nodes.push_back(&node);
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } collector;
+
+  root.traverse(collector);
+
+  std::unordered_map<const ::bucle::ast::BaseASTNode*, std::size_t> index;
+  for (std::size_t i = 0; i < collector.nodes.size(); ++i) {
+    index.emplace(collector.nodes[i], i);
+  }
+  return index;
+}
+
+template <class T>
+std::string ref_or_dash(const T* ptr,
+                        const std::unordered_map<const T*, std::size_t>& index,
+                        const char* prefix) {
+  if (!ptr) return "-";
+  auto it = index.find(ptr);
+  if (it == index.end()) return "?";
+  return std::string(prefix) + std::to_string(it->second);
+}
+
+std::string node_ref_or_dash(const ::bucle::ast::BaseASTNode* node,
+                             const std::unordered_map<const ::bucle::ast::BaseASTNode*, std::size_t>& index) {
+  if (!node) return "-";
+  auto it = index.find(node);
+  if (it == index.end()) return "?";
+  return "n" + std::to_string(it->second);
+}
+
+template <class V>
+std::vector<std::pair<std::size_t, V>> sort_node_map(
+  const std::unordered_map<const ::bucle::ast::BaseASTNode*, V>& map,
+  const std::unordered_map<const ::bucle::ast::BaseASTNode*, std::size_t>& nodeIndex) {
+  std::vector<std::pair<std::size_t, V>> rows;
+  rows.reserve(map.size());
+  for (const auto& it : map) {
+    auto nodeIt = nodeIndex.find(it.first);
+    if (nodeIt == nodeIndex.end()) continue;
+    rows.emplace_back(nodeIt->second, it.second);
+  }
+  std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
+    return a.first < b.first;
+  });
+  return rows;
+}
+
+template <class K, class V>
+std::vector<std::pair<K, V>> sort_by_key(const std::unordered_map<K, V>& map) {
+  std::vector<std::pair<K, V>> rows(map.begin(), map.end());
+  std::sort(rows.begin(), rows.end(), [](const auto& a, const auto& b) {
+    return a.first < b.first;
+  });
+  return rows;
+}
+
+} // namespace
+
+void print(const Context& sem,
+           const ::bucle::ast::BaseASTNode& root,
+           std::ostream& os) {
+  const auto scopeIndex = make_index_map(sem.scopes);
+  const auto symbolIndex = make_index_map(sem.symbols);
+  const auto typeIndex = make_index_map(sem.types);
+  const auto nodeIndex = make_node_index_map(root);
+  std::vector<const ::bucle::ast::BaseASTNode*> nodesByIndex(nodeIndex.size(), nullptr);
+  for (const auto& it : nodeIndex) {
+    if (it.second < nodesByIndex.size()) nodesByIndex[it.second] = it.first;
+  }
+
+  os << "language: " << sem.languageKey << '\n';
+
+  os << "types:\n";
+  for (std::size_t i = 0; i < sem.types.size(); ++i) {
+    const auto& type = sem.types[i];
+    if (!type) continue;
+    os << "  t" << i
+       << ": kind=" << type_kind_name(type->kind)
+       << " name=" << type->name;
+    if (!type->params.empty()) {
+      os << " params=[";
+      for (std::size_t j = 0; j < type->params.size(); ++j) {
+        if (j) os << ", ";
+        os << ref_or_dash(type->params[j], typeIndex, "t");
+      }
+      os << "]";
+    }
+    os << '\n';
+  }
+
+  os << "scopes:\n";
+  for (std::size_t i = 0; i < sem.scopes.size(); ++i) {
+    const auto& scope = sem.scopes[i];
+    if (!scope) continue;
+    os << "  s" << i
+       << ": kind=" << scope_kind_name(scope->kind)
+       << " parent=" << ref_or_dash(scope->parent, scopeIndex, "s")
+       << " owner=" << node_ref_or_dash(scope->owner, nodeIndex)
+       << '\n';
+
+    const auto names = sort_by_key(scope->names);
+    for (const auto& entry : names) {
+      os << "    name " << entry.first << " -> "
+         << ref_or_dash(entry.second, symbolIndex, "y") << '\n';
+    }
+  }
+
+  os << "symbols:\n";
+  for (std::size_t i = 0; i < sem.symbols.size(); ++i) {
+    const auto& symbol = sem.symbols[i];
+    if (!symbol) continue;
+    os << "  y" << i
+       << ": kind=" << symbol_kind_name(symbol->kind)
+       << " name=" << symbol->name
+       << " scope=" << ref_or_dash(symbol->scope, scopeIndex, "s")
+       << " decl=" << node_ref_or_dash(symbol->declNode, nodeIndex)
+       << " type=" << ref_or_dash(symbol->declaredType, typeIndex, "t")
+       << " mutable=" << (symbol->isMutable ? "true" : "false")
+       << " external=" << (symbol->isExternal ? "true" : "false")
+       << '\n';
+  }
+
+  os << "facts:\n";
+
+  os << "  owningScope:\n";
+  for (const auto& row : sort_node_map(sem.owningScope, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> " << ref_or_dash(row.second, scopeIndex, "s") << '\n';
+  }
+
+  os << "  resolvedSymbol:\n";
+  for (const auto& row : sort_node_map(sem.resolvedSymbol, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> " << ref_or_dash(row.second, symbolIndex, "y") << '\n';
+  }
+
+  os << "  resolvedType:\n";
+  for (const auto& row : sort_node_map(sem.resolvedType, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> " << ref_or_dash(row.second, typeIndex, "t") << '\n';
+  }
+
+  os << "  valueCategory:\n";
+  for (const auto& row : sort_node_map(sem.valueCategory, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> " << value_category_name(row.second) << '\n';
+  }
+
+  os << "  constValue:\n";
+  for (const auto& row : sort_node_map(sem.constValue, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> " << const_value_string(row.second) << '\n';
+  }
+
+  os << "  resolvedCall:\n";
+  for (const auto& row : sort_node_map(sem.resolvedCall, nodeIndex)) {
+    const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+    os << "    n" << row.first;
+    if (nodePtr) os << " " << node_name(*nodePtr);
+    os << " -> builtin=" << builtin_kind_name(row.second.builtin)
+       << " callee=" << ref_or_dash(row.second.calleeSymbol, symbolIndex, "y")
+       << " runtimeIntrinsic=" << (row.second.isRuntimeIntrinsic ? "true" : "false");
+    os << '\n';
+  }
+}
+
+} // namespace bucle::sem

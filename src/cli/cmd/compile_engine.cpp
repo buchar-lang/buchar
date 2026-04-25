@@ -40,6 +40,8 @@
 
 #include <bucle/lowering/ast_to_bir.hpp>          
 #include <bucle/lowering/bir_to_llvm.hpp>         
+#include <bucle/sem/execution.hpp>
+#include <bucle/sem/printer.hpp>
 #include <bucle/runtime/llvm_runtime.hpp>
 
 #include <bucle/llvm/pipeline.hpp>                
@@ -67,6 +69,68 @@ static bool map_builtin_token(const std::string& s, ::bucle::lex::TokenId& out) 
   if (s == "TK_EOF")       { out = TK_EOF;       return true; }
   if (s == "TK_INVALID")   { out = TK_INVALID;   return true; }
   return false;
+}
+
+static bool load_manifest_for_language(const bucle::cli::cmd::CompileOptions& opt,
+                                       fs::path& manifestPath,
+                                       Json& manifest,
+                                       std::string& err) {
+  if (!opt.language || *opt.language == "none") {
+    err = "No language selected for manifest-driven compilation.";
+    return false;
+  }
+
+  auto resolved = bucle::cli::paths::resolve_manifest_path(
+    *opt.language,
+    opt.languages_dir ? std::optional<fs::path>(*opt.languages_dir) : std::optional<fs::path>{});
+  if (!resolved) {
+    err = "Could not locate manifest for '" + *opt.language + "'";
+    return false;
+  }
+  manifestPath = *resolved;
+  if (!bucle::util::json::load_file(manifestPath.string(), manifest, &err)) {
+    return false;
+  }
+  return true;
+}
+
+static bool resolve_manifest_link(const fs::path& manifestPath,
+                                  const Json& manifest,
+                                  const char* section,
+                                  const char* key,
+                                  fs::path& out,
+                                  std::string& err) {
+  const Json& sec = J(manifest, section);
+  if (sec.is_null() || !sec.is_object()) {
+    err = std::string("Manifest missing '") + section + "' section.";
+    return false;
+  }
+  const Json& val = JG(sec, key);
+  if (val.is_null() || !val.is_string()) {
+    err = std::string("Manifest missing string '") + section + "." + key + "'.";
+    return false;
+  }
+  fs::path link = fs::path(val.get<std::string>());
+  if (link.is_absolute()) {
+    out = link;
+    return true;
+  }
+  if (fs::exists(link)) {
+    out = link;
+    return true;
+  }
+  out = manifestPath.parent_path() / link;
+  return true;
+}
+
+static ::bucle::sem::SemanticExecutionMode to_sem_mode(bucle::cli::cmd::CompileMode mode) {
+  switch (mode) {
+    case bucle::cli::cmd::CompileMode::Dynamic:
+      return ::bucle::sem::SemanticExecutionMode::Dynamic;
+    case bucle::cli::cmd::CompileMode::Hardcoded:
+      return ::bucle::sem::SemanticExecutionMode::Hardcoded;
+  }
+  return ::bucle::sem::SemanticExecutionMode::Hardcoded;
 }
 } // namespace
 
@@ -107,15 +171,25 @@ static inline bucle::llvmutil::OptLevel toLlOpt(bucle::cli::cmd::OptLevel o) {
 static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
                                const std::string&             languageKey,
                                const bucle::cli::cmd::CompileOptions& opt,
-                               const std::string&             baseInputPath)
+                               const std::string&             baseInputPath,
+                               const std::filesystem::path&   semanticContractPath = {})
 {
   // 1) AST passes
-  bucle::passes::PassManager pm;
-  pm.configureForLanguage(languageKey);
-  for (auto& name : opt.ast_passes) pm.addASTByName(name);
-  if (!pm.runOnAST(root)) {
-    std::cerr << "AST pass pipeline failed.\n";
+  ::bucle::sem::SemanticExecutionOptions semOpt;
+  semOpt.languageKey = languageKey;
+  semOpt.mode = to_sem_mode(opt.mode);
+  semOpt.astPasses = opt.ast_passes;
+  semOpt.semanticContractPath = semanticContractPath;
+  ::bucle::sem::SemanticExecutionResult semResult;
+  if (!::bucle::sem::runSemanticPipeline(root, semOpt, semResult)) {
+    std::cerr << "AST pass pipeline failed";
+    if (!semResult.error.empty()) std::cerr << ": " << semResult.error;
+    std::cerr << "\n";
     return 5;
+  }
+  if (opt.print_sem) {
+    std::cout << "-- SEM --\n";
+    ::bucle::sem::print(semResult.sem, root, std::cout);
   }
 
   // 2) AST -> BIR (with guard that a lowerer exists)
@@ -123,7 +197,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   {
     bucle::lowering::ASTLoweringOptions lo;
     lo.languageKey = languageKey;
-    lo.sem = &pm.semanticContext();
+    lo.sem = &semResult.sem;
 
     if (!bucle::lowering::hasAstToBirLowerer(languageKey)) {
       std::cerr << "Error: no AST -> BIR lowerer registered for language '"
@@ -149,7 +223,12 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   }
 
   // 4) BIR passes
-  for (auto& name : opt.bir_passes) pm.addBIRByName(name);
+  bucle::passes::PassManager pm;
+  pm.configureForLanguage(languageKey);
+  for (const auto& name : opt.bir_passes) {
+    if (name.empty()) continue;
+    pm.addBIRByName(name);
+  }
   if (!pm.runOnBIR(birMod)) {
     std::cerr << "BIR pass pipeline failed.\n";
     return 7;
@@ -204,7 +283,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
 // -------------------------------------------------------------------------------
 static int compile_one_dynamic(const CompileOptions& opt,
                                bucle::parser::CodeParser& codeParser,
-                               const std::string& path)
+                               const std::string& path,
+                               const std::filesystem::path& semanticContractPath = {})
 {
   // 1) Parse -> AST
   if (!codeParser.parseCode(path)) {
@@ -234,7 +314,7 @@ static int compile_one_dynamic(const CompileOptions& opt,
       std::cerr << "Error: --language is required to select AST/BIR/LLVM pipelines in dynamic mode.\n";
       return 2;
     }
-    return run_pipeline_on_ast(*root, langKey, opt, path);
+    return run_pipeline_on_ast(*root, langKey, opt, path, semanticContractPath);
   }
   return 0;
 }
@@ -297,6 +377,21 @@ int run_compile(const CompileOptions& opt) {
     return 2;
   }
 
+  fs::path manifestPath;
+  Json manifest;
+  fs::path semanticContractPath;
+  if (opt.language && *opt.language != "none") {
+    std::string merr;
+    if (!load_manifest_for_language(opt, manifestPath, manifest, merr)) {
+      std::cerr << "Error: " << merr << "\n";
+      return 2;
+    }
+    if (!resolve_manifest_link(manifestPath, manifest, "sem", "main", semanticContractPath, merr)) {
+      std::cerr << "Error: " << merr << "\n";
+      return 2;
+    }
+  }
+
   bucle::syntax::TerminalCatalog termCatalog("TOK_");
   bucle::syntax::SyntaxParser syn; syn.setTerminalCatalog(&termCatalog);
   if (!syn.parseSyntaxFile(*opt.syntax_file) || syn.getError() != 0) {
@@ -309,14 +404,17 @@ int run_compile(const CompileOptions& opt) {
 
   // ---------------- Manifest-driven lexer presets (match parse_engine) ----------------
   if (opt.language) {
-    std::string merr;
-    auto mj = bucle::cli::paths::load_manifest_resolved(*opt.language,
-              opt.languages_dir ? std::optional<fs::path>(*opt.languages_dir) : std::optional<fs::path>{},
-              merr);
-    if (!mj) {
-      std::cerr << "Warning: " << merr << " (continuing with default dynamic presets)\n";
-    } else {
-      const auto& M     = *mj;
+    if (manifest.is_null()) {
+      std::string merr;
+      auto mj = bucle::cli::paths::load_manifest_resolved(*opt.language,
+                opt.languages_dir ? std::optional<fs::path>(*opt.languages_dir) : std::optional<fs::path>{},
+                merr);
+      if (!mj) {
+        std::cerr << "Warning: " << merr << " (continuing with default dynamic presets)\n";
+      }
+    }
+    if (!manifest.is_null()) {
+      const auto& M     = manifest;
       const auto& Jgen  = J(M, "generator");
       const auto& Jlex  = JG(Jgen, "lexer");
       const auto& Jspec = JG(Jlex, "spec");
@@ -395,7 +493,7 @@ int run_compile(const CompileOptions& opt) {
 
   int rc = 0;
   for (const auto& path : opt.files) {
-    rc |= compile_one_dynamic(opt, codeParser, path);
+    rc |= compile_one_dynamic(opt, codeParser, path, semanticContractPath);
   }
   return rc;
 }

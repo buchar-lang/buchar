@@ -28,6 +28,7 @@ bucle compile [options] <files>...
 * `--bir-pass <name>` - BIR pass, repeatable, applied in order.
 * `--print-ast` - print AST before lowering.
 * `--print-flattened` - flatten sequence chains in AST printing. Default: `true`.
+* `--print-sem` - print semantic tables after semantic analysis and before AST -> BIR lowering.
 * `--print-bir` - print BIR after AST -> BIR lowering.
 * `--verify-bir` - verify BIR before LLVM lowering. Default: `true`.
 * `--verify-llvm` - verify LLVM IR before emission. Default: `true`.
@@ -80,6 +81,7 @@ On Windows, executable emission currently links through LLVM/LLD and the CRT-bas
 For the current Pascalli implementation:
 
 * semantic passes build scopes, collect declarations, resolve names, resolve builtins, and resolve basic types
+* `--print-sem` currently dumps the semantic context after the full semantic pass pipeline
 * lowering is already semantic-aware for:
   * identifiers
   * assignments

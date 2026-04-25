@@ -37,6 +37,7 @@ struct CompileOptions {
   std::optional<std::string> output_dir;               // per-file outputs into this dir, if provided
   bool print_ast = false;                              // before passes
   bool print_flattened = true;                         // print flattened ASTs
+  bool print_sem = false;                              // after semantic analysis
   bool print_bir = false;                              // after AST→BIR
   bool verify_bir = true;
   bool verify_llvm = true;

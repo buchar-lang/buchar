@@ -1,0 +1,72 @@
+// =============================================
+// File: src\sem\execution.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/sem/execution.hpp>
+
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/sem/interpreter.hpp>
+#include <bucle/passes/pass_manager.hpp>
+#include <bucle/util/json_wrapper.hpp>
+
+namespace bucle::sem {
+
+namespace {
+
+bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
+                            const SemanticExecutionOptions& options,
+                            SemanticExecutionResult& result) {
+  ::bucle::passes::PassManager pm;
+  pm.configureForLanguage(options.languageKey);
+  for (const auto& name : options.astPasses) {
+    if (name.empty()) continue;
+    (void)pm.addASTByName(name);
+  }
+  if (!pm.runOnAST(root)) return false;
+
+  result.sem = pm.takeSemanticContext();
+  result.error.clear();
+  return true;
+}
+
+bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
+                          const SemanticExecutionOptions& options,
+                          SemanticExecutionResult& result) {
+  if (options.semanticContractPath.empty()) {
+    result.error = "Dynamic semantic execution requires a semantic contract path.";
+    return false;
+  }
+
+  ::bucle::util::json::Json package;
+  std::string err;
+  if (!::bucle::util::json::load_file(options.semanticContractPath.string(), package, &err)) {
+    result.error = err;
+    return false;
+  }
+
+  if (!interpretSemanticPackage(package, root, result.sem, options.astPasses, err)) {
+    result.error = err;
+    return false;
+  }
+  if (result.sem.languageKey.empty()) result.sem.languageKey = options.languageKey;
+  result.error.clear();
+  return true;
+}
+
+} // namespace
+
+bool runSemanticPipeline(const ::bucle::ast::BaseASTNode& root,
+                         const SemanticExecutionOptions& options,
+                         SemanticExecutionResult& result) {
+  switch (options.mode) {
+    case SemanticExecutionMode::Dynamic:
+      return run_dynamic_pipeline(root, options, result);
+    case SemanticExecutionMode::Hardcoded:
+      return run_hardcoded_pipeline(root, options, result);
+  }
+  return false;
+}
+
+} // namespace bucle::sem

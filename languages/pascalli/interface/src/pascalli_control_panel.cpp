@@ -28,6 +28,7 @@
 #include <bucle/lang/language_init.hpp>      // register_language_init, BUCLE_REGISTER_LANGUAGE_INIT
 #include <bucle/lowering/ast_to_bir.hpp>     // registerAstToBirLowerer, ASTLoweringOptions
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>  // lower_ast_to_bir_entrypoint(...)
+#include <bucle/langs/pascalli/sem/json_hooks.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
 
 #include <bucle/passes/pass_plan.hpp>
@@ -45,6 +46,7 @@ static void register_pascalli_language()
 {
     // 0) Ensure common AST pass factories are available (idempotent).
     bucle::passes::register_basic_ast_passes();
+    ::bucle::langs::pascalli::sem::register_pascalli_semantic_json_hooks();
     ::bucle::langs::pascalli::sem::register_pascalli_semantic_passes();
 
     // 1) AST → BIR lowerer

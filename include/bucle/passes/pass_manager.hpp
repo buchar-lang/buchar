@@ -44,6 +44,7 @@ public:
   bool runOnBIR(::bucle::bir::Module& m);
   const ::bucle::sem::Context& semanticContext() const { return sem_; }
   ::bucle::sem::Context& semanticContext() { return sem_; }
+  ::bucle::sem::Context takeSemanticContext();
 private:
   std::string lang_;
   std::vector<std::unique_ptr<ASTPass>> ast_;

@@ -51,6 +51,7 @@ source text
 
 * [`references/ast_engine_overview.md`](./references/ast_engine_overview.md)
 * [`references/ast_generation_contract.md`](./references/ast_generation_contract.md)
+* [`references/semantic_instruction_vocabulary.md`](./references/semantic_instruction_vocabulary.md)
 * [`references/ast_computer_api.md`](./references/ast_computer_api.md)
 * [`references/ast_assembler_instruction_set.md`](./references/ast_assembler_instruction_set.md)
 * [`references/bucle_grammar.md`](./references/bucle_grammar.md)
