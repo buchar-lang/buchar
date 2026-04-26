@@ -10,6 +10,8 @@
 #include <bucle/bir/module.hpp>
 #include <bucle/bir/instruction.hpp>
 #include <initializer_list>
+#include <string>
+#include <vector>
 
 namespace bucle::bir {
 
@@ -69,7 +71,27 @@ struct Builder {
   void    store_ty(Type* valTy, ValueId ptr, ValueId val);
 
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
+  ValueId call_v(Function& callee, const std::vector<ValueId>& args, Type* retTy);
   void    ret_i32(ValueId v);
+  void    ret_void();
+  void    ret_val(Type* ty, ValueId v);
+
+  // ---- floating-point arithmetic ----
+  ValueId add_f64(ValueId a, ValueId b);
+  ValueId sub_f64(ValueId a, ValueId b);
+  ValueId mul_f64(ValueId a, ValueId b);
+  ValueId fdiv_f64(ValueId a, ValueId b);
+  ValueId fcmp_f64(ICmpPred p, ValueId a, ValueId b);
+
+  // ---- function parameter value ----
+  ValueId arg(int index, Type* ty = nullptr);
+
+  // ---- control-flow terminators ----
+  void br(const std::string& target);
+  void cond_br(ValueId cond, const std::string& if_true, const std::string& if_false);
+
+  // ---- dynamic function-type constructor ----
+  Type* typeFnV(Type* ret, const std::vector<Type*>& params);
 
   // convenience shorthands (naming mirrors the earlier sketch)
   Function* function(const std::string& name, Type* fnTy) { return &createFunction(name, fnTy); }

@@ -45,6 +45,49 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 * Preparing BUCLE semantic and lowering infrastructure so work done for PASCALLI remains reusable for BUCHAR.
 * Keeping the shared backend generic while moving language/runtime policy into cleaner semantic and runtime layers.
 
+### Pascalli lowering completion roadmap
+
+Goal: make every Pascalli construct that is already parsed and semantically analysed compile correctly to LLVM IR and produce a runnable executable.
+
+#### ~~Phase 1 — BIR / LLVM infrastructure~~ ✓ done
+
+#### ~~Phase 2 — Statement-level lowering architecture~~ ✓ done
+
+#### Phase 3 — Control flow
+
+* `if`/`else` → `lowerIf()` with `then_bb`, optional `else_bb`, `merge_bb`.
+* `while` → `lowerWhile()` with `header_bb`, `body_bb`, `exit_bb`.
+* `repeat`/`until` → `lowerRepeat()` with `body_bb`, `exit_bb`.
+* `for`/`to`/`downto` → `lowerFor()` with `header_bb`, `body_bb`, `exit_bb`; step encoded in `STEP_VALUE` child.
+* `break`/`continue` → loop context stack in `Context` threaded through nested loops.
+
+#### Phase 4 — Procedures and functions
+
+* Procedure/function declarations generate their own BIR `Function` objects.
+* Parameter slots allocated via `Op::Arg` + alloca + store at function entry.
+* `FunctionCallASTNode` evaluation in expression context.
+* General (non-builtin) `ProcedureCallStatementASTNode` calls.
+* Function return value via `resultSlot` — Pascal's `F := value` assignment idiom.
+* `forward` and `external` declarations (declare BIR function, skip body lowering).
+* Save/restore lowering context when entering/leaving a subroutine body.
+
+#### Phase 5 — Labels and goto
+
+* Lazy basic-block creation for labels: block created on first reference (handles forward goto).
+* `LabelEntryPointASTNode` → fall-through branch to named block, position there, lower attached statement.
+* `GotoStatementASTNode` → unconditional branch to the named label block.
+
+#### Phase 6 — Real-type arithmetic and boolean semantics
+
+* `BinaryOperatorASTNode` checks `resolved_type` of node/operands and emits FP ops for `Real` results.
+* `UnaryOperatorASTNode` emits FP negate for `Real`, boolean XOR-with-1 for `not` on `Boolean`.
+* Relational operators on `Real` operands emit `fcmp` rather than `icmp`.
+
+#### Phase 7 — Test golden updates and new test cases
+
+* Update affected existing goldens (`comparison_assignment_boolean` and any others broken by icmp fix).
+* Add semantic-harness test cases for: `if/else`, `while`, `for`, `repeat`, procedure call, function call, `break`/`continue`.
+
 ### Semantic JSON interpretation and side-by-side validation
 
 * Use this comparison loop to tighten the semantic instruction vocabulary and the JSON contract before implementing `bucle gen sem`.
@@ -78,6 +121,25 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 #### Phase 7: first validation of generated semantic C++
 
 ## Finished
+
+### Pascalli lowering — Phase 2: statement-level lowering architecture
+
+* Added `Context::currentFn` to track the BIR function currently being built.
+* Added `BirLowererVisitor::lowerStatement` — null/terminator guard + `accept(*this)` dispatch.
+* Added `BirLowererVisitor::lowerExprTree` — `collectPostOrder` + visit each node (unchanged post-order for expressions).
+* `CompoundStatementASTNode::visit` is now the sequential statement driver: iterates STATEMENTS via `forEachSequenceItem`, calls `lowerStatement` per item.
+* `AssignmentStatementASTNode::visit` and `ProcedureCallStatementASTNode::visit` call `lowerExprTree` on sub-expressions before emitting.
+* `ProgramDeclarationASTNode::visit` body walk replaced with `lowerStatement(mainNode)`.
+* Build: 5 objects, zero warnings. `run_sem.py` → OK (all existing goldens unchanged).
+
+### Pascalli lowering — Phase 1: BIR / LLVM infrastructure
+
+* Added `Op::Arg` instruction opcode for function-parameter access inside a callee body.
+* Added `Builder` helpers: `br`, `cond_br`, `ret_void`, `ret_val`, `call_v`, `typeFnV`, `arg`, `add_f64`, `sub_f64`, `mul_f64`, `fdiv_f64`, `fcmp_f64`.
+* Wired `Op::Icmp`, `Op::Fcmp`, `Op::Br`, `Op::CondBr`, `Op::Arg` in `bir_to_llvm.cpp`.
+* Added dedicated print cases for `Op::Arg`, `Op::Br`, `Op::CondBr` in `printer.cpp`.
+* Fixed `comparison_assignment_boolean` and `integer_relations_boolean_output` goldens — previously captured broken icmp-not-lowered behavior; now correct.
+* Build: 17 objects, zero warnings, all-pass on `run_sem.py`.
 
 ### AST roadmap and contract design
 

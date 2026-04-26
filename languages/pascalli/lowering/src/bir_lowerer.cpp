@@ -168,6 +168,7 @@ Function* BirLowererVisitor::ensureMain() {
   Function& F = C.B.createFunction("main", fnT);
   BasicBlock& entry = C.B.createBlock(F, "entry");
   C.B.positionAtEnd(&entry);
+  C.currentFn = &F;
   return &F;
 }
 
@@ -278,6 +279,9 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::IdentifierAST
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::AssignmentStatementASTNode& n) {
+  lowerExprTree(n.get_RHS());
+  lowerExprTree(n.get_LHS());
+
   const auto* lhs = dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(n.get_LHS());
   if (!lhs) return;
 
@@ -298,7 +302,8 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::AssignmentSta
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureCallStatementASTNode& n) {
-  auto* args   = n.get_ARGUMENTS();
+  auto* args = n.get_ARGUMENTS();
+  lowerExprTree(args);
 
   if (is_write_call(C, n) || is_writeln_call(C, n)) {
     forEachSequenceItem(args, [&](const ::bucle::ast::BaseASTNode& node) {
@@ -315,8 +320,9 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureCall
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::CompoundStatementASTNode& n) {
-  // nothing to do here; statements already visited in post-order and emit into current block
-  (void)n;
+  forEachSequenceItem(n.get_STATEMENTS(), [&](const ::bucle::ast::BaseASTNode& stmt) {
+    lowerStatement(&stmt);
+  });
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode& n) {
@@ -349,12 +355,11 @@ void BirLowererVisitor::visit(const ProgramDeclarationASTNode& n) {
     });
   }
 
-  // 2) Lower MAIN body in post-order so expr values are in C.val before stmt emission.
+  // 2) Lower MAIN body via statement-level dispatch.
+  //    CompoundStatementASTNode::visit drives each statement sequentially;
+  //    expression subtrees are evaluated via lowerExprTree (post-order).
   if (const auto* mainNode = n.get_MAIN()) {
-    auto order = collectPostOrder(*mainNode);
-    for (const auto* nd : order) {
-      const_cast<::bucle::ast::BaseASTNode*>(nd)->accept(*this);
-    }
+    lowerStatement(mainNode);
   }
 
   // 3) If current block has no terminator, append "ret i32 0"
@@ -365,8 +370,26 @@ void BirLowererVisitor::visit(const ProgramDeclarationASTNode& n) {
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::SequenceItemASTNode& n) {
-  // no emission; items lowered individually; the chain is traversed by post-order collector
+  // no emission; items are driven individually by the statement-level dispatcher
   (void)n;
+}
+
+// -------- Statement-level driver --------
+
+void BirLowererVisitor::lowerStatement(const ::bucle::ast::BaseASTNode* stmt) {
+  if (!stmt) return;
+  if (blockHasTerminator(C.B.BB)) return;
+  const_cast<::bucle::ast::BaseASTNode*>(stmt)->accept(*this);
+}
+
+// -------- Expression subtree driver --------
+
+void BirLowererVisitor::lowerExprTree(const ::bucle::ast::BaseASTNode* expr) {
+  if (!expr) return;
+  auto order = collectPostOrder(*expr);
+  for (const auto* nd : order) {
+    const_cast<::bucle::ast::BaseASTNode*>(nd)->accept(*this);
+  }
 }
 
 } // namespace

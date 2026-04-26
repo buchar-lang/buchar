@@ -9,9 +9,11 @@ source_filename = "bucle-module"
 define i32 @main() {
 entry:
   %0 = alloca i1, align 1
+  store i1 true, ptr %0, align 1
   %1 = load i1, ptr %0, align 1
   call void @write_bool(i1 %1)
   call void @write_newline()
+  store i1 false, ptr %0, align 1
   %2 = load i1, ptr %0, align 1
   call void @write_bool(i1 %2)
   call void @write_newline()

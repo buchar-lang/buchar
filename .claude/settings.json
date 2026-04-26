@@ -1,0 +1,47 @@
+{
+  "defaultMode": "default",
+
+  "permissions": {
+
+    "allow": [
+      "Read(**)",
+
+      "Bash(git status)",
+      "Bash(git log *)",
+      "Bash(git diff *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git stash list)",
+
+      "Bash(cmake *)",
+      "Bash(ninja *)",
+      "Bash(clang-cl *)",
+      "Bash(clang++ *)",
+      "Bash(lld-link *)",
+      "Bash(llvm-* *)"
+    ],
+
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git stash *)",
+      "Bash(git checkout *)",
+      "Bash(git merge *)",
+      "Bash(git reset *)",
+      "Write(**)",
+      "Edit(**)"
+    ],
+
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git remote add *)",
+      "Bash(git remote set-url *)",
+      "Bash(git remote remove *)",
+      "WebFetch(*)"
+    ]
+  },
+
+  "attribution": {
+    "commits": false,
+    "pullRequests": false
+  }
+}

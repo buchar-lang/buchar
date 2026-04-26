@@ -18,6 +18,7 @@ enum class Op {
   ConstI64,
   ConstF64,
   ConstCString,
+  Arg,          // function parameter value; immI64 = 0-based parameter index
   Add, Sub, Mul, UDiv, SDiv, FDiv,
   URem, SRem,
   And, Or, Xor, Shl, LShr, AShr,

@@ -43,6 +43,7 @@ static const char* opName(Op op) {
     case Op::ConstI64: return "const.i64";
     case Op::ConstF64: return "const.f64";
     case Op::ConstCString: return "const.cstr";
+    case Op::Arg:      return "arg";
     case Op::Add:      return "add";
     case Op::Sub:      return "sub";
     case Op::Mul:      return "mul";
@@ -114,6 +115,19 @@ static void printInstr(const Instr& I, std::ostream& os) {
 
     case Op::ConstCString:
       os << name << " \"" << I.immStr << "\"";
+      return;
+
+    case Op::Arg:
+      os << name << " " << I.immI64;
+      return;
+
+    case Op::Br:
+      os << name << " " << I.immStr;
+      return;
+
+    case Op::CondBr:
+      os << name << " %" << (I.ops.empty() ? 0 : I.ops[0])
+         << ", " << I.immStr << ", " << I.callee;
       return;
 
     // typed N-ary integer/bitwise ops

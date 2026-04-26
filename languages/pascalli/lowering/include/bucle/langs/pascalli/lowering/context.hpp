@@ -39,6 +39,9 @@ struct Context {
   // storage slots for resolved symbols
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::ValueId> slots;
 
+  // BIR function currently being lowered into (set by ensureMain / subroutine entry)
+  ::bucle::bir::Function* currentFn = nullptr;
+
   explicit Context(::bucle::bir::Module& m, const ::bucle::sem::Context* sem = nullptr)
       : M(m), B(&m), S(sem) {}
 };

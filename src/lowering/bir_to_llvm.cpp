@@ -192,6 +192,12 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
   for (auto& F : BM.funcs) {
     llvm::Function* LF = FMap[&F];
 
+    // Build a name → llvm::BasicBlock* map for branch-target resolution
+    std::unordered_map<std::string, llvm::BasicBlock*> nameToLLVMBB;
+    for (auto& BB : F.blocks) {
+      nameToLLVMBB[BB.name] = BBMap[&BB];
+    }
+
     std::unordered_map<bucle::bir::ValueId, llvm::Value*> VMap;
     auto putIfHasResult = [&](const bucle::bir::Instr& I, llvm::Value* V) {
       if (!I.hasResult) return;
@@ -348,6 +354,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
             break;
           }
 
+          case Op::Arg:
           case Op::Icmp:
           case Op::Fcmp:
           case Op::Load:
@@ -356,6 +363,87 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::GEP:
           case Op::Br: case Op::CondBr: case Op::Phi:
           case Op::Select: case Op::Cast:
+            // Op::Arg — read the Nth llvm::Argument of the current function
+            if (I.op == Op::Arg) {
+              int idx = static_cast<int>(I.immI64);
+              auto argIt = LF->arg_begin();
+              std::advance(argIt, idx);
+              if (argIt != LF->arg_end()) {
+                putIfHasResult(I, &*argIt);
+              }
+              break;
+            }
+
+            // Op::Icmp — integer comparison
+            if (I.op == Op::Icmp) {
+              if (I.ops.size() < 2) break;
+              llvm::Value* L = valueOrNull(I.ops[0]);
+              llvm::Value* R = valueOrNull(I.ops[1]);
+              if (!L || !R) break;
+              if (L->getType() != R->getType()) {
+                if (L->getType()->isIntegerTy() && R->getType()->isIntegerTy())
+                  R = B.CreateIntCast(R, L->getType(), /*isSigned*/ true);
+              }
+              llvm::Value* V = nullptr;
+              using P = bucle::bir::ICmpPred;
+              switch (I.icmpPred) {
+                case P::EQ:  V = B.CreateICmpEQ (L, R); break;
+                case P::NE:  V = B.CreateICmpNE (L, R); break;
+                case P::ULT: V = B.CreateICmpULT(L, R); break;
+                case P::ULE: V = B.CreateICmpULE(L, R); break;
+                case P::UGT: V = B.CreateICmpUGT(L, R); break;
+                case P::UGE: V = B.CreateICmpUGE(L, R); break;
+                case P::SLT: V = B.CreateICmpSLT(L, R); break;
+                case P::SLE: V = B.CreateICmpSLE(L, R); break;
+                case P::SGT: V = B.CreateICmpSGT(L, R); break;
+                case P::SGE: V = B.CreateICmpSGE(L, R); break;
+              }
+              if (V) putIfHasResult(I, V);
+              break;
+            }
+
+            // Op::Fcmp — floating-point comparison (ordered)
+            if (I.op == Op::Fcmp) {
+              if (I.ops.size() < 2) break;
+              llvm::Value* L = valueOrNull(I.ops[0]);
+              llvm::Value* R = valueOrNull(I.ops[1]);
+              if (!L || !R) break;
+              llvm::Value* V = nullptr;
+              using P = bucle::bir::ICmpPred;
+              switch (I.icmpPred) {
+                case P::EQ:  V = B.CreateFCmpOEQ(L, R); break;
+                case P::NE:  V = B.CreateFCmpONE(L, R); break;
+                case P::SLT: V = B.CreateFCmpOLT(L, R); break;
+                case P::SLE: V = B.CreateFCmpOLE(L, R); break;
+                case P::SGT: V = B.CreateFCmpOGT(L, R); break;
+                case P::SGE: V = B.CreateFCmpOGE(L, R); break;
+                default:     V = B.CreateFCmpOEQ(L, R); break;
+              }
+              if (V) putIfHasResult(I, V);
+              break;
+            }
+
+            // Op::Br — unconditional branch
+            if (I.op == Op::Br) {
+              auto it = nameToLLVMBB.find(I.immStr);
+              if (it != nameToLLVMBB.end()) B.CreateBr(it->second);
+              break;
+            }
+
+            // Op::CondBr — conditional branch
+            if (I.op == Op::CondBr) {
+              if (I.ops.empty()) break;
+              llvm::Value* cond = valueOrNull(I.ops[0]);
+              if (!cond) break;
+              if (!cond->getType()->isIntegerTy(1))
+                cond = B.CreateICmpNE(cond, llvm::ConstantInt::get(cond->getType(), 0));
+              auto itT = nameToLLVMBB.find(I.immStr);
+              auto itF = nameToLLVMBB.find(I.callee);
+              if (itT != nameToLLVMBB.end() && itF != nameToLLVMBB.end())
+                B.CreateCondBr(cond, itT->second, itF->second);
+              break;
+            }
+
             if (I.op == Op::Alloca) {
               llvm::Type* elemTy = llvm::Type::getInt64Ty(C);
               if (I.ty && I.ty->kind == bucle::bir::TypeKind::Ptr && !I.ty->params.empty()) {

@@ -87,6 +87,12 @@ public:
 private:
   Context& C;
   ::bucle::bir::Function* ensureMain();
+
+  // Statement-level driver: null/terminator guard then accept(*this).
+  void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);
+
+  // Expression subtree driver: collectPostOrder then accept(*this) on each node.
+  void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
 };
 
 } // namespace bucle::langs::pascalli::lowering

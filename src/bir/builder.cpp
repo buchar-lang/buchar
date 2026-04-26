@@ -203,7 +203,13 @@ void Builder::store_ty(Type* valTy, ValueId ptr, ValueId val) {
 
 ValueId Builder::call(Function& callee, std::initializer_list<ValueId> args, Type* retTy) {
   Instr I; I.op = Op::Call; I.ty = retTy; I.ops.assign(args.begin(), args.end());
-  // If return type is void, the call has no result
+  I.hasResult = (retTy && retTy->kind != TypeKind::Void);
+  I.callee = callee.name;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::call_v(Function& callee, const std::vector<ValueId>& args, Type* retTy) {
+  Instr I; I.op = Op::Call; I.ty = retTy; I.ops = args;
   I.hasResult = (retTy && retTy->kind != TypeKind::Void);
   I.callee = callee.name;
   return emit(std::move(I)).id;
@@ -212,6 +218,74 @@ ValueId Builder::call(Function& callee, std::initializer_list<ValueId> args, Typ
 void Builder::ret_i32(ValueId v) {
   Instr I; I.op = Op::Ret; I.hasResult = false; I.ty = typeI32(); I.ops = {v};
   emit(std::move(I));
+}
+
+void Builder::ret_void() {
+  Instr I; I.op = Op::Ret; I.hasResult = false; I.ty = typeVoid();
+  emit(std::move(I));
+}
+
+void Builder::ret_val(Type* ty, ValueId v) {
+  Instr I; I.op = Op::Ret; I.hasResult = false; I.ty = ty; I.ops = {v};
+  emit(std::move(I));
+}
+
+// ---- floating-point arithmetic ----
+
+ValueId Builder::add_f64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Add; I.hasResult = true; I.ty = typeF64(); I.ops = {a, b};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::sub_f64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Sub; I.hasResult = true; I.ty = typeF64(); I.ops = {a, b};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::mul_f64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::Mul; I.hasResult = true; I.ty = typeF64(); I.ops = {a, b};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::fdiv_f64(ValueId a, ValueId b) {
+  Instr I; I.op = Op::SDiv; I.hasResult = true; I.ty = typeF64(); I.ops = {a, b};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::fcmp_f64(ICmpPred p, ValueId a, ValueId b) {
+  Instr I; I.op = Op::Fcmp; I.hasResult = true; I.ty = typeI1(); I.ops = {a, b}; I.icmpPred = p;
+  return emit(std::move(I)).id;
+}
+
+// ---- function parameter value ----
+
+ValueId Builder::arg(int index, Type* ty) {
+  Instr I; I.op = Op::Arg; I.hasResult = true;
+  I.ty = ty ? ty : typeI64();
+  I.immI64 = static_cast<long long>(index);
+  return emit(std::move(I)).id;
+}
+
+// ---- control-flow terminators ----
+
+void Builder::br(const std::string& target) {
+  Instr I; I.op = Op::Br; I.hasResult = false; I.immStr = target;
+  emit(std::move(I));
+}
+
+void Builder::cond_br(ValueId cond, const std::string& if_true, const std::string& if_false) {
+  Instr I; I.op = Op::CondBr; I.hasResult = false;
+  I.ops = {cond}; I.immStr = if_true; I.callee = if_false;
+  emit(std::move(I));
+}
+
+// ---- dynamic function-type constructor ----
+
+Type* Builder::typeFnV(Type* ret, const std::vector<Type*>& params) {
+  Type T; T.kind = TypeKind::Function;
+  T.params = params;
+  T.params.push_back(ret);
+  return append_type(M, std::move(T));
 }
 
 } // namespace bucle::bir
