@@ -1,0 +1,99 @@
+-- SEM --
+language: pascalli
+types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=Integer name=integer
+  t3: kind=Real name=real
+  t4: kind=Boolean name=boolean
+  t5: kind=String name=string
+scopes:
+  s0: kind=Global parent=- owner=n0
+    name n -> y0
+    name writeln -> y1
+  s1: kind=Block parent=s0 owner=n9
+  s2: kind=Block parent=s1 owner=n19
+symbols:
+  y0: kind=Variable name=n scope=s0 decl=n7 type=t2 mutable=true external=false
+  y1: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+facts:
+  owningScope:
+    n0 pascalli::ProgramDeclarationASTNode -> s0
+    n1 pascalli::IdentifierASTNode -> s0
+    n2 pascalli::SequenceItemASTNode -> s0
+    n3 pascalli::VarDeclarationBlockASTNode -> s0
+    n4 pascalli::SequenceItemASTNode -> s0
+    n5 pascalli::VarDeclarationItemASTNode -> s0
+    n6 pascalli::SequenceItemASTNode -> s0
+    n7 pascalli::IdentifierASTNode -> s0
+    n8 pascalli::TypeSpecificationItemASTNode -> s0
+    n9 pascalli::CompoundStatementASTNode -> s1
+    n10 pascalli::SequenceItemASTNode -> s1
+    n11 pascalli::AssignmentStatementASTNode -> s1
+    n12 pascalli::IdentifierASTNode -> s1
+    n13 pascalli::NumberASTNode -> s1
+    n14 pascalli::SequenceItemASTNode -> s1
+    n15 pascalli::WhileStatementASTNode -> s1
+    n16 pascalli::BinaryOperatorASTNode -> s1
+    n17 pascalli::IdentifierASTNode -> s1
+    n18 pascalli::NumberASTNode -> s1
+    n19 pascalli::CompoundStatementASTNode -> s2
+    n20 pascalli::SequenceItemASTNode -> s2
+    n21 pascalli::ProcedureCallStatementASTNode -> s2
+    n22 pascalli::IdentifierASTNode -> s2
+    n23 pascalli::SequenceItemASTNode -> s2
+    n24 pascalli::IdentifierASTNode -> s2
+    n25 pascalli::SequenceItemASTNode -> s2
+    n26 pascalli::AssignmentStatementASTNode -> s2
+    n27 pascalli::IdentifierASTNode -> s2
+    n28 pascalli::BinaryOperatorASTNode -> s2
+    n29 pascalli::IdentifierASTNode -> s2
+    n30 pascalli::NumberASTNode -> s2
+  resolvedSymbol:
+    n7 pascalli::IdentifierASTNode -> y0
+    n12 pascalli::IdentifierASTNode -> y0
+    n17 pascalli::IdentifierASTNode -> y0
+    n22 pascalli::IdentifierASTNode -> y1
+    n24 pascalli::IdentifierASTNode -> y0
+    n27 pascalli::IdentifierASTNode -> y0
+    n29 pascalli::IdentifierASTNode -> y0
+  resolvedType:
+    n1 pascalli::IdentifierASTNode -> t0
+    n5 pascalli::VarDeclarationItemASTNode -> t2
+    n7 pascalli::IdentifierASTNode -> t2
+    n8 pascalli::TypeSpecificationItemASTNode -> t2
+    n12 pascalli::IdentifierASTNode -> t2
+    n13 pascalli::NumberASTNode -> t2
+    n16 pascalli::BinaryOperatorASTNode -> t4
+    n17 pascalli::IdentifierASTNode -> t2
+    n18 pascalli::NumberASTNode -> t2
+    n21 pascalli::ProcedureCallStatementASTNode -> t1
+    n22 pascalli::IdentifierASTNode -> t0
+    n24 pascalli::IdentifierASTNode -> t2
+    n27 pascalli::IdentifierASTNode -> t2
+    n28 pascalli::BinaryOperatorASTNode -> t2
+    n29 pascalli::IdentifierASTNode -> t2
+    n30 pascalli::NumberASTNode -> t2
+  valueCategory:
+    n1 pascalli::IdentifierASTNode -> Invalid
+    n5 pascalli::VarDeclarationItemASTNode -> RValue
+    n7 pascalli::IdentifierASTNode -> LValue
+    n8 pascalli::TypeSpecificationItemASTNode -> RValue
+    n12 pascalli::IdentifierASTNode -> LValue
+    n13 pascalli::NumberASTNode -> RValue
+    n16 pascalli::BinaryOperatorASTNode -> RValue
+    n17 pascalli::IdentifierASTNode -> LValue
+    n18 pascalli::NumberASTNode -> RValue
+    n21 pascalli::ProcedureCallStatementASTNode -> RValue
+    n22 pascalli::IdentifierASTNode -> RValue
+    n24 pascalli::IdentifierASTNode -> LValue
+    n27 pascalli::IdentifierASTNode -> LValue
+    n28 pascalli::BinaryOperatorASTNode -> RValue
+    n29 pascalli::IdentifierASTNode -> LValue
+    n30 pascalli::NumberASTNode -> RValue
+  constValue:
+    n13 pascalli::NumberASTNode -> Int(3)
+    n18 pascalli::NumberASTNode -> Int(0)
+    n30 pascalli::NumberASTNode -> Int(1)
+  resolvedCall:
+    n21 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y1 runtimeIntrinsic=false

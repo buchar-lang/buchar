@@ -8,16 +8,20 @@
 #define BUCLE_BIR_MODULE_HPP
 
 #include <string>
+#include <deque>
 #include <vector>
 #include <bucle/bir/function.hpp>
 #include <bucle/bir/types.hpp>
 
 namespace bucle::bir {
 
+// funcs is a std::deque so that push_back (e.g. adding runtime-hook stubs)
+// never invalidates existing Function* pointers held by Builder::F or
+// the lowering context's currentFn.
 struct Module {
   std::string name = "bucle-module";
   std::vector<Type*> types;     // optional; for uniqueing later
-  std::vector<Function> funcs;
+  std::deque<Function> funcs;
   // TODO: globals, data layout, attrs
 };
 

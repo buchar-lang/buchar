@@ -45,48 +45,9 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 * Preparing BUCLE semantic and lowering infrastructure so work done for PASCALLI remains reusable for BUCHAR.
 * Keeping the shared backend generic while moving language/runtime policy into cleaner semantic and runtime layers.
 
-### Pascalli lowering completion roadmap
+### Pascalli lowering completion roadmap — ✓ all 7 phases complete
 
-Goal: make every Pascalli construct that is already parsed and semantically analysed compile correctly to LLVM IR and produce a runnable executable.
-
-#### ~~Phase 1 — BIR / LLVM infrastructure~~ ✓ done
-
-#### ~~Phase 2 — Statement-level lowering architecture~~ ✓ done
-
-#### Phase 3 — Control flow
-
-* `if`/`else` → `lowerIf()` with `then_bb`, optional `else_bb`, `merge_bb`.
-* `while` → `lowerWhile()` with `header_bb`, `body_bb`, `exit_bb`.
-* `repeat`/`until` → `lowerRepeat()` with `body_bb`, `exit_bb`.
-* `for`/`to`/`downto` → `lowerFor()` with `header_bb`, `body_bb`, `exit_bb`; step encoded in `STEP_VALUE` child.
-* `break`/`continue` → loop context stack in `Context` threaded through nested loops.
-
-#### Phase 4 — Procedures and functions
-
-* Procedure/function declarations generate their own BIR `Function` objects.
-* Parameter slots allocated via `Op::Arg` + alloca + store at function entry.
-* `FunctionCallASTNode` evaluation in expression context.
-* General (non-builtin) `ProcedureCallStatementASTNode` calls.
-* Function return value via `resultSlot` — Pascal's `F := value` assignment idiom.
-* `forward` and `external` declarations (declare BIR function, skip body lowering).
-* Save/restore lowering context when entering/leaving a subroutine body.
-
-#### Phase 5 — Labels and goto
-
-* Lazy basic-block creation for labels: block created on first reference (handles forward goto).
-* `LabelEntryPointASTNode` → fall-through branch to named block, position there, lower attached statement.
-* `GotoStatementASTNode` → unconditional branch to the named label block.
-
-#### Phase 6 — Real-type arithmetic and boolean semantics
-
-* `BinaryOperatorASTNode` checks `resolved_type` of node/operands and emits FP ops for `Real` results.
-* `UnaryOperatorASTNode` emits FP negate for `Real`, boolean XOR-with-1 for `not` on `Boolean`.
-* Relational operators on `Real` operands emit `fcmp` rather than `icmp`.
-
-#### Phase 7 — Test golden updates and new test cases
-
-* Update affected existing goldens (`comparison_assignment_boolean` and any others broken by icmp fix).
-* Add semantic-harness test cases for: `if/else`, `while`, `for`, `repeat`, procedure call, function call, `break`/`continue`.
+All Pascalli constructs that were already parsed and semantically analysed now compile correctly to LLVM IR and produce runnable executables. See the Finished section for per-phase detail.
 
 ### Semantic JSON interpretation and side-by-side validation
 
@@ -121,6 +82,64 @@ Goal: make every Pascalli construct that is already parsed and semantically anal
 #### Phase 7: first validation of generated semantic C++
 
 ## Finished
+
+### Pascalli lowering — Phase 7: test golden updates and new test cases
+
+* Golden updates already performed in Phase 1 (`comparison_assignment_boolean`, `integer_relations_boolean_output`).
+* New sem harness test cases added across all phases; total coverage at completion: 23 tests.
+* `break`/`continue` in a while loop: `break_continue` test — skips `i=3` via `continue`, exits at `i=6` via `break`.
+* `for`/`downto`: `for_downto` test — counts 3, 2, 1.
+* All 23 tests green on `run_sem.py` (dynamic + hardcoded modes).
+
+### Pascalli lowering — Phase 6: real-type arithmetic and boolean semantics
+
+* `BinaryOperatorASTNode::visit`: reads `resolved_type` of the node (`fp`) and of the LHS (`fpCmp`).
+  * Arithmetic ops (`+`, `-`, `*`, `/`): emit `add_f64`/`sub_f64`/`mul_f64`/`fdiv_f64` when `fp`, integer otherwise.
+  * Pascal `/` always produces a real result; `div` is always integer truncating division.
+  * Relational ops (`=`, `<>`, `<`, `<=`, `>`, `>=`): emit `fcmp_f64` when operands are Real, `icmp_i64` otherwise.
+  * Bitwise/logical ops (`and`, `or`, `xor`, `shl`, `shr`): always integer — no change.
+* `UnaryOperatorASTNode::visit`:
+  * `-` on Real: `sub_f64(0.0, v)`.
+  * `not` on Boolean: `xor_i64(v, const_i1(true))`. Note: `xor_i64` tags the BIR instruction as i64 type (that is what the builder helper sets), but in the LLVM lowering `B.CreateXor(L, R)` infers the i1 result type from the actual LLVM operand types — both operands are i1 values, so the generated LLVM IR is a correct `xor i1 %v, 1`. The BIR type tag is for display/introspection only; the LLVM type is always derived from the operands. This is consistent with how `icmp_i64` produces i1 results even though the helper name says i64.
+  * `-` on Integer / `not` on Integer: unchanged.
+* Added 2 new sem harness test cases: `real_arithmetic`, `boolean_not`.
+* Build: 3 objects, zero warnings. `run_sem.py` → OK (21 tests).
+
+### Pascalli lowering — Phase 5: labels and goto
+
+* Added `Context::labelBlocks` (label name → `BasicBlock*`); saved/restored in `lowerSubroutineBody`.
+* Added `BirLowererVisitor::getOrCreateLabelBlock` — lazily creates a block in `C.currentFn` on first reference, saves/restores `C.B.BB` to avoid displacing the builder, returns a stable `std::deque`-backed pointer.
+* `LabelEntryPointASTNode::visit`: fall-through branch if current block is unterminated, position at label block, lower attached statement.
+* `GotoStatementASTNode::visit`: get-or-create label block, emit unconditional branch if current block is unterminated.
+* Fixed forward-goto dead-code scenario: `CompoundStatementASTNode::visit` now bypasses the `lowerStatement` terminator guard specifically for `LabelEntryPointASTNode` via `dynamic_cast`. Regular statements are still skipped as dead code; label blocks are always processed since they may have predecessors from other goto statements.
+* Added 2 new sem harness test cases: `goto_forward` (skips dead code), `goto_loop` (backward goto simulating a loop).
+* Build: 5 objects, zero warnings. `run_sem.py` → OK (19 tests).
+
+### Pascalli lowering — Phase 4: procedures and functions
+
+* Added `Context::resultSlot`, `resultType`, `symToFn` fields.
+* `IdentifierASTNode::visit` extended: Function symbols with `resultSlot != kNoValue` map to the result slot (for `F := expr`) or load from it (for reading `F`).
+* `ProcedureDeclarationASTNode::visit` and `FunctionDeclarationASTNode::visit` now create BIR `Function` objects, register in `symToFn`, and call `lowerSubroutineBody`.
+* `lowerSubroutineBody`: saves/restores context, creates entry block, allocates param slots via `Op::Arg` + alloca + store, allocates result slot for functions, lowers implementation sequence, emits return terminator.
+* `FunctionCallASTNode::visit` emits a `call_v` using args already in `C.val` (post-order guarantees children are visited first — no re-evaluation).
+* General `ProcedureCallStatementASTNode` calls (non-builtin) resolved via `symToFn`.
+* `forward`/`external` detection: checks if IMPLEMENTATION's first item is a `StringASTNode`.
+* `read`/`readln` guarded with early return to prevent crashes.
+* Fixed double-eval bug: `FunctionCallASTNode::visit` must NOT call `lowerExprTree(ARGUMENTS)`.
+* Added 2 new sem harness test cases: `proc_call_basic`, `func_call_basic`.
+* Build: 3 objects, zero warnings. `run_sem.py` → OK (17 tests).
+
+### Pascalli lowering — Phase 3: control flow
+
+* Implemented `if`/`else`, `while`, `repeat`/`until`, `for`/`to`/`downto`, `break`/`continue`, `case`/`otherwise`.
+* Added `LoopContext` struct and `loopStack` to Context; `break` → loop exit, `continue` → loop header/step.
+* Added `blockCounter` + `freshLabel()` to Context for unique block names.
+* Fixed two iterator-invalidation bugs caused by `std::vector::push_back` reallocating under active raw pointers:
+  * `Function::blocks` changed from `std::vector<BasicBlock>` to `std::deque<BasicBlock>` (`function.hpp`) — prevents BasicBlock* invalidation during block creation.
+  * `Module::funcs` changed from `std::vector<Function>` to `std::deque<Function>` (`module.hpp`) — prevents Function*/currentFn invalidation when runtime-hook stubs are added during lowering.
+* Added `<vector>` include to `bir_lowerer.cpp` (used by case statement's local vectors).
+* Added 5 new sem harness test cases: `if_else_basic`, `while_countdown`, `repeat_until_basic`, `for_to_basic`, `case_basic`.
+* Build: 17 objects, zero warnings. `run_sem.py` → OK (15 tests).
 
 ### Pascalli lowering — Phase 2: statement-level lowering architecture
 

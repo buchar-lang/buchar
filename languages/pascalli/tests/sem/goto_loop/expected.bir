@@ -1,0 +1,30 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 3
+      store.i64(%1, %2)
+      br label.again
+    label.again:
+      %3 = load.i64(%1)
+      %4 = const.i64 0
+      %5 = icmp.sgt.i1 %3, %4
+      condbr %5, if.then0, if.merge1
+    if.then0:
+      %6 = load.i64(%1)
+      call void @write_i64(%6)
+      call void @write_newline()
+      %7 = load.i64(%1)
+      %8 = const.i64 1
+      %9 = sub.i64 %7, %8
+      store.i64(%1, %9)
+      br label.again
+    if.merge1:
+      %10 = const.i64 0
+      ret.i32 %10
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}

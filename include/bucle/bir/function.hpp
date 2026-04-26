@@ -8,16 +8,18 @@
 #define BUCLE_BIR_FUNCTION_HPP
 
 #include <string>
-#include <vector>
+#include <deque>
 #include <bucle/bir/basic_block.hpp>
 #include <bucle/bir/types.hpp>
 
 namespace bucle::bir {
 
+// blocks is a std::deque so that push_back never invalidates existing
+// BasicBlock* pointers or references held by the Builder or lowering visitors.
 struct Function {
   std::string name;
   Type* type = nullptr; // function type
-  std::vector<BasicBlock> blocks;
+  std::deque<BasicBlock> blocks;
 };
 
 } // namespace bucle::bir

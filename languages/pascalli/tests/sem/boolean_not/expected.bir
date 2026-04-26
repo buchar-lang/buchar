@@ -1,0 +1,26 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 1
+      store.i1(%1, %2)
+      %3 = load.i1(%1)
+      %4 = const.i64 1
+      %5 = xor.i64 %3, %4
+      call void @write_bool(%5)
+      call void @write_newline()
+      %6 = const.i64 0
+      store.i1(%1, %6)
+      %7 = load.i1(%1)
+      %8 = const.i64 1
+      %9 = xor.i64 %7, %8
+      call void @write_bool(%9)
+      call void @write_newline()
+      %10 = const.i64 0
+      ret.i32 %10
+  }
+  func write_bool(): void {
+  }
+  func write_newline(): void {
+  }
+}

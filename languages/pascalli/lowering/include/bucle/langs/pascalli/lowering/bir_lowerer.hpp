@@ -34,37 +34,38 @@ public:
   virtual void visit(const ::bucle::langs::pascalli::ast::BinaryOperatorASTNode& n) override;
 
   // Conditionals
-  // virtual void visit(const ::bucle::langs::pascalli::ast::IfStatementASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::CaseStatementItemASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::CaseStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::IfStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::CaseStatementASTNode& n) override;
+  // CaseStatementItemASTNode is handled internally by CaseStatementASTNode::visit
 
   // Constants
   // virtual void visit(const ::bucle::langs::pascalli::ast::ConstDeclarationItemASTNode& n) override;
   // virtual void visit(const ::bucle::langs::pascalli::ast::ConstDeclarationBlockASTNode& n) override;
-  
+
   // Declarations
   virtual void visit(const ::bucle::langs::pascalli::ast::ProgramDeclarationASTNode& n) override;
   virtual void visit(const ::bucle::langs::pascalli::ast::SequenceItemASTNode& n) override;
 
   // Labels
-  // virtual void visit(const ::bucle::langs::pascalli::ast::LabelDeclarationBlockASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::LabelEntryPointASTNode& n) override;
+  // LabelDeclarationBlockASTNode is a no-op; blocks are created lazily on first goto/label use
+  virtual void visit(const ::bucle::langs::pascalli::ast::LabelEntryPointASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::GotoStatementASTNode& n) override;
 
   // Loops
-  // virtual void visit(const ::bucle::langs::pascalli::ast::WhileStatementASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::RepeatStatementASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::LoopControlStatementASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::ForStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::WhileStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::RepeatStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::LoopControlStatementASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::ForStatementASTNode& n) override;
 
-  // Parameters
+  // Parameters — handled inside lowerSubroutineBody; no visitor needed
   // virtual void visit(const ::bucle::langs::pascalli::ast::ParamDeclarationItemASTNode& n) override;
   // virtual void visit(const ::bucle::langs::pascalli::ast::ParamDeclarationBlockASTNode& n) override;
 
   // Procedures
-  // virtual void visit(const ::bucle::langs::pascalli::ast::ProcedureDeclarationASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::FunctionDeclarationASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::ProcedureDeclarationASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::FunctionDeclarationASTNode& n) override;
   virtual void visit(const ::bucle::langs::pascalli::ast::ProcedureCallStatementASTNode& n) override;
-  // virtual void visit(const ::bucle::langs::pascalli::ast::FunctionCallASTNode& n) override;
+  virtual void visit(const ::bucle::langs::pascalli::ast::FunctionCallASTNode& n) override;
 
   // Statements
   virtual void visit(const ::bucle::langs::pascalli::ast::AssignmentStatementASTNode& n) override;
@@ -93,6 +94,16 @@ private:
 
   // Expression subtree driver: collectPostOrder then accept(*this) on each node.
   void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
+
+  // Lower a procedure/function body: save/restore context, allocate param slots,
+  // lower the implementation sequence, emit the return terminator.
+  void lowerSubroutineBody(const ::bucle::ast::BaseASTNode* impl,
+                           ::bucle::bir::Function& fn,
+                           const ::bucle::ast::BaseASTNode* paramsNode,
+                           const ::bucle::sem::Type* retType);
+
+  // Get or lazily create the basic block for a named label in the current function.
+  ::bucle::bir::BasicBlock& getOrCreateLabelBlock(const std::string& name);
 };
 
 } // namespace bucle::langs::pascalli::lowering

@@ -13,11 +13,21 @@
 #include <bucle/bir/builder.hpp>
 #include <bucle/sem/context.hpp>
 #include <bucle/sem/symbol.hpp>
+#include <bucle/sem/type.hpp>
 
+#include <string>
 #include <unordered_map>
+#include <vector>
 
 
 namespace bucle::langs::pascalli::lowering {
+
+// Loop context entry pushed onto the stack when entering a loop.
+// break branches to exit; continue branches to header.
+struct LoopContext {
+  ::bucle::bir::BasicBlock* header = nullptr;
+  ::bucle::bir::BasicBlock* exit   = nullptr;
+};
 
 struct Hooks {
   ::bucle::bir::Function* ensure_write_i64(::bucle::bir::Builder& B);
@@ -41,6 +51,26 @@ struct Context {
 
   // BIR function currently being lowered into (set by ensureMain / subroutine entry)
   ::bucle::bir::Function* currentFn = nullptr;
+
+  // Loop stack: innermost loop is back(); break/continue branch to exit/header
+  std::vector<LoopContext> loopStack;
+
+  // Counter for generating unique block names within the current function
+  unsigned blockCounter = 0;
+
+  std::string freshLabel(const std::string& prefix) {
+    return prefix + std::to_string(blockCounter++);
+  }
+
+  // Function return value slot; kNoValue when not inside a function body
+  ::bucle::bir::ValueId resultSlot = ::bucle::bir::kNoValue;
+  const ::bucle::sem::Type* resultType = nullptr;
+
+  // Symbol → BIR function mapping used for call resolution
+  std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::Function*> symToFn;
+
+  // Label name → basic block (for goto support; cleared on subroutine entry)
+  std::unordered_map<std::string, ::bucle::bir::BasicBlock*> labelBlocks;
 
   explicit Context(::bucle::bir::Module& m, const ::bucle::sem::Context* sem = nullptr)
       : M(m), B(&m), S(sem) {}
