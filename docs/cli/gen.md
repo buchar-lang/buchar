@@ -1,70 +1,73 @@
-# `bucle gen` - Generate frontend code from a language manifest
+# `bucle gen` - Generate language artifacts from manifest-driven contracts
 
-Generate C++ sources for a language's frontend artifacts from `languages/<lang>/manifest.json` and its supporting contract files.
+`bucle gen` reads `languages/<lang>/manifest.json` and generates the selected artifacts for that language.
 
-The command currently supports generation of:
+The command currently supports:
 
-* AST scaffolding
-* lexer sources
-* parser sources
+* AST class generation
+* semantic pass generation
+* lexer generation
+* parser generation
 
-It also supports printing the compiled grammar and dumping parser IR when the grammar-driven lexer/parser path is in use.
+It also supports grammar printing and parser-IR dumping when the grammar pipeline is involved.
 
 ## Usage
 
-```bash
-# Legacy subcommand form:
-bucle gen [ast|lexer|parser] --language <lang> [options]
+```text
+bucle gen [ast|sem|lexer|parser] --language <lang> [options]
 
-# Selection by ON/OFF switches:
-bucle gen --language <lang> [--ast ON|OFF] [--lexer ON|OFF] [--parser ON|OFF] [options]
+bucle gen --language <lang> [--ast ON|OFF] [--sem ON|OFF] [--lexer ON|OFF] [--parser ON|OFF] [options]
 ```
 
 ## Common examples
 
-```bash
-# Generate the Phase 1 AST scaffolding for Pascalli
+```text
+# Generate AST classes for Pascalli
 bucle gen ast --language pascalli
 
-# Generate both lexer and parser for a language
-bucle gen --language buchar
+# Generate semantic pass C++ for Pascalli
+bucle gen sem --language pascalli
 
-# Generate only the lexer
-bucle gen lexer --language buchar
+# Generate lexer and parser for a language
+bucle gen --language buchar
 
 # Generate only the parser
 bucle gen parser --language buchar
 
-# Print compiled grammar and parser IR, but do not emit code
+# Print grammar and dump parser IR without emitting lexer/parser code
 bucle gen --language buchar --print --dump-ir --dump-only
 ```
 
-## Options
-
-### Selection
+## Selection options
 
 * `--language <name>`
-  Language folder under `languages/<name>`. Required.
+  Required. Language folder under `languages/<name>`.
 
 * `-L, --languages-dir <dir>`
   Root directory containing language folders.
 
-* `ast|lexer|parser`
-  Optional first positional subcommand that narrows generation to one component.
+* `ast|sem|lexer|parser`
+  Optional first positional selector that narrows generation to one artifact kind.
 
 * `--ast <ON|OFF>`
-  Override manifest AST generation enablement from the CLI.
+  Override manifest AST generation enablement.
 
-* `--lexer <ON|OFF>`, `--parser <ON|OFF>`
-  Override manifest lexer/parser generation enablement from the CLI.
+* `--sem <ON|OFF>`
+  Override manifest semantic generation enablement.
 
-### Printing and diagnostics
+* `--lexer <ON|OFF>`
+  Override manifest lexer generation enablement.
+
+* `--parser <ON|OFF>`
+  Override manifest parser generation enablement.
+
+## Grammar diagnostics
 
 * `--print`
-  Print the compiled syntax rule graph.
+  Print the compiled syntax rules.
 
 * `--printcode`
-  When printing grammar, include inline AST assembler snippets.
+  Include inline AST assembler snippets when printing grammar.
 
 * `--dump-ir`
   Dump parser IR built from the compiled grammar.
@@ -73,13 +76,13 @@ bucle gen --language buchar --print --dump-ir --dump-only
   Dump parser IR and exit without emitting lexer/parser sources.
 
 * `--verbosity <0..2>`
-  Verbosity for grammar compilation and codegen steps. Default: `0`.
+  Verbosity for grammar compilation and generation.
 
-## Manifest inputs
+## Manifest entry points
 
-The command reads from `languages/<lang>/manifest.json`.
+`bucle gen` starts from `languages/<lang>/manifest.json`.
 
-Phase 1 AST generation uses a dedicated AST block:
+### AST
 
 ```json
 {
@@ -91,12 +94,24 @@ Phase 1 AST generation uses a dedicated AST block:
 }
 ```
 
-The grammar-driven lexer/parser path continues to use:
+### SEM
+
+```json
+{
+  "sem": {
+    "enabled": true,
+    "main": "languages/pascalli/sem/pascalli_sem.json",
+    "outRoot": "out/generated/languages/pascalli/sem"
+  }
+}
+```
+
+### Lexer and parser
 
 ```json
 {
   "grammar": {
-    "main": "languages/<lang>/grammar/whatever.syn",
+    "main": "languages/<lang>/grammar/<lang>.bgsyn",
     "includePaths": ["languages/<lang>/grammar/modules"]
   },
   "generator": {
@@ -109,42 +124,91 @@ The grammar-driven lexer/parser path continues to use:
 }
 ```
 
-## What it does
+## What the command does
 
-1. Resolve and load the language manifest.
-2. Emit AST scaffolding if `ast` generation is enabled or selected.
-3. Compile the grammar if lexer/parser generation or parser diagnostics are needed.
-4. Dump parser IR if requested.
-5. Emit lexer sources if enabled or selected.
-6. Emit parser scaffold and rule sources if enabled or selected.
-7. Print the paths of generated outputs.
+Depending on the selected artifacts, `bucle gen`:
 
-## AST generation notes
+1. resolves and loads the language manifest
+2. loads the AST contract from `ast.main` when AST generation is selected
+3. loads and validates the semantic package from `sem.main` when semantic generation is selected
+4. compiles the grammar when lexer/parser generation or grammar diagnostics are requested
+5. emits the selected generated outputs
+6. prints the emitted output paths
 
-Phase 1 AST generation currently emits:
+## Generated outputs
 
-* generated AST node headers
-* generated AST node source files
-* a generated registry source
-* a generated typed visitor header
+### AST generation
 
-For Pascalli, the first generated subset is:
+AST generation writes into:
 
-* `pascalli_values`
-* `pascalli_arithmetic`
-* `pascalli_statements`
+* `out/generated/languages/<lang>/ast/include/...`
+* `out/generated/languages/<lang>/ast/src/...`
 
-AST-only generation does not require grammar compilation unless lexer/parser generation or parser diagnostics are also requested.
+The generated AST tree contains:
+
+* node headers
+* node source files
+* `registry.hpp`
+* `registry.cpp`
+* `accept_hook.hpp`
+* typed visitor scaffolding
+
+### Semantic generation
+
+Semantic generation writes into:
+
+* `out/generated/languages/<lang>/sem/include/...`
+* `out/generated/languages/<lang>/sem/src/...`
+
+The generated semantic tree currently contains:
+
+* `package.hpp`
+* `package.cpp`
+* `passes.hpp`
+* `passes.cpp`
+
+`package.*` materializes the validated `SemanticPackage` as native C++ construction code.  
+`passes.*` materializes the native pass registration and pass-class scaffolding for that package.
+
+### Lexer and parser generation
+
+Lexer and parser generation write into the language generator out root, typically:
+
+* `out/generated/languages/<lang>/lexer/...`
+* `out/generated/languages/<lang>/parser/...`
+
+## Validation performed during generation
+
+### AST
+
+The AST contract is read from the JSON contract file named by `ast.main`, then emitted into the generated AST tree.
+
+### SEM
+
+The semantic contract is:
+
+1. loaded from `sem.main`
+2. converted into a shared `SemanticPackage`
+3. validated before code emission
+4. emitted into native C++ semantic sources
+
+If semantic validation fails, generation stops before any semantic C++ is emitted.
+
+## Relationship to build and submit workflows
+
+`bucle gen` writes development-side generated outputs.  
+It does not compile them and it does not promote them into the stable language tree.
+
+The related workflows are:
+
+* `BUCLE_LANG_<LANG>_AST_SOURCE=Dev|Stable`
+* `BUCLE_LANG_<LANG>_SEM_SOURCE=Dev|Stable`
+* `bucle submit --language <lang> --what ast`
+* `bucle submit --language <lang> --what sem`
 
 ## Exit codes
 
 * `0` - success
-* `1` - grammar failed to parse or the compiled grammar had no valid start rule
-* `2` - CLI or manifest/spec load error
-* `3` - emission or filesystem error
-
-## Notes
-
-* AST generation currently writes only into `out/generated/languages/<lang>/ast`.
-* Phase 1 does not yet switch build source modes to generated AST.
-* Phase 1 does not yet add `submit --what ast`; promotion to stable AST trees is a later phase.
+* `1` - grammar parse/start-rule failure
+* `2` - CLI or manifest/contract input error
+* `3` - generation, validation, or filesystem error

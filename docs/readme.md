@@ -44,7 +44,10 @@ source text
 * [`concepts/ast_engine.md`](./concepts/ast_engine.md)
 * [`concepts/ast_computer.md`](./concepts/ast_computer.md)
 * [`concepts/ast_assembler.md`](./concepts/ast_assembler.md)
+* [`concepts/ast_node_definitions.md`](./concepts/ast_node_definitions.md)
+* [`concepts/ast_node_generation.md`](./concepts/ast_node_generation.md)
 * [`concepts/lowering_contract.md`](./concepts/lowering_contract.md)
+* [`concepts/semantic_json_passes.md`](./concepts/semantic_json_passes.md)
 * [`concepts/generated_source_code_vs_development_outputs.md`](./concepts/generated_source_code_vs_development_outputs.md)
 
 ### References

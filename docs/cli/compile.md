@@ -45,7 +45,7 @@ bucle compile [options] <files>...
 
 1. initialize the selected language control panel
 2. parse source into AST
-3. run configured AST passes
+3. run native C++ semantic passes
 4. lower AST to BIR
 5. verify / print / transform BIR
 6. lower BIR to LLVM IR
@@ -56,15 +56,16 @@ This is the normal path for compiled frontends such as `pascalli`.
 
 ### Dynamic mode
 
-`--mode=dynamic` first compiles the grammar and builds a runtime `CodeParser`, then runs the same downstream pipeline:
+`--mode=dynamic` first compiles the grammar and builds a runtime `CodeParser`, then resolves the semantic package from the selected language manifest and interprets it over the AST:
 
 1. syntax grammar -> grammar IR
 2. dynamic `CodeParser`
 3. source -> AST
-4. AST passes
-5. BIR
-6. LLVM
-7. emission
+4. `manifest.json -> sem.main -> SemanticPackage`
+5. dynamic semantic interpretation
+6. BIR
+7. LLVM
+8. emission
 
 ## Emission kinds
 
@@ -80,6 +81,7 @@ On Windows, executable emission currently links through LLVM/LLD and the CRT-bas
 
 For the current Pascalli implementation:
 
+* dynamic mode and hardcoded mode both produce the same `bucle::sem::Context` shape before lowering
 * semantic passes build scopes, collect declarations, resolve names, resolve builtins, and resolve basic types
 * `--print-sem` currently dumps the semantic context after the full semantic pass pipeline
 * lowering is already semantic-aware for:
@@ -111,5 +113,5 @@ bucle compile --language pascalli --mode dynamic \
 
 * [`lex.md`](./lex.md) - inspect tokenization
 * [`parse.md`](./parse.md) - inspect AST construction without full code generation
-* [`gen.md`](./gen.md) - generate hardcoded frontends
+* [`gen.md`](./gen.md) - generate AST, semantic, lexer, and parser artifacts
 * [`submit.md`](./submit.md) - promote generated frontend outputs into stable language trees
