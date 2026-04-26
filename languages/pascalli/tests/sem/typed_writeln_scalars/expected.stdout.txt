@@ -1,0 +1,6 @@
+42
+123
+Hello
+true
+false
+3.5

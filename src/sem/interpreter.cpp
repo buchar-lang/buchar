@@ -156,7 +156,13 @@ const ::bucle::ast::BaseASTNode* child_field_node(const ::bucle::ast::BaseASTNod
 bool scalar_field_string(const ::bucle::ast::BaseASTNode& node,
                          const std::string& field,
                          std::string& out) {
-  return node.getField(field, out);
+  const std::string lowered = ::bucle::ast::ast_lower_copy(field);
+  for (const auto& fd : node.getFieldDescriptors()) {
+    if (fd.name != lowered) continue;
+    if (!fd.getterStr) return false;
+    return node.getFieldStr(field, out);
+  }
+  return false;
 }
 
 bool extract_identifier_like_text(const ::bucle::ast::BaseASTNode& node, std::string& out) {

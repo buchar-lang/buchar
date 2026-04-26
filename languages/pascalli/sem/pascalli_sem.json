@@ -1226,6 +1226,18 @@
                   "kind": "currentNode"
                 }
               }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
             }
           ],
           "control": "continue"
@@ -1252,6 +1264,18 @@
                 },
                 "node": {
                   "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
                 }
               }
             }
