@@ -15,3 +15,12 @@ They are intended for side-by-side checks of:
 
 These cases are kept separate from `tests/cases/` because the current
 Python harness is still centered on parse/token/AST goldens.
+
+The current semantic suite focuses on the actively supported lowering
+subset, especially:
+
+- typed `write` / `writeln`
+- integer arithmetic and integer bitwise operators
+- relational expressions lowered to booleans
+- scalar variable declarations and assignments
+- identifier / constant resolution through semantic tables

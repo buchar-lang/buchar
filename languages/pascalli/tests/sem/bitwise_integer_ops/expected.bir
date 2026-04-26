@@ -1,0 +1,46 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = const.i64 6
+      %2 = const.i64 3
+      %3 = and.i64 %1, %2
+      call void @write_i64(%3)
+      call void @write_newline()
+      %4 = const.i64 6
+      %5 = const.i64 1
+      %6 = or.i64 %4, %5
+      call void @write_i64(%6)
+      call void @write_newline()
+      %7 = const.i64 6
+      %8 = const.i64 3
+      %9 = xor.i64 %7, %8
+      call void @write_i64(%9)
+      call void @write_newline()
+      %10 = const.i64 8
+      %11 = const.i64 1
+      %12 = lshr.i64 %10, %11
+      call void @write_i64(%12)
+      call void @write_newline()
+      %13 = const.i64 3
+      %14 = const.i64 2
+      %15 = shl.i64 %13, %14
+      call void @write_i64(%15)
+      call void @write_newline()
+      %16 = const.i64 17
+      %17 = const.i64 5
+      %18 = sdiv.i64 %16, %17
+      call void @write_i64(%18)
+      call void @write_newline()
+      %19 = const.i64 17
+      %20 = const.i64 5
+      %21 = srem.i64 %19, %20
+      call void @write_i64(%21)
+      call void @write_newline()
+      %22 = const.i64 0
+      ret.i32 %22
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}

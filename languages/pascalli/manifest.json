@@ -98,6 +98,7 @@
     "destRoot": "languages/${language}",
     "artifacts": {
       "ast":    { "from": "ast",    "to": "ast"    },
+      "sem":    { "from": "sem",    "to": "sem"    },
       "lexer":  { "from": "lexer",  "to": "lexer"  },
       "parser": { "from": "parser", "to": "parser" }
     },

@@ -31,8 +31,12 @@
 #include <bucle/cppgen/emit_ast_nodes.hpp>
 #include <bucle/cppgen/emit_code_parser.hpp>
 #include <bucle/cppgen/emit_parser_rules.hpp>
+#include <bucle/cppgen/emit_sem_passes.hpp>
 #include <bucle/cppgen/parser_ir.hpp>
 #include <bucle/cppgen/parser_ir_dump.hpp>
+
+#include <bucle/sem/package.hpp>
+#include <bucle/sem/validator.hpp>
 
 namespace fs = std::filesystem;
 
@@ -77,7 +81,7 @@ public:
     // Back-compat: optional subcommand ["lexer"|"parser"]
     std::string sub;
     std::vector<std::string> rest = args;
-    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast")) {
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem")) {
       sub = rest[0];
       rest.erase(rest.begin());
     }
@@ -86,6 +90,7 @@ public:
     opts.add_options()
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
       ("ast",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
+      ("sem",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
@@ -173,19 +178,23 @@ public:
 
     // Enabled flags (manifest defaults)
     bool wantAst    = B(JG(Jast, "enabled"), false);
+    bool wantSem    = B(JG(J("sem"), "enabled"), false);
     bool wantLexer  = B(JG(Jenabled, "lexer"), true);
     bool wantParser = B(JG(Jenabled, "parser"), true);
 
     // Subcommand defaults (if used)
-    if (sub == "ast")    { wantAst = true;    wantLexer = false; wantParser = false; }
+    if (sub == "ast")    { wantAst = true;    wantSem = false; wantLexer = false; wantParser = false; }
+    if (sub == "sem")    { wantSem = true;    wantAst = false; wantLexer = false; wantParser = false; }
     if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
     if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
     // CLI overrides (if present)
     const std::string ovAst = res["ast"].as<std::string>();
+    const std::string ovSem = res["sem"].as<std::string>();
     const std::string ovLex = res["lexer"].as<std::string>();
     const std::string ovPar = res["parser"].as<std::string>();
     if (!ovAst.empty())  { bool v; if (!to_bool_onoff(ovAst, v)) { std::cerr << "--ast expects ON|OFF\n"; return 2; }    wantAst=v; }
+    if (!ovSem.empty())  { bool v; if (!to_bool_onoff(ovSem, v)) { std::cerr << "--sem expects ON|OFF\n"; return 2; }    wantSem=v; }
     if (!ovLex.empty())  { bool v; if (!to_bool_onoff(ovLex, v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; }  wantLexer=v; }
     if (!ovPar.empty())  { bool v; if (!to_bool_onoff(ovPar, v)) { std::cerr << "--parser expects ON|OFF\n"; return 2; } wantParser=v; }
 
@@ -285,6 +294,42 @@ public:
 
       std::cout << "Generated AST artifacts:\n";
       for (const auto& out : astResult.outputs) {
+        std::cout << "  " << out << "\n";
+      }
+    }
+
+    // ----------------- SEM GENERATION (if enabled / selected) -----------------
+    if (wantSem) {
+      const auto& Jsem = J("sem");
+      const std::string semMain = S(JG(Jsem, "main"));
+      if (semMain.empty()) {
+        std::cerr << "manifest.json: sem.main is required when SEM generation is enabled.\n";
+        return 2;
+      }
+
+      ::bucle::sem::SemanticPackage package;
+      std::string semErr;
+      if (!::bucle::sem::loadSemanticPackageFromFile(semMain, package, &semErr)) {
+        std::cerr << "sem package load error: " << semErr << "\n";
+        return 3;
+      }
+      if (!::bucle::sem::validateSemanticPackage(package, &semErr)) {
+        std::cerr << "sem package validation error: " << semErr << "\n";
+        return 3;
+      }
+
+      bucle::cppgen::semgen::SemEmitOptions semOpt;
+      semOpt.outRoot = S(JG(Jsem, "outRoot"), ("out/generated/languages/" + lang + "/sem").c_str());
+      semOpt.acronym = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
+
+      bucle::cppgen::semgen::SemEmitResult semResult;
+      if (!bucle::cppgen::semgen::emit_sem_from_package(package, semOpt, &semResult, &semErr)) {
+        std::cerr << "sem codegen error: " << semErr << "\n";
+        return 3;
+      }
+
+      std::cout << "Generated SEM artifacts:\n";
+      for (const auto& out : semResult.outputs) {
         std::cout << "  " << out << "\n";
       }
     }
@@ -489,8 +534,8 @@ public:
       if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
 
-    if (!wantAst && !wantLexer && !wantParser) {
-      std::cout << "Nothing to generate (AST, lexer, and parser all disabled).\n";
+    if (!wantAst && !wantSem && !wantLexer && !wantParser) {
+      std::cout << "Nothing to generate (AST, SEM, lexer, and parser all disabled).\n";
     }
 
     return 0;

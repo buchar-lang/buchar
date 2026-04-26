@@ -5,6 +5,7 @@ Submit (promote) development artifacts from `out/generated/languages/<lang>/...`
 The command is manifest-driven. It reads the language's `submit` block and copies whichever named artifacts are declared there, such as:
 
 * `ast`
+* `sem`
 * `lexer`
 * `parser`
 
@@ -33,7 +34,7 @@ bucle submit [options]
 * `-w, --what <all|artifact>`
   Which artifact to submit.
   `all` submits every artifact declared in `submit.artifacts`.
-  A specific artifact name such as `ast`, `lexer`, or `parser` submits only that artifact.
+  A specific artifact name such as `ast`, `sem`, `lexer`, or `parser` submits only that artifact.
 
 * `--backup[=true|false]`
   Back up destination subtrees before overwrite.
@@ -68,6 +69,7 @@ Example:
   "destRoot": "languages/${language}",
   "artifacts": {
     "ast":    { "from": "ast",    "to": "ast"    },
+    "sem":    { "from": "sem",    "to": "sem"    },
     "lexer":  { "from": "lexer",  "to": "lexer"  },
     "parser": { "from": "parser", "to": "parser" }
   },
@@ -109,6 +111,9 @@ bucle submit --language pascalli
 
 # Submit only generated AST
 bucle submit --language pascalli --what ast
+
+# Submit only generated semantic sources
+bucle submit --language pascalli --what sem
 
 # Submit only parser
 bucle submit --language buchar --what parser

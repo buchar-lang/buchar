@@ -1,0 +1,95 @@
+// =============================================
+// File: include\bucle\sem\helpers.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_SEM_HELPERS_HPP
+#define BUCLE_SEM_HELPERS_HPP
+
+#include <bucle/sem/context.hpp>
+#include <bucle/sem/package.hpp>
+
+#include <string>
+
+namespace bucle { namespace ast { class BaseASTNode; } }
+
+namespace bucle::sem::helpers {
+
+Type* ensureBuiltinType(Context& sem, const std::string& name);
+
+const Scope* scopeByOwner(const Context& sem,
+                          const ::bucle::ast::BaseASTNode* owner);
+
+void setOwningScope(Context& sem,
+                    const ::bucle::ast::BaseASTNode* target,
+                    const ::bucle::ast::BaseASTNode* owner);
+
+const Symbol* declareSymbol(Context& sem,
+                            const Scope* scope,
+                            SymbolKind kind,
+                            const std::string& name,
+                            const ::bucle::ast::BaseASTNode* declNode,
+                            bool isMutable,
+                            const SemanticPackage& package);
+
+const Symbol* ensureBuiltinSymbol(Context& sem,
+                                  const std::string& name,
+                                  const SemanticPackage& package);
+
+const Symbol* lookupSymbol(const Scope* scope,
+                           const std::string& name,
+                           const SemanticPackage& package);
+
+BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
+                                   const std::string& name);
+
+void setBuiltinType(Context& sem,
+                    const ::bucle::ast::BaseASTNode* node,
+                    const std::string& typeName);
+
+void setTypeFromSymbol(Context& sem,
+                       const ::bucle::ast::BaseASTNode* target,
+                       const ::bucle::ast::BaseASTNode* symbolNode);
+
+void setValueCategory(Context& sem,
+                      const ::bucle::ast::BaseASTNode* node,
+                      ValueCategory value);
+
+void setConstValue(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   ConstValue value);
+
+bool bindIdentifier(Context& sem,
+                    const ::bucle::ast::BaseASTNode* identNode,
+                    const std::string& name,
+                    const Scope* scope,
+                    const SemanticPackage& package);
+
+bool bindBuiltinCall(Context& sem,
+                     const ::bucle::ast::BaseASTNode* callNode,
+                     const ::bucle::ast::BaseASTNode* calleeNode,
+                     const std::string& calleeName,
+                     bool onlyIfNoResolvedSymbol,
+                     const SemanticPackage& package);
+
+bool applyUnaryOperatorTyping(Context& sem,
+                              const ::bucle::ast::BaseASTNode* node,
+                              const std::string& oper,
+                              const Type* operandType,
+                              const SemanticPackage& package,
+                              const std::string& tableName,
+                              std::string* err);
+
+bool applyBinaryOperatorTyping(Context& sem,
+                               const ::bucle::ast::BaseASTNode* node,
+                               const std::string& oper,
+                               const Type* lhsType,
+                               const Type* rhsType,
+                               const SemanticPackage& package,
+                               const std::string& tableName,
+                               std::string* err);
+
+} // namespace bucle::sem::helpers
+
+#endif // BUCLE_SEM_HELPERS_HPP

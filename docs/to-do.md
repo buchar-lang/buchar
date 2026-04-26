@@ -49,6 +49,34 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
 
 * Use this comparison loop to tighten the semantic instruction vocabulary and the JSON contract before implementing `bucle gen sem`.
 
+### `bucle gen sem` roadmap
+
+* Treat `bucle gen sem` as the second backend for the already working semantic JSON contract.
+  * The dynamic interpreter in `bucle.exe` is already implemented and is the reference executor.
+  * The goal of `bucle gen sem` is to generate native hardcoded C++ semantic passes from the same contract, not to redesign semantics again.
+* Reuse the existing manifest wiring.
+  * `manifest.json` already leads to `<lang>_sem.json` through `sem.main`.
+  * `bucle gen sem` should adopt the same source-of-truth path resolution that is already used by dynamic semantic execution.
+* Keep the generated output root for semantic code at:
+  * `out/generated/languages/<language>/sem`
+* Use the first correctness gate as a pragmatic one:
+  * manual inspection that the generated C++ semantics clearly and faithfully reflect the existing handwritten Pascalli semantic passes
+  * only after that broaden to compile-time and runtime equivalence validation
+
+#### Phase 1: shared semantic package model
+
+#### Phase 2: semantic contract validation layer
+
+#### Phase 3: opcode-to-helper mapping
+
+#### Phase 4: interpreter refactor onto model + validator + helpers
+
+#### Phase 5: semantic C++ emitter
+
+#### Phase 6: `bucle gen sem`
+
+#### Phase 7: first validation of generated semantic C++
+
 ## Finished
 
 ### AST roadmap and contract design
@@ -172,6 +200,45 @@ This file tracks planned, ongoing, and finished work in the repository at a coar
   * BIR output matches exactly.
   * LLVM IR output matches exactly.
   * Dynamic-mode emitted executable output matches exactly.
+* Completed Phase 1 of the `bucle gen sem` roadmap.
+  * Added a shared typed semantic package model.
+  * Dynamic semantic execution now loads semantic JSON into the shared package model before interpretation.
+  * The interpreter now consumes the shared package model rather than executing raw `nlohmann::json` directly.
+* Completed Phase 2 of the `bucle gen sem` roadmap.
+  * Added a reusable semantic contract validator layer.
+  * Dynamic semantic execution now validates the loaded semantic package and selected pass list before interpretation.
+  * Structural semantic-pass checks such as dependency ordering, supported traversal modes, supported opcodes, referenced tables, and declared hooks are no longer owned only by the interpreter path.
+* Completed Phase 3 of the `bucle gen sem` roadmap.
+  * Added shared semantic helper families for scope lookup/ownership, symbol declaration and lookup, builtin binding, type/category writes, constant writes, and operator typing.
+  * The dynamic interpreter now routes semantic opcode behavior through the shared helper layer rather than keeping those operations only inside `src/sem/interpreter.cpp`.
+  * This establishes the helper surface that future generated semantic C++ can call directly.
+* Completed Phase 4 of the `bucle gen sem` roadmap.
+  * The semantic interpreter is now a thinner executor over:
+    * the shared semantic package model
+    * the shared semantic validator
+    * the shared semantic helper layer
+    * the existing hook registry
+  * Pass selection and execution-order resolution now happen before interpretation rather than inside the interpreter body.
+  * `bucle.exe` keeps the dynamic interpreter as the reference backend for future generated semantic code.
+* Completed Phase 5 of the `bucle gen sem` roadmap.
+  * Added a semantic C++ emitter in `src/core/cppgen/`.
+  * The emitter now generates:
+    * a native semantic package builder
+    * generated semantic pass classes
+    * generated semantic pass registration
+  * The generated semantic C++ keeps handwritten hook implementations external and only emits the hook call sites.
+* Completed Phase 6 of the `bucle gen sem` roadmap.
+  * `bucle gen sem --language <lang>` now exists.
+  * It resolves the semantic package through the manifest-driven `sem.main` path, validates it, and emits generated semantic C++ under `out/generated/languages/<language>/sem`.
+* Completed Phase 7 of the `bucle gen sem` roadmap.
+  * First correctness check by manual inspection was completed on the generated Pascalli semantic C++.
+  * Added separate `BUCLE_LANG_<LANG>_SEM_SOURCE=Dev|Stable` source selection in CMake.
+  * Pascalli was built successfully with generated semantic sources in `SEM Dev` mode.
+  * The semantic parity harness passed with generated Pascalli semantic C++ as the active hardcoded semantic path:
+    * semantic dump
+    * BIR
+    * LLVM IR
+    * executable output
 
 ### Semantic-aware lowering
 

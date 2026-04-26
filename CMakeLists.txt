@@ -66,6 +66,12 @@ foreach(_L IN LISTS BUCLE_ENABLED_LANGS)
     set(${_AST_VAR} "Stable" CACHE STRING "${_L} AST source: Dev|Stable")
   endif()
   set_property(CACHE ${_AST_VAR} PROPERTY STRINGS Dev Stable)
+
+  set(_SEM_VAR "BUCLE_LANG_${_LU}_SEM_SOURCE")
+  if(NOT DEFINED ${_SEM_VAR})
+    set(${_SEM_VAR} "Stable" CACHE STRING "${_L} SEM source: Dev|Stable")
+  endif()
+  set_property(CACHE ${_SEM_VAR} PROPERTY STRINGS Dev Stable)
 endforeach()
 
 # =============================
@@ -182,6 +188,7 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_code_parser.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
+  ${BUCLE_SRC_DIR}/core/cppgen/emit_sem_passes.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/first_sets.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/parser_ir.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
@@ -257,10 +264,13 @@ target_link_libraries(bucle_cli_cmd_engines
 add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/sem/context.cpp
   ${BUCLE_SRC_DIR}/sem/execution.cpp
+  ${BUCLE_SRC_DIR}/sem/helpers.cpp
   ${BUCLE_SRC_DIR}/sem/hook_registry.cpp
   ${BUCLE_SRC_DIR}/sem/interpreter.cpp
   ${BUCLE_SRC_DIR}/sem/names.cpp
+  ${BUCLE_SRC_DIR}/sem/package.cpp
   ${BUCLE_SRC_DIR}/sem/printer.cpp
+  ${BUCLE_SRC_DIR}/sem/validator.cpp
 )
 target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_sem PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
@@ -337,6 +347,7 @@ function(bucle_add_language_frontend L)
   # Read per-language mode from cache
   set(_MODE "${BUCLE_LANG_${LU}_SOURCE}")
   set(_AST_MODE "${BUCLE_LANG_${LU}_AST_SOURCE}")
+  set(_SEM_MODE "${BUCLE_LANG_${LU}_SEM_SOURCE}")
 
   set(_DEV_ROOT    "${BUCLE_OUT_GEN}/languages/${L}")
   set(_STABLE_ROOT "${BUCLE_LANG_DIR}/${L}")
@@ -346,6 +357,13 @@ function(bucle_add_language_frontend L)
     set(_AST_ROOT "${_DEV_ROOT}")
   elseif(NOT _AST_MODE STREQUAL "Stable")
     message(FATAL_ERROR "Language '${L}': invalid AST source mode '${_AST_MODE}'. Use Dev|Stable.")
+  endif()
+
+  set(_SEM_ROOT "${_STABLE_ROOT}")
+  if(_SEM_MODE STREQUAL "Dev")
+    set(_SEM_ROOT "${_DEV_ROOT}")
+  elseif(NOT _SEM_MODE STREQUAL "Stable")
+    message(FATAL_ERROR "Language '${L}': invalid SEM source mode '${_SEM_MODE}'. Use Dev|Stable.")
   endif()
 
   file(GLOB_RECURSE _LANG_AST_SRCS      "${_AST_ROOT}/ast/src/*.cpp")
@@ -421,14 +439,16 @@ function(bucle_add_language_frontend L)
   # Export for parent scope (cut tool wiring)
   set(BUCLE_LANG_${LU}_MODE        "${_MODE}"          PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_AST_MODE    "${_AST_MODE}"      PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_SEM_MODE    "${_SEM_MODE}"      PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_PARSER_INC  "${_PARSER_INC}"    PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_LEXER_INC   "${_LEXER_INC}"     PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_STABLE_ROOT "${_STABLE_ROOT}"   PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_AST_ROOT    "${_AST_ROOT}"      PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_SEM_ROOT    "${_SEM_ROOT}"      PARENT_SCOPE)
 
   # Mark as built
   set(BUCLE_FRONTENDS_BUILT "${BUCLE_FRONTENDS_BUILT};${L}" PARENT_SCOPE)
-  message(STATUS "Language '${L}' wired from ${_MODE} sources with AST ${_AST_MODE}.")
+  message(STATUS "Language '${L}' wired from ${_MODE} sources with AST ${_AST_MODE} and SEM ${_SEM_MODE}.")
 endfunction()
 
 # Build selected languages
@@ -466,12 +486,21 @@ endif()
 
 # ---- Pascalli provider adapter as OBJECTs ----
 if(TARGET bucle_lang_pascalli)
+  set(_PASCALLI_SEM_SRCS
+    languages/pascalli/sem/src/json_hooks.cpp
+    ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/passes.cpp
+  )
+  if(BUCLE_LANG_PASCALLI_SEM_MODE STREQUAL "Dev")
+    list(APPEND _PASCALLI_SEM_SRCS
+      ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/package.cpp
+    )
+  endif()
+
   add_library(bucle_lang_pascalli_provider_adapter OBJECT
     languages/pascalli/interface/src/provider_adapter.cpp
     languages/pascalli/interface/src/pascalli_control_panel.cpp
     languages/pascalli/interface/src/lowering_entrypoint.cpp
-    languages/pascalli/sem/src/json_hooks.cpp
-    languages/pascalli/sem/src/passes.cpp
+    ${_PASCALLI_SEM_SRCS}
     languages/pascalli/lowering/src/context.cpp
     languages/pascalli/lowering/src/bir_lowerer.cpp
   )
@@ -480,6 +509,7 @@ if(TARGET bucle_lang_pascalli)
     ${BUCLE_LANG_DIR}/pascalli/interface/include
     ${BUCLE_LANG_PASCALLI_AST_ROOT}/ast/include
     ${BUCLE_LANG_DIR}/pascalli/ast/include
+    ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/include
     ${BUCLE_LANG_DIR}/pascalli/sem/include
     ${BUCLE_LANG_DIR}/pascalli/lowering/include   
     ${BUCLE_LANG_PASCALLI_PARSER_INC}      

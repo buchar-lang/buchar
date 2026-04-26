@@ -8,19 +8,28 @@
 #define BUCLE_SEM_INTERPRETER_HPP
 
 #include <bucle/sem/context.hpp>
+#include <bucle/sem/package.hpp>
 
 #include <string>
-
-#include <nlohmann/json.hpp>
+#include <vector>
 
 namespace bucle { namespace ast { class BaseASTNode; } }
 
 namespace bucle::sem {
 
-bool interpretSemanticPackage(const nlohmann::json& package,
+void prepareSemanticContextForPackage(const SemanticPackage& package,
+                                      Context& sem);
+
+bool executeSemanticPassOrder(const SemanticPackage& package,
                               const ::bucle::ast::BaseASTNode& root,
                               Context& sem,
-                              const std::vector<std::string>& selectedPasses,
+                              const std::vector<const SemanticPass*>& executionOrder,
+                              std::string& err);
+
+bool interpretSemanticPackage(const SemanticPackage& package,
+                              const ::bucle::ast::BaseASTNode& root,
+                              Context& sem,
+                              const std::vector<const SemanticPass*>& executionOrder,
                               std::string& err);
 
 } // namespace bucle::sem

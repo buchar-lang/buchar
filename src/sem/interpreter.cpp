@@ -8,13 +8,11 @@
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/sem/helpers.hpp>
 #include <bucle/sem/hook_registry.hpp>
 #include <bucle/sem/names.hpp>
 
-#include <algorithm>
-#include <cmath>
 #include <string>
-#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -44,107 +42,8 @@ bool node_type_matches(const ::bucle::ast::BaseASTNode& node, const std::string&
   return false;
 }
 
-bool package_case_sensitive(const Json& package) {
-  if (!package.is_object()) return true;
-  if (!package.contains("namePolicy")) return true;
-  const auto& policy = package["namePolicy"];
-  if (!policy.is_object()) return true;
-  if (!policy.contains("caseSensitive")) return true;
-  return policy["caseSensitive"].get<bool>();
-}
-
-std::string canonical_name(const Json& package, const std::string& text) {
-  return canonicalize_name(text, package_case_sensitive(package));
-}
-
 std::string canonical_operator(const std::string& text) {
   return canonicalize_name(text, false);
-}
-
-TypeKind builtin_type_kind(const std::string& name) {
-  if (name == "void") return TypeKind::Void;
-  if (name == "integer") return TypeKind::Integer;
-  if (name == "real") return TypeKind::Real;
-  if (name == "boolean") return TypeKind::Boolean;
-  if (name == "string") return TypeKind::String;
-  return TypeKind::Error;
-}
-
-Type* ensure_builtin_type(Context& sem, const std::string& name) {
-  const TypeKind kind = builtin_type_kind(name);
-  for (const auto& type : sem.types) {
-    if (type && type->kind == kind && type->name == name) return type.get();
-  }
-  return sem.createType(kind, name);
-}
-
-const Scope* scope_by_owner(const Context& sem, const ::bucle::ast::BaseASTNode* owner) {
-  for (const auto& scope : sem.scopes) {
-    if (scope && scope->owner == owner) return scope.get();
-  }
-  return nullptr;
-}
-
-const Symbol* declare_symbol(Context& sem,
-                             const Scope* scope,
-                             SymbolKind kind,
-                             const std::string& name,
-                             const ::bucle::ast::BaseASTNode* declNode,
-                             bool isMutable,
-                             const Json& package) {
-  if (!scope) return nullptr;
-  Scope* writable = const_cast<Scope*>(scope);
-  const std::string key = canonical_name(package, name);
-  auto it = writable->names.find(key);
-  if (it != writable->names.end()) return it->second;
-
-  Symbol* symbol = sem.createSymbol(kind, name);
-  symbol->declNode = declNode;
-  symbol->scope = scope;
-  symbol->isMutable = isMutable;
-  writable->names.emplace(key, symbol);
-  return symbol;
-}
-
-const Symbol* ensure_builtin_symbol(Context& sem, const std::string& name, const Json& package) {
-  if (!sem.globalScope) sem.createScope(ScopeKind::Global);
-  Scope* global = const_cast<Scope*>(sem.globalScope);
-  const std::string key = canonical_name(package, name);
-  auto it = global->names.find(key);
-  if (it != global->names.end()) return it->second;
-
-  Symbol* symbol = sem.createSymbol(SymbolKind::Builtin, name);
-  symbol->scope = global;
-  global->names.emplace(key, symbol);
-  return symbol;
-}
-
-const Symbol* lookup_symbol(const Scope* scope, const std::string& name, const Json& package) {
-  const std::string key = canonical_name(package, name);
-  const Scope* current = scope;
-  while (current) {
-    auto it = current->names.find(key);
-    if (it != current->names.end()) return it->second;
-    current = current->parent;
-  }
-  return nullptr;
-}
-
-BuiltinKind builtin_kind_from_table(const Json& package, const std::string& name) {
-  if (!package.contains("tables")) return BuiltinKind::None;
-  const auto& tables = package["tables"];
-  if (!tables.is_object()) return BuiltinKind::None;
-  auto it = tables.find("builtins");
-  if (it == tables.end() || !it->is_object()) return BuiltinKind::None;
-  const std::string key = canonical_operator(name);
-  auto bt = it->find(key);
-  if (bt == it->end() || !bt->is_string()) return BuiltinKind::None;
-  const std::string value = bt->get<std::string>();
-  if (value == "Write") return BuiltinKind::Write;
-  if (value == "WriteLn") return BuiltinKind::WriteLn;
-  if (value == "Read") return BuiltinKind::Read;
-  if (value == "ReadLn") return BuiltinKind::ReadLn;
-  return BuiltinKind::None;
 }
 
 const ::bucle::ast::BaseASTNode* child_field_node(const ::bucle::ast::BaseASTNode& node, const std::string& field) {
@@ -219,28 +118,12 @@ std::vector<const ::bucle::ast::BaseASTNode*> collect_sequence_items(const ::buc
   return items;
 }
 
-bool type_matches_name(const Type* type, const std::string& name) {
-  if (!type) return false;
-  if (name == "numeric") {
-    return type->kind == TypeKind::Integer || type->kind == TypeKind::Real;
-  }
-  return type->name == name;
-}
-
 struct ExecState {
-  const Json& package;
+  const SemanticPackage& package;
   Context& sem;
   const ::bucle::ast::BaseASTNode* currentNode = nullptr;
   const Scope* enclosingScope = nullptr;
 };
-
-const Json* find_pass_by_name(const Json& package, const std::string& name) {
-  if (!package.contains("passes") || !package["passes"].is_array()) return nullptr;
-  for (const auto& pass : package["passes"]) {
-    if (pass.is_object() && pass.value("name", "") == name) return &pass;
-  }
-  return nullptr;
-}
 
 const ::bucle::ast::BaseASTNode* resolve_node_operand(const Json& operand, const ExecState& state);
 
@@ -338,14 +221,14 @@ const Type* resolved_type_for_node(const ::bucle::ast::BaseASTNode* node, const 
 bool run_hook(Context& sem,
               const ::bucle::ast::BaseASTNode& node,
               const std::string& hookName,
-              const Json& package,
+              const SemanticPackage& package,
               std::string& err) {
   SemanticHookFn fn = findSemanticHook(hookName);
   if (!fn) {
     err = "Unknown semantic hook: " + hookName;
     return false;
   }
-  return fn(sem, node, package, err);
+  return fn(sem, node, package.raw, err);
 }
 
 bool eval_predicate(const Json& pred, const ExecState& state, std::string& err) {
@@ -411,9 +294,9 @@ bool eval_match(const Json& match, const ExecState& state, std::string& err) {
   return true;
 }
 
-bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
-  const std::string op = step.value("op", "");
-  const Json& args = step.contains("args") ? step["args"] : Json::object();
+bool exec_instruction(const SemanticInstruction& step, ExecState& state, std::string& err) {
+  const std::string& op = step.op;
+  const Json& args = step.args;
 
   if (op == "create_scope") {
     std::string scopeKindText;
@@ -446,12 +329,12 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       err = "set_owning_scope requires valid target and owner nodes.";
       return false;
     }
-    const Scope* scope = scope_by_owner(state.sem, owner);
+    const Scope* scope = helpers::scopeByOwner(state.sem, owner);
     if (!scope) {
       err = "set_owning_scope could not find scope for owner node.";
       return false;
     }
-    state.sem.owningScope[target] = scope;
+    helpers::setOwningScope(state.sem, target, owner);
     return true;
   }
 
@@ -485,7 +368,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
     if (state.currentNode && args["name"].value("kind", "") == "field") {
       declNode = child_field_node(*state.currentNode, args["name"].value("name", ""));
     }
-    const Symbol* symbol = declare_symbol(state.sem, scope, kind, name, declNode, isMutable, state.package);
+    const Symbol* symbol = helpers::declareSymbol(state.sem, scope, kind, name, declNode, isMutable, state.package);
     bool record = false;
     if (args.contains("recordDeclIdentifier")) {
       (void)resolve_literal_bool(args["recordDeclIdentifier"], record);
@@ -519,7 +402,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
     for (const auto* item : collect_sequence_items(head)) {
       std::string name;
       if (!extract_identifier_like_text(*item, name)) continue;
-      const Symbol* symbol = declare_symbol(state.sem, scope, kind, name, item, isMutable, state.package);
+      const Symbol* symbol = helpers::declareSymbol(state.sem, scope, kind, name, item, isMutable, state.package);
       if (record) state.sem.resolvedSymbol[item] = symbol;
     }
     return true;
@@ -542,8 +425,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       err = "bind_identifier.scope is invalid.";
       return false;
     }
-    const Symbol* symbol = lookup_symbol(scope, name, state.package);
-    if (symbol) state.sem.resolvedSymbol[ident] = symbol;
+    (void)helpers::bindIdentifier(state.sem, ident, name, scope, state.package);
     return true;
   }
 
@@ -556,23 +438,9 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
     if (!callee) return true;
     std::string name;
     if (!extract_identifier_like_text(*callee, name)) return true;
-    BuiltinKind builtin = builtin_kind_from_table(state.package, name);
-    if (builtin == BuiltinKind::None) return true;
     bool onlyIfNoResolved = false;
     (void)resolve_literal_bool(args["onlyIfNoResolvedSymbol"], onlyIfNoResolved);
-    auto it = state.sem.resolvedSymbol.find(callee);
-    if (onlyIfNoResolved &&
-        it != state.sem.resolvedSymbol.end() &&
-        it->second &&
-        it->second->kind != SymbolKind::Builtin) {
-      return true;
-    }
-
-    CallBinding binding;
-    binding.builtin = builtin;
-    binding.calleeSymbol = ensure_builtin_symbol(state.sem, name, state.package);
-    state.sem.resolvedSymbol[callee] = binding.calleeSymbol;
-    state.sem.resolvedCall[state.currentNode] = binding;
+    (void)helpers::bindBuiltinCall(state.sem, state.currentNode, callee, name, onlyIfNoResolved, state.package);
     return true;
   }
 
@@ -601,7 +469,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       err = "set_type.value must be a builtinType operand.";
       return false;
     }
-    state.sem.resolvedType[node] = ensure_builtin_type(state.sem, value.value("name", "error"));
+    helpers::setBuiltinType(state.sem, node, value.value("name", "error"));
     return true;
   }
 
@@ -618,10 +486,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
     }
     const auto* symbolNode = resolve_node_operand(fact["node"], state);
     if (!symbolNode) return true;
-    auto it = state.sem.resolvedSymbol.find(symbolNode);
-    if (it != state.sem.resolvedSymbol.end() && it->second && it->second->declaredType) {
-      state.sem.resolvedType[node] = it->second->declaredType;
-    }
+    helpers::setTypeFromSymbol(state.sem, node, symbolNode);
     return true;
   }
 
@@ -639,7 +504,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
     ValueCategory category = ValueCategory::Invalid;
     if (value == "RValue") category = ValueCategory::RValue;
     else if (value == "LValue") category = ValueCategory::LValue;
-    state.sem.valueCategory[node] = category;
+    helpers::setValueCategory(state.sem, node, category);
     return true;
   }
 
@@ -691,7 +556,7 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       err = "Unsupported const literal kind: " + constKind;
       return false;
     }
-    state.sem.constValue[node] = std::move(value);
+    helpers::setConstValue(state.sem, node, std::move(value));
     return true;
   }
 
@@ -713,20 +578,8 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       return false;
     }
     const std::string tableName = tableOp.value("name", "");
-    if (!state.package.contains("tables") || !state.package["tables"].contains(tableName)) {
-      err = "Missing typing table: " + tableName;
-      return false;
-    }
-    const Json& rows = state.package["tables"][tableName];
-    const std::string canonOper = canonical_operator(oper);
-    for (const auto& row : rows) {
-      if (canonical_operator(row.value("operator", "")) != canonOper) continue;
-      if (!type_matches_name(operandType, row.value("operandType", ""))) continue;
-      state.sem.resolvedType[state.currentNode] = ensure_builtin_type(state.sem, row.value("resultType", "error"));
-      return true;
-    }
-    state.sem.resolvedType[state.currentNode] = ensure_builtin_type(state.sem, "error");
-    return true;
+    return helpers::applyUnaryOperatorTyping(state.sem, state.currentNode, oper, operandType,
+                                             state.package, tableName, &err);
   }
 
   if (op == "apply_binary_operator_typing") {
@@ -747,41 +600,26 @@ bool exec_instruction(const Json& step, ExecState& state, std::string& err) {
       return false;
     }
     const std::string tableName = tableOp.value("name", "");
-    if (!state.package.contains("tables") || !state.package["tables"].contains(tableName)) {
-      err = "Missing typing table: " + tableName;
-      return false;
-    }
-    const Json& rows = state.package["tables"][tableName];
-    const std::string canonOper = canonical_operator(oper);
-    for (const auto& row : rows) {
-      if (canonical_operator(row.value("operator", "")) != canonOper) continue;
-      if (!type_matches_name(lhsType, row.value("lhsType", ""))) continue;
-      if (!type_matches_name(rhsType, row.value("rhsType", ""))) continue;
-      state.sem.resolvedType[state.currentNode] = ensure_builtin_type(state.sem, row.value("resultType", "error"));
-      return true;
-    }
-    state.sem.resolvedType[state.currentNode] = ensure_builtin_type(state.sem, "error");
-    return true;
+    return helpers::applyBinaryOperatorTyping(state.sem, state.currentNode, oper, lhsType, rhsType,
+                                              state.package, tableName, &err);
   }
 
   err = "Unsupported semantic opcode: " + op;
   return false;
 }
 
-bool execute_rule(const Json& rule, ExecState& state, bool& breakRules, std::string& err) {
-  const Json& match = rule.contains("match") ? rule["match"] : Json::object();
+bool execute_rule(const SemanticRule& rule, ExecState& state, bool& breakRules, std::string& err) {
+  const Json& match = rule.match;
   if (!eval_match(match, state, err)) return err.empty();
 
-  if (!rule.contains("steps") || !rule["steps"].is_array()) {
+  if (rule.steps.empty()) {
     err = "Rule has no steps array.";
     return false;
   }
-  for (const auto& step : rule["steps"]) {
+  for (const auto& step : rule.steps) {
     if (!exec_instruction(step, state, err)) return false;
   }
-  if (rule.contains("control") && rule["control"].is_string()) {
-    breakRules = (rule["control"].get<std::string>() == "break_node_rules");
-  }
+  breakRules = (rule.control == "break_node_rules");
   return true;
 }
 
@@ -797,14 +635,14 @@ void collect_child_nodes(const ::bucle::ast::BaseASTNode& node,
   }
 }
 
-bool execute_rules_for_node(const Json& pass,
+bool execute_rules_for_node(const SemanticPass& pass,
                             ExecState& state,
                             std::string& err) {
-  if (!pass.contains("rules") || !pass["rules"].is_array()) {
+  if (pass.rules.empty()) {
     err = "Pass has no rules array.";
     return false;
   }
-  for (const auto& rule : pass["rules"]) {
+  for (const auto& rule : pass.rules) {
     bool breakRules = false;
     if (!execute_rule(rule, state, breakRules, err)) {
       if (err.empty()) continue;
@@ -815,13 +653,13 @@ bool execute_rules_for_node(const Json& pass,
   return true;
 }
 
-bool walk_pass(const Json& pass,
+bool walk_pass(const SemanticPass& pass,
                const ::bucle::ast::BaseASTNode& node,
                Context& sem,
-               const Json& package,
+               const SemanticPackage& package,
                const Scope* enclosingScope,
                std::string& err) {
-  const std::string order = pass["traversal"].value("order", "preorder");
+  const std::string order = pass.traversal.order.empty() ? "preorder" : pass.traversal.order;
   if (enclosingScope && sem.owningScope.find(&node) == sem.owningScope.end()) {
     sem.owningScope[&node] = enclosingScope;
   }
@@ -851,69 +689,43 @@ bool walk_pass(const Json& pass,
 
 } // namespace
 
-bool interpretSemanticPackage(const nlohmann::json& package,
+void prepareSemanticContextForPackage(const SemanticPackage& package,
+                                      Context& sem) {
+  sem.languageKey = package.language;
+  for (const auto& entry : package.builtinTypes) {
+    (void)helpers::ensureBuiltinType(sem, entry);
+  }
+}
+
+bool executeSemanticPassOrder(const SemanticPackage& package,
                               const ::bucle::ast::BaseASTNode& root,
                               Context& sem,
-                              const std::vector<std::string>& selectedPasses,
+                              const std::vector<const SemanticPass*>& executionOrder,
                               std::string& err) {
-  if (!package.is_object()) {
-    err = "Semantic package is not a JSON object.";
-    return false;
-  }
-  if (!package.contains("passes") || !package["passes"].is_array()) {
-    err = "Semantic package has no passes array.";
+  if (executionOrder.empty()) {
+    err = "Semantic interpreter received no execution order.";
     return false;
   }
 
-  sem = {};
-  sem.languageKey = package.value("language", "");
-  if (package.contains("builtinTypes") && package["builtinTypes"].is_array()) {
-    for (const auto& entry : package["builtinTypes"]) {
-      if (!entry.is_string()) continue;
-      (void)ensure_builtin_type(sem, entry.get<std::string>());
-    }
-  }
-
-  std::vector<const Json*> executionOrder;
-  if (selectedPasses.empty()) {
-    for (const auto& pass : package["passes"]) executionOrder.push_back(&pass);
-  } else {
-    bool anyExplicitPass = false;
-    for (const auto& name : selectedPasses) {
-      if (name.empty()) continue;
-      anyExplicitPass = true;
-      const Json* pass = find_pass_by_name(package, name);
-      if (!pass) {
-        err = "Selected semantic pass not found in package: " + name;
-        return false;
-      }
-      executionOrder.push_back(pass);
-    }
-    if (!anyExplicitPass) {
-      for (const auto& pass : package["passes"]) executionOrder.push_back(&pass);
-    }
-  }
-
-  std::unordered_set<std::string> completed;
-  for (const Json* pass : executionOrder) {
-    if (!pass || !pass->is_object()) {
+  for (const SemanticPass* pass : executionOrder) {
+    if (!pass) {
       err = "Invalid semantic pass entry.";
       return false;
     }
-    if (pass->contains("requires") && (*pass)["requires"].is_array()) {
-      for (const auto& dep : (*pass)["requires"]) {
-        if (!dep.is_string()) continue;
-        if (completed.find(dep.get<std::string>()) == completed.end()) {
-          err = "Semantic pass dependency not satisfied: " + dep.get<std::string>();
-          return false;
-        }
-      }
-    }
     if (!walk_pass(*pass, root, sem, package, nullptr, err)) return false;
-    completed.insert(pass->value("name", ""));
   }
 
   return true;
+}
+
+bool interpretSemanticPackage(const SemanticPackage& package,
+                              const ::bucle::ast::BaseASTNode& root,
+                              Context& sem,
+                              const std::vector<const SemanticPass*>& executionOrder,
+                              std::string& err) {
+  sem = {};
+  prepareSemanticContextForPackage(package, sem);
+  return executeSemanticPassOrder(package, root, sem, executionOrder, err);
 }
 
 } // namespace bucle::sem

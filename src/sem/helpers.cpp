@@ -1,0 +1,265 @@
+// =============================================
+// File: src\sem\helpers.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/sem/helpers.hpp>
+
+#include <bucle/sem/names.hpp>
+
+namespace bucle::sem::helpers {
+namespace {
+
+TypeKind builtin_type_kind(const std::string& name) {
+  if (name == "void") return TypeKind::Void;
+  if (name == "integer") return TypeKind::Integer;
+  if (name == "real") return TypeKind::Real;
+  if (name == "boolean") return TypeKind::Boolean;
+  if (name == "string") return TypeKind::String;
+  return TypeKind::Error;
+}
+
+std::string canonical_name(const SemanticPackage& package, const std::string& text) {
+  return canonicalize_name(text, package.namePolicy.caseSensitive);
+}
+
+std::string canonical_operator(const std::string& text) {
+  return canonicalize_name(text, false);
+}
+
+bool type_matches_name(const Type* type, const std::string& name) {
+  if (!type) return false;
+  if (name == "numeric") {
+    return type->kind == TypeKind::Integer || type->kind == TypeKind::Real;
+  }
+  return type->name == name;
+}
+
+} // namespace
+
+Type* ensureBuiltinType(Context& sem, const std::string& name) {
+  const TypeKind kind = builtin_type_kind(name);
+  for (const auto& type : sem.types) {
+    if (type && type->kind == kind && type->name == name) return type.get();
+  }
+  return sem.createType(kind, name);
+}
+
+const Scope* scopeByOwner(const Context& sem,
+                          const ::bucle::ast::BaseASTNode* owner) {
+  for (const auto& scope : sem.scopes) {
+    if (scope && scope->owner == owner) return scope.get();
+  }
+  return nullptr;
+}
+
+void setOwningScope(Context& sem,
+                    const ::bucle::ast::BaseASTNode* target,
+                    const ::bucle::ast::BaseASTNode* owner) {
+  if (!target || !owner) return;
+  const Scope* scope = scopeByOwner(sem, owner);
+  if (!scope) return;
+  sem.owningScope[target] = scope;
+}
+
+const Symbol* declareSymbol(Context& sem,
+                            const Scope* scope,
+                            SymbolKind kind,
+                            const std::string& name,
+                            const ::bucle::ast::BaseASTNode* declNode,
+                            bool isMutable,
+                            const SemanticPackage& package) {
+  if (!scope) return nullptr;
+  Scope* writable = const_cast<Scope*>(scope);
+  const std::string key = canonical_name(package, name);
+  auto it = writable->names.find(key);
+  if (it != writable->names.end()) return it->second;
+
+  Symbol* symbol = sem.createSymbol(kind, name);
+  symbol->declNode = declNode;
+  symbol->scope = scope;
+  symbol->isMutable = isMutable;
+  writable->names.emplace(key, symbol);
+  return symbol;
+}
+
+const Symbol* ensureBuiltinSymbol(Context& sem,
+                                  const std::string& name,
+                                  const SemanticPackage& package) {
+  if (!sem.globalScope) sem.createScope(ScopeKind::Global);
+  Scope* global = const_cast<Scope*>(sem.globalScope);
+  const std::string key = canonical_name(package, name);
+  auto it = global->names.find(key);
+  if (it != global->names.end()) return it->second;
+
+  Symbol* symbol = sem.createSymbol(SymbolKind::Builtin, name);
+  symbol->scope = global;
+  global->names.emplace(key, symbol);
+  return symbol;
+}
+
+const Symbol* lookupSymbol(const Scope* scope,
+                           const std::string& name,
+                           const SemanticPackage& package) {
+  const std::string key = canonical_name(package, name);
+  const Scope* current = scope;
+  while (current) {
+    auto it = current->names.find(key);
+    if (it != current->names.end()) return it->second;
+    current = current->parent;
+  }
+  return nullptr;
+}
+
+BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
+                                   const std::string& name) {
+  const auto& tables = package.tables;
+  if (!tables.is_object()) return BuiltinKind::None;
+  auto it = tables.find("builtins");
+  if (it == tables.end() || !it->is_object()) return BuiltinKind::None;
+  const std::string key = canonical_operator(name);
+  auto bt = it->find(key);
+  if (bt == it->end() || !bt->is_string()) return BuiltinKind::None;
+  const std::string value = bt->get<std::string>();
+  if (value == "Write") return BuiltinKind::Write;
+  if (value == "WriteLn") return BuiltinKind::WriteLn;
+  if (value == "Read") return BuiltinKind::Read;
+  if (value == "ReadLn") return BuiltinKind::ReadLn;
+  return BuiltinKind::None;
+}
+
+void setBuiltinType(Context& sem,
+                    const ::bucle::ast::BaseASTNode* node,
+                    const std::string& typeName) {
+  if (!node) return;
+  sem.resolvedType[node] = ensureBuiltinType(sem, typeName);
+}
+
+void setTypeFromSymbol(Context& sem,
+                       const ::bucle::ast::BaseASTNode* target,
+                       const ::bucle::ast::BaseASTNode* symbolNode) {
+  if (!target || !symbolNode) return;
+  auto it = sem.resolvedSymbol.find(symbolNode);
+  if (it != sem.resolvedSymbol.end() && it->second && it->second->declaredType) {
+    sem.resolvedType[target] = it->second->declaredType;
+  }
+}
+
+void setValueCategory(Context& sem,
+                      const ::bucle::ast::BaseASTNode* node,
+                      ValueCategory value) {
+  if (!node) return;
+  sem.valueCategory[node] = value;
+}
+
+void setConstValue(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   ConstValue value) {
+  if (!node) return;
+  sem.constValue[node] = std::move(value);
+}
+
+bool bindIdentifier(Context& sem,
+                    const ::bucle::ast::BaseASTNode* identNode,
+                    const std::string& name,
+                    const Scope* scope,
+                    const SemanticPackage& package) {
+  if (!identNode) return false;
+  const Symbol* symbol = lookupSymbol(scope, name, package);
+  if (!symbol) return false;
+  sem.resolvedSymbol[identNode] = symbol;
+  return true;
+}
+
+bool bindBuiltinCall(Context& sem,
+                     const ::bucle::ast::BaseASTNode* callNode,
+                     const ::bucle::ast::BaseASTNode* calleeNode,
+                     const std::string& calleeName,
+                     bool onlyIfNoResolvedSymbol,
+                     const SemanticPackage& package) {
+  if (!callNode || !calleeNode) return false;
+  BuiltinKind builtin = builtinKindFromPackage(package, calleeName);
+  if (builtin == BuiltinKind::None) return false;
+
+  auto it = sem.resolvedSymbol.find(calleeNode);
+  if (onlyIfNoResolvedSymbol &&
+      it != sem.resolvedSymbol.end() &&
+      it->second &&
+      it->second->kind != SymbolKind::Builtin) {
+    return false;
+  }
+
+  CallBinding binding;
+  binding.builtin = builtin;
+  binding.calleeSymbol = ensureBuiltinSymbol(sem, calleeName, package);
+  sem.resolvedSymbol[calleeNode] = binding.calleeSymbol;
+  sem.resolvedCall[callNode] = binding;
+  return true;
+}
+
+bool applyUnaryOperatorTyping(Context& sem,
+                              const ::bucle::ast::BaseASTNode* node,
+                              const std::string& oper,
+                              const Type* operandType,
+                              const SemanticPackage& package,
+                              const std::string& tableName,
+                              std::string* err) {
+  if (!node) {
+    if (err) *err = "Unary operator typing requires a target node.";
+    return false;
+  }
+  if (!package.tables.is_object() || !package.tables.contains(tableName)) {
+    if (err) *err = "Missing typing table: " + tableName;
+    return false;
+  }
+
+  const auto& rows = package.tables[tableName];
+  const std::string canonOper = canonical_operator(oper);
+  for (const auto& row : rows) {
+    if (canonical_operator(row.value("operator", "")) != canonOper) continue;
+    if (!type_matches_name(operandType, row.value("operandType", ""))) continue;
+    sem.resolvedType[node] = ensureBuiltinType(sem, row.value("resultType", "error"));
+    if (err) err->clear();
+    return true;
+  }
+
+  sem.resolvedType[node] = ensureBuiltinType(sem, "error");
+  if (err) err->clear();
+  return true;
+}
+
+bool applyBinaryOperatorTyping(Context& sem,
+                               const ::bucle::ast::BaseASTNode* node,
+                               const std::string& oper,
+                               const Type* lhsType,
+                               const Type* rhsType,
+                               const SemanticPackage& package,
+                               const std::string& tableName,
+                               std::string* err) {
+  if (!node) {
+    if (err) *err = "Binary operator typing requires a target node.";
+    return false;
+  }
+  if (!package.tables.is_object() || !package.tables.contains(tableName)) {
+    if (err) *err = "Missing typing table: " + tableName;
+    return false;
+  }
+
+  const auto& rows = package.tables[tableName];
+  const std::string canonOper = canonical_operator(oper);
+  for (const auto& row : rows) {
+    if (canonical_operator(row.value("operator", "")) != canonOper) continue;
+    if (!type_matches_name(lhsType, row.value("lhsType", ""))) continue;
+    if (!type_matches_name(rhsType, row.value("rhsType", ""))) continue;
+    sem.resolvedType[node] = ensureBuiltinType(sem, row.value("resultType", "error"));
+    if (err) err->clear();
+    return true;
+  }
+
+  sem.resolvedType[node] = ensureBuiltinType(sem, "error");
+  if (err) err->clear();
+  return true;
+}
+
+} // namespace bucle::sem::helpers

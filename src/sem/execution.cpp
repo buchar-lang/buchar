@@ -8,8 +8,9 @@
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/sem/interpreter.hpp>
+#include <bucle/sem/package.hpp>
+#include <bucle/sem/validator.hpp>
 #include <bucle/passes/pass_manager.hpp>
-#include <bucle/util/json_wrapper.hpp>
 
 namespace bucle::sem {
 
@@ -39,14 +40,23 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     return false;
   }
 
-  ::bucle::util::json::Json package;
+  SemanticPackage package;
   std::string err;
-  if (!::bucle::util::json::load_file(options.semanticContractPath.string(), package, &err)) {
+  if (!loadSemanticPackageFromFile(options.semanticContractPath.string(), package, &err)) {
+    result.error = err;
+    return false;
+  }
+  if (!validateSemanticPackage(package, &err)) {
+    result.error = err;
+    return false;
+  }
+  std::vector<const SemanticPass*> executionOrder;
+  if (!resolveSemanticExecutionOrder(package, options.astPasses, executionOrder, &err)) {
     result.error = err;
     return false;
   }
 
-  if (!interpretSemanticPackage(package, root, result.sem, options.astPasses, err)) {
+  if (!interpretSemanticPackage(package, root, result.sem, executionOrder, err)) {
     result.error = err;
     return false;
   }
