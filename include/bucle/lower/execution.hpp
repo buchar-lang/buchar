@@ -39,6 +39,14 @@ using DynamicLowerFn =
 
 void registerDynamicLowerer(std::string_view languageKey, DynamicLowerFn fn);
 
+// Optional pre-built package registry.  When a language registers a pre-built
+// package, runLoweringPipeline in Dynamic mode uses it instead of loading the
+// JSON contract file at runtime.  This is the mechanism used by generated
+// lowering C++ (LOWER_SOURCE=Dev).
+using PrebuiltLoweringPackageFn = const LoweringPackage&(*)();
+void registerPrebuiltLoweringPackage(std::string_view languageKey,
+                                     PrebuiltLoweringPackageFn fn);
+
 // Front-door: either calls the registered DynamicLowerFn (Dynamic mode)
 // or falls through to the hardcoded AstToBir lowerer (Hardcoded mode).
 bool runLoweringPipeline(const ::bucle::ast::BaseASTNode& root,

@@ -51,6 +51,28 @@ When implementing anything non-trivial:
 
 If a concept from LLVM, compiler theory, or systems design is relevant, briefly explain it in context. Do not assume it is already understood, but also do not over-explain basics unless asked.
 
+### Work tracking
+
+Multi-phase or ongoing work is tracked in two files:
+
+- `docs/to-do.md` — active tracking: planned phases and ongoing work only.
+  Before starting any multi-step implementation, add the roadmap to `to-do.md`
+  under a named phase. This is the alignment checkpoint before code is written.
+- `docs/done.md` — historical record: completed phases moved here when finished,
+  each entry annotated with the commit hash and a concise per-phase summary.
+- `docs/visions.md` — long-term architectural vision and strategic direction.
+  This is not a roadmap; it records the *why* behind design decisions.
+
+Rules:
+- Do not begin a multi-phase implementation without first recording the phase
+  plan in `to-do.md`. This is a decision-gate prerequisite.
+- When a phase is complete and validated, move its entry from `to-do.md` to
+  `done.md`. Do not leave finished phases in `to-do.md`.
+- Do not put implementation phases inside `visions.md`. Visions captures
+  architectural reasoning; `to-do.md` captures execution.
+- Keep `to-do.md` lean. It should reflect the current state of work, not the
+  full history.
+
 ### Completion summary
 Every completed task must end with a structured summary:
 - **Files changed:** list each file and what was changed
@@ -154,6 +176,33 @@ Important additional paths:
   - `build-clang-cl-release-(buchar/stable)`
 
 Do not assume WSL is the primary workflow.
+
+### Canonical build command (release)
+
+```
+cmake --build "out/build/clang-release-win" -- -j 1
+```
+
+Use this command for all release builds and after any CMakeLists.txt or source
+change that must be validated before considering a phase complete. CMake will
+automatically re-run the configure step if `CMakeLists.txt` changed.
+
+### Canonical test commands
+
+Semantic and lowering parity harness (dynamic vs. hardcoded, all goldens):
+
+```
+python tests/harness/python/run_sem.py
+```
+
+Bootstrap missing goldens (only when adding new test cases):
+
+```
+python tests/harness/python/update_golden_sem.py --write-missing <test-dir>
+```
+
+Both commands run from the repository root. The harness tests all cases under
+`languages/pascalli/tests/sem/` and reports `OK` or lists failing tests.
 
 After a change:
 1. run the smallest relevant configure/build step

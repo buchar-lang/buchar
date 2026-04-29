@@ -32,6 +32,9 @@
 #include <bucle/cppgen/emit_code_parser.hpp>
 #include <bucle/cppgen/emit_parser_rules.hpp>
 #include <bucle/cppgen/emit_sem_passes.hpp>
+#include <bucle/cppgen/emit_lower_package.hpp>
+#include <bucle/lower/package.hpp>
+#include <bucle/lower/validator.hpp>
 #include <bucle/cppgen/parser_ir.hpp>
 #include <bucle/cppgen/parser_ir_dump.hpp>
 
@@ -81,7 +84,7 @@ public:
     // Back-compat: optional subcommand ["lexer"|"parser"]
     std::string sub;
     std::vector<std::string> rest = args;
-    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem")) {
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem" || rest[0] == "lower")) {
       sub = rest[0];
       rest.erase(rest.begin());
     }
@@ -91,6 +94,7 @@ public:
       ("language", "Language name (under languages/<lang>)", cxxopts::value<std::string>())
       ("ast",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("sem",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
+      ("lower",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
@@ -179,24 +183,28 @@ public:
     // Enabled flags (manifest defaults)
     bool wantAst    = B(JG(Jast, "enabled"), false);
     bool wantSem    = B(JG(J("sem"), "enabled"), false);
+    bool wantLower  = B(JG(J("lower"), "enabled"), false);
     bool wantLexer  = B(JG(Jenabled, "lexer"), true);
     bool wantParser = B(JG(Jenabled, "parser"), true);
 
     // Subcommand defaults (if used)
-    if (sub == "ast")    { wantAst = true;    wantSem = false; wantLexer = false; wantParser = false; }
-    if (sub == "sem")    { wantSem = true;    wantAst = false; wantLexer = false; wantParser = false; }
+    if (sub == "ast")    { wantAst = true;    wantSem = false; wantLower = false; wantLexer = false; wantParser = false; }
+    if (sub == "sem")    { wantSem = true;    wantAst = false; wantLower = false; wantLexer = false; wantParser = false; }
+    if (sub == "lower")  { wantLower = true;  wantAst = false; wantSem = false;   wantLexer = false; wantParser = false; }
     if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
     if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
     // CLI overrides (if present)
-    const std::string ovAst = res["ast"].as<std::string>();
-    const std::string ovSem = res["sem"].as<std::string>();
-    const std::string ovLex = res["lexer"].as<std::string>();
-    const std::string ovPar = res["parser"].as<std::string>();
-    if (!ovAst.empty())  { bool v; if (!to_bool_onoff(ovAst, v)) { std::cerr << "--ast expects ON|OFF\n"; return 2; }    wantAst=v; }
-    if (!ovSem.empty())  { bool v; if (!to_bool_onoff(ovSem, v)) { std::cerr << "--sem expects ON|OFF\n"; return 2; }    wantSem=v; }
-    if (!ovLex.empty())  { bool v; if (!to_bool_onoff(ovLex, v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; }  wantLexer=v; }
-    if (!ovPar.empty())  { bool v; if (!to_bool_onoff(ovPar, v)) { std::cerr << "--parser expects ON|OFF\n"; return 2; } wantParser=v; }
+    const std::string ovAst   = res["ast"].as<std::string>();
+    const std::string ovSem   = res["sem"].as<std::string>();
+    const std::string ovLower = res["lower"].as<std::string>();
+    const std::string ovLex   = res["lexer"].as<std::string>();
+    const std::string ovPar   = res["parser"].as<std::string>();
+    if (!ovAst.empty())   { bool v; if (!to_bool_onoff(ovAst,   v)) { std::cerr << "--ast expects ON|OFF\n";   return 2; } wantAst=v; }
+    if (!ovSem.empty())   { bool v; if (!to_bool_onoff(ovSem,   v)) { std::cerr << "--sem expects ON|OFF\n";   return 2; } wantSem=v; }
+    if (!ovLower.empty()) { bool v; if (!to_bool_onoff(ovLower, v)) { std::cerr << "--lower expects ON|OFF\n"; return 2; } wantLower=v; }
+    if (!ovLex.empty())   { bool v; if (!to_bool_onoff(ovLex,   v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; } wantLexer=v; }
+    if (!ovPar.empty())   { bool v; if (!to_bool_onoff(ovPar,   v)) { std::cerr << "--parser expects ON|OFF\n";return 2; } wantParser=v; }
 
     const bool print_rules = res["print"].as<bool>();
     const bool print_code  = res["printcode"].as<bool>();
@@ -330,6 +338,43 @@ public:
 
       std::cout << "Generated SEM artifacts:\n";
       for (const auto& out : semResult.outputs) {
+        std::cout << "  " << out << "\n";
+      }
+    }
+
+    // ----------------- LOWER GENERATION (if enabled / selected) -----------------
+    if (wantLower) {
+      const auto& Jlower = J("lower");
+      const std::string lowerMain = S(JG(Jlower, "main"));
+      if (lowerMain.empty()) {
+        std::cerr << "manifest.json: lower.main is required when lowering generation is enabled.\n";
+        return 2;
+      }
+
+      ::bucle::lower::LoweringPackage package;
+      std::string lowerErr;
+      if (!::bucle::lower::loadLoweringPackageFromFile(lowerMain, package, &lowerErr)) {
+        std::cerr << "lower package load error: " << lowerErr << "\n";
+        return 3;
+      }
+      if (!::bucle::lower::validateLoweringPackage(package, &lowerErr)) {
+        std::cerr << "lower package validation error: " << lowerErr << "\n";
+        return 3;
+      }
+
+      bucle::cppgen::lowergen::LowerEmitOptions lowerOpt;
+      lowerOpt.outRoot = S(JG(Jlower, "outRoot"),
+                           ("out/generated/languages/" + lang + "/lowering").c_str());
+      lowerOpt.acronym = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
+
+      bucle::cppgen::lowergen::LowerEmitResult lowerResult;
+      if (!bucle::cppgen::lowergen::emit_lower_from_package(package, lowerOpt, &lowerResult, &lowerErr)) {
+        std::cerr << "lower codegen error: " << lowerErr << "\n";
+        return 3;
+      }
+
+      std::cout << "Generated LOWER artifacts:\n";
+      for (const auto& out : lowerResult.outputs) {
         std::cout << "  " << out << "\n";
       }
     }
@@ -534,8 +579,8 @@ public:
       if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
 
-    if (!wantAst && !wantSem && !wantLexer && !wantParser) {
-      std::cout << "Nothing to generate (AST, SEM, lexer, and parser all disabled).\n";
+    if (!wantAst && !wantSem && !wantLower && !wantLexer && !wantParser) {
+      std::cout << "Nothing to generate (AST, SEM, LOWER, lexer, and parser all disabled).\n";
     }
 
     return 0;

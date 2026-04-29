@@ -23,13 +23,6 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 
 
-### Phase C — `bucle gen lower` emitter
-
-Add `bucle gen lower --language <lang>`, mirroring `bucle gen sem`.
-
-* Add `BUCLE_LANG_<LANG>_LOWER_SOURCE=Dev|Stable` CMake source selection.
-* Add `"lowering"` artifact to `submit` in `manifest.json`.
-* Validate generated lowering C++ in Dev mode via `run_sem.py`.
 
 ### Semantic generation
 

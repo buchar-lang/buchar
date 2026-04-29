@@ -184,6 +184,7 @@ add_library(bucle::syntax ALIAS syntax)
 
 # ---- cppgen (generators) ----
 add_library(bucle_cppgen STATIC
+  ${BUCLE_SRC_DIR}/core/cppgen/emit_lower_package.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_ast_nodes.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_code_parser.cpp
@@ -195,7 +196,8 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/core/cppgen/lookahead.cpp
 )
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
-target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils)
+target_include_directories(bucle_cppgen PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
+target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils bucle_lower)
 
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
@@ -360,6 +362,10 @@ function(bucle_add_language_frontend L)
   set(_MODE "${BUCLE_LANG_${LU}_SOURCE}")
   set(_AST_MODE "${BUCLE_LANG_${LU}_AST_SOURCE}")
   set(_SEM_MODE "${BUCLE_LANG_${LU}_SEM_SOURCE}")
+  set(_LOWER_MODE "${BUCLE_LANG_${LU}_LOWER_SOURCE}")
+  if(_LOWER_MODE STREQUAL "")
+    set(_LOWER_MODE "Stable")
+  endif()
 
   set(_DEV_ROOT    "${BUCLE_OUT_GEN}/languages/${L}")
   set(_STABLE_ROOT "${BUCLE_LANG_DIR}/${L}")
@@ -452,6 +458,7 @@ function(bucle_add_language_frontend L)
   set(BUCLE_LANG_${LU}_MODE        "${_MODE}"          PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_AST_MODE    "${_AST_MODE}"      PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_SEM_MODE    "${_SEM_MODE}"      PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_LOWER_MODE  "${_LOWER_MODE}"    PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_PARSER_INC  "${_PARSER_INC}"    PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_LEXER_INC   "${_LEXER_INC}"     PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_STABLE_ROOT "${_STABLE_ROOT}"   PARENT_SCOPE)
@@ -460,7 +467,7 @@ function(bucle_add_language_frontend L)
 
   # Mark as built
   set(BUCLE_FRONTENDS_BUILT "${BUCLE_FRONTENDS_BUILT};${L}" PARENT_SCOPE)
-  message(STATUS "Language '${L}' wired from ${_MODE} sources with AST ${_AST_MODE} and SEM ${_SEM_MODE}.")
+  message(STATUS "Language '${L}' wired from ${_MODE} sources with AST ${_AST_MODE}, SEM ${_SEM_MODE} and LOWER ${_LOWER_MODE}.")
 endfunction()
 
 # Build selected languages
@@ -508,15 +515,36 @@ if(TARGET bucle_lang_pascalli)
     )
   endif()
 
+  # LOWER_ROOT switches like SEM_ROOT: Stable → languages/pascalli, Dev → out/generated/...
+  set(_PASCALLI_LOWER_ROOT "${BUCLE_LANG_DIR}/pascalli")
+  if(BUCLE_LANG_PASCALLI_LOWER_MODE STREQUAL "Dev")
+    set(_PASCALLI_LOWER_ROOT "${BUCLE_OUT_GEN}/languages/pascalli")
+  endif()
+
+  set(_PASCALLI_LOWER_SRCS
+    languages/pascalli/lowering/src/context.cpp
+    languages/pascalli/lowering/src/bir_lowerer.cpp
+    languages/pascalli/lowering/src/lower_hooks.cpp
+    languages/pascalli/lowering/src/dynamic_lowerer.cpp
+  )
+  set(_PASCALLI_LOWER_INCLUDES "")
+  # Include generated package.cpp from LOWER_ROOT if it exists (guarded so a
+  # fresh clone without prior gen/submit still builds cleanly).
+  if(EXISTS "${_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp")
+    list(APPEND _PASCALLI_LOWER_SRCS
+      "${_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp"
+    )
+    list(APPEND _PASCALLI_LOWER_INCLUDES
+      "${_PASCALLI_LOWER_ROOT}/lowering/include"
+    )
+  endif()
+
   add_library(bucle_lang_pascalli_provider_adapter OBJECT
     languages/pascalli/interface/src/provider_adapter.cpp
     languages/pascalli/interface/src/pascalli_control_panel.cpp
     languages/pascalli/interface/src/lowering_entrypoint.cpp
     ${_PASCALLI_SEM_SRCS}
-    languages/pascalli/lowering/src/context.cpp
-    languages/pascalli/lowering/src/bir_lowerer.cpp
-    languages/pascalli/lowering/src/lower_hooks.cpp
-    languages/pascalli/lowering/src/dynamic_lowerer.cpp
+    ${_PASCALLI_LOWER_SRCS}
   )
   target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
@@ -526,6 +554,7 @@ if(TARGET bucle_lang_pascalli)
     ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/include
     ${BUCLE_LANG_DIR}/pascalli/sem/include
     ${BUCLE_LANG_DIR}/pascalli/lowering/include
+    ${_PASCALLI_LOWER_INCLUDES}
     ${BUCLE_LANG_PASCALLI_PARSER_INC}
     ${BUCLE_LANG_PASCALLI_LEXER_INC}
     ${PROJECT_SOURCE_DIR}/third_party
