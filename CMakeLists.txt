@@ -260,6 +260,17 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_llvmutil
 )
 
+# ---- lowering JSON contract engine ----
+add_library(bucle_lower STATIC
+  ${BUCLE_SRC_DIR}/lower/package.cpp
+  ${BUCLE_SRC_DIR}/lower/validator.cpp
+  ${BUCLE_SRC_DIR}/lower/execution.cpp
+)
+target_include_directories(bucle_lower PUBLIC ${BUCLE_INCLUDE_DIR})
+target_include_directories(bucle_lower PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
+target_link_libraries(bucle_lower PUBLIC bucle::ast_core)
+add_library(bucle::lower ALIAS bucle_lower)
+
 # ---- semantic analysis core ----
 add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/sem/context.cpp
@@ -312,6 +323,7 @@ target_include_directories(bucle_lowering PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INC
 target_link_libraries(bucle_lowering
   PUBLIC
     bucle_bir
+    bucle_lower
     bucle_sem
     bucle_passes
     bucle::ast_core
@@ -503,6 +515,8 @@ if(TARGET bucle_lang_pascalli)
     ${_PASCALLI_SEM_SRCS}
     languages/pascalli/lowering/src/context.cpp
     languages/pascalli/lowering/src/bir_lowerer.cpp
+    languages/pascalli/lowering/src/lower_hooks.cpp
+    languages/pascalli/lowering/src/dynamic_lowerer.cpp
   )
   target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}
@@ -511,10 +525,10 @@ if(TARGET bucle_lang_pascalli)
     ${BUCLE_LANG_DIR}/pascalli/ast/include
     ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/include
     ${BUCLE_LANG_DIR}/pascalli/sem/include
-    ${BUCLE_LANG_DIR}/pascalli/lowering/include   
-    ${BUCLE_LANG_PASCALLI_PARSER_INC}      
-    ${BUCLE_LANG_PASCALLI_LEXER_INC}       
-    ${PROJECT_SOURCE_DIR}/third_party     
+    ${BUCLE_LANG_DIR}/pascalli/lowering/include
+    ${BUCLE_LANG_PASCALLI_PARSER_INC}
+    ${BUCLE_LANG_PASCALLI_LEXER_INC}
+    ${PROJECT_SOURCE_DIR}/third_party
   )
   # No target_link_libraries() needed here; object files don’t link by themselves.
   set_target_properties(bucle_lang_pascalli_provider_adapter PROPERTIES

@@ -30,6 +30,7 @@
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>  // lower_ast_to_bir_entrypoint(...)
 #include <bucle/langs/pascalli/sem/json_hooks.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
+#include <bucle/langs/pascalli/lowering/lower_hook_registry.hpp>
 
 #include <bucle/passes/pass_plan.hpp>
 #include <bucle/passes/basic_ast_passes.hpp> // register_basic_ast_passes()
@@ -48,6 +49,7 @@ static void register_pascalli_language()
     bucle::passes::register_basic_ast_passes();
     ::bucle::langs::pascalli::sem::register_pascalli_semantic_json_hooks();
     ::bucle::langs::pascalli::sem::register_pascalli_semantic_passes();
+    ::bucle::langs::pascalli::lowering::register_pascalli_lowering_hooks();
 
     // 1) AST → BIR lowerer
     bucle::lowering::registerAstToBirLowerer(

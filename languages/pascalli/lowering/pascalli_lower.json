@@ -1,0 +1,204 @@
+{
+  "language": "pascalli",
+  "contractVersion": 1,
+  "cppNamespace": "bucle::langs::pascalli::lowering",
+  "generatedOutRoot": "out/generated/languages/pascalli/lowering",
+
+  "hooks": {
+    "lower_number_node": {
+      "description": "Emit const_i64 or const_f64 depending on resolved semantic type."
+    },
+    "lower_identifier": {
+      "description": "Load from symbol slot, function result slot, or constant fold, using resolved symbol and role."
+    },
+    "lower_unary_operator": {
+      "description": "Emit negation or bitwise/boolean NOT, type-dispatched via resolved type."
+    },
+    "lower_binary_operator": {
+      "description": "Emit integer or floating-point arithmetic and comparison, type-dispatched via resolved types."
+    },
+    "lower_function_call": {
+      "description": "Emit call_v using args already in val[] (post-order guarantee). Resolves callee via symToFn."
+    },
+    "lower_assignment_statement": {
+      "description": "Lower RHS expr, lower LHS addr, emit store."
+    },
+    "lower_compound_statement": {
+      "description": "Iterate STATEMENTS via forEachSequenceItem; bypass terminator guard for LabelEntryPointASTNode."
+    },
+    "lower_procedure_call_statement": {
+      "description": "Dispatch write/writeln to typed output shims, or emit call_v for user-defined procedures."
+    },
+    "lower_var_declaration_item": {
+      "description": "Iterate IDENTIFIERS and ensure an alloca slot for each resolved symbol."
+    },
+    "lower_var_declaration_block": {
+      "description": "Iterate VARIABLES and dispatch each item to lower_var_declaration_item."
+    },
+    "lower_if_statement": {
+      "description": "Lower CONDITION, create then/else/merge blocks, emit cond_br, lower branches."
+    },
+    "lower_case_statement": {
+      "description": "Lower EXPR, create one block per case item, emit comparison chain, lower bodies."
+    },
+    "lower_while_statement": {
+      "description": "Create header/body/exit blocks, push loop context, lower CONDITION and BODY."
+    },
+    "lower_repeat_statement": {
+      "description": "Create body/cond/exit blocks, push loop context, lower BODY and CONDITION."
+    },
+    "lower_for_statement": {
+      "description": "Lower init, create header/body/step/exit blocks, push loop context, lower BODY."
+    },
+    "lower_loop_control_statement": {
+      "description": "Emit br to loop exit (break) or loop header/step (continue) from the top of loopStack."
+    },
+    "lower_goto_statement": {
+      "description": "Get-or-create label block, emit unconditional br if current block is unterminated."
+    },
+    "lower_label_entry_point": {
+      "description": "Emit fall-through br if unterminated, position builder at label block, lower attached statement."
+    },
+    "lower_program_declaration": {
+      "description": "Ensure main function, walk DECLARATIONS (proc/func/var), lower MAIN compound statement."
+    },
+    "lower_procedure_declaration": {
+      "description": "Create BIR Function, register in symToFn, call lowerSubroutineBody unless forward/external."
+    },
+    "lower_function_declaration": {
+      "description": "Create BIR Function with return type, register in symToFn, call lowerSubroutineBody."
+    }
+  },
+
+  "nodeHooks": {
+
+    "StringASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "emit_const_cstr",
+          "args": {
+            "value": { "kind": "scalar_field", "name": "text" }
+          }
+        }
+      ]
+    },
+
+    "BooleanASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "emit_const_i1",
+          "args": {
+            "value": { "kind": "scalar_field", "name": "value" }
+          }
+        }
+      ]
+    },
+
+    "NumberASTNode": {
+      "mode": "expr",
+      "hook": "lower_number_node"
+    },
+
+    "IdentifierASTNode": {
+      "mode": "expr",
+      "hook": "lower_identifier"
+    },
+
+    "UnaryOperatorASTNode": {
+      "mode": "expr",
+      "hook": "lower_unary_operator"
+    },
+
+    "BinaryOperatorASTNode": {
+      "mode": "expr",
+      "hook": "lower_binary_operator"
+    },
+
+    "FunctionCallASTNode": {
+      "mode": "expr",
+      "hook": "lower_function_call"
+    },
+
+    "AssignmentStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_assignment_statement"
+    },
+
+    "CompoundStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_compound_statement"
+    },
+
+    "ProcedureCallStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_procedure_call_statement"
+    },
+
+    "VarDeclarationItemASTNode": {
+      "mode": "stmt",
+      "hook": "lower_var_declaration_item"
+    },
+
+    "VarDeclarationBlockASTNode": {
+      "mode": "stmt",
+      "hook": "lower_var_declaration_block"
+    },
+
+    "IfStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_if_statement"
+    },
+
+    "CaseStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_case_statement"
+    },
+
+    "WhileStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_while_statement"
+    },
+
+    "RepeatStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_repeat_statement"
+    },
+
+    "ForStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_for_statement"
+    },
+
+    "LoopControlStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_loop_control_statement"
+    },
+
+    "GotoStatementASTNode": {
+      "mode": "stmt",
+      "hook": "lower_goto_statement"
+    },
+
+    "LabelEntryPointASTNode": {
+      "mode": "stmt",
+      "hook": "lower_label_entry_point"
+    },
+
+    "ProgramDeclarationASTNode": {
+      "mode": "stmt",
+      "hook": "lower_program_declaration"
+    },
+
+    "ProcedureDeclarationASTNode": {
+      "mode": "stmt",
+      "hook": "lower_procedure_declaration"
+    },
+
+    "FunctionDeclarationASTNode": {
+      "mode": "stmt",
+      "hook": "lower_function_declaration"
+    }
+  }
+}

@@ -1,0 +1,189 @@
+# BUCLE / BUCHAR / PASCALLI — Completed Work
+
+## Lowering JSON contract — Phase A (vocabulary + pascalli_lower.json)
+
+* Defined the full lowering instruction vocabulary in
+  `docs/references/lowering_instruction_vocabulary.md`:
+  * two modes: `expr` (post-order, reads child `val`) and `stmt`
+    (pre-order, drives children explicitly via `lower_expr`/`lower_stmt`)
+  * `nodeHooks` flat map: one handler per AST node type name
+  * expression opcode set: `emit_const_*`, `emit_alloca`, `emit_load`,
+    `emit_store`, integer and float arithmetic, `emit_icmp`, `emit_fcmp`,
+    `emit_call`
+  * statement opcode set (V1): `lower_expr`, `lower_stmt`, `ensure_slot`,
+    `invoke_hook`
+  * `invoke_hook` escape hatch matching the semantic hook mechanism
+  * manifest wiring (`lower.main`/`lower.outRoot`) and `submit` artifact
+    (`"lowering"`)
+* Wrote `languages/pascalli/lowering/pascalli_lower.json`:
+  * 23 node types covered; 2 fully declarative (`StringASTNode`,
+    `BooleanASTNode`), 21 via named C++ escape hooks
+  * all escape hooks named and described in the top-level `hooks` table
+  * `SequenceItemASTNode` and scaffolding nodes correctly absent (skipped
+    by the engine)
+* Added `lower` section to `languages/pascalli/manifest.json`
+  (mirrors the `sem` section structure).
+* Added `"lowering"` artifact to the `submit` block in `manifest.json`.
+* `bir_lowerer.cpp` left untouched — it is the Stable reference, exactly
+  as handwritten semantic C++ was the reference when the semantic
+  interpreter was built.
+* Validated: both JSON files parse clean (no C++ build step needed; no
+  interpreter yet).
+
+
+
+This file is the historical record of finished engineering tasks.
+Active tracking lives in `to-do.md`. Long-term vision lives in `visions.md`.
+
+---
+
+## Lowering JSON interpreter — Phase B (dynamic lowering parity)
+
+* Added `bucle_lower` BUCLE-level library (`src/lower/`):
+  * `package.hpp/cpp` — `LoweringPackage` model + JSON loader
+  * `validator.hpp/cpp` — opcode/mode/hook-declaration validation
+  * `execution.hpp/cpp` — `runLoweringPipeline` dispatch (Dynamic/Hardcoded);
+    `registerDynamicLowerer` registry mirroring `registerAstToBirLowerer`
+* Added traversal callbacks to `lowering::Context` (`lowerExprCallback`,
+  `lowerStmtCallback`) — set by the dynamic interpreter; `nullptr` in the
+  hardcoded path.
+* Added Pascalli-level lowering infrastructure:
+  * `lower_hook_registry.hpp` — `LoweringHookFn` type + register/find API
+  * `lower_hooks.cpp` — 21 C++ escape hook implementations mirroring
+    `BirLowererVisitor::visit()` bodies, using callbacks for child traversal;
+    `register_pascalli_lowering_hooks()` registration function
+  * `dynamic_lowerer.cpp` — `PascalliDynamicLowerer` interpreter; dispatches
+    expr hooks (post-order) and stmt hooks (pre-order, with LabelEntryPoint
+    terminator-guard bypass); registered via `registerDynamicLowerer`
+* Extended `compile_engine.cpp`:
+  * resolves `lower.main` from manifest alongside `sem.main`
+  * `run_pipeline_on_ast` calls `runLoweringPipeline` (replaces direct
+    `lowerASTtoBIR` call); Dynamic mode uses JSON interpreter, Hardcoded mode
+    falls through to existing hardcoded path
+* Wired `register_pascalli_lowering_hooks()` into `pascalli_control_panel.cpp`.
+* `bir_lowerer.cpp` left untouched — remains the Stable reference.
+* CMakeLists.txt: added `bucle_lower` target; added `lower_hooks.cpp` and
+  `dynamic_lowerer.cpp` to Pascalli provider adapter.
+* Validated: zero warnings, clean build; `run_sem.py` → OK (23 tests, both
+  dynamic and hardcoded modes identical output).
+
+## Pascalli lowering — Phase 7: test coverage and golden updates (commit c0b9aac)
+
+* Golden updates for `comparison_assignment_boolean` and `integer_relations_boolean_output` performed in Phase 1.
+* New sem harness test cases added across all 7 phases; total at completion: 23 tests.
+* `break`/`continue` in a while loop: `break_continue` — skips `i=3` via `continue`, exits at `i=6` via `break`.
+* `for`/`downto`: `for_downto` — counts 3, 2, 1.
+* All 23 tests green on `run_sem.py` (dynamic + hardcoded modes).
+
+## Pascalli lowering — Phase 6: real-type arithmetic and boolean semantics (commit c0b9aac)
+
+* `BinaryOperatorASTNode::visit`: reads `resolved_type` of the node (`fp`) and of the LHS (`fpCmp`).
+  * Arithmetic ops (`+`, `-`, `*`, `/`): emit `add_f64`/`sub_f64`/`mul_f64`/`fdiv_f64` when `fp`, integer otherwise.
+  * Pascal `/` always produces a real result; `div` is always integer truncating division.
+  * Relational ops (`=`, `<>`, `<`, `<=`, `>`, `>=`): emit `fcmp_f64` when operands are Real, `icmp_i64` otherwise.
+* `UnaryOperatorASTNode::visit`:
+  * `-` on Real: `sub_f64(0.0, v)`.
+  * `not` on Boolean: `xor_i64(v, const_i1(true))`. Note: `xor_i64` tags the BIR instruction as i64 but the LLVM lowering derives the actual i1 result type from operand types. BIR type tags are for display/introspection only. Consistent with `icmp_i64` producing i1 results.
+  * `-` on Integer / `not` on Integer: unchanged.
+* Added 2 new sem harness test cases: `real_arithmetic`, `boolean_not`.
+
+## Pascalli lowering — Phase 5: labels and goto (commit c0b9aac)
+
+* Added `Context::labelBlocks` (label name → `BasicBlock*`); saved/restored in `lowerSubroutineBody`.
+* Added `BirLowererVisitor::getOrCreateLabelBlock` — lazily creates a block in `C.currentFn`, saves/restores `C.B.BB`, returns a stable `std::deque`-backed pointer.
+* `LabelEntryPointASTNode::visit`: fall-through branch if current block is unterminated, position at label block, lower attached statement.
+* `GotoStatementASTNode::visit`: get-or-create label block, emit unconditional branch if current block is unterminated.
+* Fixed forward-goto dead-code scenario: `CompoundStatementASTNode::visit` now bypasses the `lowerStatement` terminator guard specifically for `LabelEntryPointASTNode` via `dynamic_cast`. Regular statements are still skipped as dead code; label blocks are always processed since they may have predecessors from other goto statements.
+* Added 2 new sem harness test cases: `goto_forward` (skips dead code), `goto_loop` (backward goto simulating a loop).
+
+## Pascalli lowering — Phase 4: procedures and functions (commit c0b9aac)
+
+* Added `Context::resultSlot`, `resultType`, `symToFn` fields.
+* `IdentifierASTNode::visit` extended: function symbols with `resultSlot != kNoValue` map to the result slot (for `F := expr`) or load from it (for reading `F`).
+* `ProcedureDeclarationASTNode::visit` and `FunctionDeclarationASTNode::visit` create BIR `Function` objects, register in `symToFn`, and call `lowerSubroutineBody`.
+* `lowerSubroutineBody`: saves/restores context, creates entry block, allocates param slots via `Op::Arg` + alloca + store, allocates result slot for functions, lowers implementation sequence, emits return terminator.
+* `FunctionCallASTNode::visit` emits `call_v` using args already in `C.val` — post-order guarantees children are visited first.
+* General `ProcedureCallStatementASTNode` calls (non-builtin) resolved via `symToFn`.
+* `forward`/`external` detection: checks if IMPLEMENTATION's first item is a `StringASTNode`.
+* Fixed double-eval bug: `FunctionCallASTNode::visit` must NOT call `lowerExprTree(ARGUMENTS)`.
+* Added 2 new sem harness test cases: `proc_call_basic`, `func_call_basic`.
+
+## Pascalli lowering — Phase 3: control flow (commit c0b9aac)
+
+* Implemented `if`/`else`, `while`, `repeat`/`until`, `for`/`to`/`downto`, `break`/`continue`, `case`/`otherwise`.
+* Added `LoopContext` struct and `loopStack` to Context; `break` → loop exit, `continue` → loop header/step.
+* Added `blockCounter` + `freshLabel()` to Context for unique block names.
+* Fixed two iterator-invalidation bugs caused by `std::vector::push_back` reallocating under active raw pointers:
+  * `Function::blocks` changed from `std::vector<BasicBlock>` to `std::deque<BasicBlock>` (`function.hpp`).
+  * `Module::funcs` changed from `std::vector<Function>` to `std::deque<Function>` (`module.hpp`).
+* Added 5 new sem harness test cases: `if_else_basic`, `while_countdown`, `repeat_until_basic`, `for_to_basic`, `case_basic`.
+
+## Pascalli lowering — Phase 2: statement-level lowering architecture (commit 2fd4c80)
+
+* Added `Context::currentFn` to track the BIR function currently being built.
+* Added `BirLowererVisitor::lowerStatement` — null/terminator guard + `accept(*this)` dispatch.
+* Added `BirLowererVisitor::lowerExprTree` — `collectPostOrder` + visit each node (unchanged post-order for expressions).
+* `CompoundStatementASTNode::visit` is now the sequential statement driver: iterates STATEMENTS via `forEachSequenceItem`, calls `lowerStatement` per item.
+* `AssignmentStatementASTNode::visit` and `ProcedureCallStatementASTNode::visit` call `lowerExprTree` on sub-expressions before emitting.
+* `ProgramDeclarationASTNode::visit` body walk replaced with `lowerStatement(mainNode)`.
+
+## Pascalli lowering — Phase 1: BIR / LLVM infrastructure (commit 2fd4c80)
+
+* Added `Op::Arg` instruction opcode for function-parameter access inside a callee body.
+* Added `Builder` helpers: `br`, `cond_br`, `ret_void`, `ret_val`, `call_v`, `typeFnV`, `arg`, `add_f64`, `sub_f64`, `mul_f64`, `fdiv_f64`, `fcmp_f64`.
+* Wired `Op::Icmp`, `Op::Fcmp`, `Op::Br`, `Op::CondBr`, `Op::Arg` in `bir_to_llvm.cpp`.
+* Added dedicated print cases for `Op::Arg`, `Op::Br`, `Op::CondBr` in `printer.cpp`.
+* Fixed `comparison_assignment_boolean` and `integer_relations_boolean_output` goldens.
+
+## Generated semantic workflow — Phases 1–7 (commits 6166dc3, 02211ba, 7560c13)
+
+* Defined the shared typed semantic package model (`bucle::sem::SemanticPackage`).
+* Added reusable semantic contract validator layer (dependency ordering, traversal modes, opcode support, table references, hook declarations).
+* Added shared semantic helper families for scope lookup/ownership, symbol declaration/lookup, builtin binding, type/category writes, constant writes, and operator typing.
+* Refactored semantic interpreter onto model + validator + helpers; pass selection resolved before interpretation.
+* Added semantic C++ emitter in `src/core/cppgen/`; generates native semantic package builder, generated pass classes, generated pass registration.
+* Added `bucle gen sem --language <lang>` command.
+* Added separate `BUCLE_LANG_<LANG>_SEM_SOURCE=Dev|Stable` source selection in CMake.
+* Pascalli built and validated with generated semantic sources in SEM Dev mode; semantic dump, BIR, LLVM IR, and executable output all matched.
+* Added semantic compile harness: `run_sem.py`, `update_golden_sem.py`, `sem_common.py`.
+
+## Dynamic semantic JSON interpretation (commit 02211ba)
+
+* Implemented semantic JSON loader and interpreter in `bucle.exe`.
+* `bucle --mode dynamic` loads `manifest.json`, follows `sem.main`, and interprets the semantic JSON package.
+* Extended semantic execution: `dynamic` mode uses interpreted semantic JSON; `hardcoded` mode uses native C++ semantic passes.
+* Added Pascalli JSON semantic hook registration and native hook implementations.
+* Side-by-side comparison on focused sample confirmed semantic tables, BIR, LLVM IR, and executable output match between dynamic and hardcoded modes.
+
+## Generated AST workflow with Dev/Stable AST source support (commit 5a26088)
+
+* Added manifest-driven `bucle gen ast --language <lang>`.
+* Added Phase 1 AST emitter in `bucle_cppgen`.
+* Added first full Pascalli AST contract: `languages/pascalli/ast/pascalli_ast.json`.
+* Generated full Pascalli AST scaffolding into `out/generated/.../ast` including typed visitor, `registry.cpp`, `registry.hpp`, `accept_hook.hpp`.
+* Generalized `bucle submit` to support manifest-declared artifacts (not only lexer/parser).
+* Added separate `BUCLE_LANG_<LANG>_AST_SOURCE=Dev|Stable` CMake source selection.
+* Validated: generated AST built, parsed, compiled to LLVM IR, and ran successfully.
+
+## Semantic infrastructure (commit ad6385a)
+
+* Added shared `bucle::sem` core (context, types, symbol, scope, value, builtin headers).
+* Added `bucle_sem` CMake target wired into passes/lowering.
+* Extended AST pass API with `ASTPassContext`.
+* PassManager owns and exposes semantic context per language run.
+* Semantic context threaded into `ASTLoweringOptions` and compile pipeline.
+* Added shared semantic printer for `bucle::sem::Context`; `--print-sem` now available on `bucle compile` and `pascalli compile`.
+* Added Pascalli semantic passes: scope construction, declaration collection, name resolution, builtin resolution, basic type resolution.
+* Finalized generator-oriented semantic pass contract and instruction vocabulary.
+
+## Semantic-aware lowering (commit a5efc36)
+
+* Lowering now consumes semantic context instead of relying only on raw syntax.
+* Added semantic-aware Pascalli lowering for identifiers, assignments, variable-backed storage slots, typed `write`/`writeln`.
+
+## Shared BIR / LLVM path and output runtime (commit a5efc36)
+
+* Added working `alloca`, `load`, `store` support in BIR and LLVM lowering.
+* Added BIR constants for floating-point and C-string values.
+* Typed output runtime shims: integer, real, boolean, string, newline.
+* Output runtime moved to dedicated layer: `include/bucle/runtime/llvm_runtime.hpp`, `src/runtime/llvm_runtime.cpp`.

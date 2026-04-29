@@ -1,0 +1,51 @@
+// =============================================
+// File: include/bucle/lower/execution.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_LOWER_EXECUTION_HPP
+#define BUCLE_LOWER_EXECUTION_HPP
+
+#include <bucle/lower/package.hpp>
+
+#include <filesystem>
+#include <string>
+#include <string_view>
+
+namespace bucle { namespace ast  { struct BaseASTNode; } }
+namespace bucle { namespace sem  { struct Context;     } }
+namespace bucle { namespace bir  { struct Module;      } }
+
+namespace bucle::lower {
+
+enum class LoweringExecutionMode { Dynamic, Hardcoded };
+
+struct LoweringExecutionOptions {
+  std::string languageKey;
+  LoweringExecutionMode mode = LoweringExecutionMode::Hardcoded;
+  std::filesystem::path loweringContractPath;
+  const ::bucle::sem::Context* sem = nullptr;
+};
+
+// Signature for a language-specific dynamic lowering function.
+// Called by runLoweringPipeline in Dynamic mode.
+using DynamicLowerFn =
+    bool (*)(const ::bucle::ast::BaseASTNode& root,
+             const ::bucle::sem::Context& sem,
+             ::bucle::bir::Module& out,
+             const LoweringPackage& package,
+             std::string& err);
+
+void registerDynamicLowerer(std::string_view languageKey, DynamicLowerFn fn);
+
+// Front-door: either calls the registered DynamicLowerFn (Dynamic mode)
+// or falls through to the hardcoded AstToBir lowerer (Hardcoded mode).
+bool runLoweringPipeline(const ::bucle::ast::BaseASTNode& root,
+                         const LoweringExecutionOptions& opts,
+                         ::bucle::bir::Module& out,
+                         std::string& err);
+
+} // namespace bucle::lower
+
+#endif // BUCLE_LOWER_EXECUTION_HPP

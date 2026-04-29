@@ -15,6 +15,7 @@
 #include <bucle/sem/symbol.hpp>
 #include <bucle/sem/type.hpp>
 
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -71,6 +72,10 @@ struct Context {
 
   // Label name → basic block (for goto support; cleared on subroutine entry)
   std::unordered_map<std::string, ::bucle::bir::BasicBlock*> labelBlocks;
+
+  // Traversal callbacks — set by the dynamic interpreter; nullptr in the hardcoded path.
+  std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
+  std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;
 
   explicit Context(::bucle::bir::Module& m, const ::bucle::sem::Context* sem = nullptr)
       : M(m), B(&m), S(sem) {}

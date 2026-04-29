@@ -1,0 +1,98 @@
+// =============================================
+// File: src/lower/execution.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/lower/execution.hpp>
+
+#include <bucle/lower/validator.hpp>
+#include <bucle/lowering/ast_to_bir.hpp>
+#include <bucle/sem/context.hpp>
+
+#include <unordered_map>
+#include <mutex>
+
+namespace bucle::lower {
+namespace {
+
+using MapT = std::unordered_map<std::string, DynamicLowerFn>;
+MapT& getMap() {
+  static MapT* m = new MapT();
+  return *m;
+}
+std::mutex& getMutex() {
+  static std::mutex* mu = new std::mutex();
+  return *mu;
+}
+
+bool run_hardcoded(const ::bucle::ast::BaseASTNode& root,
+                   const LoweringExecutionOptions& opts,
+                   ::bucle::bir::Module& out,
+                   std::string& err) {
+  ::bucle::lowering::ASTLoweringOptions lo;
+  lo.languageKey = opts.languageKey;
+  lo.sem = opts.sem;
+  if (!::bucle::lowering::hasAstToBirLowerer(opts.languageKey)) {
+    err = "No AST->BIR lowerer registered for language: " + opts.languageKey;
+    return false;
+  }
+  ::bucle::lowering::lowerASTtoBIR(root, out, lo);
+  err.clear();
+  return true;
+}
+
+bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
+                 const LoweringExecutionOptions& opts,
+                 ::bucle::bir::Module& out,
+                 std::string& err) {
+  if (opts.loweringContractPath.empty()) {
+    err = "Dynamic lowering requires a lowering contract path.";
+    return false;
+  }
+  if (!opts.sem) {
+    err = "Dynamic lowering requires a semantic context.";
+    return false;
+  }
+
+  LoweringPackage package;
+  if (!loadLoweringPackageFromFile(opts.loweringContractPath.string(), package, &err))
+    return false;
+  if (!validateLoweringPackage(package, &err))
+    return false;
+
+  DynamicLowerFn fn = nullptr;
+  {
+    std::lock_guard<std::mutex> lock(getMutex());
+    auto it = getMap().find(opts.languageKey);
+    if (it != getMap().end()) fn = it->second;
+  }
+  if (!fn) {
+    err = "No dynamic lowerer registered for language: " + opts.languageKey;
+    return false;
+  }
+
+  return fn(root, *opts.sem, out, package, err);
+}
+
+} // namespace
+
+void registerDynamicLowerer(std::string_view languageKey, DynamicLowerFn fn) {
+  std::lock_guard<std::mutex> lock(getMutex());
+  getMap()[std::string(languageKey)] = fn;
+}
+
+bool runLoweringPipeline(const ::bucle::ast::BaseASTNode& root,
+                         const LoweringExecutionOptions& opts,
+                         ::bucle::bir::Module& out,
+                         std::string& err) {
+  switch (opts.mode) {
+    case LoweringExecutionMode::Dynamic:
+      return run_dynamic(root, opts, out, err);
+    case LoweringExecutionMode::Hardcoded:
+      return run_hardcoded(root, opts, out, err);
+  }
+  return false;
+}
+
+} // namespace bucle::lower

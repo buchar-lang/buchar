@@ -42,6 +42,7 @@
 #include <bucle/lowering/bir_to_llvm.hpp>         
 #include <bucle/sem/execution.hpp>
 #include <bucle/sem/printer.hpp>
+#include <bucle/lower/execution.hpp>
 #include <bucle/runtime/llvm_runtime.hpp>
 
 #include <bucle/llvm/pipeline.hpp>                
@@ -132,6 +133,16 @@ static ::bucle::sem::SemanticExecutionMode to_sem_mode(bucle::cli::cmd::CompileM
   }
   return ::bucle::sem::SemanticExecutionMode::Hardcoded;
 }
+
+static ::bucle::lower::LoweringExecutionMode to_lower_mode(bucle::cli::cmd::CompileMode mode) {
+  switch (mode) {
+    case bucle::cli::cmd::CompileMode::Dynamic:
+      return ::bucle::lower::LoweringExecutionMode::Dynamic;
+    case bucle::cli::cmd::CompileMode::Hardcoded:
+      return ::bucle::lower::LoweringExecutionMode::Hardcoded;
+  }
+  return ::bucle::lower::LoweringExecutionMode::Hardcoded;
+}
 } // namespace
 
 namespace bucle::cli::cmd {
@@ -172,7 +183,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
                                const std::string&             languageKey,
                                const bucle::cli::cmd::CompileOptions& opt,
                                const std::string&             baseInputPath,
-                               const std::filesystem::path&   semanticContractPath = {})
+                               const std::filesystem::path&   semanticContractPath = {},
+                               const std::filesystem::path&   loweringContractPath = {})
 {
   // 1) AST passes
   ::bucle::sem::SemanticExecutionOptions semOpt;
@@ -192,21 +204,22 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     ::bucle::sem::print(semResult.sem, root, std::cout);
   }
 
-  // 2) AST -> BIR (with guard that a lowerer exists)
+  // 2) AST -> BIR
   bucle::bir::Module birMod;
   {
-    bucle::lowering::ASTLoweringOptions lo;
-    lo.languageKey = languageKey;
-    lo.sem = &semResult.sem;
+    ::bucle::lower::LoweringExecutionOptions lowerOpts;
+    lowerOpts.languageKey          = languageKey;
+    lowerOpts.mode                 = to_lower_mode(opt.mode);
+    lowerOpts.loweringContractPath = loweringContractPath;
+    lowerOpts.sem                  = &semResult.sem;
 
-    if (!bucle::lowering::hasAstToBirLowerer(languageKey)) {
-      std::cerr << "Error: no AST -> BIR lowerer registered for language '"
-                << languageKey
-                << "'. Make sure the language control panel TU is linked (e.g., pascalli_control_panel.cpp).\n";
-      return 6; // use a free code near BIR verification
+    std::string lowerErr;
+    if (!::bucle::lower::runLoweringPipeline(root, lowerOpts, birMod, lowerErr)) {
+      std::cerr << "AST -> BIR lowering failed";
+      if (!lowerErr.empty()) std::cerr << ": " << lowerErr;
+      std::cerr << "\n";
+      return 6;
     }
-
-    bucle::lowering::lowerASTtoBIR(root, birMod, lo);
   }
 
   // 3) BIR verify/print
@@ -284,7 +297,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
 static int compile_one_dynamic(const CompileOptions& opt,
                                bucle::parser::CodeParser& codeParser,
                                const std::string& path,
-                               const std::filesystem::path& semanticContractPath = {})
+                               const std::filesystem::path& semanticContractPath = {},
+                               const std::filesystem::path& loweringContractPath = {})
 {
   // 1) Parse -> AST
   if (!codeParser.parseCode(path)) {
@@ -314,7 +328,7 @@ static int compile_one_dynamic(const CompileOptions& opt,
       std::cerr << "Error: --language is required to select AST/BIR/LLVM pipelines in dynamic mode.\n";
       return 2;
     }
-    return run_pipeline_on_ast(*root, langKey, opt, path, semanticContractPath);
+    return run_pipeline_on_ast(*root, langKey, opt, path, semanticContractPath, loweringContractPath);
   }
   return 0;
 }
@@ -380,6 +394,7 @@ int run_compile(const CompileOptions& opt) {
   fs::path manifestPath;
   Json manifest;
   fs::path semanticContractPath;
+  fs::path loweringContractPath;
   if (opt.language && *opt.language != "none") {
     std::string merr;
     if (!load_manifest_for_language(opt, manifestPath, manifest, merr)) {
@@ -389,6 +404,11 @@ int run_compile(const CompileOptions& opt) {
     if (!resolve_manifest_link(manifestPath, manifest, "sem", "main", semanticContractPath, merr)) {
       std::cerr << "Error: " << merr << "\n";
       return 2;
+    }
+    // Lowering contract is optional — if absent the dynamic lowerer falls back gracefully
+    std::string lowerErr;
+    if (!resolve_manifest_link(manifestPath, manifest, "lower", "main", loweringContractPath, lowerErr)) {
+      loweringContractPath.clear();
     }
   }
 
@@ -493,7 +513,7 @@ int run_compile(const CompileOptions& opt) {
 
   int rc = 0;
   for (const auto& path : opt.files) {
-    rc |= compile_one_dynamic(opt, codeParser, path, semanticContractPath);
+    rc |= compile_one_dynamic(opt, codeParser, path, semanticContractPath, loweringContractPath);
   }
   return rc;
 }
