@@ -12,6 +12,7 @@ CTestTestfile.cmake
 _deps
 CMakeUserPresets.json
 filelist.txt
+.git.zip
 
 # C++ compiler-generated binaries (safe to delete)
 *.exe
