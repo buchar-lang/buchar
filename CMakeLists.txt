@@ -190,6 +190,7 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/core/cppgen/emit_code_parser.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/emit_sem_passes.cpp
+  ${BUCLE_SRC_DIR}/core/cppgen/emit_init_wiring.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/first_sets.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/parser_ir.cpp
   ${BUCLE_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
@@ -504,66 +505,8 @@ if(TARGET bucle_lang_buchar)
     FOLDER "languages/buchar")
 endif()
 
-# ---- Pascalli provider adapter as OBJECTs ----
-if(TARGET bucle_lang_pascalli)
-  set(_PASCALLI_SEM_SRCS
-    languages/pascalli/sem/src/json_hooks.cpp
-    ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/passes.cpp
-  )
-  if(BUCLE_LANG_PASCALLI_SEM_MODE STREQUAL "Dev")
-    list(APPEND _PASCALLI_SEM_SRCS
-      ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/package.cpp
-    )
-  endif()
-
-  # LOWER_ROOT switches like SEM_ROOT: Stable → languages/pascalli, Dev → out/generated/...
-  set(_PASCALLI_LOWER_ROOT "${BUCLE_LANG_DIR}/pascalli")
-  if(BUCLE_LANG_PASCALLI_LOWER_MODE STREQUAL "Dev")
-    set(_PASCALLI_LOWER_ROOT "${BUCLE_OUT_GEN}/languages/pascalli")
-  endif()
-
-  set(_PASCALLI_LOWER_SRCS
-    languages/pascalli/lowering/src/context.cpp
-    languages/pascalli/lowering/src/bir_lowerer.cpp
-    languages/pascalli/lowering/src/lower_hooks.cpp
-    languages/pascalli/lowering/src/dynamic_lowerer.cpp
-  )
-  set(_PASCALLI_LOWER_INCLUDES "")
-  # Include generated package.cpp from LOWER_ROOT if it exists (guarded so a
-  # fresh clone without prior gen/submit still builds cleanly).
-  if(EXISTS "${_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp")
-    list(APPEND _PASCALLI_LOWER_SRCS
-      "${_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp"
-    )
-    list(APPEND _PASCALLI_LOWER_INCLUDES
-      "${_PASCALLI_LOWER_ROOT}/lowering/include"
-    )
-  endif()
-
-  add_library(bucle_lang_pascalli_provider_adapter OBJECT
-    languages/pascalli/interface/src/provider_adapter.cpp
-    languages/pascalli/interface/src/pascalli_control_panel.cpp
-    languages/pascalli/interface/src/lowering_entrypoint.cpp
-    ${_PASCALLI_SEM_SRCS}
-    ${_PASCALLI_LOWER_SRCS}
-  )
-  target_include_directories(bucle_lang_pascalli_provider_adapter PUBLIC
-    ${BUCLE_INCLUDE_DIR}
-    ${BUCLE_LANG_DIR}/pascalli/interface/include
-    ${BUCLE_LANG_PASCALLI_AST_ROOT}/ast/include
-    ${BUCLE_LANG_DIR}/pascalli/ast/include
-    ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/include
-    ${BUCLE_LANG_DIR}/pascalli/sem/include
-    ${BUCLE_LANG_DIR}/pascalli/lowering/include
-    ${_PASCALLI_LOWER_INCLUDES}
-    ${BUCLE_LANG_PASCALLI_PARSER_INC}
-    ${BUCLE_LANG_PASCALLI_LEXER_INC}
-    ${PROJECT_SOURCE_DIR}/third_party
-  )
-  # No target_link_libraries() needed here; object files don’t link by themselves.
-  set_target_properties(bucle_lang_pascalli_provider_adapter PROPERTIES
-    FOLDER "languages/pascalli")
-endif()
+# ---- Pascalli provider adapter — generated cmake fragment ----
+include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)
 
 # =============================
 # Per-language "cut" CLIs (B1)

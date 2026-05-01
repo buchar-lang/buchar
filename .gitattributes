@@ -1,0 +1,35 @@
+# Normalize text files in the repository
+* text=auto
+
+# Source files: store and check out as LF
+*.c      text eol=lf
+*.cpp    text eol=lf
+*.h      text eol=lf
+*.hpp    text eol=lf
+*.inl    text eol=lf
+*.cmake  text eol=lf
+CMakeLists.txt text eol=lf
+
+# Scripts and documentation
+*.py     text eol=lf
+*.md     text eol=lf
+*.txt    text eol=lf
+*.json   text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+
+# Windows command scripts may use CRLF
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
+
+# Binary files
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.ico    binary
+*.pdf    binary
+*.zip    binary
+*.7z     binary
+*.exe    binary
+*.dll    binary
+*.pdb    binary

@@ -33,6 +33,7 @@
 #include <bucle/cppgen/emit_parser_rules.hpp>
 #include <bucle/cppgen/emit_sem_passes.hpp>
 #include <bucle/cppgen/emit_lower_package.hpp>
+#include <bucle/cppgen/emit_init_wiring.hpp>
 #include <bucle/lower/package.hpp>
 #include <bucle/lower/validator.hpp>
 #include <bucle/cppgen/parser_ir.hpp>
@@ -84,7 +85,7 @@ public:
     // Back-compat: optional subcommand ["lexer"|"parser"]
     std::string sub;
     std::vector<std::string> rest = args;
-    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem" || rest[0] == "lower")) {
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem" || rest[0] == "lower" || rest[0] == "init")) {
       sub = rest[0];
       rest.erase(rest.begin());
     }
@@ -97,6 +98,7 @@ public:
       ("lower",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("lexer",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
+      ("init",     "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
       // Optional diagnostics identical to old parser generator (manifest holds defaults)
       ("print",            "Print compiled syntax rules",               cxxopts::value<bool>()->default_value("false"))
@@ -186,11 +188,13 @@ public:
     bool wantLower  = B(JG(J("lower"), "enabled"), false);
     bool wantLexer  = B(JG(Jenabled, "lexer"), true);
     bool wantParser = B(JG(Jenabled, "parser"), true);
+    bool wantInit   = B(JG(J("init"),  "enabled"), false);
 
     // Subcommand defaults (if used)
-    if (sub == "ast")    { wantAst = true;    wantSem = false; wantLower = false; wantLexer = false; wantParser = false; }
-    if (sub == "sem")    { wantSem = true;    wantAst = false; wantLower = false; wantLexer = false; wantParser = false; }
-    if (sub == "lower")  { wantLower = true;  wantAst = false; wantSem = false;   wantLexer = false; wantParser = false; }
+    if (sub == "ast")    { wantAst = true;    wantSem = false; wantLower = false; wantLexer = false; wantParser = false; wantInit = false; }
+    if (sub == "sem")    { wantSem = true;    wantAst = false; wantLower = false; wantLexer = false; wantParser = false; wantInit = false; }
+    if (sub == "lower")  { wantLower = true;  wantAst = false; wantSem = false;   wantLexer = false; wantParser = false; wantInit = false; }
+    if (sub == "init")   { wantInit = true;   wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; }
     if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
     if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
@@ -200,11 +204,13 @@ public:
     const std::string ovLower = res["lower"].as<std::string>();
     const std::string ovLex   = res["lexer"].as<std::string>();
     const std::string ovPar   = res["parser"].as<std::string>();
+    const std::string ovInit  = res["init"].as<std::string>();
     if (!ovAst.empty())   { bool v; if (!to_bool_onoff(ovAst,   v)) { std::cerr << "--ast expects ON|OFF\n";   return 2; } wantAst=v; }
     if (!ovSem.empty())   { bool v; if (!to_bool_onoff(ovSem,   v)) { std::cerr << "--sem expects ON|OFF\n";   return 2; } wantSem=v; }
     if (!ovLower.empty()) { bool v; if (!to_bool_onoff(ovLower, v)) { std::cerr << "--lower expects ON|OFF\n"; return 2; } wantLower=v; }
     if (!ovLex.empty())   { bool v; if (!to_bool_onoff(ovLex,   v)) { std::cerr << "--lexer expects ON|OFF\n"; return 2; } wantLexer=v; }
     if (!ovPar.empty())   { bool v; if (!to_bool_onoff(ovPar,   v)) { std::cerr << "--parser expects ON|OFF\n";return 2; } wantParser=v; }
+    if (!ovInit.empty())  { bool v; if (!to_bool_onoff(ovInit,  v)) { std::cerr << "--init expects ON|OFF\n";  return 2; } wantInit=v; }
 
     const bool print_rules = res["print"].as<bool>();
     const bool print_code  = res["printcode"].as<bool>();
@@ -377,6 +383,37 @@ public:
       for (const auto& out : lowerResult.outputs) {
         std::cout << "  " << out << "\n";
       }
+    }
+
+    // ----------------- INIT GENERATION (if enabled / selected) -----------------
+    if (wantInit) {
+      const auto& Jinit = J("init");
+      if (!Jinit.is_object()) {
+        std::cerr << "manifest.json: 'init' section required for init generation.\n";
+        return 2;
+      }
+
+      bucle::cppgen::initgen::InitEmitOptions initOpt;
+      initOpt.outRoot   = S(JG(Jinit, "outRoot"),
+                             ("out/generated/languages/" + lang + "/init").c_str());
+      initOpt.acronym   = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
+      initOpt.language  = lang;
+      initOpt.passAliases = JG(Jinit, "passAliases");
+      initOpt.defaultPlan = STRVEC(JG(Jinit, "defaultPassPlan"));
+      initOpt.lexerFunc   = S(JG(Jlexer, "func"), ("make" + lang + "LexerSpec").c_str());
+      initOpt.lexerNs     = S(JG(Jlexer, "ns"),   ("bucle::langs::" + lang + "::lexer").c_str());
+      initOpt.parserClass = S(JG(Jparser, "class"), (lang + "Parser").c_str());
+      initOpt.parserNs    = S(JG(Jparser, "ns"),    ("bucle::langs::" + lang + "::parser").c_str());
+
+      bucle::cppgen::initgen::InitEmitResult initResult;
+      std::string initErr;
+      if (!bucle::cppgen::initgen::emit_init_wiring(initOpt, &initResult, &initErr)) {
+        std::cerr << "init codegen error: " << initErr << "\n";
+        return 3;
+      }
+      std::cout << "Generated INIT artifacts:\n";
+      for (const auto& out : initResult.outputs)
+        std::cout << "  " << out << "\n";
     }
 
     // ----------------- LEXER GENERATION (if enabled) -----------------

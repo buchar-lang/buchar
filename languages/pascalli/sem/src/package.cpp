@@ -1,0 +1,604 @@
+// =============================================
+// File: languages\pascalli\sem\src\package.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
+
+#include <bucle/langs/pascalli/sem/package.hpp>
+
+#include <utility>
+
+#include <nlohmann/json.hpp>
+
+namespace bucle::langs::pascalli::sem {
+namespace {
+
+::bucle::sem::SemanticPackage build_package() {
+  ::bucle::sem::SemanticPackage package;
+  package.language = "pascalli";
+  package.contractVersion = 1;
+  package.cppNamespace = "bucle::langs::pascalli::sem";
+  package.generatedOutRoot = "out/generated/languages/pascalli/sem";
+  package.namePolicy.caseSensitive = true;
+  package.namePolicy.canonicalization = "ascii";
+  package.builtinTypes = {"error", "void", "integer", "real", "boolean", "string"};
+  package.tables = ::nlohmann::json::parse("{\"binaryOperatorTyping\":[{\"lhsType\":\"integer\",\"operator\":\"+\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"-\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"*\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"real\",\"operator\":\"+\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"real\",\"operator\":\"-\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"real\",\"operator\":\"*\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"numeric\",\"operator\":\"+\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"-\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"*\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"/\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"integer\",\"operator\":\"div\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"mod\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"shl\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"shr\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"<<\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\">>\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"and\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"or\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"xor\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"boolean\",\"operator\":\"and\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"or\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"xor\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"numeric\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\">\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\">=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"boolean\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"string\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"string\"},{\"lhsType\":\"string\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"string\"}],\"builtins\":{\"read\":\"Read\",\"readln\":\"ReadLn\",\"write\":\"Write\",\"writeln\":\"WriteLn\"},\"declarationRoles\":[\"program_name\",\"procedure_name\",\"function_name\",\"variable_declaration\",\"parameter\",\"const_declaration\",\"label_declaration\"],\"unaryOperatorTyping\":[{\"operandType\":\"integer\",\"operator\":\"+\",\"resultType\":\"integer\"},{\"operandType\":\"integer\",\"operator\":\"-\",\"resultType\":\"integer\"},{\"operandType\":\"real\",\"operator\":\"+\",\"resultType\":\"real\"},{\"operandType\":\"real\",\"operator\":\"-\",\"resultType\":\"real\"},{\"operandType\":\"boolean\",\"operator\":\"not\",\"resultType\":\"boolean\"},{\"operandType\":\"integer\",\"operator\":\"not\",\"resultType\":\"integer\"}]}");
+  package.hooks = ::nlohmann::json::parse("{\"pascalli.assign_declared_type_to_identifier_sequence\":{\"description\":\"Assign one resolved declaration type to all symbols and declaration-site identifiers inside a sequence field.\",\"kind\":\"declaration\"}}");
+  package.raw = ::nlohmann::json::parse("{\"builtinTypes\":[\"error\",\"void\",\"integer\",\"real\",\"boolean\",\"string\"],\"contractVersion\":1,\"cppNamespace\":\"bucle::langs::pascalli::sem\",\"generatedOutRoot\":\"out/generated/languages/pascalli/sem\",\"hooks\":{\"pascalli.assign_declared_type_to_identifier_sequence\":{\"description\":\"Assign one resolved declaration type to all symbols and declaration-site identifiers inside a sequence field.\",\"kind\":\"declaration\"}},\"language\":\"pascalli\",\"namePolicy\":{\"canonicalization\":\"ascii\",\"caseSensitive\":true},\"passes\":[{\"kind\":\"scope\",\"name\":\"build_scopes\",\"postconditions\":[],\"reads\":[],\"rules\":[{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProgramDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"program_global_scope\",\"steps\":[{\"args\":{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"literal\",\"value\":null},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Global\"}},\"op\":\"create_scope\"},{\"args\":{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}},\"op\":\"set_owning_scope\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"procedure_routine_scope\",\"steps\":[{\"args\":{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Routine\"}},\"op\":\"create_scope\"},{\"args\":{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}},\"op\":\"set_owning_scope\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"function_routine_scope\",\"steps\":[{\"args\":{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Routine\"}},\"op\":\"create_scope\"},{\"args\":{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}},\"op\":\"set_owning_scope\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"CompoundStatementASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"compound_block_scope\",\"steps\":[{\"args\":{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Block\"}},\"op\":\"create_scope\"},{\"args\":{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}},\"op\":\"set_owning_scope\"}]}],\"traversal\":{\"order\":\"preorder\",\"roots\":[{\"kind\":\"root\"}],\"strategy\":\"walk\"},\"writes\":[\"owningScope\"]},{\"kind\":\"declaration\",\"name\":\"collect_decls\",\"postconditions\":[],\"reads\":[\"owningScope\"],\"requires\":[\"build_scopes\"],\"rules\":[{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_procedure_symbol\",\"steps\":[{\"args\":{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"enclosingScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Procedure\"}},\"op\":\"declare_symbol\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_function_symbol\",\"steps\":[{\"args\":{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"enclosingScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Function\"}},\"op\":\"declare_symbol\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ParamDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_parameters\",\"steps\":[{\"args\":{\"names\":{\"kind\":\"field\",\"name\":\"IDENTIFIERS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Parameter\"}},\"op\":\"declare_symbols_from_sequence\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"VarDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_variables\",\"steps\":[{\"args\":{\"names\":{\"kind\":\"field\",\"name\":\"IDENTIFIERS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Variable\"}},\"op\":\"declare_symbols_from_sequence\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ConstDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_const_symbol\",\"steps\":[{\"args\":{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Constant\"}},\"op\":\"declare_symbol\"}]},{\"control\":\"break_node_rules\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"LabelDeclarationBlockASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"declare_labels\",\"steps\":[{\"args\":{\"names\":{\"kind\":\"field\",\"name\":\"LABELS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Label\"}},\"op\":\"declare_symbols_from_sequence\"}]}],\"traversal\":{\"order\":\"preorder\",\"roots\":[{\"kind\":\"root\"}],\"strategy\":\"walk\"},\"writes\":[\"declaredSymbol\",\"resolvedSymbol\"]},{\"kind\":\"binding\",\"name\":\"resolve_names\",\"postconditions\":[],\"reads\":[\"owningScope\",\"declaredSymbol\",\"resolvedSymbol\"],\"requires\":[\"build_scopes\",\"collect_decls\"],\"rules\":[{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"IdentifierASTNode\"},\"op\":\"match_node_type\"}],\"none\":[{\"args\":{\"role\":\"program_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"procedure_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"function_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"variable_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"parameter\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"const_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"label_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"fact\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"resolvedSymbol\"}},\"op\":\"if_bound\"}]},\"name\":\"bind_identifier_uses\",\"steps\":[{\"args\":{\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"target\":{\"kind\":\"currentNode\"}},\"op\":\"bind_identifier\"}]}],\"traversal\":{\"order\":\"preorder\",\"roots\":[{\"kind\":\"root\"}],\"strategy\":\"walk\"},\"writes\":[\"resolvedSymbol\"]},{\"kind\":\"binding\",\"name\":\"resolve_builtins\",\"postconditions\":[],\"reads\":[\"resolvedSymbol\"],\"requires\":[\"resolve_names\"],\"rules\":[{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProcedureCallStatementASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"bind_builtin_procedure_call\",\"steps\":[{\"args\":{\"builtinTable\":{\"kind\":\"table\",\"name\":\"builtins\"},\"callee\":{\"kind\":\"field\",\"name\":\"CALLEE\"},\"onlyIfNoResolvedSymbol\":{\"kind\":\"literal\",\"value\":true}},\"op\":\"bind_builtin\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"FunctionCallASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"bind_builtin_function_call\",\"steps\":[{\"args\":{\"builtinTable\":{\"kind\":\"table\",\"name\":\"builtins\"},\"callee\":{\"kind\":\"field\",\"name\":\"CALLEE\"},\"onlyIfNoResolvedSymbol\":{\"kind\":\"literal\",\"value\":true}},\"op\":\"bind_builtin\"}]}],\"traversal\":{\"order\":\"preorder\",\"roots\":[{\"kind\":\"root\"}],\"strategy\":\"walk\"},\"writes\":[\"resolvedCall\",\"resolvedSymbol\"]},{\"kind\":\"typing\",\"name\":\"resolve_types\",\"postconditions\":[],\"reads\":[\"resolvedSymbol\",\"resolvedCall\"],\"requires\":[\"collect_decls\",\"resolve_names\",\"resolve_builtins\"],\"rules\":[{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"TypeSpecificationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"type_specification_item\",\"steps\":[{\"args\":{\"field\":\"tname\"},\"op\":\"set_type_from_scalar_field\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"NumberASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"number_literal\",\"steps\":[{\"args\":{\"valueField\":\"value\"},\"op\":\"infer_number_type_and_const\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"StringASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"string_literal\",\"steps\":[{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"string\"}},\"op\":\"set_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"},{\"args\":{\"constKind\":{\"kind\":\"literal\",\"value\":\"String\"},\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"field\",\"name\":\"text\"}},\"op\":\"set_const_literal\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"BooleanASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"boolean_literal\",\"steps\":[{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"boolean\"}},\"op\":\"set_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"},{\"args\":{\"constKind\":{\"kind\":\"literal\",\"value\":\"Bool\"},\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"field\",\"name\":\"value\"}},\"op\":\"set_const_literal\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"IdentifierASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"identifier_type_from_symbol\",\"steps\":[{\"args\":{},\"op\":\"set_type_and_category_from_symbol\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ParamDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"parameter_decl_type\",\"steps\":[{\"args\":{\"identifiersField\":\"IDENTIFIERS\",\"typeChildField\":\"TYPE\"},\"op\":\"propagate_child_type_to_declaration\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"VarDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"variable_decl_type\",\"steps\":[{\"args\":{\"identifiersField\":\"IDENTIFIERS\",\"typeChildField\":\"TYPE\"},\"op\":\"propagate_child_type_to_declaration\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ConstDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"const_decl_type_and_value\",\"steps\":[{\"args\":{\"identField\":\"IDENT\",\"valueChildField\":\"VALUE\"},\"op\":\"propagate_const_value\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"procedure_decl_type\",\"steps\":[{\"args\":{\"identField\":\"IDENT\",\"paramBlockItemsField\":\"PARAMETERS\",\"paramItemIdentifiersField\":\"IDENTIFIERS\",\"parametersField\":\"PARAMETERS\",\"routineKind\":\"Procedure\"},\"op\":\"build_routine_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"function_decl_type\",\"steps\":[{\"args\":{\"identField\":\"IDENT\",\"paramBlockItemsField\":\"PARAMETERS\",\"paramItemIdentifiersField\":\"IDENTIFIERS\",\"parametersField\":\"PARAMETERS\",\"returnTypeField\":\"RETURNTYPE\",\"routineKind\":\"Function\"},\"op\":\"build_routine_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"UnaryOperatorASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"unary_operator_type\",\"steps\":[{\"args\":{\"operand\":{\"kind\":\"field\",\"name\":\"OPERAND\"},\"operatorField\":{\"kind\":\"field\",\"name\":\"oper\"},\"table\":{\"kind\":\"table\",\"name\":\"unaryOperatorTyping\"}},\"op\":\"apply_unary_operator_typing\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"BinaryOperatorASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"binary_operator_type\",\"steps\":[{\"args\":{\"lhs\":{\"kind\":\"field\",\"name\":\"LHS\"},\"operatorField\":{\"kind\":\"field\",\"name\":\"oper\"},\"rhs\":{\"kind\":\"field\",\"name\":\"RHS\"},\"table\":{\"kind\":\"table\",\"name\":\"binaryOperatorTyping\"}},\"op\":\"apply_binary_operator_typing\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"FunctionCallASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"function_call_type\",\"steps\":[{\"args\":{\"calleeField\":\"CALLEE\"},\"op\":\"set_type_from_callee_return_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]},{\"control\":\"continue\",\"match\":{\"all\":[{\"args\":{\"nodeType\":\"ProcedureCallStatementASTNode\"},\"op\":\"match_node_type\"}]},\"name\":\"procedure_call_statement_type\",\"steps\":[{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"void\"}},\"op\":\"set_type\"},{\"args\":{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}},\"op\":\"set_value_category\"}]}],\"traversal\":{\"order\":\"postorder\",\"roots\":[{\"kind\":\"root\"}],\"strategy\":\"walk\"},\"writes\":[\"resolvedType\",\"valueCategory\",\"constValue\"]}],\"tables\":{\"binaryOperatorTyping\":[{\"lhsType\":\"integer\",\"operator\":\"+\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"-\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"*\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"real\",\"operator\":\"+\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"real\",\"operator\":\"-\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"real\",\"operator\":\"*\",\"resultType\":\"real\",\"rhsType\":\"real\"},{\"lhsType\":\"numeric\",\"operator\":\"+\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"-\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"*\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"/\",\"resultType\":\"real\",\"rhsType\":\"numeric\"},{\"lhsType\":\"integer\",\"operator\":\"div\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"mod\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"shl\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"shr\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"<<\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\">>\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"and\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"or\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"integer\",\"operator\":\"xor\",\"resultType\":\"integer\",\"rhsType\":\"integer\"},{\"lhsType\":\"boolean\",\"operator\":\"and\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"or\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"xor\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"numeric\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\"<=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\">\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"numeric\",\"operator\":\">=\",\"resultType\":\"boolean\",\"rhsType\":\"numeric\"},{\"lhsType\":\"boolean\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"boolean\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"boolean\"},{\"lhsType\":\"string\",\"operator\":\"=\",\"resultType\":\"boolean\",\"rhsType\":\"string\"},{\"lhsType\":\"string\",\"operator\":\"<>\",\"resultType\":\"boolean\",\"rhsType\":\"string\"}],\"builtins\":{\"read\":\"Read\",\"readln\":\"ReadLn\",\"write\":\"Write\",\"writeln\":\"WriteLn\"},\"declarationRoles\":[\"program_name\",\"procedure_name\",\"function_name\",\"variable_declaration\",\"parameter\",\"const_declaration\",\"label_declaration\"],\"unaryOperatorTyping\":[{\"operandType\":\"integer\",\"operator\":\"+\",\"resultType\":\"integer\"},{\"operandType\":\"integer\",\"operator\":\"-\",\"resultType\":\"integer\"},{\"operandType\":\"real\",\"operator\":\"+\",\"resultType\":\"real\"},{\"operandType\":\"real\",\"operator\":\"-\",\"resultType\":\"real\"},{\"operandType\":\"boolean\",\"operator\":\"not\",\"resultType\":\"boolean\"},{\"operandType\":\"integer\",\"operator\":\"not\",\"resultType\":\"integer\"}]}}");
+
+  {
+    ::bucle::sem::SemanticPass pass;
+    pass.name = "build_scopes";
+    pass.kind = "scope";
+    pass.requires = {};
+    pass.reads = {};
+    pass.writes = {"owningScope"};
+    pass.traversal.strategy = "walk";
+    pass.traversal.order = "preorder";
+    pass.traversal.visitChildren = true;
+    {
+      ::bucle::sem::SemanticOperand operand;
+      operand.kind = "root";
+      operand.raw = ::nlohmann::json::parse("{\"kind\":\"root\"}");
+      pass.traversal.roots.push_back(std::move(operand));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "program_global_scope";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProgramDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "create_scope";
+        step.args = ::nlohmann::json::parse("{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"literal\",\"value\":null},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Global\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_owning_scope";
+        step.args = ::nlohmann::json::parse("{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "procedure_routine_scope";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "create_scope";
+        step.args = ::nlohmann::json::parse("{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Routine\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_owning_scope";
+        step.args = ::nlohmann::json::parse("{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "function_routine_scope";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "create_scope";
+        step.args = ::nlohmann::json::parse("{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Routine\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_owning_scope";
+        step.args = ::nlohmann::json::parse("{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "compound_block_scope";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"CompoundStatementASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "create_scope";
+        step.args = ::nlohmann::json::parse("{\"ownerNode\":{\"kind\":\"currentNode\"},\"parentScope\":{\"kind\":\"enclosingScope\"},\"scopeKind\":{\"kind\":\"literal\",\"value\":\"Block\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_owning_scope";
+        step.args = ::nlohmann::json::parse("{\"scopeFromOwner\":{\"kind\":\"currentNode\"},\"target\":{\"kind\":\"currentNode\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    pass.postconditions = ::nlohmann::json::parse("[]");
+    package.passes.push_back(std::move(pass));
+  }
+
+  {
+    ::bucle::sem::SemanticPass pass;
+    pass.name = "collect_decls";
+    pass.kind = "declaration";
+    pass.requires = {"build_scopes"};
+    pass.reads = {"owningScope"};
+    pass.writes = {"declaredSymbol", "resolvedSymbol"};
+    pass.traversal.strategy = "walk";
+    pass.traversal.order = "preorder";
+    pass.traversal.visitChildren = true;
+    {
+      ::bucle::sem::SemanticOperand operand;
+      operand.kind = "root";
+      operand.raw = ::nlohmann::json::parse("{\"kind\":\"root\"}");
+      pass.traversal.roots.push_back(std::move(operand));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_procedure_symbol";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbol";
+        step.args = ::nlohmann::json::parse("{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"enclosingScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Procedure\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_function_symbol";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbol";
+        step.args = ::nlohmann::json::parse("{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"enclosingScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Function\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_parameters";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ParamDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbols_from_sequence";
+        step.args = ::nlohmann::json::parse("{\"names\":{\"kind\":\"field\",\"name\":\"IDENTIFIERS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Parameter\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_variables";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"VarDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbols_from_sequence";
+        step.args = ::nlohmann::json::parse("{\"names\":{\"kind\":\"field\",\"name\":\"IDENTIFIERS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Variable\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_const_symbol";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ConstDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbol";
+        step.args = ::nlohmann::json::parse("{\"name\":{\"kind\":\"field\",\"name\":\"IDENT\"},\"recordDeclIdentifier\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Constant\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "declare_labels";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"LabelDeclarationBlockASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "break_node_rules";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "declare_symbols_from_sequence";
+        step.args = ::nlohmann::json::parse("{\"names\":{\"kind\":\"field\",\"name\":\"LABELS\"},\"recordDeclIdentifiers\":{\"kind\":\"literal\",\"value\":true},\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"symbolKind\":{\"kind\":\"literal\",\"value\":\"Label\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    pass.postconditions = ::nlohmann::json::parse("[]");
+    package.passes.push_back(std::move(pass));
+  }
+
+  {
+    ::bucle::sem::SemanticPass pass;
+    pass.name = "resolve_names";
+    pass.kind = "binding";
+    pass.requires = {"build_scopes", "collect_decls"};
+    pass.reads = {"owningScope", "declaredSymbol", "resolvedSymbol"};
+    pass.writes = {"resolvedSymbol"};
+    pass.traversal.strategy = "walk";
+    pass.traversal.order = "preorder";
+    pass.traversal.visitChildren = true;
+    {
+      ::bucle::sem::SemanticOperand operand;
+      operand.kind = "root";
+      operand.raw = ::nlohmann::json::parse("{\"kind\":\"root\"}");
+      pass.traversal.roots.push_back(std::move(operand));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "bind_identifier_uses";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"IdentifierASTNode\"},\"op\":\"match_node_type\"}],\"none\":[{\"args\":{\"role\":\"program_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"procedure_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"function_name\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"variable_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"parameter\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"const_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"role\":\"label_declaration\"},\"op\":\"match_identifier_role\"},{\"args\":{\"fact\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"resolvedSymbol\"}},\"op\":\"if_bound\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "bind_identifier";
+        step.args = ::nlohmann::json::parse("{\"scope\":{\"kind\":\"fact\",\"node\":{\"kind\":\"currentNode\"},\"table\":\"owningScope\"},\"target\":{\"kind\":\"currentNode\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    pass.postconditions = ::nlohmann::json::parse("[]");
+    package.passes.push_back(std::move(pass));
+  }
+
+  {
+    ::bucle::sem::SemanticPass pass;
+    pass.name = "resolve_builtins";
+    pass.kind = "binding";
+    pass.requires = {"resolve_names"};
+    pass.reads = {"resolvedSymbol"};
+    pass.writes = {"resolvedCall", "resolvedSymbol"};
+    pass.traversal.strategy = "walk";
+    pass.traversal.order = "preorder";
+    pass.traversal.visitChildren = true;
+    {
+      ::bucle::sem::SemanticOperand operand;
+      operand.kind = "root";
+      operand.raw = ::nlohmann::json::parse("{\"kind\":\"root\"}");
+      pass.traversal.roots.push_back(std::move(operand));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "bind_builtin_procedure_call";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProcedureCallStatementASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "bind_builtin";
+        step.args = ::nlohmann::json::parse("{\"builtinTable\":{\"kind\":\"table\",\"name\":\"builtins\"},\"callee\":{\"kind\":\"field\",\"name\":\"CALLEE\"},\"onlyIfNoResolvedSymbol\":{\"kind\":\"literal\",\"value\":true}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "bind_builtin_function_call";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"FunctionCallASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "bind_builtin";
+        step.args = ::nlohmann::json::parse("{\"builtinTable\":{\"kind\":\"table\",\"name\":\"builtins\"},\"callee\":{\"kind\":\"field\",\"name\":\"CALLEE\"},\"onlyIfNoResolvedSymbol\":{\"kind\":\"literal\",\"value\":true}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    pass.postconditions = ::nlohmann::json::parse("[]");
+    package.passes.push_back(std::move(pass));
+  }
+
+  {
+    ::bucle::sem::SemanticPass pass;
+    pass.name = "resolve_types";
+    pass.kind = "typing";
+    pass.requires = {"collect_decls", "resolve_names", "resolve_builtins"};
+    pass.reads = {"resolvedSymbol", "resolvedCall"};
+    pass.writes = {"resolvedType", "valueCategory", "constValue"};
+    pass.traversal.strategy = "walk";
+    pass.traversal.order = "postorder";
+    pass.traversal.visitChildren = true;
+    {
+      ::bucle::sem::SemanticOperand operand;
+      operand.kind = "root";
+      operand.raw = ::nlohmann::json::parse("{\"kind\":\"root\"}");
+      pass.traversal.roots.push_back(std::move(operand));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "type_specification_item";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"TypeSpecificationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type_from_scalar_field";
+        step.args = ::nlohmann::json::parse("{\"field\":\"tname\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "number_literal";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"NumberASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "infer_number_type_and_const";
+        step.args = ::nlohmann::json::parse("{\"valueField\":\"value\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "string_literal";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"StringASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"string\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_const_literal";
+        step.args = ::nlohmann::json::parse("{\"constKind\":{\"kind\":\"literal\",\"value\":\"String\"},\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"field\",\"name\":\"text\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "boolean_literal";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"BooleanASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"boolean\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_const_literal";
+        step.args = ::nlohmann::json::parse("{\"constKind\":{\"kind\":\"literal\",\"value\":\"Bool\"},\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"field\",\"name\":\"value\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "identifier_type_from_symbol";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"IdentifierASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type_and_category_from_symbol";
+        step.args = ::nlohmann::json::parse("{}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "parameter_decl_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ParamDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "propagate_child_type_to_declaration";
+        step.args = ::nlohmann::json::parse("{\"identifiersField\":\"IDENTIFIERS\",\"typeChildField\":\"TYPE\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "variable_decl_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"VarDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "propagate_child_type_to_declaration";
+        step.args = ::nlohmann::json::parse("{\"identifiersField\":\"IDENTIFIERS\",\"typeChildField\":\"TYPE\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "const_decl_type_and_value";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ConstDeclarationItemASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "propagate_const_value";
+        step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"valueChildField\":\"VALUE\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "procedure_decl_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProcedureDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "build_routine_type";
+        step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"paramBlockItemsField\":\"PARAMETERS\",\"paramItemIdentifiersField\":\"IDENTIFIERS\",\"parametersField\":\"PARAMETERS\",\"routineKind\":\"Procedure\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "function_decl_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"FunctionDeclarationASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "build_routine_type";
+        step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"paramBlockItemsField\":\"PARAMETERS\",\"paramItemIdentifiersField\":\"IDENTIFIERS\",\"parametersField\":\"PARAMETERS\",\"returnTypeField\":\"RETURNTYPE\",\"routineKind\":\"Function\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "unary_operator_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"UnaryOperatorASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "apply_unary_operator_typing";
+        step.args = ::nlohmann::json::parse("{\"operand\":{\"kind\":\"field\",\"name\":\"OPERAND\"},\"operatorField\":{\"kind\":\"field\",\"name\":\"oper\"},\"table\":{\"kind\":\"table\",\"name\":\"unaryOperatorTyping\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "binary_operator_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"BinaryOperatorASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "apply_binary_operator_typing";
+        step.args = ::nlohmann::json::parse("{\"lhs\":{\"kind\":\"field\",\"name\":\"LHS\"},\"operatorField\":{\"kind\":\"field\",\"name\":\"oper\"},\"rhs\":{\"kind\":\"field\",\"name\":\"RHS\"},\"table\":{\"kind\":\"table\",\"name\":\"binaryOperatorTyping\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "function_call_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"FunctionCallASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type_from_callee_return_type";
+        step.args = ::nlohmann::json::parse("{\"calleeField\":\"CALLEE\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "procedure_call_statement_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"ProcedureCallStatementASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_type";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"builtinType\",\"name\":\"void\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "set_value_category";
+        step.args = ::nlohmann::json::parse("{\"target\":{\"kind\":\"currentNode\"},\"value\":{\"kind\":\"literal\",\"value\":\"RValue\"}}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    pass.postconditions = ::nlohmann::json::parse("[]");
+    package.passes.push_back(std::move(pass));
+  }
+
+  return package;
+}
+
+} // namespace
+
+const ::bucle::sem::SemanticPackage& get_pascalli_semantic_package() {
+  static const ::bucle::sem::SemanticPackage package = build_package();
+  return package;
+}
+
+} // namespace bucle::langs::pascalli::sem

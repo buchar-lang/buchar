@@ -1,5 +1,129 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## `bucle gen init` — wiring + CMakeLists fragment — Phase F-4.C
+
+Added `bucle gen init --language <lang>` as the final piece of the Path A
+infrastructure refactor. The command generates all language wiring C++ and the
+per-language CMake fragment from manifest + JSON contracts.
+
+New files:
+- `include/bucle/cppgen/emit_init_wiring.hpp` — `InitEmitOptions`, `InitEmitResult`, declaration
+- `src/core/cppgen/emit_init_wiring.cpp` — four generators:
+  - `emit_control_panel` → `<lang>_control_panel.cpp` (pass aliases + plan from manifest)
+  - `emit_provider_adapter` → `provider_adapter.cpp` (lexer/parser/AST wiring from manifest)
+  - `emit_lowering_entrypoint` → `lowering_entrypoint.cpp` (calls `generated_lower_entry`)
+  - `emit_cmake_fragment` → `cmake/<lang>_init.cmake` (per-language provider-adapter block)
+- Added to `bucle_cppgen` target in `CMakeLists.txt`
+
+`gen_command.cpp` changes:
+- Added `init` to the subcommand recognition list
+- Added `--init ON|OFF` CLI flag
+- Added `wantInit` flag with subcommand default and override logic
+- Added `INIT GENERATION` block that loads manifest `init` section and calls `emit_init_wiring`
+
+`manifest.json` additions:
+- `init` section with `passAliases` and `defaultPassPlan`
+- `submit.artifacts.init = { "from": "init", "to": "." }` — maps to root of `languages/pascalli/`
+
+`CMakeLists.txt` root change:
+- Replaced the 75-line inline `if(TARGET bucle_lang_pascalli) ... endif()` block with:
+  `include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)`
+- The generated cmake fragment is a complete, self-contained equivalent that
+  the cmake fragment generator produces from the language name alone.
+
+Submitted: `bucle submit --language pascalli --what init --clean=false`
+Files promoted: `languages/pascalli/interface/src/` (3 files) + `languages/pascalli/cmake/`
+
+Validated: zero-warning release build; `run_sem.py` → OK (23 tests).
+Verified: `lowering_entrypoint.cpp` calls `generated_lower_entry` — no `BirLowererVisitor`,
+no `runLoweringPipeline`, no interpreter reference.
+
+**F-4 complete.** The BUCLE middle-end refactor (Path A, Phases F-1 through F-4.C) is done.
+Adding a new language now requires only `.bgsyn` + `*_ast.json` + `*_sem.json` +
+`*_lower.json` + manifest `init` section. All C++ is generated.
+
+
+
+## Transpile `gen lower` to compiled-in lowering visitor — Phase F-4.B
+
+Extended `src/core/cppgen/emit_lower_package.cpp` with `emit_lower_engine_header`
+and `emit_lower_engine_source`. `gen lower` now produces four files instead of two:
+`package.hpp`, `package.cpp` (unchanged — dynamic interpreter path),
+`lowering_engine.hpp`, `lowering_engine.cpp` (new — compiled-in hardcoded path).
+
+`lowering_engine.cpp` contains a self-contained `GeneratedLowerer` class:
+- Verbatim helpers from `src/lower/interpreter.cpp` (collect_post_order,
+  collect_sequence_items, child_field, block_has_terminator, resolved_type,
+  resolved_symbol, slot_for, bir_type, ensure_slot, canon_op, label_block,
+  ensure_fn, is_forward_or_external, lower_subroutine_body, node_type_matches)
+  — all in the anonymous namespace, no LoweringInterpreter dependency.
+- `lowerExprTree` — post-order expr dispatch (same walk as interpreter).
+- `lowerStatement` — stmt dispatch with LabelEntryPoint terminator bypass.
+- `dispatchExpr` / `dispatchStmt` — node-type switch generated from nodeHooks.
+- Per-hook `exec_<NodeType>` methods — each opcode transpiled to direct C++ calls.
+- `generated_lower_entry(root, mod, sem*)` — free function in language namespace,
+  used as the `--hardcoded` path entry point.
+
+New emitter helpers added to `emit_lower_package.cpp`:
+- `engine_header_rel`, `engine_source_rel` — path helpers
+- `emit_lower_step_body` — transpiles all 21 opcodes (19 F-3 + 2 Phase A)
+  with args baked in from `step.args`, callbacks reusing `C_.lowerExprCallback`
+  / `C_.lowerStmtCallback` (constructor binds them to `lowerExprTree`/`lowerStatement`)
+- `emit_lower_engine_header` / `emit_lower_engine_source` — top-level generators
+
+Bug fixed in emitter: `lower_for` ternary `SLE:::bucle` → `SLE : ::bucle`
+(spacing around ternary colon before `::` namespace separator).
+
+CMakeLists.txt: added `if(EXISTS lowering_engine.cpp)` block (same pattern as
+`package.cpp`) to compile the engine when it exists in the lowering root.
+
+Validated: zero-warning release build; `run_sem.py` → OK (23 tests).
+Confirmed: `lowering_engine.cpp` contains 0 calls to `LoweringInterpreter`
+or `runLoweringPipeline`.
+
+
+
+## Transpile `gen sem` to compiled-in pass bodies — Phase F-4.A
+
+Redesigned `emit_passes_source` in `src/core/cppgen/emit_sem_passes.cpp` to
+generate transpiled C++ pass bodies instead of calling `executeSemanticPassOrder`.
+
+The generated `passes.cpp` no longer includes `<bucle/sem/interpreter.hpp>` or
+calls the interpreter. Each `PascalliXxxAST::run()` body drives its own
+preorder/postorder tree walk and dispatches directly to `helpers::` functions.
+
+New emitter helpers added to `emit_sem_passes.cpp`:
+- `emit_scope_expr`, `emit_node_expr`, `emit_fact_check` — JSON operand → C++ expression
+- `emit_predicate_expr`, `emit_match_cond` — match JSON → C++ boolean condition
+- `emit_symbol_kind`, `emit_scope_kind`, `literal_bool` — enum/literal helpers
+- `emit_step_body` — transpiles all 18 semantic opcodes to inline C++ calls
+- `emit_helper_block` — generates shared walking utilities in the output file
+- `emit_pass_process_fn` — generates a `*_process` function per pass (rules → if/steps)
+- `emit_pass_walk_fn` — generates a `*_walk` function per pass (preorder/postorder)
+- `emit_pass_class` — generates the `ASTPass` subclass (calls walk, prepares context)
+`emit_passes_source` restructured to call these in sequence.
+
+Generated `passes.cpp` structure (transpiled, no interpreter):
+- Shared utilities block: `nmatch`, `cfield`, `own_scope`, `seq_items`,
+  `extract_ident`, `extract_str`, `ident_role_eq`, `collect_children`,
+  `resolved_type`
+- For each pass: `{lang}_{pass}_process` + `{lang}_{pass}_walk` + `XxxAST` class
+- `register_{lang}_semantic_passes()` unchanged in signature
+
+`package.cpp` is kept; `passes.cpp` uses `get_{lang}_semantic_package()` for
+tables and name-policy data (operator typing, builtins, case sensitivity).
+The `--dynamic` interpreter path is unaffected.
+
+CMakeLists.txt: changed the SEM `package.cpp` include condition from
+`if(Dev)` to `if(EXISTS ...)` (mirroring the existing LOWER pattern), so
+`package.cpp` is compiled unconditionally when present in the sem root.
+
+Validated: zero-warning release build; `run_sem.py` → OK (23 tests).
+Confirmed: generated `passes.cpp` contains 0 calls to `executeSemanticPassOrder`
+and 28 occurrences of `nmatch` (the transpiled node-type dispatch).
+
+
+
 ## Lower parametric opcode vocabulary — Phase F-3
 
 Replaced all 21 Pascalli C++ lowering escape hooks with 19 shared parametric

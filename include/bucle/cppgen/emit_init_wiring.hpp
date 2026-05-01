@@ -1,0 +1,44 @@
+// =============================================
+// File: include/bucle/cppgen/emit_init_wiring.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_CPPGEN_EMIT_INIT_WIRING_HPP
+#define BUCLE_CPPGEN_EMIT_INIT_WIRING_HPP
+
+#include <bucle/util/json_wrapper.hpp>
+
+#include <string>
+#include <vector>
+
+namespace bucle::cppgen::initgen {
+
+struct InitEmitOptions {
+  std::string outRoot;
+  std::string acronym;
+  std::string language;            // e.g. "pascalli"
+  nlohmann::json passAliases;      // map short-alias → className-suffix from manifest init.passAliases
+  std::vector<std::string> defaultPlan; // from manifest init.defaultPassPlan
+  std::string lexerFunc;           // from manifest generator.lexer.func
+  std::string lexerNs;             // from manifest generator.lexer.ns
+  std::string parserClass;         // from manifest generator.parser.class
+  std::string parserNs;            // from manifest generator.parser.ns
+};
+
+struct InitEmitResult {
+  std::vector<std::string> outputs;
+};
+
+// Generates all language wiring files into opt.outRoot:
+//   interface/src/<lang>_control_panel.cpp
+//   interface/src/provider_adapter.cpp
+//   interface/src/lowering_entrypoint.cpp
+//   cmake/<lang>_init.cmake
+bool emit_init_wiring(const InitEmitOptions& opt,
+                      InitEmitResult* result,
+                      std::string* err);
+
+} // namespace bucle::cppgen::initgen
+
+#endif // BUCLE_CPPGEN_EMIT_INIT_WIRING_HPP

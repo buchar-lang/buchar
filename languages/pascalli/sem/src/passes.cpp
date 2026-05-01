@@ -2,855 +2,762 @@
 // File: languages\pascalli\sem\src\passes.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
-// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
+#include <bucle/langs/pascalli/sem/package.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
-
-#include <bucle/langs/pascalli/ast/pascalli_constants.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_labels.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_parameters.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_types.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_values.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_variables.hpp>
-#include <bucle/langs/pascalli/ast/pascalli_arithmetic.hpp>
 
 #include <bucle/passes/ast_pass.hpp>
 #include <bucle/passes/registry.hpp>
-
-#include <bucle/sem/builtin.hpp>
-#include <bucle/sem/context.hpp>
+#include <bucle/sem/helpers.hpp>
 #include <bucle/sem/names.hpp>
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/ast_node_factory.hpp>
 
-#include <memory>
 #include <cmath>
+#include <memory>
 #include <string>
-#include <utility>
+#include <unordered_set>
 #include <vector>
 
 namespace bucle::langs::pascalli::sem {
 namespace {
 
-using bucle::langs::pascalli::ast::BinaryOperatorASTNode;
-using bucle::langs::pascalli::ast::BooleanASTNode;
-using bucle::langs::pascalli::ast::CompoundStatementASTNode;
-using bucle::langs::pascalli::ast::ConstDeclarationItemASTNode;
-using bucle::langs::pascalli::ast::FunctionCallASTNode;
-using bucle::langs::pascalli::ast::FunctionDeclarationASTNode;
-using bucle::langs::pascalli::ast::IdentifierASTNode;
-using bucle::langs::pascalli::ast::LabelDeclarationBlockASTNode;
-using bucle::langs::pascalli::ast::ParamDeclarationBlockASTNode;
-using bucle::langs::pascalli::ast::ParamDeclarationItemASTNode;
-using bucle::langs::pascalli::ast::ProcedureCallStatementASTNode;
-using bucle::langs::pascalli::ast::ProcedureDeclarationASTNode;
-using bucle::langs::pascalli::ast::ProgramDeclarationASTNode;
-using bucle::langs::pascalli::ast::SequenceItemASTNode;
-using bucle::langs::pascalli::ast::StringASTNode;
-using bucle::langs::pascalli::ast::TypeSpecificationItemASTNode;
-using bucle::langs::pascalli::ast::UnaryOperatorASTNode;
-using bucle::langs::pascalli::ast::VarDeclarationItemASTNode;
-using bucle::langs::pascalli::ast::NumberASTNode;
+// ---- Shared walking utilities ----
 
-static constexpr bool kPascalliIdentifiersCaseSensitive = true;
-
-static std::string canonical_identifier(std::string_view text) {
-  return bucle::sem::canonicalize_name(text, kPascalliIdentifiersCaseSensitive);
+static bool nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {
+  std::string typeName;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
+  if (typeName == expected) return true;
+  const std::string needle = std::string("::") + expected;
+  return typeName.size() >= needle.size() &&
+         typeName.compare(typeName.size() - needle.size(),
+                          needle.size(), needle) == 0;
 }
 
-static std::string canonical_operator(std::string_view text) {
-  return bucle::sem::canonicalize_name(text, /*case_sensitive=*/false);
+static const ::bucle::ast::BaseASTNode* cfield(
+    const ::bucle::ast::BaseASTNode& n, const char* f) {
+  const ::bucle::ast::BaseASTNode* child = nullptr;
+  n.getField(f, child);
+  return child;
 }
 
-template <class Fn>
-static void for_each_sequence_item(const bucle::ast::BaseASTNode* head, Fn&& fn) {
-  const SequenceItemASTNode* item = dynamic_cast<const SequenceItemASTNode*>(head);
-  while (item) {
-    if (const auto* node = item->get_ITEM()) {
-      fn(*node);
-    }
-    item = dynamic_cast<const SequenceItemASTNode*>(item->get_NEXT());
+static const ::bucle::sem::Scope* own_scope(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return nullptr;
+  auto it = sem.owningScope.find(n);
+  return it != sem.owningScope.end() ? it->second : nullptr;
+}
+
+static std::vector<const ::bucle::ast::BaseASTNode*>
+seq_items(const ::bucle::ast::BaseASTNode* head) {
+  std::vector<const ::bucle::ast::BaseASTNode*> items;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const ::bucle::ast::BaseASTNode* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    (void)cur->getField("ITEM", item);
+    (void)cur->getField("NEXT", next);
+    if (item) items.push_back(item);
+    cur = next;
+  }
+  return items;
+}
+
+static bool extract_ident(const ::bucle::ast::BaseASTNode& n, std::string& out) {
+  if (n.getField("identifier", out)) return true;
+  if (n.getField("tname", out)) return true;
+  if (n.getField("text", out)) return true;
+  return false;
+}
+
+static bool extract_str(
+    const ::bucle::ast::BaseASTNode& n, const char* f, std::string& out) {
+  if (n.getFieldStr(f, out)) return true;
+  const auto* child = cfield(n, f);
+  if (!child) return false;
+  return extract_ident(*child, out);
+}
+
+static bool ident_role_eq(
+    const ::bucle::ast::BaseASTNode& n, const char* role) {
+  std::string r;
+  n.getField("role", r);
+  return r == role;
+}
+
+static void collect_children(
+    const ::bucle::ast::BaseASTNode& n,
+    std::vector<const ::bucle::ast::BaseASTNode*>& out) {
+  for (const auto& fd : n.getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&n), raw) || !raw)
+      continue;
+    out.push_back(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
   }
 }
 
-static bucle::sem::BuiltinKind builtin_from_name(const std::string& name) {
-  const std::string key = canonical_operator(name);
-  if (key == "write") return bucle::sem::BuiltinKind::Write;
-  if (key == "writeln") return bucle::sem::BuiltinKind::WriteLn;
-  if (key == "read") return bucle::sem::BuiltinKind::Read;
-  if (key == "readln") return bucle::sem::BuiltinKind::ReadLn;
-  return bucle::sem::BuiltinKind::None;
+static const ::bucle::sem::Type* resolved_type(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return nullptr;
+  auto it = sem.resolvedType.find(n);
+  return it != sem.resolvedType.end() ? it->second : nullptr;
 }
 
-static const bucle::sem::Symbol* ensure_builtin_symbol(bucle::sem::Context& sem,
-                                                       const std::string& name) {
-  if (!sem.globalScope) {
-    sem.createScope(bucle::sem::ScopeKind::Global);
+static bool pascalli_build_scopes_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  (void)pkg; (void)encl;
+  // rule: program_global_scope
+  if (nmatch(node, "ProgramDeclarationASTNode")) {
+      sem.createScope(::bucle::sem::ScopeKind::Global, nullptr, &node);
+      {
+        const ::bucle::sem::Scope* _sc =
+          ::bucle::sem::helpers::scopeByOwner(sem, &node);
+        if (_sc) ::bucle::sem::helpers::setOwningScope(sem, &node, &node);
+      }
+      return true;
   }
-
-  auto* global = const_cast<bucle::sem::Scope*>(sem.globalScope);
-  const std::string key = canonical_identifier(name);
-  auto it = global->names.find(key);
-  if (it != global->names.end()) return it->second;
-
-  auto* symbol = sem.createSymbol(bucle::sem::SymbolKind::Builtin, name);
-  symbol->scope = global;
-  global->names.emplace(key, symbol);
-  return symbol;
-}
-
-static const bucle::sem::Scope* scope_for_node(const bucle::sem::Context& sem,
-                                               const bucle::ast::BaseASTNode& node) {
-  auto it = sem.owningScope.find(&node);
-  if (it != sem.owningScope.end()) return it->second;
-  return sem.globalScope;
-}
-
-static const bucle::sem::Scope* declaration_scope_for_routine(const bucle::sem::Context& sem,
-                                                              const bucle::ast::BaseASTNode& node) {
-  const bucle::sem::Scope* scope = scope_for_node(sem, node);
-  if (scope && scope->parent) return scope->parent;
-  return sem.globalScope;
-}
-
-static const bucle::sem::Symbol* lookup_symbol(const bucle::sem::Scope* scope,
-                                               const std::string& name) {
-  const std::string key = canonical_identifier(name);
-  const bucle::sem::Scope* current = scope;
-  while (current) {
-    auto it = current->names.find(key);
-    if (it != current->names.end()) return it->second;
-    current = current->parent;
+  // rule: procedure_routine_scope
+  if (nmatch(node, "ProcedureDeclarationASTNode")) {
+      sem.createScope(::bucle::sem::ScopeKind::Routine, encl, &node);
+      {
+        const ::bucle::sem::Scope* _sc =
+          ::bucle::sem::helpers::scopeByOwner(sem, &node);
+        if (_sc) ::bucle::sem::helpers::setOwningScope(sem, &node, &node);
+      }
+      return true;
   }
-  return nullptr;
-}
-
-static bool is_declaration_role(const std::string& role) {
-  return role == "program_name" ||
-         role == "procedure_name" ||
-         role == "function_name" ||
-         role == "variable_declaration" ||
-         role == "parameter" ||
-         role == "const_declaration" ||
-         role == "label_declaration";
-}
-
-static const bucle::sem::Symbol* declare_symbol(bucle::sem::Context& sem,
-                                                const bucle::sem::Scope* scope,
-                                                bucle::sem::SymbolKind kind,
-                                                const std::string& name,
-                                                const bucle::ast::BaseASTNode* decl_node,
-                                                bool is_mutable) {
-  if (!scope) return nullptr;
-
-  auto* writable_scope = const_cast<bucle::sem::Scope*>(scope);
-  const std::string key = canonical_identifier(name);
-  auto it = writable_scope->names.find(key);
-  if (it != writable_scope->names.end()) return it->second;
-
-  bucle::sem::Symbol* symbol = sem.createSymbol(kind, name);
-  symbol->declNode = decl_node;
-  symbol->scope = scope;
-  symbol->isMutable = is_mutable;
-  writable_scope->names.emplace(key, symbol);
-  return symbol;
-}
-
-static void record_decl_identifier(bucle::sem::Context& sem,
-                                   const IdentifierASTNode& ident,
-                                   const bucle::sem::Symbol* symbol) {
-  if (!symbol) return;
-  sem.resolvedSymbol[&ident] = symbol;
-}
-
-static void collect_declared_identifiers(bucle::sem::Context& sem,
-                                         const bucle::ast::BaseASTNode* head,
-                                         const bucle::sem::Scope* scope,
-                                         bucle::sem::SymbolKind kind,
-                                         bool is_mutable) {
-  for_each_sequence_item(head, [&](const bucle::ast::BaseASTNode& node) {
-    const auto* ident = dynamic_cast<const IdentifierASTNode*>(&node);
-    if (!ident) return;
-
-    const bucle::sem::Symbol* symbol =
-      declare_symbol(sem, scope, kind, ident->get_identifier(), ident, is_mutable);
-    record_decl_identifier(sem, *ident, symbol);
-  });
-}
-
-static bucle::sem::Type* ensure_type(bucle::sem::Context& sem,
-                                     bucle::sem::TypeKind kind,
-                                     const std::string& name) {
-  for (const auto& type : sem.types) {
-    if (type && type->kind == kind && type->name == name) {
-      return type.get();
-    }
+  // rule: function_routine_scope
+  if (nmatch(node, "FunctionDeclarationASTNode")) {
+      sem.createScope(::bucle::sem::ScopeKind::Routine, encl, &node);
+      {
+        const ::bucle::sem::Scope* _sc =
+          ::bucle::sem::helpers::scopeByOwner(sem, &node);
+        if (_sc) ::bucle::sem::helpers::setOwningScope(sem, &node, &node);
+      }
+      return true;
   }
-  return sem.createType(kind, name);
-}
-
-static bucle::sem::Type* ensure_scalar_type(bucle::sem::Context& sem, bucle::sem::TypeKind kind) {
-  switch (kind) {
-    case bucle::sem::TypeKind::Void:
-      return ensure_type(sem, kind, "void");
-    case bucle::sem::TypeKind::Integer:
-      return ensure_type(sem, kind, "integer");
-    case bucle::sem::TypeKind::Real:
-      return ensure_type(sem, kind, "real");
-    case bucle::sem::TypeKind::Boolean:
-      return ensure_type(sem, kind, "boolean");
-    case bucle::sem::TypeKind::String:
-      return ensure_type(sem, kind, "string");
-    case bucle::sem::TypeKind::Error:
-    default:
-      return ensure_type(sem, bucle::sem::TypeKind::Error, "error");
+  // rule: compound_block_scope
+  if (nmatch(node, "CompoundStatementASTNode")) {
+      sem.createScope(::bucle::sem::ScopeKind::Block, encl, &node);
+      {
+        const ::bucle::sem::Scope* _sc =
+          ::bucle::sem::helpers::scopeByOwner(sem, &node);
+        if (_sc) ::bucle::sem::helpers::setOwningScope(sem, &node, &node);
+      }
+      return true;
   }
+  return true;
 }
 
-static bucle::sem::Type* ensure_routine_type(bucle::sem::Context& sem,
-                                             bucle::sem::TypeKind kind,
-                                             const std::vector<const bucle::sem::Type*>& params) {
-  const std::string name = kind == bucle::sem::TypeKind::Function ? "function" : "procedure";
+static bool pascalli_build_scopes_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!pascalli_build_scopes_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_build_scopes_walk(*c, sem, childScope)) return false;
+  return true;
+}
 
-  for (const auto& type : sem.types) {
-    if (!type) continue;
-    if (type->kind != kind || type->name != name) continue;
-    if (type->params == params) return type.get();
+static bool pascalli_collect_decls_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  (void)pkg; (void)encl;
+  // rule: declare_procedure_symbol
+  if (nmatch(node, "ProcedureDeclarationASTNode")) {
+      {
+        const auto* _decl = cfield(node, "IDENT");
+        std::string _name;
+        if (_decl) extract_ident(*_decl, _name);
+        const auto* _scope = encl;
+        if (!_name.empty() && _scope) {
+          const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+            sem, _scope, ::bucle::sem::SymbolKind::Procedure, _name, _decl, false, pkg);
+          if (_decl && _sym) sem.resolvedSymbol[_decl] = _sym;
+        }
+      }
+      return true;
   }
-
-  bucle::sem::Type* type = sem.createType(kind, name);
-  type->params = params;
-  return type;
-}
-
-static const bucle::sem::Type* declared_type_from_spec(bucle::sem::Context& sem,
-                                                       const bucle::ast::BaseASTNode* node) {
-  const auto* spec = dynamic_cast<const TypeSpecificationItemASTNode*>(node);
-  if (!spec) return ensure_scalar_type(sem, bucle::sem::TypeKind::Error);
-
-  const std::string& name = spec->get_tname();
-  if (name == "integer") return ensure_scalar_type(sem, bucle::sem::TypeKind::Integer);
-  if (name == "real") return ensure_scalar_type(sem, bucle::sem::TypeKind::Real);
-  if (name == "boolean") return ensure_scalar_type(sem, bucle::sem::TypeKind::Boolean);
-  if (name == "string") return ensure_scalar_type(sem, bucle::sem::TypeKind::String);
-  return ensure_scalar_type(sem, bucle::sem::TypeKind::Error);
-}
-
-static const bucle::sem::Type* node_type(const bucle::sem::Context& sem,
-                                         const bucle::ast::BaseASTNode* node) {
-  if (!node) return nullptr;
-  auto it = sem.resolvedType.find(node);
-  if (it != sem.resolvedType.end()) return it->second;
-  return nullptr;
-}
-
-static void set_symbol_type_for_identifiers(bucle::sem::Context& sem,
-                                            const bucle::ast::BaseASTNode* head,
-                                            const bucle::sem::Type* type) {
-  for_each_sequence_item(head, [&](const bucle::ast::BaseASTNode& node) {
-    const auto* ident = dynamic_cast<const IdentifierASTNode*>(&node);
-    if (!ident) return;
-
-    auto it = sem.resolvedSymbol.find(ident);
-    if (it == sem.resolvedSymbol.end() || !it->second) return;
-    const_cast<bucle::sem::Symbol*>(it->second)->declaredType = type;
-    sem.resolvedType[ident] = type;
-  });
-}
-
-static std::vector<const bucle::sem::Type*> collect_parameter_types(const bucle::sem::Context& sem,
-                                                                    const bucle::ast::BaseASTNode* params_node) {
-  std::vector<const bucle::sem::Type*> params;
-  const auto* block = dynamic_cast<const ParamDeclarationBlockASTNode*>(params_node);
-  if (!block) return params;
-
-  for_each_sequence_item(block->get_PARAMETERS(), [&](const bucle::ast::BaseASTNode& node) {
-    const auto* item = dynamic_cast<const ParamDeclarationItemASTNode*>(&node);
-    if (!item) return;
-
-    const bucle::sem::Type* type = node_type(sem, item->get_TYPE());
-    if (!type) return;
-
-    for_each_sequence_item(item->get_IDENTIFIERS(), [&](const bucle::ast::BaseASTNode& ident_node) {
-      const auto* ident = dynamic_cast<const IdentifierASTNode*>(&ident_node);
-      if (!ident) return;
-      auto it = sem.resolvedSymbol.find(ident);
-      if (it == sem.resolvedSymbol.end() || !it->second) return;
-      params.push_back(type);
-    });
-  });
-
-  return params;
-}
-
-static const bucle::sem::Type* routine_return_type(const bucle::sem::Type* type) {
-  if (!type) return nullptr;
-  if (type->kind == bucle::sem::TypeKind::Function && !type->params.empty()) {
-    return type->params.front();
+  // rule: declare_function_symbol
+  if (nmatch(node, "FunctionDeclarationASTNode")) {
+      {
+        const auto* _decl = cfield(node, "IDENT");
+        std::string _name;
+        if (_decl) extract_ident(*_decl, _name);
+        const auto* _scope = encl;
+        if (!_name.empty() && _scope) {
+          const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+            sem, _scope, ::bucle::sem::SymbolKind::Function, _name, _decl, false, pkg);
+          if (_decl && _sym) sem.resolvedSymbol[_decl] = _sym;
+        }
+      }
+      return true;
   }
-  if (type->kind == bucle::sem::TypeKind::Procedure) {
-    return nullptr;
+  // rule: declare_parameters
+  if (nmatch(node, "ParamDeclarationItemASTNode")) {
+      {
+        const auto* _idents = cfield(node, "IDENTIFIERS");
+        const auto* _scope = own_scope(sem, &node);
+        if (_idents && _scope) {
+          for (const auto* _item : seq_items(_idents)) {
+            std::string _name;
+            if (!extract_ident(*_item, _name)) continue;
+            const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+              sem, _scope, ::bucle::sem::SymbolKind::Parameter, _name, _item, true, pkg);
+            if (_sym) sem.resolvedSymbol[_item] = _sym;
+          }
+        }
+      }
+      return true;
   }
-  return type;
+  // rule: declare_variables
+  if (nmatch(node, "VarDeclarationItemASTNode")) {
+      {
+        const auto* _idents = cfield(node, "IDENTIFIERS");
+        const auto* _scope = own_scope(sem, &node);
+        if (_idents && _scope) {
+          for (const auto* _item : seq_items(_idents)) {
+            std::string _name;
+            if (!extract_ident(*_item, _name)) continue;
+            const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+              sem, _scope, ::bucle::sem::SymbolKind::Variable, _name, _item, true, pkg);
+            if (_sym) sem.resolvedSymbol[_item] = _sym;
+          }
+        }
+      }
+      return true;
+  }
+  // rule: declare_const_symbol
+  if (nmatch(node, "ConstDeclarationItemASTNode")) {
+      {
+        const auto* _decl = cfield(node, "IDENT");
+        std::string _name;
+        if (_decl) extract_ident(*_decl, _name);
+        const auto* _scope = own_scope(sem, &node);
+        if (!_name.empty() && _scope) {
+          const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+            sem, _scope, ::bucle::sem::SymbolKind::Constant, _name, _decl, false, pkg);
+          if (_decl && _sym) sem.resolvedSymbol[_decl] = _sym;
+        }
+      }
+      return true;
+  }
+  // rule: declare_labels
+  if (nmatch(node, "LabelDeclarationBlockASTNode")) {
+      {
+        const auto* _idents = cfield(node, "LABELS");
+        const auto* _scope = own_scope(sem, &node);
+        if (_idents && _scope) {
+          for (const auto* _item : seq_items(_idents)) {
+            std::string _name;
+            if (!extract_ident(*_item, _name)) continue;
+            const auto* _sym = ::bucle::sem::helpers::declareSymbol(
+              sem, _scope, ::bucle::sem::SymbolKind::Label, _name, _item, false, pkg);
+            if (_sym) sem.resolvedSymbol[_item] = _sym;
+          }
+        }
+      }
+      return true;
+  }
+  return true;
 }
 
-static bool is_integer_type(const bucle::sem::Type* type) {
-  return type && type->kind == bucle::sem::TypeKind::Integer;
+static bool pascalli_collect_decls_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!pascalli_collect_decls_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_collect_decls_walk(*c, sem, childScope)) return false;
+  return true;
 }
 
-static bool is_real_type(const bucle::sem::Type* type) {
-  return type && type->kind == bucle::sem::TypeKind::Real;
+static bool pascalli_resolve_names_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  (void)pkg; (void)encl;
+  // rule: bind_identifier_uses
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "program_name")) && !(ident_role_eq(node, "procedure_name")) && !(ident_role_eq(node, "function_name")) && !(ident_role_eq(node, "variable_declaration")) && !(ident_role_eq(node, "parameter")) && !(ident_role_eq(node, "const_declaration")) && !(ident_role_eq(node, "label_declaration")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+      {
+        std::string _name;
+        if (extract_ident(node, _name)) {
+          const auto* _scope = own_scope(sem, &node);
+          ::bucle::sem::helpers::bindIdentifier(sem, &node, _name, _scope, pkg);
+        }
+      }
+  }
+  return true;
 }
 
-static bool is_boolean_type(const bucle::sem::Type* type) {
-  return type && type->kind == bucle::sem::TypeKind::Boolean;
+static bool pascalli_resolve_names_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!pascalli_resolve_names_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_resolve_names_walk(*c, sem, childScope)) return false;
+  return true;
 }
 
-static bool is_string_type(const bucle::sem::Type* type) {
-  return type && type->kind == bucle::sem::TypeKind::String;
+static bool pascalli_resolve_builtins_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  (void)pkg; (void)encl;
+  // rule: bind_builtin_procedure_call
+  if (nmatch(node, "ProcedureCallStatementASTNode")) {
+      {
+        const auto* _callee = cfield(node, "CALLEE");
+        if (_callee) {
+          std::string _cn;
+          extract_ident(*_callee, _cn);
+          ::bucle::sem::helpers::bindBuiltinCall(sem, &node, _callee, _cn, true, pkg);
+        }
+      }
+  }
+  // rule: bind_builtin_function_call
+  if (nmatch(node, "FunctionCallASTNode")) {
+      {
+        const auto* _callee = cfield(node, "CALLEE");
+        if (_callee) {
+          std::string _cn;
+          extract_ident(*_callee, _cn);
+          ::bucle::sem::helpers::bindBuiltinCall(sem, &node, _callee, _cn, true, pkg);
+        }
+      }
+  }
+  return true;
 }
 
-static bool is_numeric_type(const bucle::sem::Type* type) {
-  return is_integer_type(type) || is_real_type(type);
+static bool pascalli_resolve_builtins_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!pascalli_resolve_builtins_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_resolve_builtins_walk(*c, sem, childScope)) return false;
+  return true;
 }
 
-static bool looks_integral_number(double value) {
-  return std::floor(value) == value;
+static bool pascalli_resolve_types_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  (void)pkg; (void)encl;
+  // rule: type_specification_item
+  if (nmatch(node, "TypeSpecificationItemASTNode")) {
+      {
+        std::string _tn;
+        if (!extract_str(node, "tname", _tn)) {
+          ::bucle::sem::helpers::setBuiltinType(sem, &node, "error");
+        } else {
+          const std::string _key =
+            ::bucle::sem::canonicalize_name(_tn, pkg.namePolicy.caseSensitive);
+          ::bucle::sem::helpers::setBuiltinType(sem, &node, _key);
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: number_literal
+  if (nmatch(node, "NumberASTNode")) {
+      {
+        double _d = 0.0;
+        if (!node.getField("value", _d)) {
+          ::bucle::sem::helpers::setBuiltinType(sem, &node, "error");
+        } else {
+          const bool _ii = (std::floor(_d) == _d);
+          ::bucle::sem::ConstValue _cv;
+          if (_ii) {
+            ::bucle::sem::helpers::setBuiltinType(sem, &node, "integer");
+            _cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+            _cv.intValue = static_cast<long long>(_d);
+          } else {
+            ::bucle::sem::helpers::setBuiltinType(sem, &node, "real");
+            _cv.kind = ::bucle::sem::ConstValue::Kind::Real;
+            _cv.realValue = _d;
+          }
+          ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: string_literal
+  if (nmatch(node, "StringASTNode")) {
+      ::bucle::sem::helpers::setBuiltinType(sem, &node, "string");
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+      {
+        ::bucle::sem::ConstValue _cv;
+        std::string _txt;
+        if (node.getField("text", _txt)) {
+          _cv.kind = ::bucle::sem::ConstValue::Kind::String;
+          _cv.stringValue = _txt;
+          ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));
+        }
+      }
+  }
+  // rule: boolean_literal
+  if (nmatch(node, "BooleanASTNode")) {
+      ::bucle::sem::helpers::setBuiltinType(sem, &node, "boolean");
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+      {
+        ::bucle::sem::ConstValue _cv;
+        std::string _bt;
+        if (node.getFieldStr("value", _bt)) {
+          const std::string _bk = ::bucle::sem::canonicalize_name(_bt, false);
+          _cv.kind = ::bucle::sem::ConstValue::Kind::Bool;
+          _cv.boolValue = (_bk == "true" || _bk == "1");
+          ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));
+        }
+      }
+  }
+  // rule: identifier_type_from_symbol
+  if (nmatch(node, "IdentifierASTNode")) {
+      {
+        const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        auto _it = sem.resolvedSymbol.find(&node);
+        if (_it != sem.resolvedSymbol.end() && _it->second) {
+          const auto* _sym = _it->second;
+          sem.resolvedType[&node] = _sym->declaredType ? _sym->declaredType : _err;
+          const bool _mlv = _sym->isMutable
+            && _sym->kind != ::bucle::sem::SymbolKind::Builtin
+            && _sym->kind != ::bucle::sem::SymbolKind::Procedure
+            && _sym->kind != ::bucle::sem::SymbolKind::Function;
+          ::bucle::sem::helpers::setValueCategory(sem, &node,
+            _mlv ? ::bucle::sem::ValueCategory::LValue
+                 : ::bucle::sem::ValueCategory::RValue);
+        } else {
+          sem.resolvedType[&node] = _err;
+          ::bucle::sem::helpers::setValueCategory(
+            sem, &node, ::bucle::sem::ValueCategory::Invalid);
+        }
+      }
+  }
+  // rule: parameter_decl_type
+  if (nmatch(node, "ParamDeclarationItemASTNode")) {
+      {
+        const auto* _tc = cfield(node, "TYPE");
+        const ::bucle::sem::Type* _ty = resolved_type(sem, _tc);
+        if (!_ty) _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        sem.resolvedType[&node] = _ty;
+        const auto* _ids = cfield(node, "IDENTIFIERS");
+        for (const auto* _it : seq_items(_ids)) {
+          auto _si = sem.resolvedSymbol.find(_it);
+          if (_si == sem.resolvedSymbol.end() || !_si->second) continue;
+          auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);
+          _sym->declaredType = _ty;
+          sem.resolvedType[_it] = _ty;
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: variable_decl_type
+  if (nmatch(node, "VarDeclarationItemASTNode")) {
+      {
+        const auto* _tc = cfield(node, "TYPE");
+        const ::bucle::sem::Type* _ty = resolved_type(sem, _tc);
+        if (!_ty) _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        sem.resolvedType[&node] = _ty;
+        const auto* _ids = cfield(node, "IDENTIFIERS");
+        for (const auto* _it : seq_items(_ids)) {
+          auto _si = sem.resolvedSymbol.find(_it);
+          if (_si == sem.resolvedSymbol.end() || !_si->second) continue;
+          auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);
+          _sym->declaredType = _ty;
+          sem.resolvedType[_it] = _ty;
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: const_decl_type_and_value
+  if (nmatch(node, "ConstDeclarationItemASTNode")) {
+      {
+        const auto* _vc = cfield(node, "VALUE");
+        const auto* _ic = cfield(node, "IDENT");
+        const ::bucle::sem::Type* _ty = resolved_type(sem, _vc);
+        if (!_ty) _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        sem.resolvedType[&node] = _ty;
+        if (_ic) {
+          auto _si = sem.resolvedSymbol.find(_ic);
+          if (_si != sem.resolvedSymbol.end() && _si->second)
+            const_cast<::bucle::sem::Symbol*>(_si->second)->declaredType = _ty;
+          if (_vc) {
+            auto _ci = sem.constValue.find(_vc);
+            if (_ci != sem.constValue.end()) sem.constValue[_ic] = _ci->second;
+          }
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: procedure_decl_type
+  if (nmatch(node, "ProcedureDeclarationASTNode")) {
+      {
+        using _TK = ::bucle::sem::TypeKind;
+        const _TK _kind = _TK::Procedure;
+        std::vector<const ::bucle::sem::Type*> _ps;
+        const auto* _pb = cfield(node, "PARAMETERS");
+        if (_pb) {
+          const auto* _pi = cfield(*_pb, "PARAMETERS");
+          for (const auto* _item : seq_items(_pi)) {
+            const auto* _it = resolved_type(sem, _item);
+            if (!_it) _it = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+            const auto* _ids = cfield(*_item, "IDENTIFIERS");
+            for (const auto* _id : seq_items(_ids)) { (void)_id; _ps.push_back(_it); }
+          }
+        }
+        auto* _rty = ::bucle::sem::helpers::ensureRoutineType(sem, _kind, _ps);
+        sem.resolvedType[&node] = _rty;
+        const auto* _id = cfield(node, "IDENT");
+        if (_id) {
+          auto _si = sem.resolvedSymbol.find(_id);
+          if (_si != sem.resolvedSymbol.end() && _si->second) {
+            auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);
+            _sym->declaredType = _rty;
+            sem.resolvedType[_id] = _rty;
+          }
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: function_decl_type
+  if (nmatch(node, "FunctionDeclarationASTNode")) {
+      {
+        using _TK = ::bucle::sem::TypeKind;
+        const _TK _kind = _TK::Function;
+        std::vector<const ::bucle::sem::Type*> _ps;
+        const auto* _rc = cfield(node, "RETURNTYPE");
+        const auto* _rt = resolved_type(sem, _rc);
+        if (!_rt) _rt = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        _ps.push_back(_rt);
+        const auto* _pb = cfield(node, "PARAMETERS");
+        if (_pb) {
+          const auto* _pi = cfield(*_pb, "PARAMETERS");
+          for (const auto* _item : seq_items(_pi)) {
+            const auto* _it = resolved_type(sem, _item);
+            if (!_it) _it = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+            const auto* _ids = cfield(*_item, "IDENTIFIERS");
+            for (const auto* _id : seq_items(_ids)) { (void)_id; _ps.push_back(_it); }
+          }
+        }
+        auto* _rty = ::bucle::sem::helpers::ensureRoutineType(sem, _kind, _ps);
+        sem.resolvedType[&node] = _rty;
+        const auto* _id = cfield(node, "IDENT");
+        if (_id) {
+          auto _si = sem.resolvedSymbol.find(_id);
+          if (_si != sem.resolvedSymbol.end() && _si->second) {
+            auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);
+            _sym->declaredType = _rty;
+            sem.resolvedType[_id] = _rty;
+          }
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: unary_operator_type
+  if (nmatch(node, "UnaryOperatorASTNode")) {
+      {
+        std::string _op;
+        extract_str(node, "oper", _op);
+        const auto* _ot = resolved_type(sem, cfield(node, "OPERAND"));
+        std::string _err;
+        ::bucle::sem::helpers::applyUnaryOperatorTyping(
+          sem, &node, _op, _ot, pkg, "unaryOperatorTyping", &_err);
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: binary_operator_type
+  if (nmatch(node, "BinaryOperatorASTNode")) {
+      {
+        std::string _op;
+        extract_str(node, "oper", _op);
+        const auto* _lt = resolved_type(sem, cfield(node, "LHS"));
+        const auto* _rt = resolved_type(sem, cfield(node, "RHS"));
+        std::string _err;
+        ::bucle::sem::helpers::applyBinaryOperatorTyping(
+          sem, &node, _op, _lt, _rt, pkg, "binaryOperatorTyping", &_err);
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: function_call_type
+  if (nmatch(node, "FunctionCallASTNode")) {
+      {
+        const auto* _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        const auto* _ce = cfield(node, "CALLEE");
+        if (_ce) {
+          auto _it = sem.resolvedSymbol.find(_ce);
+          if (_it != sem.resolvedSymbol.end() && _it->second) {
+            const auto* _dt = _it->second->declaredType;
+            if (_dt && _dt->kind == ::bucle::sem::TypeKind::Function
+                && !_dt->params.empty())
+              _ty = _dt->params.front();
+          }
+        }
+        sem.resolvedType[&node] = _ty;
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: procedure_call_statement_type
+  if (nmatch(node, "ProcedureCallStatementASTNode")) {
+      ::bucle::sem::helpers::setBuiltinType(sem, &node, "void");
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  return true;
 }
 
-class PascalliBuildScopesAST final : public bucle::passes::ASTPass {
+static bool pascalli_resolve_types_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_resolve_types_walk(*c, sem, childScope)) return false;
+  if (!pascalli_resolve_types_process(node, sem, encl)) return false;
+  return true;
+}
+
+class PascalliBuildScopesAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "PascalliBuildScopesAST"; }
-
-  bool run(bucle::ast::BaseASTNode& root, bucle::passes::ASTPassContext& ctx) override {
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
     if (!ctx.sem) return true;
-
-    bucle::sem::Context& sem = *ctx.sem;
-    sem.scopes.clear();
-    sem.owningScope.clear();
-    sem.globalScope = sem.createScope(bucle::sem::ScopeKind::Global, nullptr, &root);
-
-    struct Visitor final : bucle::ast::BaseASTNode::IVisitor {
-      bucle::sem::Context& sem;
-      std::vector<const bucle::sem::Scope*> stack;
-
-      explicit Visitor(bucle::sem::Context& in_sem) : sem(in_sem) {}
-
-      bucle::ast::BaseASTNode::VisitCtl::Action pre(const bucle::ast::BaseASTNode& node,
-                                                    int depth) override {
-        (void)depth;
-        const bucle::sem::Scope* parent = stack.empty() ? sem.globalScope : stack.back();
-        const bucle::sem::Scope* current = parent;
-
-        if (&node == sem.globalScope->owner) {
-          current = sem.globalScope;
-        } else if (dynamic_cast<const ProgramDeclarationASTNode*>(&node)) {
-          current = sem.globalScope;
-        } else if (dynamic_cast<const ProcedureDeclarationASTNode*>(&node) ||
-                   dynamic_cast<const FunctionDeclarationASTNode*>(&node)) {
-          current = sem.createScope(bucle::sem::ScopeKind::Routine, parent, &node);
-        } else if (dynamic_cast<const CompoundStatementASTNode*>(&node)) {
-          current = sem.createScope(bucle::sem::ScopeKind::Block, parent, &node);
-        }
-
-        sem.owningScope[&node] = current;
-        stack.push_back(current);
-        return bucle::ast::BaseASTNode::VisitCtl::Continue;
-      }
-
-      void post(const bucle::ast::BaseASTNode& node, int depth) override {
-        (void)node;
-        (void)depth;
-        if (!stack.empty()) stack.pop_back();
-      }
-    } visitor(sem);
-
-    root.traverse(visitor);
-    return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_build_scopes_walk(root, sem, nullptr);
   }
 };
 
-class PascalliCollectDeclsAST final : public bucle::passes::ASTPass {
+class PascalliCollectDeclsAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "PascalliCollectDeclsAST"; }
-
-  bool run(bucle::ast::BaseASTNode& root, bucle::passes::ASTPassContext& ctx) override {
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
     if (!ctx.sem) return true;
-
-    bucle::sem::Context& sem = *ctx.sem;
-    sem.symbols.clear();
-    sem.resolvedSymbol.clear();
-
-    for (auto& scope : sem.scopes) {
-      if (scope) scope->names.clear();
-    }
-
-    struct Visitor final : bucle::ast::BaseASTNode::IVisitor {
-      bucle::sem::Context& sem;
-
-      explicit Visitor(bucle::sem::Context& in_sem) : sem(in_sem) {}
-
-      bucle::ast::BaseASTNode::VisitCtl::Action pre(const bucle::ast::BaseASTNode& node,
-                                                    int depth) override {
-        (void)depth;
-        collect(node);
-        return bucle::ast::BaseASTNode::VisitCtl::Continue;
-      }
-
-      void collect(const bucle::ast::BaseASTNode& node) {
-        if (const auto* proc = dynamic_cast<const ProcedureDeclarationASTNode*>(&node)) {
-          const auto* ident = dynamic_cast<const IdentifierASTNode*>(proc->get_IDENT());
-          if (!ident) return;
-
-          const bucle::sem::Scope* decl_scope = declaration_scope_for_routine(sem, node);
-          const bucle::sem::Symbol* symbol =
-            declare_symbol(sem, decl_scope, bucle::sem::SymbolKind::Procedure,
-                           ident->get_identifier(), ident, false);
-          record_decl_identifier(sem, *ident, symbol);
-          return;
-        }
-
-        if (const auto* fn = dynamic_cast<const FunctionDeclarationASTNode*>(&node)) {
-          const auto* ident = dynamic_cast<const IdentifierASTNode*>(fn->get_IDENT());
-          if (!ident) return;
-
-          const bucle::sem::Scope* decl_scope = declaration_scope_for_routine(sem, node);
-          const bucle::sem::Symbol* symbol =
-            declare_symbol(sem, decl_scope, bucle::sem::SymbolKind::Function,
-                           ident->get_identifier(), ident, false);
-          record_decl_identifier(sem, *ident, symbol);
-          return;
-        }
-
-        if (const auto* params = dynamic_cast<const ParamDeclarationItemASTNode*>(&node)) {
-          collect_declared_identifiers(sem,
-                                       params->get_IDENTIFIERS(),
-                                       scope_for_node(sem, node),
-                                       bucle::sem::SymbolKind::Parameter,
-                                       true);
-          return;
-        }
-
-        if (const auto* vars = dynamic_cast<const VarDeclarationItemASTNode*>(&node)) {
-          collect_declared_identifiers(sem,
-                                       vars->get_IDENTIFIERS(),
-                                       scope_for_node(sem, node),
-                                       bucle::sem::SymbolKind::Variable,
-                                       true);
-          return;
-        }
-
-        if (const auto* cnst = dynamic_cast<const ConstDeclarationItemASTNode*>(&node)) {
-          const auto* ident = dynamic_cast<const IdentifierASTNode*>(cnst->get_IDENT());
-          if (!ident) return;
-
-          const bucle::sem::Symbol* symbol =
-            declare_symbol(sem,
-                           scope_for_node(sem, node),
-                           bucle::sem::SymbolKind::Constant,
-                           ident->get_identifier(),
-                           ident,
-                           false);
-          record_decl_identifier(sem, *ident, symbol);
-          return;
-        }
-
-        if (const auto* labels = dynamic_cast<const LabelDeclarationBlockASTNode*>(&node)) {
-          collect_declared_identifiers(sem,
-                                       labels->get_LABELS(),
-                                       scope_for_node(sem, node),
-                                       bucle::sem::SymbolKind::Label,
-                                       false);
-        }
-      }
-    } visitor(sem);
-
-    root.traverse(visitor);
-    return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_collect_decls_walk(root, sem, nullptr);
   }
 };
 
-class PascalliResolveNamesAST final : public bucle::passes::ASTPass {
+class PascalliResolveNamesAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "PascalliResolveNamesAST"; }
-
-  bool run(bucle::ast::BaseASTNode& root, bucle::passes::ASTPassContext& ctx) override {
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
     if (!ctx.sem) return true;
-
-    bucle::sem::Context& sem = *ctx.sem;
-
-    struct Visitor final : bucle::ast::BaseASTNode::IVisitor {
-      bucle::sem::Context& sem;
-
-      explicit Visitor(bucle::sem::Context& in_sem) : sem(in_sem) {}
-
-      bucle::ast::BaseASTNode::VisitCtl::Action pre(const bucle::ast::BaseASTNode& node,
-                                                    int depth) override {
-        (void)depth;
-
-        const auto* ident = dynamic_cast<const IdentifierASTNode*>(&node);
-        if (!ident) return bucle::ast::BaseASTNode::VisitCtl::Continue;
-        if (is_declaration_role(ident->get_role())) return bucle::ast::BaseASTNode::VisitCtl::Continue;
-
-        if (sem.resolvedSymbol.find(ident) != sem.resolvedSymbol.end()) {
-          return bucle::ast::BaseASTNode::VisitCtl::Continue;
-        }
-
-        const bucle::sem::Symbol* symbol =
-          lookup_symbol(scope_for_node(sem, node), ident->get_identifier());
-        if (symbol) {
-          sem.resolvedSymbol[ident] = symbol;
-        }
-
-        return bucle::ast::BaseASTNode::VisitCtl::Continue;
-      }
-    } visitor(sem);
-
-    root.traverse(visitor);
-    return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_resolve_names_walk(root, sem, nullptr);
   }
 };
 
-class PascalliResolveTypesAST final : public bucle::passes::ASTPass {
-public:
-  const char* name() const override { return "PascalliResolveTypesAST"; }
-
-  bool run(bucle::ast::BaseASTNode& root, bucle::passes::ASTPassContext& ctx) override {
-    if (!ctx.sem) return true;
-
-    bucle::sem::Context& sem = *ctx.sem;
-    sem.types.clear();
-    sem.resolvedType.clear();
-    sem.valueCategory.clear();
-    sem.constValue.clear();
-
-    const bucle::sem::Type* errorType = ensure_scalar_type(sem, bucle::sem::TypeKind::Error);
-    const bucle::sem::Type* voidType = ensure_scalar_type(sem, bucle::sem::TypeKind::Void);
-    const bucle::sem::Type* integerType = ensure_scalar_type(sem, bucle::sem::TypeKind::Integer);
-    const bucle::sem::Type* realType = ensure_scalar_type(sem, bucle::sem::TypeKind::Real);
-    const bucle::sem::Type* booleanType = ensure_scalar_type(sem, bucle::sem::TypeKind::Boolean);
-    const bucle::sem::Type* stringType = ensure_scalar_type(sem, bucle::sem::TypeKind::String);
-
-    for (const auto& symbol : sem.symbols) {
-      if (symbol) symbol->declaredType = nullptr;
-    }
-
-    auto order = [&]() {
-      struct Collector final : bucle::ast::BaseASTNode::IVisitor {
-        std::vector<const bucle::ast::BaseASTNode*> out;
-        void post(const bucle::ast::BaseASTNode& node, int depth) override {
-          (void)depth;
-          out.push_back(&node);
-        }
-      } collector;
-
-      root.traverse(collector);
-      return collector.out;
-    }();
-
-    for (const bucle::ast::BaseASTNode* node : order) {
-      if (const auto* spec = dynamic_cast<const TypeSpecificationItemASTNode*>(node)) {
-        sem.resolvedType[node] = declared_type_from_spec(sem, spec);
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        continue;
-      }
-
-      if (const auto* num = dynamic_cast<const NumberASTNode*>(node)) {
-        const bool isIntegral = looks_integral_number(num->get_value());
-        sem.resolvedType[node] = isIntegral ? integerType : realType;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        bucle::sem::ConstValue value;
-        if (isIntegral) {
-          value.kind = bucle::sem::ConstValue::Kind::Int;
-          value.intValue = static_cast<long long>(num->get_value());
-        } else {
-          value.kind = bucle::sem::ConstValue::Kind::Real;
-          value.realValue = num->get_value();
-        }
-        sem.constValue[node] = value;
-        continue;
-      }
-
-      if (const auto* str = dynamic_cast<const StringASTNode*>(node)) {
-        sem.resolvedType[node] = stringType;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        bucle::sem::ConstValue value;
-        value.kind = bucle::sem::ConstValue::Kind::String;
-        value.stringValue = str->get_text();
-        sem.constValue[node] = std::move(value);
-        continue;
-      }
-
-      if (const auto* boolean = dynamic_cast<const BooleanASTNode*>(node)) {
-        sem.resolvedType[node] = booleanType;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        bucle::sem::ConstValue value;
-        value.kind = bucle::sem::ConstValue::Kind::Bool;
-        value.boolValue = boolean->get_value();
-        sem.constValue[node] = value;
-        continue;
-      }
-
-      if (const auto* ident = dynamic_cast<const IdentifierASTNode*>(node)) {
-        auto it = sem.resolvedSymbol.find(ident);
-        if (it != sem.resolvedSymbol.end() && it->second) {
-          const bucle::sem::Symbol* symbol = it->second;
-          sem.resolvedType[node] = symbol->declaredType ? symbol->declaredType : errorType;
-
-          bool mutable_lvalue =
-            symbol->isMutable &&
-            symbol->kind != bucle::sem::SymbolKind::Builtin &&
-            symbol->kind != bucle::sem::SymbolKind::Procedure &&
-            symbol->kind != bucle::sem::SymbolKind::Function;
-          sem.valueCategory[node] =
-            mutable_lvalue ? bucle::sem::ValueCategory::LValue : bucle::sem::ValueCategory::RValue;
-        } else {
-          sem.resolvedType[node] = errorType;
-          sem.valueCategory[node] = bucle::sem::ValueCategory::Invalid;
-        }
-        continue;
-      }
-
-      if (const auto* params = dynamic_cast<const ParamDeclarationItemASTNode*>(node)) {
-        const bucle::sem::Type* type = node_type(sem, params->get_TYPE());
-        if (!type) type = errorType;
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        set_symbol_type_for_identifiers(sem, params->get_IDENTIFIERS(), type);
-        continue;
-      }
-
-      if (const auto* vars = dynamic_cast<const VarDeclarationItemASTNode*>(node)) {
-        const bucle::sem::Type* type = node_type(sem, vars->get_TYPE());
-        if (!type) type = errorType;
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        set_symbol_type_for_identifiers(sem, vars->get_IDENTIFIERS(), type);
-        continue;
-      }
-
-      if (const auto* cnst = dynamic_cast<const ConstDeclarationItemASTNode*>(node)) {
-        const bucle::sem::Type* type = node_type(sem, cnst->get_VALUE());
-        if (!type) type = errorType;
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        const auto* ident = dynamic_cast<const IdentifierASTNode*>(cnst->get_IDENT());
-        if (!ident) continue;
-
-        auto it = sem.resolvedSymbol.find(ident);
-        if (it != sem.resolvedSymbol.end() && it->second) {
-          const_cast<bucle::sem::Symbol*>(it->second)->declaredType = type;
-        }
-
-        auto valueIt = sem.constValue.find(cnst->get_VALUE());
-        if (valueIt != sem.constValue.end()) {
-          sem.constValue[ident] = valueIt->second;
-        }
-        continue;
-      }
-
-      if (const auto* proc = dynamic_cast<const ProcedureDeclarationASTNode*>(node)) {
-        std::vector<const bucle::sem::Type*> params =
-          collect_parameter_types(sem, proc->get_PARAMETERS());
-        const bucle::sem::Type* type =
-          ensure_routine_type(sem, bucle::sem::TypeKind::Procedure, params);
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        const auto* ident = dynamic_cast<const IdentifierASTNode*>(proc->get_IDENT());
-        if (!ident) continue;
-        auto it = sem.resolvedSymbol.find(ident);
-        if (it != sem.resolvedSymbol.end() && it->second) {
-          const_cast<bucle::sem::Symbol*>(it->second)->declaredType = type;
-          sem.resolvedType[ident] = type;
-        }
-        continue;
-      }
-
-      if (const auto* fn = dynamic_cast<const FunctionDeclarationASTNode*>(node)) {
-        const bucle::sem::Type* result = node_type(sem, fn->get_RETURNTYPE());
-        if (!result) result = errorType;
-
-        std::vector<const bucle::sem::Type*> params;
-        params.push_back(result);
-        std::vector<const bucle::sem::Type*> paramTypes =
-          collect_parameter_types(sem, fn->get_PARAMETERS());
-        params.insert(params.end(), paramTypes.begin(), paramTypes.end());
-
-        const bucle::sem::Type* type =
-          ensure_routine_type(sem, bucle::sem::TypeKind::Function, params);
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-
-        const auto* ident = dynamic_cast<const IdentifierASTNode*>(fn->get_IDENT());
-        if (!ident) continue;
-        auto it = sem.resolvedSymbol.find(ident);
-        if (it != sem.resolvedSymbol.end() && it->second) {
-          const_cast<bucle::sem::Symbol*>(it->second)->declaredType = type;
-          sem.resolvedType[ident] = type;
-        }
-        continue;
-      }
-
-      if (const auto* unary = dynamic_cast<const UnaryOperatorASTNode*>(node)) {
-        const bucle::sem::Type* operand = node_type(sem, unary->get_OPERAND());
-        const std::string op = canonical_operator(unary->get_oper());
-
-        if ((op == "+" || op == "-") && is_numeric_type(operand)) {
-          sem.resolvedType[node] = operand;
-        } else if (op == "not" && is_boolean_type(operand)) {
-          sem.resolvedType[node] = booleanType;
-        } else if (op == "not" && is_integer_type(operand)) {
-          sem.resolvedType[node] = integerType;
-        } else {
-          sem.resolvedType[node] = errorType;
-        }
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        continue;
-      }
-
-      if (const auto* binary = dynamic_cast<const BinaryOperatorASTNode*>(node)) {
-        const bucle::sem::Type* lhs = node_type(sem, binary->get_LHS());
-        const bucle::sem::Type* rhs = node_type(sem, binary->get_RHS());
-        const std::string op = canonical_operator(binary->get_oper());
-
-        const bool ints = is_integer_type(lhs) && is_integer_type(rhs);
-        const bool reals = is_real_type(lhs) && is_real_type(rhs);
-        const bool numeric = is_numeric_type(lhs) && is_numeric_type(rhs);
-        const bool booleans = is_boolean_type(lhs) && is_boolean_type(rhs);
-        const bool strings = is_string_type(lhs) && is_string_type(rhs);
-
-        const bucle::sem::Type* type = errorType;
-
-        if (op == "+" || op == "-" || op == "*") {
-          if (ints || reals) type = lhs;
-          else if (numeric) type = realType;
-        } else if (op == "/") {
-          if (numeric) type = realType;
-        } else if (op == "div" || op == "mod" || op == "shl" || op == "shr" || op == "<<" || op == ">>") {
-          if (ints) type = integerType;
-        } else if (op == "and" || op == "or" || op == "xor") {
-          if (ints) type = integerType;
-          else if (booleans) type = booleanType;
-        } else if (op == "=" || op == "<>" || op == "<" || op == "<=" || op == ">" || op == ">=") {
-          if ((numeric && (ints || reals || (is_numeric_type(lhs) && is_numeric_type(rhs)))) ||
-              (booleans && (op == "=" || op == "<>")) ||
-              (strings && (op == "=" || op == "<>"))) {
-            type = booleanType;
-          }
-        }
-
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        continue;
-      }
-
-      if (const auto* call = dynamic_cast<const FunctionCallASTNode*>(node)) {
-        const bucle::sem::Type* type = errorType;
-        if (const auto* callee = dynamic_cast<const IdentifierASTNode*>(call->get_CALLEE())) {
-          auto it = sem.resolvedSymbol.find(callee);
-          if (it != sem.resolvedSymbol.end() && it->second) {
-            type = routine_return_type(it->second->declaredType);
-            if (!type) type = errorType;
-          }
-        }
-        sem.resolvedType[node] = type;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        continue;
-      }
-
-      if (const auto* call = dynamic_cast<const ProcedureCallStatementASTNode*>(node)) {
-        (void)call;
-        sem.resolvedType[node] = voidType;
-        sem.valueCategory[node] = bucle::sem::ValueCategory::RValue;
-        continue;
-      }
-    }
-
-    return true;
-  }
-};
-
-class PascalliResolveBuiltinsAST final : public bucle::passes::ASTPass {
+class PascalliResolveBuiltinsAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "PascalliResolveBuiltinsAST"; }
-
-  bool run(bucle::ast::BaseASTNode& root, bucle::passes::ASTPassContext& ctx) override {
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
     if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_resolve_builtins_walk(root, sem, nullptr);
+  }
+};
 
-    bucle::sem::Context& sem = *ctx.sem;
-    sem.resolvedCall.clear();
-
-    struct Visitor final : bucle::ast::BaseASTNode::IVisitor {
-      bucle::sem::Context& sem;
-
-      explicit Visitor(bucle::sem::Context& in_sem) : sem(in_sem) {}
-
-      bucle::ast::BaseASTNode::VisitCtl::Action pre(const bucle::ast::BaseASTNode& node,
-                                                    int depth) override {
-        (void)depth;
-        resolve_builtin(node);
-        return bucle::ast::BaseASTNode::VisitCtl::Continue;
-      }
-
-      void resolve_builtin(const bucle::ast::BaseASTNode& node) {
-        const IdentifierASTNode* ident = nullptr;
-
-        if (const auto* proc = dynamic_cast<const ProcedureCallStatementASTNode*>(&node)) {
-          ident = dynamic_cast<const IdentifierASTNode*>(proc->get_CALLEE());
-        } else if (const auto* fn = dynamic_cast<const FunctionCallASTNode*>(&node)) {
-          ident = dynamic_cast<const IdentifierASTNode*>(fn->get_CALLEE());
-        } else {
-          return;
-        }
-
-        if (!ident) return;
-        bucle::sem::BuiltinKind builtin = builtin_from_name(ident->get_identifier());
-        if (builtin == bucle::sem::BuiltinKind::None) return;
-
-        auto resolved = sem.resolvedSymbol.find(ident);
-        if (resolved != sem.resolvedSymbol.end() &&
-            resolved->second &&
-            resolved->second->kind != bucle::sem::SymbolKind::Builtin) {
-          return;
-        }
-
-        bucle::sem::CallBinding binding;
-        binding.builtin = builtin;
-        binding.calleeSymbol = ensure_builtin_symbol(sem, ident->get_identifier());
-        sem.resolvedSymbol[ident] = binding.calleeSymbol;
-        sem.resolvedCall[&node] = binding;
-      }
-    } visitor(sem);
-
-    root.traverse(visitor);
-    return true;
+class PascalliResolveTypesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "PascalliResolveTypesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_resolve_types_walk(root, sem, nullptr);
   }
 };
 
 } // namespace
 
 void register_pascalli_semantic_passes() {
-  bucle::passes::registerAstPassFactory(
+  ::bucle::passes::registerAstPassFactory(
     "PascalliBuildScopesAST",
     []() { return std::make_unique<PascalliBuildScopesAST>(); });
-  bucle::passes::registerAstPassFactory(
+  ::bucle::passes::registerAstPassFactory(
     "PascalliCollectDeclsAST",
     []() { return std::make_unique<PascalliCollectDeclsAST>(); });
-  bucle::passes::registerAstPassFactory(
+  ::bucle::passes::registerAstPassFactory(
     "PascalliResolveNamesAST",
     []() { return std::make_unique<PascalliResolveNamesAST>(); });
-  bucle::passes::registerAstPassFactory(
-    "PascalliResolveTypesAST",
-    []() { return std::make_unique<PascalliResolveTypesAST>(); });
-  bucle::passes::registerAstPassFactory(
+  ::bucle::passes::registerAstPassFactory(
     "PascalliResolveBuiltinsAST",
     []() { return std::make_unique<PascalliResolveBuiltinsAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "PascalliResolveTypesAST",
+    []() { return std::make_unique<PascalliResolveTypesAST>(); });
 }
 
 } // namespace bucle::langs::pascalli::sem
