@@ -105,7 +105,15 @@ bool validate_instruction(const SemanticPackage& package,
     "set_value_category",
     "set_const_literal",
     "apply_unary_operator_typing",
-    "apply_binary_operator_typing"
+    "apply_binary_operator_typing",
+    // Parametric opcodes (Path A / F-2)
+    "set_type_from_scalar_field",
+    "infer_number_type_and_const",
+    "propagate_child_type_to_declaration",
+    "set_type_and_category_from_symbol",
+    "propagate_const_value",
+    "build_routine_type",
+    "set_type_from_callee_return_type"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

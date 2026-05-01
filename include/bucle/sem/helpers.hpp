@@ -11,6 +11,7 @@
 #include <bucle/sem/package.hpp>
 
 #include <string>
+#include <vector>
 
 namespace bucle { namespace ast { class BaseASTNode; } }
 
@@ -89,6 +90,12 @@ bool applyBinaryOperatorTyping(Context& sem,
                                const SemanticPackage& package,
                                const std::string& tableName,
                                std::string* err);
+
+// Find or create a routine type (Procedure or Function) with the given parameter list.
+// For Function: params[0] is the return type; params[1..] are argument types.
+Type* ensureRoutineType(Context& sem,
+                        TypeKind kind,
+                        const std::vector<const Type*>& params);
 
 } // namespace bucle::sem::helpers
 

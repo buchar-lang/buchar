@@ -259,45 +259,9 @@
     ]
   },
   "hooks": {
-    "pascalli.resolve_type_specification": {
-      "kind": "type",
-      "description": "Map TypeSpecificationItemASTNode::tname to one of the canonical builtin semantic types."
-    },
-    "pascalli.infer_number_literal_type": {
-      "kind": "type",
-      "description": "Classify NumberASTNode as integer when its double payload is integral, otherwise as real."
-    },
     "pascalli.assign_declared_type_to_identifier_sequence": {
       "kind": "declaration",
       "description": "Assign one resolved declaration type to all symbols and declaration-site identifiers inside a sequence field."
-    },
-    "pascalli.resolve_parameter_declaration_item": {
-      "kind": "type",
-      "description": "Resolve ParamDeclarationItemASTNode from its TYPE child, mark it as an rvalue, and propagate the declared type to all parameter symbols and declaration-site identifiers."
-    },
-    "pascalli.resolve_variable_declaration_item": {
-      "kind": "type",
-      "description": "Resolve VarDeclarationItemASTNode from its TYPE child, mark it as an rvalue, and propagate the declared type to all variable symbols and declaration-site identifiers."
-    },
-    "pascalli.propagate_const_declaration_value": {
-      "kind": "const_eval",
-      "description": "Copy the constant value from a const declaration RHS node onto the declared identifier and its symbol."
-    },
-    "pascalli.resolve_identifier_type": {
-      "kind": "type",
-      "description": "Resolve an identifier node from its bound symbol, assign its declared type or the canonical error type, and set its value category to LValue, RValue, or Invalid exactly as the current handwritten Pascalli semantics do."
-    },
-    "pascalli.build_procedure_type": {
-      "kind": "type",
-      "description": "Collect parameter types in declaration order and build or reuse a canonical procedure semantic type."
-    },
-    "pascalli.build_function_type": {
-      "kind": "type",
-      "description": "Collect result type plus parameter types and build or reuse a canonical function semantic type."
-    },
-    "pascalli.resolve_function_call_type": {
-      "kind": "type",
-      "description": "Extract the return type from a resolved function symbol's declared routine type."
     }
   },
   "passes": [
@@ -996,15 +960,9 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "set_type_from_scalar_field",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.resolve_type_specification"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "field": "tname"
               }
             },
             {
@@ -1036,15 +994,9 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "infer_number_type_and_const",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.infer_number_literal_type"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "valueField": "value"
               }
             },
             {
@@ -1188,16 +1140,8 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
-              "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.resolve_identifier_type"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
-              }
+              "op": "set_type_and_category_from_symbol",
+              "args": {}
             }
           ],
           "control": "continue"
@@ -1216,15 +1160,10 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "propagate_child_type_to_declaration",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.resolve_parameter_declaration_item"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "typeChildField": "TYPE",
+                "identifiersField": "IDENTIFIERS"
               }
             },
             {
@@ -1256,15 +1195,10 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "propagate_child_type_to_declaration",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.resolve_variable_declaration_item"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "typeChildField": "TYPE",
+                "identifiersField": "IDENTIFIERS"
               }
             },
             {
@@ -1296,15 +1230,10 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "propagate_const_value",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.propagate_const_declaration_value"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "identField": "IDENT",
+                "valueChildField": "VALUE"
               }
             },
             {
@@ -1336,15 +1265,13 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "build_routine_type",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.build_procedure_type"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "routineKind": "Procedure",
+                "parametersField": "PARAMETERS",
+                "paramBlockItemsField": "PARAMETERS",
+                "paramItemIdentifiersField": "IDENTIFIERS",
+                "identField": "IDENT"
               }
             },
             {
@@ -1376,15 +1303,14 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "build_routine_type",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.build_function_type"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "routineKind": "Function",
+                "parametersField": "PARAMETERS",
+                "paramBlockItemsField": "PARAMETERS",
+                "paramItemIdentifiersField": "IDENTIFIERS",
+                "identField": "IDENT",
+                "returnTypeField": "RETURNTYPE"
               }
             },
             {
@@ -1510,15 +1436,9 @@
           },
           "steps": [
             {
-              "op": "invoke_hook",
+              "op": "set_type_from_callee_return_type",
               "args": {
-                "hook": {
-                  "kind": "literal",
-                  "value": "pascalli.resolve_function_call_type"
-                },
-                "node": {
-                  "kind": "currentNode"
-                }
+                "calleeField": "CALLEE"
               }
             },
             {

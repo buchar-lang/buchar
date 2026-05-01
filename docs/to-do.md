@@ -9,20 +9,84 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ### Architecture and vision
 
-* Architecture discussion and refined strategy recorded in `docs/visions.md`:
-  * Three-machine pipeline: AST Engine → Symbolic VM → Intermediate VM → LLVM Lowering.
-  * Defer BIR ML; use JSON for lowering hooks in the near term.
-  * Separate symbolic manipulation as a pre-semantic AST layer.
-  * Split into compact fixed machines with narrow, inspectable contracts.
-  * Phases A–H roadmap defined (see `visions.md`).
-* No implementation begun; waiting for author direction on which phase to start.
+* Strategy: Path A — eliminate language-specific C++ via parametric opcode
+  vocabulary extension. Field names are always injected from JSON args; no
+  language-specific string is hardcoded in BUCLE's C++ opcode handlers.
+* Implementation order: F-1 → F-2 → F-3 → F-4 (infrastructure), then
+  E-0 → E-3 (array validation). See Planned section.
+* Longer-term visions documented in `docs/visions.md`.
 
 ---
 
 ## Planned
 
+### Infrastructure roadmap — Path A: eliminate language-specific C++ from PASCALLI
 
+Goal: after these four phases, adding a new language to BUCLE requires only
+`.bgsyn` + `*_ast.json` + `*_sem.json` + `*_lower.json`. All C++ wiring is
+generated; all semantic and lowering hooks are replaced by shared parametric
+opcodes expressed in JSON.
 
+---
+
+#### Phase F-4 — `bucle gen init` — wiring and CMakeLists.txt generator
+
+After F-2 and F-3 the control panel, provider adapter, and lowering entrypoint
+contain no hook registrations — they are pure structural boilerplate derivable
+from the manifest.
+
+* Add `bucle gen init --language <lang>` command reading `manifest.json`.
+* Generates into `out/generated/languages/<lang>/init/`:
+  * `interface/src/<lang>_control_panel.cpp` — registers passes, lowerer, aliases.
+  * `interface/src/provider_adapter.cpp` — wires lexer + parser + AST nodes.
+  * `interface/src/lowering_entrypoint.cpp` — calls `runLoweringPipeline`.
+  * `tools/<lang>/cli/main.cpp`, `registry.*`, `args.hpp` — cut CLI skeleton.
+  * `tools/<lang>/commands/compile_command.cpp`, `lex_command.cpp`,
+    `parse_command.cpp` — thin wrappers calling BUCLE shared engines.
+  * `languages/<lang>/CMakeLists.txt` — all language-specific CMake: source
+    lists, include paths, SEM/LOWER mode switching, provider adapter target,
+    cut-CLI target.
+* Main `CMakeLists.txt` loses all language-specific blocks; becomes:
+  `foreach(_L ...) add_subdirectory(languages/${_L}) endforeach()`.
+* Gate: `bucle gen init --language pascalli` + submit + build + `run_sem.py` OK.
+  All 8 currently handwritten interface/tools files are generated.
+
+---
+
+### Array type in Pascalli — blocked on F-1 through F-4
+
+Purpose: validate the completed infrastructure. Adding `array[low..high] of T`
+must require only `.bgsyn` + three JSON contract files — no handwritten C++.
+
+#### Phase E-0 — BIR GEP wiring
+Verify/complete `Builder::gep`, `Builder::typeArray`, `Op::GEP` wiring in
+`bir_to_llvm.cpp`. Gate: build clean, `run_sem.py` OK.
+
+#### Phase E-1 — Grammar + AST
+Add `array`, `of`, `..` to grammar and lexer. Add `ArrayTypeSpecificationASTNode`
+(children: `ELEMENT_TYPE`, `LOW`, `HIGH`) and `ArrayAccessASTNode` (children:
+`ARRAY_VAR`, `INDEX`; scalar `role`) to `pascalli_ast.json`.
+`bucle gen` all artifacts → submit.
+
+#### Phase E-1t — AST parsing test harness
+Smoke tests (array declaration, subscript read/write, loop fill) and error tests
+(malformed syntax), validated with `bucle parse --print-ast`.
+
+#### Phase E-2a — Shared BUCLE sem infrastructure: TypeKind::Array
+Add `TypeKind::Array` to `sem/type.hpp`; add `lowBound`, `highBound`,
+`elementType*` to `sem::Type`; add helpers `createArrayType`, `getArrayElementType`.
+Gate: build clean, `run_sem.py` OK.
+
+#### Phase E-2b — Pascalli array semantics (JSON only — no new C++)
+Use new sem opcodes from F-2 + array helpers from E-2a in `pascalli_sem.json`.
+Gate: `--print-sem` shows array type and element type.
+
+#### Phase E-3 — Pascalli array lowering (JSON only — no new C++)
+Use new lower opcodes from F-3 (array alloca + GEP opcodes) in
+`pascalli_lower.json`. `bucle gen lower` → submit. Golden end-to-end tests pass;
+`run_sem.py` OK.
+
+---
 
 ### Semantic generation
 

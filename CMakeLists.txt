@@ -267,6 +267,7 @@ add_library(bucle_lower STATIC
   ${BUCLE_SRC_DIR}/lower/package.cpp
   ${BUCLE_SRC_DIR}/lower/validator.cpp
   ${BUCLE_SRC_DIR}/lower/execution.cpp
+  ${BUCLE_SRC_DIR}/lower/interpreter.cpp
 )
 target_include_directories(bucle_lower PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_lower PUBLIC ${PROJECT_SOURCE_DIR}/third_party)

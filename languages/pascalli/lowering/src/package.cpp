@@ -18,42 +18,78 @@ namespace {
   package.contractVersion = 1;
   package.cppNamespace = "bucle::langs::pascalli::lowering";
   package.generatedOutRoot = "out/generated/languages/pascalli/lowering";
-  package.hooksDecl = ::nlohmann::json::parse("{\"lower_assignment_statement\":{\"description\":\"Lower RHS expr, lower LHS addr, emit store.\"},\"lower_binary_operator\":{\"description\":\"Emit integer or floating-point arithmetic and comparison, type-dispatched via resolved types.\"},\"lower_case_statement\":{\"description\":\"Lower EXPR, create one block per case item, emit comparison chain, lower bodies.\"},\"lower_compound_statement\":{\"description\":\"Iterate STATEMENTS via forEachSequenceItem; bypass terminator guard for LabelEntryPointASTNode.\"},\"lower_for_statement\":{\"description\":\"Lower init, create header/body/step/exit blocks, push loop context, lower BODY.\"},\"lower_function_call\":{\"description\":\"Emit call_v using args already in val[] (post-order guarantee). Resolves callee via symToFn.\"},\"lower_function_declaration\":{\"description\":\"Create BIR Function with return type, register in symToFn, call lowerSubroutineBody.\"},\"lower_goto_statement\":{\"description\":\"Get-or-create label block, emit unconditional br if current block is unterminated.\"},\"lower_identifier\":{\"description\":\"Load from symbol slot, function result slot, or constant fold, using resolved symbol and role.\"},\"lower_if_statement\":{\"description\":\"Lower CONDITION, create then/else/merge blocks, emit cond_br, lower branches.\"},\"lower_label_entry_point\":{\"description\":\"Emit fall-through br if unterminated, position builder at label block, lower attached statement.\"},\"lower_loop_control_statement\":{\"description\":\"Emit br to loop exit (break) or loop header/step (continue) from the top of loopStack.\"},\"lower_number_node\":{\"description\":\"Emit const_i64 or const_f64 depending on resolved semantic type.\"},\"lower_procedure_call_statement\":{\"description\":\"Dispatch write/writeln to typed output shims, or emit call_v for user-defined procedures.\"},\"lower_procedure_declaration\":{\"description\":\"Create BIR Function, register in symToFn, call lowerSubroutineBody unless forward/external.\"},\"lower_program_declaration\":{\"description\":\"Ensure main function, walk DECLARATIONS (proc/func/var), lower MAIN compound statement.\"},\"lower_repeat_statement\":{\"description\":\"Create body/cond/exit blocks, push loop context, lower BODY and CONDITION.\"},\"lower_unary_operator\":{\"description\":\"Emit negation or bitwise/boolean NOT, type-dispatched via resolved type.\"},\"lower_var_declaration_block\":{\"description\":\"Iterate VARIABLES and dispatch each item to lower_var_declaration_item.\"},\"lower_var_declaration_item\":{\"description\":\"Iterate IDENTIFIERS and ensure an alloca slot for each resolved symbol.\"},\"lower_while_statement\":{\"description\":\"Create header/body/exit blocks, push loop context, lower CONDITION and BODY.\"}}");
+  package.hooksDecl = ::nlohmann::json::parse("{}");
 
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_assignment_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_assign";
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
-    hook.hook = "lower_function_call";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_call";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["FunctionCallASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_program_declaration";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_program";
+      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["ProgramDeclarationASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_for_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_for";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"CONDITION\",\"initField\":\"INITIALIZATION\",\"stepValueField\":\"STEP_VALUE\",\"varField\":\"VARIABLE\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["ForStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
-    hook.hook = "lower_binary_operator";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_binary_op";
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"rhsField\":\"RHS\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["BinaryOperatorASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_if_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_if";
+      step.args = ::nlohmann::json::parse("{\"conditionField\":\"CONDITION\",\"elseField\":\"ELSE_BRANCH\",\"thenField\":\"THEN_BRANCH\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["IfStatementASTNode"] = std::move(hook);
   }
   {
@@ -71,79 +107,157 @@ namespace {
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_function_declaration";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_routine_decl";
+      step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"returnTypeField\":\"RETURNTYPE\",\"routineKind\":\"Function\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["FunctionDeclarationASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_case_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_case";
+      step.args = ::nlohmann::json::parse("{\"caseItemsField\":\"CASE_ITEMS\",\"otherwiseField\":\"OTHERWISE\",\"selectorsField\":\"SELECTORS\",\"statementField\":\"STATEMENT\",\"valueField\":\"VALUE\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["CaseStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_compound_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_sequence_stmts";
+      step.args = ::nlohmann::json::parse("{\"sequenceField\":\"STATEMENTS\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["CompoundStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_goto_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_goto";
+      step.args = ::nlohmann::json::parse("{\"labelField\":\"LABEL\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["GotoStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
-    hook.hook = "lower_identifier";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "load_symbol_value";
+      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"roleField\":\"role\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["IdentifierASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_var_declaration_block";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_sequence_stmts";
+      step.args = ::nlohmann::json::parse("{\"sequenceField\":\"VARIABLES\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["VarDeclarationBlockASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_label_entry_point";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_label_entry";
+      step.args = ::nlohmann::json::parse("{\"labelField\":\"LABEL\",\"statementField\":\"STATEMENT\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["LabelEntryPointASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_loop_control_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_loop_ctrl";
+      step.args = ::nlohmann::json::parse("{\"typeField\":\"type\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["LoopControlStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
-    hook.hook = "lower_unary_operator";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_unary_op";
+      step.args = ::nlohmann::json::parse("{\"operField\":\"oper\",\"operandField\":\"OPERAND\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["UnaryOperatorASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
-    hook.hook = "lower_number_node";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_number_const";
+      step.args = ::nlohmann::json::parse("{\"valueField\":\"value\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["NumberASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_procedure_call_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_call_stmt";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"writeFns\":{\"boolean\":\"write_bool\",\"integer\":\"write_i64\",\"real\":\"write_f64\",\"string\":\"write_cstr\"}}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["ProcedureCallStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_procedure_declaration";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_routine_decl";
+      step.args = ::nlohmann::json::parse("{\"identField\":\"IDENT\",\"implField\":\"IMPLEMENTATION\",\"parametersField\":\"PARAMETERS\",\"routineKind\":\"Procedure\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["ProcedureDeclarationASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_repeat_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_repeat";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"CONDITION\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["RepeatStatementASTNode"] = std::move(hook);
   }
   {
@@ -161,13 +275,25 @@ namespace {
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_var_declaration_item";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "alloca_decl_idents";
+      step.args = ::nlohmann::json::parse("{\"identifiersField\":\"IDENTIFIERS\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["VarDeclarationItemASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
-    hook.hook = "lower_while_statement";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_while";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"CONDITION\"}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["WhileStatementASTNode"] = std::move(hook);
   }
 

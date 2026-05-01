@@ -12,6 +12,7 @@
 #include <bucle/sem/hook_registry.hpp>
 #include <bucle/sem/names.hpp>
 
+#include <cmath>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -602,6 +603,220 @@ bool exec_instruction(const SemanticInstruction& step, ExecState& state, std::st
     const std::string tableName = tableOp.value("name", "");
     return helpers::applyBinaryOperatorTyping(state.sem, state.currentNode, oper, lhsType, rhsType,
                                               state.package, tableName, &err);
+  }
+
+  // ---- Parametric opcodes (Path A: F-2) ----
+  // Field names are injected from JSON args; no language-specific strings are
+  // hardcoded in these handlers.
+
+  if (op == "set_type_from_scalar_field") {
+    if (!state.currentNode) {
+      err = "set_type_from_scalar_field requires a current node.";
+      return false;
+    }
+    const std::string fieldName = args.value("field", "");
+    if (fieldName.empty()) {
+      err = "set_type_from_scalar_field.field must be a non-empty string.";
+      return false;
+    }
+    std::string typeName;
+    if (!extract_string_operand_from_field(*state.currentNode, fieldName, typeName)) {
+      helpers::setBuiltinType(state.sem, state.currentNode, "error");
+      return true;
+    }
+    const std::string key = canonicalize_name(typeName, state.package.namePolicy.caseSensitive);
+    helpers::setBuiltinType(state.sem, state.currentNode, key);
+    return true;
+  }
+
+  if (op == "infer_number_type_and_const") {
+    if (!state.currentNode) {
+      err = "infer_number_type_and_const requires a current node.";
+      return false;
+    }
+    const std::string fieldName = args.value("valueField", "");
+    if (fieldName.empty()) {
+      err = "infer_number_type_and_const.valueField must be a non-empty string.";
+      return false;
+    }
+    double d = 0.0;
+    if (!extract_double_operand_from_field(*state.currentNode, fieldName, d)) {
+      helpers::setBuiltinType(state.sem, state.currentNode, "error");
+      return true;
+    }
+    const bool isIntegral = (std::floor(d) == d);
+    ConstValue cv;
+    if (isIntegral) {
+      helpers::setBuiltinType(state.sem, state.currentNode, "integer");
+      cv.kind = ConstValue::Kind::Int;
+      cv.intValue = static_cast<long long>(d);
+    } else {
+      helpers::setBuiltinType(state.sem, state.currentNode, "real");
+      cv.kind = ConstValue::Kind::Real;
+      cv.realValue = d;
+    }
+    helpers::setConstValue(state.sem, state.currentNode, std::move(cv));
+    return true;
+  }
+
+  if (op == "propagate_child_type_to_declaration") {
+    if (!state.currentNode) {
+      err = "propagate_child_type_to_declaration requires a current node.";
+      return false;
+    }
+    const std::string typeField   = args.value("typeChildField", "");
+    const std::string identsField = args.value("identifiersField", "");
+    if (typeField.empty() || identsField.empty()) {
+      err = "propagate_child_type_to_declaration requires typeChildField and identifiersField.";
+      return false;
+    }
+    const auto* typeChild = child_field_node(*state.currentNode, typeField);
+    const Type* type = resolved_type_for_node(typeChild, state.sem);
+    if (!type) type = helpers::ensureBuiltinType(state.sem, "error");
+    state.sem.resolvedType[state.currentNode] = type;
+    const auto* idents = child_field_node(*state.currentNode, identsField);
+    for (const auto* item : collect_sequence_items(idents)) {
+      auto it = state.sem.resolvedSymbol.find(item);
+      if (it == state.sem.resolvedSymbol.end() || !it->second) continue;
+      auto* sym = const_cast<Symbol*>(it->second);
+      sym->declaredType = type;
+      state.sem.resolvedType[item] = type;
+    }
+    return true;
+  }
+
+  if (op == "set_type_and_category_from_symbol") {
+    if (!state.currentNode) {
+      err = "set_type_and_category_from_symbol requires a current node.";
+      return false;
+    }
+    const Type* errorType = helpers::ensureBuiltinType(state.sem, "error");
+    auto it = state.sem.resolvedSymbol.find(state.currentNode);
+    if (it != state.sem.resolvedSymbol.end() && it->second) {
+      const Symbol* sym = it->second;
+      state.sem.resolvedType[state.currentNode] =
+          sym->declaredType ? sym->declaredType : errorType;
+      const bool mutableLvalue =
+          sym->isMutable &&
+          sym->kind != SymbolKind::Builtin &&
+          sym->kind != SymbolKind::Procedure &&
+          sym->kind != SymbolKind::Function;
+      helpers::setValueCategory(state.sem, state.currentNode,
+          mutableLvalue ? ValueCategory::LValue : ValueCategory::RValue);
+    } else {
+      state.sem.resolvedType[state.currentNode] = errorType;
+      helpers::setValueCategory(state.sem, state.currentNode, ValueCategory::Invalid);
+    }
+    return true;
+  }
+
+  if (op == "propagate_const_value") {
+    if (!state.currentNode) {
+      err = "propagate_const_value requires a current node.";
+      return false;
+    }
+    const std::string identFieldName = args.value("identField", "");
+    const std::string valueFieldName = args.value("valueChildField", "");
+    if (identFieldName.empty() || valueFieldName.empty()) {
+      err = "propagate_const_value requires identField and valueChildField.";
+      return false;
+    }
+    const auto* valueChild = child_field_node(*state.currentNode, valueFieldName);
+    const auto* identChild = child_field_node(*state.currentNode, identFieldName);
+    const Type* type = resolved_type_for_node(valueChild, state.sem);
+    if (!type) type = helpers::ensureBuiltinType(state.sem, "error");
+    state.sem.resolvedType[state.currentNode] = type;
+    if (identChild) {
+      auto symIt = state.sem.resolvedSymbol.find(identChild);
+      if (symIt != state.sem.resolvedSymbol.end() && symIt->second) {
+        auto* sym = const_cast<Symbol*>(symIt->second);
+        sym->declaredType = type;
+      }
+      if (valueChild) {
+        auto cvIt = state.sem.constValue.find(valueChild);
+        if (cvIt != state.sem.constValue.end())
+          state.sem.constValue[identChild] = cvIt->second;
+      }
+    }
+    return true;
+  }
+
+  if (op == "build_routine_type") {
+    if (!state.currentNode) {
+      err = "build_routine_type requires a current node.";
+      return false;
+    }
+    const std::string routineKind      = args.value("routineKind", "");
+    const std::string paramsField      = args.value("parametersField", "");
+    const std::string itemsField       = args.value("paramBlockItemsField", "");
+    const std::string itemIdentsField  = args.value("paramItemIdentifiersField", "");
+    const std::string identField       = args.value("identField", "");
+    const std::string returnTypeField  = args.value("returnTypeField", "");
+    if (routineKind.empty() || paramsField.empty() || itemsField.empty() || identField.empty()) {
+      err = "build_routine_type: routineKind, parametersField, paramBlockItemsField, identField are required.";
+      return false;
+    }
+    const TypeKind kind = (routineKind == "Function") ? TypeKind::Function : TypeKind::Procedure;
+    std::vector<const Type*> paramTypes;
+    if (kind == TypeKind::Function && !returnTypeField.empty()) {
+      const auto* retChild = child_field_node(*state.currentNode, returnTypeField);
+      const Type* retType = resolved_type_for_node(retChild, state.sem);
+      if (!retType) retType = helpers::ensureBuiltinType(state.sem, "error");
+      paramTypes.push_back(retType);
+    }
+    const auto* paramsBlock = child_field_node(*state.currentNode, paramsField);
+    if (paramsBlock) {
+      const auto* items = child_field_node(*paramsBlock, itemsField);
+      for (const auto* item : collect_sequence_items(items)) {
+        const Type* itemType = resolved_type_for_node(item, state.sem);
+        if (!itemType) itemType = helpers::ensureBuiltinType(state.sem, "error");
+        if (!itemIdentsField.empty()) {
+          const auto* idents = child_field_node(*item, itemIdentsField);
+          for (const auto* ident : collect_sequence_items(idents)) {
+            (void)ident;
+            paramTypes.push_back(itemType);
+          }
+        } else {
+          paramTypes.push_back(itemType);
+        }
+      }
+    }
+    Type* routineType = helpers::ensureRoutineType(state.sem, kind, paramTypes);
+    state.sem.resolvedType[state.currentNode] = routineType;
+    const auto* identChild = child_field_node(*state.currentNode, identField);
+    if (identChild) {
+      auto symIt = state.sem.resolvedSymbol.find(identChild);
+      if (symIt != state.sem.resolvedSymbol.end() && symIt->second) {
+        auto* sym = const_cast<Symbol*>(symIt->second);
+        sym->declaredType = routineType;
+        state.sem.resolvedType[identChild] = routineType;
+      }
+    }
+    return true;
+  }
+
+  if (op == "set_type_from_callee_return_type") {
+    if (!state.currentNode) {
+      err = "set_type_from_callee_return_type requires a current node.";
+      return false;
+    }
+    const std::string calleeFieldName = args.value("calleeField", "");
+    if (calleeFieldName.empty()) {
+      err = "set_type_from_callee_return_type.calleeField must be a non-empty string.";
+      return false;
+    }
+    const Type* type = helpers::ensureBuiltinType(state.sem, "error");
+    const auto* callee = child_field_node(*state.currentNode, calleeFieldName);
+    if (callee) {
+      auto it = state.sem.resolvedSymbol.find(callee);
+      if (it != state.sem.resolvedSymbol.end() && it->second) {
+        const Type* decl = it->second->declaredType;
+        if (decl && decl->kind == TypeKind::Function && !decl->params.empty())
+          type = decl->params.front();
+      }
+    }
+    state.sem.resolvedType[state.currentNode] = type;
+    return true;
   }
 
   err = "Unsupported semantic opcode: " + op;

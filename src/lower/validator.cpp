@@ -12,6 +12,7 @@ namespace bucle::lower {
 namespace {
 
 static const std::unordered_set<std::string> kExprOpcodes = {
+  // Original vocabulary
   "emit_const_i64", "emit_const_f64", "emit_const_i1", "emit_const_cstr",
   "emit_alloca", "emit_load", "emit_store",
   "emit_add_i64", "emit_sub_i64", "emit_mul_i64", "emit_sdiv_i64", "emit_srem_i64",
@@ -20,12 +21,33 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "emit_add_f64", "emit_sub_f64", "emit_mul_f64", "emit_fdiv_f64",
   "emit_icmp", "emit_fcmp",
   "emit_call",
-  "invoke_hook"
+  "invoke_hook",
+  // F-3 parametric expr opcodes
+  "emit_number_const",
+  "load_symbol_value",
+  "emit_unary_op",
+  "emit_binary_op"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
+  // Original vocabulary
   "lower_expr", "lower_stmt", "ensure_slot",
-  "invoke_hook"
+  "invoke_hook",
+  // F-3 parametric stmt opcodes
+  "lower_assign",
+  "lower_sequence_stmts",
+  "lower_call_stmt",
+  "alloca_decl_idents",
+  "lower_if",
+  "lower_while",
+  "lower_repeat",
+  "lower_for",
+  "lower_loop_ctrl",
+  "lower_case",
+  "emit_goto",
+  "lower_label_entry",
+  "lower_program",
+  "lower_routine_decl"
 };
 
 bool validate_instruction(const LoweringPackage& package,

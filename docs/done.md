@@ -1,5 +1,113 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Lower parametric opcode vocabulary — Phase F-3
+
+Replaced all 21 Pascalli C++ lowering escape hooks with 19 shared parametric
+opcodes. Field names and runtime function names are injected from JSON args;
+no language-specific strings are hardcoded in the opcode handlers.
+I/O runtime function names are passed as a `writeFns` type→name map, making
+it trivial to switch to OS DLL-backed I/O without C++ changes.
+
+New file: `include/bucle/lower/interpreter.hpp` — declares `LoweringInterpreter`.
+New file: `src/lower/interpreter.cpp` — implements all 19 opcodes in `bucle::lower`:
+* `emit_number_const`, `load_symbol_value` (declarative)
+* `emit_unary_op`, `emit_binary_op`, `emit_call`, `lower_assign`,
+  `lower_sequence_stmts`, `lower_call_stmt`, `alloca_decl_idents`,
+  `lower_if`, `lower_while`, `lower_repeat`, `lower_for`, `lower_loop_ctrl`,
+  `lower_case`, `emit_goto`, `lower_label_entry` (algorithmic)
+* `lower_program`, `lower_routine_decl` (composite)
+Added `interpreter.cpp` to `bucle_lower` in `CMakeLists.txt`.
+
+Updated `src/lower/validator.cpp`: all 19 new opcodes added to allowed sets.
+
+Updated `languages/pascalli/lowering/pascalli_lower.json`:
+all 21 `hook` fields replaced by parametric `steps`; hooks table emptied.
+
+Updated `languages/pascalli/lowering/src/dynamic_lowerer.cpp`:
+reduced to a 30-line Pascalli adapter that instantiates `LoweringInterpreter`
+and registers it for "pascalli" via `registerDynamicLowerer`.
+
+Cleaned up:
+* `lower_hooks.cpp` — empty placeholder (all 21 implementations deleted)
+* `lower_hook_registry.hpp` — empty placeholder; `register_pascalli_lowering_hooks()`
+  call and include removed from `pascalli_control_panel.cpp`
+
+Regenerated `pascalli_lower.json` package via `bucle gen lower --language pascalli`
+and promoted via `bucle submit --what lowering --clean=false`.
+
+Validated: zero-warning release build; `run_sem.py` → OK (23 tests, all modes).
+
+---
+
+## Sem parametric opcode vocabulary — Phase F-2
+
+Replaced all 10 Pascalli C++ semantic escape hooks with 7 shared parametric opcodes
+in the BUCLE semantic interpreter. Field names are injected from JSON args; no
+language-specific strings are hardcoded in the opcode handlers.
+
+New opcodes added to `src/sem/interpreter.cpp` and `src/sem/validator.cpp`:
+* `set_type_from_scalar_field` — reads a named scalar field, maps value to builtin type.
+  Replaces `resolve_type_specification`.
+* `infer_number_type_and_const` — reads a double field, classifies as integer/real,
+  sets type and const value. Replaces `infer_number_literal_type`.
+* `propagate_child_type_to_declaration` — copies type from a named TYPE child to the
+  current node and propagates it to all symbol declarations in a named IDENTIFIERS
+  sequence. Replaces both `resolve_parameter_declaration_item` and
+  `resolve_variable_declaration_item`.
+* `set_type_and_category_from_symbol` — reads the resolved symbol for the current node,
+  sets its type and value category (LValue/RValue/Invalid). Replaces
+  `resolve_identifier_type`.
+* `propagate_const_value` — copies type and const value from a named VALUE child to
+  the current node and its IDENT symbol. Replaces `propagate_const_declaration_value`.
+* `build_routine_type` — builds a Procedure or Function type from parameter declarations
+  (traversing paramBlock → items → identifiers via reflection), sets it on the node and
+  IDENT symbol. Replaces both `build_procedure_type` and `build_function_type`.
+* `set_type_from_callee_return_type` — extracts the return type from a resolved callee's
+  declared function type. Replaces `resolve_function_call_type`.
+
+The 10th hook (`assign_declared_type_to_identifier_sequence`) was declared but never
+invoked from any JSON rule — deleted without replacement.
+
+New helper added: `helpers::ensureRoutineType(sem, kind, params)` in
+`include/bucle/sem/helpers.hpp` + `src/sem/helpers.cpp`.
+
+Updated `languages/pascalli/sem/pascalli_sem.json`: all 9 `invoke_hook` steps replaced
+with the new opcodes; all replaced hook declarations removed from the `hooks` table.
+
+Cleaned up: `languages/pascalli/sem/src/json_hooks.cpp` is now an empty placeholder;
+`json_hooks.hpp` declares nothing; `register_pascalli_semantic_json_hooks()` deleted;
+its include and call removed from `pascalli_control_panel.cpp`.
+
+Validated hook-by-hook: `run_sem.py` → OK (23 tests) after each replacement.
+Final gate: zero-warning release build; `run_sem.py` → OK (23 tests, all modes).
+
+---
+
+## BUCLE lower context migration — Phase F-1
+
+* Created `include/bucle/lower/context.hpp` — `bucle::lower::LoweringContext` with all
+  generic lowering state: `Module&`, `Builder`, `sem::Context*`, `val`, `addr`, `slots`,
+  `currentFn`, `loopStack` (of `LoopContext`), `blockCounter`, `freshLabel`, `resultSlot`,
+  `resultType`, `symToFn`, `labelBlocks`, `lowerExprCallback`, `lowerStmtCallback`.
+  `LoopContext` also moved here from the Pascalli tree.
+* Updated `languages/pascalli/lowering/include/.../context.hpp`:
+  `Context` is now a thin extension — `struct Context : public ::bucle::lower::LoweringContext`
+  adding only `Hooks hooks` (Pascalli-specific runtime shim handles used by `BirLowererVisitor`).
+* Updated `languages/pascalli/lowering/include/.../lower_hook_registry.hpp`:
+  `LoweringHookFn` now takes `::bucle::lower::LoweringContext&` instead of Pascalli's `Context&`.
+* Updated `languages/pascalli/lowering/src/lower_hooks.cpp`:
+  Added `using LC = ::bucle::lower::LoweringContext;`; all 21 hook implementations and
+  all static helper functions changed from `Context& C` / `const Context& C` to `LC& C` / `const LC& C`.
+* Updated `languages/pascalli/lowering/src/dynamic_lowerer.cpp`:
+  `PascalliDynamicLowerer` now holds `LoweringContext&`; `pascalli_dynamic_lower` constructs
+  `LoweringContext C(out, &sem)` directly (no longer needs Pascalli's `Context`). Removed
+  `#include <bucle/langs/pascalli/lowering/context.hpp>` from the dynamic path.
+* `bir_lowerer.cpp` and `context.cpp` — no changes; `BirLowererVisitor` still uses Pascalli's
+  `Context` (which inherits `LoweringContext`) and accesses `C.hooks` normally.
+* Validated: zero warnings, clean build; `run_sem.py` → OK (23 tests, all modes).
+
+---
+
 ## Lowering JSON contract — Phase A (vocabulary + pascalli_lower.json)
 
 * Defined the full lowering instruction vocabulary in

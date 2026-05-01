@@ -5,69 +5,6 @@
   "generatedOutRoot": "out/generated/languages/pascalli/lowering",
 
   "hooks": {
-    "lower_number_node": {
-      "description": "Emit const_i64 or const_f64 depending on resolved semantic type."
-    },
-    "lower_identifier": {
-      "description": "Load from symbol slot, function result slot, or constant fold, using resolved symbol and role."
-    },
-    "lower_unary_operator": {
-      "description": "Emit negation or bitwise/boolean NOT, type-dispatched via resolved type."
-    },
-    "lower_binary_operator": {
-      "description": "Emit integer or floating-point arithmetic and comparison, type-dispatched via resolved types."
-    },
-    "lower_function_call": {
-      "description": "Emit call_v using args already in val[] (post-order guarantee). Resolves callee via symToFn."
-    },
-    "lower_assignment_statement": {
-      "description": "Lower RHS expr, lower LHS addr, emit store."
-    },
-    "lower_compound_statement": {
-      "description": "Iterate STATEMENTS via forEachSequenceItem; bypass terminator guard for LabelEntryPointASTNode."
-    },
-    "lower_procedure_call_statement": {
-      "description": "Dispatch write/writeln to typed output shims, or emit call_v for user-defined procedures."
-    },
-    "lower_var_declaration_item": {
-      "description": "Iterate IDENTIFIERS and ensure an alloca slot for each resolved symbol."
-    },
-    "lower_var_declaration_block": {
-      "description": "Iterate VARIABLES and dispatch each item to lower_var_declaration_item."
-    },
-    "lower_if_statement": {
-      "description": "Lower CONDITION, create then/else/merge blocks, emit cond_br, lower branches."
-    },
-    "lower_case_statement": {
-      "description": "Lower EXPR, create one block per case item, emit comparison chain, lower bodies."
-    },
-    "lower_while_statement": {
-      "description": "Create header/body/exit blocks, push loop context, lower CONDITION and BODY."
-    },
-    "lower_repeat_statement": {
-      "description": "Create body/cond/exit blocks, push loop context, lower BODY and CONDITION."
-    },
-    "lower_for_statement": {
-      "description": "Lower init, create header/body/step/exit blocks, push loop context, lower BODY."
-    },
-    "lower_loop_control_statement": {
-      "description": "Emit br to loop exit (break) or loop header/step (continue) from the top of loopStack."
-    },
-    "lower_goto_statement": {
-      "description": "Get-or-create label block, emit unconditional br if current block is unterminated."
-    },
-    "lower_label_entry_point": {
-      "description": "Emit fall-through br if unterminated, position builder at label block, lower attached statement."
-    },
-    "lower_program_declaration": {
-      "description": "Ensure main function, walk DECLARATIONS (proc/func/var), lower MAIN compound statement."
-    },
-    "lower_procedure_declaration": {
-      "description": "Create BIR Function, register in symToFn, call lowerSubroutineBody unless forward/external."
-    },
-    "lower_function_declaration": {
-      "description": "Create BIR Function with return type, register in symToFn, call lowerSubroutineBody."
-    }
   },
 
   "nodeHooks": {
@@ -98,107 +35,162 @@
 
     "NumberASTNode": {
       "mode": "expr",
-      "hook": "lower_number_node"
+      "steps": [
+        { "op": "emit_number_const", "args": { "valueField": "value" } }
+      ]
     },
 
     "IdentifierASTNode": {
       "mode": "expr",
-      "hook": "lower_identifier"
+      "steps": [
+        { "op": "load_symbol_value", "args": { "roleField": "role", "addrRole": "variable_assignment_lhs" } }
+      ]
     },
 
     "UnaryOperatorASTNode": {
       "mode": "expr",
-      "hook": "lower_unary_operator"
+      "steps": [
+        { "op": "emit_unary_op", "args": { "operField": "oper", "operandField": "OPERAND" } }
+      ]
     },
 
     "BinaryOperatorASTNode": {
       "mode": "expr",
-      "hook": "lower_binary_operator"
+      "steps": [
+        { "op": "emit_binary_op", "args": { "operField": "oper", "lhsField": "LHS", "rhsField": "RHS" } }
+      ]
     },
 
     "FunctionCallASTNode": {
       "mode": "expr",
-      "hook": "lower_function_call"
+      "steps": [
+        { "op": "emit_call", "args": { "calleeField": "CALLEE", "argumentsField": "ARGUMENTS" } }
+      ]
     },
 
     "AssignmentStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_assignment_statement"
+      "steps": [
+        { "op": "lower_assign", "args": { "lhsField": "LHS", "rhsField": "RHS" } }
+      ]
     },
 
     "CompoundStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_compound_statement"
+      "steps": [
+        { "op": "lower_sequence_stmts", "args": { "sequenceField": "STATEMENTS" } }
+      ]
     },
 
     "ProcedureCallStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_procedure_call_statement"
+      "steps": [
+        {
+          "op": "lower_call_stmt",
+          "args": {
+            "calleeField": "CALLEE",
+            "argumentsField": "ARGUMENTS",
+            "writeFns": {
+              "integer": "write_i64",
+              "real":    "write_f64",
+              "boolean": "write_bool",
+              "string":  "write_cstr"
+            },
+            "newlineFn": "write_newline"
+          }
+        }
+      ]
     },
 
     "VarDeclarationItemASTNode": {
       "mode": "stmt",
-      "hook": "lower_var_declaration_item"
+      "steps": [
+        { "op": "alloca_decl_idents", "args": { "identifiersField": "IDENTIFIERS" } }
+      ]
     },
 
     "VarDeclarationBlockASTNode": {
       "mode": "stmt",
-      "hook": "lower_var_declaration_block"
+      "steps": [
+        { "op": "lower_sequence_stmts", "args": { "sequenceField": "VARIABLES" } }
+      ]
     },
 
     "IfStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_if_statement"
+      "steps": [
+        { "op": "lower_if", "args": { "conditionField": "CONDITION", "thenField": "THEN_BRANCH", "elseField": "ELSE_BRANCH" } }
+      ]
     },
 
     "CaseStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_case_statement"
+      "steps": [
+        { "op": "lower_case", "args": { "valueField": "VALUE", "caseItemsField": "CASE_ITEMS", "selectorsField": "SELECTORS", "statementField": "STATEMENT", "otherwiseField": "OTHERWISE" } }
+      ]
     },
 
     "WhileStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_while_statement"
+      "steps": [
+        { "op": "lower_while", "args": { "conditionField": "CONDITION", "bodyField": "BODY" } }
+      ]
     },
 
     "RepeatStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_repeat_statement"
+      "steps": [
+        { "op": "lower_repeat", "args": { "bodyField": "BODY", "conditionField": "CONDITION" } }
+      ]
     },
 
     "ForStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_for_statement"
+      "steps": [
+        { "op": "lower_for", "args": { "varField": "VARIABLE", "initField": "INITIALIZATION", "conditionField": "CONDITION", "bodyField": "BODY", "stepValueField": "STEP_VALUE" } }
+      ]
     },
 
     "LoopControlStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_loop_control_statement"
+      "steps": [
+        { "op": "lower_loop_ctrl", "args": { "typeField": "type" } }
+      ]
     },
 
     "GotoStatementASTNode": {
       "mode": "stmt",
-      "hook": "lower_goto_statement"
+      "steps": [
+        { "op": "emit_goto", "args": { "labelField": "LABEL" } }
+      ]
     },
 
     "LabelEntryPointASTNode": {
       "mode": "stmt",
-      "hook": "lower_label_entry_point"
+      "steps": [
+        { "op": "lower_label_entry", "args": { "labelField": "LABEL", "statementField": "STATEMENT" } }
+      ]
     },
 
     "ProgramDeclarationASTNode": {
       "mode": "stmt",
-      "hook": "lower_program_declaration"
+      "steps": [
+        { "op": "lower_program", "args": { "declarationsField": "DECLARATIONS", "mainField": "MAIN" } }
+      ]
     },
 
     "ProcedureDeclarationASTNode": {
       "mode": "stmt",
-      "hook": "lower_procedure_declaration"
+      "steps": [
+        { "op": "lower_routine_decl", "args": { "routineKind": "Procedure", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION" } }
+      ]
     },
 
     "FunctionDeclarationASTNode": {
       "mode": "stmt",
-      "hook": "lower_function_declaration"
+      "steps": [
+        { "op": "lower_routine_decl", "args": { "routineKind": "Function", "identField": "IDENT", "parametersField": "PARAMETERS", "implField": "IMPLEMENTATION", "returnTypeField": "RETURNTYPE" } }
+      ]
     }
   }
 }

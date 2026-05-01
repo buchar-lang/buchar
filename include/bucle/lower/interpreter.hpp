@@ -1,0 +1,48 @@
+// =============================================
+// File: include/bucle/lower/interpreter.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_LOWER_INTERPRETER_HPP
+#define BUCLE_LOWER_INTERPRETER_HPP
+
+#include <bucle/lower/context.hpp>
+#include <bucle/lower/package.hpp>
+#include <bucle/ast/ast_kernel.hpp>
+
+#include <string>
+
+namespace bucle::lower {
+
+// Generic lowering interpreter.
+// Drives AST -> BIR lowering via a LoweringPackage's nodeHooks and the
+// shared parametric opcode handlers.  Language frontends instantiate this
+// with a LoweringContext (from bucle/lower/context.hpp) and a LoweringPackage
+// loaded from the language's *_lower.json contract.
+class LoweringInterpreter {
+public:
+  LoweringInterpreter(LoweringContext& C, const LoweringPackage& pkg);
+  ~LoweringInterpreter();
+
+  // Drive the lowering from the AST root.  Returns false and populates err
+  // on failure.
+  bool lower(const ::bucle::ast::BaseASTNode& root, std::string& err);
+
+private:
+  void lowerExprTree(const ::bucle::ast::BaseASTNode* root);
+  void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);
+  void dispatchExpr(const ::bucle::ast::BaseASTNode& node);
+  void dispatchStmt(const ::bucle::ast::BaseASTNode& node);
+  const LoweringNodeHook* findHook(const ::bucle::ast::BaseASTNode& node) const;
+  void execHook(const LoweringNodeHook& hook, const ::bucle::ast::BaseASTNode& node);
+  bool execStep(const LoweringInstruction& step, const ::bucle::ast::BaseASTNode& node);
+
+  LoweringContext& C_;
+  const LoweringPackage& pkg_;
+  std::string err_;
+};
+
+} // namespace bucle::lower
+
+#endif // BUCLE_LOWER_INTERPRETER_HPP
