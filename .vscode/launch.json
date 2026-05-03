@@ -141,8 +141,8 @@
       "args": [
         "compile",
         "--output-dir", "out/ir",
-        "--emit", "bir",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
+        "--emit", "exe",
+        "${workspaceFolder}/languages/pascalli/examples/02_how_do_you_do/02_how_do_you_do.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
