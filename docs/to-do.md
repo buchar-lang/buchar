@@ -29,7 +29,7 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
   across all 23 tests. Any drift between interpreter and transpiled C++ is caught
   by the gate.
 
-* Implementation order: F-1 → F-2 → F-3 → F-4.A → F-4.B → F-4.C (done).
+* Implementation order: F-1 → F-2 → F-3 → F-4 → I-2/I-3/I-4 (done).
   Next: E-0 → E-3 (array type validation of the complete infrastructure). See Planned.
 * Longer-term visions documented in `docs/visions.md`.
 
@@ -79,7 +79,9 @@ Use new lower opcodes from F-3 (array alloca + GEP opcodes) in
 
 ### Pascalli language completeness
 
-* Console input (`read` / `readln`) — defer until output/runtime boundary is stable.
+* `readln(s)` / var-parameter form — grammar gap: bare `P` (no parens) in
+  statement position fails to parse (`<after_ident_statement_forking>` has no
+  empty alternative). Requires a grammar addition and semantic disambiguation.
 * Richer string semantics.
 * Fuller boolean operator coverage (short-circuit `and`/`or`).
 * Decide whether the runtime stays LLVM-materialized or is externalized as a separately built library.
@@ -96,6 +98,6 @@ Use new lower opcodes from F-3 (array alloca + GEP opcodes) in
 
 * PASCALLI remains the active proving ground; work done here should prepare reusable infrastructure for BUCHAR.
 * Final fixes must remain in canonical sources, not only in generated outputs.
-* The `run_sem.py` harness (23 tests) is the gating validation path for any lowering change.
+* The `run_sem.py` harness (28 tests) is the gating validation path for any lowering change.
 * Correct build command: `cmake --build out\build\clang-release-win -- -j 1`
 * Correct sem harness: `python tests/harness/python/run_sem.py`
