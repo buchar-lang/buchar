@@ -113,7 +113,10 @@ bool validate_instruction(const SemanticPackage& package,
     "set_type_and_category_from_symbol",
     "propagate_const_value",
     "build_routine_type",
-    "set_type_from_callee_return_type"
+    "set_type_from_callee_return_type",
+    // Parametric opcodes (I-4): builtin value identifiers
+    "bind_builtin_identifier",
+    "set_type_from_builtin_call_table"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

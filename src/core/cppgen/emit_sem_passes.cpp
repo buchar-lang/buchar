@@ -600,7 +600,12 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     os << I << "  auto _it = sem.resolvedSymbol.find(&node);\n";
     os << I << "  if (_it != sem.resolvedSymbol.end() && _it->second) {\n";
     os << I << "    const auto* _sym = _it->second;\n";
-    os << I << "    sem.resolvedType[&node] = _sym->declaredType ? _sym->declaredType : _err;\n";
+    os << I << "    const ::bucle::sem::Type* _ty = _sym->declaredType;\n";
+    os << I << "    if (_sym->kind == ::bucle::sem::SymbolKind::Function\n";
+    os << I << "        && _ty && _ty->kind == ::bucle::sem::TypeKind::Function\n";
+    os << I << "        && !_ty->params.empty())\n";
+    os << I << "      _ty = _ty->params.front();\n";
+    os << I << "    sem.resolvedType[&node] = _ty ? _ty : _err;\n";
     os << I << "    const bool _mlv = _sym->isMutable\n";
     os << I << "      && _sym->kind != ::bucle::sem::SymbolKind::Builtin\n";
     os << I << "      && _sym->kind != ::bucle::sem::SymbolKind::Procedure\n";
@@ -765,6 +770,34 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     os << I << "  std::string _err;\n";
     os << I << "  ::bucle::sem::helpers::applyBinaryOperatorTyping(\n";
     os << I << "    sem, &node, _op, _lt, _rt, pkg, " << cxx_string_literal(tableName) << ", &_err);\n";
+    os << I << "}\n";
+    return;
+  }
+
+  if (op == "bind_builtin_identifier") {
+    const std::string tableName = args.value("table", "");
+    os << I << "{\n";
+    os << I << "  std::string _ident;\n";
+    os << I << "  extract_ident(node, _ident);\n";
+    os << I << "  if (!_ident.empty()) {\n";
+    // Only InputLn is currently supported.
+    os << I << "    if (_ident == \"inputln\") {\n";
+    os << I << "      ::bucle::sem::CallBinding _cb;\n";
+    os << I << "      _cb.builtin = ::bucle::sem::BuiltinKind::InputLn;\n";
+    os << I << "      sem.resolvedCall[&node] = _cb;\n";
+    os << I << "    }\n";
+    os << I << "  }\n";
+    os << I << "}\n";
+    return;
+  }
+
+  if (op == "set_type_from_builtin_call_table") {
+    os << I << "{\n";
+    os << I << "  auto _cit = sem.resolvedCall.find(&node);\n";
+    os << I << "  if (_cit != sem.resolvedCall.end()) {\n";
+    os << I << "    if (_cit->second.builtin == ::bucle::sem::BuiltinKind::InputLn)\n";
+    os << I << "      ::bucle::sem::helpers::setBuiltinType(sem, &node, \"string\");\n";
+    os << I << "  }\n";
     os << I << "}\n";
     return;
   }

@@ -395,17 +395,61 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   if (op == "load_symbol_value") {
     const std::string roleField = args.value("roleField", "role");
     const std::string addrRole  = args.value("addrRole",  "variable_assignment_lhs");
+    const auto& inputFns = args.contains("inputFns")
+                            ? args["inputFns"] : nlohmann::json::object();
+
+    // ---- Builtin value identifiers (e.g. inputln) ----
+    if (!inputFns.empty() && C_.S) {
+      auto callIt = C_.S->resolvedCall.find(&node);
+      if (callIt != C_.S->resolvedCall.end()) {
+        std::string kindName;
+        if (callIt->second.builtin == ::bucle::sem::BuiltinKind::InputLn)
+          kindName = "InputLn";
+        if (!kindName.empty() && inputFns.contains(kindName)) {
+          std::string role;
+          node.getFieldStr(roleField, role);
+          if (role != "func_callee" && role != "procedure_callee") {
+            const std::string fnName = inputFns[kindName].get<std::string>();
+            const auto* retSemTy = resolved_type(C_, &node);
+            Type* retBirTy = bir_type(C_, retSemTy);
+            Function* fn = ensure_fn(C_, fnName, retBirTy, {});
+            C_.val[&node] = C_.B.call_v(*fn, {}, retBirTy);
+          }
+          return true;
+        }
+      }
+    }
+
     const auto* sym = resolved_symbol(C_, &node);
     if (!sym) return true;
 
     if (sym->kind == ::bucle::sem::SymbolKind::Function) {
-      if (C_.resultSlot != kNoValue) {
+      auto fnIt = C_.symToFn.find(sym);
+      const bool isCurrentFn = (fnIt != C_.symToFn.end()
+                                 && fnIt->second == C_.currentFn);
+      if (isCurrentFn && C_.resultSlot != kNoValue) {
+        // Inside own body — read or write the function result slot.
         std::string role;
         node.getFieldStr(roleField, role);
         if (role == addrRole)
           C_.addr[&node] = C_.resultSlot;
         else
           C_.val[&node] = C_.B.load_ty(bir_type(C_, C_.resultType), C_.resultSlot);
+      } else if (!isCurrentFn && fnIt != C_.symToFn.end()) {
+        // Call a different no-arg function — only when the identifier appears
+        // in value position (role=variable_operand_rhs), not when it is a
+        // callee node inside a FunctionCallASTNode (role=func_callee), where
+        // emit_call handles the dispatch including all arguments.
+        std::string role;
+        node.getFieldStr(roleField, role);
+        if (role != "func_callee" && role != "procedure_callee") {
+          const auto* fty = sym->declaredType;
+          Type* ret = (fty && fty->kind == ::bucle::sem::TypeKind::Function
+                       && !fty->params.empty())
+                      ? bir_type(C_, fty->params.front())
+                      : C_.B.typeVoid();
+          C_.val[&node] = C_.B.call_v(*fnIt->second, {}, ret);
+        }
       }
       return true;
     }

@@ -491,12 +491,37 @@ public:
   }
 
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
+    if (C_.S) {
+      auto _cit=C_.S->resolvedCall.find(&node);
+      if (_cit!=C_.S->resolvedCall.end()) {
+        if (_cit->second.builtin==::bucle::sem::BuiltinKind::InputLn) {
+          std::string _role3; node.getFieldStr("role",_role3);
+          if (_role3!="func_callee"&&_role3!="procedure_callee") {
+            const auto* _rty=resolved_type(C_,&node);
+            ::bucle::bir::Type* _rt=bir_type(C_,_rty);
+            ::bucle::bir::Function* _f=ensure_fn(C_,"read_line",_rt,{});
+            C_.val[&node]=C_.B.call_v(*_f,{},_rt);
+          }
+          return;
+        }
+      }
+    }
     { const auto* _sym=resolved_symbol(C_,&node); if(!_sym) return;
       if (_sym->kind==::bucle::sem::SymbolKind::Function) {
-        if (C_.resultSlot!=kNoValue) {
+        auto _fi=C_.symToFn.find(_sym);
+        const bool _icf=(_fi!=C_.symToFn.end()&&_fi->second==C_.currentFn);
+        if (_icf&&C_.resultSlot!=kNoValue) {
           std::string _r; node.getFieldStr("role",_r);
           if (_r=="variable_assignment_lhs") C_.addr[&node]=C_.resultSlot;
           else C_.val[&node]=C_.B.load_ty(bir_type(C_,C_.resultType),C_.resultSlot);
+        } else if (!_icf&&_fi!=C_.symToFn.end()) {
+          std::string _role2; node.getFieldStr("role",_role2);
+          if (_role2!="func_callee"&&_role2!="procedure_callee") {
+            const auto* _fty=_sym->declaredType;
+            ::bucle::bir::Type* _ret=(_fty&&_fty->kind==::bucle::sem::TypeKind::Function
+              &&!_fty->params.empty())?bir_type(C_,_fty->params.front()):C_.B.typeVoid();
+            C_.val[&node]=C_.B.call_v(*_fi->second,{},_ret);
+          }
         } return;
       }
       if (_sym->kind==::bucle::sem::SymbolKind::Constant) {

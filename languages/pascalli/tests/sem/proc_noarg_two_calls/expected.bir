@@ -1,0 +1,20 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @Greet()
+      call void @Greet()
+      %2 = const.i64 0
+      ret.i32 %2
+  }
+  func Greet(): void {
+    entry:
+      %1 = const.cstr "Greetings"
+      call void @write_cstr(%1)
+      call void @write_newline()
+      ret.void
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

@@ -16,7 +16,8 @@ enum class BuiltinKind {
   Write,
   WriteLn,
   Read,
-  ReadLn
+  ReadLn,
+  InputLn
 };
 
 struct CallBinding {

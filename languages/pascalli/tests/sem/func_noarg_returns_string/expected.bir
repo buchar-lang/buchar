@@ -1,0 +1,25 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %5 = call ptr @GetMessage()
+      store.ptr(%1, %5)
+      %6 = load.ptr(%1)
+      call void @write_cstr(%6)
+      call void @write_newline()
+      %7 = const.i64 0
+      ret.i32 %7
+  }
+  func GetMessage(): ptr {
+    entry:
+      %2 = alloca.ptr()
+      %3 = const.cstr "NoArg works"
+      store.i64(%2, %3)
+      %4 = load.ptr(%2)
+      ret.ptr %4
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

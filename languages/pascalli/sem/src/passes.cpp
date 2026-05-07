@@ -363,6 +363,20 @@ static bool pascalli_resolve_builtins_process(
         }
       }
   }
+  // rule: bind_builtin_value_identifiers
+  if (nmatch(node, "IdentifierASTNode")) {
+      {
+        std::string _ident;
+        extract_ident(node, _ident);
+        if (!_ident.empty()) {
+          if (_ident == "inputln") {
+            ::bucle::sem::CallBinding _cb;
+            _cb.builtin = ::bucle::sem::BuiltinKind::InputLn;
+            sem.resolvedCall[&node] = _cb;
+          }
+        }
+      }
+  }
   return true;
 }
 
@@ -455,14 +469,30 @@ static bool pascalli_resolve_types_process(
         }
       }
   }
-  // rule: identifier_type_from_symbol
+  // rule: builtin_identifier_type
   if (nmatch(node, "IdentifierASTNode")) {
+      {
+        auto _cit = sem.resolvedCall.find(&node);
+        if (_cit != sem.resolvedCall.end()) {
+          if (_cit->second.builtin == ::bucle::sem::BuiltinKind::InputLn)
+            ::bucle::sem::helpers::setBuiltinType(sem, &node, "string");
+        }
+      }
+      ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: identifier_type_from_symbol
+  if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
       {
         const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
         auto _it = sem.resolvedSymbol.find(&node);
         if (_it != sem.resolvedSymbol.end() && _it->second) {
           const auto* _sym = _it->second;
-          sem.resolvedType[&node] = _sym->declaredType ? _sym->declaredType : _err;
+          const ::bucle::sem::Type* _ty = _sym->declaredType;
+          if (_sym->kind == ::bucle::sem::SymbolKind::Function
+              && _ty && _ty->kind == ::bucle::sem::TypeKind::Function
+              && !_ty->params.empty())
+            _ty = _ty->params.front();
+          sem.resolvedType[&node] = _ty ? _ty : _err;
           const bool _mlv = _sym->isMutable
             && _sym->kind != ::bucle::sem::SymbolKind::Builtin
             && _sym->kind != ::bucle::sem::SymbolKind::Procedure

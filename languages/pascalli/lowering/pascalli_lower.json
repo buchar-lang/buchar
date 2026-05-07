@@ -43,7 +43,14 @@
     "IdentifierASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "load_symbol_value", "args": { "roleField": "role", "addrRole": "variable_assignment_lhs" } }
+        {
+          "op": "load_symbol_value",
+          "args": {
+            "roleField": "role",
+            "addrRole": "variable_assignment_lhs",
+            "inputFns": { "InputLn": "read_line" }
+          }
+        }
       ]
     },
 

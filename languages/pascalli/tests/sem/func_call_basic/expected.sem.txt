@@ -106,7 +106,7 @@ facts:
     n32 pascalli::IdentifierASTNode -> t2
     n36 pascalli::IdentifierASTNode -> t2
     n37 pascalli::FunctionCallASTNode -> t2
-    n38 pascalli::IdentifierASTNode -> t6
+    n38 pascalli::IdentifierASTNode -> t2
     n40 pascalli::NumberASTNode -> t2
     n42 pascalli::NumberASTNode -> t2
     n44 pascalli::ProcedureCallStatementASTNode -> t1

@@ -22,6 +22,12 @@
       "read": "Read",
       "readln": "ReadLn"
     },
+    "valueBuiltins": {
+      "inputln": "InputLn"
+    },
+    "builtinReturnTypes": {
+      "InputLn": "string"
+    },
     "declarationRoles": [
       "program_name",
       "procedure_name",
@@ -915,6 +921,24 @@
             }
           ],
           "control": "continue"
+        },
+        {
+          "name": "bind_builtin_value_identifiers",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "IdentifierASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "bind_builtin_identifier",
+              "args": { "table": "valueBuiltins" }
+            }
+          ],
+          "control": "continue"
         }
       ],
       "postconditions": []
@@ -1127,6 +1151,31 @@
           "control": "continue"
         },
         {
+          "name": "builtin_identifier_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "IdentifierASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type_from_builtin_call_table",
+              "args": { "table": "builtinReturnTypes" }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": { "kind": "currentNode" },
+                "value": { "kind": "literal", "value": "RValue" }
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
           "name": "identifier_type_from_symbol",
           "match": {
             "all": [
@@ -1134,6 +1183,18 @@
                 "op": "match_node_type",
                 "args": {
                   "nodeType": "IdentifierASTNode"
+                }
+              }
+            ],
+            "none": [
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "table": "resolvedCall",
+                    "node": { "kind": "currentNode" }
+                  }
                 }
               }
             ]

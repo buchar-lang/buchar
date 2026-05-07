@@ -1,0 +1,33 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %8 = call ptr @Outer()
+      store.ptr(%1, %8)
+      %9 = load.ptr(%1)
+      call void @write_cstr(%9)
+      call void @write_newline()
+      %10 = const.i64 0
+      ret.i32 %10
+  }
+  func Inner(): ptr {
+    entry:
+      %2 = alloca.ptr()
+      %3 = const.cstr "inner result"
+      store.i64(%2, %3)
+      %4 = load.ptr(%2)
+      ret.ptr %4
+  }
+  func Outer(): ptr {
+    entry:
+      %5 = alloca.ptr()
+      %6 = call ptr @Inner()
+      store.i64(%5, %6)
+      %7 = load.ptr(%5)
+      ret.ptr %7
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

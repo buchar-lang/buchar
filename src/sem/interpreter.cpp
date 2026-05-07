@@ -694,8 +694,11 @@ bool exec_instruction(const SemanticInstruction& step, ExecState& state, std::st
     auto it = state.sem.resolvedSymbol.find(state.currentNode);
     if (it != state.sem.resolvedSymbol.end() && it->second) {
       const Symbol* sym = it->second;
-      state.sem.resolvedType[state.currentNode] =
-          sym->declaredType ? sym->declaredType : errorType;
+      const Type* ty = sym->declaredType;
+      if (sym->kind == SymbolKind::Function && ty
+          && ty->kind == TypeKind::Function && !ty->params.empty())
+        ty = ty->params.front(); // use return type, not the function type itself
+      state.sem.resolvedType[state.currentNode] = ty ? ty : errorType;
       const bool mutableLvalue =
           sym->isMutable &&
           sym->kind != SymbolKind::Builtin &&
@@ -816,6 +819,61 @@ bool exec_instruction(const SemanticInstruction& step, ExecState& state, std::st
       }
     }
     state.sem.resolvedType[state.currentNode] = type;
+    return true;
+  }
+
+  // ---- Parametric opcodes (I-4): builtin value identifiers ----
+
+  if (op == "bind_builtin_identifier") {
+    if (!state.currentNode) {
+      err = "bind_builtin_identifier requires a current node.";
+      return false;
+    }
+    const std::string tableName = args.value("table", "");
+    if (tableName.empty()) {
+      err = "bind_builtin_identifier.table must be a non-empty string.";
+      return false;
+    }
+    if (!state.package.tables.contains(tableName)) return true;
+    const auto& table = state.package.tables[tableName];
+    if (!table.is_object()) return true;
+    std::string identText;
+    extract_identifier_like_text(*state.currentNode, identText);
+    if (identText.empty() || !table.contains(identText)) return true;
+    const std::string kindName = table[identText].get<std::string>();
+    BuiltinKind bk = BuiltinKind::None;
+    if (kindName == "InputLn") bk = BuiltinKind::InputLn;
+    if (bk == BuiltinKind::None) return true;
+    CallBinding binding;
+    binding.builtin = bk;
+    state.sem.resolvedCall[state.currentNode] = binding;
+    return true;
+  }
+
+  if (op == "set_type_from_builtin_call_table") {
+    if (!state.currentNode) {
+      err = "set_type_from_builtin_call_table requires a current node.";
+      return false;
+    }
+    const std::string tableName = args.value("table", "");
+    if (tableName.empty()) {
+      err = "set_type_from_builtin_call_table.table must be a non-empty string.";
+      return false;
+    }
+    auto callIt = state.sem.resolvedCall.find(state.currentNode);
+    if (callIt == state.sem.resolvedCall.end()) return true;
+    std::string kindName;
+    switch (callIt->second.builtin) {
+      case BuiltinKind::InputLn: kindName = "InputLn"; break;
+      default: break;
+    }
+    if (kindName.empty()) return true;
+    if (!state.package.tables.contains(tableName)) return true;
+    const auto& table = state.package.tables[tableName];
+    if (!table.is_object() || !table.contains(kindName)) return true;
+    const std::string typeName = table[kindName].get<std::string>();
+    const std::string key = canonicalize_name(typeName, state.package.namePolicy.caseSensitive);
+    helpers::setBuiltinType(state.sem, state.currentNode, key);
     return true;
   }
 

@@ -3,6 +3,6 @@ var
     s: string;
 begin
     write("What is your name: ");
-    readln(s);
+    s := inputln;
     write("Your name is: ", s)
 end.

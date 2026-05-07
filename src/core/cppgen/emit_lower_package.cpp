@@ -229,12 +229,46 @@ void emit_lower_step_body(std::ostringstream& os,
   if (op == "load_symbol_value") {
     const std::string rf = A.value("roleField", "role");
     const std::string ar = A.value("addrRole", "variable_assignment_lhs");
+    // Builtin value identifiers (e.g. inputln) — resolved via resolvedCall
+    const Json& inputFns2 = A.contains("inputFns") ? A["inputFns"] : Json::object();
+    if (!inputFns2.empty()) {
+      os << I << "if (C_.S) {\n";
+      os << I << "  auto _cit=C_.S->resolvedCall.find(&node);\n";
+      os << I << "  if (_cit!=C_.S->resolvedCall.end()) {\n";
+      bool first2 = true;
+      for (const auto& [kind, fn] : inputFns2.items()) {
+        const std::string enumVal = "::bucle::sem::BuiltinKind::" + kind;
+        os << I << "    " << (first2 ? "if" : "else if") << " (_cit->second.builtin==" << enumVal << ") {\n";
+        os << I << "      std::string _role3; node.getFieldStr(" << cxx_string_literal(rf) << ",_role3);\n";
+        os << I << "      if (_role3!=\"func_callee\"&&_role3!=\"procedure_callee\") {\n";
+        os << I << "        const auto* _rty=resolved_type(C_,&node);\n";
+        os << I << "        ::bucle::bir::Type* _rt=bir_type(C_,_rty);\n";
+        os << I << "        ::bucle::bir::Function* _f=ensure_fn(C_," << cxx_string_literal(fn.get<std::string>()) << ",_rt,{});\n";
+        os << I << "        C_.val[&node]=C_.B.call_v(*_f,{},_rt);\n";
+        os << I << "      }\n";
+        os << I << "      return;\n";
+        os << I << "    }\n";
+        first2 = false;
+      }
+      os << I << "  }\n";
+      os << I << "}\n";
+    }
     os << I << "{ const auto* _sym=resolved_symbol(C_,&node); if(!_sym) return;\n";
     os << I << "  if (_sym->kind==::bucle::sem::SymbolKind::Function) {\n";
-    os << I << "    if (C_.resultSlot!=kNoValue) {\n";
+    os << I << "    auto _fi=C_.symToFn.find(_sym);\n";
+    os << I << "    const bool _icf=(_fi!=C_.symToFn.end()&&_fi->second==C_.currentFn);\n";
+    os << I << "    if (_icf&&C_.resultSlot!=kNoValue) {\n";
     os << I << "      std::string _r; node.getFieldStr(" << cxx_string_literal(rf) << ",_r);\n";
     os << I << "      if (_r==" << cxx_string_literal(ar) << ") C_.addr[&node]=C_.resultSlot;\n";
     os << I << "      else C_.val[&node]=C_.B.load_ty(bir_type(C_,C_.resultType),C_.resultSlot);\n";
+    os << I << "    } else if (!_icf&&_fi!=C_.symToFn.end()) {\n";
+    os << I << "      std::string _role2; node.getFieldStr(" << cxx_string_literal(rf) << ",_role2);\n";
+    os << I << "      if (_role2!=\"func_callee\"&&_role2!=\"procedure_callee\") {\n";
+    os << I << "        const auto* _fty=_sym->declaredType;\n";
+    os << I << "        ::bucle::bir::Type* _ret=(_fty&&_fty->kind==::bucle::sem::TypeKind::Function\n";
+    os << I << "          &&!_fty->params.empty())?bir_type(C_,_fty->params.front()):C_.B.typeVoid();\n";
+    os << I << "        C_.val[&node]=C_.B.call_v(*_fi->second,{},_ret);\n";
+    os << I << "      }\n";
     os << I << "    } return;\n";
     os << I << "  }\n";
     os << I << "  if (_sym->kind==::bucle::sem::SymbolKind::Constant) {\n";
