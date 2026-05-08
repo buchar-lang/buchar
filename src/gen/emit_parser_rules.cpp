@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/cppgen/emit_parser_rules.hpp>
+#include <bucle/gen/emit_parser_rules.hpp>
 
 #include <bucle/ast/ast_assembler_ir.hpp>
 #include <bucle/ast/ast_assembler_exec.hpp>

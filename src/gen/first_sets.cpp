@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/cppgen/first_sets.hpp>
+#include <bucle/gen/first_sets.hpp>
 
 #include <bucle/syntax/syntax_kernel.hpp>   // TNode/TRule classification
 #include <bucle/lexer/lexer_kernel.hpp>     // TokenId (for type)

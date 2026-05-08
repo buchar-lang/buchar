@@ -11,7 +11,7 @@
 #include <vector>
 #include <map>
 
-#include <bucle/cppgen/parser_ir.hpp>   // IRProgram / IRRule / IRNode
+#include <bucle/gen/parser_ir.hpp>   // IRProgram / IRRule / IRNode
 
 namespace bucle::cppgen::parsergen {
 

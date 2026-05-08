@@ -17,7 +17,7 @@
 #include <bucle/syntax/syntax_kernel.hpp>    // syntax::TNode/TRule/PRule (+ syntax_specs.hpp via include)
 #include <bucle/syntax/terminal_catalog.hpp> // TerminalCatalog (for stable token ordering/names)
 
-#include <bucle/cppgen/first_sets.hpp>       // FirstTables / FirstSet
+#include <bucle/gen/first_sets.hpp>       // FirstTables / FirstSet
 
 namespace bucle::cppgen {
 

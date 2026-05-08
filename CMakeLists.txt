@@ -182,19 +182,19 @@ add_library(syntax STATIC
 target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::syntax ALIAS syntax)
 
-# ---- cppgen (generators) ----
+# ---- gen (cppgen tooling) ----
 add_library(bucle_cppgen STATIC
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_lower_package.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_ast_nodes.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_lexer_spec.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_code_parser.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_parser_rules.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_sem_passes.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/emit_init_wiring.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/first_sets.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/parser_ir.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/parser_ir_dump.cpp
-  ${BUCLE_SRC_DIR}/core/cppgen/lookahead.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_lower_package.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_ast_nodes.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_lexer_spec.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_code_parser.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_parser_rules.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_sem_passes.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_init_wiring.cpp
+  ${BUCLE_SRC_DIR}/gen/first_sets.cpp
+  ${BUCLE_SRC_DIR}/gen/parser_ir.cpp
+  ${BUCLE_SRC_DIR}/gen/parser_ir_dump.cpp
+  ${BUCLE_SRC_DIR}/gen/lookahead.cpp
 )
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_cppgen PUBLIC ${PROJECT_SOURCE_DIR}/third_party)

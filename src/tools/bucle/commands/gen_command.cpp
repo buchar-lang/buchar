@@ -27,17 +27,17 @@
 #include <bucle/syntax/catalog_to_lexerspec.hpp>
 #include <bucle/syntax/lexerspec_export.hpp>
 
-#include <bucle/cppgen/emit_lexer_spec.hpp>
-#include <bucle/cppgen/emit_ast_nodes.hpp>
-#include <bucle/cppgen/emit_code_parser.hpp>
-#include <bucle/cppgen/emit_parser_rules.hpp>
-#include <bucle/cppgen/emit_sem_passes.hpp>
-#include <bucle/cppgen/emit_lower_package.hpp>
-#include <bucle/cppgen/emit_init_wiring.hpp>
+#include <bucle/gen/emit_lexer_spec.hpp>
+#include <bucle/gen/emit_ast_nodes.hpp>
+#include <bucle/gen/emit_code_parser.hpp>
+#include <bucle/gen/emit_parser_rules.hpp>
+#include <bucle/gen/emit_sem_passes.hpp>
+#include <bucle/gen/emit_lower_package.hpp>
+#include <bucle/gen/emit_init_wiring.hpp>
 #include <bucle/lower/package.hpp>
 #include <bucle/lower/validator.hpp>
-#include <bucle/cppgen/parser_ir.hpp>
-#include <bucle/cppgen/parser_ir_dump.hpp>
+#include <bucle/gen/parser_ir.hpp>
+#include <bucle/gen/parser_ir_dump.hpp>
 
 #include <bucle/sem/package.hpp>
 #include <bucle/sem/validator.hpp>

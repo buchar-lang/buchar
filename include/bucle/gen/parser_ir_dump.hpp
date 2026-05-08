@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-#include <bucle/cppgen/parser_ir.hpp>
+#include <bucle/gen/parser_ir.hpp>
 
 namespace bucle::cppgen::parserir {
 

@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/cppgen/emit_init_wiring.hpp>
+#include <bucle/gen/emit_init_wiring.hpp>
 
 #include <bucle/util/fs_utils.hpp>
 

@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/cppgen/emit_init_wiring.hpp
+// File: include/bucle/gen/emit_init_wiring.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
