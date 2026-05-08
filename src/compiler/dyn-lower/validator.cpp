@@ -11,31 +11,23 @@
 namespace bucle::lower {
 namespace {
 
+// Current canonical lowering opcode sets (updated for T-1 shared impl architecture).
+// Any opcode not in these sets is rejected by validateLoweringPackage.
+// Keep in sync with: lower_ops.hpp/cpp (impl functions) and
+//                    emit_lower_package.cpp (emit_lower_step_body).
+
 static const std::unordered_set<std::string> kExprOpcodes = {
-  // Original vocabulary
-  "emit_const_i64", "emit_const_f64", "emit_const_i1", "emit_const_cstr",
-  "emit_alloca", "emit_load", "emit_store",
-  "emit_add_i64", "emit_sub_i64", "emit_mul_i64", "emit_sdiv_i64", "emit_srem_i64",
-  "emit_and_i64", "emit_or_i64", "emit_xor_i64", "emit_shl_i64", "emit_lshr_i64",
-  "emit_not_i64",
-  "emit_add_f64", "emit_sub_f64", "emit_mul_f64", "emit_fdiv_f64",
-  "emit_icmp", "emit_fcmp",
-  "emit_call",
-  "invoke_hook",
-  // F-3 parametric expr opcodes
+  "emit_const_cstr",
+  "emit_const_i1",
   "emit_number_const",
   "load_symbol_value",
   "emit_unary_op",
   "emit_binary_op",
-  // E-3 array opcodes
+  "emit_call",
   "lower_array_access"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
-  // Original vocabulary
-  "lower_expr", "lower_stmt", "ensure_slot",
-  "invoke_hook",
-  // F-3 parametric stmt opcodes
   "lower_assign",
   "lower_sequence_stmts",
   "lower_call_stmt",
