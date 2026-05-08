@@ -1,10 +1,10 @@
 // =============================================
-// File: src\llvm\pipeline.cpp
+// File: src\compiler\backend\llvm\pipeline.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/llvm/pipeline.hpp>
+#include <bucle/compiler/backend/llvm/pipeline.hpp>
 
 /*
 #include <llvm/Support/InitLLVM.h>

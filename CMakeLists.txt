@@ -294,7 +294,7 @@ add_library(bucle::sem ALIAS bucle_sem)
 
 # ---- runtime helpers ----
 add_library(bucle_runtime STATIC
-  ${BUCLE_SRC_DIR}/runtime/llvm_runtime.cpp
+  ${BUCLE_SRC_DIR}/compiler/backend/runtime/llvm_runtime.cpp
 )
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})
@@ -338,7 +338,7 @@ target_link_libraries(bucle_lowering
 
 # ---- LLVM pipeline / emit ----
 add_library(bucle_llvmutil STATIC
-  ${BUCLE_SRC_DIR}/llvm/pipeline.cpp
+  ${BUCLE_SRC_DIR}/compiler/backend/llvm/pipeline.cpp
 )
 target_include_directories(bucle_llvmutil PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 # Needed by <lld/Common/Driver.h> usage in pipeline.cpp

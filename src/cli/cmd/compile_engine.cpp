@@ -43,9 +43,9 @@
 #include <bucle/sem/execution.hpp>
 #include <bucle/sem/printer.hpp>
 #include <bucle/lower/execution.hpp>
-#include <bucle/runtime/llvm_runtime.hpp>
+#include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 
-#include <bucle/llvm/pipeline.hpp>                
+#include <bucle/compiler/backend/llvm/pipeline.hpp>                
 
 // Need complete types for std::unique_ptr<llvm::LLVMContext/Module> in this TU
 #include <llvm/IR/LLVMContext.h>

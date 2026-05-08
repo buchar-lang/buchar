@@ -1,10 +1,10 @@
 // =============================================
-// File: src\runtime\llvm_runtime.cpp
+// File: src\compiler\backend\runtime\llvm_runtime.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/runtime/llvm_runtime.hpp>
+#include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
