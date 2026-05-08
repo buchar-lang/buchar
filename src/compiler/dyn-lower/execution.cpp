@@ -8,7 +8,7 @@
 
 #include <bucle/compiler/dyn-lower/validator.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
-#include <bucle/sem/context.hpp>
+#include <bucle/compiler/sem/context.hpp>
 
 #include <unordered_map>
 #include <mutex>

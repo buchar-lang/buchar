@@ -7,10 +7,10 @@
 #include <bucle/langs/pascalli/sem/package.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
 
-#include <bucle/passes/ast_pass.hpp>
-#include <bucle/passes/registry.hpp>
-#include <bucle/sem/helpers.hpp>
-#include <bucle/sem/names.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/registry.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/names.hpp>
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/ast/ast_node_factory.hpp>
 

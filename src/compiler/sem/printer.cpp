@@ -4,16 +4,16 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/printer.hpp>
+#include <bucle/compiler/sem/printer.hpp>
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/ast/ast_node_factory.hpp>
-#include <bucle/sem/builtin.hpp>
-#include <bucle/sem/context.hpp>
-#include <bucle/sem/scope.hpp>
-#include <bucle/sem/symbol.hpp>
-#include <bucle/sem/type.hpp>
-#include <bucle/sem/value.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+#include <bucle/compiler/sem/value.hpp>
 
 #include <algorithm>
 #include <ostream>

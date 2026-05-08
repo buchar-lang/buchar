@@ -14,11 +14,11 @@
 #include <bucle/ast/ast_node_factory.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
-#include <bucle/sem/builtin.hpp>
-#include <bucle/sem/context.hpp>
-#include <bucle/sem/names.hpp>
-#include <bucle/sem/symbol.hpp>
-#include <bucle/sem/type.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
 
 #include <string>
 #include <unordered_set>

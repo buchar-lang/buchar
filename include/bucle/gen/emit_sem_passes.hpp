@@ -7,7 +7,7 @@
 #ifndef BUCLE_CPPGEN_EMIT_SEM_PASSES_HPP
 #define BUCLE_CPPGEN_EMIT_SEM_PASSES_HPP
 
-#include <bucle/sem/package.hpp>
+#include <bucle/compiler/sem/package.hpp>
 
 #include <string>
 #include <vector>

@@ -8,11 +8,11 @@
 #define BUCLE_SEM_CONTEXT_HPP
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/sem/builtin.hpp>
-#include <bucle/sem/scope.hpp>
-#include <bucle/sem/symbol.hpp>
-#include <bucle/sem/type.hpp>
-#include <bucle/sem/value.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+#include <bucle/compiler/sem/value.hpp>
 
 #include <memory>
 #include <string>

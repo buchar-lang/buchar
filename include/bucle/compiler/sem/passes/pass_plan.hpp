@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/passes/pass_plan.hpp
+// File: include/bucle/compiler/sem/passes/pass_plan.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering

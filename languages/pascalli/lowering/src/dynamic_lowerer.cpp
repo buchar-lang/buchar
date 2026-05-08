@@ -11,7 +11,7 @@
 #include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/dyn-lower/package.hpp>
-#include <bucle/sem/context.hpp>
+#include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/bir/module.hpp>
 
 using namespace bucle::lower;

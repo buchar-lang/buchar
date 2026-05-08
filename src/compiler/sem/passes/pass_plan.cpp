@@ -1,12 +1,12 @@
 // =============================================
-// File: src/passes/pass_plan.cpp
+// File: src/compiler/sem/passes/pass_plan.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
 // Implementation of per-language pass plans & aliasing
 
-#include <bucle/passes/pass_plan.hpp>
+#include <bucle/compiler/sem/passes/pass_plan.hpp>
 
 #include <mutex>
 #include <string>

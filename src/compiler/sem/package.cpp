@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/package.hpp>
+#include <bucle/compiler/sem/package.hpp>
 
 #include <bucle/util/json_wrapper.hpp>
 

@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/passes/basic_ast_passes.hpp
+// File: include/bucle/compiler/sem/passes/basic_ast_passes.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering

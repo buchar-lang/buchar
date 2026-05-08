@@ -5,4 +5,4 @@
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 //
 // All semantic escape hooks have been replaced by parametric opcodes in
-// src/sem/interpreter.cpp (Phase F-2). This file is intentionally empty.
+// src/compiler/sem/interpreter.cpp (Phase F-2). This file is intentionally empty.

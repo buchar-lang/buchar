@@ -4,13 +4,13 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/interpreter.hpp>
+#include <bucle/compiler/sem/interpreter.hpp>
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/ast/ast_node_factory.hpp>
-#include <bucle/sem/helpers.hpp>
-#include <bucle/sem/hook_registry.hpp>
-#include <bucle/sem/names.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/hook_registry.hpp>
+#include <bucle/compiler/sem/names.hpp>
 
 #include <cmath>
 #include <string>

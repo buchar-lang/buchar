@@ -144,7 +144,7 @@ std::string emit_package_header(const ::bucle::sem::SemanticPackage& package,
   const std::string guard = make_guard(relPath);
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
-  os << "#include <bucle/sem/package.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/package.hpp>\n\n";
   os << "namespace " << package.cppNamespace << " {\n\n";
   os << "const ::bucle::sem::SemanticPackage& get_" << package.language << "_semantic_package();\n\n";
   os << "} // namespace " << package.cppNamespace << "\n\n";
@@ -1048,10 +1048,10 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
 
   os << "#include <bucle/langs/" << package.language << "/sem/package.hpp>\n";
   os << "#include <bucle/langs/" << package.language << "/sem/passes.hpp>\n\n";
-  os << "#include <bucle/passes/ast_pass.hpp>\n";
-  os << "#include <bucle/passes/registry.hpp>\n";
-  os << "#include <bucle/sem/helpers.hpp>\n";
-  os << "#include <bucle/sem/names.hpp>\n";
+  os << "#include <bucle/compiler/sem/passes/ast_pass.hpp>\n";
+  os << "#include <bucle/compiler/sem/passes/registry.hpp>\n";
+  os << "#include <bucle/compiler/sem/helpers.hpp>\n";
+  os << "#include <bucle/compiler/sem/names.hpp>\n";
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/ast/ast_node_factory.hpp>\n\n";
   os << "#include <cmath>\n";

@@ -12,10 +12,10 @@
 #include <vector>
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/sem/context.hpp>
+#include <bucle/compiler/sem/context.hpp>
 
-#include <bucle/passes/ast_pass.hpp>
-#include <bucle/passes/bir_pass.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/bir_pass.hpp>
 
 
 namespace bucle { namespace ast { struct BaseASTNode; } namespace bir { struct Module; } }

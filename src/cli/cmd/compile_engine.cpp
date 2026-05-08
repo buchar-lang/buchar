@@ -30,9 +30,9 @@
 
 #include <bucle/parser/code_parser.hpp>
 
-#include <bucle/passes/pass_manager.hpp>          
-#include <bucle/passes/ast_pass.hpp>              
-#include <bucle/passes/bir_pass.hpp>              
+#include <bucle/compiler/sem/passes/pass_manager.hpp>          
+#include <bucle/compiler/sem/passes/ast_pass.hpp>              
+#include <bucle/compiler/sem/passes/bir_pass.hpp>              
 
 #include <bucle/compiler/bir/module.hpp>                   
 #include <bucle/compiler/bir/printer.hpp>                  
@@ -40,8 +40,8 @@
 
 #include <bucle/compiler/lowering/ast_to_bir.hpp>          
 #include <bucle/compiler/lowering/bir_to_llvm.hpp>         
-#include <bucle/sem/execution.hpp>
-#include <bucle/sem/printer.hpp>
+#include <bucle/compiler/sem/execution.hpp>
+#include <bucle/compiler/sem/printer.hpp>
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 

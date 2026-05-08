@@ -277,15 +277,15 @@ add_library(bucle::lower ALIAS bucle_lower)
 
 # ---- semantic analysis core ----
 add_library(bucle_sem STATIC
-  ${BUCLE_SRC_DIR}/sem/context.cpp
-  ${BUCLE_SRC_DIR}/sem/execution.cpp
-  ${BUCLE_SRC_DIR}/sem/helpers.cpp
-  ${BUCLE_SRC_DIR}/sem/hook_registry.cpp
-  ${BUCLE_SRC_DIR}/sem/interpreter.cpp
-  ${BUCLE_SRC_DIR}/sem/names.cpp
-  ${BUCLE_SRC_DIR}/sem/package.cpp
-  ${BUCLE_SRC_DIR}/sem/printer.cpp
-  ${BUCLE_SRC_DIR}/sem/validator.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/context.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/execution.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/helpers.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/hook_registry.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/interpreter.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/names.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/package.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/printer.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/validator.cpp
 )
 target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_sem PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
@@ -301,10 +301,10 @@ target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})
 
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
-  ${BUCLE_SRC_DIR}/passes/pass_manager.cpp
-  ${BUCLE_SRC_DIR}/passes/pass_plan.cpp
-  ${BUCLE_SRC_DIR}/passes/registry.cpp
-  ${BUCLE_SRC_DIR}/passes/basic_ast_passes.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/passes/pass_manager.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/passes/pass_plan.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/passes/registry.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/passes/basic_ast_passes.cpp
   # headers are in include/, no need to list
 )
 target_include_directories(bucle_passes PUBLIC ${BUCLE_INCLUDE_DIR})

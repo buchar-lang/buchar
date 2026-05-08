@@ -4,13 +4,13 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/execution.hpp>
+#include <bucle/compiler/sem/execution.hpp>
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/sem/interpreter.hpp>
-#include <bucle/sem/package.hpp>
-#include <bucle/sem/validator.hpp>
-#include <bucle/passes/pass_manager.hpp>
+#include <bucle/compiler/sem/interpreter.hpp>
+#include <bucle/compiler/sem/package.hpp>
+#include <bucle/compiler/sem/validator.hpp>
+#include <bucle/compiler/sem/passes/pass_manager.hpp>
 
 namespace bucle::sem {
 

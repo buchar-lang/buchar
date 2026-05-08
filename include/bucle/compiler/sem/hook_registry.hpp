@@ -7,7 +7,7 @@
 #ifndef BUCLE_SEM_HOOK_REGISTRY_HPP
 #define BUCLE_SEM_HOOK_REGISTRY_HPP
 
-#include <bucle/sem/context.hpp>
+#include <bucle/compiler/sem/context.hpp>
 
 #include <string>
 

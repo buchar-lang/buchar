@@ -39,8 +39,8 @@
 #include <bucle/gen/parser_ir.hpp>
 #include <bucle/gen/parser_ir_dump.hpp>
 
-#include <bucle/sem/package.hpp>
-#include <bucle/sem/validator.hpp>
+#include <bucle/compiler/sem/package.hpp>
+#include <bucle/compiler/sem/validator.hpp>
 
 namespace fs = std::filesystem;
 

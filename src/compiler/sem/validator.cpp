@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/validator.hpp>
+#include <bucle/compiler/sem/validator.hpp>
 
 #include <unordered_map>
 #include <unordered_set>

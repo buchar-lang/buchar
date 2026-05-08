@@ -90,8 +90,8 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   os << "#include <bucle/compiler/lowering/ast_to_bir.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/sem/passes.hpp>\n";
-  os << "#include <bucle/passes/pass_plan.hpp>\n";
-  os << "#include <bucle/passes/basic_ast_passes.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/passes/pass_plan.hpp>\n";
+  os << "#include <bucle/compiler/sem/passes/basic_ast_passes.hpp>\n\n";
 
   os << "namespace {\n\n";
   os << "static void register_" << lang << "_language() {\n";

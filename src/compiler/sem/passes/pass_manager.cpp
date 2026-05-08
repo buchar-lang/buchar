@@ -7,11 +7,11 @@
 // Keep the header lightweight; include complete types here
 #include <bucle/ast/ast_kernel.hpp>
 
-#include <bucle/passes/pass_manager.hpp>
-#include <bucle/passes/ast_pass.hpp>
-#include <bucle/passes/bir_pass.hpp>
-#include <bucle/passes/pass_plan.hpp>
-#include <bucle/passes/registry.hpp>
+#include <bucle/compiler/sem/passes/pass_manager.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/bir_pass.hpp>
+#include <bucle/compiler/sem/passes/pass_plan.hpp>
+#include <bucle/compiler/sem/passes/registry.hpp>
 
 
 namespace bucle::passes {

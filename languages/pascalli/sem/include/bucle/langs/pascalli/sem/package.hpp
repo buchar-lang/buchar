@@ -7,7 +7,7 @@
 #ifndef LANGUAGES_PASCALLI_SEM_INCLUDE_BUCLE_LANGS_PASCALLI_SEM_PACKAGE_HPP
 #define LANGUAGES_PASCALLI_SEM_INCLUDE_BUCLE_LANGS_PASCALLI_SEM_PACKAGE_HPP
 
-#include <bucle/sem/package.hpp>
+#include <bucle/compiler/sem/package.hpp>
 
 namespace bucle::langs::pascalli::sem {
 

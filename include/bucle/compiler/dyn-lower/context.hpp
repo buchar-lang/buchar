@@ -10,9 +10,9 @@
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/bir/builder.hpp>
-#include <bucle/sem/context.hpp>
-#include <bucle/sem/symbol.hpp>
-#include <bucle/sem/type.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
 
 #include <functional>
 #include <string>

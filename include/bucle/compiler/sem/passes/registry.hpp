@@ -15,8 +15,8 @@
 #include <string>
 #include <string_view>
 
-#include <bucle/passes/ast_pass.hpp>
-#include <bucle/passes/bir_pass.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/bir_pass.hpp>
 
 namespace bucle::passes {
 

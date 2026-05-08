@@ -12,10 +12,10 @@
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
-#include <bucle/sem/builtin.hpp>
-#include <bucle/sem/names.hpp>
-#include <bucle/sem/symbol.hpp>
-#include <bucle/sem/type.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
 
 #include <vector>
 

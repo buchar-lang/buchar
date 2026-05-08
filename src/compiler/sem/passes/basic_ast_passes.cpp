@@ -1,12 +1,12 @@
 // =============================================
-// File: src/passes/basic_ast_passes.cpp
+// File: src/compiler/sem/passes/basic_ast_passes.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/passes/basic_ast_passes.hpp>
-#include <bucle/passes/registry.hpp>
-#include <bucle/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
+#include <bucle/compiler/sem/passes/registry.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
 
 #include <bucle/ast/ast_kernel.hpp>
 

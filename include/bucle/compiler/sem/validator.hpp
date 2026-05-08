@@ -7,7 +7,7 @@
 #ifndef BUCLE_SEM_VALIDATOR_HPP
 #define BUCLE_SEM_VALIDATOR_HPP
 
-#include <bucle/sem/package.hpp>
+#include <bucle/compiler/sem/package.hpp>
 
 #include <string>
 #include <vector>

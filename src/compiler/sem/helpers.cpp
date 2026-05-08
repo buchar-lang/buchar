@@ -4,9 +4,9 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/sem/helpers.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 
-#include <bucle/sem/names.hpp>
+#include <bucle/compiler/sem/names.hpp>
 
 namespace bucle::sem::helpers {
 namespace {

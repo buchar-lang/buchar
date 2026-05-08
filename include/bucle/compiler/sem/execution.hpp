@@ -7,7 +7,7 @@
 #ifndef BUCLE_SEM_EXECUTION_HPP
 #define BUCLE_SEM_EXECUTION_HPP
 
-#include <bucle/sem/context.hpp>
+#include <bucle/compiler/sem/context.hpp>
 
 #include <filesystem>
 #include <string>

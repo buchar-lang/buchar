@@ -8,8 +8,8 @@
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
-#include <bucle/passes/pass_plan.hpp>
-#include <bucle/passes/basic_ast_passes.hpp>
+#include <bucle/compiler/sem/passes/pass_plan.hpp>
+#include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
 
 namespace {
 

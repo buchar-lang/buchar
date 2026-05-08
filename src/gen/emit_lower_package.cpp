@@ -744,7 +744,7 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
-  os << "#include <bucle/sem/context.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/context.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
   os << "// Entry point for the compiled-in (--hardcoded) lowering path.\n";
   os << "// Drives AST -> BIR via a generated visitor; no interpreter overhead.\n";
@@ -770,11 +770,11 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "#include <bucle/compiler/bir/instruction.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
-  os << "#include <bucle/sem/builtin.hpp>\n";
-  os << "#include <bucle/sem/context.hpp>\n";
-  os << "#include <bucle/sem/names.hpp>\n";
-  os << "#include <bucle/sem/symbol.hpp>\n";
-  os << "#include <bucle/sem/type.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/builtin.hpp>\n";
+  os << "#include <bucle/compiler/sem/context.hpp>\n";
+  os << "#include <bucle/compiler/sem/names.hpp>\n";
+  os << "#include <bucle/compiler/sem/symbol.hpp>\n";
+  os << "#include <bucle/compiler/sem/type.hpp>\n\n";
   os << "#include <functional>\n";
   os << "#include <string>\n";
   os << "#include <unordered_set>\n";

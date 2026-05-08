@@ -7,8 +7,8 @@
 #ifndef BUCLE_SEM_INTERPRETER_HPP
 #define BUCLE_SEM_INTERPRETER_HPP
 
-#include <bucle/sem/context.hpp>
-#include <bucle/sem/package.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/package.hpp>
 
 #include <string>
 #include <vector>
