@@ -306,7 +306,7 @@ target_include_directories(bucle_lower PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
 target_link_libraries(bucle_lower PUBLIC bucle::ast_core bucle::lower_ops)
 add_library(bucle::lower ALIAS bucle_lower)
 
-# ---- semantic analysis core ----
+# ---- semantic analysis core (includes shared opcode implementations) ----
 add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/context.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/execution.cpp
@@ -317,6 +317,7 @@ add_library(bucle_sem STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/package.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/printer.cpp
   ${BUCLE_SRC_DIR}/compiler/sem/validator.cpp
+  ${BUCLE_SRC_DIR}/compiler/sem/ops/sem_ops.cpp
 )
 target_include_directories(bucle_sem PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_sem PUBLIC ${PROJECT_SOURCE_DIR}/third_party)

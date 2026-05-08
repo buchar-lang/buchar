@@ -6,6 +6,8 @@
 
 #include <bucle/gen/emit_sem_passes.hpp>
 
+#include "embedded_templates.hpp"
+
 #include <bucle/util/fs_utils.hpp>
 
 #include <algorithm>
@@ -378,94 +380,64 @@ bool literal_bool(const Json& operand) {
 }
 
 // --- Step body emitter ---
-// Emits the C++ body for one SemanticInstruction (without the surrounding braces).
+// Emits a single call to the corresponding shared impl_sem_* function.
+// Opcode-specific field names and enum values are resolved from JSON at
+// gen-time and baked into the generated call as compile-time literals.
 void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruction& step) {
   const std::string& op = step.op;
   const Json& args = step.args;
-  const std::string I = "      "; // inner indent (inside rule if-block)
+  const std::string I  = "      ";           // indent inside rule if-block
+  const std::string NS = "::bucle::sem::ops::"; // impl namespace
 
   if (op == "create_scope") {
     const std::string scopeKind = (args.contains("scopeKind") && args["scopeKind"].is_object())
                                     ? args["scopeKind"].value("value", "Block") : "Block";
     const std::string parentExpr = emit_scope_expr(
         args.contains("parentScope") ? args["parentScope"] : Json{});
-    os << I << "sem.createScope(" << emit_scope_kind(scopeKind)
-       << ", " << parentExpr << ", &node);\n";
+    os << I << NS << "impl_sem_create_scope(_s, "
+       << emit_scope_kind(scopeKind) << ", " << parentExpr << ");\n";
     return;
   }
 
   if (op == "set_owning_scope") {
-    // target and scopeFromOwner are both currentNode in all current uses.
-    os << I << "{\n";
-    os << I << "  const ::bucle::sem::Scope* _sc =\n";
-    os << I << "    ::bucle::sem::helpers::scopeByOwner(sem, &node);\n";
-    os << I << "  if (_sc) ::bucle::sem::helpers::setOwningScope(sem, &node, &node);\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_set_owning_scope(_s);\n";
     return;
   }
 
   if (op == "declare_symbol") {
     const std::string kindStr = (args.contains("symbolKind") && args["symbolKind"].is_object())
                                   ? args["symbolKind"].value("value", "Variable") : "Variable";
-    const bool isMut = (kindStr == "Variable" || kindStr == "Parameter");
     const std::string nameField = (args.contains("name") && args["name"].is_object())
                                     ? args["name"].value("name", "") : "";
     const bool record = args.contains("recordDeclIdentifier")
                         && literal_bool(args["recordDeclIdentifier"]);
     const std::string scopeExpr = emit_scope_expr(
         args.contains("scope") ? args["scope"] : Json{});
-    os << I << "{\n";
-    os << I << "  const auto* _decl = cfield(node, " << cxx_string_literal(nameField) << ");\n";
-    os << I << "  std::string _name;\n";
-    os << I << "  if (_decl) extract_ident(*_decl, _name);\n";
-    os << I << "  const auto* _scope = " << scopeExpr << ";\n";
-    os << I << "  if (!_name.empty() && _scope) {\n";
-    os << I << "    const auto* _sym = ::bucle::sem::helpers::declareSymbol(\n";
-    os << I << "      sem, _scope, " << emit_symbol_kind(kindStr)
-       << ", _name, _decl, " << (isMut ? "true" : "false") << ", pkg);\n";
-    if (record)
-      os << I << "    if (_decl && _sym) sem.resolvedSymbol[_decl] = _sym;\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_declare_symbol(_s, "
+       << cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
+       << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
     return;
   }
 
   if (op == "declare_symbols_from_sequence") {
     const std::string kindStr = (args.contains("symbolKind") && args["symbolKind"].is_object())
                                   ? args["symbolKind"].value("value", "Variable") : "Variable";
-    const bool isMut = (kindStr == "Variable" || kindStr == "Parameter");
     const std::string namesField = (args.contains("names") && args["names"].is_object())
                                      ? args["names"].value("name", "") : "";
     const bool record = args.contains("recordDeclIdentifiers")
                         && literal_bool(args["recordDeclIdentifiers"]);
     const std::string scopeExpr = emit_scope_expr(
         args.contains("scope") ? args["scope"] : Json{});
-    os << I << "{\n";
-    os << I << "  const auto* _idents = cfield(node, " << cxx_string_literal(namesField) << ");\n";
-    os << I << "  const auto* _scope = " << scopeExpr << ";\n";
-    os << I << "  if (_idents && _scope) {\n";
-    os << I << "    for (const auto* _item : seq_items(_idents)) {\n";
-    os << I << "      std::string _name;\n";
-    os << I << "      if (!extract_ident(*_item, _name)) continue;\n";
-    os << I << "      const auto* _sym = ::bucle::sem::helpers::declareSymbol(\n";
-    os << I << "        sem, _scope, " << emit_symbol_kind(kindStr)
-       << ", _name, _item, " << (isMut ? "true" : "false") << ", pkg);\n";
-    if (record)
-      os << I << "      if (_sym) sem.resolvedSymbol[_item] = _sym;\n";
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_declare_symbols_from_sequence(_s, "
+       << cxx_string_literal(namesField) << ", " << emit_symbol_kind(kindStr)
+       << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
     return;
   }
 
   if (op == "bind_identifier") {
-    os << I << "{\n";
-    os << I << "  std::string _name;\n";
-    os << I << "  if (extract_ident(node, _name)) {\n";
-    os << I << "    const auto* _scope = own_scope(sem, &node);\n";
-    os << I << "    ::bucle::sem::helpers::bindIdentifier(sem, &node, _name, _scope, pkg);\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    const std::string scopeExpr = emit_scope_expr(
+        args.contains("scope") ? args["scope"] : Json{});
+    os << I << NS << "impl_sem_bind_identifier(_s, " << scopeExpr << ");\n";
     return;
   }
 
@@ -474,46 +446,28 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
                                       ? args["callee"].value("name", "") : "";
     const bool onlyIfNo = args.contains("onlyIfNoResolvedSymbol")
                           && literal_bool(args["onlyIfNoResolvedSymbol"]);
-    os << I << "{\n";
-    os << I << "  const auto* _callee = cfield(node, " << cxx_string_literal(calleeField) << ");\n";
-    os << I << "  if (_callee) {\n";
-    os << I << "    std::string _cn;\n";
-    os << I << "    extract_ident(*_callee, _cn);\n";
-    os << I << "    ::bucle::sem::helpers::bindBuiltinCall(sem, &node, _callee, _cn, "
-       << (onlyIfNo ? "true" : "false") << ", pkg);\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_bind_builtin(_s, "
+       << cxx_string_literal(calleeField) << ", " << (onlyIfNo ? "true" : "false") << ");\n";
     return;
   }
 
   if (op == "set_type") {
     const std::string typeName = (args.contains("value") && args["value"].is_object())
                                    ? args["value"].value("name", "error") : "error";
-    os << I << "::bucle::sem::helpers::setBuiltinType(sem, &node, "
-       << cxx_string_literal(typeName) << ");\n";
+    os << I << NS << "impl_sem_set_type(_s, " << cxx_string_literal(typeName) << ");\n";
     return;
   }
 
   if (op == "set_type_from_symbol") {
     const std::string symField = (args.contains("symbol") && args["symbol"].is_object())
                                    ? args["symbol"].value("name", "") : "";
-    os << I << "::bucle::sem::helpers::setTypeFromSymbol(sem, &node, cfield(node, "
-       << cxx_string_literal(symField) << "));\n";
+    os << I << NS << "impl_sem_set_type_from_symbol(_s, " << cxx_string_literal(symField) << ");\n";
     return;
   }
 
   if (op == "set_type_from_scalar_field") {
-    const std::string fieldName = args.value("field", "");
-    os << I << "{\n";
-    os << I << "  std::string _tn;\n";
-    os << I << "  if (!extract_str(node, " << cxx_string_literal(fieldName) << ", _tn)) {\n";
-    os << I << "    ::bucle::sem::helpers::setBuiltinType(sem, &node, \"error\");\n";
-    os << I << "  } else {\n";
-    os << I << "    const std::string _key =\n";
-    os << I << "      ::bucle::sem::canonicalize_name(_tn, pkg.namePolicy.caseSensitive);\n";
-    os << I << "    ::bucle::sem::helpers::setBuiltinType(sem, &node, _key);\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_set_type_from_scalar_field(_s, "
+       << cxx_string_literal(args.value("field", "")) << ");\n";
     return;
   }
 
@@ -522,435 +476,133 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     if (args.contains("value") && args["value"].is_object())
       catStr = args["value"].value("value", "RValue");
     std::string catEnum;
-    if (catStr == "LValue")   catEnum = "::bucle::sem::ValueCategory::LValue";
+    if (catStr == "LValue")       catEnum = "::bucle::sem::ValueCategory::LValue";
     else if (catStr == "Invalid") catEnum = "::bucle::sem::ValueCategory::Invalid";
     else                          catEnum = "::bucle::sem::ValueCategory::RValue";
-    os << I << "::bucle::sem::helpers::setValueCategory(sem, &node, " << catEnum << ");\n";
+    os << I << NS << "impl_sem_set_value_category(_s, " << catEnum << ");\n";
     return;
   }
 
   if (op == "set_const_literal") {
     const std::string constKind = (args.contains("constKind") && args["constKind"].is_object())
                                     ? args["constKind"].value("value", "") : "";
-    const std::string valField = (args.contains("value") && args["value"].is_object())
-                                   ? args["value"].value("name", "") : "";
-    os << I << "{\n";
-    os << I << "  ::bucle::sem::ConstValue _cv;\n";
-    if (constKind == "String") {
-      os << I << "  std::string _txt;\n";
-      os << I << "  if (node.getField(" << cxx_string_literal(valField) << ", _txt)) {\n";
-      os << I << "    _cv.kind = ::bucle::sem::ConstValue::Kind::String;\n";
-      os << I << "    _cv.stringValue = _txt;\n";
-      os << I << "    ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));\n";
-      os << I << "  }\n";
-    } else if (constKind == "Bool") {
-      os << I << "  std::string _bt;\n";
-      os << I << "  if (node.getFieldStr(" << cxx_string_literal(valField) << ", _bt)) {\n";
-      os << I << "    const std::string _bk = ::bucle::sem::canonicalize_name(_bt, false);\n";
-      os << I << "    _cv.kind = ::bucle::sem::ConstValue::Kind::Bool;\n";
-      os << I << "    _cv.boolValue = (_bk == \"true\" || _bk == \"1\");\n";
-      os << I << "    ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));\n";
-      os << I << "  }\n";
-    } else if (constKind == "Int") {
-      os << I << "  double _d = 0.0;\n";
-      os << I << "  if (node.getField(" << cxx_string_literal(valField) << ", _d)) {\n";
-      os << I << "    _cv.kind = ::bucle::sem::ConstValue::Kind::Int;\n";
-      os << I << "    _cv.intValue = static_cast<long long>(_d);\n";
-      os << I << "    ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));\n";
-      os << I << "  }\n";
-    } else if (constKind == "Real") {
-      os << I << "  double _d = 0.0;\n";
-      os << I << "  if (node.getField(" << cxx_string_literal(valField) << ", _d)) {\n";
-      os << I << "    _cv.kind = ::bucle::sem::ConstValue::Kind::Real;\n";
-      os << I << "    _cv.realValue = _d;\n";
-      os << I << "    ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));\n";
-      os << I << "  }\n";
-    }
-    os << I << "}\n";
+    const std::string valField  = (args.contains("value") && args["value"].is_object())
+                                    ? args["value"].value("name", "") : "";
+    std::string kindEnum;
+    if (constKind == "String")      kindEnum = "::bucle::sem::ConstValue::Kind::String";
+    else if (constKind == "Bool")   kindEnum = "::bucle::sem::ConstValue::Kind::Bool";
+    else if (constKind == "Real")   kindEnum = "::bucle::sem::ConstValue::Kind::Real";
+    else                            kindEnum = "::bucle::sem::ConstValue::Kind::Int";
+    os << I << NS << "impl_sem_set_const_literal(_s, " << kindEnum << ", "
+       << cxx_string_literal(valField) << ");\n";
     return;
   }
 
   if (op == "infer_number_type_and_const") {
-    const std::string valField = args.value("valueField", "value");
-    os << I << "{\n";
-    os << I << "  double _d = 0.0;\n";
-    os << I << "  if (!node.getField(" << cxx_string_literal(valField) << ", _d)) {\n";
-    os << I << "    ::bucle::sem::helpers::setBuiltinType(sem, &node, \"error\");\n";
-    os << I << "  } else {\n";
-    os << I << "    const bool _ii = (std::floor(_d) == _d);\n";
-    os << I << "    ::bucle::sem::ConstValue _cv;\n";
-    os << I << "    if (_ii) {\n";
-    os << I << "      ::bucle::sem::helpers::setBuiltinType(sem, &node, \"integer\");\n";
-    os << I << "      _cv.kind = ::bucle::sem::ConstValue::Kind::Int;\n";
-    os << I << "      _cv.intValue = static_cast<long long>(_d);\n";
-    os << I << "    } else {\n";
-    os << I << "      ::bucle::sem::helpers::setBuiltinType(sem, &node, \"real\");\n";
-    os << I << "      _cv.kind = ::bucle::sem::ConstValue::Kind::Real;\n";
-    os << I << "      _cv.realValue = _d;\n";
-    os << I << "    }\n";
-    os << I << "    ::bucle::sem::helpers::setConstValue(sem, &node, std::move(_cv));\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_infer_number_type_and_const(_s, "
+       << cxx_string_literal(args.value("valueField", "value")) << ");\n";
     return;
   }
 
   if (op == "set_type_and_category_from_symbol") {
-    os << I << "{\n";
-    os << I << "  const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  auto _it = sem.resolvedSymbol.find(&node);\n";
-    os << I << "  if (_it != sem.resolvedSymbol.end() && _it->second) {\n";
-    os << I << "    const auto* _sym = _it->second;\n";
-    os << I << "    const ::bucle::sem::Type* _ty = _sym->declaredType;\n";
-    os << I << "    if (_sym->kind == ::bucle::sem::SymbolKind::Function\n";
-    os << I << "        && _ty && _ty->kind == ::bucle::sem::TypeKind::Function\n";
-    os << I << "        && !_ty->params.empty())\n";
-    os << I << "      _ty = _ty->params.front();\n";
-    os << I << "    sem.resolvedType[&node] = _ty ? _ty : _err;\n";
-    os << I << "    const bool _mlv = _sym->isMutable\n";
-    os << I << "      && _sym->kind != ::bucle::sem::SymbolKind::Builtin\n";
-    os << I << "      && _sym->kind != ::bucle::sem::SymbolKind::Procedure\n";
-    os << I << "      && _sym->kind != ::bucle::sem::SymbolKind::Function;\n";
-    os << I << "    ::bucle::sem::helpers::setValueCategory(sem, &node,\n";
-    os << I << "      _mlv ? ::bucle::sem::ValueCategory::LValue\n";
-    os << I << "           : ::bucle::sem::ValueCategory::RValue);\n";
-    os << I << "  } else {\n";
-    os << I << "    sem.resolvedType[&node] = _err;\n";
-    os << I << "    ::bucle::sem::helpers::setValueCategory(\n";
-    os << I << "      sem, &node, ::bucle::sem::ValueCategory::Invalid);\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_set_type_and_category_from_symbol(_s);\n";
     return;
   }
 
   if (op == "propagate_child_type_to_declaration") {
-    const std::string typeField   = args.value("typeChildField", "");
-    const std::string identsField = args.value("identifiersField", "");
-    os << I << "{\n";
-    os << I << "  const auto* _tc = cfield(node, " << cxx_string_literal(typeField) << ");\n";
-    os << I << "  const ::bucle::sem::Type* _ty = resolved_type(sem, _tc);\n";
-    os << I << "  if (!_ty) _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  sem.resolvedType[&node] = _ty;\n";
-    os << I << "  const auto* _ids = cfield(node, " << cxx_string_literal(identsField) << ");\n";
-    os << I << "  for (const auto* _it : seq_items(_ids)) {\n";
-    os << I << "    auto _si = sem.resolvedSymbol.find(_it);\n";
-    os << I << "    if (_si == sem.resolvedSymbol.end() || !_si->second) continue;\n";
-    os << I << "    auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);\n";
-    os << I << "    _sym->declaredType = _ty;\n";
-    os << I << "    sem.resolvedType[_it] = _ty;\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_propagate_child_type_to_declaration(_s, "
+       << cxx_string_literal(args.value("typeChildField", "")) << ", "
+       << cxx_string_literal(args.value("identifiersField", "")) << ");\n";
     return;
   }
 
   if (op == "propagate_const_value") {
-    const std::string identField = args.value("identField", "");
-    const std::string valField   = args.value("valueChildField", "");
-    os << I << "{\n";
-    os << I << "  const auto* _vc = cfield(node, " << cxx_string_literal(valField) << ");\n";
-    os << I << "  const auto* _ic = cfield(node, " << cxx_string_literal(identField) << ");\n";
-    os << I << "  const ::bucle::sem::Type* _ty = resolved_type(sem, _vc);\n";
-    os << I << "  if (!_ty) _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  sem.resolvedType[&node] = _ty;\n";
-    os << I << "  if (_ic) {\n";
-    os << I << "    auto _si = sem.resolvedSymbol.find(_ic);\n";
-    os << I << "    if (_si != sem.resolvedSymbol.end() && _si->second)\n";
-    os << I << "      const_cast<::bucle::sem::Symbol*>(_si->second)->declaredType = _ty;\n";
-    os << I << "    if (_vc) {\n";
-    os << I << "      auto _ci = sem.constValue.find(_vc);\n";
-    os << I << "      if (_ci != sem.constValue.end()) sem.constValue[_ic] = _ci->second;\n";
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_propagate_const_value(_s, "
+       << cxx_string_literal(args.value("identField", "")) << ", "
+       << cxx_string_literal(args.value("valueChildField", "")) << ");\n";
     return;
   }
 
   if (op == "build_routine_type") {
-    const std::string routineKind    = args.value("routineKind", "Procedure");
-    const std::string paramsField    = args.value("parametersField", "");
-    const std::string itemsField     = args.value("paramBlockItemsField", "");
-    const std::string itemIdField    = args.value("paramItemIdentifiersField", "");
-    const std::string identField     = args.value("identField", "");
-    const std::string retTypeField   = args.value("returnTypeField", "");
-    const bool isFunc = (routineKind == "Function");
-    os << I << "{\n";
-    os << I << "  using _TK = ::bucle::sem::TypeKind;\n";
-    os << I << "  const _TK _kind = _TK::" << routineKind << ";\n";
-    os << I << "  std::vector<const ::bucle::sem::Type*> _ps;\n";
-    if (isFunc && !retTypeField.empty()) {
-      os << I << "  const auto* _rc = cfield(node, " << cxx_string_literal(retTypeField) << ");\n";
-      os << I << "  const auto* _rt = resolved_type(sem, _rc);\n";
-      os << I << "  if (!_rt) _rt = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-      os << I << "  _ps.push_back(_rt);\n";
-    }
-    os << I << "  const auto* _pb = cfield(node, " << cxx_string_literal(paramsField) << ");\n";
-    os << I << "  if (_pb) {\n";
-    os << I << "    const auto* _pi = cfield(*_pb, " << cxx_string_literal(itemsField) << ");\n";
-    os << I << "    for (const auto* _item : seq_items(_pi)) {\n";
-    os << I << "      const auto* _it = resolved_type(sem, _item);\n";
-    os << I << "      if (!_it) _it = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    if (!itemIdField.empty()) {
-      os << I << "      const auto* _ids = cfield(*_item, " << cxx_string_literal(itemIdField) << ");\n";
-      os << I << "      for (const auto* _id : seq_items(_ids)) { (void)_id; _ps.push_back(_it); }\n";
-    } else {
-      os << I << "      _ps.push_back(_it);\n";
-    }
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "  auto* _rty = ::bucle::sem::helpers::ensureRoutineType(sem, _kind, _ps);\n";
-    os << I << "  sem.resolvedType[&node] = _rty;\n";
-    if (!identField.empty()) {
-      os << I << "  const auto* _id = cfield(node, " << cxx_string_literal(identField) << ");\n";
-      os << I << "  if (_id) {\n";
-      os << I << "    auto _si = sem.resolvedSymbol.find(_id);\n";
-      os << I << "    if (_si != sem.resolvedSymbol.end() && _si->second) {\n";
-      os << I << "      auto* _sym = const_cast<::bucle::sem::Symbol*>(_si->second);\n";
-      os << I << "      _sym->declaredType = _rty;\n";
-      os << I << "      sem.resolvedType[_id] = _rty;\n";
-      os << I << "    }\n";
-      os << I << "  }\n";
-    }
-    os << I << "}\n";
+    os << I << NS << "impl_sem_build_routine_type(_s, "
+       << cxx_string_literal(args.value("routineKind", "Procedure")) << ", "
+       << cxx_string_literal(args.value("parametersField", "")) << ", "
+       << cxx_string_literal(args.value("paramBlockItemsField", "")) << ", "
+       << cxx_string_literal(args.value("paramItemIdentifiersField", "")) << ", "
+       << cxx_string_literal(args.value("identField", "")) << ", "
+       << cxx_string_literal(args.value("returnTypeField", "")) << ");\n";
     return;
   }
 
   if (op == "set_type_from_callee_return_type") {
-    const std::string calleeField = args.value("calleeField", "");
-    os << I << "{\n";
-    os << I << "  const auto* _ty = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  const auto* _ce = cfield(node, " << cxx_string_literal(calleeField) << ");\n";
-    os << I << "  if (_ce) {\n";
-    os << I << "    auto _it = sem.resolvedSymbol.find(_ce);\n";
-    os << I << "    if (_it != sem.resolvedSymbol.end() && _it->second) {\n";
-    os << I << "      const auto* _dt = _it->second->declaredType;\n";
-    os << I << "      if (_dt && _dt->kind == ::bucle::sem::TypeKind::Function\n";
-    os << I << "          && !_dt->params.empty())\n";
-    os << I << "        _ty = _dt->params.front();\n";
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "  sem.resolvedType[&node] = _ty;\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_set_type_from_callee_return_type(_s, "
+       << cxx_string_literal(args.value("calleeField", "")) << ");\n";
     return;
   }
 
   if (op == "apply_unary_operator_typing") {
-    const std::string operField   = (args.contains("operatorField") && args["operatorField"].is_object())
-                                      ? args["operatorField"].value("name", "") : "";
-    const std::string operandField = (args.contains("operand") && args["operand"].is_object())
-                                       ? args["operand"].value("name", "") : "";
-    const std::string tableName   = (args.contains("table") && args["table"].is_object())
-                                      ? args["table"].value("name", "") : "";
-    os << I << "{\n";
-    os << I << "  std::string _op;\n";
-    os << I << "  extract_str(node, " << cxx_string_literal(operField) << ", _op);\n";
-    os << I << "  const auto* _ot = resolved_type(sem, cfield(node, "
-       << cxx_string_literal(operandField) << "));\n";
-    os << I << "  std::string _err;\n";
-    os << I << "  ::bucle::sem::helpers::applyUnaryOperatorTyping(\n";
-    os << I << "    sem, &node, _op, _ot, pkg, " << cxx_string_literal(tableName) << ", &_err);\n";
-    os << I << "}\n";
+    const std::string opFld   = (args.contains("operatorField") && args["operatorField"].is_object())
+                                  ? args["operatorField"].value("name", "") : "";
+    const std::string opndFld = (args.contains("operand") && args["operand"].is_object())
+                                  ? args["operand"].value("name", "") : "";
+    const std::string tblName = (args.contains("table") && args["table"].is_object())
+                                  ? args["table"].value("name", "") : "";
+    os << I << NS << "impl_sem_apply_unary_operator_typing(_s, "
+       << cxx_string_literal(opFld) << ", " << cxx_string_literal(opndFld)
+       << ", " << cxx_string_literal(tblName) << ");\n";
     return;
   }
 
   if (op == "apply_binary_operator_typing") {
-    const std::string operField = (args.contains("operatorField") && args["operatorField"].is_object())
-                                    ? args["operatorField"].value("name", "") : "";
-    const std::string lhsField  = (args.contains("lhs") && args["lhs"].is_object())
-                                    ? args["lhs"].value("name", "") : "";
-    const std::string rhsField  = (args.contains("rhs") && args["rhs"].is_object())
-                                    ? args["rhs"].value("name", "") : "";
-    const std::string tableName = (args.contains("table") && args["table"].is_object())
-                                    ? args["table"].value("name", "") : "";
-    os << I << "{\n";
-    os << I << "  std::string _op;\n";
-    os << I << "  extract_str(node, " << cxx_string_literal(operField) << ", _op);\n";
-    os << I << "  const auto* _lt = resolved_type(sem, cfield(node, "
-       << cxx_string_literal(lhsField) << "));\n";
-    os << I << "  const auto* _rt = resolved_type(sem, cfield(node, "
-       << cxx_string_literal(rhsField) << "));\n";
-    os << I << "  std::string _err;\n";
-    os << I << "  ::bucle::sem::helpers::applyBinaryOperatorTyping(\n";
-    os << I << "    sem, &node, _op, _lt, _rt, pkg, " << cxx_string_literal(tableName) << ", &_err);\n";
-    os << I << "}\n";
+    const std::string opFld   = (args.contains("operatorField") && args["operatorField"].is_object())
+                                  ? args["operatorField"].value("name", "") : "";
+    const std::string lhsFld  = (args.contains("lhs") && args["lhs"].is_object())
+                                  ? args["lhs"].value("name", "") : "";
+    const std::string rhsFld  = (args.contains("rhs") && args["rhs"].is_object())
+                                  ? args["rhs"].value("name", "") : "";
+    const std::string tblName = (args.contains("table") && args["table"].is_object())
+                                  ? args["table"].value("name", "") : "";
+    os << I << NS << "impl_sem_apply_binary_operator_typing(_s, "
+       << cxx_string_literal(opFld) << ", " << cxx_string_literal(lhsFld)
+       << ", " << cxx_string_literal(rhsFld) << ", " << cxx_string_literal(tblName) << ");\n";
     return;
   }
 
   if (op == "bind_builtin_identifier") {
-    const std::string tableName = args.value("table", "");
-    os << I << "{\n";
-    os << I << "  std::string _ident;\n";
-    os << I << "  extract_ident(node, _ident);\n";
-    os << I << "  if (!_ident.empty()) {\n";
-    // Only InputLn is currently supported.
-    os << I << "    if (_ident == \"inputln\") {\n";
-    os << I << "      ::bucle::sem::CallBinding _cb;\n";
-    os << I << "      _cb.builtin = ::bucle::sem::BuiltinKind::InputLn;\n";
-    os << I << "      sem.resolvedCall[&node] = _cb;\n";
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_bind_builtin_identifier(_s, "
+       << cxx_string_literal(args.value("table", "")) << ");\n";
     return;
   }
 
   if (op == "set_type_from_builtin_call_table") {
-    os << I << "{\n";
-    os << I << "  auto _cit = sem.resolvedCall.find(&node);\n";
-    os << I << "  if (_cit != sem.resolvedCall.end()) {\n";
-    os << I << "    if (_cit->second.builtin == ::bucle::sem::BuiltinKind::InputLn)\n";
-    os << I << "      ::bucle::sem::helpers::setBuiltinType(sem, &node, \"string\");\n";
-    os << I << "  }\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_set_type_from_builtin_call_table(_s, "
+       << cxx_string_literal(args.value("table", "")) << ");\n";
     return;
   }
 
   if (op == "resolve_array_type_spec") {
-    const std::string lowField  = args.value("lowField",  "LOW");
-    const std::string highField = args.value("highField", "HIGH");
-    const std::string elemField = args.value("elementTypeField", "ELEMENT_TYPE");
-    os << I << "{\n";
-    os << I << "  const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  double _lowD = 0.0, _highD = 0.0;\n";
-    os << I << "  const ::bucle::ast::BaseASTNode* _lowN = nullptr;\n";
-    os << I << "  node.getField(\"" << lowField << "\", _lowN);\n";
-    os << I << "  if (_lowN) _lowN->getField(\"value\", _lowD);\n";
-    os << I << "  const ::bucle::ast::BaseASTNode* _highN = nullptr;\n";
-    os << I << "  node.getField(\"" << highField << "\", _highN);\n";
-    os << I << "  if (_highN) _highN->getField(\"value\", _highD);\n";
-    os << I << "  const ::bucle::ast::BaseASTNode* _elemN = nullptr;\n";
-    os << I << "  node.getField(\"" << elemField << "\", _elemN);\n";
-    os << I << "  const ::bucle::sem::Type* _elemTy = _err;\n";
-    os << I << "  if (_elemN) {\n";
-    os << I << "    auto _eit = sem.resolvedType.find(_elemN);\n";
-    os << I << "    if (_eit != sem.resolvedType.end() && _eit->second) _elemTy = _eit->second;\n";
-    os << I << "  }\n";
-    os << I << "  sem.resolvedType[&node] = ::bucle::sem::helpers::createArrayType(\n";
-    os << I << "    sem, _elemTy, static_cast<long long>(_lowD), static_cast<long long>(_highD));\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_resolve_array_type_spec(_s, "
+       << cxx_string_literal(args.value("lowField",  "")) << ", "
+       << cxx_string_literal(args.value("highField", "")) << ", "
+       << cxx_string_literal(args.value("elementTypeField", "")) << ");\n";
     return;
   }
 
   if (op == "resolve_array_access_type") {
-    const std::string varField  = args.value("arrayVarField", "ARRAY_VAR");
-    const std::string roleField = args.value("roleField", "role");
-    os << I << "{\n";
-    os << I << "  const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
-    os << I << "  const ::bucle::ast::BaseASTNode* _varN = nullptr;\n";
-    os << I << "  node.getField(\"" << varField << "\", _varN);\n";
-    os << I << "  const ::bucle::sem::Type* _elemTy = _err;\n";
-    os << I << "  if (_varN) {\n";
-    os << I << "    auto _sit = sem.resolvedSymbol.find(_varN);\n";
-    os << I << "    if (_sit != sem.resolvedSymbol.end() && _sit->second) {\n";
-    os << I << "      const auto* _elem = ::bucle::sem::helpers::getArrayElementType(\n";
-    os << I << "        _sit->second->declaredType);\n";
-    os << I << "      if (_elem) _elemTy = _elem;\n";
-    os << I << "    }\n";
-    os << I << "  }\n";
-    os << I << "  sem.resolvedType[&node] = _elemTy;\n";
-    os << I << "  std::string _role;\n";
-    os << I << "  node.getFieldStr(\"" << roleField << "\", _role);\n";
-    os << I << "  ::bucle::sem::helpers::setValueCategory(sem, &node,\n";
-    os << I << "    (_role == \"array_assignment_lhs\")\n";
-    os << I << "      ? ::bucle::sem::ValueCategory::LValue\n";
-    os << I << "      : ::bucle::sem::ValueCategory::RValue);\n";
-    os << I << "}\n";
+    os << I << NS << "impl_sem_resolve_array_access_type(_s, "
+       << cxx_string_literal(args.value("arrayVarField", "")) << ", "
+       << cxx_string_literal(args.value("roleField", "role")) << ");\n";
     return;
   }
 
-  // Fallback for any opcode not yet handled.
-  os << I << "// Unhandled opcode: " << op << "\n";
+  os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 
 // --- Shared helper block emitter ---
-// Generates the static utility functions at the top of passes.cpp.
-void emit_helper_block(std::ostringstream& os, const ::bucle::sem::SemanticPackage& package) {
-  const std::string pkg_fn = "get_" + package.language + "_semantic_package()";
-
-  os << "// ---- Shared walking utilities ----\n\n";
-
-  os << "static bool nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {\n";
-  os << "  std::string typeName;\n";
-  os << "  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);\n";
-  os << "  if (typeName == expected) return true;\n";
-  os << "  const std::string needle = std::string(\"::\") + expected;\n";
-  os << "  return typeName.size() >= needle.size() &&\n";
-  os << "         typeName.compare(typeName.size() - needle.size(),\n";
-  os << "                          needle.size(), needle) == 0;\n";
-  os << "}\n\n";
-
-  os << "static const ::bucle::ast::BaseASTNode* cfield(\n";
-  os << "    const ::bucle::ast::BaseASTNode& n, const char* f) {\n";
-  os << "  const ::bucle::ast::BaseASTNode* child = nullptr;\n";
-  os << "  n.getField(f, child);\n";
-  os << "  return child;\n";
-  os << "}\n\n";
-
-  os << "static const ::bucle::sem::Scope* own_scope(\n";
-  os << "    const ::bucle::sem::Context& sem,\n";
-  os << "    const ::bucle::ast::BaseASTNode* n) {\n";
-  os << "  if (!n) return nullptr;\n";
-  os << "  auto it = sem.owningScope.find(n);\n";
-  os << "  return it != sem.owningScope.end() ? it->second : nullptr;\n";
-  os << "}\n\n";
-
-  os << "static std::vector<const ::bucle::ast::BaseASTNode*>\n";
-  os << "seq_items(const ::bucle::ast::BaseASTNode* head) {\n";
-  os << "  std::vector<const ::bucle::ast::BaseASTNode*> items;\n";
-  os << "  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;\n";
-  os << "  const ::bucle::ast::BaseASTNode* cur = head;\n";
-  os << "  while (cur && seen.insert(cur).second) {\n";
-  os << "    const ::bucle::ast::BaseASTNode* item = nullptr;\n";
-  os << "    const ::bucle::ast::BaseASTNode* next = nullptr;\n";
-  os << "    (void)cur->getField(\"ITEM\", item);\n";
-  os << "    (void)cur->getField(\"NEXT\", next);\n";
-  os << "    if (item) items.push_back(item);\n";
-  os << "    cur = next;\n";
-  os << "  }\n";
-  os << "  return items;\n";
-  os << "}\n\n";
-
-  os << "static bool extract_ident(const ::bucle::ast::BaseASTNode& n, std::string& out) {\n";
-  os << "  if (n.getField(\"identifier\", out)) return true;\n";
-  os << "  if (n.getField(\"tname\", out)) return true;\n";
-  os << "  if (n.getField(\"text\", out)) return true;\n";
-  os << "  return false;\n";
-  os << "}\n\n";
-
-  os << "static bool extract_str(\n";
-  os << "    const ::bucle::ast::BaseASTNode& n, const char* f, std::string& out) {\n";
-  os << "  if (n.getFieldStr(f, out)) return true;\n";
-  os << "  const auto* child = cfield(n, f);\n";
-  os << "  if (!child) return false;\n";
-  os << "  return extract_ident(*child, out);\n";
-  os << "}\n\n";
-
-  os << "static bool ident_role_eq(\n";
-  os << "    const ::bucle::ast::BaseASTNode& n, const char* role) {\n";
-  os << "  std::string r;\n";
-  os << "  n.getField(\"role\", r);\n";
-  os << "  return r == role;\n";
-  os << "}\n\n";
-
-  os << "static void collect_children(\n";
-  os << "    const ::bucle::ast::BaseASTNode& n,\n";
-  os << "    std::vector<const ::bucle::ast::BaseASTNode*>& out) {\n";
-  os << "  for (const auto& fd : n.getFieldDescriptors()) {\n";
-  os << "    ::bucle::ast::FieldRole role = fd.role;\n";
-  os << "    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)\n";
-  os << "      role = ::bucle::ast::FieldRole::Child;\n";
-  os << "    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;\n";
-  os << "    void* raw = nullptr;\n";
-  os << "    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&n), raw) || !raw)\n";
-  os << "      continue;\n";
-  os << "    out.push_back(static_cast<const ::bucle::ast::BaseASTNode*>(raw));\n";
-  os << "  }\n";
-  os << "}\n\n";
-
-  os << "static const ::bucle::sem::Type* resolved_type(\n";
-  os << "    const ::bucle::sem::Context& sem,\n";
-  os << "    const ::bucle::ast::BaseASTNode* n) {\n";
-  os << "  if (!n) return nullptr;\n";
-  os << "  auto it = sem.resolvedType.find(n);\n";
-  os << "  return it != sem.resolvedType.end() ? it->second : nullptr;\n";
-  os << "}\n\n";
+// Emits dispatch-level helpers used by match conditions and walk functions.
+// Per-step helpers have moved to sem_ops.cpp; only 4 helpers remain here.
+void emit_helper_block(std::ostringstream& os, const ::bucle::sem::SemanticPackage&) {
+  os << ::bucle::gen::tpl::SEM_PASS_HELPERS;
 }
 
 // --- Pass process function emitter ---
@@ -964,7 +616,8 @@ void emit_pass_process_fn(std::ostringstream& os,
   os << "    ::bucle::sem::Context& sem,\n";
   os << "    const ::bucle::sem::Scope* encl) {\n";
   os << "  const auto& pkg = get_" << package.language << "_semantic_package();\n";
-  os << "  (void)pkg; (void)encl;\n";
+  os << "  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};\n";
+  os << "  (void)_s; (void)encl;\n";
 
   for (const auto& rule : pass.rules) {
     const std::string cond = emit_match_cond(rule.match);
@@ -1048,6 +701,7 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
 
   os << "#include <bucle/langs/" << package.language << "/sem/package.hpp>\n";
   os << "#include <bucle/langs/" << package.language << "/sem/passes.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/ops/sem_ops.hpp>\n";
   os << "#include <bucle/compiler/sem/passes/ast_pass.hpp>\n";
   os << "#include <bucle/compiler/sem/passes/registry.hpp>\n";
   os << "#include <bucle/compiler/sem/helpers.hpp>\n";

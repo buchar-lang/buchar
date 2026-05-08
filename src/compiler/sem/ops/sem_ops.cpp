@@ -1,0 +1,454 @@
+// =============================================
+// File: src/compiler/sem/ops/sem_ops.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/compiler/sem/ops/sem_ops.hpp>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/names.hpp>
+
+#include <cmath>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+namespace bucle::sem::ops {
+namespace {
+
+// ============================================================
+// Private helpers — used internally by all impl_sem_* functions.
+// Not exposed in the header; callers interact only through impl_sem_*.
+// ============================================================
+
+static const ::bucle::ast::BaseASTNode*
+child_field_node(const ::bucle::ast::BaseASTNode& node, const std::string& field) {
+  if (field.empty()) return nullptr;
+  const ::bucle::ast::BaseASTNode* child = nullptr;
+  (void)node.getField(field, child);
+  return child;
+}
+
+static bool extract_identifier_like_text(const ::bucle::ast::BaseASTNode& node, std::string& out) {
+  if (node.getField("identifier", out)) return true;
+  if (node.getField("tname",      out)) return true;
+  if (node.getField("text",       out)) return true;
+  return false;
+}
+
+static bool extract_string_operand(const ::bucle::ast::BaseASTNode& node,
+                                   const std::string& field, std::string& out) {
+  if (node.getFieldStr(field, out)) return true;
+  const auto* child = child_field_node(node, field);
+  if (!child) return false;
+  return extract_identifier_like_text(*child, out);
+}
+
+static std::vector<const ::bucle::ast::BaseASTNode*>
+collect_sequence_items(const ::bucle::ast::BaseASTNode* head) {
+  std::vector<const ::bucle::ast::BaseASTNode*> items;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const ::bucle::ast::BaseASTNode* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    (void)cur->getField("ITEM", item);
+    (void)cur->getField("NEXT", next);
+    if (item) items.push_back(item);
+    cur = next;
+  }
+  return items;
+}
+
+static const Type* resolved_type_for_node(const Context& sem, const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return nullptr;
+  auto it = sem.resolvedType.find(n);
+  return it != sem.resolvedType.end() ? it->second : nullptr;
+}
+
+} // namespace
+
+// ============================================================
+// impl_sem_* function bodies
+// ============================================================
+
+void impl_sem_create_scope(SemOpState& s, ScopeKind kind, const Scope* parent) {
+  s.sem.createScope(kind, parent, s.currentNode);
+}
+
+void impl_sem_set_owning_scope(SemOpState& s) {
+  if (!s.currentNode) return;
+  const Scope* sc = helpers::scopeByOwner(s.sem, s.currentNode);
+  if (sc) helpers::setOwningScope(s.sem, s.currentNode, s.currentNode);
+}
+
+void impl_sem_declare_symbol(SemOpState& s,
+                              const std::string& nameField,
+                              SymbolKind kind,
+                              const Scope* scope,
+                              bool record) {
+  if (!s.currentNode || !scope) return;
+  const auto* declNode = child_field_node(*s.currentNode, nameField);
+  std::string name;
+  if (!declNode || !extract_identifier_like_text(*declNode, name)) return;
+  const bool isMut = (kind == SymbolKind::Variable || kind == SymbolKind::Parameter);
+  const auto* sym = helpers::declareSymbol(s.sem, scope, kind, name, declNode, isMut, s.package);
+  if (record && declNode && sym) s.sem.resolvedSymbol[declNode] = sym;
+}
+
+void impl_sem_declare_symbols_from_sequence(SemOpState& s,
+                                            const std::string& namesField,
+                                            SymbolKind kind,
+                                            const Scope* scope,
+                                            bool record) {
+  if (!s.currentNode || !scope) return;
+  const auto* head = child_field_node(*s.currentNode, namesField);
+  const bool isMut = (kind == SymbolKind::Variable || kind == SymbolKind::Parameter);
+  for (const auto* item : collect_sequence_items(head)) {
+    std::string name;
+    if (!extract_identifier_like_text(*item, name)) continue;
+    const auto* sym = helpers::declareSymbol(s.sem, scope, kind, name, item, isMut, s.package);
+    if (record && sym) s.sem.resolvedSymbol[item] = sym;
+  }
+}
+
+void impl_sem_bind_identifier(SemOpState& s, const Scope* scope) {
+  if (!s.currentNode) return;
+  std::string name;
+  if (!extract_identifier_like_text(*s.currentNode, name)) return;
+  helpers::bindIdentifier(s.sem, s.currentNode, name, scope, s.package);
+}
+
+void impl_sem_bind_builtin(SemOpState& s,
+                            const std::string& calleeField,
+                            bool onlyIfNoResolvedSymbol) {
+  if (!s.currentNode) return;
+  const auto* callee = child_field_node(*s.currentNode, calleeField);
+  if (!callee) return;
+  std::string name;
+  if (!extract_identifier_like_text(*callee, name)) return;
+  helpers::bindBuiltinCall(s.sem, s.currentNode, callee, name, onlyIfNoResolvedSymbol, s.package);
+}
+
+void impl_sem_set_type(SemOpState& s, const std::string& typeName) {
+  helpers::setBuiltinType(s.sem, s.currentNode, typeName);
+}
+
+void impl_sem_set_type_from_symbol(SemOpState& s, const std::string& symbolNodeField) {
+  if (!s.currentNode) return;
+  const auto* symNode = child_field_node(*s.currentNode, symbolNodeField);
+  helpers::setTypeFromSymbol(s.sem, s.currentNode, symNode);
+}
+
+void impl_sem_set_type_from_scalar_field(SemOpState& s, const std::string& field) {
+  if (!s.currentNode) return;
+  std::string typeName;
+  if (!extract_string_operand(*s.currentNode, field, typeName)) {
+    helpers::setBuiltinType(s.sem, s.currentNode, "error");
+    return;
+  }
+  const std::string key = canonicalize_name(typeName, s.package.namePolicy.caseSensitive);
+  helpers::setBuiltinType(s.sem, s.currentNode, key);
+}
+
+void impl_sem_set_value_category(SemOpState& s, ValueCategory category) {
+  helpers::setValueCategory(s.sem, s.currentNode, category);
+}
+
+void impl_sem_set_const_literal(SemOpState& s,
+                                 ConstValue::Kind constKind,
+                                 const std::string& valueField) {
+  if (!s.currentNode) return;
+  ConstValue cv;
+  cv.kind = constKind;
+  switch (constKind) {
+    case ConstValue::Kind::String: {
+      std::string text;
+      if (!s.currentNode->getField(valueField, text)) return;
+      cv.stringValue = std::move(text);
+      break;
+    }
+    case ConstValue::Kind::Bool: {
+      std::string bt;
+      if (!s.currentNode->getFieldStr(valueField, bt)) return;
+      const std::string bk = canonicalize_name(bt, false);
+      cv.boolValue = (bk == "true" || bk == "1");
+      break;
+    }
+    case ConstValue::Kind::Int: {
+      double d = 0.0;
+      if (!s.currentNode->getField(valueField, d)) return;
+      cv.intValue = static_cast<long long>(d);
+      break;
+    }
+    case ConstValue::Kind::Real: {
+      double d = 0.0;
+      if (!s.currentNode->getField(valueField, d)) return;
+      cv.realValue = d;
+      break;
+    }
+  }
+  helpers::setConstValue(s.sem, s.currentNode, std::move(cv));
+}
+
+void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valueField) {
+  if (!s.currentNode) return;
+  double d = 0.0;
+  if (!s.currentNode->getField(valueField, d)) {
+    helpers::setBuiltinType(s.sem, s.currentNode, "error");
+    return;
+  }
+  const bool isIntegral = (std::floor(d) == d);
+  ConstValue cv;
+  if (isIntegral) {
+    helpers::setBuiltinType(s.sem, s.currentNode, "integer");
+    cv.kind     = ConstValue::Kind::Int;
+    cv.intValue = static_cast<long long>(d);
+  } else {
+    helpers::setBuiltinType(s.sem, s.currentNode, "real");
+    cv.kind      = ConstValue::Kind::Real;
+    cv.realValue = d;
+  }
+  helpers::setConstValue(s.sem, s.currentNode, std::move(cv));
+}
+
+void impl_sem_set_type_and_category_from_symbol(SemOpState& s) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  auto it = s.sem.resolvedSymbol.find(s.currentNode);
+  if (it != s.sem.resolvedSymbol.end() && it->second) {
+    const Symbol* sym = it->second;
+    const Type* ty = sym->declaredType;
+    if (sym->kind == SymbolKind::Function && ty
+        && ty->kind == TypeKind::Function && !ty->params.empty())
+      ty = ty->params.front();
+    s.sem.resolvedType[s.currentNode] = ty ? ty : errorType;
+    const bool mutableLvalue =
+        sym->isMutable &&
+        sym->kind != SymbolKind::Builtin   &&
+        sym->kind != SymbolKind::Procedure &&
+        sym->kind != SymbolKind::Function;
+    helpers::setValueCategory(s.sem, s.currentNode,
+        mutableLvalue ? ValueCategory::LValue : ValueCategory::RValue);
+  } else {
+    s.sem.resolvedType[s.currentNode] = errorType;
+    helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::Invalid);
+  }
+}
+
+void impl_sem_propagate_child_type_to_declaration(SemOpState& s,
+                                                   const std::string& typeChildField,
+                                                   const std::string& identifiersField) {
+  if (!s.currentNode) return;
+  const auto* typeChild = child_field_node(*s.currentNode, typeChildField);
+  const Type* type = resolved_type_for_node(s.sem, typeChild);
+  if (!type) type = helpers::ensureBuiltinType(s.sem, "error");
+  s.sem.resolvedType[s.currentNode] = type;
+  const auto* idents = child_field_node(*s.currentNode, identifiersField);
+  for (const auto* item : collect_sequence_items(idents)) {
+    auto it = s.sem.resolvedSymbol.find(item);
+    if (it == s.sem.resolvedSymbol.end() || !it->second) continue;
+    auto* sym = const_cast<Symbol*>(it->second);
+    sym->declaredType = type;
+    s.sem.resolvedType[item] = type;
+  }
+}
+
+void impl_sem_propagate_const_value(SemOpState& s,
+                                     const std::string& identField,
+                                     const std::string& valueChildField) {
+  if (!s.currentNode) return;
+  const auto* valueChild = child_field_node(*s.currentNode, valueChildField);
+  const auto* identChild = child_field_node(*s.currentNode, identField);
+  const Type* type = resolved_type_for_node(s.sem, valueChild);
+  if (!type) type = helpers::ensureBuiltinType(s.sem, "error");
+  s.sem.resolvedType[s.currentNode] = type;
+  if (identChild) {
+    auto symIt = s.sem.resolvedSymbol.find(identChild);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+      const_cast<Symbol*>(symIt->second)->declaredType = type;
+    if (valueChild) {
+      auto cvIt = s.sem.constValue.find(valueChild);
+      if (cvIt != s.sem.constValue.end()) s.sem.constValue[identChild] = cvIt->second;
+    }
+  }
+}
+
+void impl_sem_build_routine_type(SemOpState& s,
+                                  const std::string& routineKind,
+                                  const std::string& paramsField,
+                                  const std::string& itemsField,
+                                  const std::string& itemIdField,
+                                  const std::string& identField,
+                                  const std::string& returnTypeField) {
+  if (!s.currentNode) return;
+  const TypeKind kind = (routineKind == "Function") ? TypeKind::Function : TypeKind::Procedure;
+  std::vector<const Type*> paramTypes;
+  if (kind == TypeKind::Function && !returnTypeField.empty()) {
+    const auto* retChild = child_field_node(*s.currentNode, returnTypeField);
+    const Type* retType = resolved_type_for_node(s.sem, retChild);
+    if (!retType) retType = helpers::ensureBuiltinType(s.sem, "error");
+    paramTypes.push_back(retType);
+  }
+  const auto* paramsBlock = child_field_node(*s.currentNode, paramsField);
+  if (paramsBlock) {
+    const auto* items = child_field_node(*paramsBlock, itemsField);
+    for (const auto* item : collect_sequence_items(items)) {
+      const Type* itemType = resolved_type_for_node(s.sem, item);
+      if (!itemType) itemType = helpers::ensureBuiltinType(s.sem, "error");
+      if (!itemIdField.empty()) {
+        const auto* idents = child_field_node(*item, itemIdField);
+        for (const auto* ident : collect_sequence_items(idents)) {
+          (void)ident;
+          paramTypes.push_back(itemType);
+        }
+      } else {
+        paramTypes.push_back(itemType);
+      }
+    }
+  }
+  Type* routineType = helpers::ensureRoutineType(s.sem, kind, paramTypes);
+  s.sem.resolvedType[s.currentNode] = routineType;
+  const auto* identChild = child_field_node(*s.currentNode, identField);
+  if (identChild) {
+    auto symIt = s.sem.resolvedSymbol.find(identChild);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+      auto* sym = const_cast<Symbol*>(symIt->second);
+      sym->declaredType = routineType;
+      s.sem.resolvedType[identChild] = routineType;
+    }
+  }
+}
+
+void impl_sem_set_type_from_callee_return_type(SemOpState& s, const std::string& calleeField) {
+  if (!s.currentNode) return;
+  const Type* type = helpers::ensureBuiltinType(s.sem, "error");
+  const auto* callee = child_field_node(*s.currentNode, calleeField);
+  if (callee) {
+    auto it = s.sem.resolvedSymbol.find(callee);
+    if (it != s.sem.resolvedSymbol.end() && it->second) {
+      const Type* decl = it->second->declaredType;
+      if (decl && decl->kind == TypeKind::Function && !decl->params.empty())
+        type = decl->params.front();
+    }
+  }
+  s.sem.resolvedType[s.currentNode] = type;
+}
+
+void impl_sem_apply_unary_operator_typing(SemOpState& s,
+                                           const std::string& operatorField,
+                                           const std::string& operandField,
+                                           const std::string& tableName) {
+  if (!s.currentNode) return;
+  std::string oper;
+  extract_string_operand(*s.currentNode, operatorField, oper);
+  const auto* operandNode = child_field_node(*s.currentNode, operandField);
+  const Type* operandType = resolved_type_for_node(s.sem, operandNode);
+  std::string err;
+  helpers::applyUnaryOperatorTyping(s.sem, s.currentNode, oper, operandType,
+                                    s.package, tableName, &err);
+}
+
+void impl_sem_apply_binary_operator_typing(SemOpState& s,
+                                            const std::string& operatorField,
+                                            const std::string& lhsField,
+                                            const std::string& rhsField,
+                                            const std::string& tableName) {
+  if (!s.currentNode) return;
+  std::string oper;
+  extract_string_operand(*s.currentNode, operatorField, oper);
+  const auto* lhsNode = child_field_node(*s.currentNode, lhsField);
+  const auto* rhsNode = child_field_node(*s.currentNode, rhsField);
+  const Type* lhsType = resolved_type_for_node(s.sem, lhsNode);
+  const Type* rhsType = resolved_type_for_node(s.sem, rhsNode);
+  std::string err;
+  helpers::applyBinaryOperatorTyping(s.sem, s.currentNode, oper, lhsType, rhsType,
+                                     s.package, tableName, &err);
+}
+
+void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableName) {
+  if (!s.currentNode) return;
+  if (!s.package.tables.contains(tableName)) return;
+  const auto& table = s.package.tables[tableName];
+  if (!table.is_object()) return;
+  std::string identText;
+  extract_identifier_like_text(*s.currentNode, identText);
+  if (identText.empty() || !table.contains(identText)) return;
+  const std::string kindName = table[identText].get<std::string>();
+  BuiltinKind bk = BuiltinKind::None;
+  if (kindName == "InputLn") bk = BuiltinKind::InputLn;
+  if (bk == BuiltinKind::None) return;
+  CallBinding binding;
+  binding.builtin = bk;
+  s.sem.resolvedCall[s.currentNode] = binding;
+}
+
+void impl_sem_set_type_from_builtin_call_table(SemOpState& s, const std::string& tableName) {
+  if (!s.currentNode) return;
+  if (!s.package.tables.contains(tableName)) return;
+  auto callIt = s.sem.resolvedCall.find(s.currentNode);
+  if (callIt == s.sem.resolvedCall.end()) return;
+  std::string kindName;
+  switch (callIt->second.builtin) {
+    case BuiltinKind::InputLn: kindName = "InputLn"; break;
+    default: break;
+  }
+  if (kindName.empty()) return;
+  const auto& table = s.package.tables[tableName];
+  if (!table.is_object() || !table.contains(kindName)) return;
+  const std::string typeName = table[kindName].get<std::string>();
+  const std::string key = canonicalize_name(typeName, s.package.namePolicy.caseSensitive);
+  helpers::setBuiltinType(s.sem, s.currentNode, key);
+}
+
+void impl_sem_resolve_array_type_spec(SemOpState& s,
+                                       const std::string& lowField,
+                                       const std::string& highField,
+                                       const std::string& elemField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+
+  double lowD = 0.0;
+  const auto* lowNode = child_field_node(*s.currentNode, lowField);
+  if (lowNode) lowNode->getField("value", lowD);
+
+  double highD = 0.0;
+  const auto* highNode = child_field_node(*s.currentNode, highField);
+  if (highNode) highNode->getField("value", highD);
+
+  const auto* elemNode = child_field_node(*s.currentNode, elemField);
+  const Type* elemType = errorType;
+  if (elemNode) {
+    auto it = s.sem.resolvedType.find(elemNode);
+    if (it != s.sem.resolvedType.end() && it->second) elemType = it->second;
+  }
+
+  s.sem.resolvedType[s.currentNode] = helpers::createArrayType(
+      s.sem, elemType, static_cast<long long>(lowD), static_cast<long long>(highD));
+}
+
+void impl_sem_resolve_array_access_type(SemOpState& s,
+                                         const std::string& varField,
+                                         const std::string& roleField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  const auto* varNode = child_field_node(*s.currentNode, varField);
+  const Type* elemType = errorType;
+  if (varNode) {
+    auto symIt = s.sem.resolvedSymbol.find(varNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+      const Type* elem = helpers::getArrayElementType(symIt->second->declaredType);
+      if (elem) elemType = elem;
+    }
+  }
+  s.sem.resolvedType[s.currentNode] = elemType;
+
+  std::string role;
+  s.currentNode->getFieldStr(roleField, role);
+  helpers::setValueCategory(s.sem, s.currentNode,
+      (role == "array_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
+}
+
+} // namespace bucle::sem::ops

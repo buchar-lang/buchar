@@ -1,0 +1,145 @@
+// =============================================
+// File: include/bucle/compiler/sem/ops/sem_ops.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_SEM_OPS_SEM_OPS_HPP
+#define BUCLE_SEM_OPS_SEM_OPS_HPP
+
+#include <bucle/compiler/sem/ops/sem_op_state.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+
+#include <string>
+
+namespace bucle::sem::ops {
+
+// All impl_sem_* functions share the same contract:
+//   - SemOpState& s — shared execution context (sem, package, currentNode, enclosingScope)
+//   - opcode-specific resolved values — enums, field names, or literal values extracted
+//     from the JSON contract at gen-time (hardcoded path) or at runtime (interpreter path)
+//
+// Single source of truth for what each semantic opcode does.
+// Both the dynamic interpreter and the compiled-in ASTPass call these.
+
+// ---- Scope opcodes ----
+
+void impl_sem_create_scope(SemOpState& s, ScopeKind kind, const Scope* parent);
+
+void impl_sem_set_owning_scope(SemOpState& s);
+
+// ---- Symbol declaration opcodes ----
+
+// nameField: AST field name that holds the identifier child node.
+// scope: caller-resolved scope pointer (enclosingScope or owningScope lookup).
+// record: whether to write the decl node into sem.resolvedSymbol.
+void impl_sem_declare_symbol(SemOpState& s,
+                              const std::string& nameField,
+                              SymbolKind kind,
+                              const Scope* scope,
+                              bool record);
+
+// namesField: AST field name of the linked-list head of identifier nodes.
+void impl_sem_declare_symbols_from_sequence(SemOpState& s,
+                                            const std::string& namesField,
+                                            SymbolKind kind,
+                                            const Scope* scope,
+                                            bool record);
+
+// ---- Identifier binding opcodes ----
+
+// scope: caller-resolved scope pointer (usually owningScope of currentNode).
+void impl_sem_bind_identifier(SemOpState& s, const Scope* scope);
+
+// calleeField: AST field name of the callee child node.
+void impl_sem_bind_builtin(SemOpState& s,
+                            const std::string& calleeField,
+                            bool onlyIfNoResolvedSymbol);
+
+// ---- Type resolution opcodes ----
+
+void impl_sem_set_type(SemOpState& s, const std::string& typeName);
+
+// symbolNodeField: AST field name of the node whose resolvedSymbol gives the type.
+void impl_sem_set_type_from_symbol(SemOpState& s, const std::string& symbolNodeField);
+
+// field: scalar AST field whose text value is the type name.
+void impl_sem_set_type_from_scalar_field(SemOpState& s, const std::string& field);
+
+void impl_sem_set_value_category(SemOpState& s, ValueCategory category);
+
+// constKind: the literal kind (Int, Real, String, Bool).
+// valueField: AST field name holding the literal value.
+void impl_sem_set_const_literal(SemOpState& s,
+                                 ConstValue::Kind constKind,
+                                 const std::string& valueField);
+
+// valueField: AST field name holding the numeric value (double).
+void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valueField);
+
+void impl_sem_set_type_and_category_from_symbol(SemOpState& s);
+
+// ---- Propagation opcodes ----
+
+void impl_sem_propagate_child_type_to_declaration(SemOpState& s,
+                                                   const std::string& typeChildField,
+                                                   const std::string& identifiersField);
+
+void impl_sem_propagate_const_value(SemOpState& s,
+                                     const std::string& identField,
+                                     const std::string& valueChildField);
+
+// ---- Routine type opcodes ----
+
+// routineKind: "Procedure" or "Function".
+// returnTypeField: empty for procedures.
+void impl_sem_build_routine_type(SemOpState& s,
+                                  const std::string& routineKind,
+                                  const std::string& paramsField,
+                                  const std::string& itemsField,
+                                  const std::string& itemIdField,
+                                  const std::string& identField,
+                                  const std::string& returnTypeField);
+
+void impl_sem_set_type_from_callee_return_type(SemOpState& s,
+                                                const std::string& calleeField);
+
+// ---- Operator typing opcodes ----
+
+// operatorField / operandField: AST field names.
+// tableName: lookup table name in package.tables.
+void impl_sem_apply_unary_operator_typing(SemOpState& s,
+                                           const std::string& operatorField,
+                                           const std::string& operandField,
+                                           const std::string& tableName);
+
+void impl_sem_apply_binary_operator_typing(SemOpState& s,
+                                            const std::string& operatorField,
+                                            const std::string& lhsField,
+                                            const std::string& rhsField,
+                                            const std::string& tableName);
+
+// ---- Builtin table opcodes ----
+
+void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableName);
+
+void impl_sem_set_type_from_builtin_call_table(SemOpState& s, const std::string& tableName);
+
+// ---- Array type opcodes ----
+
+void impl_sem_resolve_array_type_spec(SemOpState& s,
+                                       const std::string& lowField,
+                                       const std::string& highField,
+                                       const std::string& elemField);
+
+void impl_sem_resolve_array_access_type(SemOpState& s,
+                                         const std::string& varField,
+                                         const std::string& roleField);
+
+} // namespace bucle::sem::ops
+
+#endif // BUCLE_SEM_OPS_SEM_OPS_HPP
