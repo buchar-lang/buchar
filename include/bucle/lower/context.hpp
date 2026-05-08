@@ -8,8 +8,8 @@
 #define BUCLE_LOWER_CONTEXT_HPP
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/bir/module.hpp>
-#include <bucle/bir/builder.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/bir/builder.hpp>
 #include <bucle/sem/context.hpp>
 #include <bucle/sem/symbol.hpp>
 #include <bucle/sem/type.hpp>

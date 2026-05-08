@@ -8,7 +8,7 @@
 #define BUCLE_LANGUAGES_PASCALLI_INTERFACE_LOWERING_ENTRYPOINT_HPP
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/bir/module.hpp>
+#include <bucle/compiler/bir/module.hpp>
 #include <bucle/lowering/ast_to_bir.hpp>
 
 namespace bucle::langs::pascalli::lowering {

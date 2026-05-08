@@ -8,8 +8,8 @@
 
 #include <bucle/ast/ast_node_factory.hpp>
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/bir/instruction.hpp>
-#include <bucle/bir/module.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/module.hpp>
 #include <bucle/lower/context.hpp>
 #include <bucle/sem/builtin.hpp>
 #include <bucle/sem/context.hpp>

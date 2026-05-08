@@ -11,7 +11,7 @@
 #include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
 #include <bucle/langs/pascalli/ast/pascalli_declarations.hpp>
-#include <bucle/bir/instruction.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/sem/builtin.hpp>
 #include <bucle/sem/names.hpp>
 #include <bucle/sem/symbol.hpp>

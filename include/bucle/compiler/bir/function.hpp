@@ -9,8 +9,8 @@
 
 #include <string>
 #include <deque>
-#include <bucle/bir/basic_block.hpp>
-#include <bucle/bir/types.hpp>
+#include <bucle/compiler/bir/basic_block.hpp>
+#include <bucle/compiler/bir/types.hpp>
 
 namespace bucle::bir {
 

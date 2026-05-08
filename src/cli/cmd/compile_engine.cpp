@@ -34,9 +34,9 @@
 #include <bucle/passes/ast_pass.hpp>              
 #include <bucle/passes/bir_pass.hpp>              
 
-#include <bucle/bir/module.hpp>                   
-#include <bucle/bir/printer.hpp>                  
-#include <bucle/bir/verifier.hpp>                 
+#include <bucle/compiler/bir/module.hpp>                   
+#include <bucle/compiler/bir/printer.hpp>                  
+#include <bucle/compiler/bir/verifier.hpp>                 
 
 #include <bucle/lowering/ast_to_bir.hpp>          
 #include <bucle/lowering/bir_to_llvm.hpp>         

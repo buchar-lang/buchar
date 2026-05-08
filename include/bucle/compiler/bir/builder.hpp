@@ -7,8 +7,8 @@
 #ifndef BUCLE_BIR_BUILDER_HPP
 #define BUCLE_BIR_BUILDER_HPP
 
-#include <bucle/bir/module.hpp>
-#include <bucle/bir/instruction.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
 #include <initializer_list>
 #include <string>
 #include <vector>

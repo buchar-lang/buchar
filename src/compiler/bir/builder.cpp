@@ -1,10 +1,10 @@
 // =============================================
-// File: src\bir\builder.cpp
+// File: src\compiler\bir\builder.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/bir/builder.hpp>
+#include <bucle/compiler/bir/builder.hpp>
 #include <algorithm>
 
 namespace bucle::bir {

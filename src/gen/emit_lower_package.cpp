@@ -742,7 +742,7 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
-  os << "#include <bucle/bir/module.hpp>\n";
+  os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/lower/context.hpp>\n";
   os << "#include <bucle/sem/context.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
@@ -767,8 +767,8 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "#include <bucle/langs/" << pkg.language << "/lowering/lowering_engine.hpp>\n\n";
   os << "#include <bucle/ast/ast_node_factory.hpp>\n";
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
-  os << "#include <bucle/bir/instruction.hpp>\n";
-  os << "#include <bucle/bir/module.hpp>\n";
+  os << "#include <bucle/compiler/bir/instruction.hpp>\n";
+  os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/lower/context.hpp>\n";
   os << "#include <bucle/sem/builtin.hpp>\n";
   os << "#include <bucle/sem/context.hpp>\n";

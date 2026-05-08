@@ -5,11 +5,11 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/lowering/bir_to_llvm.hpp>
-#include <bucle/bir/module.hpp>
-#include <bucle/bir/function.hpp>
-#include <bucle/bir/basic_block.hpp>
-#include <bucle/bir/instruction.hpp>
-#include <bucle/bir/types.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/bir/function.hpp>
+#include <bucle/compiler/bir/basic_block.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/types.hpp>
 
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/IRBuilder.h>

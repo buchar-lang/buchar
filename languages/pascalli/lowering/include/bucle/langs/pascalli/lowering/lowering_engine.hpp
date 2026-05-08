@@ -8,7 +8,7 @@
 #define LANGUAGES_PASCALLI_LOWERING_INCLUDE_BUCLE_LANGS_PASCALLI_LOWERING_LOWERING_ENGINE_HPP
 
 #include <bucle/ast/ast_kernel.hpp>
-#include <bucle/bir/module.hpp>
+#include <bucle/compiler/bir/module.hpp>
 #include <bucle/lower/context.hpp>
 #include <bucle/sem/context.hpp>
 

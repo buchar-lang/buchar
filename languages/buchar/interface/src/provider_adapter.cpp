@@ -19,7 +19,7 @@
 // Keep all language-specific registrations here so maintainers have one place
 // to review how this language integrates with the shared BUCLE pipeline.
 #include <bucle/ast/ast_kernel.hpp>            // BaseASTNode
-#include <bucle/bir/module.hpp>                // bucle::bir::Module
+#include <bucle/compiler/bir/module.hpp>                // bucle::bir::Module
 #include <bucle/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
 //#include <bucle/passes/registry.hpp>         // (future) language BIR/AST pass registrations
 //#include <bucle/lowering/bir_to_llvm.hpp>    // (future) custom BIR->LLVM hooks if needed

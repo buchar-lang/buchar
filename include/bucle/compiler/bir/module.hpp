@@ -10,8 +10,8 @@
 #include <string>
 #include <deque>
 #include <vector>
-#include <bucle/bir/function.hpp>
-#include <bucle/bir/types.hpp>
+#include <bucle/compiler/bir/function.hpp>
+#include <bucle/compiler/bir/types.hpp>
 
 namespace bucle::bir {
 

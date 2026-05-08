@@ -1,15 +1,15 @@
 // =============================================
-// File: src\bir\printer.cpp
+// File: src\compiler\bir\printer.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/bir/printer.hpp>
-#include <bucle/bir/module.hpp>
-#include <bucle/bir/instruction.hpp>
-#include <bucle/bir/function.hpp>
-#include <bucle/bir/basic_block.hpp>
-#include <bucle/bir/types.hpp>
+#include <bucle/compiler/bir/printer.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/function.hpp>
+#include <bucle/compiler/bir/basic_block.hpp>
+#include <bucle/compiler/bir/types.hpp>
 #include <iostream>
 #include <string>
 

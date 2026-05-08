@@ -5,7 +5,7 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 #include <bucle/lowering/ast_to_bir.hpp>
-#include <bucle/bir/module.hpp>
+#include <bucle/compiler/bir/module.hpp>
 #include <unordered_map>
 #include <mutex>
 #include <stdexcept>

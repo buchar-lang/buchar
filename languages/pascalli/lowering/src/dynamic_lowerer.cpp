@@ -12,7 +12,7 @@
 #include <bucle/lower/execution.hpp>
 #include <bucle/lower/package.hpp>
 #include <bucle/sem/context.hpp>
-#include <bucle/bir/module.hpp>
+#include <bucle/compiler/bir/module.hpp>
 
 using namespace bucle::lower;
 

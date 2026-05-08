@@ -9,8 +9,8 @@
 
 #include <vector>
 #include <string>
-#include <bucle/bir/types.hpp>
-#include <bucle/bir/value.hpp>
+#include <bucle/compiler/bir/types.hpp>
+#include <bucle/compiler/bir/value.hpp>
 
 namespace bucle::bir {
 
