@@ -263,6 +263,14 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_llvmutil
 )
 
+# ---- lowering ops (shared opcode implementations; used by interpreter + hardcoded path) ----
+add_library(bucle_lower_ops STATIC
+  ${BUCLE_SRC_DIR}/compiler/lowering/ops/lower_ops.cpp
+)
+target_include_directories(bucle_lower_ops PUBLIC ${BUCLE_INCLUDE_DIR})
+target_link_libraries(bucle_lower_ops PUBLIC bucle::ast_core bucle_bir bucle_sem)
+add_library(bucle::lower_ops ALIAS bucle_lower_ops)
+
 # ---- dyn-lower (dynamic lowering interpreter) ----
 add_library(bucle_lower STATIC
   ${BUCLE_SRC_DIR}/compiler/dyn-lower/package.cpp
@@ -272,7 +280,7 @@ add_library(bucle_lower STATIC
 )
 target_include_directories(bucle_lower PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_lower PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
-target_link_libraries(bucle_lower PUBLIC bucle::ast_core)
+target_link_libraries(bucle_lower PUBLIC bucle::ast_core bucle::lower_ops)
 add_library(bucle::lower ALIAS bucle_lower)
 
 # ---- semantic analysis core ----

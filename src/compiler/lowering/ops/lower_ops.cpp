@@ -1,0 +1,903 @@
+// =============================================
+// File: src/compiler/lowering/ops/lower_ops.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/compiler/lowering/ops/lower_ops.hpp>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+using namespace bucle::bir;
+
+namespace bucle::lower::ops {
+namespace {
+
+// ============================================================
+// Private helpers — used internally by all impl_* functions.
+// These are intentionally not exposed in the header; callers
+// interact only through the impl_* interface.
+// ============================================================
+
+static std::vector<const ::bucle::ast::BaseASTNode*>
+collect_sequence_items(const ::bucle::ast::BaseASTNode* head) {
+  std::vector<const ::bucle::ast::BaseASTNode*> items;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const ::bucle::ast::BaseASTNode* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    (void)cur->getField("ITEM", item);
+    (void)cur->getField("NEXT", next);
+    if (item) items.push_back(item);
+    cur = next;
+  }
+  return items;
+}
+
+static const ::bucle::ast::BaseASTNode*
+child_field(const ::bucle::ast::BaseASTNode& node, const std::string& field) {
+  if (field.empty()) return nullptr;
+  const ::bucle::ast::BaseASTNode* child = nullptr;
+  (void)node.getField(field, child);
+  return child;
+}
+
+static bool block_has_terminator(const BasicBlock* BB) {
+  if (!BB || BB->insts.empty()) return false;
+  const auto op = BB->insts.back().op;
+  return op == Op::Ret || op == Op::Br || op == Op::CondBr;
+}
+
+static const ::bucle::sem::Type*
+resolved_type(const LoweringContext& C, const ::bucle::ast::BaseASTNode* n) {
+  if (!C.S || !n) return nullptr;
+  auto it = C.S->resolvedType.find(n);
+  return it != C.S->resolvedType.end() ? it->second : nullptr;
+}
+
+static const ::bucle::sem::Symbol*
+resolved_symbol(const LoweringContext& C, const ::bucle::ast::BaseASTNode* n) {
+  if (!C.S || !n) return nullptr;
+  auto it = C.S->resolvedSymbol.find(n);
+  return it != C.S->resolvedSymbol.end() ? it->second : nullptr;
+}
+
+static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sym) {
+  if (!sym) return kNoValue;
+  auto it = C.slots.find(sym);
+  return it != C.slots.end() ? it->second : kNoValue;
+}
+
+static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
+  if (!ty) return C.B.typeI64();
+  switch (ty->kind) {
+    case ::bucle::sem::TypeKind::Boolean: return C.B.typeI1();
+    case ::bucle::sem::TypeKind::Real:    return C.B.typeF64();
+    case ::bucle::sem::TypeKind::String:  return C.B.typePtr(C.B.typeI8());
+    default:                              return C.B.typeI64();
+  }
+}
+
+static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
+  if (!sym) return;
+  if (slot_for(C, sym) != kNoValue) return;
+  if (sym->kind != ::bucle::sem::SymbolKind::Variable &&
+      sym->kind != ::bucle::sem::SymbolKind::Parameter) return;
+  const auto* ty = sym->declaredType;
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Array && ty->elementType) {
+    Type* elemTy = bir_type(C, ty->elementType);
+    long long count = ty->highBound - ty->lowBound + 1;
+    C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(count));
+  } else {
+    C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
+  }
+}
+
+static std::string canon_op(std::string_view text) {
+  return ::bucle::sem::canonicalize_name(text, false);
+}
+
+static BasicBlock& label_block(LoweringContext& C, const std::string& name) {
+  auto it = C.labelBlocks.find(name);
+  if (it != C.labelBlocks.end()) return *it->second;
+  auto* saved = C.B.BB;
+  BasicBlock& bb = C.B.createBlock(*C.currentFn, name);
+  C.labelBlocks[name] = &bb;
+  C.B.positionAtEnd(saved);
+  return bb;
+}
+
+static Function* ensure_fn(LoweringContext& C, const std::string& name,
+                            Type* ret, std::initializer_list<Type*> params) {
+  for (auto& f : C.M.funcs) if (f.name == name) return &f;
+  return &C.B.createFunction(name, C.B.typeFn(ret, params));
+}
+
+static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
+  if (!impl) return true;
+  const ::bucle::ast::BaseASTNode* item = nullptr;
+  if (!impl->getField("ITEM", item) || !item) return false;
+  std::string text;
+  if (!item->getFieldStr("text", text)) return false;
+  return text == "forward" || text == "external";
+}
+
+static void lower_subroutine_body(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* impl,
+    Function& fn,
+    const ::bucle::ast::BaseASTNode* paramsNode,
+    const ::bucle::sem::Type* retType) {
+  auto* savedBB      = C.B.BB;
+  auto* savedF       = C.B.F;
+  auto* savedFn      = C.currentFn;
+  auto  savedLoops   = std::move(C.loopStack);
+  auto  savedLabels  = std::move(C.labelBlocks);
+  auto  savedResult  = C.resultSlot;
+  const auto* savedRetTy = C.resultType;
+  const unsigned savedCounter = C.blockCounter;
+
+  C.loopStack.clear();
+  C.labelBlocks.clear();
+  C.resultSlot  = kNoValue;
+  C.resultType  = retType;
+  C.blockCounter = 0;
+
+  BasicBlock& entry = C.B.createBlock(fn, "entry");
+  C.B.positionAtEnd(&entry);
+  C.currentFn = &fn;
+
+  int paramIdx = 0;
+  const ::bucle::ast::BaseASTNode* paramsSeqHead = nullptr;
+  if (paramsNode) paramsNode->getField("PARAMETERS", paramsSeqHead);
+  for (const auto* item : collect_sequence_items(paramsSeqHead)) {
+    const ::bucle::ast::BaseASTNode* identsHead = nullptr;
+    item->getField("IDENTIFIERS", identsHead);
+    for (const auto* ident : collect_sequence_items(identsHead)) {
+      const auto* sym = resolved_symbol(C, ident);
+      if (!sym) { ++paramIdx; continue; }
+      Type* paramTy = bir_type(C, sym->declaredType);
+      ValueId argVal = C.B.arg(paramIdx++, paramTy);
+      ValueId slot   = C.B.alloca_ty(paramTy);
+      C.slots[sym]   = slot;
+      C.B.store_ty(paramTy, slot, argVal);
+    }
+  }
+
+  if (retType && retType->kind != ::bucle::sem::TypeKind::Void) {
+    Type* rty = bir_type(C, retType);
+    C.resultSlot = C.B.alloca_ty(rty);
+  }
+
+  for (const auto* stmt : collect_sequence_items(impl))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+
+  if (!block_has_terminator(C.B.BB)) {
+    if (C.resultSlot != kNoValue && retType &&
+        retType->kind != ::bucle::sem::TypeKind::Void) {
+      Type* rty = bir_type(C, retType);
+      C.B.ret_val(rty, C.B.load_ty(rty, C.resultSlot));
+    } else {
+      C.B.ret_void();
+    }
+  }
+
+  C.B.BB         = savedBB;
+  C.B.F          = savedF;
+  C.currentFn    = savedFn;
+  C.loopStack    = std::move(savedLoops);
+  C.labelBlocks  = std::move(savedLabels);
+  C.resultSlot   = savedResult;
+  C.resultType   = savedRetTy;
+  C.blockCounter = savedCounter;
+}
+
+} // namespace
+
+// ============================================================
+// impl_* function bodies
+// ============================================================
+
+void impl_emit_const_cstr(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& fieldName,
+                          const std::string& literalValue) {
+  std::string text;
+  if (!fieldName.empty())
+    node.getFieldStr(fieldName, text);
+  else
+    text = literalValue;
+  C.val[&node] = C.B.const_cstr(text);
+}
+
+void impl_emit_const_i1(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& fieldName,
+                        bool literalValue) {
+  bool val = literalValue;
+  if (!fieldName.empty()) {
+    std::string text;
+    node.getFieldStr(fieldName, text);
+    val = (text == "true" || text == "1");
+  }
+  C.val[&node] = C.B.const_i1(val);
+}
+
+void impl_emit_number_const(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& valueField) {
+  double d = 0.0;
+  node.getField(valueField, d);
+  const auto* ty = resolved_type(C, &node);
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Real)
+    C.val[&node] = C.B.const_f64(d);
+  else
+    C.val[&node] = C.B.const_i64(static_cast<long long>(d));
+}
+
+void impl_load_symbol_value(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& roleField,
+                            const std::string& addrRole,
+                            const std::vector<std::pair<::bucle::sem::BuiltinKind,
+                                                        std::string>>& inputFns) {
+  if (!inputFns.empty() && C.S) {
+    auto callIt = C.S->resolvedCall.find(&node);
+    if (callIt != C.S->resolvedCall.end()) {
+      for (const auto& [kind, fnName] : inputFns) {
+        if (callIt->second.builtin == kind) {
+          std::string role;
+          node.getFieldStr(roleField, role);
+          if (role != "func_callee" && role != "procedure_callee") {
+            const auto* retSemTy = resolved_type(C, &node);
+            Type* retBirTy = bir_type(C, retSemTy);
+            Function* fn = ensure_fn(C, fnName, retBirTy, {});
+            C.val[&node] = C.B.call_v(*fn, {}, retBirTy);
+          }
+          return;
+        }
+      }
+    }
+  }
+
+  const auto* sym = resolved_symbol(C, &node);
+  if (!sym) return;
+
+  if (sym->kind == ::bucle::sem::SymbolKind::Function) {
+    auto fnIt = C.symToFn.find(sym);
+    const bool isCurrentFn = (fnIt != C.symToFn.end() && fnIt->second == C.currentFn);
+    if (isCurrentFn && C.resultSlot != kNoValue) {
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role == addrRole)
+        C.addr[&node] = C.resultSlot;
+      else
+        C.val[&node] = C.B.load_ty(bir_type(C, C.resultType), C.resultSlot);
+    } else if (!isCurrentFn && fnIt != C.symToFn.end()) {
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role != "func_callee" && role != "procedure_callee") {
+        const auto* fty = sym->declaredType;
+        Type* ret = (fty && fty->kind == ::bucle::sem::TypeKind::Function
+                     && !fty->params.empty())
+                    ? bir_type(C, fty->params.front())
+                    : C.B.typeVoid();
+        C.val[&node] = C.B.call_v(*fnIt->second, {}, ret);
+      }
+    }
+    return;
+  }
+
+  if (sym->kind == ::bucle::sem::SymbolKind::Constant) {
+    if (C.S) {
+      auto it = C.S->constValue.find(&node);
+      if (it != C.S->constValue.end() &&
+          it->second.kind == ::bucle::sem::ConstValue::Kind::Int)
+        C.val[&node] = C.B.const_i64(it->second.intValue);
+    }
+    return;
+  }
+
+  ensure_slot(C, sym);
+  ValueId slot = slot_for(C, sym);
+  if (slot == kNoValue) return;
+
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role == addrRole)
+    C.addr[&node] = slot;
+  else if (role != "array_base")
+    C.val[&node] = C.B.load_ty(bir_type(C, sym->declaredType), slot);
+}
+
+void impl_emit_unary_op(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& operField,
+                        const std::string& operandField) {
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  oper = canon_op(oper);
+  const auto* operandNode = child_field(node, operandField);
+  ValueId v = operandNode ? C.val[operandNode] : kNoValue;
+  const auto* ty = resolved_type(C, &node);
+
+  if (oper == "+") { C.val[&node] = v; return; }
+  if (oper == "-") {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Real)
+      C.val[&node] = C.B.sub_f64(C.B.const_f64(0.0), v);
+    else
+      C.val[&node] = C.B.sub_i64(C.B.const_i64(0), v);
+    return;
+  }
+  if (oper == "not") {
+    if (ty && ty->kind == ::bucle::sem::TypeKind::Boolean)
+      C.val[&node] = C.B.xor_i64(v, C.B.const_i1(true));
+    else
+      C.val[&node] = C.B.not_i64(v);
+    return;
+  }
+  C.val[&node] = v;
+}
+
+void impl_emit_binary_op(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& operField,
+                         const std::string& lhsField,
+                         const std::string& rhsField) {
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  oper = canon_op(oper);
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  ValueId L = lhsNode ? C.val[lhsNode] : kNoValue;
+  ValueId R = rhsNode ? C.val[rhsNode] : kNoValue;
+  const auto* nTy = resolved_type(C, &node);
+  const auto* lTy = resolved_type(C, lhsNode);
+  const bool fp    = nTy && nTy->kind == ::bucle::sem::TypeKind::Real;
+  const bool fpCmp = lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
+
+  if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
+  if (oper == "/")   { C.val[&node] = fp ? C.B.fdiv_f64(L,R) : C.B.sdiv_i64(L,R); return; }
+  if (oper == "div") { C.val[&node] = C.B.sdiv_i64(L,R); return; }
+  if (oper == "mod") { C.val[&node] = C.B.srem_i64(L,R); return; }
+  if (oper == "and") { C.val[&node] = C.B.and_i64(L,R);  return; }
+  if (oper == "shr" || oper == ">>") { C.val[&node] = C.B.lshr_i64(L,R); return; }
+  if (oper == "shl" || oper == "<<") { C.val[&node] = C.B.shl_i64(L,R);  return; }
+  if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : C.B.add_i64(L,R);  return; }
+  if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : C.B.sub_i64(L,R);  return; }
+  if (oper == "or")  { C.val[&node] = C.B.or_i64(L,R);   return; }
+  if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
+  if (fpCmp) {
+    if (oper == "=")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
+    if (oper == "<>") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
+    if (oper == "<")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLT,L,R);  return; }
+    if (oper == "<=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLE,L,R);  return; }
+    if (oper == ">")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGT,L,R);  return; }
+    if (oper == ">=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGE,L,R);  return; }
+  } else {
+    if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
+    if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
+    if (oper == "<")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SLT,L,R);  return; }
+    if (oper == "<=") { C.val[&node] = C.B.icmp_i64(ICmpPred::SLE,L,R);  return; }
+    if (oper == ">")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SGT,L,R);  return; }
+    if (oper == ">=") { C.val[&node] = C.B.icmp_i64(ICmpPred::SGE,L,R);  return; }
+  }
+  C.val[&node] = L;
+}
+
+void impl_emit_call(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& calleeField,
+                    const std::string& argumentsField) {
+  const auto* calleeNode = child_field(node, calleeField);
+  const auto* sym = resolved_symbol(C, calleeNode);
+  if (!sym) return;
+  auto fnIt = C.symToFn.find(sym);
+  if (fnIt == C.symToFn.end()) return;
+
+  std::vector<ValueId> callArgs;
+  const auto* argsHead = child_field(node, argumentsField);
+  for (const auto* arg : collect_sequence_items(argsHead)) {
+    auto vit = C.val.find(arg);
+    if (vit != C.val.end()) callArgs.push_back(vit->second);
+  }
+  const auto* retSemTy = resolved_type(C, &node);
+  C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
+}
+
+void impl_lower_array_access(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& varField,
+                             const std::string& indexField,
+                             const std::string& roleField) {
+  const auto* varNode = child_field(node, varField);
+  const auto* sym = varNode ? resolved_symbol(C, varNode) : nullptr;
+  const auto* arrTy = sym ? sym->declaredType : nullptr;
+
+  if (!sym || !arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array
+      || !arrTy->elementType) {
+    C.val[&node] = C.B.const_i64(0);
+    return;
+  }
+
+  ensure_slot(C, sym);
+  ValueId basePtr = slot_for(C, sym);
+  if (basePtr == kNoValue) { C.val[&node] = C.B.const_i64(0); return; }
+
+  const auto* indexNode = child_field(node, indexField);
+  if (indexNode && C.lowerExprCallback) C.lowerExprCallback(indexNode);
+  ValueId indexVal = (indexNode && C.val.count(indexNode))
+                     ? C.val[indexNode] : C.B.const_i64(0);
+
+  long long low = arrTy->lowBound;
+  ValueId offset = (low == 0) ? indexVal
+                               : C.B.sub_i64(indexVal, C.B.const_i64(low));
+  Type* elemBirTy = bir_type(C, arrTy->elementType);
+  ValueId elemPtr = C.B.gep(elemBirTy, basePtr, offset);
+
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role == "array_assignment_lhs")
+    C.addr[&node] = elemPtr;
+  else
+    C.val[&node] = C.B.load_ty(elemBirTy, elemPtr);
+}
+
+void impl_lower_assign(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& lhsField,
+                       const std::string& rhsField) {
+  const auto* rhsNode = child_field(node, rhsField);
+  const auto* lhsNode = child_field(node, lhsField);
+  if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+  if (!lhsNode || !rhsNode) return;
+
+  ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
+  if (addrV == kNoValue) {
+    const auto* sym = resolved_symbol(C, lhsNode);
+    ensure_slot(C, sym);
+    addrV = slot_for(C, sym);
+  }
+  if (addrV == kNoValue) return;
+
+  ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
+  if (rhsV == kNoValue) return;
+
+  const auto* sym = resolved_symbol(C, lhsNode);
+  const auto* storeSemTy = sym ? sym->declaredType : resolved_type(C, lhsNode);
+  C.B.store_ty(bir_type(C, storeSemTy), addrV, rhsV);
+}
+
+void impl_lower_sequence_stmts(LoweringContext& C,
+                               const ::bucle::ast::BaseASTNode& node,
+                               const std::string& sequenceField) {
+  const auto* seqHead = child_field(node, sequenceField);
+  for (const auto* stmt : collect_sequence_items(seqHead))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+}
+
+void impl_lower_call_stmt(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& calleeField,
+                          const std::string& argumentsField,
+                          const std::vector<std::pair<std::string, std::string>>& writeFns,
+                          const std::string& newlineFn) {
+  const auto* argsHead = child_field(node, argumentsField);
+  if (C.lowerExprCallback) C.lowerExprCallback(argsHead);
+
+  ::bucle::sem::BuiltinKind builtin = ::bucle::sem::BuiltinKind::None;
+  if (C.S) {
+    auto it = C.S->resolvedCall.find(&node);
+    if (it != C.S->resolvedCall.end()) builtin = it->second.builtin;
+  }
+  if (builtin == ::bucle::sem::BuiltinKind::None) {
+    const auto* calleeNode = child_field(node, calleeField);
+    if (calleeNode) {
+      std::string calleeName;
+      calleeNode->getFieldStr("identifier", calleeName);
+      const std::string key = canon_op(calleeName);
+      if (key == "write")   builtin = ::bucle::sem::BuiltinKind::Write;
+      if (key == "writeln") builtin = ::bucle::sem::BuiltinKind::WriteLn;
+      if (key == "read")    builtin = ::bucle::sem::BuiltinKind::Read;
+      if (key == "readln")  builtin = ::bucle::sem::BuiltinKind::ReadLn;
+    }
+  }
+
+  const bool isWrite   = (builtin == ::bucle::sem::BuiltinKind::Write);
+  const bool isWriteln = (builtin == ::bucle::sem::BuiltinKind::WriteLn);
+
+  if (isWrite || isWriteln) {
+    for (const auto* argNode : collect_sequence_items(argsHead)) {
+      const auto* ty = resolved_type(C, argNode);
+      const std::string typeName = ty ? ty->name : "integer";
+      std::string writeFnName;
+      for (const auto& [tn, fn] : writeFns)
+        if (tn == typeName) { writeFnName = fn; break; }
+      if (writeFnName.empty()) continue;
+      Type* argBirTy = bir_type(C, ty);
+      Function* wfn = ensure_fn(C, writeFnName, C.B.typeVoid(), {argBirTy});
+      ValueId argV = C.val.count(argNode) ? C.val[argNode] : kNoValue;
+      if (argV == kNoValue) argV = C.B.const_i64(0);
+      (void)C.B.call(*wfn, {argV}, C.B.typeVoid());
+    }
+    if (isWriteln && !newlineFn.empty()) {
+      Function* nlfn = ensure_fn(C, newlineFn, C.B.typeVoid(), {});
+      (void)C.B.call(*nlfn, {}, C.B.typeVoid());
+    }
+    return;
+  }
+
+  if (builtin == ::bucle::sem::BuiltinKind::Read ||
+      builtin == ::bucle::sem::BuiltinKind::ReadLn)
+    return;
+
+  const auto* calleeNode = child_field(node, calleeField);
+  const auto* sym = resolved_symbol(C, calleeNode);
+  if (!sym) return;
+  auto fnIt = C.symToFn.find(sym);
+  if (fnIt == C.symToFn.end()) return;
+  std::vector<ValueId> callArgs;
+  for (const auto* arg : collect_sequence_items(argsHead)) {
+    auto vit = C.val.find(arg);
+    if (vit != C.val.end()) callArgs.push_back(vit->second);
+  }
+  (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
+}
+
+void impl_alloca_decl_idents(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& identifiersField) {
+  const auto* identsHead = child_field(node, identifiersField);
+  for (const auto* ident : collect_sequence_items(identsHead))
+    ensure_slot(C, resolved_symbol(C, ident));
+}
+
+void impl_lower_if(LoweringContext& C,
+                   const ::bucle::ast::BaseASTNode& node,
+                   const std::string& conditionField,
+                   const std::string& thenField,
+                   const std::string& elseField) {
+  const auto* condNode = child_field(node, conditionField);
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
+  if (cond == kNoValue) cond = C.B.const_i1(false);
+
+  auto* preBB    = C.B.BB;
+  auto& then_bb  = C.B.createBlock(*C.currentFn, C.freshLabel("if.then"));
+  auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("if.merge"));
+
+  const auto* elseNode = child_field(node, elseField);
+  BasicBlock* elseBBPtr = nullptr;
+  if (elseNode) {
+    auto& else_bb = C.B.createBlock(*C.currentFn, C.freshLabel("if.else"));
+    elseBBPtr = &else_bb;
+  }
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(cond, then_bb.name, elseBBPtr ? elseBBPtr->name : merge_bb.name);
+
+  C.B.positionAtEnd(&then_bb);
+  const auto* thenNode = child_field(node, thenField);
+  if (thenNode && C.lowerStmtCallback) C.lowerStmtCallback(thenNode);
+  if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+
+  if (elseBBPtr && elseNode) {
+    C.B.positionAtEnd(elseBBPtr);
+    if (C.lowerStmtCallback) C.lowerStmtCallback(elseNode);
+    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+  }
+  C.B.positionAtEnd(&merge_bb);
+}
+
+void impl_lower_while(LoweringContext& C,
+                      const ::bucle::ast::BaseASTNode& node,
+                      const std::string& conditionField,
+                      const std::string& bodyField) {
+  auto* preBB     = C.B.BB;
+  auto& header_bb = C.B.createBlock(*C.currentFn, C.freshLabel("while.header"));
+  auto& body_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("while.body"));
+  auto& exit_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("while.exit"));
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(header_bb.name);
+
+  C.B.positionAtEnd(&header_bb);
+  const auto* condNode = child_field(node, conditionField);
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
+  if (cond == kNoValue) cond = C.B.const_i1(false);
+  C.B.cond_br(cond, body_bb.name, exit_bb.name);
+
+  C.B.positionAtEnd(&body_bb);
+  C.loopStack.push_back({&header_bb, &exit_bb});
+  const auto* bodyNode = child_field(node, bodyField);
+  if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  C.loopStack.pop_back();
+  if (!block_has_terminator(C.B.BB)) C.B.br(header_bb.name);
+
+  C.B.positionAtEnd(&exit_bb);
+}
+
+void impl_lower_repeat(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& bodyField,
+                       const std::string& conditionField) {
+  auto* preBB   = C.B.BB;
+  auto& body_bb = C.B.createBlock(*C.currentFn, C.freshLabel("repeat.body"));
+  auto& cond_bb = C.B.createBlock(*C.currentFn, C.freshLabel("repeat.cond"));
+  auto& exit_bb = C.B.createBlock(*C.currentFn, C.freshLabel("repeat.exit"));
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(body_bb.name);
+
+  C.B.positionAtEnd(&body_bb);
+  C.loopStack.push_back({&cond_bb, &exit_bb});
+  const auto* bodyHead = child_field(node, bodyField);
+  for (const auto* stmt : collect_sequence_items(bodyHead))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+  C.loopStack.pop_back();
+  if (!block_has_terminator(C.B.BB)) C.B.br(cond_bb.name);
+
+  C.B.positionAtEnd(&cond_bb);
+  const auto* condNode = child_field(node, conditionField);
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId cond = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
+  if (cond == kNoValue) cond = C.B.const_i1(true);
+  C.B.cond_br(cond, exit_bb.name, body_bb.name);
+
+  C.B.positionAtEnd(&exit_bb);
+}
+
+void impl_lower_for(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& varField,
+                    const std::string& initField,
+                    const std::string& conditionField,
+                    const std::string& bodyField,
+                    const std::string& stepValueField) {
+  const auto* varNode = child_field(node, varField);
+  const auto* sym = resolved_symbol(C, varNode);
+  ensure_slot(C, sym);
+  ValueId varSlot = slot_for(C, sym);
+  if (varSlot == kNoValue) return;
+  Type* varType = bir_type(C, sym ? sym->declaredType : nullptr);
+
+  const auto* stepNode = child_field(node, stepValueField);
+  double stepVal = 1.0;
+  if (stepNode) stepNode->getField("value", stepVal);
+  const long long step = (stepVal < 0.0) ? -1LL : 1LL;
+  const ICmpPred forPred = (step > 0) ? ICmpPred::SLE : ICmpPred::SGE;
+
+  const auto* initNode = child_field(node, initField);
+  if (C.lowerExprCallback) C.lowerExprCallback(initNode);
+  ValueId initVal = initNode && C.val.count(initNode) ? C.val[initNode] : kNoValue;
+  if (initVal != kNoValue) C.B.store_ty(varType, varSlot, initVal);
+
+  auto* preBB     = C.B.BB;
+  auto& header_bb = C.B.createBlock(*C.currentFn, C.freshLabel("for.header"));
+  auto& body_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.body"));
+  auto& step_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.step"));
+  auto& exit_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.exit"));
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(header_bb.name);
+
+  C.B.positionAtEnd(&header_bb);
+  const auto* condNode = child_field(node, conditionField);
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId boundVal = condNode && C.val.count(condNode) ? C.val[condNode] : kNoValue;
+  ValueId currI    = C.B.load_ty(varType, varSlot);
+  ValueId cmp = (boundVal != kNoValue) ? C.B.icmp_i64(forPred, currI, boundVal)
+                                       : C.B.const_i1(false);
+  C.B.cond_br(cmp, body_bb.name, exit_bb.name);
+
+  C.B.positionAtEnd(&body_bb);
+  C.loopStack.push_back({&step_bb, &exit_bb});
+  const auto* bodyNode = child_field(node, bodyField);
+  if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  C.loopStack.pop_back();
+  if (!block_has_terminator(C.B.BB)) C.B.br(step_bb.name);
+
+  C.B.positionAtEnd(&step_bb);
+  ValueId prevI = C.B.load_ty(varType, varSlot);
+  C.B.store_ty(varType, varSlot, C.B.add_i64(prevI, C.B.const_i64(step)));
+  C.B.br(header_bb.name);
+
+  C.B.positionAtEnd(&exit_bb);
+}
+
+void impl_lower_loop_ctrl(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& typeField) {
+  if (C.loopStack.empty()) return;
+  const auto& lctx = C.loopStack.back();
+  std::string ctrlType;
+  node.getFieldStr(typeField, ctrlType);
+  if (ctrlType == "break" && lctx.exit)
+    C.B.br(lctx.exit->name);
+  else if (ctrlType == "continue" && lctx.header)
+    C.B.br(lctx.header->name);
+}
+
+void impl_lower_case(LoweringContext& C,
+                     const ::bucle::ast::BaseASTNode& node,
+                     const std::string& valueField,
+                     const std::string& caseItemsField,
+                     const std::string& selectorsField,
+                     const std::string& statementField,
+                     const std::string& otherwiseField) {
+  const auto* valueNode = child_field(node, valueField);
+  if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+  ValueId caseVal = valueNode && C.val.count(valueNode) ? C.val[valueNode] : kNoValue;
+  if (caseVal == kNoValue) return;
+
+  auto* preBB    = C.B.BB;
+  auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("case.merge"));
+
+  const auto* otherwiseNode = child_field(node, otherwiseField);
+  BasicBlock* otherwiseBB = nullptr;
+  if (otherwiseNode) {
+    auto& ob = C.B.createBlock(*C.currentFn, C.freshLabel("case.otherwise"));
+    otherwiseBB = &ob;
+  }
+  BasicBlock* finalFT = otherwiseBB ? otherwiseBB : &merge_bb;
+
+  struct ItemEntry { const ::bucle::ast::BaseASTNode* item; BasicBlock* body; };
+  std::vector<ItemEntry> entries;
+  const auto* caseItemsHead = child_field(node, caseItemsField);
+  for (const auto* ci : collect_sequence_items(caseItemsHead)) {
+    auto& bb = C.B.createBlock(*C.currentFn, C.freshLabel("case.body"));
+    entries.push_back({ci, &bb});
+  }
+
+  struct CheckEntry {
+    BasicBlock* checkBB;
+    const ::bucle::ast::BaseASTNode* selector;
+    BasicBlock* bodyBB;
+    BasicBlock* nextBB;
+  };
+  std::vector<CheckEntry> checks;
+  for (const auto& e : entries) {
+    const ::bucle::ast::BaseASTNode* selsHead = nullptr;
+    e.item->getField(selectorsField, selsHead);
+    for (const auto* sel : collect_sequence_items(selsHead)) {
+      auto& chk = C.B.createBlock(*C.currentFn, C.freshLabel("case.check"));
+      checks.push_back({&chk, sel, e.body, nullptr});
+    }
+  }
+  for (std::size_t i = 0; i < checks.size(); ++i)
+    checks[i].nextBB = (i + 1 < checks.size()) ? checks[i + 1].checkBB : finalFT;
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(checks.empty() ? finalFT->name : checks[0].checkBB->name);
+
+  for (const auto& chk : checks) {
+    C.B.positionAtEnd(chk.checkBB);
+    if (C.lowerExprCallback) C.lowerExprCallback(chk.selector);
+    ValueId selVal = C.val.count(chk.selector) ? C.val[chk.selector] : kNoValue;
+    if (selVal == kNoValue) { C.B.br(chk.nextBB->name); continue; }
+    C.B.cond_br(C.B.icmp_i64(ICmpPred::EQ, caseVal, selVal),
+                chk.bodyBB->name, chk.nextBB->name);
+  }
+  for (const auto& e : entries) {
+    C.B.positionAtEnd(e.body);
+    const ::bucle::ast::BaseASTNode* stmtNode = nullptr;
+    e.item->getField(statementField, stmtNode);
+    if (stmtNode && C.lowerStmtCallback) C.lowerStmtCallback(stmtNode);
+    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+  }
+  if (otherwiseBB && otherwiseNode) {
+    C.B.positionAtEnd(otherwiseBB);
+    if (C.lowerStmtCallback) C.lowerStmtCallback(otherwiseNode);
+    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+  }
+  C.B.positionAtEnd(&merge_bb);
+}
+
+void impl_emit_goto(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& labelField) {
+  const auto* labelNode = child_field(node, labelField);
+  if (!labelNode) return;
+  std::string ident;
+  labelNode->getFieldStr("identifier", ident);
+  BasicBlock& lbb = label_block(C, "label." + ident);
+  if (!block_has_terminator(C.B.BB)) C.B.br(lbb.name);
+}
+
+void impl_lower_label_entry(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& labelField,
+                            const std::string& statementField) {
+  const auto* labelNode = child_field(node, labelField);
+  if (!labelNode) return;
+  std::string ident;
+  labelNode->getFieldStr("identifier", ident);
+  BasicBlock& lbb = label_block(C, "label." + ident);
+  if (!block_has_terminator(C.B.BB)) C.B.br(lbb.name);
+  C.B.positionAtEnd(&lbb);
+  const auto* stmtNode = child_field(node, statementField);
+  if (stmtNode && C.lowerStmtCallback) C.lowerStmtCallback(stmtNode);
+}
+
+void impl_lower_program(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& declarationsField,
+                        const std::string& mainField) {
+  Function* mainFn = nullptr;
+  for (auto& f : C.M.funcs) if (f.name == "main") { mainFn = &f; break; }
+  if (!mainFn) {
+    auto* fnT = C.B.typeFn(C.B.typeI32(), {});
+    mainFn = &C.B.createFunction("main", fnT);
+    BasicBlock& entry = C.B.createBlock(*mainFn, "entry");
+    C.B.positionAtEnd(&entry);
+    C.currentFn = mainFn;
+  }
+  const auto* decls = child_field(node, declarationsField);
+  for (const auto* decl : collect_sequence_items(decls))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
+  const auto* mainNode = child_field(node, mainField);
+  if (mainNode && C.lowerStmtCallback) C.lowerStmtCallback(mainNode);
+  if (!block_has_terminator(C.B.BB)) C.B.ret_i32(C.B.const_i64(0));
+}
+
+void impl_lower_routine_decl(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& routineKind,
+                             const std::string& identField,
+                             const std::string& parametersField,
+                             const std::string& implField,
+                             const std::string& returnTypeField) {
+  const bool isFunction = (routineKind == "Function");
+  const auto* identNode = child_field(node, identField);
+  if (!identNode) return;
+  std::string fnName;
+  identNode->getFieldStr("identifier", fnName);
+  const auto* sym = resolved_symbol(C, identNode);
+
+  const ::bucle::sem::Type* retSemTy = nullptr;
+  if (isFunction && !returnTypeField.empty()) {
+    const auto* retNode = child_field(node, returnTypeField);
+    retSemTy = resolved_type(C, retNode);
+  }
+  Type* retBirTy = isFunction ? bir_type(C, retSemTy) : C.B.typeVoid();
+
+  const auto* paramsNode = child_field(node, parametersField);
+  std::vector<Type*> paramTypes;
+  if (paramsNode) {
+    const ::bucle::ast::BaseASTNode* paramsSeqHead = nullptr;
+    paramsNode->getField("PARAMETERS", paramsSeqHead);
+    for (const auto* item : collect_sequence_items(paramsSeqHead)) {
+      const ::bucle::ast::BaseASTNode* identsHead = nullptr;
+      item->getField("IDENTIFIERS", identsHead);
+      for (const auto* ident : collect_sequence_items(identsHead)) {
+        const auto* s = resolved_symbol(C, ident);
+        paramTypes.push_back(bir_type(C, s ? s->declaredType : nullptr));
+      }
+    }
+  }
+
+  Type* fnTy = C.B.typeFnV(retBirTy, paramTypes);
+  Function* fn = nullptr;
+  for (auto& f : C.M.funcs) if (f.name == fnName) { fn = &f; break; }
+  if (!fn) fn = &C.B.createFunction(fnName, fnTy);
+  if (sym) C.symToFn[sym] = fn;
+
+  const auto* impl = child_field(node, implField);
+  if (!is_forward_or_external(impl) && fn->blocks.empty())
+    lower_subroutine_body(C, impl, *fn, paramsNode, retSemTy);
+}
+
+} // namespace bucle::lower::ops

@@ -1,0 +1,164 @@
+// =============================================
+// File: include/bucle/compiler/lowering/ops/lower_ops.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_LOWERING_OPS_LOWER_OPS_HPP
+#define BUCLE_LOWERING_OPS_LOWER_OPS_HPP
+
+#include <bucle/compiler/lowering/context.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace bucle::lower::ops {
+
+// All impl_* functions share the same contract:
+//   - LoweringContext& C  — shared working state (BIR builder, sem facts, slots)
+//   - const BaseASTNode& node — the AST node being lowered
+//   - opcode-specific field names / literal values — resolved from the JSON
+//     contract at gen-time (hardcoded path) or at runtime (interpreter path)
+//
+// This is the single source of truth for what each lowering opcode does.
+// Both the dynamic interpreter and the compiled-in GeneratedLowerer call these.
+
+// ---- Expression opcodes ----
+
+// fieldName non-empty: reads node.getFieldStr(fieldName) to obtain the string.
+// fieldName empty: uses literalValue directly.
+void impl_emit_const_cstr(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& fieldName,
+                          const std::string& literalValue);
+
+// fieldName non-empty: reads node.getFieldStr(fieldName), treats "true"/"1" as true.
+// fieldName empty: uses literalValue directly.
+void impl_emit_const_i1(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& fieldName,
+                        bool literalValue);
+
+void impl_emit_number_const(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& valueField);
+
+// inputFns: (BuiltinKind, runtime-function-name) pairs for builtin value identifiers.
+void impl_load_symbol_value(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& roleField,
+                            const std::string& addrRole,
+                            const std::vector<std::pair<::bucle::sem::BuiltinKind,
+                                                        std::string>>& inputFns);
+
+void impl_emit_unary_op(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& operField,
+                        const std::string& operandField);
+
+void impl_emit_binary_op(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& operField,
+                         const std::string& lhsField,
+                         const std::string& rhsField);
+
+void impl_emit_call(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& calleeField,
+                    const std::string& argumentsField);
+
+void impl_lower_array_access(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& varField,
+                             const std::string& indexField,
+                             const std::string& roleField);
+
+// ---- Statement opcodes ----
+
+void impl_lower_assign(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& lhsField,
+                       const std::string& rhsField);
+
+void impl_lower_sequence_stmts(LoweringContext& C,
+                               const ::bucle::ast::BaseASTNode& node,
+                               const std::string& sequenceField);
+
+// writeFns: (type-name, write-function-name) pairs for builtin write/writeln dispatch.
+void impl_lower_call_stmt(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& calleeField,
+                          const std::string& argumentsField,
+                          const std::vector<std::pair<std::string, std::string>>& writeFns,
+                          const std::string& newlineFn);
+
+void impl_alloca_decl_idents(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& identifiersField);
+
+void impl_lower_if(LoweringContext& C,
+                   const ::bucle::ast::BaseASTNode& node,
+                   const std::string& conditionField,
+                   const std::string& thenField,
+                   const std::string& elseField);
+
+void impl_lower_while(LoweringContext& C,
+                      const ::bucle::ast::BaseASTNode& node,
+                      const std::string& conditionField,
+                      const std::string& bodyField);
+
+void impl_lower_repeat(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& bodyField,
+                       const std::string& conditionField);
+
+void impl_lower_for(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& varField,
+                    const std::string& initField,
+                    const std::string& conditionField,
+                    const std::string& bodyField,
+                    const std::string& stepValueField);
+
+void impl_lower_loop_ctrl(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& typeField);
+
+void impl_lower_case(LoweringContext& C,
+                     const ::bucle::ast::BaseASTNode& node,
+                     const std::string& valueField,
+                     const std::string& caseItemsField,
+                     const std::string& selectorsField,
+                     const std::string& statementField,
+                     const std::string& otherwiseField);
+
+void impl_emit_goto(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node,
+                    const std::string& labelField);
+
+void impl_lower_label_entry(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& labelField,
+                            const std::string& statementField);
+
+void impl_lower_program(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& declarationsField,
+                        const std::string& mainField);
+
+// routineKind: "Procedure" or "Function".
+// returnTypeField: field name for the return type node; empty for procedures.
+void impl_lower_routine_decl(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& routineKind,
+                             const std::string& identField,
+                             const std::string& parametersField,
+                             const std::string& implField,
+                             const std::string& returnTypeField);
+
+} // namespace bucle::lower::ops
+
+#endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP
