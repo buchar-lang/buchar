@@ -8,7 +8,7 @@
 // Namespace: bucle::langs::buchar::lexer
 // Factory : makeBucharLexerSpec
 
-#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
 #include <bucle/langs/buchar/lexer/buchar_tokens.hpp>
 #include <vector>
 

@@ -86,7 +86,7 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   std::ostringstream os;
   emit_banner(os, relPath, opt.acronym);
 
-  os << "#include <bucle/lang/language_init.hpp>\n";
+  os << "#include <bucle/compiler/frontend/lang/language_init.hpp>\n";
   os << "#include <bucle/compiler/lowering/ast_to_bir.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/sem/passes.hpp>\n";
@@ -141,8 +141,8 @@ std::string emit_provider_adapter(const InitEmitOptions& opt) {
   emit_banner(os, relPath, opt.acronym);
 
   os << "#include <bucle/langs/" << lang << "/interface/provider_adapter.hpp>\n\n";
-  os << "#include <bucle/lang/provider_registry.hpp>\n";
-  os << "#include <bucle/ast/lang_scoped.hpp>\n\n";
+  os << "#include <bucle/compiler/frontend/lang/provider_registry.hpp>\n";
+  os << "#include <bucle/compiler/frontend/ast/lang_scoped.hpp>\n\n";
   os << "#include <bucle/langs/" << lang << "/ast/registry.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/lexer/" << lang << "_tokens.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/parser/" << lang << "_parser.hpp>\n\n";

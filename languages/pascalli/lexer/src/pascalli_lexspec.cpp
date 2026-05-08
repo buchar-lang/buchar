@@ -8,7 +8,7 @@
 // Namespace: bucle::langs::pascalli::lexer
 // Factory : makePascalliLexerSpec
 
-#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
 #include <bucle/langs/pascalli/lexer/pascalli_tokens.hpp>
 #include <vector>
 

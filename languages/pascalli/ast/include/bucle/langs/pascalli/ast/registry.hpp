@@ -7,7 +7,7 @@
 #ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_REGISTRY_HPP
 #define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_REGISTRY_HPP
 
-#include <bucle/ast/lang_scoped.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
 
 namespace bucle::langs::pascalli::ast {
 void register_pascalli_nodes(::bucle::ast::LangRegistrar* reg);

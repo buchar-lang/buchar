@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/context.hpp>
 
 #include <bucle/compiler/sem/passes/ast_pass.hpp>

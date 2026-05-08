@@ -12,11 +12,11 @@
 #include <cstring>
 
 // Pull in the lexer public surface
-#include <bucle/lexer/lexer_engine.hpp>
-#include <bucle/lexer/lexer_config.hpp>
-#include <bucle/lexer/lexer_kernel.hpp>
-#include <bucle/lexer/token_names.hpp>
-#include <bucle/lexer/token_print.hpp>    // print_token(...)
+#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
+#include <bucle/compiler/frontend/lexer/token_print.hpp>    // print_token(...)
 
 using namespace bucle::lex;
 

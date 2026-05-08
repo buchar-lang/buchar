@@ -1052,8 +1052,8 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
   os << "#include <bucle/compiler/sem/passes/registry.hpp>\n";
   os << "#include <bucle/compiler/sem/helpers.hpp>\n";
   os << "#include <bucle/compiler/sem/names.hpp>\n";
-  os << "#include <bucle/ast/ast_kernel.hpp>\n";
-  os << "#include <bucle/ast/ast_node_factory.hpp>\n\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>\n\n";
   os << "#include <cmath>\n";
   os << "#include <memory>\n";
   os << "#include <string>\n";

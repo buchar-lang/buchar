@@ -7,7 +7,7 @@
 #include <bucle/langs/buchar/interface/provider_adapter.hpp>
 
 // New registry hook
-#include <bucle/lang/provider_registry.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
 // Language AST registry (your current function)
 #include <bucle/langs/buchar/ast/registry.hpp>
@@ -18,7 +18,7 @@
 // ---- Centralized language control panel (lowerers, passes) ------------------
 // Keep all language-specific registrations here so maintainers have one place
 // to review how this language integrates with the shared BUCLE pipeline.
-#include <bucle/ast/ast_kernel.hpp>            // BaseASTNode
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>            // BaseASTNode
 #include <bucle/compiler/bir/module.hpp>                // bucle::bir::Module
 #include <bucle/compiler/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
 //#include <bucle/compiler/sem/passes/registry.hpp>         // (future) language BIR/AST pass registrations

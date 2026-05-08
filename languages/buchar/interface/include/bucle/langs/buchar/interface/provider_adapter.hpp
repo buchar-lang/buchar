@@ -11,7 +11,7 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <bucle/lang/provider.hpp>
+#include <bucle/compiler/frontend/lang/provider.hpp>
 
 namespace bucle::langs::buchar {
 

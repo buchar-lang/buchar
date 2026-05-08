@@ -6,7 +6,7 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include "../buchar_parser_common.hpp"
-#include <bucle/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 

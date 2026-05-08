@@ -397,8 +397,8 @@ std::string emit_header(const Spec& spec,
   os << "#include <memory>\n";
   os << "#include <string>\n";
   os << "#include <vector>\n\n";
-  os << "#include <bucle/ast/ast_kernel.hpp>\n";
-  os << "#include <bucle/ast/lang_scoped.hpp>\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
+  os << "#include <bucle/compiler/frontend/ast/lang_scoped.hpp>\n";
   os << "#include <" << spec.acceptHookHeader << ">\n\n";
   os << "namespace " << spec.cppNamespace << " {\n\n";
 
@@ -469,7 +469,7 @@ std::string emit_source(const Spec& spec,
   std::ostringstream os;
   emit_banner(os, relPath, opt.acronym);
   os << "#include <bucle/langs/" << spec.language << "/ast/" << batch.name << ".hpp>\n";
-  os << "#include <bucle/ast/ast_registry.hpp>\n\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_registry.hpp>\n\n";
   os << "#include <cstdlib>\n";
   os << "#include <memory>\n";
   os << "#include <string>\n";
@@ -533,7 +533,7 @@ std::string emit_visitor(const Spec& spec,
   const std::string guard = make_guard(relPath);
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
-  os << "#include <bucle/ast/ast_kernel.hpp>\n\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n\n";
   os << "namespace " << spec.cppNamespace << " {\n";
   for (const auto& batch : spec.batches) {
     for (const auto& node : batch.nodes) {
@@ -562,7 +562,7 @@ std::string emit_registry_header(const Spec& spec,
   const std::string guard = make_guard(relPath);
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
-  os << "#include <bucle/ast/lang_scoped.hpp>\n\n";
+  os << "#include <bucle/compiler/frontend/ast/lang_scoped.hpp>\n\n";
   os << "namespace " << spec.cppNamespace << " {\n";
   os << "void register_" << spec.language << "_nodes(::bucle::ast::LangRegistrar* reg);\n";
   os << "} // namespace " << spec.cppNamespace << "\n\n";
@@ -578,7 +578,7 @@ std::string emit_accept_hook(const Spec& spec,
   const std::string guard = make_guard(relPath);
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
-  os << "#include <bucle/ast/ast_kernel.hpp>\n";
+  os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/langs/" << spec.language << "/" << ns_tail(spec.visitorNamespace) << "/visitor_api.hpp>\n\n";
   os << "#define " << spec.acceptHookMacro << "()                                                      \\\n";
   os << "  void accept(::bucle::ast::IAstVisitor& v) const override {                   \\\n";

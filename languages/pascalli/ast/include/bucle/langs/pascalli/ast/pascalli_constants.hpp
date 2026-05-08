@@ -12,8 +12,8 @@
 #include <string>
 #include <vector>
 
-#include <bucle/ast/ast_kernel.hpp>
-#include <bucle/ast/lang_scoped.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
 #include <bucle/langs/pascalli/ast/accept_hook.hpp>
 
 namespace bucle::langs::pascalli::ast {

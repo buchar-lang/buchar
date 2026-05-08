@@ -7,7 +7,7 @@
 #ifndef BUCLE_LOWERING_AST_TO_BIR_HPP
 #define BUCLE_LOWERING_AST_TO_BIR_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <string>
 #include <string_view>
 

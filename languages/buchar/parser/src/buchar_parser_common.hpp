@@ -12,7 +12,7 @@
 // Shared helpers for rule TUs.
 
 #include <bucle/langs/buchar/parser/buchar_parser.hpp>
-#include <bucle/ast/ast_assembler_ir.hpp>
-#include <bucle/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
 #endif // BUCLE_GENERATED_BUCHARPARSER_COMMON_HPP

@@ -7,7 +7,7 @@
 #ifndef BUCLE_LANGUAGES_BUCHAR_AST_REGISTRY_HPP
 #define BUCLE_LANGUAGES_BUCHAR_AST_REGISTRY_HPP
 
-#include <bucle/ast/lang_scoped.hpp> // bucle::ast::LangRegistrar (prefix helper)
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp> // bucle::ast::LangRegistrar (prefix helper)
 
 namespace bucle::langs::buchar::ast {
   // Register Buchar AST nodes under the language prefix held by LangRegistrar.

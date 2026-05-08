@@ -6,19 +6,19 @@
 
 #include <bucle/cli/cmd/parse_engine.hpp>
 
-#include <bucle/ast/ast_node_print.hpp>
-#include <bucle/ast/ast_computer.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_print.hpp>
+#include <bucle/compiler/frontend/ast/ast_computer.hpp>
 
-#include <bucle/lexer/token_names.hpp> 
-#include <bucle/lexer/lexer_specs_print.hpp>
+#include <bucle/compiler/frontend/lexer/token_names.hpp> 
+#include <bucle/compiler/frontend/lexer/lexer_specs_print.hpp>
 
 // dynamic parser bits
-#include <bucle/syntax/syntax_parser.hpp>
-#include <bucle/syntax/terminal_catalog.hpp>
-#include <bucle/parser/code_parser.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/parser/code_parser.hpp>
 
 // provider registry (hardcoded)
-#include <bucle/lang/provider_registry.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
 // manifest utils
 #include <bucle/util/manifest_utils.hpp>

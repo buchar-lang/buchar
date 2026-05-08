@@ -6,7 +6,7 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "../pascalli_parser_common.hpp"
-#include <bucle/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
 #include <vector>
 #include <optional>
 

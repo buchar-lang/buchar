@@ -6,8 +6,8 @@
 
 #include <bucle/langs/pascalli/interface/provider_adapter.hpp>
 
-#include <bucle/lang/provider_registry.hpp>
-#include <bucle/ast/lang_scoped.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
 
 #include <bucle/langs/pascalli/ast/registry.hpp>
 #include <bucle/langs/pascalli/lexer/pascalli_tokens.hpp>

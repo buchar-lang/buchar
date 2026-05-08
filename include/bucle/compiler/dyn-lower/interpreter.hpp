@@ -9,7 +9,7 @@
 
 #include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/compiler/dyn-lower/package.hpp>
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 #include <string>
 

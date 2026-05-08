@@ -9,8 +9,8 @@
 
 #include <string>
 #include <vector>
-#include <bucle/syntax/terminal_catalog.hpp>
-#include <bucle/syntax/catalog_to_lexerspec.hpp>
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/catalog_to_lexerspec.hpp>
 
 namespace bucle::cppgen::lexspec {
 

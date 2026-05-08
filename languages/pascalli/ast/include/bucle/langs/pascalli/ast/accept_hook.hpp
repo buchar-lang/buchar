@@ -7,7 +7,7 @@
 #ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_ACCEPT_HOOK_HPP
 #define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_ACCEPT_HOOK_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/langs/pascalli/lowering/visitor_api.hpp>
 
 #define PASCALLI_ACCEPT()                                                      \

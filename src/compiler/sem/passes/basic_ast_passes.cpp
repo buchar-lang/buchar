@@ -8,7 +8,7 @@
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/passes/ast_pass.hpp>
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 #include <string>
 #include <memory>

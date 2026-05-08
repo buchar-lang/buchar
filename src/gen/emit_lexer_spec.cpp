@@ -309,8 +309,8 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
         h << "#ifndef " << opt.header_guard << "\n";
         h << "#define " << opt.header_guard << "\n\n";
-        h << "#include <bucle/lexer/lexer_kernel.hpp>\n";
-        h << "#include <bucle/lexer/lexer_config.hpp>\n\n";
+        h << "#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>\n";
+        h << "#include <bucle/compiler/frontend/lexer/lexer_config.hpp>\n\n";
         h << "namespace " << opt.ns << " {\n\n";
 
         // enum with explicit values (stable diffs)
@@ -345,10 +345,10 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     if (!out_hpp.empty()) {
         // Prefer local header when provided
         //c << "#include " << cpp_string_literal(out_hpp) << "\n";
-        c << "#include <bucle/lexer/lexer_config.hpp>\n";
+        c << "#include <bucle/compiler/frontend/lexer/lexer_config.hpp>\n";
         c << "#include <" << to_public_include_path(out_hpp) << ">\n";
     } else {
-        c << "#include <bucle/lexer/lexer_config.hpp>\n";
+        c << "#include <bucle/compiler/frontend/lexer/lexer_config.hpp>\n";
     }
     c << "#include <vector>\n\n";
 

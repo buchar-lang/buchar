@@ -6,8 +6,8 @@
 
 #include <bucle/gen/first_sets.hpp>
 
-#include <bucle/syntax/syntax_kernel.hpp>   // TNode/TRule classification
-#include <bucle/lexer/lexer_kernel.hpp>     // TokenId (for type)
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>   // TNode/TRule classification
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>     // TokenId (for type)
 #include <unordered_set>
 #include <unordered_map>
 #include <vector>

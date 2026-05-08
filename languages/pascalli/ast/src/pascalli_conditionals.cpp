@@ -5,7 +5,7 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_conditionals.hpp>
-#include <bucle/ast/ast_registry.hpp>
+#include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
 #include <cstdlib>
 #include <memory>

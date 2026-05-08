@@ -139,19 +139,19 @@ target_include_directories(cxxopts INTERFACE
 
 # ---- ast_core ----
 add_library(ast_core STATIC
-  ${BUCLE_SRC_DIR}/core/ast/ast_kernel.cpp
-  ${BUCLE_SRC_DIR}/core/ast/ast_node_factory.cpp
-  ${BUCLE_SRC_DIR}/core/ast/ast_node_print.cpp
-  ${BUCLE_SRC_DIR}/core/ast/ast_computer.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_kernel.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_node_factory.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_node_print.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_computer.cpp
 )
 target_include_directories(ast_core PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::ast_core ALIAS ast_core)
 
 # ---- ast_engine (assembler+computer) ----
 add_library(ast_engine STATIC
-  ${BUCLE_SRC_DIR}/core/ast/ast_assembler_ir.cpp
-  ${BUCLE_SRC_DIR}/core/ast/ast_assembler_compiler.cpp
-  ${BUCLE_SRC_DIR}/core/ast/ast_assembler_exec.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_assembler_ir.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_assembler_compiler.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/ast/ast_assembler_exec.cpp
 )
 target_include_directories(ast_engine PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(ast_engine PUBLIC bucle::ast_core)
@@ -159,25 +159,25 @@ add_library(bucle::ast_engine ALIAS ast_engine)
 
 # ---- lexer ----
 add_library(lexer STATIC
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_config.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_engine.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_kernel.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_source_stack.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_specs_print.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/token_names.cpp
-  ${BUCLE_SRC_DIR}/core/lexer/token_print.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_config.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_engine.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_kernel.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_source_stack.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_specs_print.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/token_names.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/token_print.cpp
 )
 target_include_directories(lexer PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::lexer ALIAS lexer)
 
 # ---- syntax ----
 add_library(syntax STATIC
-  ${BUCLE_SRC_DIR}/core/syntax/syntax_kernel.cpp
-  ${BUCLE_SRC_DIR}/core/syntax/syntax_parser.cpp
-  ${BUCLE_SRC_DIR}/core/syntax/syntax_specs.cpp
-  ${BUCLE_SRC_DIR}/core/syntax/terminal_catalog.cpp
-  ${BUCLE_SRC_DIR}/core/syntax/catalog_to_lexerspec.cpp
-  ${BUCLE_SRC_DIR}/core/syntax/lexerspec_export.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/syntax_kernel.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/syntax_parser.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/syntax_specs.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/terminal_catalog.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/catalog_to_lexerspec.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexerspec_export.cpp
 )
 target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::syntax ALIAS syntax)
@@ -202,7 +202,7 @@ target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils
 
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
-  ${BUCLE_SRC_DIR}/core/parser/code_parser.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/parser/code_parser.cpp
 )
 target_include_directories(parser PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(parser PUBLIC bucle::lexer bucle::syntax bucle::ast_engine)
@@ -210,9 +210,9 @@ add_library(bucle::parser ALIAS parser)
 
 # ---- core registry ----
 add_library(bucle_lang_registry
-  src/core/lang/provider_registry.cpp
-  src/core/lang/language_init.cpp
-  src/core/lang/provider.cpp
+  src/compiler/frontend/lang/provider_registry.cpp
+  src/compiler/frontend/lang/language_init.cpp
+  src/compiler/frontend/lang/provider.cpp
 )
 target_include_directories(bucle_lang_registry PUBLIC include)
 target_link_libraries(bucle_lang_registry PUBLIC bucle_utils)
@@ -235,7 +235,7 @@ target_include_directories(bucle_utils PUBLIC
 
 # ---- lexer ini I/O ----
 add_library(bucle_lexer_ini STATIC
-  ${BUCLE_SRC_DIR}/core/lexer/lexer_specs_ini.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_specs_ini.cpp
 )
 target_include_directories(bucle_lexer_ini PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)

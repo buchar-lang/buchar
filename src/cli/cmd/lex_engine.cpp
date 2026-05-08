@@ -7,19 +7,19 @@
 #include <bucle/cli/cmd/lex_engine.hpp>
 
 // lexer
-#include <bucle/lexer/lexer_engine.hpp>
-#include <bucle/lexer/lexer_config.hpp>
-#include <bucle/lexer/token_names.hpp>
-#include <bucle/lexer/token_print.hpp>
-#include <bucle/lexer/lexer_specs_print.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
+#include <bucle/compiler/frontend/lexer/token_print.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_specs_print.hpp>
 
 // syntax (syntax + dynamic modes)
-#include <bucle/syntax/syntax_specs.hpp>     // makeSyntaxSpec()
-#include <bucle/syntax/syntax_parser.hpp>
-#include <bucle/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_specs.hpp>     // makeSyntaxSpec()
+#include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 
 // provider registry (hardcoded)
-#include <bucle/lang/provider_registry.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
 
 // manifest utils for dynamic presets
 #include <bucle/util/manifest_utils.hpp>

@@ -7,7 +7,7 @@
 #ifndef BUCLE_LANGUAGES_PASCALLI_POSTORDER_HPP
 #define BUCLE_LANGUAGES_PASCALLI_POSTORDER_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 #include <vector>
 

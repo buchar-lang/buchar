@@ -11,8 +11,8 @@
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
-#include <bucle/ast/ast_kernel.hpp>
-#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
 #include <cmath>
 #include <memory>

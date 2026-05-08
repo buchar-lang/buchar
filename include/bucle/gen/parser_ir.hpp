@@ -15,9 +15,9 @@
 #include <unordered_map>
 #include <map>
 
-#include <bucle/lexer/lexer_kernel.hpp>
-#include <bucle/syntax/syntax_kernel.hpp>
-#include <bucle/ast/ast_assembler_ir.hpp> // Program, Instr, ...
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp> // Program, Instr, ...
 
 namespace bucle::cppgen::parserir {
 

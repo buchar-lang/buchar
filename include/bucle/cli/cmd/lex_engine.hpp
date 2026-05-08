@@ -11,7 +11,7 @@
 #include <vector>
 #include <optional>
 #include <filesystem>
-#include <bucle/lang/provider.hpp>
+#include <bucle/compiler/frontend/lang/provider.hpp>
 
 namespace bucle::cli::cmd {
 

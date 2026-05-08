@@ -1,0 +1,42 @@
+// =============================================
+// File: include\bucle\syntax\syntax_specs.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_SYNTAX_SPECS_HPP
+#define BUCLE_SYNTAX_SPECS_HPP
+
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp> // Include LexerSpec definition
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp> // Include LexerConfig definition
+
+namespace bucle::syntax {
+
+// --- Custom TokenIds for Buchar Syntax Specification ---
+enum : bucle::lex::TokenId {
+    TK_EMPTY = 1000,            // empty token
+    TK_NONTERM,                 // <NonTerminal>
+    TK_TERMINAL,                // 'terminal'
+    TK_NUM_PLACEHOLDER,         // #
+    TK_IDENT_PLACEHOLDER,       // $
+    TK_STRING_PLACEHOLDER,      // &
+    TK_CODEBLOCK,               // { ... }
+    TK_ALTERNATIVE,             // ,
+    TK_SEMI,                    // ;
+    TK_COLON,                   // :
+    TK_DOT,                     // .
+    TK_ASSIGN,                  // =
+    TK_LBRACK,                  // [
+    TK_RBRACK,                  // ]
+    TK_STAR,                    // '*'
+    TK_PLUS,                    // '+'
+    TK_QMARK,                   // '?'
+    TK_EMPTY_KW                 // keyword: empty
+};
+
+// --- Buchar Syntax Specification ------------------------------------------------------
+bucle::lex::LexerSpec makeSyntaxSpec();
+
+} // namespace bucle::syntax
+
+#endif

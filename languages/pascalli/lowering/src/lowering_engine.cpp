@@ -6,8 +6,8 @@
 
 #include <bucle/langs/pascalli/lowering/lowering_engine.hpp>
 
-#include <bucle/ast/ast_node_factory.hpp>
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/dyn-lower/context.hpp>

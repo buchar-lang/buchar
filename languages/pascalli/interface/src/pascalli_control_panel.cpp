@@ -4,7 +4,7 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#include <bucle/lang/language_init.hpp>
+#include <bucle/compiler/frontend/lang/language_init.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>

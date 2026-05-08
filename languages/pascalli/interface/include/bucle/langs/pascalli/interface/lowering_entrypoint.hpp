@@ -7,7 +7,7 @@
 #ifndef BUCLE_LANGUAGES_PASCALLI_INTERFACE_LOWERING_ENTRYPOINT_HPP
 #define BUCLE_LANGUAGES_PASCALLI_INTERFACE_LOWERING_ENTRYPOINT_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 

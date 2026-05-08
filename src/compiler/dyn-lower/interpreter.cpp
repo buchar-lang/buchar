@@ -11,7 +11,7 @@
 
 #include <bucle/compiler/dyn-lower/interpreter.hpp>
 
-#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/sem/builtin.hpp>

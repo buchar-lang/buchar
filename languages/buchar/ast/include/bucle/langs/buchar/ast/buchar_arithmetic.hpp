@@ -8,8 +8,8 @@
 #define BUCLE_LANGUAGES_BUCHAR_AST_ARITHMETIC_HPP
 
 #include <memory>
-#include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
-#include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
 
 namespace bucle::langs::buchar::ast {
 

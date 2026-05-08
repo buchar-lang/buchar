@@ -6,8 +6,8 @@
 
 #include <bucle/compiler/sem/printer.hpp>
 
-#include <bucle/ast/ast_kernel.hpp>
-#include <bucle/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/scope.hpp>

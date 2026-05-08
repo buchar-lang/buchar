@@ -8,8 +8,8 @@
 #ifndef BUCLE_LANGS_PASCALLI_LEXER_HPP
 #define BUCLE_LANGS_PASCALLI_LEXER_HPP
 
-#include <bucle/lexer/lexer_kernel.hpp>
-#include <bucle/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
 
 namespace bucle::langs::pascalli::lexer {
 

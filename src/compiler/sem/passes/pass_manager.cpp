@@ -5,7 +5,7 @@
 // BUCLE's Unified Chassis for Language Engineering
 
 // Keep the header lightweight; include complete types here
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 #include <bucle/compiler/sem/passes/pass_manager.hpp>
 #include <bucle/compiler/sem/passes/ast_pass.hpp>

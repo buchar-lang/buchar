@@ -7,7 +7,7 @@
 #ifndef BUCLE_LOWER_CONTEXT_HPP
 #define BUCLE_LOWER_CONTEXT_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/bir/builder.hpp>
 #include <bucle/compiler/sem/context.hpp>

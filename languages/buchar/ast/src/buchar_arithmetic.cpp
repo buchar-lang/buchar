@@ -5,7 +5,7 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/ast/buchar_arithmetic.hpp>
-#include <bucle/ast/ast_registry.hpp>
+#include <bucle/compiler/frontend/ast/ast_registry.hpp>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>

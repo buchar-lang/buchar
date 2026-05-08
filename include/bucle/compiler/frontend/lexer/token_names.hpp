@@ -1,0 +1,32 @@
+// =============================================
+// File: include\bucle\lexer\token_names.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_LEXER_TOKEN_NAMES_HPP
+#define BUCLE_LEXER_TOKEN_NAMES_HPP
+
+#include <string_view>
+#include <unordered_map>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>  // LexerSpec, TokenId, TokenKind
+
+namespace bucle::lex {
+
+// O(1) after construction. Safe as long as `spec` strings stay alive.
+class TokenNameIndex {
+public:
+  explicit TokenNameIndex(const LexerSpec& spec);
+  std::string_view get(TokenId id, TokenKind kind) const noexcept;
+private:
+  std::unordered_map<TokenId, std::string> table_;
+};
+
+// Convenience: O(n) scan (no cache). Useful for infrequent lookups.
+std::string_view token_name_from_specs(const LexerSpec& spec,
+                                       TokenId id,
+                                       TokenKind kind) noexcept;
+
+} // namespace bucle::lex
+
+#endif // BUCLE_LEXER_TOKEN_NAMES_HPP

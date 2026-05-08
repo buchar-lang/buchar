@@ -10,7 +10,7 @@
 #include <optional>
 #include <cstdlib>
 
-#include <bucle/lexer/lexer_specs_ini.hpp>   // readLexerSpecsIni / writeLexerSpecsIni
+#include <bucle/compiler/frontend/lexer/lexer_specs_ini.hpp>   // readLexerSpecsIni / writeLexerSpecsIni
 // (No need to include the raw INI helper; it’s used inside the module)
 
 using namespace bucle::lex;

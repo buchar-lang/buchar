@@ -12,23 +12,23 @@
 
 #include <bucle/cli/cmd/parse_engine.hpp>  // reuse dynamic/hardcoded setup patterns
 
-#include <bucle/lang/provider_registry.hpp>
-#include <bucle/lang/language_init.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
+#include <bucle/compiler/frontend/lang/language_init.hpp>
 
-#include <bucle/ast/ast_node_print.hpp>
-#include <bucle/ast/lang_scoped.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_print.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
 
 #include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/fs_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
-#include <bucle/lexer/token_names.hpp>
-#include <bucle/lexer/lexer_specs_print.hpp> // (optional; only if you'll expose --print-specs later)
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_specs_print.hpp> // (optional; only if you'll expose --print-specs later)
 
-#include <bucle/syntax/syntax_parser.hpp>
-#include <bucle/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 
-#include <bucle/parser/code_parser.hpp>
+#include <bucle/compiler/frontend/parser/code_parser.hpp>
 
 #include <bucle/compiler/sem/passes/pass_manager.hpp>          
 #include <bucle/compiler/sem/passes/ast_pass.hpp>              

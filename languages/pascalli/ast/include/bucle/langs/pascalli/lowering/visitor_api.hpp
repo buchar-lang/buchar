@@ -7,7 +7,7 @@
 #ifndef LANGUAGES_PASCALLI_LOWERING_INCLUDE_BUCLE_LANGS_PASCALLI_LOWERING_VISITOR_API_HPP
 #define LANGUAGES_PASCALLI_LOWERING_INCLUDE_BUCLE_LANGS_PASCALLI_LOWERING_VISITOR_API_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 namespace bucle::langs::pascalli::ast {
 class IdentifierASTNode;

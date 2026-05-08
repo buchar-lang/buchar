@@ -10,8 +10,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include <bucle/lexer/lexer_kernel.hpp>   // lex::TokenId
-#include <bucle/syntax/syntax_kernel.hpp> // syntax::TNode / TRule / PRule
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>   // lex::TokenId
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp> // syntax::TNode / TRule / PRule
 
 namespace bucle::cppgen {
 

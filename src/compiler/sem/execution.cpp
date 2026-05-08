@@ -6,7 +6,7 @@
 
 #include <bucle/compiler/sem/execution.hpp>
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/interpreter.hpp>
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/validator.hpp>

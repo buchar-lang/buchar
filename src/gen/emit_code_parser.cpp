@@ -14,12 +14,12 @@
 #include <vector>
 #include <cctype>
 
-#include <bucle/lexer/lexer_engine.hpp>
-#include <bucle/lexer/lexer_config.hpp>
-#include <bucle/ast/ast_computer.hpp>
-#include <bucle/ast/ast_kernel.hpp>
-#include <bucle/ast/ast_assembler_ir.hpp>
-#include <bucle/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/ast/ast_computer.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
 namespace fs = std::filesystem;
 
@@ -141,11 +141,11 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "#include <optional>\n"
         "#include <vector>\n"
         "#include <limits>\n"
-        "#include <bucle/lexer/lexer_engine.hpp>\n"
-        "#include <bucle/ast/ast_kernel.hpp>\n"
-        "#include <bucle/ast/ast_computer.hpp>\n"
-        "#include <bucle/ast/ast_assembler_ir.hpp>\n"
-        "#include <bucle/ast/ast_assembler_exec.hpp>\n\n";
+        "#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>\n"
+        "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n"
+        "#include <bucle/compiler/frontend/ast/ast_computer.hpp>\n"
+        "#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>\n"
+        "#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>\n\n";
 
     h << ns_open(ns) << "\n\n";
 
@@ -221,8 +221,8 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
         "// " << opt.acronym << "\n\n";
 
     c << "#include <" << to_public_include_path(opt.parserHeaderPath) << ">\n"
-        "#include <bucle/lexer/lexer_config.hpp>\n"
-        "#include <bucle/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER\n"
+        "#include <bucle/compiler/frontend/lexer/lexer_config.hpp>\n"
+        "#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER\n"
         "#include <iostream>\n\n";
 
     c << ns_open(ns) << "\n\n";

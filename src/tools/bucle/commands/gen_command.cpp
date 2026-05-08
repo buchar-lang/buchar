@@ -22,10 +22,10 @@
 #include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/fs_utils.hpp>
 
-#include <bucle/syntax/syntax_parser.hpp>
-#include <bucle/syntax/terminal_catalog.hpp>
-#include <bucle/syntax/catalog_to_lexerspec.hpp>
-#include <bucle/syntax/lexerspec_export.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/catalog_to_lexerspec.hpp>
+#include <bucle/compiler/frontend/syntax/lexerspec_export.hpp>
 
 #include <bucle/gen/emit_lexer_spec.hpp>
 #include <bucle/gen/emit_ast_nodes.hpp>

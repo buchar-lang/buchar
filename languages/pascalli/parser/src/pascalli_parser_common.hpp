@@ -12,7 +12,7 @@
 // Shared helpers for rule TUs.
 
 #include <bucle/langs/pascalli/parser/pascalli_parser.hpp>
-#include <bucle/ast/ast_assembler_ir.hpp>
-#include <bucle/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
 #endif // BUCLE_GENERATED_PASCALLIPARSER_COMMON_HPP

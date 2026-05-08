@@ -14,11 +14,11 @@
 #include <optional>
 #include <vector>
 #include <limits>
-#include <bucle/lexer/lexer_engine.hpp>
-#include <bucle/ast/ast_kernel.hpp>
-#include <bucle/ast/ast_computer.hpp>
-#include <bucle/ast/ast_assembler_ir.hpp>
-#include <bucle/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_computer.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 

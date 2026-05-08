@@ -6,8 +6,8 @@
 
 #include <bucle/gen/emit_parser_rules.hpp>
 
-#include <bucle/ast/ast_assembler_ir.hpp>
-#include <bucle/ast/ast_assembler_exec.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
+#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -264,8 +264,8 @@ static void emit_common_header(const ParserRuleGenOptions& opt) {
     out << "// Shared helpers for rule TUs.\n\n";   
 
     out << "#include <" << to_public_include_path(opt.header_name) << ">\n";
-    out << "#include <bucle/ast/ast_assembler_ir.hpp>\n";
-    out << "#include <bucle/ast/ast_assembler_exec.hpp>\n\n";
+    out << "#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>\n";
+    out << "#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>\n\n";
     out << "#endif // " << guard << "\n";
     out.close();
 }
@@ -293,7 +293,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
     if (tuInRoot) out << "#include \"" << opt.common_header_name << "\"\n";
     else          out << "#include \"../" << opt.common_header_name << "\"\n";
 
-    out << "#include <bucle/lexer/lexer_kernel.hpp>\n";
+    out << "#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>\n";
     out << "#include <vector>\n";
     out << "#include <optional>\n\n";
 

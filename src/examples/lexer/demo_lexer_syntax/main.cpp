@@ -13,12 +13,12 @@
 #include <string_view>
 #include <vector>
 
-#include <bucle/lexer/lexer_kernel.hpp>
-#include <bucle/lexer/lexer_config.hpp>
-#include <bucle/lexer/lexer_engine.hpp>
-#include <bucle/lexer/token_names.hpp>
-#include <bucle/lexer/token_print.hpp>    // print_token(...)
-#include <bucle/syntax/syntax_specs.hpp>  // bucle::syntax::makeSyntaxSpec()
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_engine.hpp>
+#include <bucle/compiler/frontend/lexer/token_names.hpp>
+#include <bucle/compiler/frontend/lexer/token_print.hpp>    // print_token(...)
+#include <bucle/compiler/frontend/syntax/syntax_specs.hpp>  // bucle::syntax::makeSyntaxSpec()
 
 int main(int argc, char** argv) {
   using namespace bucle::lex;

@@ -7,7 +7,7 @@
 #ifndef BUCLE_LANGUAGES_PASCALLI_VISITOR_API_HPP
 #define BUCLE_LANGUAGES_PASCALLI_VISITOR_API_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
 /*
 #include <bucle/langs/pascalli/ast/pascalli_arithmetic.hpp>

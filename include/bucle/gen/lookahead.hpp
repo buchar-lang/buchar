@@ -13,9 +13,9 @@
 #include <unordered_set>
 #include <unordered_map>
 
-#include <bucle/lexer/lexer_kernel.hpp>      // lex::TokenId
-#include <bucle/syntax/syntax_kernel.hpp>    // syntax::TNode/TRule/PRule (+ syntax_specs.hpp via include)
-#include <bucle/syntax/terminal_catalog.hpp> // TerminalCatalog (for stable token ordering/names)
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>      // lex::TokenId
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>    // syntax::TNode/TRule/PRule (+ syntax_specs.hpp via include)
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp> // TerminalCatalog (for stable token ordering/names)
 
 #include <bucle/gen/first_sets.hpp>       // FirstTables / FirstSet
 

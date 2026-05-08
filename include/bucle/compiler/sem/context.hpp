@@ -7,7 +7,7 @@
 #ifndef BUCLE_SEM_CONTEXT_HPP
 #define BUCLE_SEM_CONTEXT_HPP
 
-#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>

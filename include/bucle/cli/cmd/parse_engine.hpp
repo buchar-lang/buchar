@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <iosfwd> // std::ostream forward declaration
 
-#include <bucle/lang/provider.hpp>
+#include <bucle/compiler/frontend/lang/provider.hpp>
 
 namespace bucle::cli::cmd {
 

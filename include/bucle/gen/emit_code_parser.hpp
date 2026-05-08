@@ -12,8 +12,8 @@
 #include <string_view>
 #include <vector>
 
-#include <bucle/syntax/syntax_kernel.hpp>       // TRule
-#include <bucle/syntax/terminal_catalog.hpp>    // TerminalCatalog
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>       // TRule
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>    // TerminalCatalog
 
 namespace bucle::cppgen {
 

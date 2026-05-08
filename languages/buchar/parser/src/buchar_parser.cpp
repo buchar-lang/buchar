@@ -6,8 +6,8 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/parser/buchar_parser.hpp>
-#include <bucle/lexer/lexer_config.hpp>
-#include <bucle/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER
+#include <bucle/compiler/frontend/lexer/lexer_config.hpp>
+#include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>   // for TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER
 #include <iostream>
 
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
