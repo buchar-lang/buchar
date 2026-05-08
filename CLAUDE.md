@@ -151,7 +151,7 @@ Implications:
 
 ### Generator workflow
 When the issue concerns code generated into `out/generated/`, the real fix usually belongs in one or more of:
-- `src/core/cppgen/`
+- `src/gen/`
 - `src/tools/bucle/commands/gen_command.*`
 - language grammar files under `languages/<lang>/grammar/`
 - language submission/generation scripts under `src/scripts/windows/generators/`
@@ -202,7 +202,7 @@ python tests/harness/python/update_golden_sem.py --write-missing <test-dir>
 ```
 
 Both commands run from the repository root. The harness tests all cases under
-`languages/pascalli/tests/sem/` and reports `OK` or lists failing tests.
+`tests/pascalli/sem/` and reports `OK` or lists failing tests.
 
 After a change:
 1. run the smallest relevant configure/build step
@@ -225,17 +225,15 @@ Primary areas:
 - `third_party/` — vendored dependencies
 
 Core implementation areas:
-- `src/core/lexer/`
-- `src/core/syntax/`
-- `src/core/parser/`
-- `src/core/ast/`
-- `src/core/cppgen/`
-- `src/core/lang/`
-- `src/passes/`
-- `src/bir/`
-- `src/lowering/`
-- `src/llvm/`
-- `src/tools/bucle/`
+- `src/compiler/frontend/` — lexer, syntax, parser, AST, lang registry
+- `src/compiler/sem/` — semantic analysis engine; `passes/` subdirectory holds pass infrastructure
+- `src/compiler/bir/` — BIR (BUCLE Internal Representation)
+- `src/compiler/dyn-lower/` — dynamic lowering interpreter
+- `src/compiler/lowering/` — IR translation (AST→BIR, BIR→LLVM)
+- `src/compiler/backend/` — LLVM pipeline (`llvm/`) and runtime helpers (`runtime/`)
+- `src/gen/` — code-generation tooling (emits C++ from grammar)
+- `src/cli/` — shared CLI engines (lex, parse, compile)
+- `src/tools/bucle/` — `bucle` CLI entry point and commands
 
 Language-specific code:
 - `languages/buchar/`

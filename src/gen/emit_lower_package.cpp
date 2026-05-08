@@ -1,5 +1,5 @@
 // =============================================
-// File: src/core/cppgen/emit_lower_package.cpp
+// File: src/gen/emit_lower_package.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
