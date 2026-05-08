@@ -18,7 +18,7 @@ must require only `.bgsyn` + three JSON contract files — no handwritten C++.
 
 ---
 
-### Gen emitter refactor — shared opcode impls + template infrastructure (T-series)
+### Gen emitter refactor — shared opcode impls + template infrastructure (T-series, T-1 + T-2 done)
 
 **Goal**: Eliminate the dual-maintenance risk between the dynamic lowering interpreter and
 the hardcoded/transpiled code generator by extracting opcode logic into shared `impl_*`

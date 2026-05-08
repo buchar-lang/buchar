@@ -6,6 +6,8 @@
 
 #include <bucle/gen/emit_lower_package.hpp>
 
+#include "embedded_templates.hpp"
+
 #include <bucle/util/fs_utils.hpp>
 
 #include <algorithm>
@@ -440,75 +442,10 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "namespace " << pkg.cppNamespace << " {\n";
   os << "namespace {\n\n";
 
-  // Dispatch-level helpers — exec methods call impl_* functions from lower_ops.hpp;
-  // only helpers used by the dispatch mechanism (lowerExprTree, lowerStatement, dispatch*)
-  // are emitted here. Per-opcode helpers live in lower_ops.cpp.
-  os << "static void collect_post_order_impl(\n";
-  os << "    const ::bucle::ast::BaseASTNode* node,\n";
-  os << "    std::vector<const ::bucle::ast::BaseASTNode*>& result,\n";
-  os << "    std::unordered_set<const ::bucle::ast::BaseASTNode*>& seen) {\n";
-  os << "  if (!node || !seen.insert(node).second) return;\n";
-  os << "  for (const auto& fd : node->getFieldDescriptors()) {\n";
-  os << "    ::bucle::ast::FieldRole role = fd.role;\n";
-  os << "    if (role==::bucle::ast::FieldRole::Auto && fd.getterAny)\n";
-  os << "      role = ::bucle::ast::FieldRole::Child;\n";
-  os << "    if (role!=::bucle::ast::FieldRole::Child || !fd.getterAny) continue;\n";
-  os << "    void* raw = nullptr;\n";
-  os << "    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node),raw)||!raw) continue;\n";
-  os << "    collect_post_order_impl(static_cast<const ::bucle::ast::BaseASTNode*>(raw),result,seen);\n";
-  os << "  }\n";
-  os << "  result.push_back(node);\n";
-  os << "}\n\n";
-
-  os << "static std::vector<const ::bucle::ast::BaseASTNode*>\n";
-  os << "collect_post_order(const ::bucle::ast::BaseASTNode& root) {\n";
-  os << "  std::vector<const ::bucle::ast::BaseASTNode*> result;\n";
-  os << "  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;\n";
-  os << "  collect_post_order_impl(&root,result,seen);\n";
-  os << "  return result;\n";
-  os << "}\n\n";
-
-  os << "static bool block_has_terminator(const ::bucle::bir::BasicBlock* BB) {\n";
-  os << "  if (!BB || BB->insts.empty()) return false;\n";
-  os << "  const auto op = BB->insts.back().op;\n";
-  os << "  return op==::bucle::bir::Op::Ret||op==::bucle::bir::Op::Br||op==::bucle::bir::Op::CondBr;\n";
-  os << "}\n\n";
-
-  os << "static bool node_type_matches(\n";
-  os << "    const ::bucle::ast::BaseASTNode& node, const std::string& key) {\n";
-  os << "  std::string actual;\n";
-  os << "  if (!::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(),actual)) return false;\n";
-  os << "  if (actual==key) return true;\n";
-  os << "  const std::string suffix=\"::\"+key;\n";
-  os << "  if (actual.size()>suffix.size())\n";
-  os << "    return actual.compare(actual.size()-suffix.size(),suffix.size(),suffix)==0;\n";
-  os << "  return false;\n";
-  os << "}\n\n";
+  os << ::bucle::gen::tpl::LOWER_ENGINE_STATIC_HELPERS;
 
   // ---- GeneratedLowerer class ----
-  os << "class GeneratedLowerer {\n";
-  os << "public:\n";
-  os << "  explicit GeneratedLowerer(::bucle::lower::LoweringContext& C) : C_(C) {\n";
-  os << "    C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};\n";
-  os << "    C_.lowerStmtCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerStatement(n);};\n";
-  os << "  }\n";
-  os << "  ~GeneratedLowerer() {\n";
-  os << "    C_.lowerExprCallback=nullptr; C_.lowerStmtCallback=nullptr;\n";
-  os << "  }\n\n";
-
-  os << "  void lowerExprTree(const ::bucle::ast::BaseASTNode* root) {\n";
-  os << "    if (!root) return;\n";
-  os << "    auto nodes=collect_post_order(*root);\n";
-  os << "    for (const auto* n:nodes) dispatchExpr(*n);\n";
-  os << "  }\n\n";
-
-  os << "  void lowerStatement(const ::bucle::ast::BaseASTNode* stmt) {\n";
-  os << "    if (!stmt) return;\n";
-  os << "    if (block_has_terminator(C_.B.BB)) {\n";
-  os << "      if (!node_type_matches(*stmt,\"LabelEntryPointASTNode\")) return;\n";
-  os << "    }\n";
-  os << "    dispatchStmt(*stmt);\n";
-  os << "  }\n\n";
+  os << ::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN;
 
   // dispatchExpr — routes to exec methods for expr hooks
   os << "  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {\n";
@@ -536,22 +473,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
     os << "  }\n\n";
   }
 
-  os << "private:\n";
-  os << "  ::bucle::lower::LoweringContext& C_;\n";
-  os << "};\n\n";
-
-  os << "} // namespace\n\n";
-
-  // ---- generated_lower_entry ----
-  os << "void generated_lower_entry(\n";
-  os << "    const ::bucle::ast::BaseASTNode& root,\n";
-  os << "    ::bucle::bir::Module& mod,\n";
-  os << "    const ::bucle::sem::Context* sem) {\n";
-  os << "  ::bucle::lower::LoweringContext C(mod, sem);\n";
-  os << "  GeneratedLowerer lowerer(C);\n";
-  os << "  lowerer.lowerStatement(&root);\n";
-  os << "}\n\n";
-
+  os << ::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_END;
   os << "} // namespace " << pkg.cppNamespace << "\n";
   return os.str();
 }

@@ -13,6 +13,9 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 # Disable DIA on MSVC (parity with Kaleidoscope example)
 set(LLVM_USE_DIA_SDK OFF CACHE BOOL "" FORCE)
 
+# Python3 — required for embed_templates.py (gen template embedding step)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
 # Find installed LLVM (looks for <prefix>/lib/cmake/llvm/LLVMConfig.cmake)
 find_package(LLVM REQUIRED CONFIG)
 find_package(LLD  REQUIRED CONFIG)
@@ -182,6 +185,24 @@ add_library(syntax STATIC
 target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::syntax ALIAS syntax)
 
+# ---- gen template embedding ----
+# Collects all .tpl files so CMake can track them as dependencies.
+file(GLOB_RECURSE _GEN_TPL_FILES "${CMAKE_SOURCE_DIR}/src/gen/templates/*.tpl")
+
+set(_EMBEDDED_TEMPLATES_HPP "${CMAKE_CURRENT_BINARY_DIR}/gen/embedded_templates.hpp")
+
+add_custom_command(
+  OUTPUT  "${_EMBEDDED_TEMPLATES_HPP}"
+  COMMAND ${Python3_EXECUTABLE}
+          "${CMAKE_SOURCE_DIR}/src/gen/embed_templates.py"
+          "${CMAKE_SOURCE_DIR}/src/gen/templates"
+          "${_EMBEDDED_TEMPLATES_HPP}"
+  DEPENDS ${_GEN_TPL_FILES}
+          "${CMAKE_SOURCE_DIR}/src/gen/embed_templates.py"
+  COMMENT "Embedding gen templates -> embedded_templates.hpp"
+)
+add_custom_target(bucle_gen_templates DEPENDS "${_EMBEDDED_TEMPLATES_HPP}")
+
 # ---- gen (cppgen tooling) ----
 add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/gen/emit_lower_package.cpp
@@ -198,7 +219,9 @@ add_library(bucle_cppgen STATIC
 )
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_cppgen PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
+target_include_directories(bucle_cppgen PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils bucle_lower)
+add_dependencies(bucle_cppgen bucle_gen_templates)
 
 # ---- parser (dynamic CodeParser runtime) ----
 add_library(parser STATIC
