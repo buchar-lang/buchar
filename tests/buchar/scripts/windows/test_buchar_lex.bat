@@ -5,7 +5,7 @@ rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
 set "SOURCESDIR=..\..\sources"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
+set "BINDIR=..\..\..\..\out\build\%MODE%"
 
 pushd "%SOURCESDIR%"
 set "SOURCESDIRFULL=%CD%"

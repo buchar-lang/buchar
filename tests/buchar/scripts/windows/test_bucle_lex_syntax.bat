@@ -5,9 +5,9 @@ rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
 set "SYNTAXFILE=buchar.bgsyn"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
+set "SYNTAXFILEDIR=..\..\..\..\languages\buchar\grammar"
+set "INCLUDEDIR=..\..\..\..\languages\buchar\grammar\modules"
+set "BINDIR=..\..\..\..\out\build\%MODE%"
 
 pushd "%SYNTAXFILEDIR%"
 set "SYNTAXFILEDIRFULL=%CD%"

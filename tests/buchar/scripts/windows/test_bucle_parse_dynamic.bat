@@ -5,11 +5,11 @@ rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
 set "SYNTAXFILE=buchar.bgsyn"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
-set "LANGUAGESDIR=..\..\..\..\..\languages"
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
+set "LANGUAGESDIR=..\..\..\..\languages"
+set "SYNTAXFILEDIR=..\..\..\..\languages\buchar\grammar"
+set "INCLUDEDIR=..\..\..\..\languages\buchar\grammar\modules"
 set "SOURCESDIR=..\..\sources"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
+set "BINDIR=..\..\..\..\out\build\%MODE%"
 
 pushd "%SYNTAXFILEDIR%"
 set "SYNTAXFILEDIRFULL=%CD%"
@@ -45,13 +45,19 @@ for /r %%f in ("*.buchar") do (
     set "sep= "    
 )
 
-"%BINDIRFULL%\bucle" lex^
-     --mode hardcoded^
-     --language buchar^
-     --languages-dir "%LANGUAGESDIRFULL%"^
-     --print-specs^
-     !files!
+"%BINDIRFULL%\bucle" parse^
+    --language buchar^
+    --mode dynamic^
+    --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
+    --languages-dir "%LANGUAGESDIRFULL%"^
+    --include "%INCLUDEDIRFULL%"^
+    --print-syntax^
+    --print-specs^
+    --print-ast^
+    !files!
 
 popd
+
+rem    --print-syntax-code^
 
 echo.

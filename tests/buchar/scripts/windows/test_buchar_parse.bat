@@ -4,17 +4,9 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SYNTAXFILE=buchar.bgsyn"
-set "LANGUAGESDIR=..\..\..\..\..\languages"
-set "SYNTAXFILEDIR=..\..\..\..\..\languages\buchar\grammar"
-set "INCLUDEDIR=..\..\..\..\..\languages\buchar\grammar\modules"
+set "INCLUDEDIR=..\..\..\..\languages\buchar\grammar\modules"
 set "SOURCESDIR=..\..\sources"
-set "BINDIR=..\..\..\..\..\out\build\%MODE%"
-
-pushd "%SYNTAXFILEDIR%"
-set "SYNTAXFILEDIRFULL=%CD%"
-popd
-echo Syntax File Directory Full Path: %SYNTAXFILEDIRFULL%
+set "BINDIR=..\..\..\..\out\build\%MODE%"
 
 pushd "%INCLUDEDIR%"
 set "INCLUDEDIRFULL=%CD%"
@@ -31,11 +23,6 @@ set "BINDIRFULL=%CD%"
 popd
 echo Bind Directory Full Path: %BINDIRFULL%
 
-pushd "%LANGUAGESDIR%"
-set "LANGUAGESDIRFULL=%CD%"
-popd
-echo Languages Directory Full Path: %LANGUAGESDIRFULL%
-
 pushd "%SOURCESDIRFULL%"
 set "files="
 set "sep="
@@ -45,12 +32,7 @@ for /r %%f in ("*.buchar") do (
     set "sep= "    
 )
 
-"%BINDIRFULL%\bucle" lex^
-    --language buchar^
-    --mode dynamic^
-    --syntax "%SYNTAXFILEDIRFULL%\%SYNTAXFILE%"^
-    --languages-dir "%LANGUAGESDIRFULL%"^
-    --include "%INCLUDEDIRFULL%"^
+"%BINDIRFULL%\buchar" parse^
     --print-specs^
     !files!
 

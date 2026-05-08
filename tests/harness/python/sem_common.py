@@ -37,7 +37,7 @@ PATH_SEP = ";" if IS_WIN else ":"
 LANG = "pascalli"
 GRAMMAR = (ROOT / "languages" / LANG / "grammar" / f"{LANG}.bgsyn").resolve()
 LANGUAGES_DIR = (ROOT / "languages").resolve()
-CASES_ROOT = ROOT / "languages" / LANG / "tests" / "sem"
+CASES_ROOT = ROOT / "tests" / LANG / "sem"
 TMP_ROOT = ROOT / "local" / "tmp" / "sem_harness"
 
 
