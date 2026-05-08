@@ -1,92 +1,91 @@
 // =============================================
 // File: languages\pascalli\ast\include\bucle\langs\pascalli\ast\pascalli_values.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_VALUES_HPP
-#define BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_VALUES_HPP
+#ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_VALUES_HPP
+#define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_VALUES_HPP
 
+#include <cstdint>
 #include <memory>
-#include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
-#include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
+#include <string>
+#include <vector>
 
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/lang_scoped.hpp>
 #include <bucle/langs/pascalli/ast/accept_hook.hpp>
 
 namespace bucle::langs::pascalli::ast {
 
-// -----------------------------------------------------------------------------
-// Identifier AST
-// -----------------------------------------------------------------------------
 class IdentifierASTNode : public ::bucle::ast::ReflectableASTNode<IdentifierASTNode> {
     std::string identifier;
     std::string role;
 public:
     IdentifierASTNode() : identifier(""), role("") {}
-    explicit IdentifierASTNode(const std::string& id, const std::string& r);
+    IdentifierASTNode(const std::string& identifier, const std::string& role);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_identifier() const noexcept { return identifier; }
     const std::string& get_role() const noexcept { return role; }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-
-// -----------------------------------------------------------------------------
-// Number AST
-// -----------------------------------------------------------------------------
 class NumberASTNode : public ::bucle::ast::ReflectableASTNode<NumberASTNode> {
     double value;
 public:
     NumberASTNode() : value(0.0) {}
-    explicit NumberASTNode(double V);
+    explicit NumberASTNode(double value);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     double get_value() const noexcept { return value; }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// String AST
-// -----------------------------------------------------------------------------
 class StringASTNode : public ::bucle::ast::ReflectableASTNode<StringASTNode> {
     std::string text;
 public:
     StringASTNode() : text("") {}
-    explicit StringASTNode(const std::string& txt);
+    explicit StringASTNode(const std::string& text);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_text() const noexcept { return text; }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Boolean AST
-// -----------------------------------------------------------------------------
 class BooleanASTNode : public ::bucle::ast::ReflectableASTNode<BooleanASTNode> {
     bool value;
 public:
     BooleanASTNode() : value(false) {}
-    explicit BooleanASTNode(bool v);
+    explicit BooleanASTNode(bool value);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     bool get_value() const noexcept { return value; }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Registration of all AST nodes in this module
-// -----------------------------------------------------------------------------
+class ArrayAccessASTNode : public ::bucle::ast::ReflectableASTNode<ArrayAccessASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INDEX;
+    std::string role;
+public:
+    ArrayAccessASTNode() : ARRAY_VAR(nullptr), INDEX(nullptr), role("") {}
+    ArrayAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX, const std::string& role);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ARRAY_VAR() const noexcept { return ARRAY_VAR.get(); }
+    const ::bucle::ast::BaseASTNode* get_INDEX() const noexcept { return INDEX.get(); }
+    const std::string& get_role() const noexcept { return role; }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerValuesNodes(::bucle::ast::LangRegistrar* reg);
 
-}
+} // namespace bucle::langs::pascalli::ast
 
-#endif // BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_VALUES_HPP
+#endif // LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_VALUES_HPP

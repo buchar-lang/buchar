@@ -116,7 +116,10 @@ bool validate_instruction(const SemanticPackage& package,
     "set_type_from_callee_return_type",
     // Parametric opcodes (I-4): builtin value identifiers
     "bind_builtin_identifier",
-    "set_type_from_builtin_call_table"
+    "set_type_from_builtin_call_table",
+    // Array type opcodes (E-2b)
+    "resolve_array_type_spec",
+    "resolve_array_access_type"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

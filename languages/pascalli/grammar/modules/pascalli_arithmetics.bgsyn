@@ -32,11 +32,26 @@
                 LOG <function_call_arguments> END;
             }
     ,
-    empty : { 
+    '[' : {
+                POP RA;                                // RA = array var identifier
+                SETA role 'array_base';
+                CREATE RB ArrayAccessASTNode;
+                SETNODEB ARRAY_VAR RA;
+                SETB role 'array_element_rhs';
+                PUSH RB                                // [array_access]
+            }
+        <expression> ']' : {
+                POP RA;                                // RA = index expression
+                POP RB;                                // RB = array_access
+                SETNODEB INDEX RA;
+                PUSH RB                                // [array_access complete]
+            }
+    ,
+    empty : {
                 POP RA;                                // RA = var
                 SETA role 'variable_operand_rhs';
                 PUSH RA;                                // [var]
-            }  
+            }
     ;
 
 <operand> =

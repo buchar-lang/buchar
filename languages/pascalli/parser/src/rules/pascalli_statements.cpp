@@ -24,15 +24,15 @@ struct _Node_statement {
 };
 static const _Node_statement g_nodes_statement[] = {
   { 2, 0, -1, 1, nullptr, 0, 38, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 5, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 6, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 21, nullptr },
   { 2, 0, -1, 4, nullptr, 0, 49, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 12, nullptr },
+  { 2, 0, -1, 5, nullptr, 0, 13, nullptr },
   { 2, 0, -1, 6, nullptr, 0, 34, nullptr },
-  { 2, 0, -1, 7, nullptr, 0, 15, nullptr },
+  { 2, 0, -1, 7, nullptr, 0, 16, nullptr },
   { 2, 0, -1, 8, nullptr, 0, 41, nullptr },
   { 2, 0, -1, 9, nullptr, 0, 42, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 7, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 8, nullptr },
 };
 
 int PascalliParser::parse_statement() {
@@ -60,15 +60,15 @@ int PascalliParser::parse_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 38: mr = this->parse_compound_statement(); break;
-          case 5: mr = this->parse_identifier(); break;
+          case 6: mr = this->parse_identifier(); break;
           case 21: mr = this->parse_after_ident_statement_forking(); break;
           case 49: mr = this->parse_goto_statement(); break;
-          case 12: mr = this->parse_if_statement(); break;
+          case 13: mr = this->parse_if_statement(); break;
           case 34: mr = this->parse_case_statement(); break;
-          case 15: mr = this->parse_while_statement(); break;
+          case 16: mr = this->parse_while_statement(); break;
           case 41: mr = this->parse_repeat_statement(); break;
           case 42: mr = this->parse_loop_control_statement(); break;
-          case 7: mr = this->parse_for_statement(); break;
+          case 8: mr = this->parse_for_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -113,7 +113,7 @@ struct _Node_compound_statement {
 	const char* expected; 
 };
 static const _Node_compound_statement g_nodes_compound_statement[] = {
-  { 1, 2049, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
+  { 1, 2051, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
   { 2, 0, -1, -1, nullptr, 0, 32, nullptr },
 };
 
@@ -385,6 +385,156 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_8[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "array_base", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ArrayAccessASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ARRAY_VAR",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_11[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "INDEX",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "array_assignment_lhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::PushToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_12[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "AssignmentStatementASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::PopToken,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "LHS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "RHS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_after_ident_statement_forking {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -396,14 +546,19 @@ struct _Node_after_ident_statement_forking {
 	const char* expected; 
 };
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
-  { 1, 2042, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
+  { 1, 2044, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_1, (int)(sizeof(g_code_after_ident_statement_forking_1)/sizeof(g_code_after_ident_statement_forking_1[0])), 28, nullptr },
   { 1, 2000, 3, 6, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), -1, "'('" },
-  { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 4, nullptr },
+  { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 5, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
-  { 1, 2026, 7, -1, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'" },
+  { 1, 2028, 7, 8, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), 29, nullptr },
+  { 1, 2002, 9, -1, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), -1, "'['" },
+  { 2, 0, 10, -1, nullptr, 0, 3, nullptr },
+  { 1, 2003, 11, -1, nullptr, 0, -1, "']'" },
+  { 1, 2044, 12, -1, g_code_after_ident_statement_forking_11, (int)(sizeof(g_code_after_ident_statement_forking_11)/sizeof(g_code_after_ident_statement_forking_11[0])), -1, "':='" },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_12, (int)(sizeof(g_code_after_ident_statement_forking_12)/sizeof(g_code_after_ident_statement_forking_12[0])), 28, nullptr },
 };
 
 int PascalliParser::parse_after_ident_statement_forking() {
@@ -431,8 +586,9 @@ int PascalliParser::parse_after_ident_statement_forking() {
         int mr = 0;
         switch (N.calleeTag) {
           case 28: mr = this->parse_rvalue(); break;
-          case 4: mr = this->parse_argument_list(); break;
+          case 5: mr = this->parse_argument_list(); break;
           case 29: mr = this->parse_statement(); break;
+          case 3: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -519,8 +675,8 @@ struct _Node_goto_statement {
 	const char* expected; 
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2050, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
-  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 5, nullptr },
+  { 1, 2052, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
+  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 6, nullptr },
 };
 
 int PascalliParser::parse_goto_statement() {
@@ -547,7 +703,7 @@ int PascalliParser::parse_goto_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
+          case 6: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -708,12 +864,12 @@ struct _Node_compound_statement_end_forking {
 	const char* expected; 
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
-  { 1, 2031, -1, 1, nullptr, 0, -1, "'end'" },
+  { 1, 2033, -1, 1, nullptr, 0, -1, "'end'" },
   { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 29, nullptr },
-  { 1, 2027, 3, 4, nullptr, 0, -1, "';'" },
+  { 1, 2029, 3, 4, nullptr, 0, -1, "';'" },
   { 2, 0, 2, -1, g_code_compound_statement_end_forking_3, (int)(sizeof(g_code_compound_statement_end_forking_3)/sizeof(g_code_compound_statement_end_forking_3[0])), 29, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2031, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'" },
+  { 1, 2033, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'" },
 };
 
 int PascalliParser::parse_compound_statement_end_forking() {

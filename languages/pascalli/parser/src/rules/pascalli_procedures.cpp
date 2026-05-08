@@ -123,8 +123,8 @@ struct _Node_procedure_declaration {
 	const char* expected; 
 };
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
-  { 1, 2045, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
-  { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
+  { 1, 2047, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
+  { 2, 0, 2, -1, nullptr, 0, 6, nullptr },
   { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 46, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 48, nullptr },
 };
@@ -153,7 +153,7 @@ int PascalliParser::parse_procedure_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
+          case 6: mr = this->parse_identifier(); break;
           case 46: mr = this->parse_procedure_param_list(); break;
           case 48: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
@@ -298,11 +298,11 @@ struct _Node_function_declaration {
 	const char* expected; 
 };
 static const _Node_function_declaration g_nodes_function_declaration[] = {
-  { 1, 2046, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
-  { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
+  { 1, 2048, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
+  { 2, 0, 2, -1, nullptr, 0, 6, nullptr },
   { 2, 0, 3, -1, nullptr, 0, 47, nullptr },
   { 2, 0, 4, -1, nullptr, 0, 45, nullptr },
-  { 1, 2027, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'" },
+  { 1, 2029, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'" },
   { 2, 0, -1, -1, nullptr, 0, 48, nullptr },
 };
 
@@ -330,7 +330,7 @@ int PascalliParser::parse_function_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
+          case 6: mr = this->parse_identifier(); break;
           case 47: mr = this->parse_function_param_list(); break;
           case 45: mr = this->parse_type_specification(); break;
           case 48: mr = this->parse_routine_implementation(); break;
@@ -616,15 +616,15 @@ struct _Node_routine_implementation {
 	const char* expected; 
 };
 static const _Node_routine_implementation g_nodes_routine_implementation[] = {
-  { 1, 2047, 1, 2, nullptr, 0, -1, "'forward'" },
-  { 1, 2027, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'" },
-  { 1, 2048, 3, 4, nullptr, 0, -1, "'external'" },
-  { 1, 2027, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'" },
+  { 1, 2049, 1, 2, nullptr, 0, -1, "'forward'" },
+  { 1, 2029, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'" },
+  { 1, 2050, 3, 4, nullptr, 0, -1, "'external'" },
+  { 1, 2029, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'" },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 3, nullptr },
+  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 4, nullptr },
   { 0, 0, 7, -1, nullptr, 0, -1, nullptr },
   { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 38, nullptr },
-  { 1, 2027, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2029, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int PascalliParser::parse_routine_implementation() {
@@ -651,7 +651,7 @@ int PascalliParser::parse_routine_implementation() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 3: mr = this->parse_declaration(); break;
+          case 4: mr = this->parse_declaration(); break;
           case 38: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }

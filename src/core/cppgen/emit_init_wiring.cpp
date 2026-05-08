@@ -232,7 +232,6 @@ std::string emit_cmake_fragment(const InitEmitOptions& opt) {
 
   os << "if(TARGET bucle_lang_" << lang << ")\n";
   os << "  set(_" << LU << "_SEM_SRCS\n";
-  os << "    languages/" << lang << "/sem/src/json_hooks.cpp\n";
   os << "    ${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/passes.cpp\n";
   os << "  )\n";
   os << "  if(EXISTS \"${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/package.cpp\")\n";

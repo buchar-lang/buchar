@@ -23,7 +23,7 @@ struct _Node_declaration {
 	const char* expected; 
 };
 static const _Node_declaration g_nodes_declaration[] = {
-  { 2, 0, -1, 1, nullptr, 0, 8, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 9, nullptr },
   { 2, 0, -1, 2, nullptr, 0, 36, nullptr },
   { 2, 0, -1, 3, nullptr, 0, 22, nullptr },
   { 2, 0, -1, 4, nullptr, 0, 37, nullptr },
@@ -54,7 +54,7 @@ int PascalliParser::parse_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 8: mr = this->parse_label_declaration(); break;
+          case 9: mr = this->parse_label_declaration(); break;
           case 36: mr = this->parse_const_declaration(); break;
           case 22: mr = this->parse_var_declaration(); break;
           case 37: mr = this->parse_procedure_declaration(); break;
@@ -145,9 +145,9 @@ struct _Node_program_declaration {
 	const char* expected; 
 };
 static const _Node_program_declaration g_nodes_program_declaration[] = {
-  { 1, 2033, 1, -1, g_code_program_declaration_0, (int)(sizeof(g_code_program_declaration_0)/sizeof(g_code_program_declaration_0[0])), -1, "'program'" },
-  { 2, 0, 2, -1, nullptr, 0, 5, nullptr },
-  { 1, 2027, -1, -1, g_code_program_declaration_2, (int)(sizeof(g_code_program_declaration_2)/sizeof(g_code_program_declaration_2[0])), -1, "';'" },
+  { 1, 2035, 1, -1, g_code_program_declaration_0, (int)(sizeof(g_code_program_declaration_0)/sizeof(g_code_program_declaration_0[0])), -1, "'program'" },
+  { 2, 0, 2, -1, nullptr, 0, 6, nullptr },
+  { 1, 2029, -1, -1, g_code_program_declaration_2, (int)(sizeof(g_code_program_declaration_2)/sizeof(g_code_program_declaration_2[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_program_declaration() {
@@ -174,7 +174,7 @@ int PascalliParser::parse_program_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_identifier(); break;
+          case 6: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -403,8 +403,8 @@ struct _Node_program_body {
 	const char* expected; 
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 3, nullptr },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 3, nullptr },
+  { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 4, nullptr },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 4, nullptr },
   { 0, 0, 3, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
   { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 38, nullptr },
   { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 38, nullptr },
@@ -434,7 +434,7 @@ int PascalliParser::parse_program_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 3: mr = this->parse_declaration(); break;
+          case 4: mr = this->parse_declaration(); break;
           case 38: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }
@@ -462,8 +462,8 @@ struct _Node_program_sequence {
 	const char* expected; 
 };
 static const _Node_program_sequence g_nodes_program_sequence[] = {
-  { 2, 0, 1, -1, nullptr, 0, 16, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 10, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 17, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 11, nullptr },
 };
 
 int PascalliParser::parse_program_sequence() {
@@ -490,8 +490,8 @@ int PascalliParser::parse_program_sequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 16: mr = this->parse_program_declaration(); break;
-          case 10: mr = this->parse_program_body(); break;
+          case 17: mr = this->parse_program_declaration(); break;
+          case 11: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

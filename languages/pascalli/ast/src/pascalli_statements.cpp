@@ -1,30 +1,28 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_statements.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_statements.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// ---------------------------------------------------------------------
-// CompoundStatement AST
-// ---------------------------------------------------------------------
-CompoundStatementASTNode::CompoundStatementASTNode(std::unique_ptr<BaseASTNode> stmt)
-    : STATEMENTS(std::move(stmt)) {}
+CompoundStatementASTNode::CompoundStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> STATEMENTS)
+    : STATEMENTS(std::move(STATEMENTS)) {}
 
 void CompoundStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // STATEMENTS (child)
     _fields.push_back({
         "STATEMENTS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<CompoundStatementASTNode*>(obj)->STATEMENTS;
             fieldPtr = std::move(incoming);
         },
@@ -36,21 +34,18 @@ void CompoundStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fi
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
-    
-// ---------------------------------------------------------------------
-// AssignmentStatement AST
-// ---------------------------------------------------------------------
-AssignmentStatementASTNode::AssignmentStatementASTNode(std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
-    : LHS(std::move(lhs)), RHS(std::move(rhs)) {}
+
+AssignmentStatementASTNode::AssignmentStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LHS, std::unique_ptr<::bucle::ast::BaseASTNode> RHS)
+    : LHS(std::move(LHS)), RHS(std::move(RHS)) {}
 
 void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // LHS (child)
     _fields.push_back({
         "LHS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<AssignmentStatementASTNode*>(obj)->LHS;
             fieldPtr = std::move(incoming);
         },
@@ -63,12 +58,11 @@ void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // RHS (child)
     _fields.push_back({
         "RHS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<AssignmentStatementASTNode*>(obj)->RHS;
             fieldPtr = std::move(incoming);
         },
@@ -80,21 +74,18 @@ void AssignmentStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------
-// GotoStatement AST
-// ---------------------------------------------------------------------
-GotoStatementASTNode::GotoStatementASTNode(std::unique_ptr<BaseASTNode> label)
-    : LABEL(std::move(label)) {}
+GotoStatementASTNode::GotoStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LABEL)
+    : LABEL(std::move(LABEL)) {}
 
 void GotoStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // LABEL (child)
     _fields.push_back({
         "LABEL",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<GotoStatementASTNode*>(obj)->LABEL;
             fieldPtr = std::move(incoming);
         },
@@ -106,19 +97,14 @@ void GotoStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
-}
 
-// ---------------------------------------------------------------------
-// --- Registration helpers ---
-// ---------------------------------------------------------------------    
+}
 
 void registerStatementsNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<CompoundStatementASTNode>("CompoundStatementASTNode");
-        reg->add<AssignmentStatementASTNode>("AssignmentStatementASTNode");
-        reg->add<GotoStatementASTNode>("GotoStatementASTNode"); 
-    }
+    if (!reg) return;
+    reg->add<CompoundStatementASTNode>("CompoundStatementASTNode");
+    reg->add<AssignmentStatementASTNode>("AssignmentStatementASTNode");
+    reg->add<GotoStatementASTNode>("GotoStatementASTNode");
 }
-
 
 } // namespace bucle::langs::pascalli::ast

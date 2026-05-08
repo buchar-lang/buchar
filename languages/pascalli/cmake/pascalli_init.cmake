@@ -4,7 +4,6 @@
 
 if(TARGET bucle_lang_pascalli)
   set(_PASCALLI_SEM_SRCS
-    languages/pascalli/sem/src/json_hooks.cpp
     ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/passes.cpp
   )
   if(EXISTS "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/package.cpp")

@@ -1005,6 +1005,30 @@
           "control": "continue"
         },
         {
+          "name": "array_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ArrayTypeSpecificationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_array_type_spec",
+              "args": {
+                "lowField": "LOW",
+                "highField": "HIGH",
+                "elementTypeField": "ELEMENT_TYPE"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
           "name": "number_literal",
           "match": {
             "all": [
@@ -1203,6 +1227,29 @@
             {
               "op": "set_type_and_category_from_symbol",
               "args": {}
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "array_access_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ArrayAccessASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_array_access_type",
+              "args": {
+                "arrayVarField": "ARRAY_VAR",
+                "roleField": "role"
+              }
             }
           ],
           "control": "continue"

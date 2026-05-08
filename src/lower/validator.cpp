@@ -26,7 +26,9 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "emit_number_const",
   "load_symbol_value",
   "emit_unary_op",
-  "emit_binary_op"
+  "emit_binary_op",
+  // E-3 array opcodes
+  "lower_array_access"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {

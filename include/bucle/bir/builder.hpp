@@ -37,6 +37,7 @@ struct Builder {
   Type* typeI64();
   Type* typeF64();
   Type* typeFn(Type* ret, std::initializer_list<Type*> params);
+  Type* typeArray(Type* elemTy, unsigned count);
 
   // ---- IR operator helpers ----
   // position is already tracked by BB/F
@@ -67,6 +68,8 @@ struct Builder {
   ValueId not_i64(ValueId v);  
 
   ValueId alloca_ty(Type* elemTy);
+  ValueId alloca_array(Type* elemTy, ValueId countVal);
+  ValueId gep(Type* elemTy, ValueId ptr, ValueId idx);
   ValueId load_ty(Type* valTy, ValueId ptr);
   void    store_ty(Type* valTy, ValueId ptr, ValueId val);
 

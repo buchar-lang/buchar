@@ -9,6 +9,20 @@
 
   "nodeHooks": {
 
+    "ArrayAccessASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_array_access",
+          "args": {
+            "arrayVarField": "ARRAY_VAR",
+            "indexField": "INDEX",
+            "roleField": "role"
+          }
+        }
+      ]
+    },
+
     "StringASTNode": {
       "mode": "expr",
       "steps": [

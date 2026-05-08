@@ -802,6 +802,59 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_array_type_spec") {
+    const std::string lowField  = args.value("lowField",  "LOW");
+    const std::string highField = args.value("highField", "HIGH");
+    const std::string elemField = args.value("elementTypeField", "ELEMENT_TYPE");
+    os << I << "{\n";
+    os << I << "  const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
+    os << I << "  double _lowD = 0.0, _highD = 0.0;\n";
+    os << I << "  const ::bucle::ast::BaseASTNode* _lowN = nullptr;\n";
+    os << I << "  node.getField(\"" << lowField << "\", _lowN);\n";
+    os << I << "  if (_lowN) _lowN->getField(\"value\", _lowD);\n";
+    os << I << "  const ::bucle::ast::BaseASTNode* _highN = nullptr;\n";
+    os << I << "  node.getField(\"" << highField << "\", _highN);\n";
+    os << I << "  if (_highN) _highN->getField(\"value\", _highD);\n";
+    os << I << "  const ::bucle::ast::BaseASTNode* _elemN = nullptr;\n";
+    os << I << "  node.getField(\"" << elemField << "\", _elemN);\n";
+    os << I << "  const ::bucle::sem::Type* _elemTy = _err;\n";
+    os << I << "  if (_elemN) {\n";
+    os << I << "    auto _eit = sem.resolvedType.find(_elemN);\n";
+    os << I << "    if (_eit != sem.resolvedType.end() && _eit->second) _elemTy = _eit->second;\n";
+    os << I << "  }\n";
+    os << I << "  sem.resolvedType[&node] = ::bucle::sem::helpers::createArrayType(\n";
+    os << I << "    sem, _elemTy, static_cast<long long>(_lowD), static_cast<long long>(_highD));\n";
+    os << I << "}\n";
+    return;
+  }
+
+  if (op == "resolve_array_access_type") {
+    const std::string varField  = args.value("arrayVarField", "ARRAY_VAR");
+    const std::string roleField = args.value("roleField", "role");
+    os << I << "{\n";
+    os << I << "  const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, \"error\");\n";
+    os << I << "  const ::bucle::ast::BaseASTNode* _varN = nullptr;\n";
+    os << I << "  node.getField(\"" << varField << "\", _varN);\n";
+    os << I << "  const ::bucle::sem::Type* _elemTy = _err;\n";
+    os << I << "  if (_varN) {\n";
+    os << I << "    auto _sit = sem.resolvedSymbol.find(_varN);\n";
+    os << I << "    if (_sit != sem.resolvedSymbol.end() && _sit->second) {\n";
+    os << I << "      const auto* _elem = ::bucle::sem::helpers::getArrayElementType(\n";
+    os << I << "        _sit->second->declaredType);\n";
+    os << I << "      if (_elem) _elemTy = _elem;\n";
+    os << I << "    }\n";
+    os << I << "  }\n";
+    os << I << "  sem.resolvedType[&node] = _elemTy;\n";
+    os << I << "  std::string _role;\n";
+    os << I << "  node.getFieldStr(\"" << roleField << "\", _role);\n";
+    os << I << "  ::bucle::sem::helpers::setValueCategory(sem, &node,\n";
+    os << I << "    (_role == \"array_assignment_lhs\")\n";
+    os << I << "      ? ::bucle::sem::ValueCategory::LValue\n";
+    os << I << "      : ::bucle::sem::ValueCategory::RValue);\n";
+    os << I << "}\n";
+    return;
+  }
+
   // Fallback for any opcode not yet handled.
   os << I << "// Unhandled opcode: " << op << "\n";
 }

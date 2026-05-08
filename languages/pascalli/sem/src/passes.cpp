@@ -417,6 +417,28 @@ static bool pascalli_resolve_types_process(
       }
       ::bucle::sem::helpers::setValueCategory(sem, &node, ::bucle::sem::ValueCategory::RValue);
   }
+  // rule: array_type_specification
+  if (nmatch(node, "ArrayTypeSpecificationASTNode")) {
+      {
+        const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        double _lowD = 0.0, _highD = 0.0;
+        const ::bucle::ast::BaseASTNode* _lowN = nullptr;
+        node.getField("LOW", _lowN);
+        if (_lowN) _lowN->getField("value", _lowD);
+        const ::bucle::ast::BaseASTNode* _highN = nullptr;
+        node.getField("HIGH", _highN);
+        if (_highN) _highN->getField("value", _highD);
+        const ::bucle::ast::BaseASTNode* _elemN = nullptr;
+        node.getField("ELEMENT_TYPE", _elemN);
+        const ::bucle::sem::Type* _elemTy = _err;
+        if (_elemN) {
+          auto _eit = sem.resolvedType.find(_elemN);
+          if (_eit != sem.resolvedType.end() && _eit->second) _elemTy = _eit->second;
+        }
+        sem.resolvedType[&node] = ::bucle::sem::helpers::createArrayType(
+          sem, _elemTy, static_cast<long long>(_lowD), static_cast<long long>(_highD));
+      }
+  }
   // rule: number_literal
   if (nmatch(node, "NumberASTNode")) {
       {
@@ -505,6 +527,30 @@ static bool pascalli_resolve_types_process(
           ::bucle::sem::helpers::setValueCategory(
             sem, &node, ::bucle::sem::ValueCategory::Invalid);
         }
+      }
+  }
+  // rule: array_access_type
+  if (nmatch(node, "ArrayAccessASTNode")) {
+      {
+        const auto* _err = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        const ::bucle::ast::BaseASTNode* _varN = nullptr;
+        node.getField("ARRAY_VAR", _varN);
+        const ::bucle::sem::Type* _elemTy = _err;
+        if (_varN) {
+          auto _sit = sem.resolvedSymbol.find(_varN);
+          if (_sit != sem.resolvedSymbol.end() && _sit->second) {
+            const auto* _elem = ::bucle::sem::helpers::getArrayElementType(
+              _sit->second->declaredType);
+            if (_elem) _elemTy = _elem;
+          }
+        }
+        sem.resolvedType[&node] = _elemTy;
+        std::string _role;
+        node.getFieldStr("role", _role);
+        ::bucle::sem::helpers::setValueCategory(sem, &node,
+          (_role == "array_assignment_lhs")
+            ? ::bucle::sem::ValueCategory::LValue
+            : ::bucle::sem::ValueCategory::RValue);
       }
   }
   // rule: parameter_decl_type

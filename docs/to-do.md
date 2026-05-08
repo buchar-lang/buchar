@@ -7,44 +7,14 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ## Ongoing
 
-To be specified 
-
----
-
-## Planned
-
 ### Array type in Pascalli — infrastructure complete (F-4 done)
 
 Purpose: validate the completed infrastructure. Adding `array[low..high] of T`
 must require only `.bgsyn` + three JSON contract files — no handwritten C++.
 
-#### Phase E-0 — BIR GEP wiring
-Verify/complete `Builder::gep`, `Builder::typeArray`, `Op::GEP` wiring in
-`bir_to_llvm.cpp`. Gate: build clean, `run_sem.py` OK.
+---
 
-#### Phase E-1 — Grammar + AST
-Add `array`, `of`, `..` to grammar and lexer. Add `ArrayTypeSpecificationASTNode`
-(children: `ELEMENT_TYPE`, `LOW`, `HIGH`) and `ArrayAccessASTNode` (children:
-`ARRAY_VAR`, `INDEX`; scalar `role`) to `pascalli_ast.json`.
-`bucle gen` all artifacts → submit.
-
-#### Phase E-1t — AST parsing test harness
-Smoke tests (array declaration, subscript read/write, loop fill) and error tests
-(malformed syntax), validated with `bucle parse --print-ast`.
-
-#### Phase E-2a — Shared BUCLE sem infrastructure: TypeKind::Array
-Add `TypeKind::Array` to `sem/type.hpp`; add `lowBound`, `highBound`,
-`elementType*` to `sem::Type`; add helpers `createArrayType`, `getArrayElementType`.
-Gate: build clean, `run_sem.py` OK.
-
-#### Phase E-2b — Pascalli array semantics (JSON only — no new C++)
-Use new sem opcodes from F-2 + array helpers from E-2a in `pascalli_sem.json`.
-Gate: `--print-sem` shows array type and element type.
-
-#### Phase E-3 — Pascalli array lowering (JSON only — no new C++)
-Use new lower opcodes from F-3 (array alloca + GEP opcodes) in
-`pascalli_lower.json`. `bucle gen lower` → submit. Golden end-to-end tests pass;
-`run_sem.py` OK.
+## Planned
 
 ---
 

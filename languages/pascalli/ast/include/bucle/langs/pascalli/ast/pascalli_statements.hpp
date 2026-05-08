@@ -1,75 +1,63 @@
 // =============================================
 // File: languages\pascalli\ast\include\bucle\langs\pascalli\ast\pascalli_statements.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCLE_LANGUAGES_PASCALLI_AST_STATEMENTS_HPP
-#define BUCLE_LANGUAGES_PASCALLI_AST_STATEMENTS_HPP
+#ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_STATEMENTS_HPP
+#define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_STATEMENTS_HPP
 
+#include <cstdint>
 #include <memory>
-#include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
-#include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
+#include <string>
+#include <vector>
 
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/lang_scoped.hpp>
 #include <bucle/langs/pascalli/ast/accept_hook.hpp>
 
 namespace bucle::langs::pascalli::ast {
 
-// -----------------------------------------------------------------------------
-// CompoundStatement AST
-// -----------------------------------------------------------------------------
 class CompoundStatementASTNode : public ::bucle::ast::ReflectableASTNode<CompoundStatementASTNode> {
-    std::unique_ptr<BaseASTNode> STATEMENTS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> STATEMENTS;
 public:
     CompoundStatementASTNode() : STATEMENTS(nullptr) {}
-    explicit CompoundStatementASTNode(std::unique_ptr<BaseASTNode> stmt);
+    explicit CompoundStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> STATEMENTS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_STATEMENTS() const noexcept { return STATEMENTS.get(); }
+    const ::bucle::ast::BaseASTNode* get_STATEMENTS() const noexcept { return STATEMENTS.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// AssignmentStatement AST
-// -----------------------------------------------------------------------------
 class AssignmentStatementASTNode : public ::bucle::ast::ReflectableASTNode<AssignmentStatementASTNode> {
-    std::unique_ptr<BaseASTNode> LHS;
-    std::unique_ptr<BaseASTNode> RHS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> LHS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RHS;
 public:
     AssignmentStatementASTNode() : LHS(nullptr), RHS(nullptr) {}
-    AssignmentStatementASTNode(std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs);
+    AssignmentStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LHS, std::unique_ptr<::bucle::ast::BaseASTNode> RHS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_LHS() const noexcept { return LHS.get(); }
-    const BaseASTNode* get_RHS() const noexcept { return RHS.get(); }
+    const ::bucle::ast::BaseASTNode* get_LHS() const noexcept { return LHS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RHS() const noexcept { return RHS.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// GotoStatement AST
-// -----------------------------------------------------------------------------
 class GotoStatementASTNode : public ::bucle::ast::ReflectableASTNode<GotoStatementASTNode> {
-    std::unique_ptr<BaseASTNode> LABEL;
+    std::unique_ptr<::bucle::ast::BaseASTNode> LABEL;
 public:
     GotoStatementASTNode() : LABEL(nullptr) {}
-    explicit GotoStatementASTNode(std::unique_ptr<BaseASTNode> label);
+    explicit GotoStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LABEL);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_LABEL() const noexcept { return LABEL.get(); }
+    const ::bucle::ast::BaseASTNode* get_LABEL() const noexcept { return LABEL.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Registration of all AST nodes in this module
-// -----------------------------------------------------------------------------
 void registerStatementsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast
 
-#endif // BUCLE_LANGUAGES_PASCALLI_AST_STATEMENTS_HPP
+#endif // LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_STATEMENTS_HPP

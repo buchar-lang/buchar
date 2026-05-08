@@ -1,103 +1,87 @@
 // =============================================
 // File: languages\pascalli\ast\include\bucle\langs\pascalli\ast\pascalli_procedures.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_PROCEDURES_HPP
-#define BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_PROCEDURES_HPP
+#ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_PROCEDURES_HPP
+#define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_PROCEDURES_HPP
 
+#include <cstdint>
 #include <memory>
-#include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
-#include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
+#include <string>
+#include <vector>
 
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/lang_scoped.hpp>
 #include <bucle/langs/pascalli/ast/accept_hook.hpp>
 
 namespace bucle::langs::pascalli::ast {
 
-// -----------------------------------------------------------------------------
-// Procedure Declaration Item AST
-// -----------------------------------------------------------------------------
 class ProcedureDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ProcedureDeclarationASTNode> {
-    std::unique_ptr<BaseASTNode> IDENT;
-    std::unique_ptr<BaseASTNode> PARAMETERS;
-    std::unique_ptr<BaseASTNode> IMPLEMENTATION;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION;
 public:
     ProcedureDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), IMPLEMENTATION(nullptr) {}
-    ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> implementation);
+    ProcedureDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
-    const BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
-    const BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const ::bucle::ast::BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+    const ::bucle::ast::BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Function Declaration Item AST
-// -----------------------------------------------------------------------------
 class FunctionDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<FunctionDeclarationASTNode> {
-    std::unique_ptr<BaseASTNode> IDENT;
-    std::unique_ptr<BaseASTNode> PARAMETERS;
-    std::unique_ptr<BaseASTNode> RETURNTYPE;
-    std::unique_ptr<BaseASTNode> IMPLEMENTATION;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RETURNTYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION;
 public:
     FunctionDeclarationASTNode() : IDENT(nullptr), PARAMETERS(nullptr), RETURNTYPE(nullptr), IMPLEMENTATION(nullptr) {}
-    FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType, std::unique_ptr<BaseASTNode> implementation);
+    FunctionDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURNTYPE, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
-    const BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
-    const BaseASTNode* get_RETURNTYPE() const noexcept { return RETURNTYPE.get(); }
-    const BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const ::bucle::ast::BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RETURNTYPE() const noexcept { return RETURNTYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// ProcedureCallStatement AST
-// -----------------------------------------------------------------------------
 class ProcedureCallStatementASTNode : public ::bucle::ast::ReflectableASTNode<ProcedureCallStatementASTNode> {
-    std::unique_ptr<BaseASTNode> CALLEE;
-    std::unique_ptr<BaseASTNode> ARGUMENTS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS;
 public:
     ProcedureCallStatementASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
-    ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
+    ProcedureCallStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
-    const BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
+    const ::bucle::ast::BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// FunctionCallStatement AST
-// -----------------------------------------------------------------------------
 class FunctionCallASTNode : public ::bucle::ast::ReflectableASTNode<FunctionCallASTNode> {
-    std::unique_ptr<BaseASTNode> CALLEE;
-    std::unique_ptr<BaseASTNode> ARGUMENTS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS;
 public:
     FunctionCallASTNode() : CALLEE(nullptr), ARGUMENTS(nullptr) {}
-    FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> arguments);
+    FunctionCallASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
-    const BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
+    const ::bucle::ast::BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGUMENTS() const noexcept { return ARGUMENTS.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Registration of all AST nodes in this module
-// -----------------------------------------------------------------------------
 void registerProceduresNodes(::bucle::ast::LangRegistrar* reg);
 
-}
+} // namespace bucle::langs::pascalli::ast
 
-#endif // BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_PROCEDURES_HPP
+#endif // LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_PROCEDURES_HPP

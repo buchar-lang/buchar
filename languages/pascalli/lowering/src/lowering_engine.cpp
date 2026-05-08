@@ -121,7 +121,14 @@ static void ensure_slot(::bucle::lower::LoweringContext& C,
   if (slot_for(C,sym)!=kNoValue) return;
   if (sym->kind!=::bucle::sem::SymbolKind::Variable&&
       sym->kind!=::bucle::sem::SymbolKind::Parameter) return;
-  C.slots[sym]=C.B.alloca_ty(bir_type(C,sym->declaredType));
+  const auto* _ty=sym->declaredType;
+  if (_ty&&_ty->kind==::bucle::sem::TypeKind::Array&&_ty->elementType) {
+    auto* _et=bir_type(C,_ty->elementType);
+    long long _cnt=_ty->highBound-_ty->lowBound+1;
+    C.slots[sym]=C.B.alloca_array(_et,C.B.const_i64(_cnt));
+  } else {
+    C.slots[sym]=C.B.alloca_ty(bir_type(C,_ty));
+  }
 }
 
 static std::string canon_op(std::string_view text) {
@@ -239,12 +246,13 @@ public:
   }
 
   void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
+    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
+    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
+    if (node_type_matches(node,"ArrayAccessASTNode")) { exec_ArrayAccessASTNode(node); return; }
     if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
     if (node_type_matches(node,"BooleanASTNode")) { exec_BooleanASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
-    if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
-    if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
   }
 
@@ -267,6 +275,52 @@ public:
     if (node_type_matches(node,"WhileStatementASTNode")) { exec_WhileStatementASTNode(node); return; }
   }
 
+  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    { std::string _op; node.getFieldStr("oper",_op);
+      _op=canon_op(_op);
+      const auto* _on=child_field(node,"OPERAND");
+      ::bucle::bir::ValueId _v=_on?C_.val[_on]:kNoValue;
+      const auto* _ty=resolved_type(C_,&node);
+      if (_op=="+") { C_.val[&node]=_v; }
+      else if (_op=="-") {
+        if (_ty&&_ty->kind==::bucle::sem::TypeKind::Real) C_.val[&node]=C_.B.sub_f64(C_.B.const_f64(0.0),_v);
+        else C_.val[&node]=C_.B.sub_i64(C_.B.const_i64(0),_v);
+      } else if (_op=="not") {
+        if (_ty&&_ty->kind==::bucle::sem::TypeKind::Boolean) C_.val[&node]=C_.B.xor_i64(_v,C_.B.const_i1(true));
+        else C_.val[&node]=C_.B.not_i64(_v);
+      } else { C_.val[&node]=_v; } }
+  }
+
+  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
+    { double _d=0.0; node.getField("value",_d);
+      const auto* _ty=resolved_type(C_,&node);
+      if (_ty&&_ty->kind==::bucle::sem::TypeKind::Real) C_.val[&node]=C_.B.const_f64(_d);
+      else C_.val[&node]=C_.B.const_i64(static_cast<long long>(_d)); }
+  }
+
+  void exec_ArrayAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
+    { const auto* _vn=child_field(node,"ARRAY_VAR");
+      const auto* _sy=_vn?resolved_symbol(C_,_vn):nullptr;
+      const auto* _at=_sy?_sy->declaredType:nullptr;
+      if (!_sy||!_at||_at->kind!=::bucle::sem::TypeKind::Array||!_at->elementType) {
+        C_.val[&node]=C_.B.const_i64(0); }
+      else {
+        ensure_slot(C_,_sy);
+        ::bucle::bir::ValueId _bp=slot_for(C_,_sy);
+        if (_bp==kNoValue) { C_.val[&node]=C_.B.const_i64(0); }
+        else {
+          const auto* _xn=child_field(node,"INDEX");
+          if (_xn&&C_.lowerExprCallback) C_.lowerExprCallback(_xn);
+          ::bucle::bir::ValueId _xi=(_xn&&C_.val.count(_xn))?C_.val[_xn]:C_.B.const_i64(0);
+          long long _low=_at->lowBound;
+          ::bucle::bir::ValueId _off=(_low==0)?_xi:C_.B.sub_i64(_xi,C_.B.const_i64(_low));
+          ::bucle::bir::Type* _et=bir_type(C_,_at->elementType);
+          ::bucle::bir::ValueId _ep=C_.B.gep(_et,_bp,_off);
+          std::string _rl; node.getFieldStr("role",_rl);
+          if (_rl=="array_assignment_lhs") C_.addr[&node]=_ep;
+          else C_.val[&node]=C_.B.load_ty(_et,_ep); } } }
+  }
+
   void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     { const auto* _rn=child_field(node,"RHS");
       const auto* _ln=child_field(node,"LHS");
@@ -278,7 +332,8 @@ public:
       if (_av==kNoValue) return;
       ::bucle::bir::ValueId _rv=C_.val.count(_rn)?C_.val[_rn]:kNoValue; if(_rv==kNoValue) return;
       const auto* _sy=resolved_symbol(C_,_ln);
-      C_.B.store_ty(bir_type(C_,_sy?_sy->declaredType:nullptr),_av,_rv); }
+      const auto* _sty=_sy?_sy->declaredType:resolved_type(C_,_ln);
+      C_.B.store_ty(bir_type(C_,_sty),_av,_rv); }
   }
 
   void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -410,10 +465,6 @@ public:
       C_.B.positionAtEnd(&_mg); }
   }
 
-  void exec_BooleanASTNode(const ::bucle::ast::BaseASTNode& node) {
-    { std::string _bt; node.getFieldStr("value", _bt); C_.val[&node] = C_.B.const_i1(_bt=="true"||_bt=="1"); }
-  }
-
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     { const auto* _in=child_field(node,"IDENT"); if(!_in) return;
       std::string _fn; _in->getFieldStr("identifier",_fn);
@@ -437,6 +488,10 @@ public:
       const auto* _im=child_field(node,"IMPLEMENTATION");
       if (!is_forward_or_external(_im)&&_ff->blocks.empty())
         lower_subroutine_body(C_,_im,*_ff,_pn,_rty); }
+  }
+
+  void exec_BooleanASTNode(const ::bucle::ast::BaseASTNode& node) {
+    { std::string _bt; node.getFieldStr("value", _bt); C_.val[&node] = C_.B.const_i1(_bt=="true"||_bt=="1"); }
   }
 
   void exec_CaseStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -533,7 +588,7 @@ public:
       ::bucle::bir::ValueId _sl=slot_for(C_,_sym); if(_sl==kNoValue) return;
       std::string _r; node.getFieldStr("role",_r);
       if (_r=="variable_assignment_lhs") C_.addr[&node]=_sl;
-      else C_.val[&node]=C_.B.load_ty(bir_type(C_,_sym->declaredType),_sl); }
+      else if (_r!="array_base") C_.val[&node]=C_.B.load_ty(bir_type(C_,_sym->declaredType),_sl); }
   }
 
   void exec_VarDeclarationBlockASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -558,29 +613,6 @@ public:
       std::string _ct; node.getFieldStr("type",_ct);
       if (_ct=="break"&&_lc.exit) C_.B.br(_lc.exit->name);
       else if (_ct=="continue"&&_lc.header) C_.B.br(_lc.header->name); }
-  }
-
-  void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    { std::string _op; node.getFieldStr("oper",_op);
-      _op=canon_op(_op);
-      const auto* _on=child_field(node,"OPERAND");
-      ::bucle::bir::ValueId _v=_on?C_.val[_on]:kNoValue;
-      const auto* _ty=resolved_type(C_,&node);
-      if (_op=="+") { C_.val[&node]=_v; }
-      else if (_op=="-") {
-        if (_ty&&_ty->kind==::bucle::sem::TypeKind::Real) C_.val[&node]=C_.B.sub_f64(C_.B.const_f64(0.0),_v);
-        else C_.val[&node]=C_.B.sub_i64(C_.B.const_i64(0),_v);
-      } else if (_op=="not") {
-        if (_ty&&_ty->kind==::bucle::sem::TypeKind::Boolean) C_.val[&node]=C_.B.xor_i64(_v,C_.B.const_i1(true));
-        else C_.val[&node]=C_.B.not_i64(_v);
-      } else { C_.val[&node]=_v; } }
-  }
-
-  void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
-    { double _d=0.0; node.getField("value",_d);
-      const auto* _ty=resolved_type(C_,&node);
-      if (_ty&&_ty->kind==::bucle::sem::TypeKind::Real) C_.val[&node]=C_.B.const_f64(_d);
-      else C_.val[&node]=C_.B.const_i64(static_cast<long long>(_d)); }
   }
 
   void exec_ProcedureCallStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

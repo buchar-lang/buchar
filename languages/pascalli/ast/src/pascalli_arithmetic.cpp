@@ -1,25 +1,23 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_arithmetic.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_arithmetic.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// --------------------------------------------------------    
-// UnaryOperatorASTNode
-// --------------------------------------------------------
-UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> operand)
-    : oper(op), OPERAND(std::move(operand)) {}
+UnaryOperatorASTNode::UnaryOperatorASTNode(const std::string& oper, std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND)
+    : oper(oper), OPERAND(std::move(OPERAND)) {}
 
 void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // Operator (scalar)
     _fields.push_back({
         "oper",
         [](void* obj, const std::string& txt) {
@@ -29,16 +27,21 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
             out = static_cast<UnaryOperatorASTNode*>(obj)->oper;
             return true;
         },
-        {}, {}
+        [](void* obj, void* vptr) {
+            static_cast<UnaryOperatorASTNode*>(obj)->oper = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<UnaryOperatorASTNode*>(obj)->oper;
+            return true;
+        }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
-    // OPERAND (child)
     _fields.push_back({
         "OPERAND",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<UnaryOperatorASTNode*>(obj)->OPERAND;
             fieldPtr = std::move(incoming);
         },
@@ -50,33 +53,37 @@ void UnaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// BinaryOperatorASTNode
-BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& op, std::unique_ptr<BaseASTNode> lhs, std::unique_ptr<BaseASTNode> rhs)
-    : oper(op), LHS(std::move(lhs)), RHS(std::move(rhs)) {}
+BinaryOperatorASTNode::BinaryOperatorASTNode(const std::string& oper, std::unique_ptr<::bucle::ast::BaseASTNode> LHS, std::unique_ptr<::bucle::ast::BaseASTNode> RHS)
+    : oper(oper), LHS(std::move(LHS)), RHS(std::move(RHS)) {}
 
 void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // Operator (scalar)
     _fields.push_back({
         "oper",
         [](void* obj, const std::string& txt) {
             static_cast<BinaryOperatorASTNode*>(obj)->oper = txt;
         },
-        [](void* obj, std::string& out) {
+        [](void* obj, std::string& out) -> bool {
             out = static_cast<BinaryOperatorASTNode*>(obj)->oper;
             return true;
         },
-        {}, {}
+        [](void* obj, void* vptr) {
+            static_cast<BinaryOperatorASTNode*>(obj)->oper = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<BinaryOperatorASTNode*>(obj)->oper;
+            return true;
+        }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
-    // LHS (child)
     _fields.push_back({
         "LHS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->LHS;
             fieldPtr = std::move(incoming);
         },
@@ -89,12 +96,11 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // RHS (child)
     _fields.push_back({
         "RHS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<BinaryOperatorASTNode*>(obj)->RHS;
             fieldPtr = std::move(incoming);
         },
@@ -106,14 +112,13 @@ void BinaryOperatorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// --- Registration helpers ---
 void registerArithmeticNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<UnaryOperatorASTNode>("UnaryOperatorASTNode");
-        reg->add<BinaryOperatorASTNode>("BinaryOperatorASTNode");
-    }
+    if (!reg) return;
+    reg->add<UnaryOperatorASTNode>("UnaryOperatorASTNode");
+    reg->add<BinaryOperatorASTNode>("BinaryOperatorASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

@@ -127,6 +127,6 @@
       "init":     { "from": "init",     "to": "."        }
     },
     "backup": false,
-    "clean": true
+    "clean": false
   }
 }

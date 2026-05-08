@@ -123,7 +123,15 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   if (slot_for(C, sym) != kNoValue) return;
   if (sym->kind != ::bucle::sem::SymbolKind::Variable &&
       sym->kind != ::bucle::sem::SymbolKind::Parameter) return;
-  C.slots[sym] = C.B.alloca_ty(bir_type(C, sym->declaredType));
+  const auto* ty = sym->declaredType;
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Array && ty->elementType) {
+    Type* elemTy = bir_type(C, ty->elementType);
+    long long count = ty->highBound - ty->lowBound + 1;
+    ValueId countVal = C.B.const_i64(count);
+    C.slots[sym] = C.B.alloca_array(elemTy, countVal);
+  } else {
+    C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
+  }
 }
 
 static std::string canon_op(std::string_view text) {
@@ -472,7 +480,7 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     node.getFieldStr(roleField, role);
     if (role == addrRole)
       C_.addr[&node] = slot;
-    else
+    else if (role != "array_base")
       C_.val[&node] = C_.B.load_ty(bir_type(C_, sym->declaredType), slot);
     return true;
   }
@@ -596,7 +604,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (rhsV == kNoValue) return true;
 
     const auto* sym = resolved_symbol(C_, lhsNode);
-    C_.B.store_ty(bir_type(C_, sym ? sym->declaredType : nullptr), addrV, rhsV);
+    const auto* storeSemTy = sym ? sym->declaredType : resolved_type(C_, lhsNode);
+    C_.B.store_ty(bir_type(C_, storeSemTy), addrV, rhsV);
     return true;
   }
 
@@ -1028,6 +1037,48 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     const auto* impl = child_field(node, implField);
     if (!is_forward_or_external(impl) && fn->blocks.empty())
       lower_subroutine_body(C_, impl, *fn, paramsNode, retSemTy);
+    return true;
+  }
+
+  // ---- Array element access (E-3) ----
+
+  if (op == "lower_array_access") {
+    const std::string varField   = args.value("arrayVarField", "ARRAY_VAR");
+    const std::string indexField = args.value("indexField",    "INDEX");
+    const std::string roleField  = args.value("roleField",     "role");
+
+    const auto* varNode = child_field(node, varField);
+    const auto* sym = varNode ? resolved_symbol(C_, varNode) : nullptr;
+    const auto* arrTy = sym ? sym->declaredType : nullptr;
+
+    if (!sym || !arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array
+        || !arrTy->elementType) {
+      C_.val[&node] = C_.B.const_i64(0);
+      return true;
+    }
+
+    ensure_slot(C_, sym);
+    ValueId basePtr = slot_for(C_, sym);
+    if (basePtr == kNoValue) { C_.val[&node] = C_.B.const_i64(0); return true; }
+
+    const auto* indexNode = child_field(node, indexField);
+    if (indexNode && C_.lowerExprCallback) C_.lowerExprCallback(indexNode);
+    ValueId indexVal = (indexNode && C_.val.count(indexNode))
+                       ? C_.val[indexNode] : C_.B.const_i64(0);
+
+    long long low = arrTy->lowBound;
+    ValueId offset = (low == 0) ? indexVal
+                                 : C_.B.sub_i64(indexVal, C_.B.const_i64(low));
+
+    Type* elemBirTy = bir_type(C_, arrTy->elementType);
+    ValueId elemPtr = C_.B.gep(elemBirTy, basePtr, offset);
+
+    std::string role;
+    node.getFieldStr(roleField, role);
+    if (role == "array_assignment_lhs")
+      C_.addr[&node] = elemPtr;
+    else
+      C_.val[&node] = C_.B.load_ty(elemBirTy, elemPtr);
     return true;
   }
 

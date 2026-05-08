@@ -1,31 +1,28 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_constants.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_constants.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// ---------------------------------------------------------------------    
-// ConstDeclarationItemASTNode
-// ---------------------------------------------------------------------    
-
-ConstDeclarationItemASTNode::ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> val)
-    : IDENT(std::move(ident)), VALUE(std::move(val)) {}
+ConstDeclarationItemASTNode::ConstDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
+    : IDENT(std::move(IDENT)), VALUE(std::move(VALUE)) {}
 
 void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // IDENT (child)
     _fields.push_back({
         "IDENT",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->IDENT;
             fieldPtr = std::move(incoming);
         },
@@ -38,12 +35,11 @@ void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast:
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // VALUE (child)
     _fields.push_back({
         "VALUE",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ConstDeclarationItemASTNode*>(obj)->VALUE;
             fieldPtr = std::move(incoming);
         },
@@ -55,22 +51,18 @@ void ConstDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast:
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------    
-// ConstDeclarationBlockASTNode
-// ---------------------------------------------------------------------    
-
-ConstDeclarationBlockASTNode::ConstDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> constants)
-    : CONSTANTS(std::move(constants)) {}
+ConstDeclarationBlockASTNode::ConstDeclarationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CONSTANTS)
+    : CONSTANTS(std::move(CONSTANTS)) {}
 
 void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // CONSTANTS (child)
     _fields.push_back({
         "CONSTANTS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ConstDeclarationBlockASTNode*>(obj)->CONSTANTS;
             fieldPtr = std::move(incoming);
         },
@@ -82,17 +74,13 @@ void ConstDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
-}
 
-// ---------------------------------------------------------------------    
-// --- Registration helpers ---
-// ---------------------------------------------------------------------    
+}
 
 void registerConstantsNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<ConstDeclarationItemASTNode>("ConstDeclarationItemASTNode");
-        reg->add<ConstDeclarationBlockASTNode>("ConstDeclarationBlockASTNode");
-    }
+    if (!reg) return;
+    reg->add<ConstDeclarationItemASTNode>("ConstDeclarationItemASTNode");
+    reg->add<ConstDeclarationBlockASTNode>("ConstDeclarationBlockASTNode");
 }
 
-} // namespace bucle::langs::bucle::ast
+} // namespace bucle::langs::pascalli::ast

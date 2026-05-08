@@ -97,6 +97,15 @@ Type* ensureRoutineType(Context& sem,
                         TypeKind kind,
                         const std::vector<const Type*>& params);
 
+// Create an array type with the given element type and inclusive integer bounds.
+Type* createArrayType(Context& sem,
+                      const Type* elementType,
+                      long long low,
+                      long long high);
+
+// Return the element type of an array type, or nullptr if not an array.
+const Type* getArrayElementType(const Type* arrayType);
+
 } // namespace bucle::sem::helpers
 
 #endif // BUCLE_SEM_HELPERS_HPP

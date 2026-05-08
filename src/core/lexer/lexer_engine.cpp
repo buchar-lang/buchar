@@ -711,7 +711,8 @@ bool LexerEngine::tryNumber() {
 
     if (is_dig(static_cast<unsigned char>(src_.peek()))) {
         consumeDigits();
-        if (src_.peek() == '.') { num.push_back('.'); src_.advance(); consumeDigits(); }
+        // Do not consume '.' if followed by another '.' — that is the range operator (..)
+        if (src_.peek() == '.' && peekInline(1) != '.') { num.push_back('.'); src_.advance(); consumeDigits(); }
     } else {
         // must be '.' + digits
         num.push_back('.'); src_.advance();

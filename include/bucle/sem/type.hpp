@@ -19,6 +19,7 @@ enum class TypeKind {
   Real,
   Boolean,
   String,
+  Array,
   Procedure,
   Function,
   UserDefined,
@@ -30,6 +31,10 @@ struct Type {
   TypeKind kind = TypeKind::Error;
   std::string name;
   std::vector<const Type*> params;
+  // Array-specific fields (valid iff kind == TypeKind::Array)
+  long long lowBound = 0;
+  long long highBound = 0;
+  const Type* elementType = nullptr;
 };
 
 } // namespace bucle::sem

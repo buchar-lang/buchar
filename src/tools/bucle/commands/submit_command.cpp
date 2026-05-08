@@ -82,7 +82,7 @@ public:
         ("backup", "Make a backup of destination subtree before overwriting",
             cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("clean", "Completely erase selected destination artifact subtrees before copying.",
-            cxxopts::value<bool>()->default_value("true")->implicit_value("true"))
+            cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("h,help", "Show help");
 
     auto ap = make_argv("bucle submit", args);
@@ -208,7 +208,7 @@ public:
     // --- backup / clean precedence resolution ---
     // 1) hard defaults
     bool do_backup = false; // default: no
-    bool do_clean  = true;  // default: yes
+    bool do_clean  = false; // default: no (use --clean to enable)
 
     // 2) manifest overrides defaults (if present)
     if (j.contains("submit") && j["submit"].is_object()) {

@@ -449,7 +449,22 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               if (I.ty && I.ty->kind == bucle::bir::TypeKind::Ptr && !I.ty->params.empty()) {
                 elemTy = lowerType(I.ty->params[0], C);
               }
-              llvm::Value* V = B.CreateAlloca(elemTy);
+              llvm::Value* countV = I.ops.empty() ? nullptr : valueOrNull(I.ops[0]);
+              llvm::Value* V = countV ? B.CreateAlloca(elemTy, countV)
+                                      : B.CreateAlloca(elemTy);
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::GEP) {
+              if (I.ops.size() < 2) break;
+              llvm::Value* Ptr = valueOrNull(I.ops[0]);
+              llvm::Value* Idx = valueOrNull(I.ops[1]);
+              if (!Ptr || !Idx) break;
+              llvm::Type* elemTy = llvm::Type::getInt64Ty(C);
+              if (I.ty && I.ty->kind == bucle::bir::TypeKind::Ptr && !I.ty->params.empty())
+                elemTy = lowerType(I.ty->params[0], C);
+              llvm::Value* V = B.CreateInBoundsGEP(elemTy, Ptr, {Idx});
               putIfHasResult(I, V);
               break;
             }

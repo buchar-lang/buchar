@@ -877,6 +877,75 @@ bool exec_instruction(const SemanticInstruction& step, ExecState& state, std::st
     return true;
   }
 
+  // ---- Array type opcodes (E-2b) ----
+
+  if (op == "resolve_array_type_spec") {
+    if (!state.currentNode) {
+      err = "resolve_array_type_spec requires a current node.";
+      return false;
+    }
+    const std::string lowField  = args.value("lowField",  "");
+    const std::string highField = args.value("highField", "");
+    const std::string elemField = args.value("elementTypeField", "");
+    if (lowField.empty() || highField.empty() || elemField.empty()) {
+      err = "resolve_array_type_spec requires lowField, highField, elementTypeField.";
+      return false;
+    }
+    const Type* errorType = helpers::ensureBuiltinType(state.sem, "error");
+
+    double lowD = 0.0;
+    const auto* lowNode = child_field_node(*state.currentNode, lowField);
+    if (lowNode) extract_double_operand_from_field(*lowNode, "value", lowD);
+
+    double highD = 0.0;
+    const auto* highNode = child_field_node(*state.currentNode, highField);
+    if (highNode) extract_double_operand_from_field(*highNode, "value", highD);
+
+    const auto* elemNode = child_field_node(*state.currentNode, elemField);
+    const Type* elemType = errorType;
+    if (elemNode) {
+      auto it = state.sem.resolvedType.find(elemNode);
+      if (it != state.sem.resolvedType.end() && it->second) elemType = it->second;
+    }
+
+    auto* arrType = helpers::createArrayType(state.sem, elemType,
+        static_cast<long long>(lowD), static_cast<long long>(highD));
+    state.sem.resolvedType[state.currentNode] = arrType;
+    return true;
+  }
+
+  if (op == "resolve_array_access_type") {
+    if (!state.currentNode) {
+      err = "resolve_array_access_type requires a current node.";
+      return false;
+    }
+    const std::string varField  = args.value("arrayVarField", "");
+    const std::string roleField = args.value("roleField", "role");
+    if (varField.empty()) {
+      err = "resolve_array_access_type.arrayVarField must be a non-empty string.";
+      return false;
+    }
+    const Type* errorType = helpers::ensureBuiltinType(state.sem, "error");
+
+    const auto* varNode = child_field_node(*state.currentNode, varField);
+    const Type* elemType = errorType;
+    if (varNode) {
+      auto symIt = state.sem.resolvedSymbol.find(varNode);
+      const Type* arrType = nullptr;
+      if (symIt != state.sem.resolvedSymbol.end() && symIt->second)
+        arrType = symIt->second->declaredType;
+      const Type* elem = helpers::getArrayElementType(arrType);
+      if (elem) elemType = elem;
+    }
+    state.sem.resolvedType[state.currentNode] = elemType;
+
+    std::string role;
+    state.currentNode->getFieldStr(roleField, role);
+    helpers::setValueCategory(state.sem, state.currentNode,
+        (role == "array_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
+    return true;
+  }
+
   err = "Unsupported semantic opcode: " + op;
   return false;
 }

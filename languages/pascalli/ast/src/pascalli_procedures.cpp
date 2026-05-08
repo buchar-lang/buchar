@@ -1,31 +1,28 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_procedures.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_procedures.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// ---------------------------------------------------------------------    
-// ProcedureDeclarationASTNode
-// ---------------------------------------------------------------------    
-
-ProcedureDeclarationASTNode::ProcedureDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> implementation)
-    : IDENT(std::move(ident)), PARAMETERS(std::move(parameters)), IMPLEMENTATION(std::move(implementation)) {}
+ProcedureDeclarationASTNode::ProcedureDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION)
+    : IDENT(std::move(IDENT)), PARAMETERS(std::move(PARAMETERS)), IMPLEMENTATION(std::move(IMPLEMENTATION)) {}
 
 void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // IDENT (child)
     _fields.push_back({
         "IDENT",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ProcedureDeclarationASTNode*>(obj)->IDENT;
             fieldPtr = std::move(incoming);
         },
@@ -38,12 +35,11 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast:
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // PARAMETERS (child)
     _fields.push_back({
         "PARAMETERS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ProcedureDeclarationASTNode*>(obj)->PARAMETERS;
             fieldPtr = std::move(incoming);
         },
@@ -56,12 +52,11 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast:
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // IMPLEMENTATION (child)
     _fields.push_back({
         "IMPLEMENTATION",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ProcedureDeclarationASTNode*>(obj)->IMPLEMENTATION;
             fieldPtr = std::move(incoming);
         },
@@ -73,22 +68,18 @@ void ProcedureDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast:
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------    
-// FunctionDeclarationASTNode
-// ---------------------------------------------------------------------    
-
-FunctionDeclarationASTNode::FunctionDeclarationASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> parameters, std::unique_ptr<BaseASTNode> returnType, std::unique_ptr<BaseASTNode> implementation)
-    : IDENT(std::move(ident)), PARAMETERS(std::move(parameters)), RETURNTYPE(std::move(returnType)), IMPLEMENTATION(std::move(implementation)) {}
+FunctionDeclarationASTNode::FunctionDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURNTYPE, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION)
+    : IDENT(std::move(IDENT)), PARAMETERS(std::move(PARAMETERS)), RETURNTYPE(std::move(RETURNTYPE)), IMPLEMENTATION(std::move(IMPLEMENTATION)) {}
 
 void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // IDENT (child)
     _fields.push_back({
         "IDENT",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionDeclarationASTNode*>(obj)->IDENT;
             fieldPtr = std::move(incoming);
         },
@@ -101,12 +92,11 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // PARAMETERS (child)
     _fields.push_back({
         "PARAMETERS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionDeclarationASTNode*>(obj)->PARAMETERS;
             fieldPtr = std::move(incoming);
         },
@@ -119,12 +109,11 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // RETURNTYPE (child)
     _fields.push_back({
         "RETURNTYPE",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionDeclarationASTNode*>(obj)->RETURNTYPE;
             fieldPtr = std::move(incoming);
         },
@@ -137,12 +126,11 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // IMPLEMENTATION (child)
     _fields.push_back({
         "IMPLEMENTATION",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionDeclarationASTNode*>(obj)->IMPLEMENTATION;
             fieldPtr = std::move(incoming);
         },
@@ -154,21 +142,18 @@ void FunctionDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------
-// ProcedureCallStatementASTNode AST
-// ---------------------------------------------------------------------
-ProcedureCallStatementASTNode::ProcedureCallStatementASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
-    : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
+ProcedureCallStatementASTNode::ProcedureCallStatementASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS)
+    : CALLEE(std::move(CALLEE)), ARGUMENTS(std::move(ARGUMENTS)) {}
 
 void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // CALLEE (child)
     _fields.push_back({
         "CALLEE",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->CALLEE;
             fieldPtr = std::move(incoming);
         },
@@ -181,12 +166,11 @@ void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::bucle::as
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // ARGS (child)
     _fields.push_back({
         "ARGUMENTS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<ProcedureCallStatementASTNode*>(obj)->ARGUMENTS;
             fieldPtr = std::move(incoming);
         },
@@ -198,22 +182,18 @@ void ProcedureCallStatementASTNode::initFieldDescriptors(std::vector<::bucle::as
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------
-// FunctionCallStatementASTNode AST
-// ---------------------------------------------------------------------
-
-FunctionCallASTNode::FunctionCallASTNode(std::unique_ptr<BaseASTNode> callee, std::unique_ptr<BaseASTNode> args)
-    : CALLEE(std::move(callee)), ARGUMENTS(std::move(args)) {}
+FunctionCallASTNode::FunctionCallASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGUMENTS)
+    : CALLEE(std::move(CALLEE)), ARGUMENTS(std::move(ARGUMENTS)) {}
 
 void FunctionCallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // CALLEE (child)
     _fields.push_back({
         "CALLEE",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->CALLEE;
             fieldPtr = std::move(incoming);
         },
@@ -226,12 +206,11 @@ void FunctionCallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // ARGS (child)
     _fields.push_back({
         "ARGUMENTS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<FunctionCallASTNode*>(obj)->ARGUMENTS;
             fieldPtr = std::move(incoming);
         },
@@ -243,19 +222,15 @@ void FunctionCallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------    
-// --- Registration helpers ---
-// ---------------------------------------------------------------------    
-
 void registerProceduresNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<ProcedureDeclarationASTNode>("ProcedureDeclarationASTNode");
-        reg->add<FunctionDeclarationASTNode>("FunctionDeclarationASTNode");
-        reg->add<ProcedureCallStatementASTNode>("ProcedureCallStatementASTNode");
-        reg->add<FunctionCallASTNode>("FunctionCallASTNode");
-    }
+    if (!reg) return;
+    reg->add<ProcedureDeclarationASTNode>("ProcedureDeclarationASTNode");
+    reg->add<FunctionDeclarationASTNode>("FunctionDeclarationASTNode");
+    reg->add<ProcedureCallStatementASTNode>("ProcedureCallStatementASTNode");
+    reg->add<FunctionCallASTNode>("FunctionCallASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

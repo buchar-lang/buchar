@@ -82,6 +82,32 @@
             SETNODEB STATEMENT RA;
             PUSH RB                              // [label_stmt]
         }
+    ,
+    '[' : {
+            // array element assignment: a[i] := v
+            POP RA;                              // RA = array var identifier
+            SETA role 'array_base';
+            CREATE RB ArrayAccessASTNode;
+            SETNODEB ARRAY_VAR RA;
+            PUSH RB                              // [array_access]
+        }
+    <expression> ']' ':=' : {
+            POP RA;                              // RA = index expression
+            POP RB;                              // RB = array_access
+            SETNODEB INDEX RA;
+            SETB role 'array_assignment_lhs';
+            PUSH RB;                             // [array_access with role]
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = array_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
   ;
 
 // Compound statement with semicolon-separated <statement>s.

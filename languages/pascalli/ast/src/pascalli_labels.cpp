@@ -1,31 +1,28 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_labels.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_labels.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// ---------------------------------------------------------------------    
-// LabelDeclarationBlockASTNode
-// ---------------------------------------------------------------------    
-
-LabelDeclarationBlockASTNode::LabelDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> labels)
-    : LABELS(std::move(labels)) {}
+LabelDeclarationBlockASTNode::LabelDeclarationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LABELS)
+    : LABELS(std::move(LABELS)) {}
 
 void LabelDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // LABELS (child)
     _fields.push_back({
         "LABELS",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<LabelDeclarationBlockASTNode*>(obj)->LABELS;
             fieldPtr = std::move(incoming);
         },
@@ -37,22 +34,18 @@ void LabelDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
+
 }
 
-// ---------------------------------------------------------------------
-// LabelEntryPointASTNode
-// ---------------------------------------------------------------------
-
-LabelEntryPointASTNode::LabelEntryPointASTNode(std::unique_ptr<BaseASTNode> label, std::unique_ptr<BaseASTNode> statement)
-    : LABEL(std::move(label)), STATEMENT(std::move(statement)) {}
+LabelEntryPointASTNode::LabelEntryPointASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LABEL, std::unique_ptr<::bucle::ast::BaseASTNode> STATEMENT)
+    : LABEL(std::move(LABEL)), STATEMENT(std::move(STATEMENT)) {}
 
 void LabelEntryPointASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    // LABELS (child)
     _fields.push_back({
         "LABEL",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<LabelEntryPointASTNode*>(obj)->LABEL;
             fieldPtr = std::move(incoming);
         },
@@ -65,12 +58,11 @@ void LabelEntryPointASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
-    // STATEMENT (child)
     _fields.push_back({
         "STATEMENT",
         {}, {},
         [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<BaseASTNode>*>(ValuePtr);
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
             auto& fieldPtr = static_cast<LabelEntryPointASTNode*>(obj)->STATEMENT;
             fieldPtr = std::move(incoming);
         },
@@ -82,17 +74,13 @@ void LabelEntryPointASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Child;
-}
 
-// ---------------------------------------------------------------------    
-// --- Registration helpers ---
-// ---------------------------------------------------------------------    
+}
 
 void registerLabelNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<LabelDeclarationBlockASTNode>("LabelDeclarationBlockASTNode");
-        reg->add<LabelEntryPointASTNode>("LabelEntryPointASTNode");
-    }
+    if (!reg) return;
+    reg->add<LabelDeclarationBlockASTNode>("LabelDeclarationBlockASTNode");
+    reg->add<LabelEntryPointASTNode>("LabelEntryPointASTNode");
 }
 
-} // namespace bucle::langs::bucle::ast
+} // namespace bucle::langs::pascalli::ast

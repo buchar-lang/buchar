@@ -1,22 +1,21 @@
 // =============================================
 // File: languages\pascalli\ast\src\pascalli_values.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/ast/pascalli_values.hpp>
 #include <bucle/ast/ast_registry.hpp>
-#include <algorithm>
+
 #include <cstdlib>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace bucle::langs::pascalli::ast {
 
-// ---------------------------------------------------------------------    
-// IdentifierASTNode
-// ---------------------------------------------------------------------    
-
-IdentifierASTNode::IdentifierASTNode(const std::string& id, const std::string& r) : identifier(id), role(r) {}
+IdentifierASTNode::IdentifierASTNode(const std::string& identifier, const std::string& role)
+    : identifier(identifier), role(role) {}
 
 void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -56,13 +55,11 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
 }
 
-// ---------------------------------------------------------------------    
-// NumberASTNode
-// ---------------------------------------------------------------------    
-
-NumberASTNode::NumberASTNode(double V) : value(V) {}
+NumberASTNode::NumberASTNode(double value)
+    : value(value) {}
 
 void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -83,13 +80,11 @@ void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
 }
 
-// ---------------------------------------------------------------------    
-// StringASTNode
-// ---------------------------------------------------------------------    
-
-StringASTNode::StringASTNode(const std::string& txt) : text(txt) {}
+StringASTNode::StringASTNode(const std::string& text)
+    : text(text) {}
 
 void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -110,13 +105,11 @@ void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
 }
 
-// ---------------------------------------------------------------------    
-// BooleanASTNode
-// ---------------------------------------------------------------------    
-
-BooleanASTNode::BooleanASTNode(bool v) : value(v) {}
+BooleanASTNode::BooleanASTNode(bool value)
+    : value(value) {}
 
 void BooleanASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -137,19 +130,75 @@ void BooleanASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
 }
 
-// ---------------------------------------------------------------------    
-// --- Registration helpers ---
-// ---------------------------------------------------------------------    
+ArrayAccessASTNode::ArrayAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ARRAY_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX, const std::string& role)
+    : ARRAY_VAR(std::move(ARRAY_VAR)), INDEX(std::move(INDEX)), role(role) {}
+
+void ArrayAccessASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ARRAY_VAR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ArrayAccessASTNode*>(obj)->ARRAY_VAR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ArrayAccessASTNode*>(obj)->ARRAY_VAR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "INDEX",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ArrayAccessASTNode*>(obj)->INDEX;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ArrayAccessASTNode*>(obj)->INDEX;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "role",
+        [](void* obj, const std::string& txt) {
+            static_cast<ArrayAccessASTNode*>(obj)->role = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<ArrayAccessASTNode*>(obj)->role;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<ArrayAccessASTNode*>(obj)->role = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<ArrayAccessASTNode*>(obj)->role;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
 
 void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
-    if (reg) {
-        reg->add<IdentifierASTNode>("IdentifierASTNode");
-        reg->add<NumberASTNode>("NumberASTNode");
-        reg->add<StringASTNode>("StringASTNode");
-        reg->add<BooleanASTNode>("BooleanASTNode");
-    }
+    if (!reg) return;
+    reg->add<IdentifierASTNode>("IdentifierASTNode");
+    reg->add<NumberASTNode>("NumberASTNode");
+    reg->add<StringASTNode>("StringASTNode");
+    reg->add<BooleanASTNode>("BooleanASTNode");
+    reg->add<ArrayAccessASTNode>("ArrayAccessASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

@@ -85,13 +85,13 @@ private:
   int parse_start();
   int parse_after_ident_operand_forking();
   int parse_argument_list();
+  int parse_expression();
   int parse_operand();
   int parse_identifier();
   int parse_number();
   int parse_string();
   int parse_true();
   int parse_false();
-  int parse_expression();
   int parse_binary_operands_first_priority();
   int parse_binary_operands_second_priority();
   int parse_binary_operands_relational();

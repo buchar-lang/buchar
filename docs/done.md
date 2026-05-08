@@ -1,5 +1,146 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Array type — Phase E-3: Pascalli array lowering
+
+New lowering opcode `lower_array_access` added to `src/lower/interpreter.cpp` and
+transpiled in `src/core/cppgen/emit_lower_package.cpp`. For `ArrayAccessASTNode`:
+reads `ARRAY_VAR` symbol's slot (base ptr), evaluates `INDEX` expression, subtracts
+`lowBound`, calls `Builder::gep(elemBirTy, basePtr, offset)`. For `array_assignment_lhs`
+role, stores the element pointer in `C_.addr[&node]` (for `lower_assign` to pick up);
+for `array_element_rhs`, loads the element and stores in `C_.val[&node]`.
+
+`ensure_slot` extended (both interpreter.cpp and emitter) to detect `TypeKind::Array`
+and call `Builder::alloca_array(elemTy, count_i64)` instead of scalar `alloca_ty`.
+Count = `highBound - lowBound + 1`.
+
+`lower_assign` and its transpilation fixed to use `resolved_type(C_, lhsNode)` when
+`resolved_symbol` is null (happens for `ArrayAccessASTNode` LHS), giving correct store
+element type for array element assignments.
+
+`load_symbol_value` extended (interpreter + transpiler): skip load emission when role
+is `array_base` — the `lower_array_access` opcode fetches the base pointer directly
+via `slot_for`, making the load unnecessary.
+
+Added to `languages/pascalli/lowering/pascalli_lower.json`: `ArrayAccessASTNode` hook
+using `lower_array_access`.
+Added to `src/lower/validator.cpp`: `"lower_array_access"` in `kExprOpcodes`.
+
+New end-to-end test: `languages/pascalli/tests/sem/array_basic/` — declares
+`array[1..3] of integer`, writes 10/20/30, reads and prints all three. Expected output:
+`10\n20\n30`. Golden bootstrapped and passes.
+
+Generated and submitted: `lowering` artifact (`lowering_engine.cpp`, `package.cpp`).
+Validated: zero-warning build; `run_sem.py` → OK (29 tests, up from 28).
+
+---
+
+## Array type — Phase E-2b: Pascalli array semantics
+
+Two new semantic opcodes in `src/sem/interpreter.cpp` and transpiled in `src/core/cppgen/emit_sem_passes.cpp`:
+
+- `resolve_array_type_spec(lowField, highField, elementTypeField)` — for `ArrayTypeSpecificationASTNode`;
+  reads LOW/HIGH double values, reads ELEMENT_TYPE child's resolved type, calls
+  `helpers::createArrayType(sem, elemTy, low, high)` and sets the result on the current node
+- `resolve_array_access_type(arrayVarField, roleField)` — for `ArrayAccessASTNode`; reads
+  ARRAY_VAR's resolved symbol's `declaredType`, extracts element type via `getArrayElementType`,
+  sets it on the current node; sets LValue for `array_assignment_lhs`, RValue otherwise
+
+Also: `src/sem/validator.cpp` — added both opcodes to `kActions`; `src/sem/printer.cpp` — added
+`TypeKind::Array → "Array"` to the type kind printer.
+
+Two new rules in `languages/pascalli/sem/pascalli_sem.json` in the `resolve_types` pass:
+`array_type_specification` and `array_access_type`.
+
+Generated and submitted: `sem` artifact (passes.cpp, package.cpp).
+Validated: zero-warning build; `run_sem.py` → OK (28 tests); `--print-sem` shows:
+`t6: kind=Array name=array`, `ArrayTypeSpecificationASTNode → t6`,
+`ArrayAccessASTNode → t2` (element type integer).
+
+---
+
+## Array type — Phase E-2a: Shared BUCLE sem infrastructure: TypeKind::Array
+
+Added `TypeKind::Array` to the semantic type enum and array-specific fields to `sem::Type`.
+
+Changed:
+- `include/bucle/sem/type.hpp` — added `Array` to `TypeKind` enum; added `lowBound`,
+  `highBound` (`long long`), and `elementType` (`const Type*`) to `struct Type`
+- `include/bucle/sem/helpers.hpp` — declared `createArrayType(sem, elemTy, low, high)`
+  and `getArrayElementType(arrayType)`
+- `src/sem/helpers.cpp` — implemented both; `createArrayType` calls `sem.createType(Array)`
+  and sets the three array fields; `getArrayElementType` returns `nullptr` for non-arrays
+
+Generated files regenerated: no.
+Validated: zero-warning release build; `run_sem.py` → OK (28 tests).
+
+---
+
+## Array type — Phase E-1t: AST parsing test harness
+
+Three smoke tests under `languages/pascalli/tests/cases/smoke/`:
+- `array_declaration` — `var a: array[1..10] of integer;` parses to `ArrayTypeSpecificationASTNode`
+- `array_access_read` — `x := a[3]` parses to `AssignmentStatementASTNode` with RHS=`ArrayAccessASTNode(role=array_element_rhs)`
+- `array_access_write` — `a[2] := 42` parses to `AssignmentStatementASTNode` with LHS=`ArrayAccessASTNode(role=array_assignment_lhs)`
+
+Also required a lexer fix: `src/core/lexer/lexer_engine.cpp` — number scanner was consuming `.` as a decimal separator even when followed by another `.` (the range operator), producing `1.` and `.10` instead of `1`, `..`, `10`. Fixed by adding a `peekInline(1) != '.'` guard before consuming the decimal point in a numeric literal.
+
+Validated: zero-warning release build; `run_sem.py` → OK (28 tests); all three test files produce correct AST via `bucle parse --print-ast`.
+
+---
+
+## Array type — Phase E-1: Grammar + AST
+
+Added `array[low..high] of T` type syntax and `a[i]` subscript access to the
+grammar and AST contract.
+
+Grammar changes (stable canonical sources):
+- `pascalli_types.bgsyn` — added `array '[' <number> '..' <number> ']' 'of' <type_specification>`
+  alternative; creates `ArrayTypeSpecificationASTNode` with `LOW`, `HIGH`, `ELEMENT_TYPE` children
+- `pascalli_arithmetics.bgsyn` — added `'['` alternative to `<after_ident_operand_forking>`;
+  creates `ArrayAccessASTNode` (role `array_element_rhs`) for use in expressions
+- `pascalli_statements.bgsyn` — added `'['` alternative to `<after_ident_statement_forking>`;
+  creates `ArrayAccessASTNode` (role `array_assignment_lhs`) as LHS of an assignment
+
+AST contract:
+- `pascalli_ast.json` — added `ArrayAccessASTNode` (ARRAY_VAR child, INDEX child, role scalar)
+  to `pascalli_values` batch; added `ArrayTypeSpecificationASTNode` (LOW, HIGH, ELEMENT_TYPE
+  children) to `pascalli_types` batch
+
+Also fixed two submit-workflow bugs discovered during this phase:
+- `src/tools/bucle/commands/submit_command.cpp` — changed `--clean` option `default_value`
+  from `"true"` to `"false"` and hard-coded default to `false`; manifest now controls the
+  default and `--clean` is opt-in at the CLI level
+- `src/core/cppgen/emit_init_wiring.cpp` — removed hardcoded `json_hooks.cpp` line from
+  cmake fragment emitter (the file has been empty since F-2)
+- `languages/pascalli/manifest.json` — set `submit.clean: false` to prevent the init
+  artifact's `"to": "."` destination from erasing the entire stable language tree on submit
+
+Generated and submitted: AST, lexer, parser, sem, lower, init (no-clean submit).
+Validated: zero-warning release build; `run_sem.py` → OK (28 tests).
+
+---
+
+## Array type — Phase E-0: BIR GEP wiring
+
+Added `Builder::typeArray`, `Builder::alloca_array`, and `Builder::gep` to the
+BIR builder; implemented `Op::GEP` lowering and counted-alloca extension in
+`bir_to_llvm.cpp`. GEP uses Strategy B (flat element pointer + single index),
+matching the approach chosen for the array lowering interpreter in E-3.
+
+Changed:
+- `include/bucle/bir/builder.hpp` — declared `typeArray`, `alloca_array`, `gep`
+- `src/bir/builder.cpp` — implemented all three; `typeArray` stores count in
+  `bits`, element type in `params[0]`; `alloca_array` encodes count as `I.ops[0]`
+  on an `Op::Alloca` instruction; `gep` emits `Op::GEP` with `I.ty = ptr(elemTy)`
+- `src/lowering/bir_to_llvm.cpp` — `Op::Alloca` handler extended: non-empty
+  `I.ops[0]` is used as the count argument to `CreateAlloca`; new `Op::GEP`
+  handler calls `CreateInBoundsGEP(elemTy, ptr, {idx})`
+
+Generated files regenerated: no.
+Validated: zero-warning release build (14/14); `run_sem.py` → OK (28 tests).
+
+---
+
 ## No-arg function calls + `inputln` builtin — Phases I-2, I-3, I-4
 
 **I-2 (semantic):** `set_type_and_category_from_symbol` now extracts

@@ -1,60 +1,51 @@
 // =============================================
 // File: languages\pascalli\ast\include\bucle\langs\pascalli\ast\pascalli_constants.hpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
-#ifndef BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_CONSTANTS_HPP
-#define BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_CONSTANTS_HPP
+#ifndef LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_CONSTANTS_HPP
+#define LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_CONSTANTS_HPP
 
+#include <cstdint>
 #include <memory>
-#include <bucle/ast/ast_kernel.hpp>     // BaseASTNode, ReflectableASTNode, FieldDescriptor, FieldRole
-#include <bucle/ast/lang_scoped.hpp>    // LangRegistrar (prefix helper)
+#include <string>
+#include <vector>
 
+#include <bucle/ast/ast_kernel.hpp>
+#include <bucle/ast/lang_scoped.hpp>
 #include <bucle/langs/pascalli/ast/accept_hook.hpp>
 
 namespace bucle::langs::pascalli::ast {
 
-// -----------------------------------------------------------------------------
-// Const Declaration Item AST
-// -----------------------------------------------------------------------------
 class ConstDeclarationItemASTNode : public ::bucle::ast::ReflectableASTNode<ConstDeclarationItemASTNode> {
-    std::unique_ptr<BaseASTNode> IDENT;
-    std::unique_ptr<BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
 public:
     ConstDeclarationItemASTNode() : IDENT(nullptr), VALUE(nullptr) {}
-    ConstDeclarationItemASTNode(std::unique_ptr<BaseASTNode> ident, std::unique_ptr<BaseASTNode> value);
+    ConstDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
-    const BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-// -----------------------------------------------------------------------------
-// Const Declaration Block AST
-// -----------------------------------------------------------------------------
 class ConstDeclarationBlockASTNode : public ::bucle::ast::ReflectableASTNode<ConstDeclarationBlockASTNode> {
-    std::unique_ptr<BaseASTNode> CONSTANTS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> CONSTANTS;
 public:
-    ConstDeclarationBlockASTNode() : CONSTANTS() {}
-    ConstDeclarationBlockASTNode(std::unique_ptr<BaseASTNode> consts);
+    ConstDeclarationBlockASTNode() : CONSTANTS(nullptr) {}
+    explicit ConstDeclarationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CONSTANTS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const BaseASTNode* get_CONSTANTS() const noexcept { return CONSTANTS.get(); }
+    const ::bucle::ast::BaseASTNode* get_CONSTANTS() const noexcept { return CONSTANTS.get(); }
 
-    // Route accept() to IPascalliVisitor if the visitor supports Pascalli
     PASCALLI_ACCEPT()
 };
 
-
-// -----------------------------------------------------------------------------
-// Registration of all AST nodes in this module
-// -----------------------------------------------------------------------------
 void registerConstantsNodes(::bucle::ast::LangRegistrar* reg);
 
-}
+} // namespace bucle::langs::pascalli::ast
 
-#endif // BUCLE_LANGUAGES_PASCALLI_AST_PASCALLI_CONSTANTS_HPP
+#endif // LANGUAGES_PASCALLI_AST_INCLUDE_BUCLE_LANGS_PASCALLI_AST_PASCALLI_CONSTANTS_HPP

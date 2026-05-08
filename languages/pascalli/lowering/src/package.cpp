@@ -22,6 +22,42 @@ namespace {
 
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_unary_op";
+      step.args = ::nlohmann::json::parse("{\"operField\":\"oper\",\"operandField\":\"OPERAND\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["UnaryOperatorASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_number_const";
+      step.args = ::nlohmann::json::parse("{\"valueField\":\"value\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["NumberASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_array_access";
+      step.args = ::nlohmann::json::parse("{\"arrayVarField\":\"ARRAY_VAR\",\"indexField\":\"INDEX\",\"roleField\":\"role\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ArrayAccessASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
     hook.hook = "";
     {
@@ -94,18 +130,6 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_const_i1";
-      step.args = ::nlohmann::json::parse("{\"value\":{\"kind\":\"scalar_field\",\"name\":\"value\"}}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["BooleanASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
     hook.hook = "";
     {
@@ -115,6 +139,18 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionDeclarationASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_const_i1";
+      step.args = ::nlohmann::json::parse("{\"value\":{\"kind\":\"scalar_field\",\"name\":\"value\"}}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["BooleanASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -199,30 +235,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["LoopControlStatementASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_unary_op";
-      step.args = ::nlohmann::json::parse("{\"operField\":\"oper\",\"operandField\":\"OPERAND\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["UnaryOperatorASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_number_const";
-      step.args = ::nlohmann::json::parse("{\"valueField\":\"value\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["NumberASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

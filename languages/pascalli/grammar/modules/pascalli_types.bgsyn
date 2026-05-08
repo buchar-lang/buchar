@@ -25,8 +25,23 @@
     ,
     'boolean' : {
             CREATE RA TypeSpecificationItemASTNode;
-            SETA tname #; 
+            SETA tname #;
             PUSH RA
+        }
+    ,
+    'array' '[' <number> '..' <number> ']' 'of' : {
+            POP RA;                               // RA = high bound
+            POP RB;                               // RB = low bound
+            CREATE RC ArrayTypeSpecificationASTNode;
+            SETNODEC LOW RB;
+            SETNODEC HIGH RA;
+            PUSH RC                               // [array_type_spec]
+        }
+    <type_specification> : {
+            POP RA;                               // RA = element type spec
+            POP RB;                               // RB = array_type_spec
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB                               // [array_type_spec complete]
         }
     ;
 

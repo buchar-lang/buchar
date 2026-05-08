@@ -288,4 +288,32 @@ Type* Builder::typeFnV(Type* ret, const std::vector<Type*>& params) {
   return append_type(M, std::move(T));
 }
 
+// ---- array type and element access ----
+
+Type* Builder::typeArray(Type* elemTy, unsigned count) {
+  Type T;
+  T.kind = TypeKind::Array;
+  T.bits = count;
+  if (elemTy) T.params.push_back(elemTy);
+  return append_type(M, std::move(T));
+}
+
+ValueId Builder::alloca_array(Type* elemTy, ValueId countVal) {
+  Instr I;
+  I.op = Op::Alloca;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);  // result: ptr to elemTy (first element)
+  I.ops = {countVal};      // non-empty ops signals counted alloca to lowering
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::gep(Type* elemTy, ValueId ptr, ValueId idx) {
+  Instr I;
+  I.op = Op::GEP;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);  // result: ptr to element
+  I.ops = {ptr, idx};
+  return emit(std::move(I)).id;
+}
+
 } // namespace bucle::bir

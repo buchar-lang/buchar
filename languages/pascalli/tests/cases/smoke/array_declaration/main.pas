@@ -1,0 +1,5 @@
+program ArrayDecl;
+var
+  a: array[1..10] of integer;
+begin
+end.

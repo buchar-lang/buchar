@@ -280,7 +280,7 @@ void emit_lower_step_body(std::ostringstream& os,
     os << I << "  ::bucle::bir::ValueId _sl=slot_for(C_,_sym); if(_sl==kNoValue) return;\n";
     os << I << "  std::string _r; node.getFieldStr(" << cxx_string_literal(rf) << ",_r);\n";
     os << I << "  if (_r==" << cxx_string_literal(ar) << ") C_.addr[&node]=_sl;\n";
-    os << I << "  else C_.val[&node]=C_.B.load_ty(bir_type(C_,_sym->declaredType),_sl); }\n";
+    os << I << "  else if (_r!=\"array_base\") C_.val[&node]=C_.B.load_ty(bir_type(C_,_sym->declaredType),_sl); }\n";
     return;
   }
 
@@ -374,7 +374,8 @@ void emit_lower_step_body(std::ostringstream& os,
     os << I << "  if (_av==kNoValue) return;\n";
     os << I << "  ::bucle::bir::ValueId _rv=C_.val.count(_rn)?C_.val[_rn]:kNoValue; if(_rv==kNoValue) return;\n";
     os << I << "  const auto* _sy=resolved_symbol(C_,_ln);\n";
-    os << I << "  C_.B.store_ty(bir_type(C_,_sy?_sy->declaredType:nullptr),_av,_rv); }\n";
+    os << I << "  const auto* _sty=_sy?_sy->declaredType:resolved_type(C_,_ln);\n";
+    os << I << "  C_.B.store_ty(bir_type(C_,_sty),_av,_rv); }\n";
     return;
   }
 
@@ -701,6 +702,33 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_array_access") {
+    const std::string vf = A.value("arrayVarField", "ARRAY_VAR");
+    const std::string xf = A.value("indexField",    "INDEX");
+    const std::string rf = A.value("roleField",      "role");
+    os << I << "{ const auto* _vn=child_field(node," << cxx_string_literal(vf) << ");\n";
+    os << I << "  const auto* _sy=_vn?resolved_symbol(C_,_vn):nullptr;\n";
+    os << I << "  const auto* _at=_sy?_sy->declaredType:nullptr;\n";
+    os << I << "  if (!_sy||!_at||_at->kind!=::bucle::sem::TypeKind::Array||!_at->elementType) {\n";
+    os << I << "    C_.val[&node]=C_.B.const_i64(0); }\n";
+    os << I << "  else {\n";
+    os << I << "    ensure_slot(C_,_sy);\n";
+    os << I << "    ::bucle::bir::ValueId _bp=slot_for(C_,_sy);\n";
+    os << I << "    if (_bp==kNoValue) { C_.val[&node]=C_.B.const_i64(0); }\n";
+    os << I << "    else {\n";
+    os << I << "      const auto* _xn=child_field(node," << cxx_string_literal(xf) << ");\n";
+    os << I << "      if (_xn&&C_.lowerExprCallback) C_.lowerExprCallback(_xn);\n";
+    os << I << "      ::bucle::bir::ValueId _xi=(_xn&&C_.val.count(_xn))?C_.val[_xn]:C_.B.const_i64(0);\n";
+    os << I << "      long long _low=_at->lowBound;\n";
+    os << I << "      ::bucle::bir::ValueId _off=(_low==0)?_xi:C_.B.sub_i64(_xi,C_.B.const_i64(_low));\n";
+    os << I << "      ::bucle::bir::Type* _et=bir_type(C_,_at->elementType);\n";
+    os << I << "      ::bucle::bir::ValueId _ep=C_.B.gep(_et,_bp,_off);\n";
+    os << I << "      std::string _rl; node.getFieldStr(" << cxx_string_literal(rf) << ",_rl);\n";
+    os << I << "      if (_rl==\"array_assignment_lhs\") C_.addr[&node]=_ep;\n";
+    os << I << "      else C_.val[&node]=C_.B.load_ty(_et,_ep); } } }\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 
@@ -853,7 +881,14 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  if (slot_for(C,sym)!=kNoValue) return;\n";
   os << "  if (sym->kind!=::bucle::sem::SymbolKind::Variable&&\n";
   os << "      sym->kind!=::bucle::sem::SymbolKind::Parameter) return;\n";
-  os << "  C.slots[sym]=C.B.alloca_ty(bir_type(C,sym->declaredType));\n";
+  os << "  const auto* _ty=sym->declaredType;\n";
+  os << "  if (_ty&&_ty->kind==::bucle::sem::TypeKind::Array&&_ty->elementType) {\n";
+  os << "    auto* _et=bir_type(C,_ty->elementType);\n";
+  os << "    long long _cnt=_ty->highBound-_ty->lowBound+1;\n";
+  os << "    C.slots[sym]=C.B.alloca_array(_et,C.B.const_i64(_cnt));\n";
+  os << "  } else {\n";
+  os << "    C.slots[sym]=C.B.alloca_ty(bir_type(C,_ty));\n";
+  os << "  }\n";
   os << "}\n\n";
 
   os << "static std::string canon_op(std::string_view text) {\n";

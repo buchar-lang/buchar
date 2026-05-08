@@ -274,4 +274,17 @@ Type* ensureRoutineType(Context& sem, TypeKind kind, const std::vector<const Typ
   return type;
 }
 
+Type* createArrayType(Context& sem, const Type* elementType, long long low, long long high) {
+  auto* t = sem.createType(TypeKind::Array, "array");
+  t->elementType = elementType;
+  t->lowBound = low;
+  t->highBound = high;
+  return t;
+}
+
+const Type* getArrayElementType(const Type* arrayType) {
+  if (!arrayType || arrayType->kind != TypeKind::Array) return nullptr;
+  return arrayType->elementType;
+}
+
 } // namespace bucle::sem::helpers
