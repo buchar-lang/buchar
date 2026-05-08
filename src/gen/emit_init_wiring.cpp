@@ -87,7 +87,7 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   emit_banner(os, relPath, opt.acronym);
 
   os << "#include <bucle/lang/language_init.hpp>\n";
-  os << "#include <bucle/lowering/ast_to_bir.hpp>\n";
+  os << "#include <bucle/compiler/lowering/ast_to_bir.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/sem/passes.hpp>\n";
   os << "#include <bucle/passes/pass_plan.hpp>\n";

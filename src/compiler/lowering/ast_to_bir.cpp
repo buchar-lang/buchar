@@ -1,10 +1,10 @@
 // =============================================
-// File: src\lowering\ast_to_bir.cpp
+// File: src\compiler\lowering\ast_to_bir.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/lowering/ast_to_bir.hpp>
+#include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <unordered_map>
 #include <mutex>

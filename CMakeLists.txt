@@ -320,8 +320,8 @@ target_include_directories(bucle_bir PUBLIC ${BUCLE_INCLUDE_DIR})
 
 # ---- lowering ----
 add_library(bucle_lowering STATIC
-  ${BUCLE_SRC_DIR}/lowering/ast_to_bir.cpp
-  ${BUCLE_SRC_DIR}/lowering/bir_to_llvm.cpp
+  ${BUCLE_SRC_DIR}/compiler/lowering/ast_to_bir.cpp
+  ${BUCLE_SRC_DIR}/compiler/lowering/bir_to_llvm.cpp
 )
 target_include_directories(bucle_lowering PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 target_link_libraries(bucle_lowering

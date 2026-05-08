@@ -7,7 +7,7 @@
 #include <bucle/lower/execution.hpp>
 
 #include <bucle/lower/validator.hpp>
-#include <bucle/lowering/ast_to_bir.hpp>
+#include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/sem/context.hpp>
 
 #include <unordered_map>

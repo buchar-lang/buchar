@@ -38,8 +38,8 @@
 #include <bucle/compiler/bir/printer.hpp>                  
 #include <bucle/compiler/bir/verifier.hpp>                 
 
-#include <bucle/lowering/ast_to_bir.hpp>          
-#include <bucle/lowering/bir_to_llvm.hpp>         
+#include <bucle/compiler/lowering/ast_to_bir.hpp>          
+#include <bucle/compiler/lowering/bir_to_llvm.hpp>         
 #include <bucle/sem/execution.hpp>
 #include <bucle/sem/printer.hpp>
 #include <bucle/lower/execution.hpp>

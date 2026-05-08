@@ -1,10 +1,10 @@
 // =============================================
-// File: src\lowering\bir_to_llvm.cpp
+// File: src\compiler\lowering\bir_to_llvm.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/lowering/bir_to_llvm.hpp>
+#include <bucle/compiler/lowering/bir_to_llvm.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/bir/function.hpp>
 #include <bucle/compiler/bir/basic_block.hpp>

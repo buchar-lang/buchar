@@ -9,7 +9,7 @@
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/module.hpp>
-#include <bucle/lowering/ast_to_bir.hpp>
+#include <bucle/compiler/lowering/ast_to_bir.hpp>
 
 namespace bucle::langs::pascalli::lowering {
   void lower_ast_to_bir_entrypoint(const ::bucle::ast::BaseASTNode& root,

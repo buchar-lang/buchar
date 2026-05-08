@@ -20,9 +20,9 @@
 // to review how this language integrates with the shared BUCLE pipeline.
 #include <bucle/ast/ast_kernel.hpp>            // BaseASTNode
 #include <bucle/compiler/bir/module.hpp>                // bucle::bir::Module
-#include <bucle/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
+#include <bucle/compiler/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
 //#include <bucle/passes/registry.hpp>         // (future) language BIR/AST pass registrations
-//#include <bucle/lowering/bir_to_llvm.hpp>    // (future) custom BIR->LLVM hooks if needed
+//#include <bucle/compiler/lowering/bir_to_llvm.hpp>    // (future) custom BIR->LLVM hooks if needed
 
 namespace {
 // Stub lowering function (replace with real walker). Lives here so that
