@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/lower/context.hpp
+// File: include/bucle/compiler/dyn-lower/context.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering

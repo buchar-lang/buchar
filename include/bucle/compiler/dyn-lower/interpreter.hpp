@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/lower/interpreter.hpp
+// File: include/bucle/compiler/dyn-lower/interpreter.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
@@ -7,8 +7,8 @@
 #ifndef BUCLE_LOWER_INTERPRETER_HPP
 #define BUCLE_LOWER_INTERPRETER_HPP
 
-#include <bucle/lower/context.hpp>
-#include <bucle/lower/package.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/ast/ast_kernel.hpp>
 
 #include <string>
@@ -18,7 +18,7 @@ namespace bucle::lower {
 // Generic lowering interpreter.
 // Drives AST -> BIR lowering via a LoweringPackage's nodeHooks and the
 // shared parametric opcode handlers.  Language frontends instantiate this
-// with a LoweringContext (from bucle/lower/context.hpp) and a LoweringPackage
+// with a LoweringContext (from bucle/compiler/dyn-lower/context.hpp) and a LoweringPackage
 // loaded from the language's *_lower.json contract.
 class LoweringInterpreter {
 public:

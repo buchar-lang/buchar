@@ -34,8 +34,8 @@
 #include <bucle/gen/emit_sem_passes.hpp>
 #include <bucle/gen/emit_lower_package.hpp>
 #include <bucle/gen/emit_init_wiring.hpp>
-#include <bucle/lower/package.hpp>
-#include <bucle/lower/validator.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
+#include <bucle/compiler/dyn-lower/validator.hpp>
 #include <bucle/gen/parser_ir.hpp>
 #include <bucle/gen/parser_ir_dump.hpp>
 

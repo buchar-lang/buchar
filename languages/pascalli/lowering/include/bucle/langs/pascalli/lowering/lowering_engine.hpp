@@ -9,7 +9,7 @@
 
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/module.hpp>
-#include <bucle/lower/context.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/sem/context.hpp>
 
 namespace bucle::langs::pascalli::lowering {

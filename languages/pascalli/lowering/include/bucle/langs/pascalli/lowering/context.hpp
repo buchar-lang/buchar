@@ -7,7 +7,7 @@
 #ifndef BUCLE_LANGUAGES_PASCALLI_CONTEXT_HPP
 #define BUCLE_LANGUAGES_PASCALLI_CONTEXT_HPP
 
-#include <bucle/lower/context.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
 
 namespace bucle::langs::pascalli::lowering {
 

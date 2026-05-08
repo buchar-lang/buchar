@@ -10,7 +10,7 @@
 #include <bucle/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
-#include <bucle/lower/context.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/sem/builtin.hpp>
 #include <bucle/sem/context.hpp>
 #include <bucle/sem/names.hpp>

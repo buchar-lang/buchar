@@ -1,12 +1,12 @@
 // =============================================
-// File: src/lower/execution.cpp
+// File: src/compiler/dyn-lower/execution.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/lower/execution.hpp>
+#include <bucle/compiler/dyn-lower/execution.hpp>
 
-#include <bucle/lower/validator.hpp>
+#include <bucle/compiler/dyn-lower/validator.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/sem/context.hpp>
 

@@ -42,7 +42,7 @@
 #include <bucle/compiler/lowering/bir_to_llvm.hpp>         
 #include <bucle/sem/execution.hpp>
 #include <bucle/sem/printer.hpp>
-#include <bucle/lower/execution.hpp>
+#include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 
 #include <bucle/compiler/backend/llvm/pipeline.hpp>                

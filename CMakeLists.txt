@@ -263,12 +263,12 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_llvmutil
 )
 
-# ---- lowering JSON contract engine ----
+# ---- dyn-lower (dynamic lowering interpreter) ----
 add_library(bucle_lower STATIC
-  ${BUCLE_SRC_DIR}/lower/package.cpp
-  ${BUCLE_SRC_DIR}/lower/validator.cpp
-  ${BUCLE_SRC_DIR}/lower/execution.cpp
-  ${BUCLE_SRC_DIR}/lower/interpreter.cpp
+  ${BUCLE_SRC_DIR}/compiler/dyn-lower/package.cpp
+  ${BUCLE_SRC_DIR}/compiler/dyn-lower/validator.cpp
+  ${BUCLE_SRC_DIR}/compiler/dyn-lower/execution.cpp
+  ${BUCLE_SRC_DIR}/compiler/dyn-lower/interpreter.cpp
 )
 target_include_directories(bucle_lower PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_lower PUBLIC ${PROJECT_SOURCE_DIR}/third_party)

@@ -7,10 +7,10 @@
 // Thin Pascalli adapter: instantiates the shared BUCLE LoweringInterpreter
 // and registers it as the dynamic lowerer for "pascalli".
 
-#include <bucle/lower/interpreter.hpp>
-#include <bucle/lower/context.hpp>
-#include <bucle/lower/execution.hpp>
-#include <bucle/lower/package.hpp>
+#include <bucle/compiler/dyn-lower/interpreter.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
+#include <bucle/compiler/dyn-lower/execution.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/sem/context.hpp>
 #include <bucle/compiler/bir/module.hpp>
 

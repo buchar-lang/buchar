@@ -1,5 +1,5 @@
 // =============================================
-// File: include/bucle/lower/validator.hpp
+// File: include/bucle/compiler/dyn-lower/validator.hpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
@@ -7,7 +7,7 @@
 #ifndef BUCLE_LOWER_VALIDATOR_HPP
 #define BUCLE_LOWER_VALIDATOR_HPP
 
-#include <bucle/lower/package.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
 
 #include <string>
 

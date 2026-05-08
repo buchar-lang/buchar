@@ -7,7 +7,7 @@
 #ifndef LANGUAGES_PASCALLI_LOWERING_INCLUDE_BUCLE_LANGS_PASCALLI_LOWERING_PACKAGE_HPP
 #define LANGUAGES_PASCALLI_LOWERING_INCLUDE_BUCLE_LANGS_PASCALLI_LOWERING_PACKAGE_HPP
 
-#include <bucle/lower/package.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
 
 namespace bucle::langs::pascalli::lowering {
 

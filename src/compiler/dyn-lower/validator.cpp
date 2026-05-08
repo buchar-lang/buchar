@@ -1,10 +1,10 @@
 // =============================================
-// File: src/lower/validator.cpp
+// File: src/compiler/dyn-lower/validator.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
 
-#include <bucle/lower/validator.hpp>
+#include <bucle/compiler/dyn-lower/validator.hpp>
 
 #include <unordered_set>
 

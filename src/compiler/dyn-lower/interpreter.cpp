@@ -1,5 +1,5 @@
 // =============================================
-// File: src/lower/interpreter.cpp
+// File: src/compiler/dyn-lower/interpreter.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCLE's Unified Chassis for Language Engineering
@@ -9,7 +9,7 @@
 // No language-specific code.  Language frontends instantiate
 // LoweringInterpreter and register it via registerDynamicLowerer.
 
-#include <bucle/lower/interpreter.hpp>
+#include <bucle/compiler/dyn-lower/interpreter.hpp>
 
 #include <bucle/ast/ast_node_factory.hpp>
 #include <bucle/compiler/bir/instruction.hpp>

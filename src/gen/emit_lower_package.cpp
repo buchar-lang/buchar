@@ -105,7 +105,7 @@ std::string emit_package_header(const ::bucle::lower::LoweringPackage& pkg,
   const std::string guard = make_guard(relPath);
   os << "#ifndef " << guard << "\n";
   os << "#define " << guard << "\n\n";
-  os << "#include <bucle/lower/package.hpp>\n\n";
+  os << "#include <bucle/compiler/dyn-lower/package.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
   os << "const ::bucle::lower::LoweringPackage& get_" << pkg.language << "_lowering_package();\n\n";
   os << "} // namespace " << pkg.cppNamespace << "\n\n";
@@ -119,7 +119,7 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   std::ostringstream os;
   emit_banner(os, relPath, opt.acronym);
   os << "#include <bucle/langs/" << pkg.language << "/lowering/package.hpp>\n\n";
-  os << "#include <bucle/lower/execution.hpp>\n";
+  os << "#include <bucle/compiler/dyn-lower/execution.hpp>\n";
   os << "#include <nlohmann/json.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n";
   os << "namespace {\n\n";
@@ -743,7 +743,7 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "#define " << guard << "\n\n";
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
-  os << "#include <bucle/lower/context.hpp>\n";
+  os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
   os << "#include <bucle/sem/context.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
   os << "// Entry point for the compiled-in (--hardcoded) lowering path.\n";
@@ -769,7 +769,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "#include <bucle/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/instruction.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
-  os << "#include <bucle/lower/context.hpp>\n";
+  os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
   os << "#include <bucle/sem/builtin.hpp>\n";
   os << "#include <bucle/sem/context.hpp>\n";
   os << "#include <bucle/sem/names.hpp>\n";

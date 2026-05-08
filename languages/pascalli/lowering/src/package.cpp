@@ -6,7 +6,7 @@
 
 #include <bucle/langs/pascalli/lowering/package.hpp>
 
-#include <bucle/lower/execution.hpp>
+#include <bucle/compiler/dyn-lower/execution.hpp>
 #include <nlohmann/json.hpp>
 
 namespace bucle::langs::pascalli::lowering {

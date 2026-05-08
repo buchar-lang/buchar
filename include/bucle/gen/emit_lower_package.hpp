@@ -7,7 +7,7 @@
 #ifndef BUCLE_CPPGEN_EMIT_LOWER_PACKAGE_HPP
 #define BUCLE_CPPGEN_EMIT_LOWER_PACKAGE_HPP
 
-#include <bucle/lower/package.hpp>
+#include <bucle/compiler/dyn-lower/package.hpp>
 
 #include <string>
 #include <vector>
