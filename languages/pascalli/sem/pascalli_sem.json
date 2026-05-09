@@ -1560,6 +1560,13 @@
                   "value": "RValue"
                 }
               }
+            },
+            {
+              "op": "validate_call_arguments",
+              "args": {
+                "calleeField": "CALLEE",
+                "argumentsField": "ARGUMENTS"
+              }
             }
           ],
           "control": "continue"
@@ -1599,6 +1606,35 @@
                   "kind": "literal",
                   "value": "RValue"
                 }
+              }
+            },
+            {
+              "op": "validate_call_arguments",
+              "args": {
+                "calleeField": "CALLEE",
+                "argumentsField": "ARGUMENTS"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "assignment_lhs_mutability",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AssignmentStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "validate_assignment_lhs",
+              "args": {
+                "lhsField": "LHS"
               }
             }
           ],

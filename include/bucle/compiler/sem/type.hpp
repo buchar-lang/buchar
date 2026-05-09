@@ -12,6 +12,13 @@
 
 namespace bucle::sem {
 
+enum class ParamMode {
+  Value,
+  Var,
+  Const,
+  Out
+};
+
 enum class TypeKind {
   Error,
   Void,
@@ -31,6 +38,9 @@ struct Type {
   TypeKind kind = TypeKind::Error;
   std::string name;
   std::vector<const Type*> params;
+  // One entry per parameter position (for Proc/Func types).
+  // For Function, does NOT include the return-type position (params[0]).
+  std::vector<ParamMode> paramModes;
   // Array-specific fields (valid iff kind == TypeKind::Array)
   long long lowBound = 0;
   long long highBound = 0;

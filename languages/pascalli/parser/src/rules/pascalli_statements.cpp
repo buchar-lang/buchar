@@ -113,7 +113,7 @@ struct _Node_compound_statement {
 	const char* expected; 
 };
 static const _Node_compound_statement g_nodes_compound_statement[] = {
-  { 1, 2051, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
+  { 1, 2053, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
   { 2, 0, -1, -1, nullptr, 0, 32, nullptr },
 };
 
@@ -675,7 +675,7 @@ struct _Node_goto_statement {
 	const char* expected; 
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2052, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
+  { 1, 2054, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
   { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 6, nullptr },
 };
 

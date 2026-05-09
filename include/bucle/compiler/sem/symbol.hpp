@@ -7,6 +7,7 @@
 #ifndef BUCLE_SEM_SYMBOL_HPP
 #define BUCLE_SEM_SYMBOL_HPP
 
+#include <bucle/compiler/sem/type.hpp>
 #include <string>
 
 namespace bucle { namespace ast { class BaseASTNode; } }
@@ -14,7 +15,6 @@ namespace bucle { namespace ast { class BaseASTNode; } }
 namespace bucle::sem {
 
 struct Scope;
-struct Type;
 
 enum class SymbolKind {
   Variable,
@@ -37,6 +37,7 @@ struct Symbol {
 
   bool isMutable = false;
   bool isExternal = false;
+  ParamMode paramMode = ParamMode::Value;
 };
 
 } // namespace bucle::sem

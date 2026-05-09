@@ -108,6 +108,18 @@ void impl_sem_build_routine_type(SemOpState& s,
 void impl_sem_set_type_from_callee_return_type(SemOpState& s,
                                                 const std::string& calleeField);
 
+// calleeField: AST field name of the callee child.
+// argumentsField: AST field name of the argument sequence head.
+// For each argument position i where paramModes[i] is Var or Out, verifies the
+// argument node has LValue category; marks argument as error-typed if not.
+void impl_sem_validate_call_arguments(SemOpState& s,
+                                       const std::string& calleeField,
+                                       const std::string& argumentsField);
+
+// lhsField: AST field name of the assignment left-hand-side child.
+// If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.
+void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField);
+
 // ---- Operator typing opcodes ----
 
 // operatorField / operandField: AST field names.

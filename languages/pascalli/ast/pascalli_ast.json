@@ -197,6 +197,7 @@
         {
           "name": "ParamDeclarationItemASTNode",
           "fields": [
+            { "name": "mode", "kind": "scalar", "type": "string" },
             { "name": "IDENTIFIERS", "kind": "child" },
             { "name": "TYPE", "kind": "child" }
           ]

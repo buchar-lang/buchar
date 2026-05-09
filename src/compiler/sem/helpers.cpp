@@ -262,15 +262,17 @@ bool applyBinaryOperatorTyping(Context& sem,
   return true;
 }
 
-Type* ensureRoutineType(Context& sem, TypeKind kind, const std::vector<const Type*>& params) {
+Type* ensureRoutineType(Context& sem, TypeKind kind, const std::vector<const Type*>& params,
+                        const std::vector<ParamMode>& paramModes) {
   const std::string name = (kind == TypeKind::Function) ? "function" : "procedure";
   for (const auto& type : sem.types) {
     if (!type) continue;
     if (type->kind != kind || type->name != name) continue;
-    if (type->params == params) return type.get();
+    if (type->params == params && type->paramModes == paramModes) return type.get();
   }
   auto* type = sem.createType(kind, name);
   type->params = params;
+  type->paramModes = paramModes;
   return type;
 }
 

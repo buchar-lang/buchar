@@ -330,11 +330,17 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "FunctionCallASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      // Unhandled sem opcode: validate_call_arguments
   }
   // rule: procedure_call_statement_type
   if (nmatch(node, "ProcedureCallStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type(_s, "void");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      // Unhandled sem opcode: validate_call_arguments
+  }
+  // rule: assignment_lhs_mutability
+  if (nmatch(node, "AssignmentStatementASTNode")) {
+      // Unhandled sem opcode: validate_assignment_lhs
   }
   return true;
 }

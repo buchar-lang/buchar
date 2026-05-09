@@ -119,7 +119,10 @@ bool validate_instruction(const SemanticPackage& package,
     "set_type_from_builtin_call_table",
     // Array type opcodes (E-2b)
     "resolve_array_type_spec",
-    "resolve_array_access_type"
+    "resolve_array_access_type",
+    // Parameter mode opcodes (P-2 / P-5)
+    "validate_call_arguments",
+    "validate_assignment_lhs"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

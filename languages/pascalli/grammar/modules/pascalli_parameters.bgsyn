@@ -34,13 +34,43 @@
     ;
 
 <param_declaration_item> =
+    'var' <param_variables_sequence> ':' <type_specification> : {
+        CREATE RA ParamDeclarationItemASTNode;
+        SETA mode 'var';
+        POP RB;                                   // RB = type
+        POP RC;                                   // RC = identifiers(head)
+        SETNODEA TYPE RB;
+        SETNODEA IDENTIFIERS RC;
+        PUSH RA
+    }
+    ,
+    'const' <param_variables_sequence> ':' <type_specification> : {
+        CREATE RA ParamDeclarationItemASTNode;
+        SETA mode 'const';
+        POP RB;                                   // RB = type
+        POP RC;                                   // RC = identifiers(head)
+        SETNODEA TYPE RB;
+        SETNODEA IDENTIFIERS RC;
+        PUSH RA
+    }
+    ,
+    'out' <param_variables_sequence> ':' <type_specification> : {
+        CREATE RA ParamDeclarationItemASTNode;
+        SETA mode 'out';
+        POP RB;                                   // RB = type
+        POP RC;                                   // RC = identifiers(head)
+        SETNODEA TYPE RB;
+        SETNODEA IDENTIFIERS RC;
+        PUSH RA
+    }
+    ,
     <param_variables_sequence> ':' <type_specification> : {
-        POP RA;                                   // RA = type
-        POP RB;                                   // RB = identifiers(head)
-        CREATE RC ParamDeclarationItemASTNode;
-        SETNODEC IDENTIFIERS RB;
-        SETNODEC TYPE RA;
-        PUSH RC
+        CREATE RA ParamDeclarationItemASTNode;
+        POP RB;                                   // RB = type
+        POP RC;                                   // RC = identifiers(head)
+        SETNODEA TYPE RB;
+        SETNODEA IDENTIFIERS RC;
+        PUSH RA
     }
     ;
 

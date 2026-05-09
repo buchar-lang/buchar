@@ -19,13 +19,15 @@
 namespace bucle::langs::pascalli::ast {
 
 class ParamDeclarationItemASTNode : public ::bucle::ast::ReflectableASTNode<ParamDeclarationItemASTNode> {
+    std::string mode;
     std::unique_ptr<::bucle::ast::BaseASTNode> IDENTIFIERS;
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
 public:
-    ParamDeclarationItemASTNode() : IDENTIFIERS(nullptr), TYPE(nullptr) {}
-    ParamDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENTIFIERS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
+    ParamDeclarationItemASTNode() : mode(""), IDENTIFIERS(nullptr), TYPE(nullptr) {}
+    ParamDeclarationItemASTNode(const std::string& mode, std::unique_ptr<::bucle::ast::BaseASTNode> IDENTIFIERS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
+    const std::string& get_mode() const noexcept { return mode; }
     const ::bucle::ast::BaseASTNode* get_IDENTIFIERS() const noexcept { return IDENTIFIERS.get(); }
     const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
 

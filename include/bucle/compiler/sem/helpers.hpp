@@ -93,9 +93,11 @@ bool applyBinaryOperatorTyping(Context& sem,
 
 // Find or create a routine type (Procedure or Function) with the given parameter list.
 // For Function: params[0] is the return type; params[1..] are argument types.
+// paramModes has one entry per argument (does NOT include the return-type position).
 Type* ensureRoutineType(Context& sem,
                         TypeKind kind,
-                        const std::vector<const Type*>& params);
+                        const std::vector<const Type*>& params,
+                        const std::vector<ParamMode>& paramModes = {});
 
 // Create an array type with the given element type and inclusive integer bounds.
 Type* createArrayType(Context& sem,

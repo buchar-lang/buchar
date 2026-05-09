@@ -24,7 +24,7 @@ struct _Node_start {
 };
 static const _Node_start g_nodes_start[] = {
   { 2, 0, 1, -1, nullptr, 0, 40, nullptr },
-  { 1, 2062, -1, -1, nullptr, 0, -1, "'.'" },
+  { 1, 2063, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
 int PascalliParser::parse_start() {

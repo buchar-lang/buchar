@@ -14,10 +14,29 @@
 
 namespace bucle::langs::pascalli::ast {
 
-ParamDeclarationItemASTNode::ParamDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENTIFIERS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
-    : IDENTIFIERS(std::move(IDENTIFIERS)), TYPE(std::move(TYPE)) {}
+ParamDeclarationItemASTNode::ParamDeclarationItemASTNode(const std::string& mode, std::unique_ptr<::bucle::ast::BaseASTNode> IDENTIFIERS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
+    : mode(mode), IDENTIFIERS(std::move(IDENTIFIERS)), TYPE(std::move(TYPE)) {}
 
 void ParamDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "mode",
+        [](void* obj, const std::string& txt) {
+            static_cast<ParamDeclarationItemASTNode*>(obj)->mode = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<ParamDeclarationItemASTNode*>(obj)->mode;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<ParamDeclarationItemASTNode*>(obj)->mode = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<ParamDeclarationItemASTNode*>(obj)->mode;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
     _fields.push_back({
         "IDENTIFIERS",
         {}, {},

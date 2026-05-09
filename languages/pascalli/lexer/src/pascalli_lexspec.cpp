@@ -164,6 +164,10 @@ namespace bucle::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_OUT; d.name="TOK_OUT"; d.spelling="out";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_LT_LT; d.name="TOK_LT_LT"; d.spelling="<<";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}

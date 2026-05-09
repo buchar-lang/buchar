@@ -286,7 +286,7 @@ struct _Node_true {
 	const char* expected; 
 };
 static const _Node_true g_nodes_true[] = {
-  { 1, 2059, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'" },
+  { 1, 2061, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'" },
 };
 
 int PascalliParser::parse_true() {
@@ -365,7 +365,7 @@ struct _Node_false {
 	const char* expected; 
 };
 static const _Node_false g_nodes_false[] = {
-  { 1, 2060, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'" },
+  { 1, 2062, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'" },
 };
 
 int PascalliParser::parse_false() {

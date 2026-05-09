@@ -125,6 +125,42 @@ static Function* ensure_fn(LoweringContext& C, const std::string& name,
   return &C.B.createFunction(name, C.B.typeFn(ret, params));
 }
 
+static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
+  if (!calleeSym || !calleeSym->declaredType) return false;
+  const auto& modes = calleeSym->declaredType->paramModes;
+  if (argIdx >= modes.size()) return false;
+  return modes[argIdx] == ::bucle::sem::ParamMode::Var ||
+         modes[argIdx] == ::bucle::sem::ParamMode::Out;
+}
+
+// Collect BIR argument values for a call, passing addresses for var/out params.
+static std::vector<ValueId> collect_call_args(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* argsHead,
+    const ::bucle::sem::Symbol* calleeSym) {
+  std::vector<ValueId> callArgs;
+  const auto argNodes = collect_sequence_items(argsHead);
+  for (std::size_t i = 0; i < argNodes.size(); ++i) {
+    const auto* arg = argNodes[i];
+    if (is_ref_param(calleeSym, i)) {
+      // Pass address: check addr map first (e.g., array element), then symbol slot.
+      ValueId addrV = kNoValue;
+      auto ait = C.addr.find(arg);
+      if (ait != C.addr.end()) {
+        addrV = ait->second;
+      } else {
+        const auto* argSym = resolved_symbol(C, arg);
+        if (argSym) addrV = slot_for(C, argSym);
+      }
+      if (addrV != kNoValue) callArgs.push_back(addrV);
+    } else {
+      auto vit = C.val.find(arg);
+      if (vit != C.val.end()) callArgs.push_back(vit->second);
+    }
+  }
+  return callArgs;
+}
+
 static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
   if (!impl) return true;
   const ::bucle::ast::BaseASTNode* item = nullptr;
@@ -168,11 +204,23 @@ static void lower_subroutine_body(
     for (const auto* ident : collect_sequence_items(identsHead)) {
       const auto* sym = resolved_symbol(C, ident);
       if (!sym) { ++paramIdx; continue; }
-      Type* paramTy = bir_type(C, sym->declaredType);
-      ValueId argVal = C.B.arg(paramIdx++, paramTy);
-      ValueId slot   = C.B.alloca_ty(paramTy);
-      C.slots[sym]   = slot;
-      C.B.store_ty(paramTy, slot, argVal);
+      const bool isByRef = (sym->paramMode == ::bucle::sem::ParamMode::Var ||
+                            sym->paramMode == ::bucle::sem::ParamMode::Out);
+      if (isByRef) {
+        // Reference param: the argument is a pointer to the caller's variable.
+        // Store the pointer directly in slots; load_symbol_value and lower_assign
+        // treat C.slots[sym] as an address, so dereference happens naturally.
+        Type* elemTy = bir_type(C, sym->declaredType);
+        Type* ptrTy  = C.B.typePtr(elemTy);
+        C.slots[sym] = C.B.arg(paramIdx++, ptrTy);
+      } else {
+        // Value/const param: copy into a local slot.
+        Type* paramTy = bir_type(C, sym->declaredType);
+        ValueId argVal = C.B.arg(paramIdx++, paramTy);
+        ValueId slot   = C.B.alloca_ty(paramTy);
+        C.slots[sym]   = slot;
+        C.B.store_ty(paramTy, slot, argVal);
+      }
     }
   }
 
@@ -407,12 +455,8 @@ void impl_emit_call(LoweringContext& C,
   auto fnIt = C.symToFn.find(sym);
   if (fnIt == C.symToFn.end()) return;
 
-  std::vector<ValueId> callArgs;
   const auto* argsHead = child_field(node, argumentsField);
-  for (const auto* arg : collect_sequence_items(argsHead)) {
-    auto vit = C.val.find(arg);
-    if (vit != C.val.end()) callArgs.push_back(vit->second);
-  }
+  const auto callArgs = collect_call_args(C, argsHead, sym);
   const auto* retSemTy = resolved_type(C, &node);
   C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
 }
@@ -549,11 +593,7 @@ void impl_lower_call_stmt(LoweringContext& C,
   if (!sym) return;
   auto fnIt = C.symToFn.find(sym);
   if (fnIt == C.symToFn.end()) return;
-  std::vector<ValueId> callArgs;
-  for (const auto* arg : collect_sequence_items(argsHead)) {
-    auto vit = C.val.find(arg);
-    if (vit != C.val.end()) callArgs.push_back(vit->second);
-  }
+  const auto callArgs = collect_call_args(C, argsHead, sym);
   (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
 }
 
@@ -884,7 +924,10 @@ void impl_lower_routine_decl(LoweringContext& C,
       item->getField("IDENTIFIERS", identsHead);
       for (const auto* ident : collect_sequence_items(identsHead)) {
         const auto* s = resolved_symbol(C, ident);
-        paramTypes.push_back(bir_type(C, s ? s->declaredType : nullptr));
+        const bool byRef = s && (s->paramMode == ::bucle::sem::ParamMode::Var ||
+                                  s->paramMode == ::bucle::sem::ParamMode::Out);
+        Type* elemTy = bir_type(C, s ? s->declaredType : nullptr);
+        paramTypes.push_back(byRef ? C.B.typePtr(elemTy) : elemTy);
       }
     }
   }

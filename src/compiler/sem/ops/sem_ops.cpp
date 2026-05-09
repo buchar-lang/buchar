@@ -11,6 +11,7 @@
 #include <bucle/compiler/sem/names.hpp>
 
 #include <cmath>
+#include <iostream>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -62,6 +63,13 @@ collect_sequence_items(const ::bucle::ast::BaseASTNode* head) {
   return items;
 }
 
+static ParamMode parse_param_mode(const std::string& s) {
+  if (s == "var")   return ParamMode::Var;
+  if (s == "const") return ParamMode::Const;
+  if (s == "out")   return ParamMode::Out;
+  return ParamMode::Value;
+}
+
 static const Type* resolved_type_for_node(const Context& sem, const ::bucle::ast::BaseASTNode* n) {
   if (!n) return nullptr;
   auto it = sem.resolvedType.find(n);
@@ -105,11 +113,17 @@ void impl_sem_declare_symbols_from_sequence(SemOpState& s,
                                             bool record) {
   if (!s.currentNode || !scope) return;
   const auto* head = child_field_node(*s.currentNode, namesField);
-  const bool isMut = (kind == SymbolKind::Variable || kind == SymbolKind::Parameter);
+  std::string modeStr;
+  s.currentNode->getFieldStr("mode", modeStr);
+  const ParamMode pm = parse_param_mode(modeStr);
+  // Const params are read-only; all other variables and parameters are mutable.
+  const bool isMut = (kind == SymbolKind::Variable) ||
+                     (kind == SymbolKind::Parameter && pm != ParamMode::Const);
   for (const auto* item : collect_sequence_items(head)) {
     std::string name;
     if (!extract_identifier_like_text(*item, name)) continue;
     const auto* sym = helpers::declareSymbol(s.sem, scope, kind, name, item, isMut, s.package);
+    if (sym) const_cast<Symbol*>(sym)->paramMode = pm;
     if (record && sym) s.sem.resolvedSymbol[item] = sym;
   }
 }
@@ -286,11 +300,13 @@ void impl_sem_build_routine_type(SemOpState& s,
   if (!s.currentNode) return;
   const TypeKind kind = (routineKind == "Function") ? TypeKind::Function : TypeKind::Procedure;
   std::vector<const Type*> paramTypes;
+  std::vector<ParamMode> paramModes;
   if (kind == TypeKind::Function && !returnTypeField.empty()) {
     const auto* retChild = child_field_node(*s.currentNode, returnTypeField);
     const Type* retType = resolved_type_for_node(s.sem, retChild);
     if (!retType) retType = helpers::ensureBuiltinType(s.sem, "error");
     paramTypes.push_back(retType);
+    // return type has no parameter mode entry
   }
   const auto* paramsBlock = child_field_node(*s.currentNode, paramsField);
   if (paramsBlock) {
@@ -298,18 +314,23 @@ void impl_sem_build_routine_type(SemOpState& s,
     for (const auto* item : collect_sequence_items(items)) {
       const Type* itemType = resolved_type_for_node(s.sem, item);
       if (!itemType) itemType = helpers::ensureBuiltinType(s.sem, "error");
+      std::string modeStr;
+      item->getFieldStr("mode", modeStr);
+      const ParamMode pm = parse_param_mode(modeStr);
       if (!itemIdField.empty()) {
         const auto* idents = child_field_node(*item, itemIdField);
         for (const auto* ident : collect_sequence_items(idents)) {
           (void)ident;
           paramTypes.push_back(itemType);
+          paramModes.push_back(pm);
         }
       } else {
         paramTypes.push_back(itemType);
+        paramModes.push_back(pm);
       }
     }
   }
-  Type* routineType = helpers::ensureRoutineType(s.sem, kind, paramTypes);
+  Type* routineType = helpers::ensureRoutineType(s.sem, kind, paramTypes, paramModes);
   s.sem.resolvedType[s.currentNode] = routineType;
   const auto* identChild = child_field_node(*s.currentNode, identField);
   if (identChild) {
@@ -449,6 +470,55 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
   s.currentNode->getFieldStr(roleField, role);
   helpers::setValueCategory(s.sem, s.currentNode,
       (role == "array_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
+}
+
+void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
+  if (!s.currentNode) return;
+  const auto* lhsNode = child_field_node(*s.currentNode, lhsField);
+  if (!lhsNode) return;
+  auto catIt = s.sem.valueCategory.find(lhsNode);
+  if (catIt == s.sem.valueCategory.end() || catIt->second == ValueCategory::LValue) return;
+  auto symIt = s.sem.resolvedSymbol.find(lhsNode);
+  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const Symbol* sym = symIt->second;
+  if (sym->paramMode == ParamMode::Const) {
+    std::cerr << "Semantic error: cannot assign to 'const' parameter '" << sym->name << "'\n";
+    s.sem.resolvedType[lhsNode] = helpers::ensureBuiltinType(s.sem, "error");
+  }
+}
+
+void impl_sem_validate_call_arguments(SemOpState& s,
+                                       const std::string& calleeField,
+                                       const std::string& argumentsField) {
+  if (!s.currentNode) return;
+  // Skip builtin calls — they have no paramModes
+  if (s.sem.resolvedCall.count(s.currentNode)) return;
+
+  const auto* calleeNode = child_field_node(*s.currentNode, calleeField);
+  if (!calleeNode) return;
+  auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const Type* declType = symIt->second->declaredType;
+  if (!declType || declType->paramModes.empty()) return;
+
+  const auto* argsHead = child_field_node(*s.currentNode, argumentsField);
+  const auto argNodes = collect_sequence_items(argsHead);
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+
+  for (std::size_t i = 0; i < argNodes.size() && i < declType->paramModes.size(); ++i) {
+    const ParamMode pm = declType->paramModes[i];
+    if (pm != ParamMode::Var && pm != ParamMode::Out) continue;
+    const auto* argNode = argNodes[i];
+    auto catIt = s.sem.valueCategory.find(argNode);
+    const bool isLValue = (catIt != s.sem.valueCategory.end() &&
+                           catIt->second == ValueCategory::LValue);
+    if (!isLValue) {
+      const char* modeStr = (pm == ParamMode::Var) ? "var" : "out";
+      std::cerr << "Semantic error: argument " << (i + 1)
+                << " must be a variable ('" << modeStr << "' parameter)\n";
+      s.sem.resolvedType[argNode] = errorType;
+    }
+  }
 }
 
 } // namespace bucle::sem::ops

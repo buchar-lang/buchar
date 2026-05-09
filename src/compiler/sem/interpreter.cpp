@@ -343,6 +343,18 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "validate_call_arguments") {
+    semops::impl_sem_validate_call_arguments(s,
+        args.value("calleeField", ""),
+        args.value("argumentsField", ""));
+    return true;
+  }
+
+  if (op == "validate_assignment_lhs") {
+    semops::impl_sem_validate_assignment_lhs(s, args.value("lhsField", ""));
+    return true;
+  }
+
   if (op == "apply_unary_operator_typing") {
     semops::impl_sem_apply_unary_operator_typing(s,
         args.contains("operatorField") ? args["operatorField"].value("name", "") : "",
