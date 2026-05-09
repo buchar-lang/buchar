@@ -256,7 +256,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
             llvm::Value* R = need(1);
             if (!L || !R) break; // arity guard: leave unmapped; call will assert below
 
-            // Minimal type harmonization (integers only for now)
+            // Type harmonization: int/int, fp/fp, and Pascal int→real widening.
             llvm::Type* LT = L->getType();
             llvm::Type* RT = R->getType();
             if (LT != RT) {
@@ -264,8 +264,11 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                 R = B.CreateIntCast(R, LT, /*isSigned*/ true);
               } else if (LT->isFloatingPointTy() && RT->isFloatingPointTy()) {
                 R = B.CreateFPCast(R, LT);
+              } else if (LT->isFloatingPointTy() && RT->isIntegerTy()) {
+                R = B.CreateSIToFP(R, LT);  // integer literal in real context
+              } else if (LT->isIntegerTy() && RT->isFloatingPointTy()) {
+                L = B.CreateSIToFP(L, RT);  // integer literal in real context
               }
-              // else: leave as-is; later you can add ptr/vec cases
             }
 
             llvm::Value* V = nullptr;
@@ -484,6 +487,16 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               llvm::Value* Ptr = valueOrNull(I.ops[0]);
               llvm::Value* Val = valueOrNull(I.ops[1]);
               if (!Ptr || !Val) break;
+              // Coerce Val to the slot's declared element type (Pascal int→real widening).
+              if (I.ty) {
+                llvm::Type* slotTy = lowerType(I.ty, C);
+                if (slotTy && Val->getType() != slotTy) {
+                  if (Val->getType()->isIntegerTy() && slotTy->isFloatingPointTy())
+                    Val = B.CreateSIToFP(Val, slotTy);
+                  else if (Val->getType()->isFloatingPointTy() && slotTy->isIntegerTy())
+                    Val = B.CreateFPToSI(Val, slotTy);
+                }
+              }
               B.CreateStore(Val, Ptr);
               break;
             }

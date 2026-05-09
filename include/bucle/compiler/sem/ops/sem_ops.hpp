@@ -120,6 +120,13 @@ void impl_sem_validate_call_arguments(SemOpState& s,
 // If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField);
 
+// Checks that the RHS type is assignment-compatible with the LHS declared type.
+// In Pascalli: integer←real is forbidden (lossy narrowing requires explicit conversion).
+// lhsField / rhsField: AST field names of the LHS and RHS children.
+void impl_sem_validate_assignment_types(SemOpState& s,
+                                         const std::string& lhsField,
+                                         const std::string& rhsField);
+
 // ---- Operator typing opcodes ----
 
 // operatorField / operandField: AST field names.

@@ -122,7 +122,8 @@ bool validate_instruction(const SemanticPackage& package,
     "resolve_array_access_type",
     // Parameter mode opcodes (P-2 / P-5)
     "validate_call_arguments",
-    "validate_assignment_lhs"
+    "validate_assignment_lhs",
+    "validate_assignment_types"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

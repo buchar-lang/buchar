@@ -493,6 +493,32 @@ void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField
   }
 }
 
+void impl_sem_validate_assignment_types(SemOpState& s,
+                                         const std::string& lhsField,
+                                         const std::string& rhsField) {
+  if (!s.currentNode) return;
+  const auto* lhsNode = child_field_node(*s.currentNode, lhsField);
+  const auto* rhsNode = child_field_node(*s.currentNode, rhsField);
+  if (!lhsNode || !rhsNode) return;
+
+  auto lhsTypeIt = s.sem.resolvedType.find(lhsNode);
+  auto rhsTypeIt = s.sem.resolvedType.find(rhsNode);
+  if (lhsTypeIt == s.sem.resolvedType.end() || !lhsTypeIt->second) return;
+  if (rhsTypeIt == s.sem.resolvedType.end() || !rhsTypeIt->second) return;
+
+  const Type* lhsTy = lhsTypeIt->second;
+  const Type* rhsTy = rhsTypeIt->second;
+  if (lhsTy->kind == TypeKind::Error || rhsTy->kind == TypeKind::Error) return;
+
+  // Lossy narrowing: real value assigned to an integer slot.
+  // Pascal requires an explicit conversion (trunc, round, etc.).
+  if (lhsTy->kind == TypeKind::Integer && rhsTy->kind == TypeKind::Real) {
+    helpers::addDiagnostic(s.sem, rhsNode,
+        "type mismatch: cannot assign 'real' to 'integer' without explicit conversion");
+    s.sem.resolvedType[rhsNode] = helpers::ensureBuiltinType(s.sem, "error");
+  }
+}
+
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField) {

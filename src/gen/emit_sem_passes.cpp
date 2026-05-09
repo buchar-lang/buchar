@@ -608,6 +608,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "validate_assignment_types") {
+    os << I << NS << "impl_sem_validate_assignment_types(_s, "
+       << cxx_string_literal(args.value("lhsField", "")) << ", "
+       << cxx_string_literal(args.value("rhsField", "")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 

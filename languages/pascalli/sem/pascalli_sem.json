@@ -1636,6 +1636,13 @@
               "args": {
                 "lhsField": "LHS"
               }
+            },
+            {
+              "op": "validate_assignment_types",
+              "args": {
+                "lhsField": "LHS",
+                "rhsField": "RHS"
+              }
             }
           ],
           "control": "continue"

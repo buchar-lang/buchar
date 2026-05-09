@@ -341,6 +341,7 @@ static bool pascalli_resolve_types_process(
   // rule: assignment_lhs_mutability
   if (nmatch(node, "AssignmentStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "LHS");
+      ::bucle::sem::ops::impl_sem_validate_assignment_types(_s, "LHS", "RHS");
   }
   return true;
 }
