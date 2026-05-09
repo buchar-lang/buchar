@@ -20,7 +20,8 @@
         {
           "name": "NumberASTNode",
           "fields": [
-            { "name": "value", "kind": "scalar", "type": "double" }
+            { "name": "value", "kind": "scalar", "type": "double" },
+            { "name": "text",  "kind": "scalar", "type": "string" }
           ]
         },
         {

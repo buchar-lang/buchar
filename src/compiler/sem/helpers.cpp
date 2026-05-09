@@ -289,4 +289,17 @@ const Type* getArrayElementType(const Type* arrayType) {
   return arrayType->elementType;
 }
 
+void addDiagnostic(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   const std::string& message) {
+  SemDiagnostic d;
+  d.message = message;
+  if (node && node->hasToken()) {
+    const auto& tok = node->getToken();
+    d.loc   = tok.loc;
+    d.width = std::max(1, static_cast<int>(tok.lexeme.size()));
+  }
+  sem.errors.push_back(std::move(d));
+}
+
 } // namespace bucle::sem::helpers

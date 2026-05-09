@@ -70,13 +70,22 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
 bool runSemanticPipeline(const ::bucle::ast::BaseASTNode& root,
                          const SemanticExecutionOptions& options,
                          SemanticExecutionResult& result) {
+  bool ok = false;
   switch (options.mode) {
     case SemanticExecutionMode::Dynamic:
-      return run_dynamic_pipeline(root, options, result);
+      ok = run_dynamic_pipeline(root, options, result);
+      break;
     case SemanticExecutionMode::Hardcoded:
-      return run_hardcoded_pipeline(root, options, result);
+      ok = run_hardcoded_pipeline(root, options, result);
+      break;
   }
-  return false;
+  // Semantic errors recorded during passes count as failure even if the
+  // pass machinery itself did not abort.
+  if (ok && !result.sem.errors.empty()) {
+    result.error = "semantic errors detected";
+    ok = false;
+  }
+  return ok;
 }
 
 } // namespace bucle::sem

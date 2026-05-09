@@ -214,7 +214,12 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
     helpers::setBuiltinType(s.sem, s.currentNode, "error");
     return;
   }
-  const bool isIntegral = (std::floor(d) == d);
+  // If the original lexeme contains '.', the programmer wrote a real literal
+  // (e.g. 23. or 23.0) even if the numeric value happens to be integral.
+  std::string lexText;
+  s.currentNode->getFieldStr("text", lexText);
+  const bool hasDecimalPoint = (lexText.find('.') != std::string::npos);
+  const bool isIntegral = (std::floor(d) == d) && !hasDecimalPoint;
   ConstValue cv;
   if (isIntegral) {
     helpers::setBuiltinType(s.sem, s.currentNode, "integer");
@@ -482,7 +487,8 @@ void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField
   if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
   const Symbol* sym = symIt->second;
   if (sym->paramMode == ParamMode::Const) {
-    std::cerr << "Semantic error: cannot assign to 'const' parameter '" << sym->name << "'\n";
+    helpers::addDiagnostic(s.sem, lhsNode,
+        "cannot assign to 'const' parameter '" + sym->name + "'");
     s.sem.resolvedType[lhsNode] = helpers::ensureBuiltinType(s.sem, "error");
   }
 }
@@ -504,19 +510,47 @@ void impl_sem_validate_call_arguments(SemOpState& s,
   const auto* argsHead = child_field_node(*s.currentNode, argumentsField);
   const auto argNodes = collect_sequence_items(argsHead);
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  // For Function types, params[0] is the return type, so param types start at [1].
+  const std::size_t paramTypeOffset =
+      (declType->kind == TypeKind::Function) ? std::size_t{1} : std::size_t{0};
 
   for (std::size_t i = 0; i < argNodes.size() && i < declType->paramModes.size(); ++i) {
     const ParamMode pm = declType->paramModes[i];
-    if (pm != ParamMode::Var && pm != ParamMode::Out) continue;
     const auto* argNode = argNodes[i];
-    auto catIt = s.sem.valueCategory.find(argNode);
-    const bool isLValue = (catIt != s.sem.valueCategory.end() &&
-                           catIt->second == ValueCategory::LValue);
-    if (!isLValue) {
-      const char* modeStr = (pm == ParamMode::Var) ? "var" : "out";
-      std::cerr << "Semantic error: argument " << (i + 1)
-                << " must be a variable ('" << modeStr << "' parameter)\n";
-      s.sem.resolvedType[argNode] = errorType;
+
+    // --- LValue check for var/out ---
+    if (pm == ParamMode::Var || pm == ParamMode::Out) {
+      auto catIt = s.sem.valueCategory.find(argNode);
+      const bool isLValue = (catIt != s.sem.valueCategory.end() &&
+                             catIt->second == ValueCategory::LValue);
+      if (!isLValue) {
+        const char* modeStr = (pm == ParamMode::Var) ? "var" : "out";
+        helpers::addDiagnostic(s.sem, argNode,
+            std::string("argument ") + std::to_string(i + 1) +
+            " must be a variable ('" + modeStr + "' parameter)");
+        s.sem.resolvedType[argNode] = errorType;
+        continue;
+      }
+    }
+
+    // --- Type compatibility check ---
+    const std::size_t typeIdx = paramTypeOffset + i;
+    if (typeIdx < declType->params.size()) {
+      const Type* expectedType = declType->params[typeIdx];
+      auto argTypeIt = s.sem.resolvedType.find(argNode);
+      const Type* argType = (argTypeIt != s.sem.resolvedType.end())
+                            ? argTypeIt->second : nullptr;
+      if (expectedType && argType &&
+          expectedType->kind != TypeKind::Error && argType->kind != TypeKind::Error &&
+          expectedType->kind != argType->kind) {
+        // var/out: exact type required.  value/const: type mismatch is also an error
+        // in Pascalli (no implicit coercion for now).
+        helpers::addDiagnostic(s.sem, argNode,
+            std::string("argument ") + std::to_string(i + 1) +
+            " type mismatch: '" + argType->name +
+            "' cannot be passed as '" + expectedType->name + "'");
+        s.sem.resolvedType[argNode] = errorType;
+      }
     }
   }
 }

@@ -113,6 +113,14 @@ static const ::bucle::ast::assembler::Instr g_code_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "text",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderAt, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,

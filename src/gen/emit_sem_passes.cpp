@@ -595,6 +595,19 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "validate_call_arguments") {
+    os << I << NS << "impl_sem_validate_call_arguments(_s, "
+       << cxx_string_literal(args.value("calleeField",    "")) << ", "
+       << cxx_string_literal(args.value("argumentsField", "")) << ");\n";
+    return;
+  }
+
+  if (op == "validate_assignment_lhs") {
+    os << I << NS << "impl_sem_validate_assignment_lhs(_s, "
+       << cxx_string_literal(args.value("lhsField", "")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 

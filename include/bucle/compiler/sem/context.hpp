@@ -8,6 +8,7 @@
 #define BUCLE_SEM_CONTEXT_HPP
 
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
@@ -22,8 +23,16 @@
 
 namespace bucle::sem {
 
+// A positioned semantic diagnostic (error or warning).
+struct SemDiagnostic {
+  ::bucle::lex::SourceLocation loc{};
+  int width = 1;
+  std::string message;
+};
+
 struct Context {
   std::string languageKey;
+  std::vector<SemDiagnostic> errors;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

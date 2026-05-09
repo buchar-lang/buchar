@@ -34,12 +34,14 @@ public:
 
 class NumberASTNode : public ::bucle::ast::ReflectableASTNode<NumberASTNode> {
     double value;
+    std::string text;
 public:
-    NumberASTNode() : value(0.0) {}
-    explicit NumberASTNode(double value);
+    NumberASTNode() : value(0.0), text("") {}
+    NumberASTNode(double value, const std::string& text);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     double get_value() const noexcept { return value; }
+    const std::string& get_text() const noexcept { return text; }
 
     PASCALLI_ACCEPT()
 };

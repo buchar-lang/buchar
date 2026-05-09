@@ -6,6 +6,7 @@
 
 #include <bucle/cli/cmd/compile_engine.hpp>
 
+#include <fstream>
 #include <iostream>
 #include <filesystem>
 #include <memory>
@@ -194,9 +195,32 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   semOpt.semanticContractPath = semanticContractPath;
   ::bucle::sem::SemanticExecutionResult semResult;
   if (!::bucle::sem::runSemanticPipeline(root, semOpt, semResult)) {
-    std::cerr << "AST pass pipeline failed";
-    if (!semResult.error.empty()) std::cerr << ": " << semResult.error;
-    std::cerr << "\n";
+    // Print positioned semantic diagnostics (file:line:col format with source caret).
+    if (!semResult.sem.errors.empty()) {
+      // Read source lines once for caret display.
+      std::vector<std::string> srcLines;
+      {
+        std::ifstream sf(baseInputPath);
+        std::string ln;
+        while (std::getline(sf, ln)) srcLines.push_back(ln);
+      }
+      for (const auto& d : semResult.sem.errors) {
+        std::cerr << baseInputPath << ":" << d.loc.line << ":" << d.loc.column
+                  << ": error: " << d.message << "\n";
+        const auto row = static_cast<std::size_t>(d.loc.line);
+        if (row >= 1 && row <= srcLines.size()) {
+          std::cerr << srcLines[row - 1] << "\n";
+          const int col = std::max(1, static_cast<int>(d.loc.column));
+          std::cerr << std::string(static_cast<std::size_t>(col - 1), ' ')
+                    << '^' << std::string(static_cast<std::size_t>(std::max(0, d.width - 1)), '~')
+                    << "\n";
+        }
+      }
+    } else {
+      std::cerr << "AST pass pipeline failed";
+      if (!semResult.error.empty()) std::cerr << ": " << semResult.error;
+      std::cerr << "\n";
+    }
     return 5;
   }
   if (opt.print_sem) {

@@ -14,8 +14,9 @@
     
 <number> =
     # : {
-            CREATE RA NumberASTNode; 
-            SETA value #; 
+            CREATE RA NumberASTNode;
+            SETA value #;
+            SETA text @;
             PUSH RA
         }
     ;

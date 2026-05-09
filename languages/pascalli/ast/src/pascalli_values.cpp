@@ -58,8 +58,8 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
 
 }
 
-NumberASTNode::NumberASTNode(double value)
-    : value(value) {}
+NumberASTNode::NumberASTNode(double value, const std::string& text)
+    : value(value), text(text) {}
 
 void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -76,6 +76,25 @@ void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<NumberASTNode*>(obj)->value;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "text",
+        [](void* obj, const std::string& txt) {
+            static_cast<NumberASTNode*>(obj)->text = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<NumberASTNode*>(obj)->text;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<NumberASTNode*>(obj)->text = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<NumberASTNode*>(obj)->text;
             return true;
         }
     });

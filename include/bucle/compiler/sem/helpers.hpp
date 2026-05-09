@@ -108,6 +108,13 @@ Type* createArrayType(Context& sem,
 // Return the element type of an array type, or nullptr if not an array.
 const Type* getArrayElementType(const Type* arrayType);
 
+// Record a positioned semantic error.  The location is taken from node's
+// stored token (line, column set by the parser at AST-build time).
+// width is derived from the token's lexeme length if <= 0.
+void addDiagnostic(Context& sem,
+                   const ::bucle::ast::BaseASTNode* node,
+                   const std::string& message);
+
 } // namespace bucle::sem::helpers
 
 #endif // BUCLE_SEM_HELPERS_HPP
