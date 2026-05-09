@@ -91,15 +91,16 @@
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "parse",
+        "--language", "pascalli",
         "--mode", "dynamic",
-        "--syntax", "${workspaceFolder}/resources/development/grammar/pascalli_errtest.bgsyn",
+        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-syntax",
         "--print-specs",
         "--print-ast",
         "--log-lexer-engine",
         "--log-ast-engine",
-        "${workspaceFolder}/resources/development/grammar/pascalli_errtest_prog1.pas"
+        "${workspaceFolder}/local/playground/pascalli/experimento_mortale.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -142,7 +143,24 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/languages/pascalli/examples/02_how_do_you_do/02_how_do_you_do.pas"
+        "${workspaceFolder}/local/playground/pascalli/experimento_mortale.pas"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run pascali parse",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "parse",
+        "--print-ast",
+        //"--verbosity", "2",
+        "${workspaceFolder}/local/playground/pascalli/experimento_mortale.pas"
+        //"${workspaceFolder}/tests/pascalli/sem/var_param_basic/main.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

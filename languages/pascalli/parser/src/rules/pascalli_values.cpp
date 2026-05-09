@@ -82,7 +82,11 @@ int PascalliParser::parse_identifier() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "identifier");
+          return 0;
         } else {
           return -1;
         }
@@ -161,7 +165,11 @@ int PascalliParser::parse_number() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "number");
+          return 0;
         } else {
           return -1;
         }
@@ -240,7 +248,11 @@ int PascalliParser::parse_string() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "string");
+          return 0;
         } else {
           return -1;
         }
@@ -319,7 +331,11 @@ int PascalliParser::parse_true() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "true");
+          return 0;
         } else {
           return -1;
         }
@@ -398,7 +414,11 @@ int PascalliParser::parse_false() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "false");
+          return 0;
         } else {
           return -1;
         }
@@ -418,7 +438,7 @@ struct _Node_rvalue {
 	const char* expected; 
 };
 static const _Node_rvalue g_nodes_rvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 3, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 3, "<expression>" },
 };
 
 int PascalliParser::parse_rvalue() {
@@ -452,7 +472,11 @@ int PascalliParser::parse_rvalue() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "rvalue");
+          return 0;
         } else {
           return -1;
         }
@@ -472,10 +496,10 @@ struct _Node_cvalue {
 	const char* expected; 
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 14, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 12, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 1, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 18, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 14, "<number>" },
+  { 2, 0, -1, 2, nullptr, 0, 12, "<string>" },
+  { 2, 0, -1, 3, nullptr, 0, 1, "<true>" },
+  { 2, 0, -1, -1, nullptr, 0, 18, "<false>" },
 };
 
 int PascalliParser::parse_cvalue() {
@@ -512,7 +536,11 @@ int PascalliParser::parse_cvalue() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "cvalue");
+          return 0;
         } else {
           return -1;
         }
@@ -532,7 +560,7 @@ struct _Node_lvalue {
 	const char* expected; 
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 6, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 6, "<identifier>" },
 };
 
 int PascalliParser::parse_lvalue() {
@@ -566,7 +594,11 @@ int PascalliParser::parse_lvalue() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "lvalue");
+          return 0;
         } else {
           return -1;
         }

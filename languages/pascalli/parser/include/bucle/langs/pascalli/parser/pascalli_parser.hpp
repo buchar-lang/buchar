@@ -131,6 +131,7 @@ private:
   int parse_after_ident_statement_forking();
   int parse_goto_statement();
   int parse_compound_statement_end_forking();
+  int parse_compound_stmt_continuation();
   int parse_lvalue();
   int parse_variables_sequence();
   int parse_var_declaration_item();

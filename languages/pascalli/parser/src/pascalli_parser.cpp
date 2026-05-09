@@ -136,13 +136,23 @@ bool PascalliParser::executeProgram(const ::bucle::ast::assembler::Instr* code, 
   opt.atResolver     = [this]() { return this->currentLexeme(); };
   ::bucle::ast::assembler::ExecError er;
   if (!::bucle::ast::assembler::executeIR(P, vm_, opt, &er)) {
-    // Tiny, helpful diagnostic about the token at failure
     const auto t = this->peek();
-    std::cerr << "IR exec failed: " << er.message
-              << "  (token id=" << t.id
-              << ", kind=" << static_cast<int>(t.kind)
-              << (t.lexeme.empty() ? "" : (", lexeme='" + t.lexeme + "'"))
-              << ")\n";
+    // Wire into pendingErr_ so reportFailure() has location info even for action failures.
+    if (fartherThanBest(t.loc, static_cast<int>(ruleStack_.size()))) {
+      pendingErr_.has       = true;
+      pendingErr_.loc       = t.loc;
+      pendingErr_.width     = std::max(1, static_cast<int>(t.lexeme.size()));
+      pendingErr_.gotId     = t.id;
+      pendingErr_.gotLexeme = t.lexeme;
+      pendingErr_.expected  = "<grammar action>";
+      pendingErr_.atRule    = ruleStack_.empty() ? std::string() : ruleStack_.back();
+      pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
+    }
+    // Position-aware diagnostic via the lexer's caret reporter.
+    L_.reportErrorAt(pendingErr_.loc, pendingErr_.width,
+        std::string("Grammar action failed: ") + er.message, 4, false, std::cerr);
+    if (!ruleStack_.empty())
+      std::cerr << "  while matching rule: " << ruleStack_.back() << "\n";
     return false;
   }
   return true;
@@ -152,7 +162,23 @@ bool PascalliParser::parseFile(const std::string& path) {
   root_.reset(); vm_.clear(); pendingErr_ = PendingError{};
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
-  int r = this->parse_start();
+  int r = 0;
+  try {
+    r = this->parse_start();
+  } catch (const std::exception& ex) {
+    // An ASTComputer or other internal exception during parsing.
+    // pendingErr_ holds the deepest terminal mismatch seen so far,
+    // which is typically the real syntax error that triggered the cascade.
+    const std::string msg = pendingErr_.has
+        ? (std::string("Syntax error (unexpected '") + pendingErr_.gotLexeme +
+           "' while matching " + pendingErr_.atRule + ")")
+        : (std::string("Parse error: ") + ex.what());
+    if (pendingErr_.has)
+      L_.reportErrorAt(pendingErr_.loc, pendingErr_.width, msg, 4, false, std::cerr);
+    else
+      L_.reportCurrentError(msg, 4, false, std::cerr);
+    return false;
+  }
   if (r == 1 && L_.current().id != ::bucle::lex::TK_EOF) {
     if (!pendingErr_.has) {
       pendingErr_.has = true; pendingErr_.loc = L_.current().loc;

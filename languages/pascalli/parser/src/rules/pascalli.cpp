@@ -23,7 +23,7 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, -1, nullptr, 0, 40, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 41, "<program_sequence>" },
   { 1, 2063, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
@@ -51,14 +51,18 @@ int PascalliParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 40: mr = this->parse_program_sequence(); break;
+          case 41: mr = this->parse_program_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "start");
+          return 0;
         } else {
           return -1;
         }

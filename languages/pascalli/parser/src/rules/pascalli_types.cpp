@@ -217,12 +217,12 @@ static const _Node_type_specification g_nodes_type_specification[] = {
   { 1, 2058, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
   { 1, 2059, 5, -1, nullptr, 0, -1, "'array'" },
   { 1, 2002, 6, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 7, -1, nullptr, 0, 14, nullptr },
+  { 2, 0, 7, -1, nullptr, 0, 14, "<number>" },
   { 1, 2060, 8, -1, nullptr, 0, -1, "'..'" },
-  { 2, 0, 9, -1, nullptr, 0, 14, nullptr },
+  { 2, 0, 9, -1, nullptr, 0, 14, "<number>" },
   { 1, 2003, 10, -1, nullptr, 0, -1, "']'" },
   { 1, 2031, 11, -1, g_code_type_specification_10, (int)(sizeof(g_code_type_specification_10)/sizeof(g_code_type_specification_10[0])), -1, "'of'" },
-  { 2, 0, -1, -1, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), 45, nullptr },
+  { 2, 0, -1, -1, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), 46, "<type_specification>" },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -250,14 +250,18 @@ int PascalliParser::parse_type_specification() {
         int mr = 0;
         switch (N.calleeTag) {
           case 14: mr = this->parse_number(); break;
-          case 45: mr = this->parse_type_specification(); break;
+          case 46: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "type_specification");
+          return 0;
         } else {
           return -1;
         }

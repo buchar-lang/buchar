@@ -210,10 +210,10 @@ struct _Node_after_ident_operand_forking {
 };
 static const _Node_after_ident_operand_forking g_nodes_after_ident_operand_forking[] = {
   { 1, 2000, 1, 3, g_code_after_ident_operand_forking_0, (int)(sizeof(g_code_after_ident_operand_forking_0)/sizeof(g_code_after_ident_operand_forking_0[0])), -1, "'('" },
-  { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 5, nullptr },
+  { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 5, "<argument_list>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
   { 1, 2002, 4, 6, g_code_after_ident_operand_forking_3, (int)(sizeof(g_code_after_ident_operand_forking_3)/sizeof(g_code_after_ident_operand_forking_3[0])), -1, "'['" },
-  { 2, 0, 5, -1, nullptr, 0, 3, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 3, "<expression>" },
   { 1, 2003, -1, -1, g_code_after_ident_operand_forking_5, (int)(sizeof(g_code_after_ident_operand_forking_5)/sizeof(g_code_after_ident_operand_forking_5[0])), -1, "']'" },
   { 0, 0, -1, -1, g_code_after_ident_operand_forking_6, (int)(sizeof(g_code_after_ident_operand_forking_6)/sizeof(g_code_after_ident_operand_forking_6[0])), -1, nullptr },
 };
@@ -250,7 +250,11 @@ int PascalliParser::parse_after_ident_operand_forking() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "after_ident_operand_forking");
+          return 0;
         } else {
           return -1;
         }
@@ -320,9 +324,9 @@ struct _Node_expression {
 	const char* expected; 
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 23, nullptr },
-  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 27, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<simple_expression>" },
+  { 2, 0, 2, 3, nullptr, 0, 23, "<binary_operands_relational>" },
+  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 27, "<simple_expression>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -358,7 +362,11 @@ int PascalliParser::parse_expression() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "expression");
+          return 0;
         } else {
           return -1;
         }
@@ -558,20 +566,20 @@ struct _Node_operand {
 	const char* expected; 
 };
 static const _Node_operand g_nodes_operand[] = {
-  { 2, 0, 1, 2, nullptr, 0, 6, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 2, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 14, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 12, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 1, nullptr },
-  { 2, 0, -1, 6, nullptr, 0, 18, nullptr },
+  { 2, 0, 1, 2, nullptr, 0, 6, "<identifier>" },
+  { 2, 0, -1, -1, nullptr, 0, 2, "<after_ident_operand_forking>" },
+  { 2, 0, -1, 3, nullptr, 0, 14, "<number>" },
+  { 2, 0, -1, 4, nullptr, 0, 12, "<string>" },
+  { 2, 0, -1, 5, nullptr, 0, 1, "<true>" },
+  { 2, 0, -1, 6, nullptr, 0, 18, "<false>" },
   { 1, 2004, 7, 8, g_code_operand_6, (int)(sizeof(g_code_operand_6)/sizeof(g_code_operand_6[0])), -1, "'-'" },
-  { 2, 0, -1, -1, g_code_operand_7, (int)(sizeof(g_code_operand_7)/sizeof(g_code_operand_7[0])), 10, nullptr },
+  { 2, 0, -1, -1, g_code_operand_7, (int)(sizeof(g_code_operand_7)/sizeof(g_code_operand_7[0])), 10, "<operand>" },
   { 1, 2005, 9, 10, g_code_operand_8, (int)(sizeof(g_code_operand_8)/sizeof(g_code_operand_8[0])), -1, "'+'" },
-  { 2, 0, -1, -1, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), 10, nullptr },
+  { 2, 0, -1, -1, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), 10, "<operand>" },
   { 1, 2006, 11, 12, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), -1, "'not'" },
-  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 10, nullptr },
+  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 10, "<operand>" },
   { 1, 2000, 13, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 14, -1, nullptr, 0, 3, nullptr },
+  { 2, 0, 14, -1, nullptr, 0, 3, "<expression>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -613,7 +621,11 @@ int PascalliParser::parse_operand() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "operand");
+          return 0;
         } else {
           return -1;
         }
@@ -908,7 +920,11 @@ int PascalliParser::parse_binary_operands_first_priority() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "binary_operands_first_priority");
+          return 0;
         } else {
           return -1;
         }
@@ -1068,7 +1084,11 @@ int PascalliParser::parse_binary_operands_second_priority() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "binary_operands_second_priority");
+          return 0;
         } else {
           return -1;
         }
@@ -1282,7 +1302,11 @@ int PascalliParser::parse_binary_operands_relational() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "binary_operands_relational");
+          return 0;
         } else {
           return -1;
         }
@@ -1302,7 +1326,7 @@ struct _Node_factor {
 	const char* expected; 
 };
 static const _Node_factor g_nodes_factor[] = {
-  { 2, 0, -1, -1, nullptr, 0, 10, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 10, "<operand>" },
 };
 
 int PascalliParser::parse_factor() {
@@ -1336,7 +1360,11 @@ int PascalliParser::parse_factor() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "factor");
+          return 0;
         } else {
           return -1;
         }
@@ -1406,9 +1434,9 @@ struct _Node_term {
 	const char* expected; 
 };
 static const _Node_term g_nodes_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 24, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 19, nullptr },
-  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 24, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 24, "<factor>" },
+  { 2, 0, 2, 3, nullptr, 0, 19, "<binary_operands_first_priority>" },
+  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 24, "<factor>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1444,7 +1472,11 @@ int PascalliParser::parse_term() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "term");
+          return 0;
         } else {
           return -1;
         }
@@ -1514,9 +1546,9 @@ struct _Node_simple_expression {
 	const char* expected; 
 };
 static const _Node_simple_expression g_nodes_simple_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 25, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 20, nullptr },
-  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 25, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 25, "<term>" },
+  { 2, 0, 2, 3, nullptr, 0, 20, "<binary_operands_second_priority>" },
+  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 25, "<term>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1552,7 +1584,11 @@ int PascalliParser::parse_simple_expression() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "simple_expression");
+          return 0;
         } else {
           return -1;
         }

@@ -110,9 +110,9 @@ struct _Node_while_statement {
 };
 static const _Node_while_statement g_nodes_while_statement[] = {
   { 1, 2037, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'" },
-  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 3, nullptr },
+  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 3, "<expression>" },
   { 1, 2038, 3, -1, nullptr, 0, -1, "'do'" },
-  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 29, nullptr },
+  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 29, "<statement>" },
 };
 
 int PascalliParser::parse_while_statement() {
@@ -147,7 +147,11 @@ int PascalliParser::parse_while_statement() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "while_statement");
+          return 0;
         } else {
           return -1;
         }
@@ -338,12 +342,12 @@ struct _Node_repeat_statement {
 };
 static const _Node_repeat_statement g_nodes_repeat_statement[] = {
   { 1, 2039, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'" },
-  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 29, nullptr },
+  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 29, "<statement>" },
   { 1, 2029, 3, 4, nullptr, 0, -1, "';'" },
-  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 29, nullptr },
+  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 29, "<statement>" },
   { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr },
   { 1, 2040, 6, -1, nullptr, 0, -1, "'until'" },
-  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 3, nullptr },
+  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 3, "<expression>" },
 };
 
 int PascalliParser::parse_repeat_statement() {
@@ -378,7 +382,11 @@ int PascalliParser::parse_repeat_statement() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "repeat_statement");
+          return 0;
         } else {
           return -1;
         }
@@ -484,7 +492,11 @@ int PascalliParser::parse_loop_control_statement() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "loop_control_statement");
+          return 0;
         } else {
           return -1;
         }
@@ -683,13 +695,13 @@ struct _Node_for_statement {
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
   { 1, 2043, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'" },
-  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 6, nullptr },
+  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 6, "<identifier>" },
   { 1, 2044, 3, -1, nullptr, 0, -1, "':='" },
-  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 3, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 43, nullptr },
-  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 3, nullptr },
+  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 3, "<expression>" },
+  { 2, 0, 5, -1, nullptr, 0, 44, "<step_value_controler>" },
+  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 3, "<expression>" },
   { 1, 2038, 7, -1, nullptr, 0, -1, "'do'" },
-  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 29, nullptr },
+  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 29, "<statement>" },
 };
 
 int PascalliParser::parse_for_statement() {
@@ -718,7 +730,7 @@ int PascalliParser::parse_for_statement() {
         switch (N.calleeTag) {
           case 6: mr = this->parse_identifier(); break;
           case 3: mr = this->parse_expression(); break;
-          case 43: mr = this->parse_step_value_controler(); break;
+          case 44: mr = this->parse_step_value_controler(); break;
           case 29: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
@@ -726,7 +738,11 @@ int PascalliParser::parse_for_statement() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "for_statement");
+          return 0;
         } else {
           return -1;
         }
@@ -833,7 +849,11 @@ int PascalliParser::parse_step_value_controler() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "step_value_controler");
+          return 0;
         } else {
           return -1;
         }

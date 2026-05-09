@@ -373,6 +373,10 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                     expected += cxx_escape(n.src->terminalLexeme);
                     expected.push_back('\'');
                 }
+            } else if (n.kind == IRNode::Kind::Nonterminal && n.nonterm) {
+                // Record the called rule's name so the nonterminal failure path
+                // can tell the user "expected <statement>" instead of nothing.
+                expected = "<" + n.nonterm->ruleName + ">";
             }
 
             out << "  { "
@@ -383,7 +387,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << codePtr << ", "
                 << codeLen << ", "
                 << calleeTag << ", "
-                << ((kind==1 && !expected.empty()) ? ("\"" + expected + "\"") : "nullptr")
+                << (!expected.empty() ? ("\"" + expected + "\"") : "nullptr")
                 << " },\n";
         }
         out << "};\n\n";
@@ -430,7 +434,11 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
                "          s = N.next; if (s < 0) return 1; continue;\n"
                "        } else if (mr == 0) {\n"
-               "          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }\n"
+               "          if (N.alt >= 0) { s = N.alt; continue; }\n"
+               "          // No alternative — record rule-level mismatch so the error\n"
+               "          // message says \"expected <statement>\" not just the last terminal.\n"
+               "          this->rememberMismatch(-1, N.expected, \"" << rn << "\");\n"
+               "          return 0;\n"
                "        } else {\n"
                "          return -1;\n"
                "        }\n"

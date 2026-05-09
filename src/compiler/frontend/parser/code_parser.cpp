@@ -323,9 +323,24 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         if (!node || node->codeIR.empty()) return true;
         bucle::ast::assembler::ExecError er;
         if (!bucle::ast::assembler::executeIR(node->codeIR, this->machine, execOpt, &er)) {
-            std::string msg = "Assembler IR execution failed";
-            if (!er.message.empty()) msg += (": " + er.message);
-            Error(msg, /*errorCode*/ 41);
+            const auto& t = L.current();
+            // Wire into pendingErr_ so reportFailure() has location info.
+            const int depthNow = static_cast<int>(ruleStack_.size());
+            if (!pendingErr_.has || farther(t, t.seq, depthNow, pendingErr_)) {
+                pendingErr_.has       = true;
+                pendingErr_.loc       = t.loc;
+                pendingErr_.gotSeq    = t.seq;
+                pendingErr_.gotId     = t.id;
+                pendingErr_.gotLexeme = t.lexeme;
+                pendingErr_.expected  = "<grammar action>";
+                pendingErr_.atRule    = ruleStack_.empty() ? std::string() : ruleStack_.back();
+                pendingErr_.ruleDepth = depthNow;
+                pendingErr_.width     = int(std::max<size_t>(1, t.lexeme.size()));
+            }
+            // Position-aware diagnostic via the lexer's caret reporter.
+            std::string msg = "Grammar action failed";
+            if (!er.message.empty()) msg += ": " + er.message;
+            ErrorAt(t.loc, int(std::max<size_t>(1, t.lexeme.size())), msg, 41);
             return false;
         }
         return true;
@@ -411,8 +426,19 @@ bool CodeParser::parseCode(const std::string& programPath) {
     try {
         analyzeCode(startRule, result, /*recursionTest=*/0);
     } catch (const std::exception& e) {
-        Log(std::string("Exception during parsing: ") + e.what(), 0);
-        error = 12;
+        // ASTComputer or other internal exception during parsing.
+        // pendingErr_ holds the deepest terminal mismatch seen so far — the actual
+        // syntax error that triggered the cascade (e.g., wrong token after ';').
+        const std::string msg = pendingErr_.has
+            ? ("Syntax error (unexpected '" + pendingErr_.gotLexeme +
+               "' while matching " + pendingErr_.atRule + ")")
+            : (std::string("Parse error: ") + e.what());
+        if (pendingErr_.has)
+            ErrorAt(pendingErr_.loc, pendingErr_.width, msg, 12);
+        else
+            Error("Parse error: " + std::string(e.what()), 12);
+        finalizeParse(false);
+        return false;
     }
 
     // Optional: enforce full consumption (no trailing tokens)

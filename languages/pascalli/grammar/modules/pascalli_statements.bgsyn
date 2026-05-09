@@ -111,7 +111,7 @@
   ;
 
 // Compound statement with semicolon-separated <statement>s.
-// Allows empty block and optional trailing ';' before 'end'.
+// Allows empty block and optional trailing ';' before 'end' (standard Pascal semantics).
 <compound_statement> =
     'begin' : {
             LOG <compoundstatement> BEGIN;
@@ -122,11 +122,11 @@
     <compound_statement_end_forking>
     ;
 
-<compound_statement_end_forking> = 
-    'end' : { 
+<compound_statement_end_forking> =
+    'end' : {
             LOG Empty compound statement;
             LOGINDENT DOWN;
-            LOG <compoundstatement> END;            
+            LOG <compoundstatement> END;
 
         }
     ,
@@ -138,15 +138,7 @@
             PUSH RB;                                  // [block, head]
             DUP                                       // [block, head, tail=head]
         }
-      [ ';' <statement> : {
-            // append: [block, head, tail, stmt]
-            POP RA;                                   // RA = stmt
-            POP RB;                                   // RB = tail
-            CREATE RC SequenceItemASTNode;            // RC = newTail
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC                                    // [block, head, newTail]
-        } ]
+      [ ';' <compound_stmt_continuation> ]
     'end' : {
             // finalize: drop tail, attach head to block.STATEMENTS
             POP RB;                                   // drop tail → [block, head]
@@ -157,6 +149,23 @@
             LOGINDENT DOWN;
             LOG <compoundstatement> END;
         }
+    ;
+
+// Used inside the compound-statement loop: <statement> OR empty.
+// The empty alternative is what makes a trailing ';' before 'end' legal:
+// [ ';' <compound_stmt_continuation> ] with no statement → ';' is consumed, nothing pushed.
+<compound_stmt_continuation> =
+    <statement> : {
+            // append: [block, head, tail, stmt]
+            POP RA;                                   // RA = stmt
+            POP RB;                                   // RB = tail
+            CREATE RC SequenceItemASTNode;            // RC = newTail
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                                    // [block, head, newTail]
+        }
+    ,
+    empty : { }
     ;
 
 <goto_statement> =

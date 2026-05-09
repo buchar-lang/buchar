@@ -23,11 +23,11 @@ struct _Node_declaration {
 	const char* expected; 
 };
 static const _Node_declaration g_nodes_declaration[] = {
-  { 2, 0, -1, 1, nullptr, 0, 9, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 36, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 22, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 37, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 26, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 9, "<label_declaration>" },
+  { 2, 0, -1, 2, nullptr, 0, 37, "<const_declaration>" },
+  { 2, 0, -1, 3, nullptr, 0, 22, "<var_declaration>" },
+  { 2, 0, -1, 4, nullptr, 0, 38, "<procedure_declaration>" },
+  { 2, 0, -1, -1, nullptr, 0, 26, "<function_declaration>" },
 };
 
 int PascalliParser::parse_declaration() {
@@ -55,9 +55,9 @@ int PascalliParser::parse_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 9: mr = this->parse_label_declaration(); break;
-          case 36: mr = this->parse_const_declaration(); break;
+          case 37: mr = this->parse_const_declaration(); break;
           case 22: mr = this->parse_var_declaration(); break;
-          case 37: mr = this->parse_procedure_declaration(); break;
+          case 38: mr = this->parse_procedure_declaration(); break;
           case 26: mr = this->parse_function_declaration(); break;
           default: mr = 1; break;
         }
@@ -65,7 +65,11 @@ int PascalliParser::parse_declaration() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "declaration");
+          return 0;
         } else {
           return -1;
         }
@@ -146,7 +150,7 @@ struct _Node_program_declaration {
 };
 static const _Node_program_declaration g_nodes_program_declaration[] = {
   { 1, 2035, 1, -1, g_code_program_declaration_0, (int)(sizeof(g_code_program_declaration_0)/sizeof(g_code_program_declaration_0[0])), -1, "'program'" },
-  { 2, 0, 2, -1, nullptr, 0, 6, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 6, "<identifier>" },
   { 1, 2029, -1, -1, g_code_program_declaration_2, (int)(sizeof(g_code_program_declaration_2)/sizeof(g_code_program_declaration_2[0])), -1, "';'" },
 };
 
@@ -181,7 +185,11 @@ int PascalliParser::parse_program_declaration() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "program_declaration");
+          return 0;
         } else {
           return -1;
         }
@@ -403,11 +411,11 @@ struct _Node_program_body {
 	const char* expected; 
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 4, nullptr },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 4, nullptr },
+  { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 4, "<declaration>" },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 4, "<declaration>" },
   { 0, 0, 3, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
-  { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 38, nullptr },
-  { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 38, nullptr },
+  { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 39, "<compound_statement>" },
+  { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 39, "<compound_statement>" },
 };
 
 int PascalliParser::parse_program_body() {
@@ -435,14 +443,18 @@ int PascalliParser::parse_program_body() {
         int mr = 0;
         switch (N.calleeTag) {
           case 4: mr = this->parse_declaration(); break;
-          case 38: mr = this->parse_compound_statement(); break;
+          case 39: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "program_body");
+          return 0;
         } else {
           return -1;
         }
@@ -462,8 +474,8 @@ struct _Node_program_sequence {
 	const char* expected; 
 };
 static const _Node_program_sequence g_nodes_program_sequence[] = {
-  { 2, 0, 1, -1, nullptr, 0, 17, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 11, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 17, "<program_declaration>" },
+  { 2, 0, -1, -1, nullptr, 0, 11, "<program_body>" },
 };
 
 int PascalliParser::parse_program_sequence() {
@@ -498,7 +510,11 @@ int PascalliParser::parse_program_sequence() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "program_sequence");
+          return 0;
         } else {
           return -1;
         }
