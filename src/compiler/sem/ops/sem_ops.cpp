@@ -356,8 +356,17 @@ void impl_sem_set_type_from_callee_return_type(SemOpState& s, const std::string&
     auto it = s.sem.resolvedSymbol.find(callee);
     if (it != s.sem.resolvedSymbol.end() && it->second) {
       const Type* decl = it->second->declaredType;
-      if (decl && decl->kind == TypeKind::Function && !decl->params.empty())
+      if (decl && decl->kind == TypeKind::Function && !decl->params.empty()) {
         type = decl->params.front();
+      } else if (decl && decl->kind == TypeKind::Procedure) {
+        // Procedure used in expression context — it has no return value.
+        std::string name;
+        callee->getFieldStr("identifier", name);
+        helpers::addDiagnostic(s.sem, callee,
+            "'" + (name.empty() ? "procedure" : name) +
+            "' is a procedure and returns no value; it cannot be used in an expression");
+        // type stays "error" — validate_assignment_types will skip further checks
+      }
     }
   }
   s.sem.resolvedType[s.currentNode] = type;
