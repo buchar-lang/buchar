@@ -162,6 +162,62 @@ Rule:
 - **regenerate**
 - **rebuild and revalidate**
 
+### Generator emitter templates
+
+Emitters in `src/gen/` use a two-layer mechanism. Understanding which layer to change is critical:
+
+**Layer 1 — C++ emitter logic** (`src/gen/emit_*.cpp`):
+Controls *what* is emitted and *when*: loops over nodes, conditional blocks, variable
+substitution that requires C++ computation (e.g. derived names, opt fields, loop-driven content).
+
+**Layer 2 — Template files** (`src/gen/templates/**/*.tpl`):
+Contain fixed scaffold text — real C++ code that appears verbatim in the generated output —
+with `{{KEY}}` placeholders for the variable parts. Written and edited as plain C++; no
+escaping, no special syntax beyond `{{KEY}}`.
+
+At CMake build time, `embed_templates.py` converts every `.tpl` file into a
+`static constexpr const char*` constant in `namespace bucle::gen::tpl` inside the generated
+header `out/build/.../gen/embedded_templates.hpp`. Constants are named from the path:
+- `common/file_banner.tpl` → `::bucle::gen::tpl::COMMON_FILE_BANNER`
+- `parser/scaffold_methods.tpl` → `::bucle::gen::tpl::PARSER_SCAFFOLD_METHODS`
+- `ast/field_descriptor_string.tpl` → `::bucle::gen::tpl::AST_FIELD_DESCRIPTOR_STRING`
+- `init/provider_adapter.tpl` → `::bucle::gen::tpl::INIT_PROVIDER_ADAPTER`
+
+Substitution API — declared in `include/bucle/gen/tpl_render.hpp`:
+```cpp
+// Fixed var set (zero allocation — use for most calls):
+os << ::bucle::gen::tpl_render(::bucle::gen::tpl::PARSER_SCAFFOLD_METHODS,
+       {{"CLASS", cls}, {"START_RULE", startSan}});
+
+// Dynamic var set (use when vars are built conditionally):
+std::vector<::bucle::gen::TplVar> vars;
+vars.push_back({"LANG", lang});
+if (cond) vars.push_back({"EXTRA", extra});
+os << ::bucle::gen::tpl_render(tpl_constant, vars);
+```
+
+Shared gen utilities in `include/bucle/gen/gen_common.hpp`:
+`to_public_include_path`, `ns_open`/`ns_close`, `cxx_escape`, `cxx_string_literal`,
+`sanitize_ident`, `make_guard`. Use these instead of reimplementing.
+
+**Where to fix what:**
+
+| What changed | Where to fix |
+|---|---|
+| Fixed scaffold text, boilerplate, comments | Edit the `.tpl` file |
+| New variable part in existing scaffold | Add `{{NEW_KEY}}` to `.tpl` AND pass the value from the emitter |
+| Conditional logic, loops, new output sections | Edit the emitter `.cpp` |
+| New template needed | Add `.tpl` under `src/gen/templates/`; CMake CONFIGURE_DEPENDS picks it up automatically |
+| New shared gen helper | Add to `gen_common.hpp`/`gen_common.cpp` |
+
+After any `.tpl` change: the next CMake build automatically re-runs `embed_templates.py`
+and regenerates `embedded_templates.hpp`. No manual step is needed beyond rebuilding.
+
+**Critical rule:** Templates contain literal C++ that will appear in generated files.
+Do not escape strings inside `.tpl` files — write them exactly as they should appear
+in the output source. A `"quoted string"` in a `.tpl` file produces `"quoted string"`
+in the generated `.cpp`.
+
 ---
 
 ## Preferred build / validation path
@@ -461,8 +517,9 @@ Before inventing a new manual workflow, inspect:
 - use existing Windows test scripts or existing VS Code launch patterns where possible
 
 ### If you changed generator logic
-- regenerate
-- rebuild
+- if the change is in a `.tpl` file: rebuild is sufficient (CMake re-embeds automatically)
+- if the change is in an emitter `.cpp`: rebuild `bucle_cppgen`, then regenerate affected outputs
+- if the change requires new template keys: update both the `.tpl` file and the emitter call site
 - revalidate behavior against the regenerated output
 - do not stop after a successful manual edit in `out/generated/`
 

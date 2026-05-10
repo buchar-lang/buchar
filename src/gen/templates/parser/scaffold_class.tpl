@@ -1,0 +1,60 @@
+class {{CLASS}} {
+public:
+  {{CLASS}}();
+  ~{{CLASS}}() = default;
+
+  // Supply/reset a LexerSpec before parsing (call once per session or as needed)
+  void resetSpec(const ::bucle::lex::LexerSpec& spec);
+
+  // Parse from file; returns true on success; root() then holds the AST.
+  bool parseFile(const std::string& path);
+
+  const ::bucle::ast::BaseASTNode* root() const noexcept { return root_.get(); }
+  std::unique_ptr<::bucle::ast::BaseASTNode>& rootHandle() noexcept { return root_; }
+  void setAstLanguageKey(const std::string& langKey){ vm_.setLanguageKey(langKey); }
+
+private:
+  // --- Core state ---
+  ::bucle::lex::LexerEngine L_;
+  ::bucle::ast::ASTComputer  vm_;
+  std::unique_ptr<::bucle::ast::BaseASTNode> root_;
+
+  // --- Token helpers ---
+  ::bucle::lex::Token peek() const { return L_.current(); }
+  ::bucle::lex::Token consume();
+  bool match(::bucle::lex::TokenId id);
+  std::optional<std::string> currentIdentifier() const;
+  std::optional<std::string> currentLexeme() const;
+
+  // --- Placeholder-aware terminal matcher (IDENT/NUMBER placeholders)
+  bool termMatches(int grammarTermId) const;
+
+  // --- IR execution helper (wraps assembler::executeIR)
+  bool executeProgram(const ::bucle::ast::assembler::Instr* code, int count);
+
+  // --- Error plumbing (mirrors dynamic CodeParser)
+  struct PendingError {
+    bool has = false;
+    ::bucle::lex::SourceLocation loc{};
+    int  width = 1;                 // NEW: caret width (>=1)
+    int  ruleDepth = std::numeric_limits<int>::max(); // NEW: prefer OUTER rule on tie (smaller depth)
+    ::bucle::lex::TokenId gotId = ::bucle::lex::TK_INVALID;
+    std::string            gotLexeme;
+    std::string            expected;
+    std::string            atRule;
+  } pendingErr_;
+
+  std::vector<std::string> ruleStack_;
+  struct RuleScope {
+    {{CLASS}}* self; bool active{true};
+    RuleScope({{CLASS}}* s, const char* name) : self(s) { if (self && name) self->ruleStack_.emplace_back(name); }
+    ~RuleScope(){ if (active && self && !self->ruleStack_.empty()) self->ruleStack_.pop_back(); }
+    RuleScope(const RuleScope&) = delete; RuleScope& operator=(const RuleScope&) = delete;
+  };
+
+  // farthest comparator (loc + tie-break by outer rule)
+  bool fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const;
+  void rememberMismatch(int termId, const char* expected, const char* ruleName);
+  void reportFailure();
+
+  // --- One function per grammar rule (generated in rule TUs) ---

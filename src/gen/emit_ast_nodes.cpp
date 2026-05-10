@@ -275,71 +275,13 @@ void emit_scalar_descriptor(std::ostringstream& os,
                             const std::string& nodeName,
                             const FieldSpec& field) {
   const std::string fieldRef = "static_cast<" + nodeName + "*>(obj)->" + field.name;
-  os << "    _fields.push_back({\n";
-  os << "        \"" << field.name << "\",\n";
-  if (field.type == "string") {
-    os << "        [](void* obj, const std::string& txt) {\n";
-    os << "            " << fieldRef << " = txt;\n";
-    os << "        },\n";
-    os << "        [](void* obj, std::string& out) -> bool {\n";
-    os << "            out = " << fieldRef << ";\n";
-    os << "            return true;\n";
-    os << "        },\n";
-    os << "        [](void* obj, void* vptr) {\n";
-    os << "            " << fieldRef << " = *static_cast<std::string*>(vptr);\n";
-    os << "        },\n";
-    os << "        [](void* obj, void*& vptr) -> bool {\n";
-    os << "            vptr = &" << fieldRef << ";\n";
-    os << "            return true;\n";
-    os << "        }\n";
-  } else if (field.type == "bool") {
-    os << "        [](void* obj, const std::string& txt) {\n";
-    os << "            " << fieldRef << " = (txt == \"true\");\n";
-    os << "        },\n";
-    os << "        [](void* obj, std::string& out) -> bool {\n";
-    os << "            out = " << fieldRef << " ? \"true\" : \"false\";\n";
-    os << "            return true;\n";
-    os << "        },\n";
-    os << "        [](void* obj, void* vptr) {\n";
-    os << "            " << fieldRef << " = *static_cast<bool*>(vptr);\n";
-    os << "        },\n";
-    os << "        [](void* obj, void*& vptr) -> bool {\n";
-    os << "            vptr = &" << fieldRef << ";\n";
-    os << "            return true;\n";
-    os << "        }\n";
-  } else if (field.type == "double") {
-    os << "        [](void* obj, const std::string& txt) {\n";
-    os << "            " << fieldRef << " = std::stod(txt);\n";
-    os << "        },\n";
-    os << "        [](void* obj, std::string& out) -> bool {\n";
-    os << "            out = std::to_string(" << fieldRef << ");\n";
-    os << "            return true;\n";
-    os << "        },\n";
-    os << "        [](void* obj, void* vptr) {\n";
-    os << "            " << fieldRef << " = *static_cast<double*>(vptr);\n";
-    os << "        },\n";
-    os << "        [](void* obj, void*& vptr) -> bool {\n";
-    os << "            vptr = &" << fieldRef << ";\n";
-    os << "            return true;\n";
-    os << "        }\n";
-  } else if (field.type == "int64") {
-    os << "        [](void* obj, const std::string& txt) {\n";
-    os << "            " << fieldRef << " = static_cast<std::int64_t>(std::stoll(txt));\n";
-    os << "        },\n";
-    os << "        [](void* obj, std::string& out) -> bool {\n";
-    os << "            out = std::to_string(" << fieldRef << ");\n";
-    os << "            return true;\n";
-    os << "        },\n";
-    os << "        [](void* obj, void* vptr) {\n";
-    os << "            " << fieldRef << " = *static_cast<std::int64_t*>(vptr);\n";
-    os << "        },\n";
-    os << "        [](void* obj, void*& vptr) -> bool {\n";
-    os << "            vptr = &" << fieldRef << ";\n";
-    os << "            return true;\n";
-    os << "        }\n";
-  }
-  os << "    });\n";
-  os << "    _fields.back().role = ::bucle::ast::FieldRole::Scalar;\n";
+  const char* tpl = nullptr;
+  if      (field.type == "string") tpl = ::bucle::gen::tpl::AST_FIELD_DESCRIPTOR_STRING;
+  else if (field.type == "bool")   tpl = ::bucle::gen::tpl::AST_FIELD_DESCRIPTOR_BOOL;
+  else if (field.type == "double") tpl = ::bucle::gen::tpl::AST_FIELD_DESCRIPTOR_DOUBLE;
+  else if (field.type == "int64")  tpl = ::bucle::gen::tpl::AST_FIELD_DESCRIPTOR_INT64;
+  if (tpl)
+    os << ::bucle::gen::tpl_render(tpl, {{"FIELD_NAME", field.name}, {"FIELD_REF", fieldRef}});
 }
 
 void emit_child_descriptor(std::ostringstream& os,

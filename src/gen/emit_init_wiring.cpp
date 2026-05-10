@@ -59,28 +59,13 @@ bool write_text_file(const fs::path& path, const std::string& body, std::string*
 // ---- Generate <lang>_control_panel.cpp ----
 std::string emit_control_panel(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
-  const std::string langNs = "bucle::langs::" + lang;
   const std::string langPfx = pascal_case(lang);
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\" + lang + "_control_panel.cpp";
 
   std::ostringstream os;
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
-
-  os << "#include <bucle/compiler/frontend/lang/language_init.hpp>\n";
-  os << "#include <bucle/compiler/lowering/ast_to_bir.hpp>\n";
-  os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
-  os << "#include <bucle/langs/" << lang << "/sem/passes.hpp>\n";
-  os << "#include <bucle/compiler/sem/passes/pass_plan.hpp>\n";
-  os << "#include <bucle/compiler/sem/passes/basic_ast_passes.hpp>\n\n";
-
-  os << "namespace {\n\n";
-  os << "static void register_" << lang << "_language() {\n";
-  os << "    bucle::passes::register_basic_ast_passes();\n";
-  os << "    ::" << langNs << "::sem::register_" << lang << "_semantic_passes();\n\n";
-  os << "    bucle::lowering::registerAstToBirLowerer(\n";
-  os << "      " << ::bucle::gen::cxx_string_literal(lang) << ",\n";
-  os << "      &::" << langNs << "::lowering::lower_ast_to_bir_entrypoint);\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_CONTROL_PANEL_PREAMBLE, {{"LANG", lang}});
 
   // Pass aliases
   if (opt.passAliases.is_object()) {
@@ -104,99 +89,39 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
     os << " });\n";
   }
 
-  os << "}\n\n";
-  os << "} // namespace\n\n";
-  os << "BUCLE_REGISTER_LANGUAGE_INIT(" << ::bucle::gen::cxx_string_literal(lang) << ", register_" << lang << "_language)\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_CONTROL_PANEL_POSTAMBLE, {{"LANG", lang}});
   return os.str();
 }
 
 // ---- Generate provider_adapter.cpp ----
 std::string emit_provider_adapter(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
-  const std::string langNs = "bucle::langs::" + lang;
-  const std::string langPfx = pascal_case(lang);
-  const std::string className = langPfx + "HardcodedProvider";
+  const std::string className = pascal_case(lang) + "HardcodedProvider";
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\provider_adapter.cpp";
 
   std::ostringstream os;
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
-
-  os << "#include <bucle/langs/" << lang << "/interface/provider_adapter.hpp>\n\n";
-  os << "#include <bucle/compiler/frontend/lang/provider_registry.hpp>\n";
-  os << "#include <bucle/compiler/frontend/ast/lang_scoped.hpp>\n\n";
-  os << "#include <bucle/langs/" << lang << "/ast/registry.hpp>\n";
-  os << "#include <bucle/langs/" << lang << "/lexer/" << lang << "_tokens.hpp>\n";
-  os << "#include <bucle/langs/" << lang << "/parser/" << lang << "_parser.hpp>\n\n";
-
-  os << "namespace " << langNs << " {\n\n";
-
-  // lexer_spec
-  os << "const ::bucle::lex::LexerSpec& " << className << "::lexer_spec() const {\n";
-  os << "  if (!cached_) {\n";
-  os << "    cached_ = std::make_unique<::bucle::lex::LexerSpec>(\n";
-  os << "      " << opt.lexerNs << "::" << opt.lexerFunc << "()\n";
-  os << "    );\n";
-  os << "  }\n";
-  os << "  return *cached_;\n";
-  os << "}\n\n";
-
-  // parse_file
-  os << "bool " << className << "::parse_file(\n";
-  os << "  const std::string& path,\n";
-  os << "  std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot) const\n";
-  os << "{\n";
-  os << "  auto spec = " << opt.lexerNs << "::" << opt.lexerFunc << "();\n";
-  os << "  return parse_file_with_spec(path, outRoot, spec);\n";
-  os << "}\n\n";
-
-  // parse_file_with_spec
-  os << "bool " << className << "::parse_file_with_spec(\n";
-  os << "  const std::string& path,\n";
-  os << "  std::unique_ptr<::bucle::ast::BaseASTNode>& outRoot,\n";
-  os << "  const ::bucle::lex::LexerSpec& spec) const\n";
-  os << "{\n";
-  os << "  ::bucle::ast::LangRegistrar reg(language_key());\n";
-  os << "  this->register_ast_nodes(reg);\n";
-  os << "  " << opt.parserNs << "::" << opt.parserClass << " P;\n";
-  os << "  P.setAstLanguageKey(language_key());\n";
-  os << "  P.resetSpec(spec);\n";
-  os << "  if (!P.parseFile(path)) { outRoot.reset(); return false; }\n";
-  os << "  outRoot = std::move(P.rootHandle());\n";
-  os << "  return static_cast<bool>(outRoot);\n";
-  os << "}\n\n";
-
-  // register_ast_nodes
-  os << "void " << className << "::register_ast_nodes(::bucle::ast::LangRegistrar& reg) const {\n";
-  os << "  ::" << langNs << "::ast::register_" << lang << "_nodes(&reg);\n";
-  os << "}\n\n";
-
-  os << "BUCLE_REGISTER_PROVIDER(" << ::bucle::gen::cxx_string_literal(lang) << ", " << className << ")\n\n";
-  os << "} // namespace " << langNs << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_PROVIDER_ADAPTER, {
+      {"LANG",         lang},
+      {"CLASS_NAME",   className},
+      {"LEXER_NS",     opt.lexerNs},
+      {"LEXER_FUNC",   opt.lexerFunc},
+      {"PARSER_NS",    opt.parserNs},
+      {"PARSER_CLASS", opt.parserClass},
+  });
   return os.str();
 }
 
 // ---- Generate lowering_entrypoint.cpp ----
 std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
-  const std::string lowerNs = "bucle::langs::" + lang + "::lowering";
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\lowering_entrypoint.cpp";
 
   std::ostringstream os;
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
-
-  os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
-  os << "#include <bucle/langs/" << lang << "/lowering/lowering_engine.hpp>\n\n";
-
-  os << "namespace " << lowerNs << " {\n\n";
-  os << "void lower_ast_to_bir_entrypoint(\n";
-  os << "    const ::bucle::ast::BaseASTNode& root,\n";
-  os << "    ::bucle::bir::Module& mod,\n";
-  os << "    const ::bucle::lowering::ASTLoweringOptions& opts) {\n";
-  os << "  generated_lower_entry(root, mod, opts.sem);\n";
-  os << "}\n\n";
-  os << "} // namespace " << lowerNs << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWERING_ENTRYPOINT, {{"LANG", lang}});
   return os.str();
 }
 

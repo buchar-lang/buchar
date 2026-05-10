@@ -1,0 +1,203 @@
+static std::string describeExpected(::bucle::lex::TokenId id, const char* pretty) {
+  using namespace ::bucle;
+  if (pretty && *pretty) return std::string(pretty);
+  if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return std::string("<identifier>");
+  if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return std::string("<number>");
+  if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return std::string("<string>");
+  return std::string("token#") + std::to_string(id);
+}
+
+{{CLASS}}::{{CLASS}}()
+  : L_(::bucle::lex::LexerSpec{})
+{
+  vm_.setDefaultCreateTokenMode(::bucle::ast::TokenSeedMode::CopyLocOnly);
+  vm_.bindTokenSupplier([this]() { return this->peek(); });
+}
+
+// Treat grammar placeholders as equivalent to lexer builtins (same as CodeParser).
+static inline bool idsEquivalent(::bucle::lex::TokenId grammarId,
+                                 ::bucle::lex::TokenId codeId) {
+  using namespace ::bucle;
+  if (grammarId == codeId) return true;
+  // Placeholder <-> builtin compatibility
+  if (grammarId == syntax::TK_IDENT_PLACEHOLDER && codeId == lex::TK_IDENTIFIER) return true;
+  if (grammarId == syntax::TK_NUM_PLACEHOLDER   && codeId == lex::TK_NUMBER)     return true;
+  if (grammarId == syntax::TK_STRING_PLACEHOLDER && codeId == lex::TK_STRING)    return true;
+  return false;
+}
+
+void {{CLASS}}::resetSpec(const ::bucle::lex::LexerSpec& spec) {
+  L_.resetSpec(spec);
+}
+
+bool {{CLASS}}::fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const {
+  if (!pendingErr_.has) return true;
+  const auto& a = pendingErr_.loc;
+  // Primary ordering: fileId, then unitId (include instance), then line, then column
+  if (loc.fileId != a.fileId)   return loc.fileId   > a.fileId;
+  if (loc.unitId != a.unitId)   return loc.unitId   > a.unitId;
+  if (loc.line   != a.line)     return loc.line     > a.line;
+  if (loc.column != a.column)   return loc.column   > a.column;
+  // Tie: prefer OUTER rule -> smaller depth wins
+  return curDepth < pendingErr_.ruleDepth;
+}
+
+void {{CLASS}}::rememberMismatch(int termId, const char* expected, const char* ruleName) {
+  const auto t = this->peek();
+  const int depth = static_cast<int>(ruleStack_.size());
+  if (!fartherThanBest(t.loc, depth)) return;
+  pendingErr_.has       = true;
+  pendingErr_.loc       = t.loc;
+  pendingErr_.width     = std::max(1, (int)t.lexeme.size());
+  pendingErr_.ruleDepth = depth;
+  pendingErr_.gotId     = t.id;
+  pendingErr_.gotLexeme = t.lexeme;
+  pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);
+  pendingErr_.atRule    = ruleName ? ruleName : std::string();
+}
+
+::bucle::lex::Token {{CLASS}}::consume() {
+  L_.nextSymbol();
+  return L_.current();
+}
+
+bool {{CLASS}}::match(::bucle::lex::TokenId id) {
+  // Use the same equivalence as the dynamic parser so placeholders work.
+  if (idsEquivalent(id, peek().id)) {
+    consume();
+    return true;
+  }
+  return false;
+}
+
+std::optional<std::string> {{CLASS}}::currentIdentifier() const {
+  const auto& t = L_.current();
+  using ::bucle::lex::TokenKind;
+  if (t.kind == TokenKind::Identifier || t.id == ::bucle::lex::TK_IDENTIFIER) return t.lexeme;
+  return std::nullopt;
+}
+
+std::optional<std::string> {{CLASS}}::currentLexeme() const {
+  const auto& t = L_.current();
+  return t.lexeme;
+}
+
+bool {{CLASS}}::termMatches(int grammarTermId) const {
+  using namespace ::bucle;
+  const auto t = this->peek();
+  // Exact id match
+  if (t.id == static_cast<lex::TokenId>(grammarTermId)) return true;
+  // Placeholder <-> built-in compatibility (parity with CodeParser::idsEquivalent)
+  if (grammarTermId == syntax::TK_IDENT_PLACEHOLDER &&
+      (t.id == lex::TK_IDENTIFIER || t.kind == lex::TokenKind::Identifier)) return true;
+  if (grammarTermId == syntax::TK_NUM_PLACEHOLDER &&
+      t.id == lex::TK_NUMBER) return true;
+  if (grammarTermId == syntax::TK_STRING_PLACEHOLDER &&
+      (t.id == lex::TK_STRING || t.kind == lex::TokenKind::String)) return true;
+  // Treat generated EOF token (if any) as equivalent to lex::TK_EOF.
+  // If your generator emits an explicit EOF token id, add its value here:
+  //   if (grammarTermId == <your_generated_TOK_EOF> && t.id == lex::TK_EOF) return true;
+  // Also allow direct ask for built-in EOF:
+  if (grammarTermId == static_cast<int>(lex::TK_EOF) && t.id == lex::TK_EOF) return true;
+  return false;
+}
+
+bool {{CLASS}}::executeProgram(const ::bucle::ast::assembler::Instr* code, int count) {
+  if (!code || count <= 0) return true;
+  ::bucle::ast::assembler::Program P;
+  P.reserve(static_cast<std::size_t>(count));
+  for (int i=0;i<count;i++) P.push_back(code[i]);
+  ::bucle::ast::assembler::ExecOptions opt;
+  // $ should yield an identifier when present; otherwise fall back to the current token's lexeme
+  // so IR using $ for operators or number-like tokens still works.
+  opt.dollarResolver = [this]() -> std::optional<std::string> {
+    auto id = this->currentIdentifier();
+    if (id && !id->empty()) return id;
+    auto lx = this->currentLexeme();
+    if (lx && !lx->empty()) return lx;
+    return std::nullopt;
+  };
+  // # stays as the plain lexeme
+  opt.hashResolver   = [this]() { return this->currentLexeme(); };
+  opt.atResolver     = [this]() { return this->currentLexeme(); };
+  ::bucle::ast::assembler::ExecError er;
+  if (!::bucle::ast::assembler::executeIR(P, vm_, opt, &er)) {
+    const auto t = this->peek();
+    // Wire into pendingErr_ so reportFailure() has location info even for action failures.
+    if (fartherThanBest(t.loc, static_cast<int>(ruleStack_.size()))) {
+      pendingErr_.has       = true;
+      pendingErr_.loc       = t.loc;
+      pendingErr_.width     = std::max(1, static_cast<int>(t.lexeme.size()));
+      pendingErr_.gotId     = t.id;
+      pendingErr_.gotLexeme = t.lexeme;
+      pendingErr_.expected  = "<grammar action>";
+      pendingErr_.atRule    = ruleStack_.empty() ? std::string() : ruleStack_.back();
+      pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
+    }
+    // Position-aware diagnostic via the lexer's caret reporter.
+    L_.reportErrorAt(pendingErr_.loc, pendingErr_.width,
+        std::string("Grammar action failed: ") + er.message, 4, false, std::cerr);
+    if (!ruleStack_.empty())
+      std::cerr << "  while matching rule: " << ruleStack_.back() << "\n";
+    return false;
+  }
+  return true;
+}
+
+bool {{CLASS}}::parseFile(const std::string& path) {
+  root_.reset(); vm_.clear(); pendingErr_ = PendingError{};
+  if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
+  consume(); // prime
+  int r = 0;
+  try {
+    r = this->parse_{{START_RULE}}();
+  } catch (const std::exception& ex) {
+    // An ASTComputer or other internal exception during parsing.
+    // pendingErr_ holds the deepest terminal mismatch seen so far,
+    // which is typically the real syntax error that triggered the cascade.
+    const std::string msg = pendingErr_.has
+        ? (std::string("Syntax error (unexpected '") + pendingErr_.gotLexeme +
+           "' while matching " + pendingErr_.atRule + ")")
+        : (std::string("Parse error: ") + ex.what());
+    if (pendingErr_.has)
+      L_.reportErrorAt(pendingErr_.loc, pendingErr_.width, msg, 4, false, std::cerr);
+    else
+      L_.reportCurrentError(msg, 4, false, std::cerr);
+    return false;
+  }
+  if (r == 1 && L_.current().id != ::bucle::lex::TK_EOF) {
+    if (!pendingErr_.has) {
+      pendingErr_.has = true; pendingErr_.loc = L_.current().loc;
+      pendingErr_.width = std::max(1, (int)L_.current().lexeme.size());
+      pendingErr_.gotId = L_.current().id; pendingErr_.gotLexeme = L_.current().lexeme;
+      pendingErr_.expected = "<end of file>";
+      pendingErr_.atRule.clear(); pendingErr_.ruleDepth = 0;
+    }
+    r = 0;
+  }
+  if (r != 1) { reportFailure(); return false; }
+  vm_.pop(::bucle::ast::Register::RA);
+  auto taken = vm_.take(::bucle::ast::Register::RA);
+  if (!taken) return false;
+  root_ = std::move(taken);
+  return true;
+}
+
+void {{CLASS}}::reportFailure() {
+  if (!pendingErr_.has) {
+    L_.reportCurrentError("Program has a syntax error.", 4, false, std::cerr);
+    return;
+  }
+  const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
+  std::string got = gotEOF ? std::string("<end of file>")
+                            : (pendingErr_.gotLexeme.empty()
+                               ? (std::string("token#") + std::to_string(pendingErr_.gotId))
+                               : (std::string("'") + pendingErr_.gotLexeme + "'"));
+  std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
+  if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
+  L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
+  std::cerr << "  got token: id=" << pendingErr_.gotId;
+  if (!pendingErr_.gotLexeme.empty()) std::cerr << ", lexeme='" << pendingErr_.gotLexeme << "'";
+  std::cerr << "\n";
+}
+
