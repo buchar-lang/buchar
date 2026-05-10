@@ -7,6 +7,8 @@
 #include <bucle/gen/emit_lower_package.hpp>
 
 #include "embedded_templates.hpp"
+#include <bucle/gen/gen_common.hpp>
+#include <bucle/gen/tpl_render.hpp>
 
 #include <bucle/util/fs_utils.hpp>
 
@@ -23,44 +25,8 @@ namespace fs = std::filesystem;
 namespace bucle::cppgen::lowergen {
 namespace {
 
-std::string make_guard(std::string s) {
-  for (char& ch : s) {
-    const unsigned char u = static_cast<unsigned char>(ch);
-    ch = std::isalnum(u) ? static_cast<char>(std::toupper(u)) : '_';
-  }
-  return s;
-}
-
-std::string cxx_string_literal(const std::string& text) {
-  std::ostringstream os;
-  os << '"';
-  for (char ch : text) {
-    switch (ch) {
-      case '\\': os << "\\\\"; break;
-      case '"':  os << "\\\""; break;
-      case '\n': os << "\\n";  break;
-      case '\r': os << "\\r";  break;
-      case '\t': os << "\\t";  break;
-      default:   os << ch;     break;
-    }
-  }
-  os << '"';
-  return os.str();
-}
-
 std::string json_expr(const nlohmann::json& value) {
-  return "::nlohmann::json::parse(" + cxx_string_literal(value.dump()) + ")";
-}
-
-void emit_banner(std::ostringstream& os,
-                 const std::string& relPath,
-                 const std::string& acronym) {
-  os << "// =============================================\n";
-  os << "// File: " << relPath << "\n";
-  os << "// =============================================\n";
-  os << "// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory\n";
-  if (!acronym.empty()) os << "// " << acronym << "\n";
-  os << "\n";
+  return "::nlohmann::json::parse(" + ::bucle::gen::cxx_string_literal(value.dump()) + ")";
 }
 
 bool write_text_file(const fs::path& path, const std::string& body, std::string* err) {
@@ -103,15 +69,15 @@ std::string emit_package_header(const ::bucle::lower::LoweringPackage& pkg,
                                 const LowerEmitOptions& opt,
                                 const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/dyn-lower/package.hpp>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
   os << "const ::bucle::lower::LoweringPackage& get_" << pkg.language << "_lowering_package();\n\n";
   os << "} // namespace " << pkg.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -119,7 +85,8 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
                                 const LowerEmitOptions& opt,
                                 const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "#include <bucle/langs/" << pkg.language << "/lowering/package.hpp>\n\n";
   os << "#include <bucle/compiler/dyn-lower/execution.hpp>\n";
   os << "#include <nlohmann/json.hpp>\n\n";
@@ -127,26 +94,26 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "namespace {\n\n";
   os << "::bucle::lower::LoweringPackage build_package() {\n";
   os << "  ::bucle::lower::LoweringPackage package;\n";
-  os << "  package.language = " << cxx_string_literal(pkg.language) << ";\n";
+  os << "  package.language = " << ::bucle::gen::cxx_string_literal(pkg.language) << ";\n";
   os << "  package.contractVersion = " << pkg.contractVersion << ";\n";
-  os << "  package.cppNamespace = " << cxx_string_literal(pkg.cppNamespace) << ";\n";
-  os << "  package.generatedOutRoot = " << cxx_string_literal(pkg.generatedOutRoot) << ";\n";
+  os << "  package.cppNamespace = " << ::bucle::gen::cxx_string_literal(pkg.cppNamespace) << ";\n";
+  os << "  package.generatedOutRoot = " << ::bucle::gen::cxx_string_literal(pkg.generatedOutRoot) << ";\n";
   os << "  package.hooksDecl = " << json_expr(pkg.hooksDecl) << ";\n\n";
 
   for (const auto& [nodeName, hook] : pkg.nodeHooks) {
     os << "  {\n";
     os << "    ::bucle::lower::LoweringNodeHook hook;\n";
-    os << "    hook.mode = " << cxx_string_literal(hook.mode) << ";\n";
-    os << "    hook.hook = " << cxx_string_literal(hook.hook) << ";\n";
+    os << "    hook.mode = " << ::bucle::gen::cxx_string_literal(hook.mode) << ";\n";
+    os << "    hook.hook = " << ::bucle::gen::cxx_string_literal(hook.hook) << ";\n";
     for (const auto& step : hook.steps) {
       os << "    {\n";
       os << "      ::bucle::lower::LoweringInstruction step;\n";
-      os << "      step.op = " << cxx_string_literal(step.op) << ";\n";
+      os << "      step.op = " << ::bucle::gen::cxx_string_literal(step.op) << ";\n";
       os << "      step.args = " << json_expr(step.args) << ";\n";
       os << "      hook.steps.push_back(std::move(step));\n";
       os << "    }\n";
     }
-    os << "    package.nodeHooks[" << cxx_string_literal(nodeName) << "] = std::move(hook);\n";
+    os << "    package.nodeHooks[" << ::bucle::gen::cxx_string_literal(nodeName) << "] = std::move(hook);\n";
     os << "  }\n";
   }
 
@@ -163,7 +130,7 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "struct LowerPackageRegistrar {\n";
   os << "  LowerPackageRegistrar() {\n";
   os << "    ::bucle::lower::registerPrebuiltLoweringPackage(\n";
-  os << "      " << cxx_string_literal(pkg.language) << ",\n";
+  os << "      " << ::bucle::gen::cxx_string_literal(pkg.language) << ",\n";
   os << "      &get_" << pkg.language << "_lowering_package);\n";
   os << "  }\n";
   os << "} g_lower_package_registrar;\n";
@@ -196,10 +163,10 @@ void emit_lower_step_body(std::ostringstream& os,
     const std::string kind = val_op.value("kind", "");
     if (kind == "scalar_field")
       os << I << NS << "impl_emit_const_cstr(C_, node, "
-         << cxx_string_literal(val_op.value("name", "text")) << ", \"\");\n";
+         << ::bucle::gen::cxx_string_literal(val_op.value("name", "text")) << ", \"\");\n";
     else
       os << I << NS << "impl_emit_const_cstr(C_, node, \"\", "
-         << cxx_string_literal(val_op.value("value", "")) << ");\n";
+         << ::bucle::gen::cxx_string_literal(val_op.value("value", "")) << ");\n";
     return;
   }
 
@@ -208,7 +175,7 @@ void emit_lower_step_body(std::ostringstream& os,
     const std::string kind = val_op.value("kind", "");
     if (kind == "scalar_field")
       os << I << NS << "impl_emit_const_i1(C_, node, "
-         << cxx_string_literal(val_op.value("name", "value")) << ", false);\n";
+         << ::bucle::gen::cxx_string_literal(val_op.value("name", "value")) << ", false);\n";
     else {
       const bool lit = val_op.contains("value") && val_op["value"].is_boolean()
                        ? val_op["value"].get<bool>() : false;
@@ -220,7 +187,7 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "emit_number_const") {
     os << I << NS << "impl_emit_number_const(C_, node, "
-       << cxx_string_literal(A.value("valueField", "value")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "value")) << ");\n";
     return;
   }
 
@@ -229,13 +196,13 @@ void emit_lower_step_body(std::ostringstream& os,
     const std::string ar = A.value("addrRole",  "variable_assignment_lhs");
     const Json& inputFns2 = A.contains("inputFns") ? A["inputFns"] : Json::object();
     os << I << NS << "impl_load_symbol_value(C_, node, "
-       << cxx_string_literal(rf) << ", " << cxx_string_literal(ar) << ",\n";
+       << ::bucle::gen::cxx_string_literal(rf) << ", " << ::bucle::gen::cxx_string_literal(ar) << ",\n";
     os << I << "    {";
     bool firstIF = true;
     for (const auto& [kind, fn] : inputFns2.items()) {
       if (!firstIF) os << ", ";
       os << "{::bucle::sem::BuiltinKind::" << kind << ", "
-         << cxx_string_literal(fn.get<std::string>()) << "}";
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
       firstIF = false;
     }
     os << "});\n";
@@ -245,145 +212,145 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "emit_unary_op") {
     os << I << NS << "impl_emit_unary_op(C_, node, "
-       << cxx_string_literal(A.value("operField",    "oper")) << ", "
-       << cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("operField",    "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
     return;
   }
 
   if (op == "emit_binary_op") {
     os << I << NS << "impl_emit_binary_op(C_, node, "
-       << cxx_string_literal(A.value("operField", "oper")) << ", "
-       << cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
-       << cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("operField", "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
     return;
   }
 
   if (op == "emit_call") {
     os << I << NS << "impl_emit_call(C_, node, "
-       << cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
-       << cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
     return;
   }
 
   if (op == "lower_assign") {
     os << I << NS << "impl_lower_assign(C_, node, "
-       << cxx_string_literal(A.value("lhsField", "LHS")) << ", "
-       << cxx_string_literal(A.value("rhsField", "RHS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "LHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "RHS")) << ");\n";
     return;
   }
 
   if (op == "lower_sequence_stmts") {
     os << I << NS << "impl_lower_sequence_stmts(C_, node, "
-       << cxx_string_literal(A.value("sequenceField", "STATEMENTS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("sequenceField", "STATEMENTS")) << ");\n";
     return;
   }
 
   if (op == "lower_call_stmt") {
     const Json& writeFns = A.contains("writeFns") ? A["writeFns"] : Json::object();
     os << I << NS << "impl_lower_call_stmt(C_, node, "
-       << cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
-       << cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
+       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
     os << I << "    {";
     bool firstWF = true;
     for (const auto& [tn, fn] : writeFns.items()) {
       if (!firstWF) os << ", ";
-      os << "{" << cxx_string_literal(tn) << ", "
-         << cxx_string_literal(fn.get<std::string>()) << "}";
+      os << "{" << ::bucle::gen::cxx_string_literal(tn) << ", "
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
       firstWF = false;
     }
-    os << "},\n" << I << "    " << cxx_string_literal(A.value("newlineFn", "")) << ");\n";
+    os << "},\n" << I << "    " << ::bucle::gen::cxx_string_literal(A.value("newlineFn", "")) << ");\n";
     return;
   }
 
   if (op == "alloca_decl_idents") {
     os << I << NS << "impl_alloca_decl_idents(C_, node, "
-       << cxx_string_literal(A.value("identifiersField", "IDENTIFIERS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("identifiersField", "IDENTIFIERS")) << ");\n";
     return;
   }
 
   if (op == "lower_if") {
     os << I << NS << "impl_lower_if(C_, node, "
-       << cxx_string_literal(A.value("conditionField", "CONDITION"))   << ", "
-       << cxx_string_literal(A.value("thenField",      "THEN_BRANCH")) << ", "
-       << cxx_string_literal(A.value("elseField",      "ELSE_BRANCH")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION"))   << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("thenField",      "THEN_BRANCH")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("elseField",      "ELSE_BRANCH")) << ");\n";
     return;
   }
 
   if (op == "lower_while") {
     os << I << NS << "impl_lower_while(C_, node, "
-       << cxx_string_literal(A.value("conditionField", "CONDITION")) << ", "
-       << cxx_string_literal(A.value("bodyField",      "BODY")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",      "BODY")) << ");\n";
     return;
   }
 
   if (op == "lower_repeat") {
     os << I << NS << "impl_lower_repeat(C_, node, "
-       << cxx_string_literal(A.value("bodyField",      "BODY")) << ", "
-       << cxx_string_literal(A.value("conditionField", "CONDITION")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",      "BODY")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION")) << ");\n";
     return;
   }
 
   if (op == "lower_for") {
     os << I << NS << "impl_lower_for(C_, node, "
-       << cxx_string_literal(A.value("varField",       "VARIABLE"))       << ", "
-       << cxx_string_literal(A.value("initField",      "INITIALIZATION")) << ", "
-       << cxx_string_literal(A.value("conditionField", "CONDITION"))       << ", "
-       << cxx_string_literal(A.value("bodyField",      "BODY"))            << ", "
-       << cxx_string_literal(A.value("stepValueField", "STEP_VALUE"))      << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("varField",       "VARIABLE"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("initField",      "INITIALIZATION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",      "BODY"))            << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stepValueField", "STEP_VALUE"))      << ");\n";
     return;
   }
 
   if (op == "lower_loop_ctrl") {
     os << I << NS << "impl_lower_loop_ctrl(C_, node, "
-       << cxx_string_literal(A.value("typeField", "type")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("typeField", "type")) << ");\n";
     return;
   }
 
   if (op == "lower_case") {
     os << I << NS << "impl_lower_case(C_, node, "
-       << cxx_string_literal(A.value("valueField",     "VALUE"))       << ", "
-       << cxx_string_literal(A.value("caseItemsField", "CASE_ITEMS"))  << ", "
-       << cxx_string_literal(A.value("selectorsField", "SELECTORS"))   << ", "
-       << cxx_string_literal(A.value("statementField", "STATEMENT"))   << ", "
-       << cxx_string_literal(A.value("otherwiseField", "OTHERWISE"))   << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",     "VALUE"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("caseItemsField", "CASE_ITEMS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("selectorsField", "SELECTORS"))   << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("statementField", "STATEMENT"))   << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("otherwiseField", "OTHERWISE"))   << ");\n";
     return;
   }
 
   if (op == "emit_goto") {
     os << I << NS << "impl_emit_goto(C_, node, "
-       << cxx_string_literal(A.value("labelField", "LABEL")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("labelField", "LABEL")) << ");\n";
     return;
   }
 
   if (op == "lower_label_entry") {
     os << I << NS << "impl_lower_label_entry(C_, node, "
-       << cxx_string_literal(A.value("labelField",    "LABEL"))     << ", "
-       << cxx_string_literal(A.value("statementField","STATEMENT")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("labelField",    "LABEL"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("statementField","STATEMENT")) << ");\n";
     return;
   }
 
   if (op == "lower_program") {
     os << I << NS << "impl_lower_program(C_, node, "
-       << cxx_string_literal(A.value("declarationsField", "DECLARATIONS")) << ", "
-       << cxx_string_literal(A.value("mainField",         "MAIN")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("declarationsField", "DECLARATIONS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("mainField",         "MAIN")) << ");\n";
     return;
   }
 
   if (op == "lower_routine_decl") {
     os << I << NS << "impl_lower_routine_decl(C_, node, "
-       << cxx_string_literal(A.value("routineKind",     "Procedure"))      << ", "
-       << cxx_string_literal(A.value("identField",      "IDENT"))          << ", "
-       << cxx_string_literal(A.value("parametersField", "PARAMETERS"))     << ", "
-       << cxx_string_literal(A.value("implField",       "IMPLEMENTATION")) << ", "
-       << cxx_string_literal(A.value("returnTypeField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("routineKind",     "Procedure"))      << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("identField",      "IDENT"))          << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("parametersField", "PARAMETERS"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("implField",       "IMPLEMENTATION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "")) << ");\n";
     return;
   }
 
   if (op == "lower_array_access") {
     os << I << NS << "impl_lower_array_access(C_, node, "
-       << cxx_string_literal(A.value("arrayVarField", "ARRAY_VAR")) << ", "
-       << cxx_string_literal(A.value("indexField",    "INDEX"))     << ", "
-       << cxx_string_literal(A.value("roleField",     "role"))      << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("arrayVarField", "ARRAY_VAR")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("indexField",    "INDEX"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",     "role"))      << ");\n";
     return;
   }
 
@@ -395,10 +362,10 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
                                       const LowerEmitOptions& opt,
                                       const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
@@ -411,7 +378,7 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "    ::bucle::bir::Module& mod,\n";
   os << "    const ::bucle::sem::Context* sem);\n\n";
   os << "} // namespace " << pkg.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -420,7 +387,8 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
                                       const LowerEmitOptions& opt,
                                       const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/langs/" << pkg.language << "/lowering/lowering_engine.hpp>\n";
   os << "#include <bucle/compiler/lowering/ops/lower_ops.hpp>\n\n";
@@ -451,7 +419,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {\n";
   for (const auto& [nodeName, hook] : pkg.nodeHooks) {
     if (hook.mode != "expr") continue;
-    os << "    if (node_type_matches(node," << cxx_string_literal(nodeName) << ")) { exec_"
+    os << "    if (node_type_matches(node," << ::bucle::gen::cxx_string_literal(nodeName) << ")) { exec_"
        << nodeName << "(node); return; }\n";
   }
   os << "  }\n\n";
@@ -460,7 +428,7 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << "  void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {\n";
   for (const auto& [nodeName, hook] : pkg.nodeHooks) {
     if (hook.mode == "expr") continue;
-    os << "    if (node_type_matches(node," << cxx_string_literal(nodeName) << ")) { exec_"
+    os << "    if (node_type_matches(node," << ::bucle::gen::cxx_string_literal(nodeName) << ")) { exec_"
        << nodeName << "(node); return; }\n";
   }
   os << "  }\n\n";

@@ -6,6 +6,10 @@
 
 #include <bucle/gen/emit_ast_nodes.hpp>
 
+#include "embedded_templates.hpp"
+#include <bucle/gen/gen_common.hpp>
+#include <bucle/gen/tpl_render.hpp>
+
 #include <bucle/util/fs_utils.hpp>
 
 #include <algorithm>
@@ -55,18 +59,6 @@ struct Spec {
 std::string windows_rel(const fs::path& p) {
   std::string s = p.generic_string();
   std::replace(s.begin(), s.end(), '/', '\\');
-  return s;
-}
-
-std::string make_guard(std::string s) {
-  for (char& ch : s) {
-    const unsigned char uch = static_cast<unsigned char>(ch);
-    if (std::isalnum(uch)) {
-      ch = static_cast<char>(std::toupper(uch));
-    } else {
-      ch = '_';
-    }
-  }
   return s;
 }
 
@@ -279,19 +271,6 @@ bool write_text_file(const fs::path& path, const std::string& body, std::string*
   return true;
 }
 
-void emit_banner(std::ostringstream& os,
-                 const std::string& relPath,
-                 const std::string& acronym) {
-  os << "// =============================================\n";
-  os << "// File: " << relPath << "\n";
-  os << "// =============================================\n";
-  os << "// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory\n";
-  if (!acronym.empty()) {
-    os << "// " << acronym << "\n";
-  }
-  os << "\n";
-}
-
 void emit_scalar_descriptor(std::ostringstream& os,
                             const std::string& nodeName,
                             const FieldSpec& field) {
@@ -389,10 +368,10 @@ std::string emit_header(const Spec& spec,
                         const ASTEmitOptions& opt,
                         const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <cstdint>\n";
   os << "#include <memory>\n";
   os << "#include <string>\n";
@@ -458,7 +437,7 @@ std::string emit_header(const Spec& spec,
 
   os << "void " << batch.registerFunction << "(::bucle::ast::LangRegistrar* reg);\n\n";
   os << "} // namespace " << spec.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -467,7 +446,8 @@ std::string emit_source(const Spec& spec,
                         const ASTEmitOptions& opt,
                         const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "#include <bucle/langs/" << spec.language << "/ast/" << batch.name << ".hpp>\n";
   os << "#include <bucle/compiler/frontend/ast/ast_registry.hpp>\n\n";
   os << "#include <cstdlib>\n";
@@ -529,10 +509,10 @@ std::string emit_visitor(const Spec& spec,
                          const ASTEmitOptions& opt,
                          const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n\n";
   os << "namespace " << spec.cppNamespace << " {\n";
   for (const auto& batch : spec.batches) {
@@ -550,7 +530,7 @@ std::string emit_visitor(const Spec& spec,
   }
   os << "};\n\n";
   os << "} // namespace " << spec.visitorNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -558,15 +538,15 @@ std::string emit_registry_header(const Spec& spec,
                                  const ASTEmitOptions& opt,
                                  const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/frontend/ast/lang_scoped.hpp>\n\n";
   os << "namespace " << spec.cppNamespace << " {\n";
   os << "void register_" << spec.language << "_nodes(::bucle::ast::LangRegistrar* reg);\n";
   os << "} // namespace " << spec.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -574,10 +554,10 @@ std::string emit_accept_hook(const Spec& spec,
                              const ASTEmitOptions& opt,
                              const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/langs/" << spec.language << "/" << ns_tail(spec.visitorNamespace) << "/visitor_api.hpp>\n\n";
   os << "#define " << spec.acceptHookMacro << "()                                                      \\\n";
@@ -587,7 +567,7 @@ std::string emit_accept_hook(const Spec& spec,
   os << "    } else {                                                                    \\\n";
   os << "    }                                                                           \\\n";
   os << "  }\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -595,7 +575,8 @@ std::string emit_registry_source(const Spec& spec,
                                  const ASTEmitOptions& opt,
                                  const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "#include <bucle/langs/" << spec.language << "/ast/registry.hpp>\n";
   for (const auto& batch : spec.batches) {
     os << "#include <bucle/langs/" << spec.language << "/ast/" << batch.name << ".hpp>\n";

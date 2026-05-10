@@ -6,6 +6,10 @@
 
 #include <bucle/gen/emit_init_wiring.hpp>
 
+#include "embedded_templates.hpp"
+#include <bucle/gen/gen_common.hpp>
+#include <bucle/gen/tpl_render.hpp>
+
 #include <bucle/util/fs_utils.hpp>
 
 #include <algorithm>
@@ -40,20 +44,6 @@ std::string upper_id(const std::string& text) {
   return out;
 }
 
-std::string cxx_string_literal(const std::string& text) {
-  std::ostringstream os;
-  os << '"';
-  for (char ch : text) {
-    switch (ch) {
-      case '\\': os << "\\\\"; break;
-      case '"':  os << "\\\""; break;
-      default:   os << ch;     break;
-    }
-  }
-  os << '"';
-  return os.str();
-}
-
 bool write_text_file(const fs::path& path, const std::string& body, std::string* err) {
   std::string fsErr;
   if (!::bucle::cli::fsutil::ensure_parent_dir(path, &fsErr)) {
@@ -66,16 +56,6 @@ bool write_text_file(const fs::path& path, const std::string& body, std::string*
   return true;
 }
 
-void emit_banner(std::ostringstream& os, const std::string& relPath,
-                 const std::string& acronym) {
-  os << "// =============================================\n";
-  os << "// File: " << relPath << "\n";
-  os << "// =============================================\n";
-  os << "// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory\n";
-  if (!acronym.empty()) os << "// " << acronym << "\n";
-  os << "\n";
-}
-
 // ---- Generate <lang>_control_panel.cpp ----
 std::string emit_control_panel(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
@@ -84,7 +64,8 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\" + lang + "_control_panel.cpp";
 
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/compiler/frontend/lang/language_init.hpp>\n";
   os << "#include <bucle/compiler/lowering/ast_to_bir.hpp>\n";
@@ -98,7 +79,7 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   os << "    bucle::passes::register_basic_ast_passes();\n";
   os << "    ::" << langNs << "::sem::register_" << lang << "_semantic_passes();\n\n";
   os << "    bucle::lowering::registerAstToBirLowerer(\n";
-  os << "      " << cxx_string_literal(lang) << ",\n";
+  os << "      " << ::bucle::gen::cxx_string_literal(lang) << ",\n";
   os << "      &::" << langNs << "::lowering::lower_ast_to_bir_entrypoint);\n\n";
 
   // Pass aliases
@@ -106,26 +87,26 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
     for (const auto& [shortName, suffix] : opt.passAliases.items()) {
       const std::string className = langPfx + suffix.get<std::string>() + "AST";
       os << "    bucle::passes::registerAstPassAlias(\n";
-      os << "      " << cxx_string_literal(lang) << ", "
-         << cxx_string_literal(shortName) << ", "
-         << cxx_string_literal(className) << ");\n";
+      os << "      " << ::bucle::gen::cxx_string_literal(lang) << ", "
+         << ::bucle::gen::cxx_string_literal(shortName) << ", "
+         << ::bucle::gen::cxx_string_literal(className) << ");\n";
     }
   }
 
   // Default pass plan
   if (!opt.defaultPlan.empty()) {
-    os << "\n    bucle::passes::registerDefaultAstPassPlan(" << cxx_string_literal(lang) << ",\n";
+    os << "\n    bucle::passes::registerDefaultAstPassPlan(" << ::bucle::gen::cxx_string_literal(lang) << ",\n";
     os << "        {";
     for (std::size_t i = 0; i < opt.defaultPlan.size(); ++i) {
       if (i) os << ", ";
-      os << " " << cxx_string_literal(opt.defaultPlan[i]);
+      os << " " << ::bucle::gen::cxx_string_literal(opt.defaultPlan[i]);
     }
     os << " });\n";
   }
 
   os << "}\n\n";
   os << "} // namespace\n\n";
-  os << "BUCLE_REGISTER_LANGUAGE_INIT(" << cxx_string_literal(lang) << ", register_" << lang << "_language)\n";
+  os << "BUCLE_REGISTER_LANGUAGE_INIT(" << ::bucle::gen::cxx_string_literal(lang) << ", register_" << lang << "_language)\n";
   return os.str();
 }
 
@@ -138,7 +119,8 @@ std::string emit_provider_adapter(const InitEmitOptions& opt) {
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\provider_adapter.cpp";
 
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/langs/" << lang << "/interface/provider_adapter.hpp>\n\n";
   os << "#include <bucle/compiler/frontend/lang/provider_registry.hpp>\n";
@@ -189,7 +171,7 @@ std::string emit_provider_adapter(const InitEmitOptions& opt) {
   os << "  ::" << langNs << "::ast::register_" << lang << "_nodes(&reg);\n";
   os << "}\n\n";
 
-  os << "BUCLE_REGISTER_PROVIDER(" << cxx_string_literal(lang) << ", " << className << ")\n\n";
+  os << "BUCLE_REGISTER_PROVIDER(" << ::bucle::gen::cxx_string_literal(lang) << ", " << className << ")\n\n";
   os << "} // namespace " << langNs << "\n";
   return os.str();
 }
@@ -201,7 +183,8 @@ std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   const std::string relPath = "languages\\" + lang + "\\interface\\src\\lowering_entrypoint.cpp";
 
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/langs/" << lang << "/interface/lowering_entrypoint.hpp>\n";
   os << "#include <bucle/langs/" << lang << "/lowering/lowering_engine.hpp>\n\n";

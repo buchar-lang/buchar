@@ -7,6 +7,8 @@
 #include <bucle/gen/emit_sem_passes.hpp>
 
 #include "embedded_templates.hpp"
+#include <bucle/gen/gen_common.hpp>
+#include <bucle/gen/tpl_render.hpp>
 
 #include <bucle/util/fs_utils.hpp>
 
@@ -27,32 +29,6 @@ std::string windows_rel(const fs::path& p) {
   std::string s = p.generic_string();
   std::replace(s.begin(), s.end(), '/', '\\');
   return s;
-}
-
-std::string make_guard(std::string s) {
-  for (char& ch : s) {
-    const unsigned char uch = static_cast<unsigned char>(ch);
-    if (std::isalnum(uch)) ch = static_cast<char>(std::toupper(uch));
-    else ch = '_';
-  }
-  return s;
-}
-
-std::string cxx_string_literal(const std::string& text) {
-  std::ostringstream os;
-  os << '"';
-  for (const char ch : text) {
-    switch (ch) {
-      case '\\': os << "\\\\"; break;
-      case '"':  os << "\\\""; break;
-      case '\n': os << "\\n"; break;
-      case '\r': os << "\\r"; break;
-      case '\t': os << "\\t"; break;
-      default:   os << ch; break;
-    }
-  }
-  os << '"';
-  return os.str();
 }
 
 std::string pascal_case(const std::string& text) {
@@ -121,19 +97,8 @@ bool write_text_file(const fs::path& path, const std::string& body, std::string*
   return true;
 }
 
-void emit_banner(std::ostringstream& os,
-                 const std::string& relPath,
-                 const std::string& acronym) {
-  os << "// =============================================\n";
-  os << "// File: " << relPath << "\n";
-  os << "// =============================================\n";
-  os << "// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory\n";
-  if (!acronym.empty()) os << "// " << acronym << "\n";
-  os << "\n";
-}
-
 std::string json_expr(const nlohmann::json& value) {
-  return "::nlohmann::json::parse(" + cxx_string_literal(value.dump()) + ")";
+  return "::nlohmann::json::parse(" + ::bucle::gen::cxx_string_literal(value.dump()) + ")";
 }
 
 // ---- Package header / source emitters (unchanged) ----
@@ -142,15 +107,15 @@ std::string emit_package_header(const ::bucle::sem::SemanticPackage& package,
                                 const SemEmitOptions& opt,
                                 const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "#include <bucle/compiler/sem/package.hpp>\n\n";
   os << "namespace " << package.cppNamespace << " {\n\n";
   os << "const ::bucle::sem::SemanticPackage& get_" << package.language << "_semantic_package();\n\n";
   os << "} // namespace " << package.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -159,7 +124,7 @@ std::string emit_vector_string(const std::vector<std::string>& values) {
   os << "{";
   for (std::size_t i = 0; i < values.size(); ++i) {
     if (i != 0) os << ", ";
-    os << cxx_string_literal(values[i]);
+    os << ::bucle::gen::cxx_string_literal(values[i]);
   }
   os << "}";
   return os.str();
@@ -169,7 +134,8 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
                                 const SemEmitOptions& opt,
                                 const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "#include <bucle/langs/" << package.language << "/sem/package.hpp>\n\n";
   os << "#include <utility>\n\n";
   os << "#include <nlohmann/json.hpp>\n\n";
@@ -177,13 +143,13 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
   os << "namespace {\n\n";
   os << "::bucle::sem::SemanticPackage build_package() {\n";
   os << "  ::bucle::sem::SemanticPackage package;\n";
-  os << "  package.language = " << cxx_string_literal(package.language) << ";\n";
+  os << "  package.language = " << ::bucle::gen::cxx_string_literal(package.language) << ";\n";
   os << "  package.contractVersion = " << package.contractVersion << ";\n";
-  os << "  package.cppNamespace = " << cxx_string_literal(package.cppNamespace) << ";\n";
-  os << "  package.generatedOutRoot = " << cxx_string_literal(package.generatedOutRoot) << ";\n";
+  os << "  package.cppNamespace = " << ::bucle::gen::cxx_string_literal(package.cppNamespace) << ";\n";
+  os << "  package.generatedOutRoot = " << ::bucle::gen::cxx_string_literal(package.generatedOutRoot) << ";\n";
   os << "  package.namePolicy.caseSensitive = " << (package.namePolicy.caseSensitive ? "true" : "false") << ";\n";
   os << "  package.namePolicy.canonicalization = "
-     << cxx_string_literal(package.namePolicy.canonicalization) << ";\n";
+     << ::bucle::gen::cxx_string_literal(package.namePolicy.canonicalization) << ";\n";
   os << "  package.builtinTypes = " << emit_vector_string(package.builtinTypes) << ";\n";
   os << "  package.tables = " << json_expr(package.tables) << ";\n";
   os << "  package.hooks = " << json_expr(package.hooks) << ";\n";
@@ -192,19 +158,19 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
   for (const auto& pass : package.passes) {
     os << "  {\n";
     os << "    ::bucle::sem::SemanticPass pass;\n";
-    os << "    pass.name = " << cxx_string_literal(pass.name) << ";\n";
-    os << "    pass.kind = " << cxx_string_literal(pass.kind) << ";\n";
+    os << "    pass.name = " << ::bucle::gen::cxx_string_literal(pass.name) << ";\n";
+    os << "    pass.kind = " << ::bucle::gen::cxx_string_literal(pass.kind) << ";\n";
     os << "    pass.requires = " << emit_vector_string(pass.requires) << ";\n";
     os << "    pass.reads = " << emit_vector_string(pass.reads) << ";\n";
     os << "    pass.writes = " << emit_vector_string(pass.writes) << ";\n";
-    os << "    pass.traversal.strategy = " << cxx_string_literal(pass.traversal.strategy) << ";\n";
-    os << "    pass.traversal.order = " << cxx_string_literal(pass.traversal.order) << ";\n";
+    os << "    pass.traversal.strategy = " << ::bucle::gen::cxx_string_literal(pass.traversal.strategy) << ";\n";
+    os << "    pass.traversal.order = " << ::bucle::gen::cxx_string_literal(pass.traversal.order) << ";\n";
     os << "    pass.traversal.visitChildren = "
        << (pass.traversal.visitChildren ? "true" : "false") << ";\n";
     for (const auto& root : pass.traversal.roots) {
       os << "    {\n";
       os << "      ::bucle::sem::SemanticOperand operand;\n";
-      os << "      operand.kind = " << cxx_string_literal(root.kind) << ";\n";
+      os << "      operand.kind = " << ::bucle::gen::cxx_string_literal(root.kind) << ";\n";
       os << "      operand.raw = " << json_expr(root.raw) << ";\n";
       os << "      pass.traversal.roots.push_back(std::move(operand));\n";
       os << "    }\n";
@@ -212,13 +178,13 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
     for (const auto& rule : pass.rules) {
       os << "    {\n";
       os << "      ::bucle::sem::SemanticRule rule;\n";
-      os << "      rule.name = " << cxx_string_literal(rule.name) << ";\n";
+      os << "      rule.name = " << ::bucle::gen::cxx_string_literal(rule.name) << ";\n";
       os << "      rule.match = " << json_expr(rule.match) << ";\n";
-      os << "      rule.control = " << cxx_string_literal(rule.control) << ";\n";
+      os << "      rule.control = " << ::bucle::gen::cxx_string_literal(rule.control) << ";\n";
       for (const auto& step : rule.steps) {
         os << "      {\n";
         os << "        ::bucle::sem::SemanticInstruction step;\n";
-        os << "        step.op = " << cxx_string_literal(step.op) << ";\n";
+        os << "        step.op = " << ::bucle::gen::cxx_string_literal(step.op) << ";\n";
         os << "        step.args = " << json_expr(step.args) << ";\n";
         os << "        rule.steps.push_back(std::move(step));\n";
         os << "      }\n";
@@ -246,14 +212,14 @@ std::string emit_passes_header(const ::bucle::sem::SemanticPackage& package,
                                const SemEmitOptions& opt,
                                const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
-  const std::string guard = make_guard(relPath);
-  os << "#ifndef " << guard << "\n";
-  os << "#define " << guard << "\n\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  const std::string guard = ::bucle::gen::make_guard(relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << "namespace " << package.cppNamespace << " {\n\n";
   os << "void register_" << package.language << "_semantic_passes();\n\n";
   os << "} // namespace " << package.cppNamespace << "\n\n";
-  os << "#endif // " << guard << "\n";
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
 
@@ -288,7 +254,7 @@ std::string emit_node_expr(const Json& operand) {
   const std::string kind = operand.value("kind", "");
   if (kind == "currentNode") return "&node";
   if (kind == "field")
-    return "cfield(node, " + cxx_string_literal(operand.value("name", "")) + ")";
+    return "cfield(node, " + ::bucle::gen::cxx_string_literal(operand.value("name", "")) + ")";
   return "nullptr";
 }
 
@@ -312,9 +278,9 @@ std::string emit_predicate_expr(const Json& pred) {
   const std::string op = pred.value("op", "");
   const Json& args = pred.contains("args") ? pred["args"] : Json::object();
   if (op == "match_node_type")
-    return "nmatch(node, " + cxx_string_literal(args.value("nodeType", "")) + ")";
+    return "nmatch(node, " + ::bucle::gen::cxx_string_literal(args.value("nodeType", "")) + ")";
   if (op == "match_identifier_role")
-    return "ident_role_eq(node, " + cxx_string_literal(args.value("role", "")) + ")";
+    return "ident_role_eq(node, " + ::bucle::gen::cxx_string_literal(args.value("role", "")) + ")";
   if (op == "if_bound")
     return emit_fact_check(args.contains("fact") ? args["fact"] : Json{});
   if (op == "if_unbound")
@@ -414,7 +380,7 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     const std::string scopeExpr = emit_scope_expr(
         args.contains("scope") ? args["scope"] : Json{});
     os << I << NS << "impl_sem_declare_symbol(_s, "
-       << cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
+       << ::bucle::gen::cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
        << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
     return;
   }
@@ -429,7 +395,7 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     const std::string scopeExpr = emit_scope_expr(
         args.contains("scope") ? args["scope"] : Json{});
     os << I << NS << "impl_sem_declare_symbols_from_sequence(_s, "
-       << cxx_string_literal(namesField) << ", " << emit_symbol_kind(kindStr)
+       << ::bucle::gen::cxx_string_literal(namesField) << ", " << emit_symbol_kind(kindStr)
        << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
     return;
   }
@@ -447,27 +413,27 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     const bool onlyIfNo = args.contains("onlyIfNoResolvedSymbol")
                           && literal_bool(args["onlyIfNoResolvedSymbol"]);
     os << I << NS << "impl_sem_bind_builtin(_s, "
-       << cxx_string_literal(calleeField) << ", " << (onlyIfNo ? "true" : "false") << ");\n";
+       << ::bucle::gen::cxx_string_literal(calleeField) << ", " << (onlyIfNo ? "true" : "false") << ");\n";
     return;
   }
 
   if (op == "set_type") {
     const std::string typeName = (args.contains("value") && args["value"].is_object())
                                    ? args["value"].value("name", "error") : "error";
-    os << I << NS << "impl_sem_set_type(_s, " << cxx_string_literal(typeName) << ");\n";
+    os << I << NS << "impl_sem_set_type(_s, " << ::bucle::gen::cxx_string_literal(typeName) << ");\n";
     return;
   }
 
   if (op == "set_type_from_symbol") {
     const std::string symField = (args.contains("symbol") && args["symbol"].is_object())
                                    ? args["symbol"].value("name", "") : "";
-    os << I << NS << "impl_sem_set_type_from_symbol(_s, " << cxx_string_literal(symField) << ");\n";
+    os << I << NS << "impl_sem_set_type_from_symbol(_s, " << ::bucle::gen::cxx_string_literal(symField) << ");\n";
     return;
   }
 
   if (op == "set_type_from_scalar_field") {
     os << I << NS << "impl_sem_set_type_from_scalar_field(_s, "
-       << cxx_string_literal(args.value("field", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("field", "")) << ");\n";
     return;
   }
 
@@ -494,13 +460,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     else if (constKind == "Real")   kindEnum = "::bucle::sem::ConstValue::Kind::Real";
     else                            kindEnum = "::bucle::sem::ConstValue::Kind::Int";
     os << I << NS << "impl_sem_set_const_literal(_s, " << kindEnum << ", "
-       << cxx_string_literal(valField) << ");\n";
+       << ::bucle::gen::cxx_string_literal(valField) << ");\n";
     return;
   }
 
   if (op == "infer_number_type_and_const") {
     os << I << NS << "impl_sem_infer_number_type_and_const(_s, "
-       << cxx_string_literal(args.value("valueField", "value")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("valueField", "value")) << ");\n";
     return;
   }
 
@@ -511,32 +477,32 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
 
   if (op == "propagate_child_type_to_declaration") {
     os << I << NS << "impl_sem_propagate_child_type_to_declaration(_s, "
-       << cxx_string_literal(args.value("typeChildField", "")) << ", "
-       << cxx_string_literal(args.value("identifiersField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("typeChildField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("identifiersField", "")) << ");\n";
     return;
   }
 
   if (op == "propagate_const_value") {
     os << I << NS << "impl_sem_propagate_const_value(_s, "
-       << cxx_string_literal(args.value("identField", "")) << ", "
-       << cxx_string_literal(args.value("valueChildField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("identField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("valueChildField", "")) << ");\n";
     return;
   }
 
   if (op == "build_routine_type") {
     os << I << NS << "impl_sem_build_routine_type(_s, "
-       << cxx_string_literal(args.value("routineKind", "Procedure")) << ", "
-       << cxx_string_literal(args.value("parametersField", "")) << ", "
-       << cxx_string_literal(args.value("paramBlockItemsField", "")) << ", "
-       << cxx_string_literal(args.value("paramItemIdentifiersField", "")) << ", "
-       << cxx_string_literal(args.value("identField", "")) << ", "
-       << cxx_string_literal(args.value("returnTypeField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("routineKind", "Procedure")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("parametersField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("paramBlockItemsField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("paramItemIdentifiersField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("identField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("returnTypeField", "")) << ");\n";
     return;
   }
 
   if (op == "set_type_from_callee_return_type") {
     os << I << NS << "impl_sem_set_type_from_callee_return_type(_s, "
-       << cxx_string_literal(args.value("calleeField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("calleeField", "")) << ");\n";
     return;
   }
 
@@ -548,8 +514,8 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     const std::string tblName = (args.contains("table") && args["table"].is_object())
                                   ? args["table"].value("name", "") : "";
     os << I << NS << "impl_sem_apply_unary_operator_typing(_s, "
-       << cxx_string_literal(opFld) << ", " << cxx_string_literal(opndFld)
-       << ", " << cxx_string_literal(tblName) << ");\n";
+       << ::bucle::gen::cxx_string_literal(opFld) << ", " << ::bucle::gen::cxx_string_literal(opndFld)
+       << ", " << ::bucle::gen::cxx_string_literal(tblName) << ");\n";
     return;
   }
 
@@ -563,55 +529,55 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     const std::string tblName = (args.contains("table") && args["table"].is_object())
                                   ? args["table"].value("name", "") : "";
     os << I << NS << "impl_sem_apply_binary_operator_typing(_s, "
-       << cxx_string_literal(opFld) << ", " << cxx_string_literal(lhsFld)
-       << ", " << cxx_string_literal(rhsFld) << ", " << cxx_string_literal(tblName) << ");\n";
+       << ::bucle::gen::cxx_string_literal(opFld) << ", " << ::bucle::gen::cxx_string_literal(lhsFld)
+       << ", " << ::bucle::gen::cxx_string_literal(rhsFld) << ", " << ::bucle::gen::cxx_string_literal(tblName) << ");\n";
     return;
   }
 
   if (op == "bind_builtin_identifier") {
     os << I << NS << "impl_sem_bind_builtin_identifier(_s, "
-       << cxx_string_literal(args.value("table", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("table", "")) << ");\n";
     return;
   }
 
   if (op == "set_type_from_builtin_call_table") {
     os << I << NS << "impl_sem_set_type_from_builtin_call_table(_s, "
-       << cxx_string_literal(args.value("table", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("table", "")) << ");\n";
     return;
   }
 
   if (op == "resolve_array_type_spec") {
     os << I << NS << "impl_sem_resolve_array_type_spec(_s, "
-       << cxx_string_literal(args.value("lowField",  "")) << ", "
-       << cxx_string_literal(args.value("highField", "")) << ", "
-       << cxx_string_literal(args.value("elementTypeField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("lowField",  "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("highField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("elementTypeField", "")) << ");\n";
     return;
   }
 
   if (op == "resolve_array_access_type") {
     os << I << NS << "impl_sem_resolve_array_access_type(_s, "
-       << cxx_string_literal(args.value("arrayVarField", "")) << ", "
-       << cxx_string_literal(args.value("roleField", "role")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("arrayVarField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ");\n";
     return;
   }
 
   if (op == "validate_call_arguments") {
     os << I << NS << "impl_sem_validate_call_arguments(_s, "
-       << cxx_string_literal(args.value("calleeField",    "")) << ", "
-       << cxx_string_literal(args.value("argumentsField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("calleeField",    "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("argumentsField", "")) << ");\n";
     return;
   }
 
   if (op == "validate_assignment_lhs") {
     os << I << NS << "impl_sem_validate_assignment_lhs(_s, "
-       << cxx_string_literal(args.value("lhsField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("lhsField", "")) << ");\n";
     return;
   }
 
   if (op == "validate_assignment_types") {
     os << I << NS << "impl_sem_validate_assignment_types(_s, "
-       << cxx_string_literal(args.value("lhsField", "")) << ", "
-       << cxx_string_literal(args.value("rhsField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("lhsField", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("rhsField", "")) << ");\n";
     return;
   }
 
@@ -698,12 +664,12 @@ void emit_pass_class(std::ostringstream& os,
 
   os << "class " << className << " final : public ::bucle::passes::ASTPass {\n";
   os << "public:\n";
-  os << "  const char* name() const override { return " << cxx_string_literal(className) << "; }\n";
+  os << "  const char* name() const override { return " << ::bucle::gen::cxx_string_literal(className) << "; }\n";
   os << "  bool run(::bucle::ast::BaseASTNode& root,\n";
   os << "           ::bucle::passes::ASTPassContext& ctx) override {\n";
   os << "    if (!ctx.sem) return true;\n";
   os << "    auto& sem = *ctx.sem;\n";
-  os << "    sem.languageKey = " << cxx_string_literal(package.language) << ";\n";
+  os << "    sem.languageKey = " << ::bucle::gen::cxx_string_literal(package.language) << ";\n";
   os << "    const auto& pkg = get_" << package.language << "_semantic_package();\n";
   os << "    for (const auto& bt : pkg.builtinTypes)\n";
   os << "      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);\n";
@@ -717,7 +683,8 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
                                const SemEmitOptions& opt,
                                const std::string& relPath) {
   std::ostringstream os;
-  emit_banner(os, relPath, opt.acronym);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/langs/" << package.language << "/sem/package.hpp>\n";
   os << "#include <bucle/langs/" << package.language << "/sem/passes.hpp>\n\n";
@@ -753,7 +720,7 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
   for (const auto& pass : package.passes) {
     const std::string className = pass_class_name(package.language, pass.name);
     os << "  ::bucle::passes::registerAstPassFactory(\n";
-    os << "    " << cxx_string_literal(className) << ",\n";
+    os << "    " << ::bucle::gen::cxx_string_literal(className) << ",\n";
     os << "    []() { return std::make_unique<" << className << ">(); });\n";
   }
   os << "}\n\n";

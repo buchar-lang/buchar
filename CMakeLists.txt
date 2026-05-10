@@ -187,7 +187,7 @@ add_library(bucle::syntax ALIAS syntax)
 
 # ---- gen template embedding ----
 # Collects all .tpl files so CMake can track them as dependencies.
-file(GLOB_RECURSE _GEN_TPL_FILES "${CMAKE_SOURCE_DIR}/src/gen/templates/*.tpl")
+file(GLOB_RECURSE _GEN_TPL_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/gen/templates/*.tpl")
 
 set(_EMBEDDED_TEMPLATES_HPP "${CMAKE_CURRENT_BINARY_DIR}/gen/embedded_templates.hpp")
 
@@ -205,6 +205,8 @@ add_custom_target(bucle_gen_templates DEPENDS "${_EMBEDDED_TEMPLATES_HPP}")
 
 # ---- gen (cppgen tooling) ----
 add_library(bucle_cppgen STATIC
+  ${BUCLE_SRC_DIR}/gen/tpl_render.cpp
+  ${BUCLE_SRC_DIR}/gen/gen_common.cpp
   ${BUCLE_SRC_DIR}/gen/emit_lower_package.cpp
   ${BUCLE_SRC_DIR}/gen/emit_ast_nodes.cpp
   ${BUCLE_SRC_DIR}/gen/emit_lexer_spec.cpp
