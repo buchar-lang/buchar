@@ -127,6 +127,11 @@ void impl_sem_validate_assignment_types(SemOpState& s,
                                          const std::string& lhsField,
                                          const std::string& rhsField);
 
+// calleeField: AST field name of the callee identifier child.
+// Verifies the callee resolves to a Procedure, Function, or Builtin symbol.
+// Emits a diagnostic and marks the call node as error-typed for any other kind.
+void impl_sem_validate_callee_is_procedure(SemOpState& s, const std::string& calleeField);
+
 // ---- Operator typing opcodes ----
 
 // operatorField / operandField: AST field names.

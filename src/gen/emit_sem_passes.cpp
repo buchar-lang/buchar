@@ -581,6 +581,12 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "validate_callee_is_procedure") {
+    os << I << NS << "impl_sem_validate_callee_is_procedure(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("calleeField", "")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 

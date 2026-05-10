@@ -27,16 +27,6 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 Small, independent items; no new type infrastructure required.
 
-* **read / readln lowering** — semantic pass recognizes them; BIR/LLVM lowering is
-  stubbed. Implement type-dispatched read functions (`read_i64`, `read_f64`,
-  `read_cstr` via existing `read_line`) in the runtime and lowering visitor.
-  Add stdin pipe support to the test harness.
-* **Semantic guard: bare identifier must be a procedure** — the empty alternative
-  in `<after_ident_statement_forking>` now parses `P;` correctly, but a bare
-  variable or constant name (e.g. `n;`) is silently accepted by the grammar and
-  produces no diagnostic. A semantic check in `procedure_call_statement_type`
-  should reject callee identifiers that do not resolve to a Procedure or Builtin
-  symbol.
 * **Short-circuit `and` / `or`** — currently evaluated eagerly. Add lazy IR generation:
   branch on first operand, phi-merge result, preserving the boolean type.
 * **Standard scalar builtins** — `abs`, `trunc`, `round`, `sqrt`, `sqr`, `pred`,

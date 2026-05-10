@@ -355,6 +355,11 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "validate_callee_is_procedure") {
+    semops::impl_sem_validate_callee_is_procedure(s, args.value("calleeField", ""));
+    return true;
+  }
+
   if (op == "validate_assignment_types") {
     semops::impl_sem_validate_assignment_types(s,
         args.value("lhsField", ""),

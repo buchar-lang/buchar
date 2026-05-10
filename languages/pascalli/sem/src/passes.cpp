@@ -337,6 +337,7 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type(_s, "void");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS");
+      ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
   }
   // rule: assignment_lhs_mutability
   if (nmatch(node, "AssignmentStatementASTNode")) {

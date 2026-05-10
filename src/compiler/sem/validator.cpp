@@ -123,7 +123,8 @@ bool validate_instruction(const SemanticPackage& package,
     // Parameter mode opcodes (P-2 / P-5)
     "validate_call_arguments",
     "validate_assignment_lhs",
-    "validate_assignment_types"
+    "validate_assignment_types",
+    "validate_callee_is_procedure"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

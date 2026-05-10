@@ -528,6 +528,23 @@ void impl_sem_validate_assignment_types(SemOpState& s,
   }
 }
 
+void impl_sem_validate_callee_is_procedure(SemOpState& s, const std::string& calleeField) {
+  if (!s.currentNode) return;
+  const auto* calleeNode = child_field_node(*s.currentNode, calleeField);
+  if (!calleeNode) return;
+  auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const Symbol* sym = symIt->second;
+  if (sym->kind == SymbolKind::Procedure ||
+      sym->kind == SymbolKind::Function  ||
+      sym->kind == SymbolKind::Builtin)  return;
+  std::string calleeName;
+  calleeNode->getFieldStr("identifier", calleeName);
+  helpers::addDiagnostic(s.sem, calleeNode,
+      "'" + calleeName + "' is not a procedure");
+  s.sem.resolvedType[s.currentNode] = helpers::ensureBuiltinType(s.sem, "error");
+}
+
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField) {

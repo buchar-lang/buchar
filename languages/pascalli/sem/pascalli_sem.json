@@ -1614,6 +1614,12 @@
                 "calleeField": "CALLEE",
                 "argumentsField": "ARGUMENTS"
               }
+            },
+            {
+              "op": "validate_callee_is_procedure",
+              "args": {
+                "calleeField": "CALLEE"
+              }
             }
           ],
           "control": "continue"
