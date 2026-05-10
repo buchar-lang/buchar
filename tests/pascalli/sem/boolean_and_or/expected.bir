@@ -1,0 +1,238 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = alloca.ptr()
+      %3 = alloca.ptr()
+      %4 = alloca.ptr()
+      %5 = const.i64 1
+      store.i1(%1, %5)
+      %6 = const.i64 0
+      store.i1(%2, %6)
+      %7 = const.i64 1
+      store.i1(%3, %7)
+      %8 = load.i1(%1)
+      %9 = load.i1(%2)
+      %10 = alloca.ptr()
+      %11 = const.i64 0
+      store.i1(%10, %11)
+      condbr %8, and.rhs0, and.merge1
+    and.rhs0:
+      store.i1(%10, %9)
+      br and.merge1
+    and.merge1:
+      %12 = load.i1(%10)
+      condbr %12, if.then2, if.else4
+    if.then2:
+      %13 = const.cstr "and1: true"
+      call void @write_cstr(%13)
+      call void @write_newline()
+      br if.merge3
+    if.merge3:
+      %15 = load.i1(%1)
+      %16 = load.i1(%3)
+      %17 = alloca.ptr()
+      %18 = const.i64 0
+      store.i1(%17, %18)
+      condbr %15, and.rhs5, and.merge6
+    if.else4:
+      %14 = const.cstr "and1: false"
+      call void @write_cstr(%14)
+      call void @write_newline()
+      br if.merge3
+    and.rhs5:
+      store.i1(%17, %16)
+      br and.merge6
+    and.merge6:
+      %19 = load.i1(%17)
+      condbr %19, if.then7, if.else9
+    if.then7:
+      %20 = const.cstr "and2: true"
+      call void @write_cstr(%20)
+      call void @write_newline()
+      br if.merge8
+    if.merge8:
+      %22 = load.i1(%2)
+      %23 = load.i1(%2)
+      %24 = alloca.ptr()
+      %25 = const.i64 1
+      store.i1(%24, %25)
+      condbr %22, or.merge11, or.rhs10
+    if.else9:
+      %21 = const.cstr "and2: false"
+      call void @write_cstr(%21)
+      call void @write_newline()
+      br if.merge8
+    or.rhs10:
+      store.i1(%24, %23)
+      br or.merge11
+    or.merge11:
+      %26 = load.i1(%24)
+      condbr %26, if.then12, if.else14
+    if.then12:
+      %27 = const.cstr "or1: true"
+      call void @write_cstr(%27)
+      call void @write_newline()
+      br if.merge13
+    if.merge13:
+      %29 = load.i1(%2)
+      %30 = load.i1(%3)
+      %31 = alloca.ptr()
+      %32 = const.i64 1
+      store.i1(%31, %32)
+      condbr %29, or.merge16, or.rhs15
+    if.else14:
+      %28 = const.cstr "or1: false"
+      call void @write_cstr(%28)
+      call void @write_newline()
+      br if.merge13
+    or.rhs15:
+      store.i1(%31, %30)
+      br or.merge16
+    or.merge16:
+      %33 = load.i1(%31)
+      condbr %33, if.then17, if.else19
+    if.then17:
+      %34 = const.cstr "or2: true"
+      call void @write_cstr(%34)
+      call void @write_newline()
+      br if.merge18
+    if.merge18:
+      %36 = load.i1(%1)
+      %37 = load.i1(%3)
+      %38 = alloca.ptr()
+      %39 = const.i64 0
+      store.i1(%38, %39)
+      condbr %36, and.rhs20, and.merge21
+    if.else19:
+      %35 = const.cstr "or2: false"
+      call void @write_cstr(%35)
+      call void @write_newline()
+      br if.merge18
+    and.rhs20:
+      store.i1(%38, %37)
+      br and.merge21
+    and.merge21:
+      %40 = load.i1(%38)
+      %41 = load.i1(%2)
+      %42 = alloca.ptr()
+      %43 = const.i64 0
+      store.i1(%42, %43)
+      condbr %40, and.rhs22, and.merge23
+    and.rhs22:
+      store.i1(%42, %41)
+      br and.merge23
+    and.merge23:
+      %44 = load.i1(%42)
+      condbr %44, if.then24, if.else26
+    if.then24:
+      %45 = const.cstr "chain-and: true"
+      call void @write_cstr(%45)
+      call void @write_newline()
+      br if.merge25
+    if.merge25:
+      %47 = load.i1(%2)
+      %48 = load.i1(%2)
+      %49 = alloca.ptr()
+      %50 = const.i64 1
+      store.i1(%49, %50)
+      condbr %47, or.merge28, or.rhs27
+    if.else26:
+      %46 = const.cstr "chain-and: false"
+      call void @write_cstr(%46)
+      call void @write_newline()
+      br if.merge25
+    or.rhs27:
+      store.i1(%49, %48)
+      br or.merge28
+    or.merge28:
+      %51 = load.i1(%49)
+      %52 = load.i1(%1)
+      %53 = alloca.ptr()
+      %54 = const.i64 1
+      store.i1(%53, %54)
+      condbr %51, or.merge30, or.rhs29
+    or.rhs29:
+      store.i1(%53, %52)
+      br or.merge30
+    or.merge30:
+      %55 = load.i1(%53)
+      condbr %55, if.then31, if.else33
+    if.then31:
+      %56 = const.cstr "chain-or: true"
+      call void @write_cstr(%56)
+      call void @write_newline()
+      br if.merge32
+    if.merge32:
+      %58 = load.i1(%2)
+      %59 = load.i1(%1)
+      %60 = alloca.ptr()
+      %61 = const.i64 1
+      store.i1(%60, %61)
+      condbr %58, or.merge35, or.rhs34
+    if.else33:
+      %57 = const.cstr "chain-or: false"
+      call void @write_cstr(%57)
+      call void @write_newline()
+      br if.merge32
+    or.rhs34:
+      store.i1(%60, %59)
+      br or.merge35
+    or.merge35:
+      %62 = load.i1(%60)
+      %63 = load.i1(%3)
+      %64 = load.i1(%2)
+      %65 = alloca.ptr()
+      %66 = const.i64 0
+      store.i1(%65, %66)
+      condbr %63, and.rhs36, and.merge37
+    and.rhs36:
+      store.i1(%65, %64)
+      br and.merge37
+    and.merge37:
+      %67 = load.i1(%65)
+      %68 = alloca.ptr()
+      %69 = const.i64 0
+      store.i1(%68, %69)
+      condbr %62, and.rhs38, and.merge39
+    and.rhs38:
+      store.i1(%68, %67)
+      br and.merge39
+    and.merge39:
+      %70 = load.i1(%68)
+      condbr %70, if.then40, if.else42
+    if.then40:
+      %71 = const.cstr "mixed: true"
+      call void @write_cstr(%71)
+      call void @write_newline()
+      br if.merge41
+    if.merge41:
+      %73 = const.i64 6
+      %74 = const.i64 3
+      %75 = and.i64 %73, %74
+      store.i64(%4, %75)
+      %76 = load.i64(%4)
+      call void @write_i64(%76)
+      call void @write_newline()
+      %77 = const.i64 6
+      %78 = const.i64 1
+      %79 = or.i64 %77, %78
+      store.i64(%4, %79)
+      %80 = load.i64(%4)
+      call void @write_i64(%80)
+      call void @write_newline()
+      %81 = const.i64 0
+      ret.i32 %81
+    if.else42:
+      %72 = const.cstr "mixed: false"
+      call void @write_cstr(%72)
+      call void @write_newline()
+      br if.merge41
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_i64(): void {
+  }
+}

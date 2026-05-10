@@ -27,8 +27,6 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 Small, independent items; no new type infrastructure required.
 
-* **Short-circuit `and` / `or`** — currently evaluated eagerly. Add lazy IR generation:
-  branch on first operand, phi-merge result, preserving the boolean type.
 * **Standard scalar builtins** — `abs`, `trunc`, `round`, `sqrt`, `sqr`, `pred`,
   `succ`, `ord`, `chr`. Each is one builtins-table entry + type signature + lowering
   dispatch. `abs` requires an overloaded entry (integer and real variants).

@@ -420,12 +420,54 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "/")   { C.val[&node] = fp ? C.B.fdiv_f64(L,R) : C.B.sdiv_i64(L,R); return; }
   if (oper == "div") { C.val[&node] = C.B.sdiv_i64(L,R); return; }
   if (oper == "mod") { C.val[&node] = C.B.srem_i64(L,R); return; }
-  if (oper == "and") { C.val[&node] = C.B.and_i64(L,R);  return; }
+  if (oper == "and") {
+    const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
+    if (boolAnd && C.currentFn) {
+      ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);
+      ValueId rv = (R != kNoValue) ? R : C.B.const_i1(false);
+      auto* preBB    = C.B.BB;
+      ValueId slot   = C.B.alloca_ty(C.B.typeI1());
+      C.B.store_ty(C.B.typeI1(), slot, C.B.const_i1(false));
+      auto& rhs_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("and.rhs"));
+      auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("and.merge"));
+      C.B.positionAtEnd(preBB);
+      C.B.cond_br(lv, rhs_bb.name, merge_bb.name);
+      C.B.positionAtEnd(&rhs_bb);
+      C.B.store_ty(C.B.typeI1(), slot, rv);
+      C.B.br(merge_bb.name);
+      C.B.positionAtEnd(&merge_bb);
+      C.val[&node] = C.B.load_ty(C.B.typeI1(), slot);
+      return;
+    }
+    C.val[&node] = C.B.and_i64(L,R);
+    return;
+  }
   if (oper == "shr" || oper == ">>") { C.val[&node] = C.B.lshr_i64(L,R); return; }
   if (oper == "shl" || oper == "<<") { C.val[&node] = C.B.shl_i64(L,R);  return; }
   if (oper == "+")   { C.val[&node] = fp ? C.B.add_f64(L,R)  : C.B.add_i64(L,R);  return; }
   if (oper == "-")   { C.val[&node] = fp ? C.B.sub_f64(L,R)  : C.B.sub_i64(L,R);  return; }
-  if (oper == "or")  { C.val[&node] = C.B.or_i64(L,R);   return; }
+  if (oper == "or")  {
+    const bool boolOr = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
+    if (boolOr && C.currentFn) {
+      ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);
+      ValueId rv = (R != kNoValue) ? R : C.B.const_i1(false);
+      auto* preBB    = C.B.BB;
+      ValueId slot   = C.B.alloca_ty(C.B.typeI1());
+      C.B.store_ty(C.B.typeI1(), slot, C.B.const_i1(true));
+      auto& rhs_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("or.rhs"));
+      auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("or.merge"));
+      C.B.positionAtEnd(preBB);
+      C.B.cond_br(lv, merge_bb.name, rhs_bb.name);
+      C.B.positionAtEnd(&rhs_bb);
+      C.B.store_ty(C.B.typeI1(), slot, rv);
+      C.B.br(merge_bb.name);
+      C.B.positionAtEnd(&merge_bb);
+      C.val[&node] = C.B.load_ty(C.B.typeI1(), slot);
+      return;
+    }
+    C.val[&node] = C.B.or_i64(L,R);
+    return;
+  }
   if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
   if (fpCmp) {
     if (oper == "=")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }

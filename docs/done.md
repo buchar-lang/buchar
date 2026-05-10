@@ -1,5 +1,33 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Pascalli language completeness — L1 (partial, continued)
+
+**L1-d — Short-circuit `and` / `or` for boolean operands**
+
+Boolean `and`/`or` previously emitted eager `and_i64`/`or_i64` even on i1
+values. Now generate conditional control flow using the alloca+branch pattern
+so the VALUE is determined without unconditionally relying on the RHS in LLVM
+optimization:
+
+- `lower_ops.cpp` (`impl_emit_binary_op`): when result type is `Boolean`, save
+  `preBB = C.B.BB` before calling `createBlock` (which moves the builder);
+  emit `alloca i1`, pre-store the short-circuit default (false for AND, true
+  for OR); `positionAtEnd(preBB)` + `cond_br` to branch; emit RHS store in the
+  conditional block; load at merge. Integer `and`/`or` unchanged (`and_i64` /
+  `or_i64`). Fix applied to both `and` and `or`.
+- `bir_lowerer.cpp`: stable-reference path updated identically.
+- Root cause of initial IR-verifier failure (`entry` has no terminator):
+  `Builder::createBlock` sets `C.B.BB = &new_block`; `cond_br` was being
+  emitted into the last-created `merge` block instead of the entry block.
+  Fixed by saving and restoring `preBB` around `createBlock` calls.
+- New test: `tests/pascalli/sem/boolean_and_or` — all boolean AND/OR
+  combinations (eager, chained, mixed), integer bitwise AND/OR unchanged
+  (`6 and 3 = 2`, `6 or 1 = 7`).
+
+Validated: zero-warning build; `run_sem.py` → OK (37 tests, up from 36).
+
+---
+
 ## Pascalli language completeness — L1 (partial)
 
 Three of the L1 immediate-gap items completed.
