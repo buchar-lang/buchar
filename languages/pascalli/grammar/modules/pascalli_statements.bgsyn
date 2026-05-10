@@ -33,7 +33,9 @@
     ;
 
 // After seeing an identifier, the next terminal distinguishes:
-// ':=' → assignment; '(' → procedure-call statement.
+// ':=' → assignment; '(' → procedure-call statement with args;
+// ':' → label entry point; '[' → array-element assignment;
+// empty → bare procedure call (no parentheses, standard Pascal style).
 <after_ident_statement_forking> =
     ':=' : {
             PUSHTOKEN;
@@ -107,6 +109,15 @@
             SETNODEC LHS RA;
             SETNODEC RHS RB;
             PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    empty : {
+            // bare procedure call: P; with no parentheses (standard Pascal style)
+            POP RA;                              // RA = callee identifier
+            SETA role 'procedure_callee';
+            CREATE RB ProcedureCallStatementASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                              // [procedure_call_stmt, no args]
         }
   ;
 

@@ -1,0 +1,2 @@
+Hello from bare call
+Goodbye from bare call
