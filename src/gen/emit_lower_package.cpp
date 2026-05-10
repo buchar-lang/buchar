@@ -247,6 +247,7 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "lower_call_stmt") {
     const Json& writeFns = A.contains("writeFns") ? A["writeFns"] : Json::object();
+    const Json& readFns  = A.contains("readFns")  ? A["readFns"]  : Json::object();
     os << I << NS << "impl_lower_call_stmt(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
@@ -258,7 +259,16 @@ void emit_lower_step_body(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
       firstWF = false;
     }
-    os << "},\n" << I << "    " << ::bucle::gen::cxx_string_literal(A.value("newlineFn", "")) << ");\n";
+    os << "},\n" << I << "    " << ::bucle::gen::cxx_string_literal(A.value("newlineFn", "")) << ",\n";
+    os << I << "    {";
+    bool firstRF = true;
+    for (const auto& [tn, fn] : readFns.items()) {
+      if (!firstRF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(tn) << ", "
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
+      firstRF = false;
+    }
+    os << "});\n";
     return;
   }
 

@@ -293,11 +293,16 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("writeFns"))
       for (const auto& [tn, fn] : args["writeFns"].items())
         writeFns.push_back({tn, fn.get<std::string>()});
+    std::vector<std::pair<std::string, std::string>> readFns;
+    if (args.contains("readFns"))
+      for (const auto& [tn, fn] : args["readFns"].items())
+        readFns.push_back({tn, fn.get<std::string>()});
     ops::impl_lower_call_stmt(C_, node,
       args.value("calleeField",    "CALLEE"),
       args.value("argumentsField", "ARGUMENTS"),
       writeFns,
-      args.value("newlineFn", ""));
+      args.value("newlineFn", ""),
+      readFns);
     return true;
   }
 

@@ -27,6 +27,14 @@ static llvm::Function* getOrCreatePrintf(llvm::Module& M, llvm::LLVMContext& C) 
   return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, "printf", &M);
 }
 
+static llvm::Function* getOrCreateScanf(llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* F = M.getFunction("scanf")) return F;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* FT = llvm::FunctionType::get(i32Ty, {i8Ptr}, true);
+  return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, "scanf", &M);
+}
+
 static llvm::GlobalVariable* getOrCreateCString(llvm::Module& M,
                                                 llvm::LLVMContext& C,
                                                 const char* name,
@@ -118,8 +126,7 @@ static void defineReadLineBodyIfNeeded(llvm::Module& M) {
   if (!W || !W->empty()) return;
 
   auto& C = M.getContext();
-  auto* i8Ty  = llvm::Type::getInt8Ty(C);
-  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
   auto* i32Ty = llvm::Type::getInt32Ty(C);
 
   // Static 256-byte buffer (fine for an academic VM).
@@ -129,29 +136,60 @@ static void defineReadLineBodyIfNeeded(llvm::Module& M) {
     llvm::ConstantAggregateZero::get(bufTy), "_read_line_buf");
   bufG->setAlignment(llvm::MaybeAlign(1));
 
-  // Declare fgets: ptr fgets(ptr, i32, ptr)
-  llvm::Function* fgetsF = M.getFunction("fgets");
-  if (!fgetsF) {
-    auto* FT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i32Ty, i8Ptr}, false);
-    fgetsF = llvm::Function::Create(FT, llvm::Function::ExternalLinkage, "fgets", &M);
-  }
-
-  // Declare stdin as an external global ptr.
-  llvm::GlobalVariable* stdinG = M.getNamedGlobal("stdin");
-  if (!stdinG) {
-    auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
-    stdinG = new llvm::GlobalVariable(
-      M, ptrTy, false, llvm::GlobalValue::ExternalLinkage, nullptr, "stdin");
-  }
+  // Use scanf instead of fgets to avoid the Windows CRT stdin symbol issue.
+  // "%255[^\n]" reads up to 255 non-newline characters (newline not stored).
+  // "%*c"       consumes the trailing newline without storing it.
+  // For an empty line the first scanf returns 0 and buf stays as ""; the
+  // second still drains the newline so the next read starts fresh.
+  auto* scanfF = getOrCreateScanf(M, C);
 
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
 
   auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
   llvm::Value* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero32, zero32});
-  llvm::Value* stdinPtr = B.CreateLoad(llvm::PointerType::get(i8Ty, 0), stdinG);
-  B.CreateCall(fgetsF, {bufPtr, llvm::ConstantInt::get(i32Ty, 256), stdinPtr});
+
+  auto* rdFmtG   = getOrCreateCString(M, C, ".fmt.rd.str",  "%255[^\n]");
+  auto* skipFmtG = getOrCreateCString(M, C, ".fmt.skip.nl", "%*c");
+  B.CreateCall(scanfF, {cStringPtr(B, rdFmtG), bufPtr});
+  B.CreateCall(scanfF, {cStringPtr(B, skipFmtG)});
   B.CreateRet(bufPtr);
+}
+
+static void defineReadI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("read_i64");
+  if (!W || !W->empty()) return;
+
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto* slot   = B.CreateAlloca(i64Ty, nullptr, "val");
+  auto* fmtG   = getOrCreateCString(M, C, ".fmt.rd.i64", "%lld");
+  auto* scanfF = getOrCreateScanf(M, C);
+  B.CreateCall(scanfF, {cStringPtr(B, fmtG), slot});
+  auto* result = B.CreateLoad(i64Ty, slot);
+  B.CreateRet(result);
+}
+
+static void defineReadF64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("read_f64");
+  if (!W || !W->empty()) return;
+
+  auto& C = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto* slot   = B.CreateAlloca(f64Ty, nullptr, "val");
+  auto* fmtG   = getOrCreateCString(M, C, ".fmt.rd.f64", "%lf");
+  auto* scanfF = getOrCreateScanf(M, C);
+  B.CreateCall(scanfF, {cStringPtr(B, fmtG), slot});
+  auto* result = B.CreateLoad(f64Ty, slot);
+  B.CreateRet(result);
 }
 
 static void defineWriteNewlineBodyIfNeeded(llvm::Module& M) {
@@ -177,6 +215,8 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineWriteCStrBodyIfNeeded(module);
   defineWriteNewlineBodyIfNeeded(module);
   defineReadLineBodyIfNeeded(module);
+  defineReadI64BodyIfNeeded(module);
+  defineReadF64BodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

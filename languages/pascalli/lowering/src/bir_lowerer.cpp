@@ -189,6 +189,34 @@ static void emit_write_value(Context& C, const ::bucle::ast::BaseASTNode& node) 
   }
 }
 
+static void read_value_into(Context& C, const ::bucle::ast::BaseASTNode& node) {
+  const auto* ident = dynamic_cast<const IdentifierASTNode*>(&node);
+  if (!ident) return;
+
+  const ::bucle::sem::Symbol* sym = resolved_symbol(C, *ident);
+  if (!sym) return;
+  ensure_symbol_slot(C, sym);
+  ValueId slot = slot_for_symbol(C, sym);
+  if (slot == kNoValue) return;
+
+  const ::bucle::sem::Type* ty = sym->declaredType;
+
+  if (!ty || ty->kind == ::bucle::sem::TypeKind::Integer) {
+    ValueId v = C.B.call(*C.hooks.ensure_read_i64(C.B), {}, C.B.typeI64());
+    C.B.store_ty(C.B.typeI64(), slot, v);
+  } else if (ty->kind == ::bucle::sem::TypeKind::Real) {
+    ValueId v = C.B.call(*C.hooks.ensure_read_f64(C.B), {}, C.B.typeF64());
+    C.B.store_ty(C.B.typeF64(), slot, v);
+  } else if (ty->kind == ::bucle::sem::TypeKind::String) {
+    ValueId v = C.B.call(*C.hooks.ensure_read_cstr(C.B), {}, C.B.typePtr(C.B.typeI8()));
+    C.B.store_ty(C.B.typePtr(C.B.typeI8()), slot, v);
+  } else if (ty->kind == ::bucle::sem::TypeKind::Boolean) {
+    ValueId v = C.B.call(*C.hooks.ensure_read_i64(C.B), {}, C.B.typeI64());
+    ValueId b = C.B.icmp_i64(ICmpPred::NE, v, C.B.const_i64(0));
+    C.B.store_ty(C.B.typeI1(), slot, b);
+  }
+}
+
 Function* BirLowererVisitor::ensureMain() {
   for (auto& f : C.M.funcs) if (f.name == "main") return &f;
   auto* i32 = C.B.typeI32();
@@ -365,6 +393,15 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::AssignmentSta
 
 void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureCallStatementASTNode& n) {
   auto* args = n.get_ARGUMENTS();
+
+  // read/readln: do not evaluate args as rvalues; read into each variable's slot
+  if (is_read_or_readln_call(C, n)) {
+    forEachSequenceItem(args, [&](const ::bucle::ast::BaseASTNode& node) {
+      read_value_into(C, node);
+    });
+    return;
+  }
+
   lowerExprTree(args);
 
   if (is_write_call(C, n) || is_writeln_call(C, n)) {
@@ -377,8 +414,6 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureCall
     }
     return;
   }
-
-  if (is_read_or_readln_call(C, n)) return; // read/readln not yet lowered
 
   // General user-defined procedure call
   const auto* calleeId =

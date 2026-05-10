@@ -538,10 +538,12 @@ void impl_lower_call_stmt(LoweringContext& C,
                           const std::string& calleeField,
                           const std::string& argumentsField,
                           const std::vector<std::pair<std::string, std::string>>& writeFns,
-                          const std::string& newlineFn) {
+                          const std::string& newlineFn,
+                          const std::vector<std::pair<std::string, std::string>>& readFns) {
   const auto* argsHead = child_field(node, argumentsField);
-  if (C.lowerExprCallback) C.lowerExprCallback(argsHead);
 
+  // Detect builtin kind before evaluating arguments so that read/readln can
+  // access argument slots (lvalues) rather than pre-loaded values.
   ::bucle::sem::BuiltinKind builtin = ::bucle::sem::BuiltinKind::None;
   if (C.S) {
     auto it = C.S->resolvedCall.find(&node);
@@ -559,6 +561,32 @@ void impl_lower_call_stmt(LoweringContext& C,
       if (key == "readln")  builtin = ::bucle::sem::BuiltinKind::ReadLn;
     }
   }
+
+  const bool isRead    = (builtin == ::bucle::sem::BuiltinKind::Read);
+  const bool isReadLn  = (builtin == ::bucle::sem::BuiltinKind::ReadLn);
+
+  if (isRead || isReadLn) {
+    for (const auto* argNode : collect_sequence_items(argsHead)) {
+      const auto* sym = resolved_symbol(C, argNode);
+      ensure_slot(C, sym);
+      ValueId slot = slot_for(C, sym);
+      if (slot == kNoValue) continue;
+      const auto* ty = resolved_type(C, argNode);
+      const std::string typeName = ty ? ty->name : "integer";
+      std::string readFnName;
+      for (const auto& [tn, fn] : readFns)
+        if (tn == typeName) { readFnName = fn; break; }
+      if (readFnName.empty()) continue;
+      Type* birTy = bir_type(C, ty);
+      Function* rfn = ensure_fn(C, readFnName, birTy, {});
+      ValueId v = C.B.call(*rfn, {}, birTy);
+      C.B.store_ty(birTy, slot, v);
+    }
+    return;
+  }
+
+  // For write and user-defined procedure calls, evaluate args as rvalues first.
+  if (C.lowerExprCallback) C.lowerExprCallback(argsHead);
 
   const bool isWrite   = (builtin == ::bucle::sem::BuiltinKind::Write);
   const bool isWriteln = (builtin == ::bucle::sem::BuiltinKind::WriteLn);
@@ -583,10 +611,6 @@ void impl_lower_call_stmt(LoweringContext& C,
     }
     return;
   }
-
-  if (builtin == ::bucle::sem::BuiltinKind::Read ||
-      builtin == ::bucle::sem::BuiltinKind::ReadLn)
-    return;
 
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);

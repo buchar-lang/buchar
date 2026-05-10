@@ -103,7 +103,7 @@ def discover_cases(base: pathlib.Path, pattern: str | None):
         yield case_dir
 
 
-def run_cmd(args, cwd: pathlib.Path):
+def run_cmd(args, cwd: pathlib.Path, stdin_input: str | None = None):
     env = os.environ.copy()
     lang_path = str(LANGUAGES_DIR)
     if "BUCHAR_LANG_PATH" in env:
@@ -118,6 +118,7 @@ def run_cmd(args, cwd: pathlib.Path):
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        input=stdin_input,
         text=True,
     )
     return proc.returncode, norm_text(proc.stdout), norm_text(proc.stderr)
@@ -249,7 +250,9 @@ def collect_case_outputs(case_dir: pathlib.Path, mode: str):
         return False, outputs, errors, out_dir
 
     exe_path = out_dir / f"{src.stem}.exe"
-    rc_run, exe_stdout, exe_stderr = run_cmd([str(exe_path)], cwd=ROOT)
+    stdin_path = case_dir / "stdin.txt"
+    stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
+    rc_run, exe_stdout, exe_stderr = run_cmd([str(exe_path)], cwd=ROOT, stdin_input=stdin_text)
     errors["run_exe"] = exe_stderr
     if rc_run != 0:
         return False, outputs, errors, out_dir

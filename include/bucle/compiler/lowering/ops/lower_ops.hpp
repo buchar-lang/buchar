@@ -87,13 +87,15 @@ void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,
                                const std::string& sequenceField);
 
-// writeFns: (type-name, write-function-name) pairs for builtin write/writeln dispatch.
+// writeFns: (type-name, write-fn-name) pairs for builtin write/writeln dispatch.
+// readFns:  (type-name, read-fn-name)  pairs for builtin read/readln dispatch.
 void impl_lower_call_stmt(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& calleeField,
                           const std::string& argumentsField,
                           const std::vector<std::pair<std::string, std::string>>& writeFns,
-                          const std::string& newlineFn);
+                          const std::string& newlineFn,
+                          const std::vector<std::pair<std::string, std::string>>& readFns = {});
 
 void impl_alloca_decl_idents(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,

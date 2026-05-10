@@ -20,6 +20,9 @@ struct Hooks {
   ::bucle::bir::Function* ensure_write_bool(::bucle::bir::Builder& B);
   ::bucle::bir::Function* ensure_write_cstr(::bucle::bir::Builder& B);
   ::bucle::bir::Function* ensure_newline   (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_read_i64  (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_read_f64  (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_read_cstr (::bucle::bir::Builder& B);
 };
 
 // Pascalli lowering context: extends the BUCLE shared LoweringContext with

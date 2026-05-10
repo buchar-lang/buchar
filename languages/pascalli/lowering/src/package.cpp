@@ -243,7 +243,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_call_stmt";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"writeFns\":{\"boolean\":\"write_bool\",\"integer\":\"write_i64\",\"real\":\"write_f64\",\"string\":\"write_cstr\"}}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"integer\":\"write_i64\",\"real\":\"write_f64\",\"string\":\"write_cstr\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProcedureCallStatementASTNode"] = std::move(hook);

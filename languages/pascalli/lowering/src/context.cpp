@@ -59,4 +59,26 @@ static ::bucle::bir::Function* find_function(::bucle::bir::Builder& B, const cha
   return &B.createFunction("write_newline", fnT);
 }
 
+::bucle::bir::Function* Hooks::ensure_read_i64(::bucle::bir::Builder& B) {
+  if (auto* function = find_function(B, "read_i64")) return function;
+  auto* i64 = B.typeI64();
+  auto* fnT = B.typeFn(i64, {});
+  return &B.createFunction("read_i64", fnT);
+}
+
+::bucle::bir::Function* Hooks::ensure_read_f64(::bucle::bir::Builder& B) {
+  if (auto* function = find_function(B, "read_f64")) return function;
+  auto* f64 = B.typeF64();
+  auto* fnT = B.typeFn(f64, {});
+  return &B.createFunction("read_f64", fnT);
+}
+
+::bucle::bir::Function* Hooks::ensure_read_cstr(::bucle::bir::Builder& B) {
+  // Reuses read_line() — the same function used by the inputln builtin.
+  if (auto* function = find_function(B, "read_line")) return function;
+  auto* i8Ptr = B.typePtr(B.typeI8());
+  auto* fnT = B.typeFn(i8Ptr, {});
+  return &B.createFunction("read_line", fnT);
+}
+
 } // namespace bucle::langs::pascalli::lowering

@@ -117,7 +117,12 @@
               "boolean": "write_bool",
               "string":  "write_cstr"
             },
-            "newlineFn": "write_newline"
+            "newlineFn": "write_newline",
+            "readFns": {
+              "integer": "read_i64",
+              "real":    "read_f64",
+              "string":  "read_line"
+            }
           }
         }
       ]
