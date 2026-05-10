@@ -192,6 +192,89 @@ static void defineReadF64BodyIfNeeded(llvm::Module& M) {
   B.CreateRet(result);
 }
 
+// Helper: declare a (f64)->f64 C math function if not yet present.
+static llvm::Function* getOrCreateF64Fn(llvm::Module& M, llvm::LLVMContext& C,
+                                        const char* name) {
+  if (auto* F = M.getFunction(name)) return F;
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* FT = llvm::FunctionType::get(f64Ty, {f64Ty}, false);
+  return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, name, &M);
+}
+
+static void definePascalAbsI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_abs_i64");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* x    = W->getArg(0);
+  auto* negX = B.CreateNeg(x);
+  auto* isNeg = B.CreateICmpSLT(x, llvm::ConstantInt::get(i64Ty, 0));
+  B.CreateRet(B.CreateSelect(isNeg, negX, x));
+}
+
+static void definePascalAbsF64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_abs_f64");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  // fabs via inline select: x < 0.0 ? -x : x
+  auto* x    = W->getArg(0);
+  auto* negX = B.CreateFNeg(x);
+  auto* isNeg = B.CreateFCmpOLT(x, llvm::ConstantFP::get(f64Ty, 0.0));
+  B.CreateRet(B.CreateSelect(isNeg, negX, x));
+}
+
+static void definePascalSqrtBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_sqrt");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  // Delegate to C library sqrt(double)
+  auto* sqrtF = getOrCreateF64Fn(M, C, "sqrt");
+  B.CreateRet(B.CreateCall(sqrtF, {W->getArg(0)}));
+}
+
+static void definePascalTruncBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_trunc");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  // C library trunc(double) -> double, then fptosi
+  auto* truncF = getOrCreateF64Fn(M, C, "trunc");
+  auto* truncated = B.CreateCall(truncF, {W->getArg(0)});
+  B.CreateRet(B.CreateFPToSI(truncated, i64Ty));
+}
+
+static void definePascalRoundBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_round");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  // C library round(double) -> double (half-away-from-zero), then fptosi
+  auto* roundF = getOrCreateF64Fn(M, C, "round");
+  auto* rounded = B.CreateCall(roundF, {W->getArg(0)});
+  B.CreateRet(B.CreateFPToSI(rounded, i64Ty));
+}
+
+static void definePascalOrdBoolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_ord_bool");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateZExt(W->getArg(0), i64Ty));
+}
+
 static void defineWriteNewlineBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("write_newline");
   if (!W || !W->empty()) return;
@@ -217,6 +300,12 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineReadLineBodyIfNeeded(module);
   defineReadI64BodyIfNeeded(module);
   defineReadF64BodyIfNeeded(module);
+  definePascalAbsI64BodyIfNeeded(module);
+  definePascalAbsF64BodyIfNeeded(module);
+  definePascalSqrtBodyIfNeeded(module);
+  definePascalTruncBodyIfNeeded(module);
+  definePascalRoundBodyIfNeeded(module);
+  definePascalOrdBoolBodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

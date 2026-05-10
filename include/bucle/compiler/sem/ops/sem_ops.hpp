@@ -132,6 +132,14 @@ void impl_sem_validate_assignment_types(SemOpState& s,
 // Emits a diagnostic and marks the call node as error-typed for any other kind.
 void impl_sem_validate_callee_is_procedure(SemOpState& s, const std::string& calleeField);
 
+// tableName: JSON table mapping BuiltinKind name → return type name.
+// argumentsField: AST field for the argument list (needed for "arg0" passthrough type).
+// When the table value is "arg0", the return type is copied from the first argument.
+// No-op if the current node has no resolvedCall builtin entry.
+void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
+                                               const std::string& tableName,
+                                               const std::string& argumentsField = {});
+
 // ---- Operator typing opcodes ----
 
 // operatorField / operandField: AST field names.
@@ -150,8 +158,6 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
 // ---- Builtin table opcodes ----
 
 void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableName);
-
-void impl_sem_set_type_from_builtin_call_table(SemOpState& s, const std::string& tableName);
 
 // ---- Array type opcodes ----
 

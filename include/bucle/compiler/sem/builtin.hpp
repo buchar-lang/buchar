@@ -17,7 +17,16 @@ enum class BuiltinKind {
   WriteLn,
   Read,
   ReadLn,
-  InputLn
+  InputLn,
+  // Standard scalar functions (L1)
+  Abs,
+  Sqr,
+  Trunc,
+  Round,
+  Sqrt,
+  Pred,
+  Succ,
+  Ord
 };
 
 struct CallBinding {

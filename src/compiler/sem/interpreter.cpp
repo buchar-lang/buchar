@@ -390,7 +390,9 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
   }
 
   if (op == "set_type_from_builtin_call_table") {
-    semops::impl_sem_set_type_from_builtin_call_table(s, args.value("table", ""));
+    semops::impl_sem_set_type_from_builtin_call_table(s,
+        args.value("table", ""),
+        args.value("argumentsField", ""));
     return true;
   }
 

@@ -487,10 +487,84 @@ void impl_emit_binary_op(LoweringContext& C,
   C.val[&node] = L;
 }
 
+static void emit_std_function(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              ::bucle::sem::BuiltinKind builtin,
+                              const std::string& argumentsField) {
+  const auto* argsHead = child_field(node, argumentsField);
+  const auto items = collect_sequence_items(argsHead);
+  if (items.empty()) return;
+  const auto* arg0 = items[0];
+  ValueId argV = C.val.count(arg0) ? C.val[arg0] : kNoValue;
+  if (argV == kNoValue) return;
+  const auto* argTy = resolved_type(C, arg0);
+  const bool isReal = argTy && argTy->kind == ::bucle::sem::TypeKind::Real;
+  const bool isBool = argTy && argTy->kind == ::bucle::sem::TypeKind::Boolean;
+
+  using Bk = ::bucle::sem::BuiltinKind;
+  switch (builtin) {
+    case Bk::Abs: {
+      if (isReal) {
+        Function* fn = ensure_fn(C, "pascal_abs_f64", C.B.typeF64(), {C.B.typeF64()});
+        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeF64());
+      } else {
+        Function* fn = ensure_fn(C, "pascal_abs_i64", C.B.typeI64(), {C.B.typeI64()});
+        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      }
+      break;
+    }
+    case Bk::Sqr:
+      C.val[&node] = isReal ? C.B.mul_f64(argV, argV) : C.B.mul_i64(argV, argV);
+      break;
+    case Bk::Trunc: {
+      Function* fn = ensure_fn(C, "pascal_trunc", C.B.typeI64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      break;
+    }
+    case Bk::Round: {
+      Function* fn = ensure_fn(C, "pascal_round", C.B.typeI64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      break;
+    }
+    case Bk::Sqrt: {
+      Function* fn = ensure_fn(C, "pascal_sqrt", C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Pred:
+      C.val[&node] = C.B.sub_i64(argV, C.B.const_i64(1));
+      break;
+    case Bk::Succ:
+      C.val[&node] = C.B.add_i64(argV, C.B.const_i64(1));
+      break;
+    case Bk::Ord: {
+      if (isBool) {
+        Function* fn = ensure_fn(C, "pascal_ord_bool", C.B.typeI64(), {C.B.typeI1()});
+        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      } else {
+        C.val[&node] = argV; // ord(integer) is identity
+      }
+      break;
+    }
+    default: break;
+  }
+}
+
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
                     const std::string& argumentsField) {
+  // Builtin function calls (abs, sqr, trunc, round, sqrt, pred, succ, ord).
+  // Arguments are already evaluated post-order before this function is invoked.
+  if (C.S) {
+    auto rcIt = C.S->resolvedCall.find(&node);
+    if (rcIt != C.S->resolvedCall.end() &&
+        rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
+      emit_std_function(C, node, rcIt->second.builtin, argumentsField);
+      return;
+    }
+  }
+
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
   if (!sym) return;

@@ -122,10 +122,18 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   auto bt = it->find(key);
   if (bt == it->end() || !bt->is_string()) return BuiltinKind::None;
   const std::string value = bt->get<std::string>();
-  if (value == "Write") return BuiltinKind::Write;
+  if (value == "Write")  return BuiltinKind::Write;
   if (value == "WriteLn") return BuiltinKind::WriteLn;
-  if (value == "Read") return BuiltinKind::Read;
+  if (value == "Read")   return BuiltinKind::Read;
   if (value == "ReadLn") return BuiltinKind::ReadLn;
+  if (value == "Abs")   return BuiltinKind::Abs;
+  if (value == "Sqr")   return BuiltinKind::Sqr;
+  if (value == "Trunc") return BuiltinKind::Trunc;
+  if (value == "Round") return BuiltinKind::Round;
+  if (value == "Sqrt")  return BuiltinKind::Sqrt;
+  if (value == "Pred")  return BuiltinKind::Pred;
+  if (value == "Succ")  return BuiltinKind::Succ;
+  if (value == "Ord")   return BuiltinKind::Ord;
   return BuiltinKind::None;
 }
 

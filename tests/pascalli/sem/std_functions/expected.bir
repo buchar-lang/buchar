@@ -1,0 +1,113 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = alloca.ptr()
+      %3 = const.i64 42
+      %4 = const.i64 0
+      %5 = sub.i64 %4, %3
+      %6 = call i64 @pascal_abs_i64(%5)
+      store.i64(%1, %6)
+      %7 = load.i64(%1)
+      call void @write_i64(%7)
+      call void @write_newline()
+      %8 = const.f64 3.14
+      %9 = const.f64 0
+      %10 = sub.f64 %9, %8
+      %11 = call f64 @pascal_abs_f64(%10)
+      store.f64(%2, %11)
+      %12 = load.f64(%2)
+      call void @write_f64(%12)
+      call void @write_newline()
+      %13 = const.i64 5
+      %14 = mul.i64 %13, %13
+      store.i64(%1, %14)
+      %15 = load.i64(%1)
+      call void @write_i64(%15)
+      call void @write_newline()
+      %16 = const.f64 2.5
+      %17 = mul.f64 %16, %16
+      store.f64(%2, %17)
+      %18 = load.f64(%2)
+      call void @write_f64(%18)
+      call void @write_newline()
+      %19 = const.f64 3.9
+      %20 = call i64 @pascal_trunc(%19)
+      store.i64(%1, %20)
+      %21 = load.i64(%1)
+      call void @write_i64(%21)
+      call void @write_newline()
+      %22 = const.f64 3.9
+      %23 = const.f64 0
+      %24 = sub.f64 %23, %22
+      %25 = call i64 @pascal_trunc(%24)
+      store.i64(%1, %25)
+      %26 = load.i64(%1)
+      call void @write_i64(%26)
+      call void @write_newline()
+      %27 = const.f64 3.7
+      %28 = call i64 @pascal_round(%27)
+      store.i64(%1, %28)
+      %29 = load.i64(%1)
+      call void @write_i64(%29)
+      call void @write_newline()
+      %30 = const.f64 3.2
+      %31 = call i64 @pascal_round(%30)
+      store.i64(%1, %31)
+      %32 = load.i64(%1)
+      call void @write_i64(%32)
+      call void @write_newline()
+      %33 = const.f64 9
+      %34 = call f64 @pascal_sqrt(%33)
+      store.f64(%2, %34)
+      %35 = load.f64(%2)
+      call void @write_f64(%35)
+      call void @write_newline()
+      %36 = const.i64 10
+      %37 = const.i64 1
+      %38 = sub.i64 %36, %37
+      store.i64(%1, %38)
+      %39 = load.i64(%1)
+      call void @write_i64(%39)
+      call void @write_newline()
+      %40 = const.i64 10
+      %41 = const.i64 1
+      %42 = add.i64 %40, %41
+      store.i64(%1, %42)
+      %43 = load.i64(%1)
+      call void @write_i64(%43)
+      call void @write_newline()
+      %44 = const.i64 1
+      %45 = call i64 @pascal_ord_bool(%44)
+      store.i64(%1, %45)
+      %46 = load.i64(%1)
+      call void @write_i64(%46)
+      call void @write_newline()
+      %47 = const.i64 0
+      %48 = call i64 @pascal_ord_bool(%47)
+      store.i64(%1, %48)
+      %49 = load.i64(%1)
+      call void @write_i64(%49)
+      call void @write_newline()
+      %50 = const.i64 0
+      ret.i32 %50
+  }
+  func pascal_abs_i64(): i64 {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_abs_f64(): f64 {
+  }
+  func write_f64(): void {
+  }
+  func pascal_trunc(): i64 {
+  }
+  func pascal_round(): i64 {
+  }
+  func pascal_sqrt(): f64 {
+  }
+  func pascal_ord_bool(): i64 {
+  }
+}

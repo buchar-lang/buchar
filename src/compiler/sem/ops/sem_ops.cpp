@@ -420,7 +420,9 @@ void impl_sem_bind_builtin_identifier(SemOpState& s, const std::string& tableNam
   s.sem.resolvedCall[s.currentNode] = binding;
 }
 
-void impl_sem_set_type_from_builtin_call_table(SemOpState& s, const std::string& tableName) {
+void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
+                                               const std::string& tableName,
+                                               const std::string& argumentsField) {
   if (!s.currentNode) return;
   if (!s.package.tables.contains(tableName)) return;
   auto callIt = s.sem.resolvedCall.find(s.currentNode);
@@ -428,12 +430,31 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s, const std::string&
   std::string kindName;
   switch (callIt->second.builtin) {
     case BuiltinKind::InputLn: kindName = "InputLn"; break;
+    case BuiltinKind::Abs:    kindName = "Abs";   break;
+    case BuiltinKind::Sqr:    kindName = "Sqr";   break;
+    case BuiltinKind::Trunc:  kindName = "Trunc"; break;
+    case BuiltinKind::Round:  kindName = "Round"; break;
+    case BuiltinKind::Sqrt:   kindName = "Sqrt";  break;
+    case BuiltinKind::Pred:   kindName = "Pred";  break;
+    case BuiltinKind::Succ:   kindName = "Succ";  break;
+    case BuiltinKind::Ord:    kindName = "Ord";   break;
     default: break;
   }
   if (kindName.empty()) return;
   const auto& table = s.package.tables[tableName];
   if (!table.is_object() || !table.contains(kindName)) return;
   const std::string typeName = table[kindName].get<std::string>();
+  // "arg0" means: inherit return type from the first argument
+  if (typeName == "arg0") {
+    if (argumentsField.empty()) return;
+    const auto* argsHead = child_field_node(*s.currentNode, argumentsField);
+    const auto items = collect_sequence_items(argsHead);
+    if (items.empty()) return;
+    auto typeIt = s.sem.resolvedType.find(items[0]);
+    if (typeIt != s.sem.resolvedType.end() && typeIt->second)
+      s.sem.resolvedType[s.currentNode] = typeIt->second;
+    return;
+  }
   const std::string key = canonicalize_name(typeName, s.package.namePolicy.caseSensitive);
   helpers::setBuiltinType(s.sem, s.currentNode, key);
 }

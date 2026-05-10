@@ -542,7 +542,8 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
 
   if (op == "set_type_from_builtin_call_table") {
     os << I << NS << "impl_sem_set_type_from_builtin_call_table(_s, "
-       << ::bucle::gen::cxx_string_literal(args.value("table", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("table", "")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("argumentsField", "")) << ");\n";
     return;
   }
 

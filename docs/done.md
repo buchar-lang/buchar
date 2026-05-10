@@ -2,6 +2,52 @@
 
 ## Pascalli language completeness — L1 (partial, continued)
 
+**L1-e — Standard scalar builtins: abs, sqr, trunc, round, sqrt, pred, succ, ord**
+
+New semantic infrastructure:
+- `builtin.hpp`: 8 new `BuiltinKind` values (`Abs`, `Sqr`, `Trunc`, `Round`,
+  `Sqrt`, `Pred`, `Succ`, `Ord`).
+- `helpers.cpp` (`builtinKindFromPackage`): 8 new name→kind mappings.
+- `sem_ops.hpp` / `sem_ops.cpp`: `impl_sem_set_type_from_builtin_call_table`
+  gains an `argumentsField` parameter; handles `"arg0"` sentinel value by
+  copying the resolved type of the first argument (used by `abs`, `sqr`,
+  `pred`, `succ` whose return type equals their argument type).
+- `interpreter.cpp`, `emit_sem_passes.cpp`: dispatch updated to pass
+  `argumentsField`.
+- `pascalli_sem.json`: 8 new entries in `builtins` table; `builtinReturnTypes`
+  extended (`"arg0"` for passthrough, fixed types for `Trunc`/`Round`/
+  `Sqrt`/`Ord`); `set_type_from_builtin_call_table` step added to
+  `function_call_type` (overrides the callee-return-type lookup for builtins).
+- Sem passes regenerated and submitted.
+
+New lowering:
+- `lower_ops.cpp` (`impl_emit_call`): checks `resolvedCall.builtin` before the
+  user-function `symToFn` lookup; dispatches to `emit_std_function` which:
+  - `abs` (integer): select-based `pascal_abs_i64(i64): i64`
+  - `abs` (real): inline `fneg`+`select` in `pascal_abs_f64`
+  - `sqr`: inline `mul_i64` / `mul_f64` — no runtime call
+  - `trunc`: C library `trunc(f64)→f64` + `fptosi` in `pascal_trunc`
+  - `round`: C library `round(f64)→f64` + `fptosi` in `pascal_round`
+  - `sqrt`: C library `sqrt(f64)→f64` in `pascal_sqrt`
+  - `pred`: inline `sub_i64(x, 1)` — no runtime call
+  - `succ`: inline `add_i64(x, 1)` — no runtime call
+  - `ord(boolean)`: `zext i1→i64` in `pascal_ord_bool`
+  - `ord(integer)`: identity (value passed through unchanged)
+- `llvm_runtime.cpp`: 6 new `defineXxx` functions wired into
+  `materializeBuiltinRuntime`. C math library (`sqrt`, `trunc`, `round`)
+  declared as external symbols (same pattern as `scanf`) to avoid
+  LLVM-version-dependent intrinsic API.
+- `bir_lowerer.cpp`: stable reference not updated (active paths use
+  `lower_ops.cpp` via `lowering_engine.cpp`).
+- `chr` deferred (requires char type).
+
+New test: `tests/pascalli/sem/std_functions` (13 assertions covering all 8
+  builtins including overloaded cases and sign handling for `trunc`).
+
+Validated: zero-warning build; `run_sem.py` → OK (38 tests, up from 37).
+
+---
+
 **L1-d — Short-circuit `and` / `or` for boolean operands**
 
 Boolean `and`/`or` previously emitted eager `and_i64`/`or_i64` even on i1

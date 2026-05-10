@@ -27,9 +27,8 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 Small, independent items; no new type infrastructure required.
 
-* **Standard scalar builtins** — `abs`, `trunc`, `round`, `sqrt`, `sqr`, `pred`,
-  `succ`, `ord`, `chr`. Each is one builtins-table entry + type signature + lowering
-  dispatch. `abs` requires an overloaded entry (integer and real variants).
+* **`chr` builtin** — requires a `char` type (not yet implemented). Deferred to L4
+  (enumeration types) or a dedicated character type phase.
 * **String standard operations** — `Length`, `Concat`, `Copy`, `Pos`, `Delete`,
   `Insert`. These map to C runtime helpers or a small inline runtime library.
 * **Type alias section** — `type MyInt = integer;` — new grammar rule, new

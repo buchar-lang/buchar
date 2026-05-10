@@ -20,13 +20,29 @@
       "write": "Write",
       "writeln": "WriteLn",
       "read": "Read",
-      "readln": "ReadLn"
+      "readln": "ReadLn",
+      "abs":   "Abs",
+      "sqr":   "Sqr",
+      "trunc": "Trunc",
+      "round": "Round",
+      "sqrt":  "Sqrt",
+      "pred":  "Pred",
+      "succ":  "Succ",
+      "ord":   "Ord"
     },
     "valueBuiltins": {
       "inputln": "InputLn"
     },
     "builtinReturnTypes": {
-      "InputLn": "string"
+      "InputLn": "string",
+      "Abs":   "arg0",
+      "Sqr":   "arg0",
+      "Trunc": "integer",
+      "Round": "integer",
+      "Sqrt":  "real",
+      "Pred":  "arg0",
+      "Succ":  "arg0",
+      "Ord":   "integer"
     },
     "declarationRoles": [
       "program_name",
@@ -1547,6 +1563,13 @@
               "op": "set_type_from_callee_return_type",
               "args": {
                 "calleeField": "CALLEE"
+              }
+            },
+            {
+              "op": "set_type_from_builtin_call_table",
+              "args": {
+                "table": "builtinReturnTypes",
+                "argumentsField": "ARGUMENTS"
               }
             },
             {
