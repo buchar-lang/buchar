@@ -367,6 +367,13 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "resolve_type_alias") {
+    semops::impl_sem_resolve_type_alias(s,
+        args.value("identField", "IDENT"),
+        args.value("typeField",  "TYPE"));
+    return true;
+  }
+
   if (op == "validate_assignment_types") {
     semops::impl_sem_validate_assignment_types(s,
         args.value("lhsField", ""),

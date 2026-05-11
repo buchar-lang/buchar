@@ -1075,6 +1075,29 @@
           "control": "continue"
         },
         {
+          "name": "type_alias_resolve",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeAliasDeclarationItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_type_alias",
+              "args": {
+                "identField": "IDENT",
+                "typeField":  "TYPE"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
           "name": "number_literal",
           "match": {
             "all": [

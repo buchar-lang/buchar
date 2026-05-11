@@ -127,10 +127,18 @@ void impl_sem_validate_assignment_types(SemOpState& s,
                                          const std::string& lhsField,
                                          const std::string& rhsField);
 
-// Declares a type alias (type Name = BaseType) in the enclosing scope.
+// collect_decls pass: registers the alias name as a TypeName symbol (declaredType=nullptr).
 // identField: field name of the alias identifier child.
-// typeField:  field name of the TypeSpecificationItemASTNode child (provides tname).
+// typeField:  ignored (present for opcode symmetry with resolve_type_alias).
 void impl_sem_declare_type_alias(SemOpState& s,
+                                  const std::string& identField,
+                                  const std::string& typeField);
+
+// resolve_types pass (post-order): fills in declaredType from resolvedType[TYPE_child].
+// Must run after array/scalar type specs are resolved so resolvedType[TYPE_child] is set.
+// identField: field name of the alias identifier child.
+// typeField:  field name of the type-spec child (ArrayTypeSpec or TypeSpecificationItem).
+void impl_sem_resolve_type_alias(SemOpState& s,
                                   const std::string& identField,
                                   const std::string& typeField);
 

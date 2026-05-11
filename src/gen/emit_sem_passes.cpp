@@ -595,6 +595,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_type_alias") {
+    os << I << NS << "impl_sem_resolve_type_alias(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("identField", "IDENT")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("typeField",  "TYPE"))  << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 

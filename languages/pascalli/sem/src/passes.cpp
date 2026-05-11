@@ -266,6 +266,10 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "ArrayTypeSpecificationASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_array_type_spec(_s, "LOW", "HIGH", "ELEMENT_TYPE");
   }
+  // rule: type_alias_resolve
+  if (nmatch(node, "TypeAliasDeclarationItemASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_type_alias(_s, "IDENT", "TYPE");
+  }
   // rule: number_literal
   if (nmatch(node, "NumberASTNode")) {
       ::bucle::sem::ops::impl_sem_infer_number_type_and_const(_s, "value");
