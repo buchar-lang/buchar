@@ -30,9 +30,6 @@ Small, independent items; no new type infrastructure required.
 * **String operations: `Delete`, `Insert`** — in-place mutation of `i8*` strings
   requires writable string buffers and length tracking. Deferred until the string
   representation is clarified (currently static buffers / bare `i8*`).
-* **Type alias section** — `type MyInt = integer;` — new grammar rule, new
-  `TypeAliasDeclarationASTNode`, semantic alias resolution (`TypeKind::Alias`
-  that resolves transparently to its base type).
 * **Runtime ownership decision** — decide whether the runtime stays
   LLVM-materialized (current) or is externalized as a separately built library.
 

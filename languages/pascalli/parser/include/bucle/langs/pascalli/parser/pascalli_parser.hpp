@@ -109,6 +109,7 @@ private:
   int parse_const_declaration();
   int parse_declaration();
   int parse_label_declaration();
+  int parse_type_alias_declaration();
   int parse_var_declaration();
   int parse_procedure_declaration();
   int parse_function_declaration();
@@ -132,6 +133,7 @@ private:
   int parse_goto_statement();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
+  int parse_type_alias_item();
   int parse_lvalue();
   int parse_variables_sequence();
   int parse_var_declaration_item();

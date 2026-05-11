@@ -7,7 +7,9 @@
 <declaration> =
     <label_declaration>
     ,
-    <const_declaration> 
+    <const_declaration>
+    ,
+    <type_alias_declaration>
     ,
     <var_declaration>
     ,

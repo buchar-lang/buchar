@@ -29,6 +29,13 @@
             PUSH RA
         }
     ,
+    // User-defined type alias used as a type name (e.g. var x: MyInt)
+    $ : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname $;
+            PUSH RA
+        }
+    ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound
@@ -43,5 +50,52 @@
             SETNODEB ELEMENT_TYPE RA;
             PUSH RB                               // [array_type_spec complete]
         }
+    ;
+
+// ---- Type alias section: type Name = BaseType; ----
+
+<type_alias_item> =
+    <identifier> '=' : {
+            PUSHTOKEN;
+        }
+    <type_specification> ';' : {
+            POP RA;                              // RA = type spec
+            POP RB;                              // RB = identifier
+            SETB role 'type_name_declaration';
+            CREATE RC TypeAliasDeclarationItemASTNode;
+            POPTOKENC;
+            SETNODEC IDENT RB;
+            SETNODEC TYPE RA;
+            PUSH RC
+        }
+    ;
+
+<type_alias_declaration> =
+    'type' : {
+            CREATE RA TypeAliasDeclarationBlockASTNode;
+            PUSH RA;
+        }
+    <type_alias_item> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ <type_alias_item> : {
+            POP RA;
+            POP RB;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC;
+        } ]
+    : {
+        POP RB;                                  // drop tail
+        POP RA;                                  // RA = head
+        POP RB;                                  // RB = block
+        SETNODEB ALIASES RA;
+        PUSH RB;
+    }
     ;
 

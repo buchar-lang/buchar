@@ -124,7 +124,8 @@ bool validate_instruction(const SemanticPackage& package,
     "validate_call_arguments",
     "validate_assignment_lhs",
     "validate_assignment_types",
-    "validate_callee_is_procedure"
+    "validate_callee_is_procedure",
+    "declare_type_alias"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

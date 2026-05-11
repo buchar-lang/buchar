@@ -41,6 +41,8 @@ class AssignmentStatementASTNode;
 class GotoStatementASTNode;
 class TypeSpecificationItemASTNode;
 class ArrayTypeSpecificationASTNode;
+class TypeAliasDeclarationItemASTNode;
+class TypeAliasDeclarationBlockASTNode;
 class VarDeclarationItemASTNode;
 class VarDeclarationBlockASTNode;
 } // namespace bucle::langs::pascalli::ast
@@ -79,6 +81,8 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::GotoStatementASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeSpecificationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::ArrayTypeSpecificationASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationItemASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationBlockASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationBlockASTNode&) = 0;
 };

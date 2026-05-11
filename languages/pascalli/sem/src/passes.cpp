@@ -155,6 +155,11 @@ static bool pascalli_collect_decls_process(
       ::bucle::sem::ops::impl_sem_declare_symbols_from_sequence(_s, "LABELS", ::bucle::sem::SymbolKind::Label, own_scope(sem, &node), true);
       return true;
   }
+  // rule: declare_type_alias
+  if (nmatch(node, "TypeAliasDeclarationItemASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_type_alias(_s, "IDENT", "TYPE");
+      return true;
+  }
   return true;
 }
 

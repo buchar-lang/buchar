@@ -127,6 +127,13 @@ void impl_sem_validate_assignment_types(SemOpState& s,
                                          const std::string& lhsField,
                                          const std::string& rhsField);
 
+// Declares a type alias (type Name = BaseType) in the enclosing scope.
+// identField: field name of the alias identifier child.
+// typeField:  field name of the TypeSpecificationItemASTNode child (provides tname).
+void impl_sem_declare_type_alias(SemOpState& s,
+                                  const std::string& identField,
+                                  const std::string& typeField);
+
 // calleeField: AST field name of the callee identifier child.
 // Verifies the callee resolves to a Procedure, Function, or Builtin symbol.
 // Emits a diagnostic and marks the call node as error-typed for any other kind.

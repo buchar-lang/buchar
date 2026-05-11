@@ -59,7 +59,8 @@
       "variable_declaration",
       "parameter",
       "const_declaration",
-      "label_declaration"
+      "label_declaration",
+      "type_name_declaration"
     ],
     "unaryOperatorTyping": [
       {
@@ -734,6 +735,27 @@
                   "kind": "literal",
                   "value": true
                 }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "declare_type_alias",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "TypeAliasDeclarationItemASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_type_alias",
+              "args": {
+                "identField": "IDENT",
+                "typeField":  "TYPE"
               }
             }
           ],

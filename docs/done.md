@@ -48,6 +48,38 @@ Validated: zero-warning build; `run_sem.py` → OK (38 tests, up from 37).
 
 ---
 
+**L1-g — Type alias section (`type Name = BaseType;`)**
+
+Grammar (`pascalli_types.bgsyn`): `<type_alias_item>` and `<type_alias_declaration>`
+rules using `TypeAliasDeclarationItemASTNode` / `TypeAliasDeclarationBlockASTNode`.
+Added `'type'` as a bare-identifier alternative in `<type_specification>` so alias
+names can be used as variable types. `<type_alias_declaration>` wired into
+`<declaration>` in `pascalli_declarations.bgsyn`.
+
+AST (`pascalli_ast.json`): two new nodes (`TypeAliasDeclarationItemASTNode` with
+IDENT+TYPE children, `TypeAliasDeclarationBlockASTNode` with ALIASES child).
+
+Semantic:
+- New `impl_sem_declare_type_alias` opcode: reads alias name from IDENT child,
+  base type name from TYPE child's `tname` field; resolves base type via
+  `ensureBuiltinType`; also handles alias-of-alias via `lookupSymbol` fallback;
+  declares a `SymbolKind::TypeName` symbol in the enclosing scope using the
+  existing `helpers::declareSymbol`.
+- `impl_sem_set_type_from_scalar_field` extended: after builtin lookup, if the
+  resolved type has kind Error, falls back to `lookupSymbol` in the enclosing
+  scope and uses the `TypeName` symbol's `declaredType`.
+- `"type_name_declaration"` added to `declarationRoles` so alias IDENT nodes
+  are not rebound by `resolve_names`.
+- `declare_type_alias` rule added to `collect_decls` pass in `pascalli_sem.json`.
+
+`TK_TYPE` keyword added to lexer. Lexer, parser, AST, sem passes regenerated
+and submitted. New test: `type_alias` — `MyInt`, `MyReal`, `Count = MyInt` (alias
+of an alias), arithmetic across aliased types.
+
+Validated: zero-warning build; `run_sem.py` → OK (40 tests, up from 39).
+
+---
+
 **L1-f — String standard operations: Length, Concat, Copy, Pos**
 
 4 new `BuiltinKind` values (`Length`, `Concat`, `Copy`, `Pos`); mapped in

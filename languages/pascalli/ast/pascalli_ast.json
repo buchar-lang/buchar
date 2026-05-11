@@ -290,6 +290,19 @@
             { "name": "HIGH", "kind": "child" },
             { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
+        },
+        {
+          "name": "TypeAliasDeclarationItemASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" },
+            { "name": "TYPE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "TypeAliasDeclarationBlockASTNode",
+          "fields": [
+            { "name": "ALIASES", "kind": "child" }
+          ]
         }
       ]
     },

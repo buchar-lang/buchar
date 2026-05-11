@@ -46,6 +46,32 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class TypeAliasDeclarationItemASTNode : public ::bucle::ast::ReflectableASTNode<TypeAliasDeclarationItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+public:
+    TypeAliasDeclarationItemASTNode() : IDENT(nullptr), TYPE(nullptr) {}
+    TypeAliasDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class TypeAliasDeclarationBlockASTNode : public ::bucle::ast::ReflectableASTNode<TypeAliasDeclarationBlockASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ALIASES;
+public:
+    TypeAliasDeclarationBlockASTNode() : ALIASES(nullptr) {}
+    explicit TypeAliasDeclarationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ALIASES);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ALIASES() const noexcept { return ALIASES.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

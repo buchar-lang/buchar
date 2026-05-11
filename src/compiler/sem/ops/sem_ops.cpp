@@ -165,6 +165,41 @@ void impl_sem_set_type_from_scalar_field(SemOpState& s, const std::string& field
   }
   const std::string key = canonicalize_name(typeName, s.package.namePolicy.caseSensitive);
   helpers::setBuiltinType(s.sem, s.currentNode, key);
+  // Fall back to scope lookup for user-defined type aliases
+  auto tyIt = s.sem.resolvedType.find(s.currentNode);
+  if (tyIt != s.sem.resolvedType.end() && tyIt->second &&
+      tyIt->second->kind == TypeKind::Error && s.enclosingScope) {
+    const Symbol* sym = helpers::lookupSymbol(s.enclosingScope, typeName, s.package);
+    if (sym && sym->kind == SymbolKind::TypeName && sym->declaredType)
+      s.sem.resolvedType[s.currentNode] = sym->declaredType;
+  }
+}
+
+void impl_sem_declare_type_alias(SemOpState& s,
+                                  const std::string& identField,
+                                  const std::string& typeField) {
+  if (!s.currentNode || !s.enclosingScope) return;
+  const auto* identNode = child_field_node(*s.currentNode, identField);
+  if (!identNode) return;
+  std::string aliasName;
+  if (!extract_identifier_like_text(*identNode, aliasName)) return;
+  const auto* typeNode = child_field_node(*s.currentNode, typeField);
+  if (!typeNode) return;
+  std::string baseName;
+  typeNode->getFieldStr("tname", baseName);
+  if (baseName.empty()) return;
+  const std::string baseKey = canonicalize_name(baseName, s.package.namePolicy.caseSensitive);
+  Type* baseType = helpers::ensureBuiltinType(s.sem, baseKey);
+  // Allow aliasing another alias already declared in scope
+  if (baseType && baseType->kind == TypeKind::Error) {
+    const Symbol* aliasSym = helpers::lookupSymbol(s.enclosingScope, baseName, s.package);
+    if (aliasSym && aliasSym->kind == SymbolKind::TypeName && aliasSym->declaredType)
+      baseType = const_cast<Type*>(aliasSym->declaredType);
+  }
+  if (!baseType || baseType->kind == TypeKind::Error) return;
+  const Symbol* sym = helpers::declareSymbol(s.sem, s.enclosingScope,
+      SymbolKind::TypeName, aliasName, identNode, /*isMutable=*/false, s.package);
+  if (sym) const_cast<Symbol*>(sym)->declaredType = baseType;
 }
 
 void impl_sem_set_value_category(SemOpState& s, ValueCategory category) {

@@ -23,15 +23,15 @@ struct _Node_statement {
 	const char* expected; 
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 2, 0, -1, 1, nullptr, 0, 39, "<compound_statement>" },
+  { 2, 0, -1, 1, nullptr, 0, 40, "<compound_statement>" },
   { 2, 0, 2, 3, nullptr, 0, 6, "<identifier>" },
   { 2, 0, -1, -1, nullptr, 0, 21, "<after_ident_statement_forking>" },
-  { 2, 0, -1, 4, nullptr, 0, 50, "<goto_statement>" },
+  { 2, 0, -1, 4, nullptr, 0, 51, "<goto_statement>" },
   { 2, 0, -1, 5, nullptr, 0, 13, "<if_statement>" },
   { 2, 0, -1, 6, nullptr, 0, 34, "<case_statement>" },
   { 2, 0, -1, 7, nullptr, 0, 16, "<while_statement>" },
-  { 2, 0, -1, 8, nullptr, 0, 42, "<repeat_statement>" },
-  { 2, 0, -1, 9, nullptr, 0, 43, "<loop_control_statement>" },
+  { 2, 0, -1, 8, nullptr, 0, 43, "<repeat_statement>" },
+  { 2, 0, -1, 9, nullptr, 0, 44, "<loop_control_statement>" },
   { 2, 0, -1, -1, nullptr, 0, 8, "<for_statement>" },
 };
 
@@ -59,15 +59,15 @@ int PascalliParser::parse_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 39: mr = this->parse_compound_statement(); break;
+          case 40: mr = this->parse_compound_statement(); break;
           case 6: mr = this->parse_identifier(); break;
           case 21: mr = this->parse_after_ident_statement_forking(); break;
-          case 50: mr = this->parse_goto_statement(); break;
+          case 51: mr = this->parse_goto_statement(); break;
           case 13: mr = this->parse_if_statement(); break;
           case 34: mr = this->parse_case_statement(); break;
           case 16: mr = this->parse_while_statement(); break;
-          case 42: mr = this->parse_repeat_statement(); break;
-          case 43: mr = this->parse_loop_control_statement(); break;
+          case 43: mr = this->parse_repeat_statement(); break;
+          case 44: mr = this->parse_loop_control_statement(); break;
           case 8: mr = this->parse_for_statement(); break;
           default: mr = 1; break;
         }
