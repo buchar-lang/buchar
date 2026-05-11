@@ -548,6 +548,14 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
       const Type* elem = helpers::getArrayElementType(symIt->second->declaredType);
       if (elem) elemType = elem;
+    } else {
+      // Nested access: varNode is an inner ArrayAccessASTNode, not a symbol.
+      // Its resolvedType holds the array type at that level (set post-order before us).
+      auto typeIt = s.sem.resolvedType.find(varNode);
+      if (typeIt != s.sem.resolvedType.end() && typeIt->second) {
+        const Type* elem = helpers::getArrayElementType(typeIt->second);
+        if (elem) elemType = elem;
+      }
     }
   }
   s.sem.resolvedType[s.currentNode] = elemType;

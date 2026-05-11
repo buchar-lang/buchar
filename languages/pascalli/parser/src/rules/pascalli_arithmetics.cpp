@@ -172,7 +172,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_5
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_6[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_operand_forking_8[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -212,10 +212,12 @@ static const _Node_after_ident_operand_forking g_nodes_after_ident_operand_forki
   { 1, 2000, 1, 3, g_code_after_ident_operand_forking_0, (int)(sizeof(g_code_after_ident_operand_forking_0)/sizeof(g_code_after_ident_operand_forking_0[0])), -1, "'('" },
   { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 5, "<argument_list>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
-  { 1, 2002, 4, 6, g_code_after_ident_operand_forking_3, (int)(sizeof(g_code_after_ident_operand_forking_3)/sizeof(g_code_after_ident_operand_forking_3[0])), -1, "'['" },
+  { 1, 2002, 4, 8, g_code_after_ident_operand_forking_3, (int)(sizeof(g_code_after_ident_operand_forking_3)/sizeof(g_code_after_ident_operand_forking_3[0])), -1, "'['" },
   { 2, 0, 5, -1, nullptr, 0, 3, "<expression>" },
-  { 1, 2003, -1, -1, g_code_after_ident_operand_forking_5, (int)(sizeof(g_code_after_ident_operand_forking_5)/sizeof(g_code_after_ident_operand_forking_5[0])), -1, "']'" },
-  { 0, 0, -1, -1, g_code_after_ident_operand_forking_6, (int)(sizeof(g_code_after_ident_operand_forking_6)/sizeof(g_code_after_ident_operand_forking_6[0])), -1, nullptr },
+  { 1, 2003, 6, -1, g_code_after_ident_operand_forking_5, (int)(sizeof(g_code_after_ident_operand_forking_5)/sizeof(g_code_after_ident_operand_forking_5[0])), -1, "']'" },
+  { 2, 0, 6, 7, nullptr, 0, 6, "<subscript_continuation>" },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 0, 0, -1, -1, g_code_after_ident_operand_forking_8, (int)(sizeof(g_code_after_ident_operand_forking_8)/sizeof(g_code_after_ident_operand_forking_8[0])), -1, nullptr },
 };
 
 int PascalliParser::parse_after_ident_operand_forking() {
@@ -244,6 +246,7 @@ int PascalliParser::parse_after_ident_operand_forking() {
         switch (N.calleeTag) {
           case 5: mr = this->parse_argument_list(); break;
           case 3: mr = this->parse_expression(); break;
+          case 6: mr = this->parse_subscript_continuation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -324,9 +327,9 @@ struct _Node_expression {
 	const char* expected; 
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, "<simple_expression>" },
-  { 2, 0, 2, 3, nullptr, 0, 23, "<binary_operands_relational>" },
-  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 27, "<simple_expression>" },
+  { 2, 0, 1, -1, nullptr, 0, 28, "<simple_expression>" },
+  { 2, 0, 2, 3, nullptr, 0, 24, "<binary_operands_relational>" },
+  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 28, "<simple_expression>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -354,8 +357,8 @@ int PascalliParser::parse_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 27: mr = this->parse_simple_expression(); break;
-          case 23: mr = this->parse_binary_operands_relational(); break;
+          case 28: mr = this->parse_simple_expression(); break;
+          case 24: mr = this->parse_binary_operands_relational(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -366,6 +369,150 @@ int PascalliParser::parse_expression() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "expression");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "array_element_rhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ArrayAccessASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ARRAY_VAR",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "array_element_rhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_subscript_continuation_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "INDEX",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_subscript_continuation {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_subscript_continuation g_nodes_subscript_continuation[] = {
+  { 1, 2002, 1, -1, g_code_subscript_continuation_0, (int)(sizeof(g_code_subscript_continuation_0)/sizeof(g_code_subscript_continuation_0[0])), -1, "'['" },
+  { 2, 0, 2, -1, nullptr, 0, 3, "<expression>" },
+  { 1, 2003, -1, -1, g_code_subscript_continuation_2, (int)(sizeof(g_code_subscript_continuation_2)/sizeof(g_code_subscript_continuation_2[0])), -1, "']'" },
+};
+
+int PascalliParser::parse_subscript_continuation() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "subscript_continuation");
+  for (;;) {
+    const auto& N = g_nodes_subscript_continuation[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "subscript_continuation");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 3: mr = this->parse_expression(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "subscript_continuation");
           return 0;
         } else {
           return -1;
@@ -566,18 +713,18 @@ struct _Node_operand {
 	const char* expected; 
 };
 static const _Node_operand g_nodes_operand[] = {
-  { 2, 0, 1, 2, nullptr, 0, 6, "<identifier>" },
+  { 2, 0, 1, 2, nullptr, 0, 7, "<identifier>" },
   { 2, 0, -1, -1, nullptr, 0, 2, "<after_ident_operand_forking>" },
-  { 2, 0, -1, 3, nullptr, 0, 14, "<number>" },
-  { 2, 0, -1, 4, nullptr, 0, 12, "<string>" },
+  { 2, 0, -1, 3, nullptr, 0, 13, "<number>" },
+  { 2, 0, -1, 4, nullptr, 0, 15, "<string>" },
   { 2, 0, -1, 5, nullptr, 0, 1, "<true>" },
-  { 2, 0, -1, 6, nullptr, 0, 18, "<false>" },
+  { 2, 0, -1, 6, nullptr, 0, 19, "<false>" },
   { 1, 2004, 7, 8, g_code_operand_6, (int)(sizeof(g_code_operand_6)/sizeof(g_code_operand_6[0])), -1, "'-'" },
-  { 2, 0, -1, -1, g_code_operand_7, (int)(sizeof(g_code_operand_7)/sizeof(g_code_operand_7[0])), 10, "<operand>" },
+  { 2, 0, -1, -1, g_code_operand_7, (int)(sizeof(g_code_operand_7)/sizeof(g_code_operand_7[0])), 11, "<operand>" },
   { 1, 2005, 9, 10, g_code_operand_8, (int)(sizeof(g_code_operand_8)/sizeof(g_code_operand_8[0])), -1, "'+'" },
-  { 2, 0, -1, -1, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), 10, "<operand>" },
+  { 2, 0, -1, -1, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), 11, "<operand>" },
   { 1, 2006, 11, 12, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), -1, "'not'" },
-  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 10, "<operand>" },
+  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 11, "<operand>" },
   { 1, 2000, 13, -1, nullptr, 0, -1, "'('" },
   { 2, 0, 14, -1, nullptr, 0, 3, "<expression>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
@@ -607,13 +754,13 @@ int PascalliParser::parse_operand() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 6: mr = this->parse_identifier(); break;
+          case 7: mr = this->parse_identifier(); break;
           case 2: mr = this->parse_after_ident_operand_forking(); break;
-          case 14: mr = this->parse_number(); break;
-          case 12: mr = this->parse_string(); break;
+          case 13: mr = this->parse_number(); break;
+          case 15: mr = this->parse_string(); break;
           case 1: mr = this->parse_true(); break;
-          case 18: mr = this->parse_false(); break;
-          case 10: mr = this->parse_operand(); break;
+          case 19: mr = this->parse_false(); break;
+          case 11: mr = this->parse_operand(); break;
           case 3: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
@@ -1326,7 +1473,7 @@ struct _Node_factor {
 	const char* expected; 
 };
 static const _Node_factor g_nodes_factor[] = {
-  { 2, 0, -1, -1, nullptr, 0, 10, "<operand>" },
+  { 2, 0, -1, -1, nullptr, 0, 11, "<operand>" },
 };
 
 int PascalliParser::parse_factor() {
@@ -1353,7 +1500,7 @@ int PascalliParser::parse_factor() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 10: mr = this->parse_operand(); break;
+          case 11: mr = this->parse_operand(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1434,9 +1581,9 @@ struct _Node_term {
 	const char* expected; 
 };
 static const _Node_term g_nodes_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 24, "<factor>" },
-  { 2, 0, 2, 3, nullptr, 0, 19, "<binary_operands_first_priority>" },
-  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 24, "<factor>" },
+  { 2, 0, 1, -1, nullptr, 0, 25, "<factor>" },
+  { 2, 0, 2, 3, nullptr, 0, 20, "<binary_operands_first_priority>" },
+  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 25, "<factor>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1464,8 +1611,8 @@ int PascalliParser::parse_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 24: mr = this->parse_factor(); break;
-          case 19: mr = this->parse_binary_operands_first_priority(); break;
+          case 25: mr = this->parse_factor(); break;
+          case 20: mr = this->parse_binary_operands_first_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1546,9 +1693,9 @@ struct _Node_simple_expression {
 	const char* expected; 
 };
 static const _Node_simple_expression g_nodes_simple_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 25, "<term>" },
-  { 2, 0, 2, 3, nullptr, 0, 20, "<binary_operands_second_priority>" },
-  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 25, "<term>" },
+  { 2, 0, 1, -1, nullptr, 0, 26, "<term>" },
+  { 2, 0, 2, 3, nullptr, 0, 21, "<binary_operands_second_priority>" },
+  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 26, "<term>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1576,8 +1723,8 @@ int PascalliParser::parse_simple_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 25: mr = this->parse_term(); break;
-          case 20: mr = this->parse_binary_operands_second_priority(); break;
+          case 26: mr = this->parse_term(); break;
+          case 21: mr = this->parse_binary_operands_second_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

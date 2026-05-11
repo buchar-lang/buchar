@@ -176,8 +176,8 @@ struct _Node_type_alias_declaration {
 };
 static const _Node_type_alias_declaration g_nodes_type_alias_declaration[] = {
   { 1, 2061, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'" },
-  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 52, "<type_alias_item>" },
-  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 52, "<type_alias_item>" },
+  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 53, "<type_alias_item>" },
+  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 53, "<type_alias_item>" },
   { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr },
 };
 
@@ -205,7 +205,7 @@ int PascalliParser::parse_type_alias_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 52: mr = this->parse_type_alias_item(); break;
+          case 53: mr = this->parse_type_alias_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -457,12 +457,12 @@ static const _Node_type_specification g_nodes_type_specification[] = {
   { 1, 1004, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, nullptr },
   { 1, 2059, 6, -1, nullptr, 0, -1, "'array'" },
   { 1, 2002, 7, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 8, -1, nullptr, 0, 14, "<number>" },
+  { 2, 0, 8, -1, nullptr, 0, 13, "<number>" },
   { 1, 2060, 9, -1, nullptr, 0, -1, "'..'" },
-  { 2, 0, 10, -1, nullptr, 0, 14, "<number>" },
+  { 2, 0, 10, -1, nullptr, 0, 13, "<number>" },
   { 1, 2003, 11, -1, nullptr, 0, -1, "']'" },
   { 1, 2031, 12, -1, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), -1, "'of'" },
-  { 2, 0, -1, -1, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), 47, "<type_specification>" },
+  { 2, 0, -1, -1, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), 48, "<type_specification>" },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -489,8 +489,8 @@ int PascalliParser::parse_type_specification() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 14: mr = this->parse_number(); break;
-          case 47: mr = this->parse_type_specification(); break;
+          case 13: mr = this->parse_number(); break;
+          case 48: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -597,9 +597,9 @@ struct _Node_type_alias_item {
 	const char* expected; 
 };
 static const _Node_type_alias_item g_nodes_type_alias_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 6, "<identifier>" },
+  { 2, 0, 1, -1, nullptr, 0, 7, "<identifier>" },
   { 1, 2018, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 47, "<type_specification>" },
+  { 2, 0, 3, -1, nullptr, 0, 48, "<type_specification>" },
   { 1, 2029, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'" },
 };
 
@@ -627,8 +627,8 @@ int PascalliParser::parse_type_alias_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 6: mr = this->parse_identifier(); break;
-          case 47: mr = this->parse_type_specification(); break;
+          case 7: mr = this->parse_identifier(); break;
+          case 48: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

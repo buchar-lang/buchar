@@ -86,19 +86,25 @@
         }
     ,
     '[' : {
-            // array element assignment: a[i] := v
+            // array element assignment: a[i] := v  or  a[i][j] := v
             POP RA;                              // RA = array var identifier
             SETA role 'array_base';
             CREATE RB ArrayAccessASTNode;
             SETNODEB ARRAY_VAR RA;
+            SETB role 'array_element_rhs';       // initial role; outermost overridden below
             PUSH RB                              // [array_access]
         }
-    <expression> ']' ':=' : {
+    <expression> ']' : {
             POP RA;                              // RA = index expression
             POP RB;                              // RB = array_access
             SETNODEB INDEX RA;
+            PUSH RB                              // [array_access with index]
+        }
+    [ <subscript_continuation> ]               // optional chained [index] for multi-dim
+    ':=' : {
+            POP RB;                              // RB = outermost array_access
             SETB role 'array_assignment_lhs';
-            PUSH RB;                             // [array_access with role]
+            PUSH RB;                             // [array_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
     <rvalue> : {

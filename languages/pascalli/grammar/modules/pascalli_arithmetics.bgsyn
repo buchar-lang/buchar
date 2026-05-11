@@ -9,7 +9,7 @@
 // Noncontextual note: each alternative starts with a distinct terminal: $, #, @, '-', '+', 'not', '('
 // ─────────────────────────────────────────────────────────────────────────────
 
-<after_ident_operand_forking> = 
+<after_ident_operand_forking> =
     '(' : {
                 // turn [var] → [call]
                 LOG <function_call_arguments> BEGIN;
@@ -27,7 +27,7 @@
                 SETNODEB ARGUMENTS RA;
                 PUSH RB                                // [call]
             }
-        ')' : { 
+        ')' : {
                 LOGINDENT DOWN;
                 LOG <function_call_arguments> END;
             }
@@ -46,11 +46,31 @@
                 SETNODEB INDEX RA;
                 PUSH RB                                // [array_access complete]
             }
+        [ <subscript_continuation> ]                   // optional chained [index] subscripts
     ,
     empty : {
                 POP RA;                                // RA = var
                 SETA role 'variable_operand_rhs';
                 PUSH RA;                                // [var]
+            }
+    ;
+
+// Zero-or-more chained subscripts: each '[' wraps the current ArrayAccessASTNode
+// in a new outer node. Used for multi-dimensional array access (a[i][j]).
+<subscript_continuation> =
+    '[' : {
+                POP RA;                                // RA = inner array_access (base)
+                SETA role 'array_element_rhs';        // confirm inner role
+                CREATE RB ArrayAccessASTNode;
+                SETNODEB ARRAY_VAR RA;
+                SETB role 'array_element_rhs';        // initial role; overridden by assignment ctx
+                PUSH RB                                // [new_array_access]
+            }
+        <expression> ']' : {
+                POP RA;                                // RA = new index
+                POP RB;                                // RB = new array_access
+                SETNODEB INDEX RA;
+                PUSH RB                                // [new_array_access complete]
             }
     ;
 

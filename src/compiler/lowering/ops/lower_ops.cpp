@@ -628,16 +628,25 @@ void impl_lower_array_access(LoweringContext& C,
                              const std::string& roleField) {
   const auto* varNode = child_field(node, varField);
   const auto* sym = varNode ? resolved_symbol(C, varNode) : nullptr;
-  const auto* arrTy = sym ? sym->declaredType : nullptr;
+  // For nested access, varNode is an inner ArrayAccessASTNode with no symbol.
+  // Fall back to its semantic type.
+  const auto* arrTy = sym ? sym->declaredType : resolved_type(C, varNode);
 
-  if (!sym || !arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array
-      || !arrTy->elementType) {
+  if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::Array || !arrTy->elementType) {
     C.val[&node] = C.B.const_i64(0);
     return;
   }
 
-  ensure_slot(C, sym);
-  ValueId basePtr = slot_for(C, sym);
+  // Base pointer: symbol slot for a plain variable, or the address computed
+  // by the inner subscript for a nested ArrayAccessASTNode.
+  ValueId basePtr = kNoValue;
+  if (sym) {
+    ensure_slot(C, sym);
+    basePtr = slot_for(C, sym);
+  } else if (varNode) {
+    auto addrIt = C.addr.find(varNode);
+    if (addrIt != C.addr.end()) basePtr = addrIt->second;
+  }
   if (basePtr == kNoValue) { C.val[&node] = C.B.const_i64(0); return; }
 
   const auto* indexNode = child_field(node, indexField);
@@ -645,18 +654,37 @@ void impl_lower_array_access(LoweringContext& C,
   ValueId indexVal = (indexNode && C.val.count(indexNode))
                      ? C.val[indexNode] : C.B.const_i64(0);
 
+  // Stride: for multi-dim arrays, the outer subscript must step by the product
+  // of all inner dimension sizes.  For a[1..3] of a[1..4] of integer:
+  //   outer stride = 4 (inner count), inner stride = 1.
+  long long stride = 1;
+  const ::bucle::sem::Type* innerTy = arrTy->elementType;
+  while (innerTy && innerTy->kind == ::bucle::sem::TypeKind::Array) {
+    stride *= innerTy->highBound - innerTy->lowBound + 1;
+    innerTy = innerTy->elementType;
+  }
+
   long long low = arrTy->lowBound;
-  ValueId offset = (low == 0) ? indexVal
-                               : C.B.sub_i64(indexVal, C.B.const_i64(low));
-  Type* elemBirTy = bir_type(C, arrTy->elementType);
+  ValueId adjustedIdx = (low == 0) ? indexVal
+                                    : C.B.sub_i64(indexVal, C.B.const_i64(low));
+  ValueId offset = (stride == 1) ? adjustedIdx
+                                  : C.B.mul_i64(adjustedIdx, C.B.const_i64(stride));
+
+  Type* elemBirTy = bir_type(C, innerTy);
   ValueId elemPtr = C.B.gep(elemBirTy, basePtr, offset);
+
+  // Always record the element address so outer subscripts can use it as base.
+  C.addr[&node] = elemPtr;
 
   std::string role;
   node.getFieldStr(roleField, role);
-  if (role == "array_assignment_lhs")
-    C.addr[&node] = elemPtr;
-  else
-    C.val[&node] = C.B.load_ty(elemBirTy, elemPtr);
+  if (role != "array_assignment_lhs") {
+    // Load scalar value only; intermediate array-typed subscripts carry no value.
+    if (!arrTy->elementType ||
+        arrTy->elementType->kind != ::bucle::sem::TypeKind::Array) {
+      C.val[&node] = C.B.load_ty(elemBirTy, elemPtr);
+    }
+  }
 }
 
 void impl_lower_assign(LoweringContext& C,

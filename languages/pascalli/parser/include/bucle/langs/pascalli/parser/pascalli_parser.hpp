@@ -86,6 +86,7 @@ private:
   int parse_after_ident_operand_forking();
   int parse_argument_list();
   int parse_expression();
+  int parse_subscript_continuation();
   int parse_operand();
   int parse_identifier();
   int parse_number();

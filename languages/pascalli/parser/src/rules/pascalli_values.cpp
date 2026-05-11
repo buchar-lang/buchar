@@ -504,10 +504,10 @@ struct _Node_cvalue {
 	const char* expected; 
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 14, "<number>" },
-  { 2, 0, -1, 2, nullptr, 0, 12, "<string>" },
+  { 2, 0, -1, 1, nullptr, 0, 13, "<number>" },
+  { 2, 0, -1, 2, nullptr, 0, 15, "<string>" },
   { 2, 0, -1, 3, nullptr, 0, 1, "<true>" },
-  { 2, 0, -1, -1, nullptr, 0, 18, "<false>" },
+  { 2, 0, -1, -1, nullptr, 0, 19, "<false>" },
 };
 
 int PascalliParser::parse_cvalue() {
@@ -534,10 +534,10 @@ int PascalliParser::parse_cvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 14: mr = this->parse_number(); break;
-          case 12: mr = this->parse_string(); break;
+          case 13: mr = this->parse_number(); break;
+          case 15: mr = this->parse_string(); break;
           case 1: mr = this->parse_true(); break;
-          case 18: mr = this->parse_false(); break;
+          case 19: mr = this->parse_false(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -568,7 +568,7 @@ struct _Node_lvalue {
 	const char* expected; 
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 6, "<identifier>" },
+  { 2, 0, -1, -1, nullptr, 0, 7, "<identifier>" },
 };
 
 int PascalliParser::parse_lvalue() {
@@ -595,7 +595,7 @@ int PascalliParser::parse_lvalue() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 6: mr = this->parse_identifier(); break;
+          case 7: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
