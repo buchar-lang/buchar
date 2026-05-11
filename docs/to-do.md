@@ -27,10 +27,9 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 Small, independent items; no new type infrastructure required.
 
-* **`chr` builtin** — requires a `char` type (not yet implemented). Deferred to L4
-  (enumeration types) or a dedicated character type phase.
-* **String standard operations** — `Length`, `Concat`, `Copy`, `Pos`, `Delete`,
-  `Insert`. These map to C runtime helpers or a small inline runtime library.
+* **String operations: `Delete`, `Insert`** — in-place mutation of `i8*` strings
+  requires writable string buffers and length tracking. Deferred until the string
+  representation is clarified (currently static buffers / bare `i8*`).
 * **Type alias section** — `type MyInt = integer;` — new grammar rule, new
   `TypeAliasDeclarationASTNode`, semantic alias resolution (`TypeKind::Alias`
   that resolves transparently to its base type).
@@ -78,6 +77,8 @@ handled by the existing parameter mode infrastructure.
 
 Depends on type system infrastructure from L2/L3.
 
+* **`chr` builtin** — `chr(integer): char`; requires a `char` type. Natural fit
+  here once enum/char infrastructure exists.
 * Grammar: `type Color = (Red, Green, Blue);`
 * AST: `EnumTypeASTNode` (VALUES), `EnumValueASTNode` (IDENT).
 * Semantic: each enumerant is a typed constant of `TypeKind::Enum`. `ord(e)` returns

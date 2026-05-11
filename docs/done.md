@@ -48,6 +48,30 @@ Validated: zero-warning build; `run_sem.py` → OK (38 tests, up from 37).
 
 ---
 
+**L1-f — String standard operations: Length, Concat, Copy, Pos**
+
+4 new `BuiltinKind` values (`Length`, `Concat`, `Copy`, `Pos`); mapped in
+`helpers.cpp`, `sem_ops.cpp` switch, `pascalli_sem.json` builtins and
+`builtinReturnTypes` tables. Sem passes regenerated and submitted.
+
+`emit_std_function` (`lower_ops.cpp`): multi-argument dispatch via
+`collect_sequence_items`; `call_v` used for 2- and 3-argument calls.
+4 new runtime functions in `llvm_runtime.cpp`:
+- `pascal_strlen(i8*) → i64`: delegates to C `strlen`.
+- `pascal_concat(i8*, i8*) → i8*`: `strcpy` + `strcat` into a 2 KB static buffer.
+- `pascal_copy(i8*, i64, i64) → i8*`: `strncpy(buf, s+(from-1), count)` with
+  explicit null-terminator into a 2 KB static buffer.
+- `pascal_pos(needle, haystack: i8*) → i64`: `strstr` + pointer arithmetic;
+  returns 1-based position or 0. Uses explicit basic-block ordering for
+  found/not-found branches.
+`Delete` and `Insert` deferred (require mutable string representation).
+
+New test: `tests/pascalli/sem/string_functions` (6 assertions).
+
+Validated: zero-warning build; `run_sem.py` → OK (39 tests, up from 38).
+
+---
+
 **L1-d — Short-circuit `and` / `or` for boolean operands**
 
 Boolean `and`/`or` previously emitted eager `and_i64`/`or_i64` even on i1

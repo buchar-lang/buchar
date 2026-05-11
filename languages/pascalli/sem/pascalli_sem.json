@@ -28,7 +28,11 @@
       "sqrt":  "Sqrt",
       "pred":  "Pred",
       "succ":  "Succ",
-      "ord":   "Ord"
+      "ord":    "Ord",
+      "length": "Length",
+      "concat": "Concat",
+      "copy":   "Copy",
+      "pos":    "Pos"
     },
     "valueBuiltins": {
       "inputln": "InputLn"
@@ -42,7 +46,11 @@
       "Sqrt":  "real",
       "Pred":  "arg0",
       "Succ":  "arg0",
-      "Ord":   "integer"
+      "Ord":    "integer",
+      "Length": "integer",
+      "Concat": "string",
+      "Copy":   "string",
+      "Pos":    "integer"
     },
     "declarationRoles": [
       "program_name",

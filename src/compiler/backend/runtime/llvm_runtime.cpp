@@ -265,6 +265,113 @@ static void definePascalRoundBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateFPToSI(rounded, i64Ty));
 }
 
+// Helper: declare a (i8*)->i8* or (i8*,i8*)->i8* C string function.
+static llvm::Function* getOrCreateStrFn(llvm::Module& M, llvm::LLVMContext& C,
+                                        const char* name,
+                                        llvm::Type* retTy,
+                                        std::initializer_list<llvm::Type*> params) {
+  if (auto* F = M.getFunction(name)) return F;
+  auto* FT = llvm::FunctionType::get(retTy, llvm::ArrayRef<llvm::Type*>(params), false);
+  return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, name, &M);
+}
+
+static void definePascalStrlenBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_strlen");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* strlenF = getOrCreateStrFn(M, C, "strlen", i64Ty, {i8Ptr});
+  B.CreateRet(B.CreateCall(strlenF, {W->getArg(0)}));
+}
+
+static void definePascalConcatBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_concat");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  // Static 2 KB concat buffer.
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 2048);
+  auto* bufG  = new llvm::GlobalVariable(M, bufTy, false,
+      llvm::GlobalValue::PrivateLinkage,
+      llvm::ConstantAggregateZero::get(bufTy), "_concat_buf");
+  bufG->setAlignment(llvm::MaybeAlign(1));
+  auto* strcpyF = getOrCreateStrFn(M, C, "strcpy", i8Ptr, {i8Ptr, i8Ptr});
+  auto* strcatF = getOrCreateStrFn(M, C, "strcat", i8Ptr, {i8Ptr, i8Ptr});
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* zero = llvm::ConstantInt::get(i32Ty, 0);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero, zero});
+  B.CreateCall(strcpyF, {bufPtr, W->getArg(0)});
+  B.CreateCall(strcatF, {bufPtr, W->getArg(1)});
+  B.CreateRet(bufPtr);
+}
+
+static void definePascalCopyBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_copy");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  // Static 2 KB copy buffer.
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 2048);
+  auto* bufG  = new llvm::GlobalVariable(M, bufTy, false,
+      llvm::GlobalValue::PrivateLinkage,
+      llvm::ConstantAggregateZero::get(bufTy), "_copy_buf");
+  bufG->setAlignment(llvm::MaybeAlign(1));
+  // strncpy(i8*, i8*, i64) -> i8*
+  auto* strncpyF = getOrCreateStrFn(M, C, "strncpy", i8Ptr, {i8Ptr, i8Ptr, i64Ty});
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero32, zero32});
+  // src = s + (from - 1)  [convert 1-based to 0-based]
+  auto* from0  = B.CreateSub(W->getArg(1), llvm::ConstantInt::get(i64Ty, 1));
+  auto* src    = B.CreateGEP(i8Ty, W->getArg(0), {from0});
+  B.CreateCall(strncpyF, {bufPtr, src, W->getArg(2)});
+  // Null-terminate: bufPtr[count] = '\0'
+  auto* termPtr = B.CreateGEP(i8Ty, bufPtr, {W->getArg(2)});
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), termPtr);
+  B.CreateRet(bufPtr);
+}
+
+static void definePascalPosBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_pos");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  // strstr(haystack, needle) -> i8*
+  auto* strstrF = getOrCreateStrFn(M, C, "strstr", i8Ptr, {i8Ptr, i8Ptr});
+  auto* found_bb    = llvm::BasicBlock::Create(C, "found", W);
+  auto* notfound_bb = llvm::BasicBlock::Create(C, "notfound", W);
+  auto* entry_bb    = llvm::BasicBlock::Create(C, "entry", W);
+  // Reorder blocks so entry comes first in the function
+  entry_bb->moveBefore(found_bb);
+  llvm::IRBuilder<> B(entry_bb);
+  auto* needle   = W->getArg(0);
+  auto* haystack = W->getArg(1);
+  auto* hit = B.CreateCall(strstrF, {haystack, needle});
+  auto* isNull = B.CreateICmpEQ(hit,
+      llvm::ConstantPointerNull::get(llvm::PointerType::get(i8Ty, 0)));
+  B.CreateCondBr(isNull, notfound_bb, found_bb);
+  B.SetInsertPoint(found_bb);
+  // Pascal Pos is 1-based: offset = (hit - haystack) + 1
+  auto* hitInt = B.CreatePtrToInt(hit, i64Ty);
+  auto* baseInt = B.CreatePtrToInt(haystack, i64Ty);
+  B.CreateRet(B.CreateAdd(B.CreateSub(hitInt, baseInt),
+                           llvm::ConstantInt::get(i64Ty, 1)));
+  B.SetInsertPoint(notfound_bb);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
+}
+
 static void definePascalOrdBoolBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("pascal_ord_bool");
   if (!W || !W->empty()) return;
@@ -306,6 +413,10 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   definePascalTruncBodyIfNeeded(module);
   definePascalRoundBodyIfNeeded(module);
   definePascalOrdBoolBodyIfNeeded(module);
+  definePascalStrlenBodyIfNeeded(module);
+  definePascalConcatBodyIfNeeded(module);
+  definePascalCopyBodyIfNeeded(module);
+  definePascalPosBodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

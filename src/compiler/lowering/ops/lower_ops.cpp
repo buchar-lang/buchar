@@ -542,8 +542,45 @@ static void emit_std_function(LoweringContext& C,
         Function* fn = ensure_fn(C, "pascal_ord_bool", C.B.typeI64(), {C.B.typeI1()});
         C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
       } else {
-        C.val[&node] = argV; // ord(integer) is identity
+        C.val[&node] = argV;
       }
+      break;
+    }
+    case Bk::Length: {
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_strlen", C.B.typeI64(), {strPtrTy});
+      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      break;
+    }
+    case Bk::Concat: {
+      if (items.size() < 2) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      if (a1 == kNoValue) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_concat", strPtrTy, {strPtrTy, strPtrTy});
+      std::vector<ValueId> args2 = {argV, a1};
+      C.val[&node] = C.B.call_v(*fn, args2, strPtrTy);
+      break;
+    }
+    case Bk::Copy: {
+      if (items.size() < 3) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      ValueId a2 = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
+      if (a1 == kNoValue || a2 == kNoValue) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_copy", strPtrTy, {strPtrTy, C.B.typeI64(), C.B.typeI64()});
+      std::vector<ValueId> args3 = {argV, a1, a2};
+      C.val[&node] = C.B.call_v(*fn, args3, strPtrTy);
+      break;
+    }
+    case Bk::Pos: {
+      if (items.size() < 2) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      if (a1 == kNoValue) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_pos", C.B.typeI64(), {strPtrTy, strPtrTy});
+      std::vector<ValueId> args2 = {argV, a1};
+      C.val[&node] = C.B.call_v(*fn, args2, C.B.typeI64());
       break;
     }
     default: break;

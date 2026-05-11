@@ -133,7 +133,11 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Sqrt")  return BuiltinKind::Sqrt;
   if (value == "Pred")  return BuiltinKind::Pred;
   if (value == "Succ")  return BuiltinKind::Succ;
-  if (value == "Ord")   return BuiltinKind::Ord;
+  if (value == "Ord")    return BuiltinKind::Ord;
+  if (value == "Length") return BuiltinKind::Length;
+  if (value == "Concat") return BuiltinKind::Concat;
+  if (value == "Copy")   return BuiltinKind::Copy;
+  if (value == "Pos")    return BuiltinKind::Pos;
   return BuiltinKind::None;
 }
 

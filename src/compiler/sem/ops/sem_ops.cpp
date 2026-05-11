@@ -437,7 +437,11 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Sqrt:   kindName = "Sqrt";  break;
     case BuiltinKind::Pred:   kindName = "Pred";  break;
     case BuiltinKind::Succ:   kindName = "Succ";  break;
-    case BuiltinKind::Ord:    kindName = "Ord";   break;
+    case BuiltinKind::Ord:    kindName = "Ord";    break;
+    case BuiltinKind::Length: kindName = "Length"; break;
+    case BuiltinKind::Concat: kindName = "Concat"; break;
+    case BuiltinKind::Copy:   kindName = "Copy";   break;
+    case BuiltinKind::Pos:    kindName = "Pos";    break;
     default: break;
   }
   if (kindName.empty()) return;

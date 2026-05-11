@@ -26,7 +26,12 @@ enum class BuiltinKind {
   Sqrt,
   Pred,
   Succ,
-  Ord
+  Ord,
+  // Standard string functions (L1)
+  Length,
+  Concat,
+  Copy,
+  Pos
 };
 
 struct CallBinding {
