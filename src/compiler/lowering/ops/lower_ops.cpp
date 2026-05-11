@@ -1082,6 +1082,7 @@ void impl_lower_routine_decl(LoweringContext& C,
   if (!identNode) return;
   std::string fnName;
   identNode->getFieldStr("identifier", fnName);
+  fnName = ::bucle::sem::canonicalize_name(fnName, C.identifiersCaseSensitive());
   const auto* sym = resolved_symbol(C, identNode);
 
   const ::bucle::sem::Type* retSemTy = nullptr;

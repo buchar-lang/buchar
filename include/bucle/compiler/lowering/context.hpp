@@ -71,6 +71,12 @@ struct LoweringContext {
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;
 
+  // Returns the identifier case-sensitivity policy from the semantic context,
+  // defaulting to case-sensitive when no context is available.
+  bool identifiersCaseSensitive() const {
+    return S ? S->identifiersCaseSensitive : true;
+  }
+
   explicit LoweringContext(::bucle::bir::Module& m,
                            const ::bucle::sem::Context* sem = nullptr)
       : M(m), B(&m), S(sem) {}

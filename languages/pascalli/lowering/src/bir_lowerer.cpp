@@ -24,10 +24,8 @@ using namespace bucle::bir;
 
 namespace bucle::langs::pascalli::lowering {
 
-static constexpr bool kPascalliIdentifiersCaseSensitive = true;
-
-static std::string canonical_identifier(std::string_view text) {
-  return ::bucle::sem::canonicalize_name(text, kPascalliIdentifiersCaseSensitive);
+static std::string canonical_identifier(std::string_view text, const Context& C) {
+  return ::bucle::sem::canonicalize_name(text, C.identifiersCaseSensitive());
 }
 
 static std::string canonical_operator(std::string_view text) {
@@ -112,8 +110,8 @@ static bool is_read_or_readln_call(const Context& C,
   const auto* id =
       dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(n.get_CALLEE());
   if (!id) return false;
-  const auto name = canonical_identifier(id->get_identifier());
-  return name == canonical_identifier("read") || name == canonical_identifier("readln");
+  const auto name = canonical_identifier(id->get_identifier(), C);
+  return name == canonical_identifier("read", C) || name == canonical_identifier("readln", C);
 }
 
 static bool is_writeln_call(const Context& C,
@@ -127,7 +125,7 @@ static bool is_writeln_call(const Context& C,
 
   const auto* id =
       dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(n.get_CALLEE());
-  return id && canonical_identifier(id->get_identifier()) == canonical_identifier("writeln");
+  return id && canonical_identifier(id->get_identifier(), C) == canonical_identifier("writeln", C);
 }
 
 static bool is_write_call(const Context& C,
@@ -141,7 +139,7 @@ static bool is_write_call(const Context& C,
 
   const auto* id =
       dynamic_cast<const ::bucle::langs::pascalli::ast::IdentifierASTNode*>(n.get_CALLEE());
-  return id && canonical_identifier(id->get_identifier()) == canonical_identifier("write");
+  return id && canonical_identifier(id->get_identifier(), C) == canonical_identifier("write", C);
 }
 
 static void emit_write_value(Context& C, const ::bucle::ast::BaseASTNode& node) {
@@ -589,7 +587,7 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::ProcedureDecl
   const auto* identNode = dynamic_cast<const IdentifierASTNode*>(n.get_IDENT());
   if (!identNode) return;
   const ::bucle::sem::Symbol* sym = resolved_symbol(C, *identNode);
-  const std::string fnName = canonical_identifier(identNode->get_identifier());
+  const std::string fnName = canonical_identifier(identNode->get_identifier(), C);
 
   auto paramTypes = collectParamTypes(C, n.get_PARAMETERS());
   Type* retTy = C.B.typeVoid();
@@ -615,7 +613,7 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::FunctionDecla
   const auto* identNode = dynamic_cast<const IdentifierASTNode*>(n.get_IDENT());
   if (!identNode) return;
   const ::bucle::sem::Symbol* sym = resolved_symbol(C, *identNode);
-  const std::string fnName = canonical_identifier(identNode->get_identifier());
+  const std::string fnName = canonical_identifier(identNode->get_identifier(), C);
 
   auto paramTypes = collectParamTypes(C, n.get_PARAMETERS());
 
@@ -976,7 +974,7 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::LabelEntryPoi
   using namespace ::bucle::langs::pascalli::ast;
   const auto* labelId = dynamic_cast<const IdentifierASTNode*>(n.get_LABEL());
   if (!labelId) return;
-  const std::string name = "label." + canonical_identifier(labelId->get_identifier());
+  const std::string name = "label." + canonical_identifier(labelId->get_identifier(), C);
   BasicBlock& labelBB = getOrCreateLabelBlock(name);
 
   // Fall through from current block (unless already terminated, e.g. dead code after goto)
@@ -990,7 +988,7 @@ void BirLowererVisitor::visit(const ::bucle::langs::pascalli::ast::GotoStatement
   using namespace ::bucle::langs::pascalli::ast;
   const auto* labelId = dynamic_cast<const IdentifierASTNode*>(n.get_LABEL());
   if (!labelId) return;
-  const std::string name = "label." + canonical_identifier(labelId->get_identifier());
+  const std::string name = "label." + canonical_identifier(labelId->get_identifier(), C);
   BasicBlock& labelBB = getOrCreateLabelBlock(name);
 
   if (!blockHasTerminator(C.B.BB)) C.B.br(labelBB.name);

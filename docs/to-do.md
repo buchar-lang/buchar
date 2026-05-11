@@ -11,7 +11,6 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ### Semantic generation
 
-* Thread identifier case-sensitivity policy from language manifests into shared semantic helpers so Pascalli can switch to case-insensitive handling without semantic-pass rewrites.
 * Implement semantic dump / inspection tools for `bucle::sem`; expose in CLI commands.
 
 ---

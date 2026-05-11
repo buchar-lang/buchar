@@ -32,6 +32,9 @@ struct SemDiagnostic {
 
 struct Context {
   std::string languageKey;
+  // Identifier case policy: true = case-sensitive (Pascalli default).
+  // Set by runSemanticPipeline from the language's namePolicy in its sem JSON.
+  bool identifiersCaseSensitive = true;
   std::vector<SemDiagnostic> errors;
 
   std::vector<std::unique_ptr<Scope>> scopes;
