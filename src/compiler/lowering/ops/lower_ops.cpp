@@ -97,9 +97,16 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
       sym->kind != ::bucle::sem::SymbolKind::Parameter) return;
   const auto* ty = sym->declaredType;
   if (ty && ty->kind == ::bucle::sem::TypeKind::Array && ty->elementType) {
-    Type* elemTy = bir_type(C, ty->elementType);
-    long long count = ty->highBound - ty->lowBound + 1;
-    C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(count));
+    // Flatten multi-dimensional arrays: multiply all dimension sizes and use
+    // the scalar element type. a[1..3] of a[1..4] of integer → alloca(i64, 12).
+    long long totalCount = 1;
+    const ::bucle::sem::Type* cursor = ty;
+    while (cursor && cursor->kind == ::bucle::sem::TypeKind::Array) {
+      totalCount *= cursor->highBound - cursor->lowBound + 1;
+      cursor = cursor->elementType;
+    }
+    Type* elemTy = bir_type(C, cursor);
+    C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(totalCount));
   } else {
     C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
   }

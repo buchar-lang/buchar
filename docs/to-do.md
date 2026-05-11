@@ -50,19 +50,6 @@ jointly: grammar without lowering compiles but produces wrong BIR.
 
 ---
 
-**MDA-1 — Verify nested array variable declarations**
-
-After MDA-0, confirm that `var m: array[1..3] of array[1..4] of integer;`
-allocates correctly. The alloca for `m` must use
-`alloca_array(elemTy, outerCount)` where `elemTy` is the inner array type
-(`array[1..4] of integer`, which is itself an array type in BIR). The existing
-`ensure_slot` in the lowering calls `alloca_array` for `TypeKind::Array`; for
-nested arrays `elemTy` would be the inner array's BIR struct type. Verify the
-BIR is well-formed and the LLVM output produces a flat memory block of the
-correct total size (3 × 4 × 8 bytes for `array[1..3] of array[1..4] of integer`).
-
----
-
 **MDA-2 + MDA-3 — Multi-dim subscript access: grammar + lowering** (joint)
 
 *Grammar (`pascalli_arithmetics.bgsyn`, `pascalli_statements.bgsyn`):*
