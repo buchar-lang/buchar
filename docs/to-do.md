@@ -34,23 +34,6 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### MDA — Multi-dimensional arrays
-
-Extends the existing 1D array infrastructure. All four phases must complete
-before multi-dim arrays are usable end-to-end. MDA-2 and MDA-3 are done
-jointly: grammar without lowering compiles but produces wrong BIR.
-
-**Confirmed current state** (verified by compilation):
-- `var m: array[1..3] of array[1..4] of integer;` — parses and resolves
-  semantically; the nested `ArrayTypeSpecificationASTNode` is the ELEMENT_TYPE
-  of the outer, resolved post-order. Alloca and GEP not yet correct for the
-  nested case (depends on MDA-0 completing first).
-- `m[i][j]` — parse error at the second `[`; the grammar has no rule for
-  subscripting a non-identifier expression.
-
----
-
-
 #### L2 — Record types (foundational investment)
 
 Prerequisite for L3 (pointers). Everything interesting done with pointers in Pascal
