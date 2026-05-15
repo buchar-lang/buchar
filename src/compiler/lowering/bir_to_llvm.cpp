@@ -57,8 +57,14 @@ static llvm::Type* lowerType(const bucle::bir::Type* T, llvm::LLVMContext& C) {
       uint64_t count = T->bits ? T->bits : 0;
       return llvm::ArrayType::get(elem, count);
     }
-    case TK::Struct:
-      return llvm::StructType::create(C, T->name.empty() ? "anon.struct" : T->name);
+    case TK::Struct: {
+      std::vector<llvm::Type*> fieldTys;
+      fieldTys.reserve(T->params.size());
+      for (auto* p : T->params)
+        fieldTys.push_back(lowerType(p, C));
+      return llvm::StructType::create(C, fieldTys,
+                                      T->name.empty() ? "anon.struct" : T->name);
+    }
     case TK::Function: {
       if (T->params.empty())
         return llvm::FunctionType::get(llvm::Type::getVoidTy(C), /*isVarArg*/ false);
@@ -364,6 +370,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::Store:
           case Op::Alloca:
           case Op::GEP:
+          case Op::GEPStruct:
           case Op::Br: case Op::CondBr: case Op::Phi:
           case Op::Select: case Op::Cast:
             // Op::Arg — read the Nth llvm::Argument of the current function
@@ -455,6 +462,20 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               llvm::Value* countV = I.ops.empty() ? nullptr : valueOrNull(I.ops[0]);
               llvm::Value* V = countV ? B.CreateAlloca(elemTy, countV)
                                       : B.CreateAlloca(elemTy);
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::GEPStruct) {
+              if (I.ops.empty() || !I.ty) break;
+              llvm::Value* Ptr = valueOrNull(I.ops[0]);
+              if (!Ptr) break;
+              // I.ty is the BIR struct type; field index is in immI64.
+              llvm::Type* structTy = lowerType(I.ty, C);
+              unsigned fieldIdx = static_cast<unsigned>(I.immI64);
+              auto* zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
+              auto* idx32  = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), fieldIdx);
+              llvm::Value* V = B.CreateInBoundsGEP(structTy, Ptr, {zero32, idx32});
               putIfHasResult(I, V);
               break;
             }

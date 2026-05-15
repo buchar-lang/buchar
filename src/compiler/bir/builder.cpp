@@ -298,6 +298,14 @@ Type* Builder::typeArray(Type* elemTy, unsigned count) {
   return append_type(M, std::move(T));
 }
 
+Type* Builder::typeStruct(const std::string& name, const std::vector<Type*>& fieldTypes) {
+  Type T;
+  T.kind = TypeKind::Struct;
+  T.name = name;
+  T.params = fieldTypes;
+  return append_type(M, std::move(T));
+}
+
 ValueId Builder::alloca_array(Type* elemTy, ValueId countVal) {
   Instr I;
   I.op = Op::Alloca;
@@ -313,6 +321,16 @@ ValueId Builder::gep(Type* elemTy, ValueId ptr, ValueId idx) {
   I.hasResult = true;
   I.ty = typePtr(elemTy);  // result: ptr to element
   I.ops = {ptr, idx};
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx) {
+  Instr I;
+  I.op = Op::GEPStruct;
+  I.hasResult = true;
+  I.ty = structTy;                              // struct type; lowering uses it for CreateInBoundsGEP
+  I.immI64 = static_cast<long long>(fieldIdx);
+  I.ops = {ptr};
   return emit(std::move(I)).id;
 }
 

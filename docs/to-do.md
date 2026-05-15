@@ -39,14 +39,68 @@ Small, independent items; no new type infrastructure required.
 Prerequisite for L3 (pointers). Everything interesting done with pointers in Pascal
 is done through records.
 
-* Grammar (`pascalli_types.bgsyn`): `type T = record field: type; ... end;`
-* AST: `RecordTypeASTNode` (FIELDS), `FieldDeclarationItemASTNode` (IDENT, TYPE),
-  `FieldAccessASTNode` (RECORD_VAR, FIELD_NAME, role).
-* Semantic: `TypeKind::Record` with a named-field table. Field access resolves to
-  field type. Field index must be resolved at semantic time so lowering can emit
-  a constant GEP without re-scanning field lists.
-* Lowering: `typeStruct(...)` in BIR. Field access via GEP at resolved index.
-  Record-typed variables use `alloca` of the struct type.
+Decisions locked in:
+- `record ... end` is valid as an inline `<type_specification>` everywhere (var, params, type aliases).
+- BIR struct field access uses a new `Op::GEPStruct` instruction (not reusing `Op::GEP`).
+- Chained field access `p.inner.x` (for nested records) is included in this phase,
+  via a `<field_access_continuation>` grammar rule mirroring `<subscript_continuation>`.
+
+**R2-0 — BIR struct body + `Op::GEPStruct` (BUCLE infrastructure)**
+- `include/bucle/compiler/bir/instruction.hpp`: add `Op::GEPStruct` enum value
+- `include/bucle/compiler/bir/builder.hpp`: declare `typeStruct(name, fieldTypes)`,
+  `gep_struct(structTy, ptr, fieldIdx)`
+- `src/compiler/bir/builder.cpp`: implement both; `gep_struct` emits `Op::GEPStruct`
+  with `immI64 = fieldIdx`
+- `src/compiler/lowering/bir_to_llvm.cpp`: complete `TK::Struct` case (set body
+  from `T->params`); add `Op::GEPStruct` case emitting two-index `CreateInBoundsGEP`
+  `{i32 0, i32 fieldIdx}`
+
+**R2-1 — `TypeKind::Record` in sem (BUCLE infrastructure)**
+- `include/bucle/compiler/sem/type.hpp`: add `TypeKind::Record`; add
+  `std::vector<std::string> fieldNames` and `std::vector<const Type*> fieldTypes`
+  to `sem::Type`
+- `include/bucle/compiler/sem/helpers.hpp` + `src/compiler/sem/helpers.cpp`:
+  add `createRecordType`, `getRecordFieldType`, `getRecordFieldIndex`
+
+**R2-2 — Grammar + AST**
+- `pascalli_types.bgsyn`: new `<field_declaration_item>` rule
+  (`<identifier> ':' <type_specification> ';'` → `FieldDeclarationItemASTNode(IDENT, TYPE)`
+  with role `field_name_declaration`); new `<record_type_spec>` rule
+  (`'record' <field_declaration_item>+ 'end'` → `RecordTypeSpecificationASTNode(FIELDS)`);
+  add `record` alternative to `<type_specification>`
+- `pascalli_arithmetics.bgsyn` (`<after_ident_operand_forking>`): add `'.'` alternative
+  for expression field access; new `<field_access_continuation>` rule for chained `.x.y`
+- `pascalli_statements.bgsyn` (`<after_ident_statement_forking>`): add `'.'` alternative
+  for assignment LHS with optional continuation chain
+- `pascalli_ast.json` `pascalli_types` batch: `RecordTypeSpecificationASTNode (FIELDS)`,
+  `FieldDeclarationItemASTNode (IDENT, TYPE)`
+- `pascalli_ast.json` `pascalli_values` batch: `FieldAccessASTNode (RECORD_VAR, FIELD_NAME, role)`
+- Add `TK_RECORD` keyword to lexer spec; regenerate and submit lexer, parser, AST
+
+**R2-3 — Semantic passes**
+- `pascalli_sem.json`: add `"field_name_declaration"` to `declarationRoles`; add
+  `record_type_specification` rule in `resolve_types` pass (opcode
+  `resolve_record_type_spec(fieldsField)`) and `field_access_type` rule (opcode
+  `resolve_field_access_type(recordVarField, fieldNameField, roleField)`)
+- `sem_ops.hpp` / `sem_ops.cpp`: `impl_sem_resolve_record_type_spec`,
+  `impl_sem_resolve_field_access_type`
+- `interpreter.cpp`, `validator.cpp`, `emit_sem_passes.cpp`: dispatch for both new opcodes
+- Regenerate and submit sem passes
+
+**R2-4 — Lowering**
+- `lower_ops.cpp`: `bir_type()` handles `TypeKind::Record` → build BIR struct;
+  `ensure_slot()` handles `TypeKind::Record` → `alloca_ty(structBirType)`;
+  new `impl_lower_field_access(...)`: get base ptr from slot or `C.addr` (for chains),
+  call `gep_struct`, store in `C.addr[&node]`, load to `C.val` for scalar RHS only
+- `src/compiler/dyn-lower/validator.cpp`: add `"lower_field_access"` to allowed ops
+- `pascalli_lower.json`: add `FieldAccessASTNode` hook with `lower_field_access` opcode
+- Regenerate and submit lowering engine
+
+**R2-5 — Tests**
+- `tests/pascalli/sem/record_basic/`: Point record, assign/read x and y, print
+- `tests/pascalli/sem/record_alias/`: type alias for record, use as var type and param
+- `tests/pascalli/sem/record_nested/`: record field of record type, chained `p.inner.v`
+- `tests/pascalli/sem/record_param/`: record as value param and `var` param
 
 ---
 

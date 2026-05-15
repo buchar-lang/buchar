@@ -23,7 +23,7 @@ enum class Op {
   URem, SRem,
   And, Or, Xor, Shl, LShr, AShr,
   Icmp, Fcmp,
-  Load, Store, Alloca, GEP,
+  Load, Store, Alloca, GEP, GEPStruct,
   Call, Ret, Br, CondBr, Phi,
   Select, Cast
 };
