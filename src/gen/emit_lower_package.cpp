@@ -372,6 +372,36 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_deref") {
+    os << I << NS << "impl_lower_deref(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("ptrField",  "POINTER")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField", "role"))    << ");\n";
+    return;
+  }
+
+  if (op == "lower_address_of") {
+    os << I << NS << "impl_lower_address_of(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField", "VARIABLE")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_nil") {
+    os << I << NS << "impl_lower_nil(C_, node);\n";
+    return;
+  }
+
+  if (op == "lower_new_stmt") {
+    os << I << NS << "impl_lower_new_stmt(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("ptrVarField", "POINTER_VAR")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_dispose_stmt") {
+    os << I << NS << "impl_lower_dispose_stmt(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("ptrVarField", "POINTER_VAR")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

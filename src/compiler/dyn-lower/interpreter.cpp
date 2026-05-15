@@ -404,6 +404,36 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_deref") {
+    ops::impl_lower_deref(C_, node,
+      args.value("ptrField",  "POINTER"),
+      args.value("roleField", "role"));
+    return true;
+  }
+
+  if (op == "lower_address_of") {
+    ops::impl_lower_address_of(C_, node,
+      args.value("varField", "VARIABLE"));
+    return true;
+  }
+
+  if (op == "lower_nil") {
+    ops::impl_lower_nil(C_, node);
+    return true;
+  }
+
+  if (op == "lower_new_stmt") {
+    ops::impl_lower_new_stmt(C_, node,
+      args.value("ptrVarField", "POINTER_VAR"));
+    return true;
+  }
+
+  if (op == "lower_dispose_stmt") {
+    ops::impl_lower_dispose_stmt(C_, node,
+      args.value("ptrVarField", "POINTER_VAR"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

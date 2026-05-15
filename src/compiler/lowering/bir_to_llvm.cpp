@@ -374,6 +374,9 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::Alloca:
           case Op::GEP:
           case Op::GEPStruct:
+          case Op::PtrNull:
+          case Op::New:
+          case Op::Dispose:
           case Op::Br: case Op::CondBr: case Op::Phi:
           case Op::Select: case Op::Cast:
             // Op::Arg — read the Nth llvm::Argument of the current function

@@ -1226,4 +1226,91 @@ void impl_lower_routine_decl(LoweringContext& C,
     lower_subroutine_body(C, impl, *fn, paramsNode, retSemTy);
 }
 
+void impl_lower_deref(LoweringContext& C,
+                      const ::bucle::ast::BaseASTNode& node,
+                      const std::string& ptrField,
+                      const std::string& roleField) {
+  const auto* ptrNode = child_field(node, ptrField);
+  // The pointer_base identifier was loaded by impl_load_symbol_value;
+  // C.val[ptrNode] holds the pointer value.
+  ValueId ptrVal = ptrNode && C.val.count(ptrNode) ? C.val[ptrNode] : kNoValue;
+  if (ptrVal == kNoValue) return;
+
+  std::string role;
+  node.getFieldStr(roleField, role);
+
+  if (role == "deref_lhs") {
+    // The pointer value IS the write address; lower_assign reads C.addr[node].
+    C.addr[&node] = ptrVal;
+  } else {
+    // Load the pointee value through the pointer.
+    const auto* semPtrTy = resolved_type(C, ptrNode);
+    if (!semPtrTy && ptrNode) {
+      const auto* sym = resolved_symbol(C, ptrNode);
+      if (sym) semPtrTy = sym->declaredType;
+    }
+    const ::bucle::sem::Type* pointeeSemTy = nullptr;
+    if (semPtrTy && semPtrTy->kind == ::bucle::sem::TypeKind::Pointer)
+      pointeeSemTy = semPtrTy->pointeeType;
+    Type* pointeeBirTy = bir_type(C, pointeeSemTy);
+    C.val[&node] = C.B.load_ty(pointeeBirTy, ptrVal);
+  }
+}
+
+void impl_lower_address_of(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& varField) {
+  const auto* varNode = child_field(node, varField);
+  const auto* sym = resolved_symbol(C, varNode);
+  ensure_slot(C, sym);
+  ValueId slot = slot_for(C, sym);
+  if (slot == kNoValue) return;
+  C.val[&node] = slot;
+}
+
+void impl_lower_nil(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node) {
+  const auto* semTy = resolved_type(C, &node);
+  Type* birPtrTy = bir_type(C, semTy); // TypeKind::Pointer(void) → typePtr(typeI64())
+  C.val[&node] = C.B.ptr_null(birPtrTy);
+}
+
+void impl_lower_new_stmt(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& ptrVarField) {
+  const auto* ptrVarNode = child_field(node, ptrVarField);
+  const auto* sym = resolved_symbol(C, ptrVarNode);
+  if (!sym || !sym->declaredType) return;
+  const auto* ptrSemTy = sym->declaredType;
+  if (ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer) return;
+  const auto* pointeeSemTy = ptrSemTy->pointeeType;
+
+  ensure_slot(C, sym);
+  ValueId slot = slot_for(C, sym);
+  if (slot == kNoValue) return;
+
+  Type* pointeeBirTy = bir_type(C, pointeeSemTy);
+  Type* ptrBirTy     = bir_type(C, ptrSemTy);
+  ValueId newVal = C.B.new_heap(pointeeBirTy);
+  C.B.store_ty(ptrBirTy, slot, newVal);
+}
+
+void impl_lower_dispose_stmt(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& ptrVarField) {
+  const auto* ptrVarNode = child_field(node, ptrVarField);
+  const auto* sym = resolved_symbol(C, ptrVarNode);
+  if (!sym || !sym->declaredType) return;
+  const auto* ptrSemTy = sym->declaredType;
+  if (ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer) return;
+
+  ensure_slot(C, sym);
+  ValueId slot = slot_for(C, sym);
+  if (slot == kNoValue) return;
+
+  Type* ptrBirTy = bir_type(C, ptrSemTy);
+  ValueId ptrVal = C.B.load_ty(ptrBirTy, slot);
+  C.B.dispose_heap(ptrVal);
+}
+
 } // namespace bucle::lower::ops

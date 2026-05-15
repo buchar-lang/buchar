@@ -37,6 +37,65 @@
       ]
     },
 
+    "DereferenceASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_deref",
+          "args": {
+            "ptrField": "POINTER",
+            "roleField": "role"
+          }
+        }
+      ]
+    },
+
+    "AddressOfASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_address_of",
+          "args": {
+            "varField": "VARIABLE"
+          }
+        }
+      ]
+    },
+
+    "NilLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_nil",
+          "args": {}
+        }
+      ]
+    },
+
+    "NewStmtASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_new_stmt",
+          "args": {
+            "ptrVarField": "POINTER_VAR"
+          }
+        }
+      ]
+    },
+
+    "DisposeStmtASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_dispose_stmt",
+          "args": {
+            "ptrVarField": "POINTER_VAR"
+          }
+        }
+      ]
+    },
+
     "StringASTNode": {
       "mode": "expr",
       "steps": [

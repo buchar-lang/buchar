@@ -64,7 +64,7 @@ Deferred: `p^.field` chained deref + field access (requires separate design pass
   `resolve_nil_literal_type`, `resolve_new_stmt`, `resolve_dispose_stmt`.
 * Pointer comparison (`= nil`, `<> nil`) → boolean: extend existing comparison resolver.
 
-##### P3-3 — Lowering
+##### P3-3 — Lowering *(done)*
 
 * `impl_lower_deref`, `impl_lower_address_of`, `impl_lower_nil`,
   `impl_lower_new_stmt`, `impl_lower_dispose_stmt`.

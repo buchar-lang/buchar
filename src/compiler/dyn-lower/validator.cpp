@@ -25,7 +25,10 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "emit_binary_op",
   "emit_call",
   "lower_array_access",
-  "lower_field_access"
+  "lower_field_access",
+  "lower_deref",
+  "lower_address_of",
+  "lower_nil"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -42,7 +45,9 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "emit_goto",
   "lower_label_entry",
   "lower_program",
-  "lower_routine_decl"
+  "lower_routine_decl",
+  "lower_new_stmt",
+  "lower_dispose_stmt"
 };
 
 bool validate_instruction(const LoweringPackage& package,

@@ -82,6 +82,25 @@ void impl_lower_field_access(LoweringContext& C,
                              const std::string& fieldNameField,
                              const std::string& roleField);
 
+// ptrField: AST field of the pointer identifier child (role=pointer_base).
+// roleField: scalar whose value is "deref_lhs" or "deref_rhs".
+// deref_rhs: loads pointee value into C.val[node].
+// deref_lhs: stores pointer value as C.addr[node] for use by lower_assign.
+void impl_lower_deref(LoweringContext& C,
+                      const ::bucle::ast::BaseASTNode& node,
+                      const std::string& ptrField,
+                      const std::string& roleField);
+
+// varField: AST field of the variable identifier whose address is taken.
+// Stores the alloca slot address into C.val[node].
+void impl_lower_address_of(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& varField);
+
+// Emits a null pointer constant into C.val[node].
+void impl_lower_nil(LoweringContext& C,
+                    const ::bucle::ast::BaseASTNode& node);
+
 // ---- Statement opcodes ----
 
 void impl_lower_assign(LoweringContext& C,
@@ -142,6 +161,17 @@ void impl_lower_case(LoweringContext& C,
                      const std::string& selectorsField,
                      const std::string& statementField,
                      const std::string& otherwiseField);
+
+// ptrVarField: AST field of the pointer variable identifier.
+// Allocates sizeof(pointee) bytes on the heap and stores the result into the pointer slot.
+void impl_lower_new_stmt(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& ptrVarField);
+
+// Loads the pointer value and calls free on it.
+void impl_lower_dispose_stmt(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& ptrVarField);
 
 void impl_emit_goto(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
