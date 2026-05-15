@@ -34,18 +34,6 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### L2 — Record types (foundational investment) — in progress
-
-Prerequisite for L3 (pointers). R2-0 through R2-4 complete; R2-5 remaining.
-
-**R2-5 — Tests**
-- `tests/pascalli/sem/record_basic/`: Point record, assign/read x and y, print
-- `tests/pascalli/sem/record_alias/`: type alias for record, use as var type and param
-- `tests/pascalli/sem/record_nested/`: record field of record type, chained `p.inner.v`
-- `tests/pascalli/sem/record_param/`: record as value param and `var` param
-
----
-
 #### L3 — Pointer types
 
 Depends on L2; unlocks dynamic data structures (linked lists, trees, graphs).

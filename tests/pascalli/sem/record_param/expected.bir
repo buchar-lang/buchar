@@ -1,0 +1,51 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %11 = const.i64 10
+      %12 = gep.struct.struct record(%1)
+      store.i64(%12, %11)
+      %13 = gep.struct.struct record(%1)
+      %14 = load.i64(%13)
+      call void @show(%14)
+      %15 = load.struct record(%1)
+      call void @increment(%1)
+      %16 = gep.struct.struct record(%1)
+      %17 = load.i64(%16)
+      call void @show(%17)
+      %18 = load.struct record(%1)
+      call void @increment(%1)
+      %19 = load.struct record(%1)
+      call void @increment(%1)
+      %20 = gep.struct.struct record(%1)
+      %21 = load.i64(%20)
+      call void @show(%21)
+      %22 = const.i64 0
+      ret.i32 %22
+  }
+  func increment(): void {
+    entry:
+      %2 = arg 0
+      %3 = gep.struct.struct record(%2)
+      %4 = load.i64(%3)
+      %5 = const.i64 1
+      %6 = add.i64 %4, %5
+      %7 = gep.struct.struct record(%2)
+      store.i64(%7, %6)
+      ret.void
+  }
+  func show(): void {
+    entry:
+      %8 = arg 0
+      %9 = alloca.ptr()
+      store.i64(%9, %8)
+      %10 = load.i64(%9)
+      call void @write_i64(%10)
+      call void @write_newline()
+      ret.void
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}
