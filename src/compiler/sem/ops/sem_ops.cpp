@@ -640,6 +640,96 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
       (role == "field_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
 }
 
+void impl_sem_resolve_pointer_type_spec(SemOpState& s, const std::string& elementField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  const auto* elemNode = child_field_node(*s.currentNode, elementField);
+  const Type* pointeeType = errorType;
+  if (elemNode) {
+    auto it = s.sem.resolvedType.find(elemNode);
+    if (it != s.sem.resolvedType.end() && it->second)
+      pointeeType = it->second;
+  }
+  s.sem.resolvedType[s.currentNode] = helpers::createPointerType(s.sem, pointeeType);
+}
+
+void impl_sem_resolve_deref_type(SemOpState& s,
+                                  const std::string& ptrField,
+                                  const std::string& roleField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  const auto* ptrNode = child_field_node(*s.currentNode, ptrField);
+  const Type* pointerType = nullptr;
+
+  if (ptrNode) {
+    // Primary: pointer variable symbol (e.g. p in p^)
+    auto symIt = s.sem.resolvedSymbol.find(ptrNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+      pointerType = symIt->second->declaredType;
+    // Fallback: inner DereferenceASTNode (future chaining support)
+    if (!pointerType || pointerType->kind == TypeKind::Error) {
+      auto typeIt = s.sem.resolvedType.find(ptrNode);
+      if (typeIt != s.sem.resolvedType.end() && typeIt->second)
+        pointerType = typeIt->second;
+    }
+  }
+
+  const Type* pointeeType = errorType;
+  if (pointerType && pointerType->kind == TypeKind::Pointer)
+    pointeeType = helpers::getPointeeType(pointerType);
+  if (!pointeeType) pointeeType = errorType;
+
+  s.sem.resolvedType[s.currentNode] = pointeeType;
+
+  std::string role;
+  s.currentNode->getFieldStr(roleField, role);
+  helpers::setValueCategory(s.sem, s.currentNode,
+      (role == "deref_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
+}
+
+void impl_sem_resolve_address_of_type(SemOpState& s, const std::string& varField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+  const auto* varNode = child_field_node(*s.currentNode, varField);
+  const Type* varType = errorType;
+  if (varNode) {
+    auto symIt = s.sem.resolvedSymbol.find(varNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second && symIt->second->declaredType)
+      varType = symIt->second->declaredType;
+  }
+  s.sem.resolvedType[s.currentNode] = helpers::createPointerType(s.sem, varType);
+  helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
+}
+
+void impl_sem_resolve_nil_literal_type(SemOpState& s) {
+  if (!s.currentNode) return;
+  const Type* voidType = helpers::ensureBuiltinType(s.sem, "void");
+  s.sem.resolvedType[s.currentNode] = helpers::createPointerType(s.sem, voidType);
+  helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
+}
+
+void impl_sem_resolve_new_stmt(SemOpState& s, const std::string& ptrVarField) {
+  if (!s.currentNode) return;
+  const auto* ptrVarNode = child_field_node(*s.currentNode, ptrVarField);
+  if (!ptrVarNode) return;
+  auto symIt = s.sem.resolvedSymbol.find(ptrVarNode);
+  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const Type* ty = symIt->second->declaredType;
+  if (!ty || ty->kind != TypeKind::Pointer)
+    helpers::addDiagnostic(s.sem, ptrVarNode, "new() argument must be a pointer variable");
+}
+
+void impl_sem_resolve_dispose_stmt(SemOpState& s, const std::string& ptrVarField) {
+  if (!s.currentNode) return;
+  const auto* ptrVarNode = child_field_node(*s.currentNode, ptrVarField);
+  if (!ptrVarNode) return;
+  auto symIt = s.sem.resolvedSymbol.find(ptrVarNode);
+  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const Type* ty = symIt->second->declaredType;
+  if (!ty || ty->kind != TypeKind::Pointer)
+    helpers::addDiagnostic(s.sem, ptrVarNode, "dispose() argument must be a pointer variable");
+}
+
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);

@@ -128,7 +128,13 @@ bool validate_instruction(const SemanticPackage& package,
     "declare_type_alias",
     "resolve_type_alias",
     "resolve_record_type_spec",
-    "resolve_field_access_type"
+    "resolve_field_access_type",
+    "resolve_pointer_type_spec",
+    "resolve_deref_type",
+    "resolve_address_of_type",
+    "resolve_nil_literal_type",
+    "resolve_new_stmt",
+    "resolve_dispose_stmt"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

@@ -576,6 +576,42 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_pointer_type_spec") {
+    os << I << NS << "impl_sem_resolve_pointer_type_spec(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("elementField", "ELEMENT_TYPE")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_deref_type") {
+    os << I << NS << "impl_sem_resolve_deref_type(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("ptrField",  "POINTER")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_address_of_type") {
+    os << I << NS << "impl_sem_resolve_address_of_type(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("varField", "VARIABLE")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_nil_literal_type") {
+    os << I << NS << "impl_sem_resolve_nil_literal_type(_s);\n";
+    return;
+  }
+
+  if (op == "resolve_new_stmt") {
+    os << I << NS << "impl_sem_resolve_new_stmt(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("ptrVarField", "POINTER_VAR")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_dispose_stmt") {
+    os << I << NS << "impl_sem_resolve_dispose_stmt(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("ptrVarField", "POINTER_VAR")) << ");\n";
+    return;
+  }
+
   if (op == "validate_call_arguments") {
     os << I << NS << "impl_sem_validate_call_arguments(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("calleeField",    "")) << ", "

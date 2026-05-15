@@ -439,6 +439,42 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "resolve_pointer_type_spec") {
+    semops::impl_sem_resolve_pointer_type_spec(s,
+        args.value("elementField", "ELEMENT_TYPE"));
+    return true;
+  }
+
+  if (op == "resolve_deref_type") {
+    semops::impl_sem_resolve_deref_type(s,
+        args.value("ptrField",  "POINTER"),
+        args.value("roleField", "role"));
+    return true;
+  }
+
+  if (op == "resolve_address_of_type") {
+    semops::impl_sem_resolve_address_of_type(s,
+        args.value("varField", "VARIABLE"));
+    return true;
+  }
+
+  if (op == "resolve_nil_literal_type") {
+    semops::impl_sem_resolve_nil_literal_type(s);
+    return true;
+  }
+
+  if (op == "resolve_new_stmt") {
+    semops::impl_sem_resolve_new_stmt(s,
+        args.value("ptrVarField", "POINTER_VAR"));
+    return true;
+  }
+
+  if (op == "resolve_dispose_stmt") {
+    semops::impl_sem_resolve_dispose_stmt(s,
+        args.value("ptrVarField", "POINTER_VAR"));
+    return true;
+  }
+
   err = "Unsupported semantic opcode: " + op;
   return false;
 }

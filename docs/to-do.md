@@ -58,7 +58,7 @@ Deferred: `p^.field` chained deref + field access (requires separate design pass
   `AddressOfASTNode` (VARIABLE), `NilLiteralASTNode`, `NewStmtASTNode` (POINTER_VAR),
   `DisposeStmtASTNode` (POINTER_VAR).
 
-##### P3-2 — Semantic passes
+##### P3-2 — Semantic passes *(done)*
 
 * `resolve_pointer_type_spec`, `resolve_deref_type`, `resolve_address_of_type`,
   `resolve_nil_literal_type`, `resolve_new_stmt`, `resolve_dispose_stmt`.

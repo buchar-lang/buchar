@@ -278,6 +278,30 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "FieldAccessASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");
   }
+  // rule: pointer_type_specification
+  if (nmatch(node, "PointerTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_pointer_type_spec(_s, "ELEMENT_TYPE");
+  }
+  // rule: deref_type
+  if (nmatch(node, "DereferenceASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_deref_type(_s, "POINTER", "role");
+  }
+  // rule: address_of_type
+  if (nmatch(node, "AddressOfASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_address_of_type(_s, "VARIABLE");
+  }
+  // rule: nil_literal_type
+  if (nmatch(node, "NilLiteralASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_nil_literal_type(_s);
+  }
+  // rule: new_stmt_validate
+  if (nmatch(node, "NewStmtASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_new_stmt(_s, "POINTER_VAR");
+  }
+  // rule: dispose_stmt_validate
+  if (nmatch(node, "DisposeStmtASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_dispose_stmt(_s, "POINTER_VAR");
+  }
   // rule: number_literal
   if (nmatch(node, "NumberASTNode")) {
       ::bucle::sem::ops::impl_sem_infer_number_type_and_const(_s, "value");

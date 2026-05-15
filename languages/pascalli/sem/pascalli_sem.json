@@ -288,6 +288,18 @@
         "lhsType": "string",
         "rhsType": "string",
         "resultType": "boolean"
+      },
+      {
+        "operator": "=",
+        "lhsType": "pointer",
+        "rhsType": "pointer",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "pointer",
+        "rhsType": "pointer",
+        "resultType": "boolean"
       }
     ]
   },
@@ -1154,6 +1166,81 @@
                 "roleField":      "role"
               }
             }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "pointer_type_specification",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "PointerTypeASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "resolve_pointer_type_spec", "args": { "elementField": "ELEMENT_TYPE" } }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "deref_type",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "DereferenceASTNode" } }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_deref_type",
+              "args": { "ptrField": "POINTER", "roleField": "role" }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "address_of_type",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "AddressOfASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "resolve_address_of_type", "args": { "varField": "VARIABLE" } }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "nil_literal_type",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "NilLiteralASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "resolve_nil_literal_type", "args": {} }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "new_stmt_validate",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "NewStmtASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "resolve_new_stmt", "args": { "ptrVarField": "POINTER_VAR" } }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "dispose_stmt_validate",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "DisposeStmtASTNode" } }
+            ]
+          },
+          "steps": [
+            { "op": "resolve_dispose_stmt", "args": { "ptrVarField": "POINTER_VAR" } }
           ],
           "control": "continue"
         },

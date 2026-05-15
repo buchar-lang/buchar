@@ -199,6 +199,27 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
                                          const std::string& fieldNameField,
                                          const std::string& roleField);
 
+// ---- Pointer type opcodes ----
+
+// elementField: AST field of the pointee type-spec child (already resolved post-order).
+void impl_sem_resolve_pointer_type_spec(SemOpState& s, const std::string& elementField);
+
+// ptrField: AST field of the pointer sub-expression (symbol or inner DereferenceASTNode).
+// roleField: scalar whose value is "deref_lhs" or "deref_rhs".
+void impl_sem_resolve_deref_type(SemOpState& s,
+                                  const std::string& ptrField,
+                                  const std::string& roleField);
+
+// varField: AST field of the variable whose address is taken.
+void impl_sem_resolve_address_of_type(SemOpState& s, const std::string& varField);
+
+// Sets the nil literal's resolved type to a pointer-to-void sentinel.
+void impl_sem_resolve_nil_literal_type(SemOpState& s);
+
+// Validates that the POINTER_VAR child has a declared pointer type.
+void impl_sem_resolve_new_stmt(SemOpState& s, const std::string& ptrVarField);
+void impl_sem_resolve_dispose_stmt(SemOpState& s, const std::string& ptrVarField);
+
 } // namespace bucle::sem::ops
 
 #endif // BUCLE_SEM_OPS_SEM_OPS_HPP
