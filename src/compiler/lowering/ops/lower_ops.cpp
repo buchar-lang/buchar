@@ -86,6 +86,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Boolean: return C.B.typeI1();
     case ::bucle::sem::TypeKind::Real:    return C.B.typeF64();
     case ::bucle::sem::TypeKind::String:  return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::Record: {
+      std::vector<Type*> fieldBirTypes;
+      fieldBirTypes.reserve(ty->fieldTypes.size());
+      for (const auto* ft : ty->fieldTypes)
+        fieldBirTypes.push_back(bir_type(C, ft));
+      return C.B.typeStruct(ty->name, fieldBirTypes);
+    }
     default:                              return C.B.typeI64();
   }
 }
@@ -373,7 +380,7 @@ void impl_load_symbol_value(LoweringContext& C,
   node.getFieldStr(roleField, role);
   if (role == addrRole)
     C.addr[&node] = slot;
-  else if (role != "array_base")
+  else if (role != "array_base" && role != "record_base")
     C.val[&node] = C.B.load_ty(bir_type(C, sym->declaredType), slot);
 }
 
@@ -683,6 +690,67 @@ void impl_lower_array_access(LoweringContext& C,
     if (!arrTy->elementType ||
         arrTy->elementType->kind != ::bucle::sem::TypeKind::Array) {
       C.val[&node] = C.B.load_ty(elemBirTy, elemPtr);
+    }
+  }
+}
+
+void impl_lower_field_access(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& varField,
+                             const std::string& fieldNameField,
+                             const std::string& roleField) {
+  const auto* varNode = child_field(node, varField);
+  const auto* sym     = varNode ? resolved_symbol(C, varNode) : nullptr;
+  // For chained access (p.inner.x), varNode is an inner FieldAccessASTNode — no symbol.
+  const auto* recTy   = sym ? sym->declaredType : resolved_type(C, varNode);
+
+  if (!recTy || recTy->kind != ::bucle::sem::TypeKind::Record) {
+    C.val[&node] = C.B.const_i64(0);
+    return;
+  }
+
+  // Base pointer: symbol slot for a plain variable, or address from inner field access.
+  ValueId basePtr = kNoValue;
+  if (sym) {
+    ensure_slot(C, sym);
+    basePtr = slot_for(C, sym);
+  } else if (varNode) {
+    auto addrIt = C.addr.find(varNode);
+    if (addrIt != C.addr.end()) basePtr = addrIt->second;
+  }
+  if (basePtr == kNoValue) { C.val[&node] = C.B.const_i64(0); return; }
+
+  // Resolve field name from the FIELD_NAME identifier child.
+  const auto* fieldNameNode = child_field(node, fieldNameField);
+  std::string fieldName;
+  if (fieldNameNode) {
+    if (!fieldNameNode->getField("identifier", fieldName))
+      fieldNameNode->getField("text", fieldName);
+  }
+
+  // Linear scan for field index (correct for typical Pascal record field counts).
+  int fieldIdx = -1;
+  for (std::size_t i = 0; i < recTy->fieldNames.size(); ++i) {
+    if (recTy->fieldNames[i] == fieldName) { fieldIdx = static_cast<int>(i); break; }
+  }
+  if (fieldIdx < 0) { C.val[&node] = C.B.const_i64(0); return; }
+
+  // Emit struct GEP; record the field address for chaining and for lower_assign.
+  Type* structBirTy = bir_type(C, recTy);
+  ValueId fieldPtr  = C.B.gep_struct(structBirTy, basePtr,
+                                      static_cast<unsigned>(fieldIdx));
+  C.addr[&node] = fieldPtr;
+
+  // Load scalar field value for RHS; record-typed fields expose only the address.
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role != "field_assignment_lhs") {
+    const auto* fieldSemTy =
+        (fieldIdx < static_cast<int>(recTy->fieldTypes.size()))
+        ? recTy->fieldTypes[static_cast<std::size_t>(fieldIdx)] : nullptr;
+    if (fieldSemTy && fieldSemTy->kind != ::bucle::sem::TypeKind::Record) {
+      Type* fieldBirTy = bir_type(C, fieldSemTy);
+      C.val[&node] = C.B.load_ty(fieldBirTy, fieldPtr);
     }
   }
 }

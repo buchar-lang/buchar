@@ -23,6 +23,20 @@
       ]
     },
 
+    "FieldAccessASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_field_access",
+          "args": {
+            "recordVarField": "RECORD_VAR",
+            "fieldNameField": "FIELD_NAME",
+            "roleField": "role"
+          }
+        }
+      ]
+    },
+
     "StringASTNode": {
       "mode": "expr",
       "steps": [

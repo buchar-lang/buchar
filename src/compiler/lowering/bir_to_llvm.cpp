@@ -62,8 +62,11 @@ static llvm::Type* lowerType(const bucle::bir::Type* T, llvm::LLVMContext& C) {
       fieldTys.reserve(T->params.size());
       for (auto* p : T->params)
         fieldTys.push_back(lowerType(p, C));
-      return llvm::StructType::create(C, fieldTys,
-                                      T->name.empty() ? "anon.struct" : T->name);
+      // Use StructType::get (anonymous, uniqued by structure) so every call with
+      // the same field types returns the identical LLVM type pointer.  This ensures
+      // alloca element types and GEPStruct source types always agree, which is
+      // required for the LLVM IR verifier to accept the GEP instruction.
+      return llvm::StructType::get(C, fieldTys);
     }
     case TK::Function: {
       if (T->params.empty())

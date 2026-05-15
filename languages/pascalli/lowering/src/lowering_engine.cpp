@@ -96,6 +96,7 @@ public:
     if (node_type_matches(node,"UnaryOperatorASTNode")) { exec_UnaryOperatorASTNode(node); return; }
     if (node_type_matches(node,"NumberASTNode")) { exec_NumberASTNode(node); return; }
     if (node_type_matches(node,"ArrayAccessASTNode")) { exec_ArrayAccessASTNode(node); return; }
+    if (node_type_matches(node,"FieldAccessASTNode")) { exec_FieldAccessASTNode(node); return; }
     if (node_type_matches(node,"FunctionCallASTNode")) { exec_FunctionCallASTNode(node); return; }
     if (node_type_matches(node,"BinaryOperatorASTNode")) { exec_BinaryOperatorASTNode(node); return; }
     if (node_type_matches(node,"BooleanASTNode")) { exec_BooleanASTNode(node); return; }
@@ -104,9 +105,9 @@ public:
   }
 
   void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {
-    if (node_type_matches(node,"AssignmentStatementASTNode")) { exec_AssignmentStatementASTNode(node); return; }
     if (node_type_matches(node,"ProgramDeclarationASTNode")) { exec_ProgramDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ForStatementASTNode")) { exec_ForStatementASTNode(node); return; }
+    if (node_type_matches(node,"AssignmentStatementASTNode")) { exec_AssignmentStatementASTNode(node); return; }
     if (node_type_matches(node,"IfStatementASTNode")) { exec_IfStatementASTNode(node); return; }
     if (node_type_matches(node,"FunctionDeclarationASTNode")) { exec_FunctionDeclarationASTNode(node); return; }
     if (node_type_matches(node,"CaseStatementASTNode")) { exec_CaseStatementASTNode(node); return; }
@@ -134,20 +135,24 @@ public:
     ::bucle::lower::ops::impl_lower_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
   }
 
-  void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS");
-  }
-
-  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS");
-  }
-
   void exec_ProgramDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_program(C_, node, "DECLARATIONS", "MAIN");
   }
 
   void exec_ForStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_for(C_, node, "VARIABLE", "INITIALIZATION", "CONDITION", "BODY", "STEP_VALUE");
+  }
+
+  void exec_FieldAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_field_access(C_, node, "RECORD_VAR", "FIELD_NAME", "role");
+  }
+
+  void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGUMENTS");
+  }
+
+  void exec_AssignmentStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_assign(C_, node, "LHS", "RHS");
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {

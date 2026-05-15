@@ -396,6 +396,14 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_field_access") {
+    ops::impl_lower_field_access(C_, node,
+      args.value("recordVarField", "RECORD_VAR"),
+      args.value("fieldNameField", "FIELD_NAME"),
+      args.value("roleField",      "role"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

@@ -364,6 +364,14 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_field_access") {
+    os << I << NS << "impl_lower_field_access(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("recordVarField", "RECORD_VAR")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fieldNameField", "FIELD_NAME")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",      "role"))       << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

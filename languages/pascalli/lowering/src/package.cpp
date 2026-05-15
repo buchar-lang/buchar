@@ -62,11 +62,35 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_assign";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\"}");
+      step.op = "lower_program";
+      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\"}");
       hook.steps.push_back(std::move(step));
     }
-    package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);
+    package.nodeHooks["ProgramDeclarationASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_for";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"CONDITION\",\"initField\":\"INITIALIZATION\",\"stepValueField\":\"STEP_VALUE\",\"varField\":\"VARIABLE\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ForStatementASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_field_access";
+      step.args = ::nlohmann::json::parse("{\"fieldNameField\":\"FIELD_NAME\",\"recordVarField\":\"RECORD_VAR\",\"roleField\":\"role\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["FieldAccessASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -86,23 +110,11 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_program";
-      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\"}");
+      step.op = "lower_assign";
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\"}");
       hook.steps.push_back(std::move(step));
     }
-    package.nodeHooks["ProgramDeclarationASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_for";
-      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"CONDITION\",\"initField\":\"INITIALIZATION\",\"stepValueField\":\"STEP_VALUE\",\"varField\":\"VARIABLE\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["ForStatementASTNode"] = std::move(hook);
+    package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

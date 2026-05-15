@@ -76,6 +76,12 @@ void impl_lower_array_access(LoweringContext& C,
                              const std::string& indexField,
                              const std::string& roleField);
 
+void impl_lower_field_access(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& varField,
+                             const std::string& fieldNameField,
+                             const std::string& roleField);
+
 // ---- Statement opcodes ----
 
 void impl_lower_assign(LoweringContext& C,

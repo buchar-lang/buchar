@@ -36,16 +36,7 @@ Small, independent items; no new type infrastructure required.
 
 #### L2 — Record types (foundational investment) — in progress
 
-Prerequisite for L3 (pointers). R2-0 through R2-3 complete; R2-4 and R2-5 remaining.
-
-**R2-4 — Lowering**
-- `lower_ops.cpp`: `bir_type()` handles `TypeKind::Record` → build BIR struct;
-  `ensure_slot()` handles `TypeKind::Record` → `alloca_ty(structBirType)`;
-  new `impl_lower_field_access(...)`: get base ptr from slot or `C.addr` (for chains),
-  call `gep_struct`, store in `C.addr[&node]`, load to `C.val` for scalar RHS only
-- `src/compiler/dyn-lower/validator.cpp`: add `"lower_field_access"` to allowed ops
-- `pascalli_lower.json`: add `FieldAccessASTNode` hook with `lower_field_access` opcode
-- Regenerate and submit lowering engine
+Prerequisite for L3 (pointers). R2-0 through R2-4 complete; R2-5 remaining.
 
 **R2-5 — Tests**
 - `tests/pascalli/sem/record_basic/`: Point record, assign/read x and y, print
