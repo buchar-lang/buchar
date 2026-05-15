@@ -90,6 +90,7 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Shortint: return "Shortint";
     case TypeKind::Word:     return "Word";
     case TypeKind::Longword: return "Longword";
+    case TypeKind::Subrange: return "Subrange";
     case TypeKind::Procedure: return "Procedure";
     case TypeKind::Function: return "Function";
     case TypeKind::UserDefined: return "UserDefined";

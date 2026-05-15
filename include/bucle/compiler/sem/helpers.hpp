@@ -137,6 +137,21 @@ std::size_t getEnumValueCount(const Type* enumType);
 // Return the pointee type of a pointer type, or nullptr if the type is not a pointer.
 const Type* getPointeeType(const Type* pointerType);
 
+// Create a subrange type with the given integer base type and inclusive bounds.
+Type* createSubrangeType(Context& sem,
+                         const Type* baseType,
+                         long long low,
+                         long long high);
+
+// Return the base type of a subrange type, or nullptr if not a subrange.
+const Type* getSubrangeBase(const Type* subrangeType);
+
+// Return the inclusive lower bound of a subrange type, or 0 if not a subrange.
+long long getSubrangeLow(const Type* subrangeType);
+
+// Return the inclusive upper bound of a subrange type, or 0 if not a subrange.
+long long getSubrangeHigh(const Type* subrangeType);
+
 // Record a positioned semantic error.  The location is taken from node's
 // stored token (line, column set by the parser at AST-build time).
 // width is derived from the token's lexeme length if <= 0.

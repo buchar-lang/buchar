@@ -45,13 +45,41 @@ Small, independent items; no new type infrastructure required.
 #### L5 — Subrange types
 
 Enables bounded index types for arrays; optional range-check mode.
+Integer-bounded subranges only; char/enum-bounded subranges deferred.
 
-* Grammar: `type Digits = 0..9;` (reuses existing `..` syntax from array bounds).
-* AST: `SubrangeTypeASTNode` (LOW, HIGH).
-* Semantic: `TypeKind::Subrange(base, low, high)`. Compatible with its base type for
-  arithmetic. Constant-RHS assignments validated at compile time.
-* Lowering: identical to base type in release mode. Optional bounds-check block
-  behind a compile flag.
+Phases:
+
+* **E5-0 — Type system infrastructure** *(complete — see `done.md`)*
+  `TypeKind::Subrange` + subrange fields on `sem::Type`.
+  Helpers: `createSubrangeType`, `getSubrangeBase/Low/High`.
+  `type_matches_name` `"ordinal"` wildcard extended to include `Subrange`.
+  `printer.cpp` `Subrange` case added.
+  Validation: build only.
+
+* **E5-1 — Grammar + AST node**
+  `SubrangeTypeASTNode` (LOW, HIGH) added to `pascalli_ast.json`.
+  `<subrange_type_spec>` grammar rule: `<number> '..' <number>` wired
+  as new alternative in `<type_specification>`.
+  Regenerate AST/parser/lexer. Validate with parse smoke test.
+
+* **E5-2 — Semantic pass**
+  `impl_sem_resolve_subrange_type_spec` C++ hook (mirrors array pattern).
+  `pascalli_sem.json` `resolve_types` rule: `subrange_type_specification`
+  on `SubrangeTypeASTNode`. No new `declarationRoles` or `collect_decls`
+  rule needed. Regenerate sem artifacts. `run_sem.py` → OK.
+
+* **E5-3 — Lowering**
+  `bir_type()`: `TypeKind::Subrange` delegates to base type.
+  `impl_lower_call_stmt` fallback extended to cover `Subrange` (same as
+  Enum — user-defined subrange names are not in the JSON `writeFns` table).
+  `pascalli_lower.json` `writeFns`: `"subrange"` → `"write_i64"` (covers
+  any anonymous/named subrange resolved by type name).
+  Regenerate lowering. `run_sem.py` → OK.
+
+* **E5-4 — Golden tests**
+  Six cases: `subrange_basic`, `subrange_arith`, `subrange_compare`,
+  `subrange_array_bounds_unchanged`, `subrange_ord`, `subrange_assign_bounds`.
+  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
 
 ---
 

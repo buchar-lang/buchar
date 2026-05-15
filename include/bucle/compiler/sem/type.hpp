@@ -35,6 +35,7 @@ enum class TypeKind {
   Shortint,
   Word,
   Longword,
+  Subrange,
   Procedure,
   Function,
   UserDefined,
@@ -60,6 +61,10 @@ struct Type {
   const Type* pointeeType = nullptr;
   // Enum-specific field (valid iff kind == TypeKind::Enum)
   std::vector<std::string> enumValues;
+  // Subrange-specific fields (valid iff kind == TypeKind::Subrange)
+  const Type* subrangeBase = nullptr;
+  long long   subrangeLow  = 0;
+  long long   subrangeHigh = 0;
 };
 
 } // namespace bucle::sem

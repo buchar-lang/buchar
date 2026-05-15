@@ -46,7 +46,8 @@ bool type_matches_name(const Type* type, const std::string& name) {
         || type->kind == TypeKind::Word
         || type->kind == TypeKind::Longword
         || type->kind == TypeKind::Char
-        || type->kind == TypeKind::Enum;
+        || type->kind == TypeKind::Enum
+        || type->kind == TypeKind::Subrange;
   }
   return type->name == name;
 }
@@ -376,6 +377,32 @@ int getEnumOrdinal(const Type* enumType, const std::string& valueName) {
 std::size_t getEnumValueCount(const Type* enumType) {
   if (!enumType || enumType->kind != TypeKind::Enum) return 0;
   return enumType->enumValues.size();
+}
+
+Type* createSubrangeType(Context& sem,
+                         const Type* baseType,
+                         long long low,
+                         long long high) {
+  auto* t = sem.createType(TypeKind::Subrange, "subrange");
+  t->subrangeBase = baseType;
+  t->subrangeLow  = low;
+  t->subrangeHigh = high;
+  return t;
+}
+
+const Type* getSubrangeBase(const Type* subrangeType) {
+  if (!subrangeType || subrangeType->kind != TypeKind::Subrange) return nullptr;
+  return subrangeType->subrangeBase;
+}
+
+long long getSubrangeLow(const Type* subrangeType) {
+  if (!subrangeType || subrangeType->kind != TypeKind::Subrange) return 0;
+  return subrangeType->subrangeLow;
+}
+
+long long getSubrangeHigh(const Type* subrangeType) {
+  if (!subrangeType || subrangeType->kind != TypeKind::Subrange) return 0;
+  return subrangeType->subrangeHigh;
 }
 
 void addDiagnostic(Context& sem,
