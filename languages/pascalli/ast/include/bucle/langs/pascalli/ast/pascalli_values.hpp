@@ -86,6 +86,22 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class FieldAccessASTNode : public ::bucle::ast::ReflectableASTNode<FieldAccessASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> RECORD_VAR;
+    std::unique_ptr<::bucle::ast::BaseASTNode> FIELD_NAME;
+    std::string role;
+public:
+    FieldAccessASTNode() : RECORD_VAR(nullptr), FIELD_NAME(nullptr), role("") {}
+    FieldAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> RECORD_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> FIELD_NAME, const std::string& role);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_RECORD_VAR() const noexcept { return RECORD_VAR.get(); }
+    const ::bucle::ast::BaseASTNode* get_FIELD_NAME() const noexcept { return FIELD_NAME.get(); }
+    const std::string& get_role() const noexcept { return role; }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerValuesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

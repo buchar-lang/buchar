@@ -36,6 +36,8 @@
             PUSH RA
         }
     ,
+    <record_type_spec>
+    ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound
@@ -49,6 +51,53 @@
             POP RB;                               // RB = array_type_spec
             SETNODEB ELEMENT_TYPE RA;
             PUSH RB                               // [array_type_spec complete]
+        }
+    ;
+
+// ---- Record type ----
+
+<field_declaration_item> =
+    <identifier> ':' : {
+            PUSHTOKEN;
+        }
+    <type_specification> ';' : {
+            POP RA;                              // RA = type spec
+            POP RB;                              // RB = identifier
+            SETB role 'field_name_declaration';
+            CREATE RC FieldDeclarationItemASTNode;
+            POPTOKENC;
+            SETNODEC IDENT RB;
+            SETNODEC TYPE RA;
+            PUSH RC
+        }
+    ;
+
+<record_type_spec> =
+    'record' : {
+            CREATE RA RecordTypeSpecificationASTNode;
+            PUSH RA;
+        }
+    <field_declaration_item> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ <field_declaration_item> : {
+            POP RA;
+            POP RB;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC;
+        } ]
+    'end' : {
+            POP RB;                              // drop tail
+            POP RA;                              // RA = head seq node
+            POP RB;                              // RB = RecordTypeSpecificationASTNode
+            SETNODEB FIELDS RA;
+            PUSH RB;
         }
     ;
 

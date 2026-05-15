@@ -175,9 +175,9 @@ struct _Node_type_alias_declaration {
 	const char* expected; 
 };
 static const _Node_type_alias_declaration g_nodes_type_alias_declaration[] = {
-  { 1, 2061, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'" },
-  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 53, "<type_alias_item>" },
-  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 53, "<type_alias_item>" },
+  { 1, 2063, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'" },
+  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 56, "<type_alias_item>" },
+  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 56, "<type_alias_item>" },
   { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr },
 };
 
@@ -205,7 +205,7 @@ int PascalliParser::parse_type_alias_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 53: mr = this->parse_type_alias_item(); break;
+          case 56: mr = this->parse_type_alias_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -355,7 +355,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_specification_11[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_12[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -405,7 +405,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_11[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_specification_12[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_13[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -450,19 +450,20 @@ struct _Node_type_specification {
 	const char* expected; 
 };
 static const _Node_type_specification g_nodes_type_specification[] = {
-  { 1, 2055, -1, 1, g_code_type_specification_0, (int)(sizeof(g_code_type_specification_0)/sizeof(g_code_type_specification_0[0])), -1, "'integer'" },
-  { 1, 2056, -1, 2, g_code_type_specification_1, (int)(sizeof(g_code_type_specification_1)/sizeof(g_code_type_specification_1[0])), -1, "'real'" },
-  { 1, 2057, -1, 3, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), -1, "'string'" },
-  { 1, 2058, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
+  { 1, 2056, -1, 1, g_code_type_specification_0, (int)(sizeof(g_code_type_specification_0)/sizeof(g_code_type_specification_0[0])), -1, "'integer'" },
+  { 1, 2057, -1, 2, g_code_type_specification_1, (int)(sizeof(g_code_type_specification_1)/sizeof(g_code_type_specification_1[0])), -1, "'real'" },
+  { 1, 2058, -1, 3, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), -1, "'string'" },
+  { 1, 2059, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'boolean'" },
   { 1, 1004, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, nullptr },
-  { 1, 2059, 6, -1, nullptr, 0, -1, "'array'" },
-  { 1, 2002, 7, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 8, -1, nullptr, 0, 13, "<number>" },
-  { 1, 2060, 9, -1, nullptr, 0, -1, "'..'" },
-  { 2, 0, 10, -1, nullptr, 0, 13, "<number>" },
-  { 1, 2003, 11, -1, nullptr, 0, -1, "']'" },
-  { 1, 2031, 12, -1, g_code_type_specification_11, (int)(sizeof(g_code_type_specification_11)/sizeof(g_code_type_specification_11[0])), -1, "'of'" },
-  { 2, 0, -1, -1, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), 48, "<type_specification>" },
+  { 2, 0, -1, 6, nullptr, 0, 54, "<record_type_spec>" },
+  { 1, 2060, 7, -1, nullptr, 0, -1, "'array'" },
+  { 1, 2002, 8, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 9, -1, nullptr, 0, 14, "<number>" },
+  { 1, 2061, 10, -1, nullptr, 0, -1, "'..'" },
+  { 2, 0, 11, -1, nullptr, 0, 14, "<number>" },
+  { 1, 2003, 12, -1, nullptr, 0, -1, "']'" },
+  { 1, 2032, 13, -1, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), -1, "'of'" },
+  { 2, 0, -1, -1, g_code_type_specification_13, (int)(sizeof(g_code_type_specification_13)/sizeof(g_code_type_specification_13[0])), 49, "<type_specification>" },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -489,8 +490,9 @@ int PascalliParser::parse_type_specification() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_number(); break;
-          case 48: mr = this->parse_type_specification(); break;
+          case 54: mr = this->parse_record_type_spec(); break;
+          case 14: mr = this->parse_number(); break;
+          case 49: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -501,6 +503,358 @@ int PascalliParser::parse_type_specification() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "type_specification");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_record_type_spec_0[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "RecordTypeSpecificationASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_record_type_spec_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_record_type_spec_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_record_type_spec_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "FIELDS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_record_type_spec {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_record_type_spec g_nodes_record_type_spec[] = {
+  { 1, 2062, 1, -1, g_code_record_type_spec_0, (int)(sizeof(g_code_record_type_spec_0)/sizeof(g_code_record_type_spec_0[0])), -1, "'record'" },
+  { 2, 0, 2, -1, g_code_record_type_spec_1, (int)(sizeof(g_code_record_type_spec_1)/sizeof(g_code_record_type_spec_1[0])), 55, "<field_declaration_item>" },
+  { 2, 0, 2, 3, g_code_record_type_spec_2, (int)(sizeof(g_code_record_type_spec_2)/sizeof(g_code_record_type_spec_2[0])), 55, "<field_declaration_item>" },
+  { 0, 0, 4, -1, nullptr, 0, -1, nullptr },
+  { 1, 2034, -1, -1, g_code_record_type_spec_4, (int)(sizeof(g_code_record_type_spec_4)/sizeof(g_code_record_type_spec_4[0])), -1, "'end'" },
+};
+
+int PascalliParser::parse_record_type_spec() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "record_type_spec");
+  for (;;) {
+    const auto& N = g_nodes_record_type_spec[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "record_type_spec");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 55: mr = this->parse_field_declaration_item(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "record_type_spec");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_field_declaration_item_1[] = {
+{
+  ::bucle::ast::assembler::Op::PushToken,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_field_declaration_item_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "field_name_declaration", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "FieldDeclarationItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::PopToken,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "IDENT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_field_declaration_item {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_field_declaration_item g_nodes_field_declaration_item[] = {
+  { 2, 0, 1, -1, nullptr, 0, 12, "<identifier>" },
+  { 1, 2029, 2, -1, g_code_field_declaration_item_1, (int)(sizeof(g_code_field_declaration_item_1)/sizeof(g_code_field_declaration_item_1[0])), -1, "':'" },
+  { 2, 0, 3, -1, nullptr, 0, 49, "<type_specification>" },
+  { 1, 2030, -1, -1, g_code_field_declaration_item_3, (int)(sizeof(g_code_field_declaration_item_3)/sizeof(g_code_field_declaration_item_3[0])), -1, "';'" },
+};
+
+int PascalliParser::parse_field_declaration_item() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "field_declaration_item");
+  for (;;) {
+    const auto& N = g_nodes_field_declaration_item[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "field_declaration_item");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 12: mr = this->parse_identifier(); break;
+          case 49: mr = this->parse_type_specification(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "field_declaration_item");
           return 0;
         } else {
           return -1;
@@ -597,10 +951,10 @@ struct _Node_type_alias_item {
 	const char* expected; 
 };
 static const _Node_type_alias_item g_nodes_type_alias_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 7, "<identifier>" },
-  { 1, 2018, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 48, "<type_specification>" },
-  { 1, 2029, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'" },
+  { 2, 0, 1, -1, nullptr, 0, 12, "<identifier>" },
+  { 1, 2019, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='" },
+  { 2, 0, 3, -1, nullptr, 0, 49, "<type_specification>" },
+  { 1, 2030, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_type_alias_item() {
@@ -627,8 +981,8 @@ int PascalliParser::parse_type_alias_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 7: mr = this->parse_identifier(); break;
-          case 48: mr = this->parse_type_specification(); break;
+          case 12: mr = this->parse_identifier(); break;
+          case 49: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

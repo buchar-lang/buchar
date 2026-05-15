@@ -43,6 +43,14 @@
             { "name": "INDEX", "kind": "child" },
             { "name": "role", "kind": "scalar", "type": "string" }
           ]
+        },
+        {
+          "name": "FieldAccessASTNode",
+          "fields": [
+            { "name": "RECORD_VAR", "kind": "child" },
+            { "name": "FIELD_NAME", "kind": "child" },
+            { "name": "role", "kind": "scalar", "type": "string" }
+          ]
         }
       ]
     },
@@ -302,6 +310,19 @@
           "name": "TypeAliasDeclarationBlockASTNode",
           "fields": [
             { "name": "ALIASES", "kind": "child" }
+          ]
+        },
+        {
+          "name": "RecordTypeSpecificationASTNode",
+          "fields": [
+            { "name": "FIELDS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FieldDeclarationItemASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" },
+            { "name": "TYPE",  "kind": "child" }
           ]
         }
       ]

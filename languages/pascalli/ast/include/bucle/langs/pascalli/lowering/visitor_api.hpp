@@ -15,6 +15,7 @@ class NumberASTNode;
 class StringASTNode;
 class BooleanASTNode;
 class ArrayAccessASTNode;
+class FieldAccessASTNode;
 class UnaryOperatorASTNode;
 class BinaryOperatorASTNode;
 class IfStatementASTNode;
@@ -43,6 +44,8 @@ class TypeSpecificationItemASTNode;
 class ArrayTypeSpecificationASTNode;
 class TypeAliasDeclarationItemASTNode;
 class TypeAliasDeclarationBlockASTNode;
+class RecordTypeSpecificationASTNode;
+class FieldDeclarationItemASTNode;
 class VarDeclarationItemASTNode;
 class VarDeclarationBlockASTNode;
 } // namespace bucle::langs::pascalli::ast
@@ -55,6 +58,7 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::StringASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::BooleanASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::ArrayAccessASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::FieldAccessASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::UnaryOperatorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::BinaryOperatorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::IfStatementASTNode&) = 0;
@@ -83,6 +87,8 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::ArrayTypeSpecificationASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::TypeAliasDeclarationBlockASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::RecordTypeSpecificationASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::FieldDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationBlockASTNode&) = 0;
 };

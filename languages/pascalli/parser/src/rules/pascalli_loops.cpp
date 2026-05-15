@@ -109,10 +109,10 @@ struct _Node_while_statement {
 	const char* expected; 
 };
 static const _Node_while_statement g_nodes_while_statement[] = {
-  { 1, 2037, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'" },
+  { 1, 2038, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'" },
   { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 3, "<expression>" },
-  { 1, 2038, 3, -1, nullptr, 0, -1, "'do'" },
-  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 30, "<statement>" },
+  { 1, 2039, 3, -1, nullptr, 0, -1, "'do'" },
+  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 31, "<statement>" },
 };
 
 int PascalliParser::parse_while_statement() {
@@ -140,7 +140,7 @@ int PascalliParser::parse_while_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 3: mr = this->parse_expression(); break;
-          case 30: mr = this->parse_statement(); break;
+          case 31: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -341,12 +341,12 @@ struct _Node_repeat_statement {
 	const char* expected; 
 };
 static const _Node_repeat_statement g_nodes_repeat_statement[] = {
-  { 1, 2039, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'" },
-  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 30, "<statement>" },
-  { 1, 2029, 3, 4, nullptr, 0, -1, "';'" },
-  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 30, "<statement>" },
+  { 1, 2040, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'" },
+  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 31, "<statement>" },
+  { 1, 2030, 3, 4, nullptr, 0, -1, "';'" },
+  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 31, "<statement>" },
   { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr },
-  { 1, 2040, 6, -1, nullptr, 0, -1, "'until'" },
+  { 1, 2041, 6, -1, nullptr, 0, -1, "'until'" },
   { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 3, "<expression>" },
 };
 
@@ -374,7 +374,7 @@ int PascalliParser::parse_repeat_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 30: mr = this->parse_statement(); break;
+          case 31: mr = this->parse_statement(); break;
           case 3: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
@@ -458,8 +458,8 @@ struct _Node_loop_control_statement {
 	const char* expected; 
 };
 static const _Node_loop_control_statement g_nodes_loop_control_statement[] = {
-  { 1, 2041, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'" },
-  { 1, 2042, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'" },
+  { 1, 2042, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'" },
+  { 1, 2043, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'" },
 };
 
 int PascalliParser::parse_loop_control_statement() {
@@ -694,14 +694,14 @@ struct _Node_for_statement {
 	const char* expected; 
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2043, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'" },
-  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 7, "<identifier>" },
-  { 1, 2044, 3, -1, nullptr, 0, -1, "':='" },
+  { 1, 2044, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'" },
+  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 12, "<identifier>" },
+  { 1, 2045, 3, -1, nullptr, 0, -1, "':='" },
   { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 3, "<expression>" },
-  { 2, 0, 5, -1, nullptr, 0, 46, "<step_value_controler>" },
+  { 2, 0, 5, -1, nullptr, 0, 47, "<step_value_controler>" },
   { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 3, "<expression>" },
-  { 1, 2038, 7, -1, nullptr, 0, -1, "'do'" },
-  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 30, "<statement>" },
+  { 1, 2039, 7, -1, nullptr, 0, -1, "'do'" },
+  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 31, "<statement>" },
 };
 
 int PascalliParser::parse_for_statement() {
@@ -728,10 +728,10 @@ int PascalliParser::parse_for_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 7: mr = this->parse_identifier(); break;
+          case 12: mr = this->parse_identifier(); break;
           case 3: mr = this->parse_expression(); break;
-          case 46: mr = this->parse_step_value_controler(); break;
-          case 30: mr = this->parse_statement(); break;
+          case 47: mr = this->parse_step_value_controler(); break;
+          case 31: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -814,9 +814,9 @@ struct _Node_step_value_controler {
 	const char* expected; 
 };
 static const _Node_step_value_controler g_nodes_step_value_controler[] = {
-  { 1, 2045, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'" },
-  { 1, 2046, 2, -1, nullptr, 0, -1, "'down'" },
-  { 1, 2045, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'" },
+  { 1, 2046, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'" },
+  { 1, 2047, 2, -1, nullptr, 0, -1, "'down'" },
+  { 1, 2046, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'" },
 };
 
 int PascalliParser::parse_step_value_controler() {

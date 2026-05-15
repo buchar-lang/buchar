@@ -87,8 +87,9 @@ private:
   int parse_argument_list();
   int parse_expression();
   int parse_subscript_continuation();
-  int parse_operand();
   int parse_identifier();
+  int parse_field_access_continuation();
+  int parse_operand();
   int parse_number();
   int parse_string();
   int parse_true();
@@ -134,6 +135,8 @@ private:
   int parse_goto_statement();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
+  int parse_record_type_spec();
+  int parse_field_declaration_item();
   int parse_type_alias_item();
   int parse_lvalue();
   int parse_variables_sequence();

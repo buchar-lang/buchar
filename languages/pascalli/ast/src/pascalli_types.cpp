@@ -159,12 +159,77 @@ void TypeAliasDeclarationBlockASTNode::initFieldDescriptors(std::vector<::bucle:
 
 }
 
+RecordTypeSpecificationASTNode::RecordTypeSpecificationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> FIELDS)
+    : FIELDS(std::move(FIELDS)) {}
+
+void RecordTypeSpecificationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "FIELDS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<RecordTypeSpecificationASTNode*>(obj)->FIELDS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<RecordTypeSpecificationASTNode*>(obj)->FIELDS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+FieldDeclarationItemASTNode::FieldDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
+    : IDENT(std::move(IDENT)), TYPE(std::move(TYPE)) {}
+
+void FieldDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "IDENT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FieldDeclarationItemASTNode*>(obj)->IDENT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FieldDeclarationItemASTNode*>(obj)->IDENT;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FieldDeclarationItemASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FieldDeclarationItemASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");
     reg->add<ArrayTypeSpecificationASTNode>("ArrayTypeSpecificationASTNode");
     reg->add<TypeAliasDeclarationItemASTNode>("TypeAliasDeclarationItemASTNode");
     reg->add<TypeAliasDeclarationBlockASTNode>("TypeAliasDeclarationBlockASTNode");
+    reg->add<RecordTypeSpecificationASTNode>("RecordTypeSpecificationASTNode");
+    reg->add<FieldDeclarationItemASTNode>("FieldDeclarationItemASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

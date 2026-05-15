@@ -117,6 +117,39 @@
             PUSH RC                              // [assignment_stmt]
         }
     ,
+    '.' : {
+            // field assignment: p.x := v  or  p.inner.x := v
+            POP RA;                              // RA = record var identifier
+            SETA role 'record_base';
+            CREATE RB FieldAccessASTNode;
+            SETNODEB RECORD_VAR RA;
+            SETB role 'field_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [field_access]
+        }
+    <identifier> : {
+            POP RA;                              // RA = field name identifier
+            SETA role 'field_name';
+            POP RB;                              // RB = field_access
+            SETNODEB FIELD_NAME RA;
+            PUSH RB                              // [field_access with field name]
+        }
+    [ <field_access_continuation> ]             // optional chained .field for nested records
+    ':=' : {
+            POP RB;                              // RB = outermost field_access
+            SETB role 'field_assignment_lhs';
+            PUSH RB;                             // [field_access with lhs role]
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = field_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
     empty : {
             // bare procedure call: P; with no parentheses (standard Pascal style)
             POP RA;                              // RA = callee identifier

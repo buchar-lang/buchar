@@ -211,6 +211,65 @@ void ArrayAccessASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
+FieldAccessASTNode::FieldAccessASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> RECORD_VAR, std::unique_ptr<::bucle::ast::BaseASTNode> FIELD_NAME, const std::string& role)
+    : RECORD_VAR(std::move(RECORD_VAR)), FIELD_NAME(std::move(FIELD_NAME)), role(role) {}
+
+void FieldAccessASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "RECORD_VAR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FieldAccessASTNode*>(obj)->RECORD_VAR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FieldAccessASTNode*>(obj)->RECORD_VAR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "FIELD_NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FieldAccessASTNode*>(obj)->FIELD_NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FieldAccessASTNode*>(obj)->FIELD_NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "role",
+        [](void* obj, const std::string& txt) {
+            static_cast<FieldAccessASTNode*>(obj)->role = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<FieldAccessASTNode*>(obj)->role;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<FieldAccessASTNode*>(obj)->role = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<FieldAccessASTNode*>(obj)->role;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
 void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<IdentifierASTNode>("IdentifierASTNode");
@@ -218,6 +277,7 @@ void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<StringASTNode>("StringASTNode");
     reg->add<BooleanASTNode>("BooleanASTNode");
     reg->add<ArrayAccessASTNode>("ArrayAccessASTNode");
+    reg->add<FieldAccessASTNode>("FieldAccessASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

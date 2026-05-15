@@ -48,10 +48,47 @@
             }
         [ <subscript_continuation> ]                   // optional chained [index] subscripts
     ,
+    '.' : {
+                POP RA;                                // RA = record var identifier
+                SETA role 'record_base';
+                CREATE RB FieldAccessASTNode;
+                SETNODEB RECORD_VAR RA;
+                SETB role 'field_element_rhs';
+                PUSH RB                                // [field_access]
+            }
+        <identifier> : {
+                POP RA;                                // RA = field name identifier
+                SETA role 'field_name';
+                POP RB;                                // RB = field_access
+                SETNODEB FIELD_NAME RA;
+                PUSH RB                                // [field_access complete]
+            }
+        [ <field_access_continuation> ]                // optional chained .field accesses
+    ,
     empty : {
                 POP RA;                                // RA = var
                 SETA role 'variable_operand_rhs';
                 PUSH RA;                                // [var]
+            }
+    ;
+
+// Zero-or-more chained field accesses: each '.' wraps the current FieldAccessASTNode
+// in a new outer node. Used for nested record access (p.inner.x).
+<field_access_continuation> =
+    '.' : {
+                POP RA;                                // RA = inner field_access (base)
+                SETA role 'field_element_rhs';
+                CREATE RB FieldAccessASTNode;
+                SETNODEB RECORD_VAR RA;
+                SETB role 'field_element_rhs';
+                PUSH RB                                // [new_field_access]
+            }
+        <identifier> : {
+                POP RA;                                // RA = field name identifier
+                SETA role 'field_name';
+                POP RB;                                // RB = new_field_access
+                SETNODEB FIELD_NAME RA;
+                PUSH RB                                // [new_field_access complete]
             }
     ;
 

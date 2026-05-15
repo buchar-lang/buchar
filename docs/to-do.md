@@ -36,27 +36,7 @@ Small, independent items; no new type infrastructure required.
 
 #### L2 — Record types (foundational investment) — in progress
 
-Prerequisite for L3 (pointers). R2-0 and R2-1 complete; R2-2 through R2-5 remaining.
-
-Decisions locked in:
-- `record ... end` is valid as an inline `<type_specification>` everywhere (var, params, type aliases).
-- BIR struct field access uses `Op::GEPStruct` (not reusing `Op::GEP`).
-- Chained field access `p.inner.x` included via `<field_access_continuation>` rule.
-
-**R2-2 — Grammar + AST**
-- `pascalli_types.bgsyn`: new `<field_declaration_item>` rule
-  (`<identifier> ':' <type_specification> ';'` → `FieldDeclarationItemASTNode(IDENT, TYPE)`
-  with role `field_name_declaration`); new `<record_type_spec>` rule
-  (`'record' <field_declaration_item>+ 'end'` → `RecordTypeSpecificationASTNode(FIELDS)`);
-  add `record` alternative to `<type_specification>`
-- `pascalli_arithmetics.bgsyn` (`<after_ident_operand_forking>`): add `'.'` alternative
-  for expression field access; new `<field_access_continuation>` rule for chained `.x.y`
-- `pascalli_statements.bgsyn` (`<after_ident_statement_forking>`): add `'.'` alternative
-  for assignment LHS with optional continuation chain
-- `pascalli_ast.json` `pascalli_types` batch: `RecordTypeSpecificationASTNode (FIELDS)`,
-  `FieldDeclarationItemASTNode (IDENT, TYPE)`
-- `pascalli_ast.json` `pascalli_values` batch: `FieldAccessASTNode (RECORD_VAR, FIELD_NAME, role)`
-- Add `TK_RECORD` keyword to lexer spec; regenerate and submit lexer, parser, AST
+Prerequisite for L3 (pointers). R2-0 through R2-2 complete; R2-3 through R2-5 remaining.
 
 **R2-3 — Semantic passes**
 - `pascalli_sem.json`: add `"field_name_declaration"` to `declarationRoles`; add

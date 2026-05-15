@@ -72,6 +72,32 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class RecordTypeSpecificationASTNode : public ::bucle::ast::ReflectableASTNode<RecordTypeSpecificationASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> FIELDS;
+public:
+    RecordTypeSpecificationASTNode() : FIELDS(nullptr) {}
+    explicit RecordTypeSpecificationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> FIELDS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_FIELDS() const noexcept { return FIELDS.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class FieldDeclarationItemASTNode : public ::bucle::ast::ReflectableASTNode<FieldDeclarationItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+public:
+    FieldDeclarationItemASTNode() : IDENT(nullptr), TYPE(nullptr) {}
+    FieldDeclarationItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast
