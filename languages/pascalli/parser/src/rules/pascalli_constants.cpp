@@ -101,7 +101,7 @@ struct _Node_const_declaration_item {
 static const _Node_const_declaration_item g_nodes_const_declaration_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 12, "<identifier>" },
   { 1, 2022, 2, -1, g_code_const_declaration_item_1, (int)(sizeof(g_code_const_declaration_item_1)/sizeof(g_code_const_declaration_item_1[0])), -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 33, "<cvalue>" },
+  { 2, 0, 3, -1, nullptr, 0, 34, "<cvalue>" },
   { 1, 2033, -1, -1, g_code_const_declaration_item_3, (int)(sizeof(g_code_const_declaration_item_3)/sizeof(g_code_const_declaration_item_3[0])), -1, "';'" },
 };
 
@@ -130,7 +130,7 @@ int PascalliParser::parse_const_declaration_item() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_identifier(); break;
-          case 33: mr = this->parse_cvalue(); break;
+          case 34: mr = this->parse_cvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -314,8 +314,8 @@ struct _Node_const_declaration {
 };
 static const _Node_const_declaration g_nodes_const_declaration[] = {
   { 1, 2038, 1, -1, g_code_const_declaration_0, (int)(sizeof(g_code_const_declaration_0)/sizeof(g_code_const_declaration_0[0])), -1, "'const'" },
-  { 2, 0, 2, -1, g_code_const_declaration_1, (int)(sizeof(g_code_const_declaration_1)/sizeof(g_code_const_declaration_1[0])), 37, "<const_declaration_item>" },
-  { 2, 0, 2, 3, g_code_const_declaration_2, (int)(sizeof(g_code_const_declaration_2)/sizeof(g_code_const_declaration_2[0])), 37, "<const_declaration_item>" },
+  { 2, 0, 2, -1, g_code_const_declaration_1, (int)(sizeof(g_code_const_declaration_1)/sizeof(g_code_const_declaration_1[0])), 38, "<const_declaration_item>" },
+  { 2, 0, 2, 3, g_code_const_declaration_2, (int)(sizeof(g_code_const_declaration_2)/sizeof(g_code_const_declaration_2[0])), 38, "<const_declaration_item>" },
   { 0, 0, -1, -1, g_code_const_declaration_3, (int)(sizeof(g_code_const_declaration_3)/sizeof(g_code_const_declaration_3[0])), -1, nullptr },
 };
 
@@ -343,7 +343,7 @@ int PascalliParser::parse_const_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_const_declaration_item(); break;
+          case 38: mr = this->parse_const_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

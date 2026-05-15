@@ -698,7 +698,7 @@ static const _Node_for_statement g_nodes_for_statement[] = {
   { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 12, "<identifier>" },
   { 1, 2048, 3, -1, nullptr, 0, -1, "':='" },
   { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 3, "<expression>" },
-  { 2, 0, 5, -1, nullptr, 0, 47, "<step_value_controler>" },
+  { 2, 0, 5, -1, nullptr, 0, 48, "<step_value_controler>" },
   { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 3, "<expression>" },
   { 1, 2042, 7, -1, nullptr, 0, -1, "'do'" },
   { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 31, "<statement>" },
@@ -730,7 +730,7 @@ int PascalliParser::parse_for_statement() {
         switch (N.calleeTag) {
           case 12: mr = this->parse_identifier(); break;
           case 3: mr = this->parse_expression(); break;
-          case 47: mr = this->parse_step_value_controler(); break;
+          case 48: mr = this->parse_step_value_controler(); break;
           case 31: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }

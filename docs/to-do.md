@@ -56,11 +56,7 @@ Phases:
   `printer.cpp` `Subrange` case added.
   Validation: build only.
 
-* **E5-1 — Grammar + AST node**
-  `SubrangeTypeASTNode` (LOW, HIGH) added to `pascalli_ast.json`.
-  `<subrange_type_spec>` grammar rule: `<number> '..' <number>` wired
-  as new alternative in `<type_specification>`.
-  Regenerate AST/parser/lexer. Validate with parse smoke test.
+* **E5-1 — Grammar + AST node** *(complete — see `done.md`)*
 
 * **E5-2 — Semantic pass**
   `impl_sem_resolve_subrange_type_spec` C++ hook (mirrors array pattern).

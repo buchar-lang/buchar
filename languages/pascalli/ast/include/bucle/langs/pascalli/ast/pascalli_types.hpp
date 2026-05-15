@@ -134,6 +134,20 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class SubrangeTypeASTNode : public ::bucle::ast::ReflectableASTNode<SubrangeTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> LOW;
+    std::unique_ptr<::bucle::ast::BaseASTNode> HIGH;
+public:
+    SubrangeTypeASTNode() : LOW(nullptr), HIGH(nullptr) {}
+    SubrangeTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOW, std::unique_ptr<::bucle::ast::BaseASTNode> HIGH);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_LOW() const noexcept { return LOW.get(); }
+    const ::bucle::ast::BaseASTNode* get_HIGH() const noexcept { return HIGH.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

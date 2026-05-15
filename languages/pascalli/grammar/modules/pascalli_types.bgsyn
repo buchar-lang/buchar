@@ -83,6 +83,8 @@
     ,
     <enum_type_spec>
     ,
+    <subrange_type_spec>
+    ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound
@@ -182,6 +184,19 @@
             POP RB;                              // RB = EnumTypeASTNode
             SETNODEB VALUES RA;                  // enum.VALUES = head
             PUSH RB                              // [EnumTypeASTNode]
+        }
+    ;
+
+// ---- Subrange type: type Digits = 0..9; ----
+
+<subrange_type_spec> =
+    <number> '..' <number> : {
+            POP RA;                               // RA = high NumberASTNode
+            POP RB;                               // RB = low NumberASTNode
+            CREATE RC SubrangeTypeASTNode;
+            SETNODEC LOW RB;
+            SETNODEC HIGH RA;
+            PUSH RC                               // [SubrangeTypeASTNode]
         }
     ;
 

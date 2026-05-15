@@ -24,10 +24,10 @@ struct _Node_declaration {
 };
 static const _Node_declaration g_nodes_declaration[] = {
   { 2, 0, -1, 1, nullptr, 0, 10, "<label_declaration>" },
-  { 2, 0, -1, 2, nullptr, 0, 39, "<const_declaration>" },
-  { 2, 0, -1, 3, nullptr, 0, 40, "<type_alias_declaration>" },
+  { 2, 0, -1, 2, nullptr, 0, 40, "<const_declaration>" },
+  { 2, 0, -1, 3, nullptr, 0, 41, "<type_alias_declaration>" },
   { 2, 0, -1, 4, nullptr, 0, 24, "<var_declaration>" },
-  { 2, 0, -1, 5, nullptr, 0, 41, "<procedure_declaration>" },
+  { 2, 0, -1, 5, nullptr, 0, 42, "<procedure_declaration>" },
   { 2, 0, -1, -1, nullptr, 0, 28, "<function_declaration>" },
 };
 
@@ -56,10 +56,10 @@ int PascalliParser::parse_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 10: mr = this->parse_label_declaration(); break;
-          case 39: mr = this->parse_const_declaration(); break;
-          case 40: mr = this->parse_type_alias_declaration(); break;
+          case 40: mr = this->parse_const_declaration(); break;
+          case 41: mr = this->parse_type_alias_declaration(); break;
           case 24: mr = this->parse_var_declaration(); break;
-          case 41: mr = this->parse_procedure_declaration(); break;
+          case 42: mr = this->parse_procedure_declaration(); break;
           case 28: mr = this->parse_function_declaration(); break;
           default: mr = 1; break;
         }
@@ -416,8 +416,8 @@ static const _Node_program_body g_nodes_program_body[] = {
   { 2, 0, 1, 4, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 4, "<declaration>" },
   { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 4, "<declaration>" },
   { 0, 0, 3, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
-  { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 42, "<compound_statement>" },
-  { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 42, "<compound_statement>" },
+  { 2, 0, -1, -1, g_code_program_body_3, (int)(sizeof(g_code_program_body_3)/sizeof(g_code_program_body_3[0])), 43, "<compound_statement>" },
+  { 2, 0, -1, -1, g_code_program_body_4, (int)(sizeof(g_code_program_body_4)/sizeof(g_code_program_body_4[0])), 43, "<compound_statement>" },
 };
 
 int PascalliParser::parse_program_body() {
@@ -445,7 +445,7 @@ int PascalliParser::parse_program_body() {
         int mr = 0;
         switch (N.calleeTag) {
           case 4: mr = this->parse_declaration(); break;
-          case 42: mr = this->parse_compound_statement(); break;
+          case 43: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

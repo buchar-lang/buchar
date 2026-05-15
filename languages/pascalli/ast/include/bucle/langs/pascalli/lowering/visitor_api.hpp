@@ -54,6 +54,7 @@ class FieldDeclarationItemASTNode;
 class PointerTypeASTNode;
 class EnumTypeASTNode;
 class EnumValueASTNode;
+class SubrangeTypeASTNode;
 class VarDeclarationItemASTNode;
 class VarDeclarationBlockASTNode;
 } // namespace bucle::langs::pascalli::ast
@@ -105,6 +106,7 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::PointerTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::EnumTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::EnumValueASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::SubrangeTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::VarDeclarationBlockASTNode&) = 0;
 };
