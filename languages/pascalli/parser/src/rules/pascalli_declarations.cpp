@@ -151,9 +151,9 @@ struct _Node_program_declaration {
 	const char* expected; 
 };
 static const _Node_program_declaration g_nodes_program_declaration[] = {
-  { 1, 2036, 1, -1, g_code_program_declaration_0, (int)(sizeof(g_code_program_declaration_0)/sizeof(g_code_program_declaration_0[0])), -1, "'program'" },
+  { 1, 2039, 1, -1, g_code_program_declaration_0, (int)(sizeof(g_code_program_declaration_0)/sizeof(g_code_program_declaration_0[0])), -1, "'program'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>" },
-  { 1, 2030, -1, -1, g_code_program_declaration_2, (int)(sizeof(g_code_program_declaration_2)/sizeof(g_code_program_declaration_2[0])), -1, "';'" },
+  { 1, 2033, -1, -1, g_code_program_declaration_2, (int)(sizeof(g_code_program_declaration_2)/sizeof(g_code_program_declaration_2[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_program_declaration() {

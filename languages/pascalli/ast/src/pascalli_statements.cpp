@@ -100,11 +100,59 @@ void GotoStatementASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
 
 }
 
+NewStmtASTNode::NewStmtASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR)
+    : POINTER_VAR(std::move(POINTER_VAR)) {}
+
+void NewStmtASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "POINTER_VAR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<NewStmtASTNode*>(obj)->POINTER_VAR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<NewStmtASTNode*>(obj)->POINTER_VAR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+DisposeStmtASTNode::DisposeStmtASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR)
+    : POINTER_VAR(std::move(POINTER_VAR)) {}
+
+void DisposeStmtASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "POINTER_VAR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DisposeStmtASTNode*>(obj)->POINTER_VAR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DisposeStmtASTNode*>(obj)->POINTER_VAR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerStatementsNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<CompoundStatementASTNode>("CompoundStatementASTNode");
     reg->add<AssignmentStatementASTNode>("AssignmentStatementASTNode");
     reg->add<GotoStatementASTNode>("GotoStatementASTNode");
+    reg->add<NewStmtASTNode>("NewStmtASTNode");
+    reg->add<DisposeStmtASTNode>("DisposeStmtASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

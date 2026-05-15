@@ -143,11 +143,11 @@ struct _Node_if_statement {
 	const char* expected; 
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
-  { 1, 2025, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'" },
+  { 1, 2028, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'" },
   { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 30, "<rvalue>" },
-  { 1, 2026, 3, -1, nullptr, 0, -1, "'then'" },
+  { 1, 2029, 3, -1, nullptr, 0, -1, "'then'" },
   { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 31, "<statement>" },
-  { 1, 2027, 5, 6, nullptr, 0, -1, "'else'" },
+  { 1, 2030, 5, 6, nullptr, 0, -1, "'else'" },
   { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 31, "<statement>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -311,7 +311,7 @@ struct _Node_selectors_list {
 };
 static const _Node_selectors_list g_nodes_selectors_list[] = {
   { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 33, "<cvalue>" },
-  { 1, 2028, 2, 3, nullptr, 0, -1, "','" },
+  { 1, 2031, 2, 3, nullptr, 0, -1, "','" },
   { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 33, "<cvalue>" },
   { 0, 0, -1, -1, g_code_selectors_list_3, (int)(sizeof(g_code_selectors_list_3)/sizeof(g_code_selectors_list_3[0])), -1, nullptr },
 };
@@ -422,9 +422,9 @@ struct _Node_case_statement_item {
 };
 static const _Node_case_statement_item g_nodes_case_statement_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 32, "<selectors_list>" },
-  { 1, 2029, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2032, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, nullptr, 0, 31, "<statement>" },
-  { 1, 2030, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'" },
+  { 1, 2033, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_case_statement_item() {
@@ -703,16 +703,16 @@ struct _Node_case_statement {
 	const char* expected; 
 };
 static const _Node_case_statement g_nodes_case_statement[] = {
-  { 1, 2031, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'" },
+  { 1, 2034, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'" },
   { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 30, "<rvalue>" },
-  { 1, 2032, 3, -1, nullptr, 0, -1, "'of'" },
+  { 1, 2035, 3, -1, nullptr, 0, -1, "'of'" },
   { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 35, "<case_statement_item>" },
   { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 35, "<case_statement_item>" },
   { 0, 0, 6, -1, g_code_case_statement_5, (int)(sizeof(g_code_case_statement_5)/sizeof(g_code_case_statement_5[0])), -1, nullptr },
-  { 1, 2033, 7, 8, nullptr, 0, -1, "'otherwise'" },
+  { 1, 2036, 7, 8, nullptr, 0, -1, "'otherwise'" },
   { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 31, "<statement>" },
   { 0, 0, 9, -1, nullptr, 0, -1, nullptr },
-  { 1, 2034, -1, -1, nullptr, 0, -1, "'end'" },
+  { 1, 2037, -1, -1, nullptr, 0, -1, "'end'" },
 };
 
 int PascalliParser::parse_case_statement() {

@@ -30,6 +30,10 @@
     <loop_control_statement>
     ,
     <for_statement>
+    ,
+    <new_statement>
+    ,
+    <dispose_statement>
     ;
 
 // After seeing an identifier, the next terminal distinguishes:
@@ -150,6 +154,31 @@
             PUSH RC                              // [assignment_stmt]
         }
     ,
+    '^' : {
+            // deref assignment: p^ := v
+            POP RA;                              // RA = pointer var identifier
+            SETA role 'pointer_base';
+            CREATE RB DereferenceASTNode;
+            SETNODEB POINTER RA;
+            SETB role 'deref_rhs';               // initial role; promoted below
+            PUSH RB                              // [deref]
+        }
+    ':=' : {
+            POP RB;                              // RB = DereferenceASTNode
+            SETB role 'deref_lhs';               // promote to lhs
+            PUSH RB;
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = DereferenceASTNode (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
     empty : {
             // bare procedure call: P; with no parentheses (standard Pascal style)
             POP RA;                              // RA = callee identifier
@@ -229,5 +258,23 @@
             POPTOKENB;
             SETNODEB LABEL RA;
             PUSH RB                                // [goto_stmt]
+        }
+    ;
+
+<new_statement> =
+    'new' '(' <identifier> ')' : {
+            POP RA;                                // RA = pointer variable identifier
+            CREATE RB NewStmtASTNode;
+            SETNODEB POINTER_VAR RA;
+            PUSH RB                                // [new_stmt]
+        }
+    ;
+
+<dispose_statement> =
+    'dispose' '(' <identifier> ')' : {
+            POP RA;                                // RA = pointer variable identifier
+            CREATE RB DisposeStmtASTNode;
+            SETNODEB POINTER_VAR RA;
+            PUSH RB                                // [dispose_stmt]
         }
     ;

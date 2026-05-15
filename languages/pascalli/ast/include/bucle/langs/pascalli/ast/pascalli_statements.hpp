@@ -56,6 +56,30 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class NewStmtASTNode : public ::bucle::ast::ReflectableASTNode<NewStmtASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR;
+public:
+    NewStmtASTNode() : POINTER_VAR(nullptr) {}
+    explicit NewStmtASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_POINTER_VAR() const noexcept { return POINTER_VAR.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class DisposeStmtASTNode : public ::bucle::ast::ReflectableASTNode<DisposeStmtASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR;
+public:
+    DisposeStmtASTNode() : POINTER_VAR(nullptr) {}
+    explicit DisposeStmtASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> POINTER_VAR);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_POINTER_VAR() const noexcept { return POINTER_VAR.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerStatementsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

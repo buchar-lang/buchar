@@ -98,6 +98,18 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class PointerTypeASTNode : public ::bucle::ast::ReflectableASTNode<PointerTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    PointerTypeASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit PointerTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

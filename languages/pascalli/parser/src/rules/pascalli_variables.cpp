@@ -175,9 +175,9 @@ struct _Node_var_declaration {
 	const char* expected; 
 };
 static const _Node_var_declaration g_nodes_var_declaration[] = {
-  { 1, 2048, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'" },
-  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 58, "<var_declaration_item>" },
-  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 58, "<var_declaration_item>" },
+  { 1, 2051, 1, -1, g_code_var_declaration_0, (int)(sizeof(g_code_var_declaration_0)/sizeof(g_code_var_declaration_0[0])), -1, "'var'" },
+  { 2, 0, 2, -1, g_code_var_declaration_1, (int)(sizeof(g_code_var_declaration_1)/sizeof(g_code_var_declaration_1[0])), 60, "<var_declaration_item>" },
+  { 2, 0, 2, 3, g_code_var_declaration_2, (int)(sizeof(g_code_var_declaration_2)/sizeof(g_code_var_declaration_2[0])), 60, "<var_declaration_item>" },
   { 0, 0, -1, -1, g_code_var_declaration_3, (int)(sizeof(g_code_var_declaration_3)/sizeof(g_code_var_declaration_3[0])), -1, nullptr },
 };
 
@@ -205,7 +205,7 @@ int PascalliParser::parse_var_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 58: mr = this->parse_var_declaration_item(); break;
+          case 60: mr = this->parse_var_declaration_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -355,7 +355,7 @@ struct _Node_variables_sequence {
 };
 static const _Node_variables_sequence g_nodes_variables_sequence[] = {
   { 2, 0, 1, -1, g_code_variables_sequence_0, (int)(sizeof(g_code_variables_sequence_0)/sizeof(g_code_variables_sequence_0[0])), 12, "<identifier>" },
-  { 1, 2028, 2, 3, nullptr, 0, -1, "','" },
+  { 1, 2031, 2, 3, nullptr, 0, -1, "','" },
   { 2, 0, 1, -1, g_code_variables_sequence_2, (int)(sizeof(g_code_variables_sequence_2)/sizeof(g_code_variables_sequence_2[0])), 12, "<identifier>" },
   { 0, 0, -1, -1, g_code_variables_sequence_3, (int)(sizeof(g_code_variables_sequence_3)/sizeof(g_code_variables_sequence_3[0])), -1, nullptr },
 };
@@ -466,9 +466,9 @@ struct _Node_var_declaration_item {
 };
 static const _Node_var_declaration_item g_nodes_var_declaration_item[] = {
   { 2, 0, 1, -1, nullptr, 0, 8, "<variables_sequence>" },
-  { 1, 2029, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2032, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, nullptr, 0, 49, "<type_specification>" },
-  { 1, 2030, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'" },
+  { 1, 2033, -1, -1, g_code_var_declaration_item_3, (int)(sizeof(g_code_var_declaration_item_3)/sizeof(g_code_var_declaration_item_3[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_var_declaration_item() {

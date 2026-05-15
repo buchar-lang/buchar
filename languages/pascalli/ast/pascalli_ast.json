@@ -51,6 +51,23 @@
             { "name": "FIELD_NAME", "kind": "child" },
             { "name": "role", "kind": "scalar", "type": "string" }
           ]
+        },
+        {
+          "name": "DereferenceASTNode",
+          "fields": [
+            { "name": "POINTER", "kind": "child" },
+            { "name": "role", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "AddressOfASTNode",
+          "fields": [
+            { "name": "VARIABLE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "NilLiteralASTNode",
+          "fields": []
         }
       ]
     },
@@ -278,6 +295,18 @@
           "fields": [
             { "name": "LABEL", "kind": "child" }
           ]
+        },
+        {
+          "name": "NewStmtASTNode",
+          "fields": [
+            { "name": "POINTER_VAR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "DisposeStmtASTNode",
+          "fields": [
+            { "name": "POINTER_VAR", "kind": "child" }
+          ]
         }
       ]
     },
@@ -323,6 +352,12 @@
           "fields": [
             { "name": "IDENT", "kind": "child" },
             { "name": "TYPE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "PointerTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
         }
       ]

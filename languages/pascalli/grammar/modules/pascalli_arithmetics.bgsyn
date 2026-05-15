@@ -65,6 +65,15 @@
             }
         [ <field_access_continuation> ]                // optional chained .field accesses
     ,
+    '^' : {
+                POP RA;                                // RA = pointer var identifier
+                SETA role 'pointer_base';
+                CREATE RB DereferenceASTNode;
+                SETNODEB POINTER RA;
+                SETB role 'deref_rhs';
+                PUSH RB                                // [deref_rhs]
+            }
+    ,
     empty : {
                 POP RA;                                // RA = var
                 SETA role 'variable_operand_rhs';
@@ -112,6 +121,20 @@
     ;
 
 <operand> =
+    // address-of: @v → AddressOfASTNode
+    '@' <identifier> : {
+            POP RA;                                // RA = variable identifier
+            CREATE RB AddressOfASTNode;
+            SETNODEB VARIABLE RA;
+            PUSH RB                                // [address_of]
+        }
+    ,
+    // nil literal
+    'nil' : {
+            CREATE RA NilLiteralASTNode;
+            PUSH RA                                // [nil]
+        }
+    ,
     // identifier possibly followed by a function-call argument list
     <identifier> <after_ident_operand_forking>
     ,

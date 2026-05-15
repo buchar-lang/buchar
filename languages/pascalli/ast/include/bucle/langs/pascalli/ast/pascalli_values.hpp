@@ -102,6 +102,41 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class DereferenceASTNode : public ::bucle::ast::ReflectableASTNode<DereferenceASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> POINTER;
+    std::string role;
+public:
+    DereferenceASTNode() : POINTER(nullptr), role("") {}
+    DereferenceASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> POINTER, const std::string& role);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_POINTER() const noexcept { return POINTER.get(); }
+    const std::string& get_role() const noexcept { return role; }
+
+    PASCALLI_ACCEPT()
+};
+
+class AddressOfASTNode : public ::bucle::ast::ReflectableASTNode<AddressOfASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> VARIABLE;
+public:
+    AddressOfASTNode() : VARIABLE(nullptr) {}
+    explicit AddressOfASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VARIABLE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_VARIABLE() const noexcept { return VARIABLE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class NilLiteralASTNode : public ::bucle::ast::ReflectableASTNode<NilLiteralASTNode> {
+public:
+    NilLiteralASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    PASCALLI_ACCEPT()
+};
+
 void registerValuesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

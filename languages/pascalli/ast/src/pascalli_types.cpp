@@ -222,6 +222,29 @@ void FieldDeclarationItemASTNode::initFieldDescriptors(std::vector<::bucle::ast:
 
 }
 
+PointerTypeASTNode::PointerTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
+
+void PointerTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<PointerTypeASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<PointerTypeASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");
@@ -230,6 +253,7 @@ void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<TypeAliasDeclarationBlockASTNode>("TypeAliasDeclarationBlockASTNode");
     reg->add<RecordTypeSpecificationASTNode>("RecordTypeSpecificationASTNode");
     reg->add<FieldDeclarationItemASTNode>("FieldDeclarationItemASTNode");
+    reg->add<PointerTypeASTNode>("PointerTypeASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

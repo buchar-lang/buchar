@@ -5,6 +5,13 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 <type_specification> =
+    '^' <type_specification> : {
+            POP RA;                               // RA = pointee type spec
+            CREATE RB PointerTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB                               // [pointer_type_spec]
+        }
+    ,
     'integer' : {
             CREATE RA TypeSpecificationItemASTNode;
             SETA tname #; 

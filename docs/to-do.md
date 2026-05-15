@@ -49,7 +49,7 @@ Deferred: `p^.field` chained deref + field access (requires separate design pass
 * `lower_ops.cpp` `bir_type()`: add `TypeKind::Pointer` case.
 * Note: `bir::TypeKind::Ptr`, `Builder::typePtr`, and `lowerType(TK::Ptr)` already exist.
 
-##### P3-1 — Grammar + AST nodes
+##### P3-1 — Grammar + AST nodes *(done)*
 
 * Reserve `nil`, `new`, `dispose` as keywords.
 * Grammar: `^T` pointer type spec; `p^` deref (postfix, expr); `@v` address-of (prefix, expr);

@@ -133,6 +133,8 @@ private:
   int parse_routine_implementation();
   int parse_after_ident_statement_forking();
   int parse_goto_statement();
+  int parse_new_statement();
+  int parse_dispose_statement();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
   int parse_record_type_spec();
