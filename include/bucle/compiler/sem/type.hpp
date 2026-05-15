@@ -29,6 +29,12 @@ enum class TypeKind {
   Array,
   Record,
   Pointer,
+  Enum,
+  Char,
+  Byte,
+  Shortint,
+  Word,
+  Longword,
   Procedure,
   Function,
   UserDefined,
@@ -52,6 +58,8 @@ struct Type {
   std::vector<const Type*> fieldTypes;
   // Pointer-specific field (valid iff kind == TypeKind::Pointer)
   const Type* pointeeType = nullptr;
+  // Enum-specific field (valid iff kind == TypeKind::Enum)
+  std::vector<std::string> enumValues;
 };
 
 } // namespace bucle::sem

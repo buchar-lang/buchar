@@ -82,8 +82,14 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Boolean: return "Boolean";
     case TypeKind::String: return "String";
     case TypeKind::Array: return "Array";
-    case TypeKind::Record: return "Record";
-    case TypeKind::Pointer: return "Pointer";
+    case TypeKind::Record:   return "Record";
+    case TypeKind::Pointer:  return "Pointer";
+    case TypeKind::Enum:     return "Enum";
+    case TypeKind::Char:     return "Char";
+    case TypeKind::Byte:     return "Byte";
+    case TypeKind::Shortint: return "Shortint";
+    case TypeKind::Word:     return "Word";
+    case TypeKind::Longword: return "Longword";
     case TypeKind::Procedure: return "Procedure";
     case TypeKind::Function: return "Function";
     case TypeKind::UserDefined: return "UserDefined";

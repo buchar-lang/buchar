@@ -7,6 +7,7 @@ source_filename = "bucle-module"
 define i32 @main() {
 entry:
   %0 = alloca i64, align 8
+  store i64 42, ptr %0, align 4
   %1 = load i64, ptr %0, align 4
   call void @write_i64(i64 %1)
   call void @write_newline()

@@ -123,6 +123,17 @@ int getRecordFieldIndex(const Type* recordType, const std::string& fieldName);
 // Create a pointer type wrapping the given pointee type.
 Type* createPointerType(Context& sem, const Type* pointeeType);
 
+// Create an enum type with the given name and ordered value names.
+Type* createEnumType(Context& sem,
+                     const std::string& enumName,
+                     const std::vector<std::string>& valueNames);
+
+// Return the 0-based ordinal of a named enum value, or -1 if not found.
+int getEnumOrdinal(const Type* enumType, const std::string& valueName);
+
+// Return the number of values in an enum type, or 0 if not an enum.
+std::size_t getEnumValueCount(const Type* enumType);
+
 // Return the pointee type of a pointer type, or nullptr if the type is not a pointer.
 const Type* getPointeeType(const Type* pointerType);
 

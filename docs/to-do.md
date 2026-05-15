@@ -38,17 +38,62 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### L4 — Enumeration types
+#### L4 — Enumeration types + ordinal integer subtypes + char
 
-Depends on type system infrastructure from L2/L3.
+Depends on L2/L3. Adds `TypeKind::Enum`, `TypeKind::Char`, `TypeKind::Byte`,
+`TypeKind::Shortint`, `TypeKind::Word`, `TypeKind::Longword` (`cardinal` = alias).
+All ordinal types map to `typeI64()` in BIR; range enforcement is L5.
+`pred`/`succ`/`ord` are already implemented in the lowering layer.
+Char literals deferred; use `chr(n)` in tests.
 
-* **`chr` builtin** — `chr(integer): char`; requires a `char` type. Natural fit
-  here once enum/char infrastructure exists.
-* Grammar: `type Color = (Red, Green, Blue);`
-* AST: `EnumTypeASTNode` (VALUES), `EnumValueASTNode` (IDENT).
-* Semantic: each enumerant is a typed constant of `TypeKind::Enum`. `ord(e)` returns
-  its ordinal. `pred` / `succ` are already in the builtins table.
-* Lowering: integer ordinals (i64). No new BIR instruction needed.
+##### E4-0 — Type system + BIR infrastructure *(done)*
+
+* `TypeKind::Enum/Char/Byte/Shortint/Word/Longword` in `sem::TypeKind`.
+* `Type::enumValues` field.
+* `builtin_type_kind()`: 6 new entries; `cardinal` → `TypeKind::Longword`.
+* `type_matches_name`: add `"ordinal"` wildcard (matches all 7 ordinal TypeKinds).
+* Helpers: `createEnumType`, `getEnumOrdinal`, `getEnumValueCount`.
+* `bir_type()`: 6 new cases, all `typeI64()`.
+* `impl_load_symbol_value` fix: fall back to `constValue[sym->declNode]` for `Constant`
+  symbols when use-site lookup misses (enables enum value lowering).
+* `impl_lower_call_stmt` fix: fall back to `write_i64` when `ty->kind == Enum` and
+  name-table lookup misses (user-named enum types).
+
+##### E4-1 — Grammar + AST nodes
+
+* `pascalli_types.bgsyn`: `'char'`/`'byte'`/`'shortint'`/`'word'`/`'longword'`/`'cardinal'`
+  alternatives (same `TypeSpecificationItemASTNode` pattern as `'integer'`).
+* `<enum_type_spec>` rule: `'(' ident [',' ident]* ')'` → `EnumTypeASTNode(VALUES)`;
+  each value wrapped in `SequenceItemASTNode { ITEM: EnumValueASTNode { IDENT } }`.
+* AST JSON: `EnumTypeASTNode` (VALUES), `EnumValueASTNode` (IDENT).
+
+##### E4-2 — Semantic passes
+
+* `declare_enum_values`: runs in `collect_decls` on `EnumTypeASTNode`; registers each
+  value as `SymbolKind::Constant` in scope before `resolve_names` runs.
+* `resolve_enum_type_spec`: post-order in `resolve_types`; creates `TypeKind::Enum`;
+  fills `sym->declaredType` and `constValue[declNode]` with ordinal for each value.
+* `builtinTypes` + `builtinReturnTypes`: add 6 type names; add `chr` → `Chr` → `"char"`.
+* `BuiltinKind::Chr` added to `builtin.hpp`.
+* `declarationRoles` + `none` list: add `"enum_value_declaration"`.
+* `binaryOperatorTyping`: add `"ordinal" × "ordinal"` entries for arithmetic (+,-,*,div,mod)
+  and comparison (=,<>,<,<=,>,>=) operators, replacing the integer cross-product.
+
+##### E4-3 — Lowering
+
+* Runtime: add `write_char_i64(i64)` → `putchar((int)(char)v)`.
+* `pascalli_lower.json` `writeFns`: add `char`/`byte`/`shortint`/`word`/`longword`/`cardinal`
+  entries (`char` → `write_char_i64`; others → `write_i64`).
+* `emit_std_function`: add `Chr` case → `C.val[&node] = argV` (identity; char is i64).
+* `BuiltinKind::Chr` kind-name mapping in interpreter.
+
+##### E4-4 — Tests
+
+* `enum_basic`, `enum_compare`, `enum_pred_succ`, `enum_arith` — enum declarations,
+  ordinal operations, pred/succ via ord().
+* `char_chr_ord` — `chr(65)` write as char + `ord(c)` roundtrip.
+* `subint_ops` — `byte`/`word` arithmetic, comparison, pred/succ.
+* Target: `run_sem.py` → OK (54 tests, up from 48).
 
 ---
 

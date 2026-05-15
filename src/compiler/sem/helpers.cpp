@@ -12,11 +12,17 @@ namespace bucle::sem::helpers {
 namespace {
 
 TypeKind builtin_type_kind(const std::string& name) {
-  if (name == "void") return TypeKind::Void;
-  if (name == "integer") return TypeKind::Integer;
-  if (name == "real") return TypeKind::Real;
-  if (name == "boolean") return TypeKind::Boolean;
-  if (name == "string") return TypeKind::String;
+  if (name == "void")     return TypeKind::Void;
+  if (name == "integer")  return TypeKind::Integer;
+  if (name == "real")     return TypeKind::Real;
+  if (name == "boolean")  return TypeKind::Boolean;
+  if (name == "string")   return TypeKind::String;
+  if (name == "char")     return TypeKind::Char;
+  if (name == "byte")     return TypeKind::Byte;
+  if (name == "shortint") return TypeKind::Shortint;
+  if (name == "word")     return TypeKind::Word;
+  if (name == "longword") return TypeKind::Longword;
+  if (name == "cardinal") return TypeKind::Longword;  // alias
   return TypeKind::Error;
 }
 
@@ -32,6 +38,15 @@ bool type_matches_name(const Type* type, const std::string& name) {
   if (!type) return false;
   if (name == "numeric") {
     return type->kind == TypeKind::Integer || type->kind == TypeKind::Real;
+  }
+  if (name == "ordinal") {
+    return type->kind == TypeKind::Integer
+        || type->kind == TypeKind::Byte
+        || type->kind == TypeKind::Shortint
+        || type->kind == TypeKind::Word
+        || type->kind == TypeKind::Longword
+        || type->kind == TypeKind::Char
+        || type->kind == TypeKind::Enum;
   }
   return type->name == name;
 }
@@ -338,6 +353,28 @@ Type* createPointerType(Context& sem, const Type* pointeeType) {
 const Type* getPointeeType(const Type* pointerType) {
   if (!pointerType || pointerType->kind != TypeKind::Pointer) return nullptr;
   return pointerType->pointeeType;
+}
+
+Type* createEnumType(Context& sem,
+                     const std::string& enumName,
+                     const std::vector<std::string>& valueNames) {
+  auto* t = sem.createType(TypeKind::Enum, enumName);
+  t->enumValues = valueNames;
+  return t;
+}
+
+int getEnumOrdinal(const Type* enumType, const std::string& valueName) {
+  if (!enumType || enumType->kind != TypeKind::Enum) return -1;
+  for (std::size_t i = 0; i < enumType->enumValues.size(); ++i) {
+    if (enumType->enumValues[i] == valueName)
+      return static_cast<int>(i);
+  }
+  return -1;
+}
+
+std::size_t getEnumValueCount(const Type* enumType) {
+  if (!enumType || enumType->kind != TypeKind::Enum) return 0;
+  return enumType->enumValues.size();
 }
 
 void addDiagnostic(Context& sem,

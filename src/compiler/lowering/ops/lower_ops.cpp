@@ -95,6 +95,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     }
     case ::bucle::sem::TypeKind::Pointer:
       return C.B.typePtr(bir_type(C, ty->pointeeType));
+    case ::bucle::sem::TypeKind::Enum:
+    case ::bucle::sem::TypeKind::Char:
+    case ::bucle::sem::TypeKind::Byte:
+    case ::bucle::sem::TypeKind::Shortint:
+    case ::bucle::sem::TypeKind::Word:
+    case ::bucle::sem::TypeKind::Longword:
+      return C.B.typeI64();
     default:                              return C.B.typeI64();
   }
 }
@@ -367,6 +374,11 @@ void impl_load_symbol_value(LoweringContext& C,
   if (sym->kind == ::bucle::sem::SymbolKind::Constant) {
     if (C.S) {
       auto it = C.S->constValue.find(&node);
+      // Fall back to the declaration node when the use-site has no entry.
+      // This covers enum values, whose constValue is set on the decl node
+      // by resolve_enum_type_spec but not propagated to every use site.
+      if (it == C.S->constValue.end() && sym->declNode)
+        it = C.S->constValue.find(sym->declNode);
       if (it != C.S->constValue.end() &&
           it->second.kind == ::bucle::sem::ConstValue::Kind::Int)
         C.val[&node] = C.B.const_i64(it->second.intValue);
@@ -856,6 +868,11 @@ void impl_lower_call_stmt(LoweringContext& C,
       std::string writeFnName;
       for (const auto& [tn, fn] : writeFns)
         if (tn == typeName) { writeFnName = fn; break; }
+      // Enum types have user-defined names (e.g. "Color") that can't be pre-listed;
+      // fall back to write_i64 since enum values lower to i64 ordinals.
+      if (writeFnName.empty() && ty &&
+          ty->kind == ::bucle::sem::TypeKind::Enum)
+        writeFnName = "write_i64";
       if (writeFnName.empty()) continue;
       Type* argBirTy = bir_type(C, ty);
       Function* wfn = ensure_fn(C, writeFnName, C.B.typeVoid(), {argBirTy});
