@@ -185,10 +185,16 @@
             "calleeField": "CALLEE",
             "argumentsField": "ARGUMENTS",
             "writeFns": {
-              "integer": "write_i64",
-              "real":    "write_f64",
-              "boolean": "write_bool",
-              "string":  "write_cstr"
+              "integer":  "write_i64",
+              "real":     "write_f64",
+              "boolean":  "write_bool",
+              "string":   "write_cstr",
+              "char":     "write_char_i64",
+              "byte":     "write_i64",
+              "shortint": "write_i64",
+              "word":     "write_i64",
+              "longword": "write_i64",
+              "cardinal": "write_i64"
             },
             "newlineFn": "write_newline",
             "readFns": {

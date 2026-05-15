@@ -79,7 +79,7 @@ Char literals deferred; use `chr(n)` in tests.
 * `binaryOperatorTyping`: add `"ordinal" × "ordinal"` entries for arithmetic (+,-,*,div,mod)
   and comparison (=,<>,<,<=,>,>=) operators, replacing the integer cross-product.
 
-##### E4-3 — Lowering
+##### E4-3 — Lowering *(done)*
 
 * Runtime: add `write_char_i64(i64)` → `putchar((int)(char)v)`.
 * `pascalli_lower.json` `writeFns`: add `char`/`byte`/`shortint`/`word`/`longword`/`cardinal`

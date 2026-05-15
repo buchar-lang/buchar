@@ -574,6 +574,10 @@ static void emit_std_function(LoweringContext& C,
       }
       break;
     }
+    case Bk::Chr:
+      // chr(n): n is i64; char is also i64 in BIR — identity conversion.
+      C.val[&node] = argV;
+      break;
     case Bk::Length: {
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
       Function* fn = ensure_fn(C, "pascal_strlen", C.B.typeI64(), {strPtrTy});

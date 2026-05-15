@@ -339,7 +339,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_call_stmt";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"integer\":\"write_i64\",\"real\":\"write_f64\",\"string\":\"write_cstr\"}}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"byte\":\"write_i64\",\"cardinal\":\"write_i64\",\"char\":\"write_char_i64\",\"integer\":\"write_i64\",\"longword\":\"write_i64\",\"real\":\"write_f64\",\"shortint\":\"write_i64\",\"string\":\"write_cstr\",\"word\":\"write_i64\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProcedureCallStatementASTNode"] = std::move(hook);

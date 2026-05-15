@@ -121,6 +121,23 @@ static void defineWriteBoolBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+static void defineWriteCharI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("write_char_i64");
+  if (!W || !W->empty()) return;
+
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.char", "%c");
+  // Argument is i64; truncate to i32 for printf %c.
+  llvm::Value* x = W->getArg(0);
+  llvm::Value* x32 = B.CreateTrunc(x, llvm::Type::getInt32Ty(C));
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), x32});
+  B.CreateRetVoid();
+}
+
 static void defineReadLineBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("read_line");
   if (!W || !W->empty()) return;
@@ -403,6 +420,7 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineWriteF64BodyIfNeeded(module);
   defineWriteBoolBodyIfNeeded(module);
   defineWriteCStrBodyIfNeeded(module);
+  defineWriteCharI64BodyIfNeeded(module);
   defineWriteNewlineBodyIfNeeded(module);
   defineReadLineBodyIfNeeded(module);
   defineReadI64BodyIfNeeded(module);
