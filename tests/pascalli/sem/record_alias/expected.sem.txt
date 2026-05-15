@@ -7,10 +7,15 @@ types:
   t3: kind=Real name=real
   t4: kind=Boolean name=boolean
   t5: kind=String name=string
-  t6: kind=Error name=Meters
-  t7: kind=Record name=record
-  t8: kind=Error name=Box
-  t9: kind=Function name=function params=[t2, t2, t2]
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Error name=Meters
+  t12: kind=Record name=record
+  t13: kind=Error name=Box
+  t14: kind=Function name=function params=[t2, t2, t2]
 scopes:
   s0: kind=Global parent=- owner=n0
     name Box -> y1
@@ -25,9 +30,9 @@ scopes:
   s3: kind=Block parent=s0 owner=n51
 symbols:
   y0: kind=TypeName name=Meters scope=s0 decl=n6 type=t2 mutable=false external=false
-  y1: kind=TypeName name=Box scope=s0 decl=n10 type=t7 mutable=false external=false
-  y2: kind=Variable name=b scope=s0 decl=n25 type=t7 mutable=true external=false
-  y3: kind=Function name=area scope=s0 decl=n29 type=t9 mutable=false external=false
+  y1: kind=TypeName name=Box scope=s0 decl=n10 type=t12 mutable=false external=false
+  y2: kind=Variable name=b scope=s0 decl=n25 type=t12 mutable=true external=false
+  y3: kind=Function name=area scope=s0 decl=n29 type=t14 mutable=false external=false
   y4: kind=Parameter name=w scope=s1 decl=n34 type=t2 mutable=true external=false
   y5: kind=Parameter name=h scope=s1 decl=n39 type=t2 mutable=true external=false
   y6: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
@@ -149,17 +154,17 @@ facts:
     n1 pascalli::IdentifierASTNode -> t0
     n6 pascalli::IdentifierASTNode -> t2
     n7 pascalli::TypeSpecificationItemASTNode -> t2
-    n10 pascalli::IdentifierASTNode -> t7
-    n11 pascalli::RecordTypeSpecificationASTNode -> t7
+    n10 pascalli::IdentifierASTNode -> t12
+    n11 pascalli::RecordTypeSpecificationASTNode -> t12
     n14 pascalli::IdentifierASTNode -> t0
     n15 pascalli::TypeSpecificationItemASTNode -> t2
     n18 pascalli::IdentifierASTNode -> t0
     n19 pascalli::TypeSpecificationItemASTNode -> t2
-    n23 pascalli::VarDeclarationItemASTNode -> t7
-    n25 pascalli::IdentifierASTNode -> t7
-    n26 pascalli::TypeSpecificationItemASTNode -> t7
-    n28 pascalli::FunctionDeclarationASTNode -> t9
-    n29 pascalli::IdentifierASTNode -> t9
+    n23 pascalli::VarDeclarationItemASTNode -> t12
+    n25 pascalli::IdentifierASTNode -> t12
+    n26 pascalli::TypeSpecificationItemASTNode -> t12
+    n28 pascalli::FunctionDeclarationASTNode -> t14
+    n29 pascalli::IdentifierASTNode -> t14
     n32 pascalli::ParamDeclarationItemASTNode -> t2
     n34 pascalli::IdentifierASTNode -> t2
     n35 pascalli::TypeSpecificationItemASTNode -> t2
@@ -172,32 +177,32 @@ facts:
     n49 pascalli::IdentifierASTNode -> t2
     n50 pascalli::IdentifierASTNode -> t2
     n54 pascalli::FieldAccessASTNode -> t2
-    n55 pascalli::IdentifierASTNode -> t7
+    n55 pascalli::IdentifierASTNode -> t12
     n56 pascalli::IdentifierASTNode -> t0
     n57 pascalli::NumberASTNode -> t2
     n60 pascalli::FieldAccessASTNode -> t2
-    n61 pascalli::IdentifierASTNode -> t7
+    n61 pascalli::IdentifierASTNode -> t12
     n62 pascalli::IdentifierASTNode -> t0
     n63 pascalli::NumberASTNode -> t2
     n65 pascalli::ProcedureCallStatementASTNode -> t1
     n66 pascalli::IdentifierASTNode -> t0
     n68 pascalli::FieldAccessASTNode -> t2
-    n69 pascalli::IdentifierASTNode -> t7
+    n69 pascalli::IdentifierASTNode -> t12
     n70 pascalli::IdentifierASTNode -> t0
     n72 pascalli::ProcedureCallStatementASTNode -> t1
     n73 pascalli::IdentifierASTNode -> t0
     n75 pascalli::FieldAccessASTNode -> t2
-    n76 pascalli::IdentifierASTNode -> t7
+    n76 pascalli::IdentifierASTNode -> t12
     n77 pascalli::IdentifierASTNode -> t0
     n79 pascalli::ProcedureCallStatementASTNode -> t1
     n80 pascalli::IdentifierASTNode -> t0
     n82 pascalli::FunctionCallASTNode -> t2
     n83 pascalli::IdentifierASTNode -> t2
     n85 pascalli::FieldAccessASTNode -> t2
-    n86 pascalli::IdentifierASTNode -> t7
+    n86 pascalli::IdentifierASTNode -> t12
     n87 pascalli::IdentifierASTNode -> t0
     n89 pascalli::FieldAccessASTNode -> t2
-    n90 pascalli::IdentifierASTNode -> t7
+    n90 pascalli::IdentifierASTNode -> t12
     n91 pascalli::IdentifierASTNode -> t0
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid

@@ -7,19 +7,24 @@ types:
   t3: kind=Real name=real
   t4: kind=Boolean name=boolean
   t5: kind=String name=string
-  t6: kind=Pointer name=pointer
-  t7: kind=Pointer name=pointer
-  t8: kind=Pointer name=pointer
-  t9: kind=Pointer name=pointer
-  t10: kind=Pointer name=pointer
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
   t11: kind=Pointer name=pointer
+  t12: kind=Pointer name=pointer
+  t13: kind=Pointer name=pointer
+  t14: kind=Pointer name=pointer
+  t15: kind=Pointer name=pointer
+  t16: kind=Pointer name=pointer
 scopes:
   s0: kind=Global parent=- owner=n0
     name p -> y0
     name writeln -> y1
   s1: kind=Block parent=s0 owner=n10
 symbols:
-  y0: kind=Variable name=p scope=s0 decl=n7 type=t6 mutable=true external=false
+  y0: kind=Variable name=p scope=s0 decl=n7 type=t11 mutable=true external=false
   y1: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
@@ -112,41 +117,41 @@ facts:
     n67 pascalli::IdentifierASTNode -> y1
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n5 pascalli::VarDeclarationItemASTNode -> t6
-    n7 pascalli::IdentifierASTNode -> t6
-    n8 pascalli::PointerTypeASTNode -> t6
+    n5 pascalli::VarDeclarationItemASTNode -> t11
+    n7 pascalli::IdentifierASTNode -> t11
+    n8 pascalli::PointerTypeASTNode -> t11
     n9 pascalli::TypeSpecificationItemASTNode -> t2
-    n13 pascalli::IdentifierASTNode -> t6
-    n14 pascalli::NilLiteralASTNode -> t7
+    n13 pascalli::IdentifierASTNode -> t11
+    n14 pascalli::NilLiteralASTNode -> t12
     n17 pascalli::BinaryOperatorASTNode -> t4
-    n18 pascalli::IdentifierASTNode -> t6
-    n19 pascalli::NilLiteralASTNode -> t8
+    n18 pascalli::IdentifierASTNode -> t11
+    n19 pascalli::NilLiteralASTNode -> t13
     n20 pascalli::ProcedureCallStatementASTNode -> t1
     n21 pascalli::IdentifierASTNode -> t0
     n23 pascalli::NumberASTNode -> t2
     n24 pascalli::ProcedureCallStatementASTNode -> t1
     n25 pascalli::IdentifierASTNode -> t0
     n27 pascalli::NumberASTNode -> t2
-    n30 pascalli::IdentifierASTNode -> t6
+    n30 pascalli::IdentifierASTNode -> t11
     n33 pascalli::DereferenceASTNode -> t2
-    n34 pascalli::IdentifierASTNode -> t6
+    n34 pascalli::IdentifierASTNode -> t11
     n35 pascalli::NumberASTNode -> t2
     n38 pascalli::BinaryOperatorASTNode -> t4
-    n39 pascalli::IdentifierASTNode -> t6
-    n40 pascalli::NilLiteralASTNode -> t9
+    n39 pascalli::IdentifierASTNode -> t11
+    n40 pascalli::NilLiteralASTNode -> t14
     n41 pascalli::ProcedureCallStatementASTNode -> t1
     n42 pascalli::IdentifierASTNode -> t0
     n44 pascalli::DereferenceASTNode -> t2
-    n45 pascalli::IdentifierASTNode -> t6
+    n45 pascalli::IdentifierASTNode -> t11
     n46 pascalli::ProcedureCallStatementASTNode -> t1
     n47 pascalli::IdentifierASTNode -> t0
     n49 pascalli::NumberASTNode -> t2
-    n52 pascalli::IdentifierASTNode -> t6
-    n55 pascalli::IdentifierASTNode -> t6
-    n56 pascalli::NilLiteralASTNode -> t10
+    n52 pascalli::IdentifierASTNode -> t11
+    n55 pascalli::IdentifierASTNode -> t11
+    n56 pascalli::NilLiteralASTNode -> t15
     n59 pascalli::BinaryOperatorASTNode -> t4
-    n60 pascalli::IdentifierASTNode -> t6
-    n61 pascalli::NilLiteralASTNode -> t11
+    n60 pascalli::IdentifierASTNode -> t11
+    n61 pascalli::NilLiteralASTNode -> t16
     n62 pascalli::ProcedureCallStatementASTNode -> t1
     n63 pascalli::IdentifierASTNode -> t0
     n65 pascalli::NumberASTNode -> t2

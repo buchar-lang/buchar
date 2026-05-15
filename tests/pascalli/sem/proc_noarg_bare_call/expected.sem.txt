@@ -7,7 +7,12 @@ types:
   t3: kind=Real name=real
   t4: kind=Boolean name=boolean
   t5: kind=String name=string
-  t6: kind=Procedure name=procedure
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Procedure name=procedure
 scopes:
   s0: kind=Global parent=- owner=n0
     name SayBye -> y1
@@ -19,8 +24,8 @@ scopes:
   s4: kind=Block parent=s3 owner=n20
   s5: kind=Block parent=s0 owner=n26
 symbols:
-  y0: kind=Procedure name=SayHello scope=s0 decl=n4 type=t6 mutable=false external=false
-  y1: kind=Procedure name=SayBye scope=s0 decl=n16 type=t6 mutable=false external=false
+  y0: kind=Procedure name=SayHello scope=s0 decl=n4 type=t11 mutable=false external=false
+  y1: kind=Procedure name=SayBye scope=s0 decl=n16 type=t11 mutable=false external=false
   y2: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
@@ -66,20 +71,20 @@ facts:
     n32 pascalli::IdentifierASTNode -> y1
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n3 pascalli::ProcedureDeclarationASTNode -> t6
-    n4 pascalli::IdentifierASTNode -> t6
+    n3 pascalli::ProcedureDeclarationASTNode -> t11
+    n4 pascalli::IdentifierASTNode -> t11
     n10 pascalli::ProcedureCallStatementASTNode -> t1
     n11 pascalli::IdentifierASTNode -> t0
     n13 pascalli::StringASTNode -> t5
-    n15 pascalli::ProcedureDeclarationASTNode -> t6
-    n16 pascalli::IdentifierASTNode -> t6
+    n15 pascalli::ProcedureDeclarationASTNode -> t11
+    n16 pascalli::IdentifierASTNode -> t11
     n22 pascalli::ProcedureCallStatementASTNode -> t1
     n23 pascalli::IdentifierASTNode -> t0
     n25 pascalli::StringASTNode -> t5
     n28 pascalli::ProcedureCallStatementASTNode -> t1
-    n29 pascalli::IdentifierASTNode -> t6
+    n29 pascalli::IdentifierASTNode -> t11
     n31 pascalli::ProcedureCallStatementASTNode -> t1
-    n32 pascalli::IdentifierASTNode -> t6
+    n32 pascalli::IdentifierASTNode -> t11
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n3 pascalli::ProcedureDeclarationASTNode -> RValue

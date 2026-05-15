@@ -7,7 +7,12 @@ types:
   t3: kind=Real name=real
   t4: kind=Boolean name=boolean
   t5: kind=String name=string
-  t6: kind=Function name=function params=[t5]
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Function name=function params=[t5]
 scopes:
   s0: kind=Global parent=- owner=n0
     name GetMessage -> y1
@@ -18,7 +23,7 @@ scopes:
   s3: kind=Block parent=s0 owner=n21
 symbols:
   y0: kind=Variable name=s scope=s0 decl=n7 type=t5 mutable=true external=false
-  y1: kind=Function name=GetMessage scope=s0 decl=n11 type=t6 mutable=false external=false
+  y1: kind=Function name=GetMessage scope=s0 decl=n11 type=t11 mutable=false external=false
   y2: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
@@ -66,8 +71,8 @@ facts:
     n5 pascalli::VarDeclarationItemASTNode -> t5
     n7 pascalli::IdentifierASTNode -> t5
     n8 pascalli::TypeSpecificationItemASTNode -> t5
-    n10 pascalli::FunctionDeclarationASTNode -> t6
-    n11 pascalli::IdentifierASTNode -> t6
+    n10 pascalli::FunctionDeclarationASTNode -> t11
+    n11 pascalli::IdentifierASTNode -> t11
     n13 pascalli::TypeSpecificationItemASTNode -> t5
     n19 pascalli::IdentifierASTNode -> t0
     n20 pascalli::StringASTNode -> t5

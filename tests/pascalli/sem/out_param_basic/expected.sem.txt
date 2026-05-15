@@ -7,7 +7,12 @@ types:
   t3: kind=Real name=real
   t4: kind=Boolean name=boolean
   t5: kind=String name=string
-  t6: kind=Procedure name=procedure params=[t2]
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Procedure name=procedure params=[t2]
 scopes:
   s0: kind=Global parent=- owner=n0
     name GetValue -> y0
@@ -18,7 +23,7 @@ scopes:
   s2: kind=Block parent=s1 owner=n13
   s3: kind=Block parent=s0 owner=n25
 symbols:
-  y0: kind=Procedure name=GetValue scope=s0 decl=n4 type=t6 mutable=false external=false
+  y0: kind=Procedure name=GetValue scope=s0 decl=n4 type=t11 mutable=false external=false
   y1: kind=Parameter name=result scope=s1 decl=n9 type=t2 mutable=true external=false
   y2: kind=Variable name=x scope=s0 decl=n23 type=t2 mutable=true external=false
   y3: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
@@ -76,8 +81,8 @@ facts:
     n39 pascalli::IdentifierASTNode -> y2
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
-    n3 pascalli::ProcedureDeclarationASTNode -> t6
-    n4 pascalli::IdentifierASTNode -> t6
+    n3 pascalli::ProcedureDeclarationASTNode -> t11
+    n4 pascalli::IdentifierASTNode -> t11
     n7 pascalli::ParamDeclarationItemASTNode -> t2
     n9 pascalli::IdentifierASTNode -> t2
     n10 pascalli::TypeSpecificationItemASTNode -> t2
@@ -89,7 +94,7 @@ facts:
     n28 pascalli::IdentifierASTNode -> t2
     n29 pascalli::NumberASTNode -> t2
     n31 pascalli::ProcedureCallStatementASTNode -> t1
-    n32 pascalli::IdentifierASTNode -> t6
+    n32 pascalli::IdentifierASTNode -> t11
     n34 pascalli::IdentifierASTNode -> t2
     n36 pascalli::ProcedureCallStatementASTNode -> t1
     n37 pascalli::IdentifierASTNode -> t0

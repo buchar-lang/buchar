@@ -160,6 +160,10 @@ static bool pascalli_collect_decls_process(
       ::bucle::sem::ops::impl_sem_declare_type_alias(_s, "IDENT", "TYPE");
       return true;
   }
+  // rule: enum_values_collect
+  if (nmatch(node, "EnumTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_enum_values(_s, "VALUES");
+  }
   return true;
 }
 
@@ -188,7 +192,7 @@ static bool pascalli_resolve_names_process(
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
   // rule: bind_identifier_uses
-  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "program_name")) && !(ident_role_eq(node, "procedure_name")) && !(ident_role_eq(node, "function_name")) && !(ident_role_eq(node, "variable_declaration")) && !(ident_role_eq(node, "parameter")) && !(ident_role_eq(node, "const_declaration")) && !(ident_role_eq(node, "label_declaration")) && !(ident_role_eq(node, "field_name_declaration")) && !(ident_role_eq(node, "field_name")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "program_name")) && !(ident_role_eq(node, "procedure_name")) && !(ident_role_eq(node, "function_name")) && !(ident_role_eq(node, "variable_declaration")) && !(ident_role_eq(node, "parameter")) && !(ident_role_eq(node, "const_declaration")) && !(ident_role_eq(node, "label_declaration")) && !(ident_role_eq(node, "field_name_declaration")) && !(ident_role_eq(node, "field_name")) && !(ident_role_eq(node, "enum_value_declaration")) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
   }
   return true;
@@ -273,6 +277,10 @@ static bool pascalli_resolve_types_process(
   // rule: record_type_specification
   if (nmatch(node, "RecordTypeSpecificationASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_record_type_spec(_s, "FIELDS");
+  }
+  // rule: enum_type_specification
+  if (nmatch(node, "EnumTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_enum_type_spec(_s, "VALUES");
   }
   // rule: field_access_type
   if (nmatch(node, "FieldAccessASTNode")) {

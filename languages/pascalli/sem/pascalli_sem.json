@@ -13,7 +13,12 @@
     "integer",
     "real",
     "boolean",
-    "string"
+    "string",
+    "char",
+    "byte",
+    "shortint",
+    "word",
+    "longword"
   ],
   "tables": {
     "builtins": {
@@ -29,6 +34,7 @@
       "pred":  "Pred",
       "succ":  "Succ",
       "ord":    "Ord",
+      "chr":    "Chr",
       "length": "Length",
       "concat": "Concat",
       "copy":   "Copy",
@@ -47,6 +53,7 @@
       "Pred":  "arg0",
       "Succ":  "arg0",
       "Ord":    "integer",
+      "Chr":    "char",
       "Length": "integer",
       "Concat": "string",
       "Copy":   "string",
@@ -62,7 +69,8 @@
       "label_declaration",
       "type_name_declaration",
       "field_name_declaration",
-      "field_name"
+      "field_name",
+      "enum_value_declaration"
     ],
     "unaryOperatorTyping": [
       {
@@ -299,6 +307,72 @@
         "operator": "<>",
         "lhsType": "pointer",
         "rhsType": "pointer",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "+",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "-",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "*",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "div",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "mod",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "=",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<=",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">=",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
         "resultType": "boolean"
       }
     ]
@@ -774,6 +848,24 @@
             }
           ],
           "control": "break_node_rules"
+        },
+        {
+          "name": "enum_values_collect",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "EnumTypeASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_enum_values",
+              "args": { "valuesField": "VALUES" }
+            }
+          ],
+          "control": "continue"
         }
       ],
       "postconditions": []
@@ -867,6 +959,12 @@
                 "op": "match_identifier_role",
                 "args": {
                   "role": "field_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "enum_value_declaration"
                 }
               },
               {
@@ -1141,6 +1239,24 @@
               "args": {
                 "fieldsField": "FIELDS"
               }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "enum_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "EnumTypeASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_enum_type_spec",
+              "args": { "valuesField": "VALUES" }
             }
           ],
           "control": "continue"

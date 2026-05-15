@@ -562,6 +562,18 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "declare_enum_values") {
+    os << I << NS << "impl_sem_declare_enum_values(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("valuesField", "VALUES")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_enum_type_spec") {
+    os << I << NS << "impl_sem_resolve_enum_type_spec(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("valuesField", "VALUES")) << ");\n";
+    return;
+  }
+
   if (op == "resolve_record_type_spec") {
     os << I << NS << "impl_sem_resolve_record_type_spec(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("fieldsField", "FIELDS")) << ");\n";

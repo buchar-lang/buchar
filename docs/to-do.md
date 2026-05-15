@@ -67,7 +67,7 @@ Char literals deferred; use `chr(n)` in tests.
   each value wrapped in `SequenceItemASTNode { ITEM: EnumValueASTNode { IDENT } }`.
 * AST JSON: `EnumTypeASTNode` (VALUES), `EnumValueASTNode` (IDENT).
 
-##### E4-2 — Semantic passes
+##### E4-2 — Semantic passes *(done)*
 
 * `declare_enum_values`: runs in `collect_decls` on `EnumTypeASTNode`; registers each
   value as `SymbolKind::Constant` in scope before `resolve_names` runs.

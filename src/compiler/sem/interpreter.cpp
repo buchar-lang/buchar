@@ -439,6 +439,18 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "declare_enum_values") {
+    semops::impl_sem_declare_enum_values(s,
+        args.value("valuesField", "VALUES"));
+    return true;
+  }
+
+  if (op == "resolve_enum_type_spec") {
+    semops::impl_sem_resolve_enum_type_spec(s,
+        args.value("valuesField", "VALUES"));
+    return true;
+  }
+
   if (op == "resolve_pointer_type_spec") {
     semops::impl_sem_resolve_pointer_type_spec(s,
         args.value("elementField", "ELEMENT_TYPE"));

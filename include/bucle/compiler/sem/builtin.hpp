@@ -27,6 +27,7 @@ enum class BuiltinKind {
   Pred,
   Succ,
   Ord,
+  Chr,
   // Standard string functions (L1)
   Length,
   Concat,

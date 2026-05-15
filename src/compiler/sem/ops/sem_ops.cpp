@@ -485,6 +485,7 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Pred:   kindName = "Pred";  break;
     case BuiltinKind::Succ:   kindName = "Succ";  break;
     case BuiltinKind::Ord:    kindName = "Ord";    break;
+    case BuiltinKind::Chr:    kindName = "Chr";    break;
     case BuiltinKind::Length: kindName = "Length"; break;
     case BuiltinKind::Concat: kindName = "Concat"; break;
     case BuiltinKind::Copy:   kindName = "Copy";   break;
@@ -728,6 +729,54 @@ void impl_sem_resolve_dispose_stmt(SemOpState& s, const std::string& ptrVarField
   const Type* ty = symIt->second->declaredType;
   if (!ty || ty->kind != TypeKind::Pointer)
     helpers::addDiagnostic(s.sem, ptrVarNode, "dispose() argument must be a pointer variable");
+}
+
+void impl_sem_declare_enum_values(SemOpState& s, const std::string& valuesField) {
+  if (!s.currentNode || !s.enclosingScope) return;
+  const auto* valuesHead = child_field_node(*s.currentNode, valuesField);
+  const auto items = collect_sequence_items(valuesHead);
+  for (const auto* item : items) {
+    const auto* identNode = child_field_node(*item, "IDENT");
+    if (!identNode) continue;
+    std::string name;
+    if (!extract_identifier_like_text(*identNode, name)) continue;
+    const auto* sym = helpers::declareSymbol(s.sem, s.enclosingScope,
+        SymbolKind::Constant, name, identNode, /*isMutable=*/false, s.package);
+    if (sym)
+      s.sem.resolvedSymbol[identNode] = sym;
+  }
+}
+
+void impl_sem_resolve_enum_type_spec(SemOpState& s, const std::string& valuesField) {
+  if (!s.currentNode) return;
+  const auto* valuesHead = child_field_node(*s.currentNode, valuesField);
+  const auto items = collect_sequence_items(valuesHead);
+
+  std::vector<std::string> valueNames;
+  valueNames.reserve(items.size());
+  for (const auto* item : items) {
+    const auto* identNode = child_field_node(*item, "IDENT");
+    if (!identNode) continue;
+    std::string name;
+    if (!extract_identifier_like_text(*identNode, name)) continue;
+    valueNames.push_back(name);
+  }
+
+  auto* enumType = helpers::createEnumType(s.sem, "enum", valueNames);
+  s.sem.resolvedType[s.currentNode] = enumType;
+
+  // Fill in type and ordinal const value on each registered symbol.
+  for (std::size_t i = 0; i < items.size() && i < valueNames.size(); ++i) {
+    const auto* identNode = child_field_node(*items[i], "IDENT");
+    if (!identNode) continue;
+    auto symIt = s.sem.resolvedSymbol.find(identNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) continue;
+    const_cast<Symbol*>(symIt->second)->declaredType = enumType;
+    ConstValue cv;
+    cv.kind = ConstValue::Kind::Int;
+    cv.intValue = static_cast<long long>(i);
+    s.sem.constValue[identNode] = cv;
+  }
 }
 
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {

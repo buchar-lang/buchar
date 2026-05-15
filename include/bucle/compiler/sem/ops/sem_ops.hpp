@@ -199,6 +199,18 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
                                          const std::string& fieldNameField,
                                          const std::string& roleField);
 
+// ---- Enum type opcodes ----
+
+// valuesField: AST field of the SequenceItem chain of EnumValueASTNodes.
+// Runs preorder in collect_decls; registers each value name as SymbolKind::Constant
+// in the enclosing scope so resolve_names can bind uses.
+void impl_sem_declare_enum_values(SemOpState& s, const std::string& valuesField);
+
+// valuesField: AST field of the SequenceItem chain of EnumValueASTNodes.
+// Runs post-order in resolve_types; creates TypeKind::Enum; fills declaredType
+// and constValue (ordinal) on each value's registered symbol.
+void impl_sem_resolve_enum_type_spec(SemOpState& s, const std::string& valuesField);
+
 // ---- Pointer type opcodes ----
 
 // elementField: AST field of the pointee type-spec child (already resolved post-order).
