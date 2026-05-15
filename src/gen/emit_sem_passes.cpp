@@ -562,6 +562,20 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_record_type_spec") {
+    os << I << NS << "impl_sem_resolve_record_type_spec(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("fieldsField", "FIELDS")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_field_access_type") {
+    os << I << NS << "impl_sem_resolve_field_access_type(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("recordVarField", "RECORD_VAR")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("fieldNameField", "FIELD_NAME")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ");\n";
+    return;
+  }
+
   if (op == "validate_call_arguments") {
     os << I << NS << "impl_sem_validate_call_arguments(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("calleeField",    "")) << ", "

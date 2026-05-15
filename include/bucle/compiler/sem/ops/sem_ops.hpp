@@ -185,6 +185,20 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& roleField);
 
+// ---- Record type opcodes ----
+
+// fieldsField: AST field holding the SequenceItem chain of FieldDeclarationItemASTNodes.
+// Runs post-order; TYPE children are already resolved at this point.
+void impl_sem_resolve_record_type_spec(SemOpState& s, const std::string& fieldsField);
+
+// varField: AST field of the record-typed sub-expression (symbol or inner FieldAccessASTNode).
+// fieldNameField: AST field of the identifier naming the field being accessed.
+// roleField: scalar AST field whose value distinguishes LHS / RHS contexts.
+void impl_sem_resolve_field_access_type(SemOpState& s,
+                                         const std::string& varField,
+                                         const std::string& fieldNameField,
+                                         const std::string& roleField);
+
 } // namespace bucle::sem::ops
 
 #endif // BUCLE_SEM_OPS_SEM_OPS_HPP

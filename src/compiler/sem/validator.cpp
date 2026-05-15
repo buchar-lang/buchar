@@ -126,7 +126,9 @@ bool validate_instruction(const SemanticPackage& package,
     "validate_assignment_types",
     "validate_callee_is_procedure",
     "declare_type_alias",
-    "resolve_type_alias"
+    "resolve_type_alias",
+    "resolve_record_type_spec",
+    "resolve_field_access_type"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

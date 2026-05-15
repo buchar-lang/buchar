@@ -82,6 +82,7 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Boolean: return "Boolean";
     case TypeKind::String: return "String";
     case TypeKind::Array: return "Array";
+    case TypeKind::Record: return "Record";
     case TypeKind::Procedure: return "Procedure";
     case TypeKind::Function: return "Function";
     case TypeKind::UserDefined: return "UserDefined";

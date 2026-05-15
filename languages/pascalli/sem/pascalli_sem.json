@@ -60,7 +60,9 @@
       "parameter",
       "const_declaration",
       "label_declaration",
-      "type_name_declaration"
+      "type_name_declaration",
+      "field_name_declaration",
+      "field_name"
     ],
     "unaryOperatorTyping": [
       {
@@ -844,6 +846,18 @@
                 }
               },
               {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "field_name_declaration"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "field_name"
+                }
+              },
+              {
                 "op": "if_bound",
                 "args": {
                   "fact": {
@@ -1092,6 +1106,52 @@
               "args": {
                 "identField": "IDENT",
                 "typeField":  "TYPE"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "record_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RecordTypeSpecificationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_record_type_spec",
+              "args": {
+                "fieldsField": "FIELDS"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "field_access_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FieldAccessASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_field_access_type",
+              "args": {
+                "recordVarField": "RECORD_VAR",
+                "fieldNameField": "FIELD_NAME",
+                "roleField":      "role"
               }
             }
           ],

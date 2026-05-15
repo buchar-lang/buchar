@@ -566,6 +566,80 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
       (role == "array_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
 }
 
+void impl_sem_resolve_record_type_spec(SemOpState& s, const std::string& fieldsField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+
+  const auto* fieldsHead = child_field_node(*s.currentNode, fieldsField);
+  const auto fieldItems  = collect_sequence_items(fieldsHead);
+
+  std::vector<std::string> fieldNames;
+  std::vector<const Type*> fieldTypes;
+
+  for (const auto* item : fieldItems) {
+    const auto* identNode = child_field_node(*item, "IDENT");
+    const auto* typeNode  = child_field_node(*item, "TYPE");
+    if (!identNode || !typeNode) continue;
+
+    std::string name;
+    if (!extract_identifier_like_text(*identNode, name)) continue;
+
+    const Type* fieldType = errorType;
+    auto typeIt = s.sem.resolvedType.find(typeNode);
+    if (typeIt != s.sem.resolvedType.end() && typeIt->second)
+      fieldType = typeIt->second;
+
+    fieldNames.push_back(name);
+    fieldTypes.push_back(fieldType);
+  }
+
+  s.sem.resolvedType[s.currentNode] =
+      helpers::createRecordType(s.sem, "record", fieldNames, fieldTypes);
+}
+
+void impl_sem_resolve_field_access_type(SemOpState& s,
+                                         const std::string& varField,
+                                         const std::string& fieldNameField,
+                                         const std::string& roleField) {
+  if (!s.currentNode) return;
+  const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
+
+  const auto* varNode = child_field_node(*s.currentNode, varField);
+  const Type* recordType = nullptr;
+
+  if (varNode) {
+    // Primary: variable symbol (e.g. p in p.x)
+    auto symIt = s.sem.resolvedSymbol.find(varNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+      recordType = symIt->second->declaredType;
+    // Fallback: inner FieldAccessASTNode (chained access p.inner.x)
+    if (!recordType || recordType->kind == TypeKind::Error) {
+      auto typeIt = s.sem.resolvedType.find(varNode);
+      if (typeIt != s.sem.resolvedType.end() && typeIt->second)
+        recordType = typeIt->second;
+    }
+  }
+
+  const Type* fieldType = errorType;
+  if (recordType && recordType->kind == TypeKind::Record) {
+    const auto* fieldNameNode = child_field_node(*s.currentNode, fieldNameField);
+    if (fieldNameNode) {
+      std::string fieldName;
+      if (extract_identifier_like_text(*fieldNameNode, fieldName)) {
+        const Type* ft = helpers::getRecordFieldType(recordType, fieldName);
+        if (ft) fieldType = ft;
+      }
+    }
+  }
+
+  s.sem.resolvedType[s.currentNode] = fieldType;
+
+  std::string role;
+  s.currentNode->getFieldStr(roleField, role);
+  helpers::setValueCategory(s.sem, s.currentNode,
+      (role == "field_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
+}
+
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);

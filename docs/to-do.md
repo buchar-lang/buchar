@@ -36,17 +36,7 @@ Small, independent items; no new type infrastructure required.
 
 #### L2 — Record types (foundational investment) — in progress
 
-Prerequisite for L3 (pointers). R2-0 through R2-2 complete; R2-3 through R2-5 remaining.
-
-**R2-3 — Semantic passes**
-- `pascalli_sem.json`: add `"field_name_declaration"` to `declarationRoles`; add
-  `record_type_specification` rule in `resolve_types` pass (opcode
-  `resolve_record_type_spec(fieldsField)`) and `field_access_type` rule (opcode
-  `resolve_field_access_type(recordVarField, fieldNameField, roleField)`)
-- `sem_ops.hpp` / `sem_ops.cpp`: `impl_sem_resolve_record_type_spec`,
-  `impl_sem_resolve_field_access_type`
-- `interpreter.cpp`, `validator.cpp`, `emit_sem_passes.cpp`: dispatch for both new opcodes
-- Regenerate and submit sem passes
+Prerequisite for L3 (pointers). R2-0 through R2-3 complete; R2-4 and R2-5 remaining.
 
 **R2-4 — Lowering**
 - `lower_ops.cpp`: `bir_type()` handles `TypeKind::Record` → build BIR struct;

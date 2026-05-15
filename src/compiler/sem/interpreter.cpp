@@ -425,6 +425,20 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "resolve_record_type_spec") {
+    semops::impl_sem_resolve_record_type_spec(s,
+        args.value("fieldsField", "FIELDS"));
+    return true;
+  }
+
+  if (op == "resolve_field_access_type") {
+    semops::impl_sem_resolve_field_access_type(s,
+        args.value("recordVarField", "RECORD_VAR"),
+        args.value("fieldNameField", "FIELD_NAME"),
+        args.value("roleField",      "role"));
+    return true;
+  }
+
   err = "Unsupported semantic opcode: " + op;
   return false;
 }

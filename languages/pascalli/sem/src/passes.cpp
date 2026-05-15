@@ -188,7 +188,7 @@ static bool pascalli_resolve_names_process(
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
   // rule: bind_identifier_uses
-  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "program_name")) && !(ident_role_eq(node, "procedure_name")) && !(ident_role_eq(node, "function_name")) && !(ident_role_eq(node, "variable_declaration")) && !(ident_role_eq(node, "parameter")) && !(ident_role_eq(node, "const_declaration")) && !(ident_role_eq(node, "label_declaration")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "program_name")) && !(ident_role_eq(node, "procedure_name")) && !(ident_role_eq(node, "function_name")) && !(ident_role_eq(node, "variable_declaration")) && !(ident_role_eq(node, "parameter")) && !(ident_role_eq(node, "const_declaration")) && !(ident_role_eq(node, "label_declaration")) && !(ident_role_eq(node, "field_name_declaration")) && !(ident_role_eq(node, "field_name")) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
   }
   return true;
@@ -269,6 +269,14 @@ static bool pascalli_resolve_types_process(
   // rule: type_alias_resolve
   if (nmatch(node, "TypeAliasDeclarationItemASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_type_alias(_s, "IDENT", "TYPE");
+  }
+  // rule: record_type_specification
+  if (nmatch(node, "RecordTypeSpecificationASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_record_type_spec(_s, "FIELDS");
+  }
+  // rule: field_access_type
+  if (nmatch(node, "FieldAccessASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");
   }
   // rule: number_literal
   if (nmatch(node, "NumberASTNode")) {
