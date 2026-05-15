@@ -108,6 +108,18 @@ Type* createArrayType(Context& sem,
 // Return the element type of an array type, or nullptr if not an array.
 const Type* getArrayElementType(const Type* arrayType);
 
+// Create a record type. fieldNames[i] / fieldTypes[i] describe each field in declaration order.
+Type* createRecordType(Context& sem,
+                       const std::string& typeName,
+                       const std::vector<std::string>& fieldNames,
+                       const std::vector<const Type*>& fieldTypes);
+
+// Return the type of a named field, or nullptr if the type is not a record or the field is absent.
+const Type* getRecordFieldType(const Type* recordType, const std::string& fieldName);
+
+// Return the 0-based index of a named field, or -1 if not found.
+int getRecordFieldIndex(const Type* recordType, const std::string& fieldName);
+
 // Record a positioned semantic error.  The location is taken from node's
 // stored token (line, column set by the parser at AST-build time).
 // width is derived from the token's lexeme length if <= 0.

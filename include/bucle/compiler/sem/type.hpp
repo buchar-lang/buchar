@@ -27,6 +27,7 @@ enum class TypeKind {
   Boolean,
   String,
   Array,
+  Record,
   Procedure,
   Function,
   UserDefined,
@@ -45,6 +46,9 @@ struct Type {
   long long lowBound = 0;
   long long highBound = 0;
   const Type* elementType = nullptr;
+  // Record-specific fields (valid iff kind == TypeKind::Record)
+  std::vector<std::string> fieldNames;
+  std::vector<const Type*> fieldTypes;
 };
 
 } // namespace bucle::sem

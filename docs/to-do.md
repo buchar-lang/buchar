@@ -34,33 +34,14 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### L2 — Record types (foundational investment)
+#### L2 — Record types (foundational investment) — in progress
 
-Prerequisite for L3 (pointers). Everything interesting done with pointers in Pascal
-is done through records.
+Prerequisite for L3 (pointers). R2-0 and R2-1 complete; R2-2 through R2-5 remaining.
 
 Decisions locked in:
 - `record ... end` is valid as an inline `<type_specification>` everywhere (var, params, type aliases).
-- BIR struct field access uses a new `Op::GEPStruct` instruction (not reusing `Op::GEP`).
-- Chained field access `p.inner.x` (for nested records) is included in this phase,
-  via a `<field_access_continuation>` grammar rule mirroring `<subscript_continuation>`.
-
-**R2-0 — BIR struct body + `Op::GEPStruct` (BUCLE infrastructure)**
-- `include/bucle/compiler/bir/instruction.hpp`: add `Op::GEPStruct` enum value
-- `include/bucle/compiler/bir/builder.hpp`: declare `typeStruct(name, fieldTypes)`,
-  `gep_struct(structTy, ptr, fieldIdx)`
-- `src/compiler/bir/builder.cpp`: implement both; `gep_struct` emits `Op::GEPStruct`
-  with `immI64 = fieldIdx`
-- `src/compiler/lowering/bir_to_llvm.cpp`: complete `TK::Struct` case (set body
-  from `T->params`); add `Op::GEPStruct` case emitting two-index `CreateInBoundsGEP`
-  `{i32 0, i32 fieldIdx}`
-
-**R2-1 — `TypeKind::Record` in sem (BUCLE infrastructure)**
-- `include/bucle/compiler/sem/type.hpp`: add `TypeKind::Record`; add
-  `std::vector<std::string> fieldNames` and `std::vector<const Type*> fieldTypes`
-  to `sem::Type`
-- `include/bucle/compiler/sem/helpers.hpp` + `src/compiler/sem/helpers.cpp`:
-  add `createRecordType`, `getRecordFieldType`, `getRecordFieldIndex`
+- BIR struct field access uses `Op::GEPStruct` (not reusing `Op::GEP`).
+- Chained field access `p.inner.x` included via `<field_access_continuation>` rule.
 
 **R2-2 — Grammar + AST**
 - `pascalli_types.bgsyn`: new `<field_declaration_item>` rule

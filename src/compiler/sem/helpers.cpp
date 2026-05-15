@@ -301,6 +301,34 @@ const Type* getArrayElementType(const Type* arrayType) {
   return arrayType->elementType;
 }
 
+Type* createRecordType(Context& sem,
+                       const std::string& typeName,
+                       const std::vector<std::string>& fieldNames,
+                       const std::vector<const Type*>& fieldTypes) {
+  auto* t = sem.createType(TypeKind::Record, typeName);
+  t->fieldNames = fieldNames;
+  t->fieldTypes = fieldTypes;
+  return t;
+}
+
+const Type* getRecordFieldType(const Type* recordType, const std::string& fieldName) {
+  if (!recordType || recordType->kind != TypeKind::Record) return nullptr;
+  for (std::size_t i = 0; i < recordType->fieldNames.size(); ++i) {
+    if (recordType->fieldNames[i] == fieldName)
+      return (i < recordType->fieldTypes.size()) ? recordType->fieldTypes[i] : nullptr;
+  }
+  return nullptr;
+}
+
+int getRecordFieldIndex(const Type* recordType, const std::string& fieldName) {
+  if (!recordType || recordType->kind != TypeKind::Record) return -1;
+  for (std::size_t i = 0; i < recordType->fieldNames.size(); ++i) {
+    if (recordType->fieldNames[i] == fieldName)
+      return static_cast<int>(i);
+  }
+  return -1;
+}
+
 void addDiagnostic(Context& sem,
                    const ::bucle::ast::BaseASTNode* node,
                    const std::string& message) {
