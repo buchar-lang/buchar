@@ -359,6 +359,18 @@
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
+        },
+        {
+          "name": "EnumTypeASTNode",
+          "fields": [
+            { "name": "VALUES", "kind": "child" }
+          ]
+        },
+        {
+          "name": "EnumValueASTNode",
+          "fields": [
+            { "name": "IDENT", "kind": "child" }
+          ]
         }
       ]
     },

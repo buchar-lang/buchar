@@ -36,6 +36,42 @@
             PUSH RA
         }
     ,
+    'char' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
+    'byte' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
+    'shortint' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
+    'word' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
+    'longword' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
+    'cardinal' : {
+            CREATE RA TypeSpecificationItemASTNode;
+            SETA tname #;
+            PUSH RA
+        }
+    ,
     // User-defined type alias used as a type name (e.g. var x: MyInt)
     $ : {
             CREATE RA TypeSpecificationItemASTNode;
@@ -44,6 +80,8 @@
         }
     ,
     <record_type_spec>
+    ,
+    <enum_type_spec>
     ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
@@ -105,6 +143,45 @@
             POP RB;                              // RB = RecordTypeSpecificationASTNode
             SETNODEB FIELDS RA;
             PUSH RB;
+        }
+    ;
+
+// ---- Enum type: type Color = (Red, Green, Blue); ----
+
+<enum_type_spec> =
+    '(' <identifier> : {
+            POP RA;                              // RA = first enum value identifier
+            SETA role 'enum_value_declaration';
+            CREATE RB EnumValueASTNode;          // RB = first value node
+            SETNODEB IDENT RA;                   // RB.IDENT = RA
+            CREATE RC SequenceItemASTNode;       // RC = first sequence item
+            SETNODEC ITEM RB;                    // RC.ITEM = first value
+            PUSH RC;                             // save head seq item
+            CREATE RB EnumTypeASTNode;           // RB = EnumTypeASTNode
+            POP RC;                              // RC = head seq item
+            PUSH RB;                             // [EnumTypeASTNode]
+            PUSH RC;                             // [EnumTypeASTNode, head]
+            DUP                                  // [EnumTypeASTNode, head, tail=head]
+        }
+    [ ',' <identifier> : {
+            POP RA;                              // RA = next enum value identifier
+            SETA role 'enum_value_declaration';
+            POP RB;                              // RB = current tail seq item
+            CREATE RC EnumValueASTNode;          // RC = new value node
+            SETNODEC IDENT RA;                   // RC.IDENT = RA
+            PUSH RC;                             // save new value
+            CREATE RC SequenceItemASTNode;       // RC = new seq item
+            POP RA;                              // RA = new value node
+            SETNODEC ITEM RA;                    // RC.ITEM = new value
+            SETNODEB NEXT RC;                    // tail.NEXT = new seq item
+            PUSH RC                              // [EnumTypeASTNode, head, new_tail]
+        } ]
+    ')' : {
+            POP RB;                              // drop tail
+            POP RA;                              // RA = head seq item
+            POP RB;                              // RB = EnumTypeASTNode
+            SETNODEB VALUES RA;                  // enum.VALUES = head
+            PUSH RB                              // [EnumTypeASTNode]
         }
     ;
 

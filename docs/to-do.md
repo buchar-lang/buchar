@@ -59,7 +59,7 @@ Char literals deferred; use `chr(n)` in tests.
 * `impl_lower_call_stmt` fix: fall back to `write_i64` when `ty->kind == Enum` and
   name-table lookup misses (user-named enum types).
 
-##### E4-1 — Grammar + AST nodes
+##### E4-1 — Grammar + AST nodes *(done)*
 
 * `pascalli_types.bgsyn`: `'char'`/`'byte'`/`'shortint'`/`'word'`/`'longword'`/`'cardinal'`
   alternatives (same `TypeSpecificationItemASTNode` pattern as `'integer'`).

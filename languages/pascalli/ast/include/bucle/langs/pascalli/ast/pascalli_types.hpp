@@ -110,6 +110,30 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class EnumTypeASTNode : public ::bucle::ast::ReflectableASTNode<EnumTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUES;
+public:
+    EnumTypeASTNode() : VALUES(nullptr) {}
+    explicit EnumTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUES);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_VALUES() const noexcept { return VALUES.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class EnumValueASTNode : public ::bucle::ast::ReflectableASTNode<EnumValueASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> IDENT;
+public:
+    EnumValueASTNode() : IDENT(nullptr) {}
+    explicit EnumValueASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> IDENT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_IDENT() const noexcept { return IDENT.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

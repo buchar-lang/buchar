@@ -40,6 +40,18 @@ namespace bucle::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_SHORTINT; d.name="TOK_SHORTINT"; d.spelling="shortint";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_LONGWORD; d.name="TOK_LONGWORD"; d.spelling="longword";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_CARDINAL; d.name="TOK_CARDINAL"; d.spelling="cardinal";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_PROGRAM; d.name="TOK_PROGRAM"; d.spelling="program";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -125,6 +137,18 @@ namespace bucle::langs::pascalli::lexer {
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_REAL; d.name="TOK_REAL"; d.spelling="real";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_CHAR; d.name="TOK_CHAR"; d.spelling="char";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_BYTE; d.name="TOK_BYTE"; d.spelling="byte";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_WORD; d.name="TOK_WORD"; d.spelling="word";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{

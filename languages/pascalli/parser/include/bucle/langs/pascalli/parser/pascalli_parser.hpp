@@ -138,6 +138,7 @@ private:
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
   int parse_record_type_spec();
+  int parse_enum_type_spec();
   int parse_field_declaration_item();
   int parse_type_alias_item();
   int parse_lvalue();

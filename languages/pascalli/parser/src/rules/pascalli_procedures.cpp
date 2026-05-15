@@ -125,8 +125,8 @@ struct _Node_procedure_declaration {
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
   { 1, 2053, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>" },
-  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 50, "<procedure_param_list>" },
-  { 2, 0, -1, -1, nullptr, 0, 52, "<routine_implementation>" },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 51, "<procedure_param_list>" },
+  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>" },
 };
 
 int PascalliParser::parse_procedure_declaration() {
@@ -154,8 +154,8 @@ int PascalliParser::parse_procedure_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_identifier(); break;
-          case 50: mr = this->parse_procedure_param_list(); break;
-          case 52: mr = this->parse_routine_implementation(); break;
+          case 51: mr = this->parse_procedure_param_list(); break;
+          case 53: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -304,10 +304,10 @@ struct _Node_function_declaration {
 static const _Node_function_declaration g_nodes_function_declaration[] = {
   { 1, 2054, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<identifier>" },
-  { 2, 0, 3, -1, nullptr, 0, 51, "<function_param_list>" },
+  { 2, 0, 3, -1, nullptr, 0, 52, "<function_param_list>" },
   { 2, 0, 4, -1, nullptr, 0, 49, "<type_specification>" },
   { 1, 2033, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'" },
-  { 2, 0, -1, -1, nullptr, 0, 52, "<routine_implementation>" },
+  { 2, 0, -1, -1, nullptr, 0, 53, "<routine_implementation>" },
 };
 
 int PascalliParser::parse_function_declaration() {
@@ -335,9 +335,9 @@ int PascalliParser::parse_function_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_identifier(); break;
-          case 51: mr = this->parse_function_param_list(); break;
+          case 52: mr = this->parse_function_param_list(); break;
           case 49: mr = this->parse_type_specification(); break;
-          case 52: mr = this->parse_routine_implementation(); break;
+          case 53: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

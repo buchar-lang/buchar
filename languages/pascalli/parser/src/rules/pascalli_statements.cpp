@@ -26,15 +26,15 @@ static const _Node_statement g_nodes_statement[] = {
   { 2, 0, -1, 1, nullptr, 0, 42, "<compound_statement>" },
   { 2, 0, 2, 3, nullptr, 0, 12, "<identifier>" },
   { 2, 0, -1, -1, nullptr, 0, 23, "<after_ident_statement_forking>" },
-  { 2, 0, -1, 4, nullptr, 0, 54, "<goto_statement>" },
+  { 2, 0, -1, 4, nullptr, 0, 55, "<goto_statement>" },
   { 2, 0, -1, 5, nullptr, 0, 13, "<if_statement>" },
   { 2, 0, -1, 6, nullptr, 0, 36, "<case_statement>" },
   { 2, 0, -1, 7, nullptr, 0, 18, "<while_statement>" },
   { 2, 0, -1, 8, nullptr, 0, 45, "<repeat_statement>" },
   { 2, 0, -1, 9, nullptr, 0, 46, "<loop_control_statement>" },
   { 2, 0, -1, 10, nullptr, 0, 9, "<for_statement>" },
-  { 2, 0, -1, 11, nullptr, 0, 55, "<new_statement>" },
-  { 2, 0, -1, -1, nullptr, 0, 53, "<dispose_statement>" },
+  { 2, 0, -1, 11, nullptr, 0, 56, "<new_statement>" },
+  { 2, 0, -1, -1, nullptr, 0, 54, "<dispose_statement>" },
 };
 
 int PascalliParser::parse_statement() {
@@ -64,15 +64,15 @@ int PascalliParser::parse_statement() {
           case 42: mr = this->parse_compound_statement(); break;
           case 12: mr = this->parse_identifier(); break;
           case 23: mr = this->parse_after_ident_statement_forking(); break;
-          case 54: mr = this->parse_goto_statement(); break;
+          case 55: mr = this->parse_goto_statement(); break;
           case 13: mr = this->parse_if_statement(); break;
           case 36: mr = this->parse_case_statement(); break;
           case 18: mr = this->parse_while_statement(); break;
           case 45: mr = this->parse_repeat_statement(); break;
           case 46: mr = this->parse_loop_control_statement(); break;
           case 9: mr = this->parse_for_statement(); break;
-          case 55: mr = this->parse_new_statement(); break;
-          case 53: mr = this->parse_dispose_statement(); break;
+          case 56: mr = this->parse_new_statement(); break;
+          case 54: mr = this->parse_dispose_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
