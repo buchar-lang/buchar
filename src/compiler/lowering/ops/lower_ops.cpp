@@ -93,6 +93,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         fieldBirTypes.push_back(bir_type(C, ft));
       return C.B.typeStruct(ty->name, fieldBirTypes);
     }
+    case ::bucle::sem::TypeKind::Pointer:
+      return C.B.typePtr(bir_type(C, ty->pointeeType));
     default:                              return C.B.typeI64();
   }
 }

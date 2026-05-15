@@ -37,19 +37,42 @@ Small, independent items; no new type infrastructure required.
 #### L3 — Pointer types
 
 Depends on L2; unlocks dynamic data structures (linked lists, trees, graphs).
+No pointer arithmetic. Pointer-typed value parameters already handled by existing parameter mode infrastructure.
+Deferred: `p^.field` chained deref + field access (requires separate design pass after L3 base is stable).
 
-* Grammar: `^T` type specifier; `p^` dereference; `@v` address-of; `nil` literal;
-  `new(p)` and `dispose(p)` builtins.
-* AST: `PointerTypeASTNode` (ELEMENT_TYPE), `DereferenceASTNode` (POINTER, role),
-  `AddressOfASTNode` (VARIABLE), `NilLiteralASTNode`.
-* Semantic: `TypeKind::Pointer` wrapping the pointee type. `p^` → pointee type
-  (lvalue). `@v` → `^typeof(v)`. `nil` is a typed null pointer. Pointer comparisons
-  (`= nil`, `<> nil`) → boolean.
-* Lowering: `new` → `malloc(sizeof(T))` + bitcast; `dispose` → `free`; dereference
-  → load from pointer; address-of → alloca address; `nil` → null pointer constant.
+##### P3-0 — Type + BIR infrastructure *(done)*
 
-*No pointer arithmetic.* Pointer-typed value parameters (pass-by-address) are already
-handled by the existing parameter mode infrastructure.
+* `sem::TypeKind::Pointer` + `Type::pointeeType` field.
+* `sem::helpers`: `createPointerType`, `getPointeeType`.
+* BIR opcodes: `Op::PtrNull`, `Op::New`, `Op::Dispose` + builder methods.
+* `bir_to_llvm.cpp`: lower three new opcodes (malloc/free get-or-insert pattern).
+* `lower_ops.cpp` `bir_type()`: add `TypeKind::Pointer` case.
+* Note: `bir::TypeKind::Ptr`, `Builder::typePtr`, and `lowerType(TK::Ptr)` already exist.
+
+##### P3-1 — Grammar + AST nodes
+
+* Reserve `nil`, `new`, `dispose` as keywords.
+* Grammar: `^T` pointer type spec; `p^` deref (postfix, expr); `@v` address-of (prefix, expr);
+  `nil` literal; `p^ :=` deref assignment LHS; `new(ident)` and `dispose(ident)` statements.
+* AST nodes: `PointerTypeASTNode` (ELEMENT_TYPE), `DereferenceASTNode` (POINTER, role),
+  `AddressOfASTNode` (VARIABLE), `NilLiteralASTNode`, `NewStmtASTNode` (POINTER_VAR),
+  `DisposeStmtASTNode` (POINTER_VAR).
+
+##### P3-2 — Semantic passes
+
+* `resolve_pointer_type_spec`, `resolve_deref_type`, `resolve_address_of_type`,
+  `resolve_nil_literal_type`, `resolve_new_stmt`, `resolve_dispose_stmt`.
+* Pointer comparison (`= nil`, `<> nil`) → boolean: extend existing comparison resolver.
+
+##### P3-3 — Lowering
+
+* `impl_lower_deref`, `impl_lower_address_of`, `impl_lower_nil`,
+  `impl_lower_new_stmt`, `impl_lower_dispose_stmt`.
+* Pointer comparison lowering: `icmp eq/ne` via existing `Op::Icmp`.
+
+##### P3-4 — Tests
+
+* `ptr_basic`, `ptr_nil`, `ptr_alias`, `ptr_param` — bootstrap goldens, `run_sem.py` → OK.
 
 ---
 

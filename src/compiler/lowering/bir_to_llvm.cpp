@@ -483,6 +483,52 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               break;
             }
 
+            if (I.op == Op::PtrNull) {
+              if (!I.ty) break;
+              llvm::Type* ptrLLVMTy = lowerType(I.ty, C);
+              if (!ptrLLVMTy->isPointerTy()) break;
+              llvm::Value* V = llvm::ConstantPointerNull::get(
+                  llvm::cast<llvm::PointerType>(ptrLLVMTy));
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::New) {
+              if (!I.ty) break;
+              llvm::Type* pointeeTy = lowerType(I.ty, C);
+              // Get-or-insert malloc: i64 -> ptr
+              llvm::Function* mallocFn = M.getFunction("malloc");
+              if (!mallocFn) {
+                auto* mallocTy = llvm::FunctionType::get(
+                    llvm::PointerType::get(C, 0),
+                    {llvm::Type::getInt64Ty(C)}, /*isVarArg=*/false);
+                mallocFn = llvm::Function::Create(
+                    mallocTy, llvm::Function::ExternalLinkage, "malloc", &M);
+              }
+              uint64_t sizeBytes = M.getDataLayout().getTypeAllocSize(pointeeTy).getFixedValue();
+              llvm::Value* sizeVal = llvm::ConstantInt::get(llvm::Type::getInt64Ty(C), sizeBytes);
+              llvm::Value* V = B.CreateCall(mallocFn, {sizeVal});
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::Dispose) {
+              if (I.ops.empty()) break;
+              llvm::Value* ptrV = valueOrNull(I.ops[0]);
+              if (!ptrV) break;
+              // Get-or-insert free: ptr -> void
+              llvm::Function* freeFn = M.getFunction("free");
+              if (!freeFn) {
+                auto* freeTy = llvm::FunctionType::get(
+                    llvm::Type::getVoidTy(C),
+                    {llvm::PointerType::get(C, 0)}, /*isVarArg=*/false);
+                freeFn = llvm::Function::Create(
+                    freeTy, llvm::Function::ExternalLinkage, "free", &M);
+              }
+              B.CreateCall(freeFn, {ptrV});
+              break;
+            }
+
             if (I.op == Op::GEP) {
               if (I.ops.size() < 2) break;
               llvm::Value* Ptr = valueOrNull(I.ops[0]);

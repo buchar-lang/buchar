@@ -95,6 +95,11 @@ struct Builder {
   void br(const std::string& target);
   void cond_br(ValueId cond, const std::string& if_true, const std::string& if_false);
 
+  // ---- pointer operations ----
+  ValueId ptr_null(Type* ptrTy);
+  ValueId new_heap(Type* pointeeTy);
+  void    dispose_heap(ValueId ptrVal);
+
   // ---- dynamic function-type constructor ----
   Type* typeFnV(Type* ret, const std::vector<Type*>& params);
 

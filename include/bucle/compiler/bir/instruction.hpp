@@ -24,6 +24,7 @@ enum class Op {
   And, Or, Xor, Shl, LShr, AShr,
   Icmp, Fcmp,
   Load, Store, Alloca, GEP, GEPStruct,
+  PtrNull, New, Dispose,
   Call, Ret, Br, CondBr, Phi,
   Select, Cast
 };

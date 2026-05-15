@@ -120,6 +120,12 @@ const Type* getRecordFieldType(const Type* recordType, const std::string& fieldN
 // Return the 0-based index of a named field, or -1 if not found.
 int getRecordFieldIndex(const Type* recordType, const std::string& fieldName);
 
+// Create a pointer type wrapping the given pointee type.
+Type* createPointerType(Context& sem, const Type* pointeeType);
+
+// Return the pointee type of a pointer type, or nullptr if the type is not a pointer.
+const Type* getPointeeType(const Type* pointerType);
+
 // Record a positioned semantic error.  The location is taken from node's
 // stored token (line, column set by the parser at AST-build time).
 // width is derived from the token's lexeme length if <= 0.

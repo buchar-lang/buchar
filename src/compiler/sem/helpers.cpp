@@ -329,6 +329,17 @@ int getRecordFieldIndex(const Type* recordType, const std::string& fieldName) {
   return -1;
 }
 
+Type* createPointerType(Context& sem, const Type* pointeeType) {
+  auto* t = sem.createType(TypeKind::Pointer, "pointer");
+  t->pointeeType = pointeeType;
+  return t;
+}
+
+const Type* getPointeeType(const Type* pointerType) {
+  if (!pointerType || pointerType->kind != TypeKind::Pointer) return nullptr;
+  return pointerType->pointeeType;
+}
+
 void addDiagnostic(Context& sem,
                    const ::bucle::ast::BaseASTNode* node,
                    const std::string& message) {

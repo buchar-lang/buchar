@@ -334,4 +334,28 @@ ValueId Builder::gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::ptr_null(Type* ptrTy) {
+  Instr I;
+  I.op = Op::PtrNull;
+  I.hasResult = true;
+  I.ty = ptrTy;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::new_heap(Type* pointeeTy) {
+  Instr I;
+  I.op = Op::New;
+  I.hasResult = true;
+  I.ty = pointeeTy; // pointee type; lowering computes sizeof(pointee) for malloc
+  return emit(std::move(I)).id;
+}
+
+void Builder::dispose_heap(ValueId ptrVal) {
+  Instr I;
+  I.op = Op::Dispose;
+  I.hasResult = false;
+  I.ops = {ptrVal};
+  emit(std::move(I));
+}
+
 } // namespace bucle::bir
