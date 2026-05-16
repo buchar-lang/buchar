@@ -77,6 +77,15 @@ struct Builder {
 
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
   ValueId call_v(Function& callee, const std::vector<ValueId>& args, Type* retTy);
+
+  // ---- procedure-variable / indirect-call support ----
+  // Produce a pointer value holding the address of a named function.
+  // fnPtrTy should be typePtr(typeFnV(...)).
+  ValueId fn_addr(const std::string& name, Type* fnPtrTy);
+  // Emit an indirect call through a function pointer.
+  // fnTy must be TypeKind::Function (the callee's signature, not the ptr).
+  // fnPtr is ops[0]; args follow in ops[1..].
+  ValueId call_indirect_v(Type* fnTy, ValueId fnPtr, const std::vector<ValueId>& args);
   void    ret_i32(ValueId v);
   void    ret_void();
   void    ret_val(Type* ty, ValueId v);

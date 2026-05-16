@@ -25,7 +25,9 @@ enum class Op {
   Icmp, Fcmp,
   Load, Store, Alloca, GEP, GEPStruct,
   PtrNull, New, Dispose,
-  Call, Ret, Br, CondBr, Phi,
+  Call, CallIndirect,
+  FnAddr,
+  Ret, Br, CondBr, Phi,
   Select, Cast
 };
 
@@ -47,8 +49,8 @@ struct Instr {
   long long immI64 = 0;     // valid iff op == Op::ConstI64
   double immF64 = 0.0;      // valid iff op == Op::ConstF64
   std::string immStr;       // valid iff op == Op::ConstCString
-  // valid when op == Op::Call
-  std::string callee;       // e.g. "writeln_i64"
+  // valid when op == Op::Call or Op::FnAddr (function name)
+  std::string callee;
   // valid iff op == Op::Icmp (ignored otherwise)
   ICmpPred icmpPred = ICmpPred::EQ;
 };

@@ -77,16 +77,61 @@ Small, independent items; no new type infrastructure required.
 
 #### L6 — Procedure variables and forward declarations
 
-Completes the type system's treatment of routines; enables function-pointer patterns.
+Two sub-features: (A) procedure/function type variables with indirect dispatch —
+novel, requires new BIR instructions; (B) forward declaration semantic enforcement —
+grammar and lowering already work, only the semantic check is missing.
 
-* Grammar: `type Comparator = procedure(a, b: integer): boolean;`
-* AST: `ProcedureTypeASTNode` (PARAMETERS, RETURN_TYPE).
-* Semantic: `TypeKind::ProcedureType`. A variable of this type holds a callable
-  address. Call through a procedure variable uses indirect dispatch.
-* Lowering: procedure type → LLVM function pointer type. Indirect call via a new
-  `call_indirect` BIR opcode.
-* **Forward declarations** — already in grammar. Wire up: a forward-declared symbol
-  is marked `forward`; its real definition must match the signature.
+Phases:
+
+* **E6-0 — BIR infrastructure** *(complete — see `done.md`)*
+
+* **E6-1 — Grammar + AST**
+  New rules in `pascalli_types.bgsyn` added as `<type_specification>` alternatives:
+  `<proc_type_param_list>` = `<param_list>` | empty (reuses existing `<param_list>`,
+  not `<procedure_param_list>` / `<function_param_list>` which consume a trailing
+  `;` or `:`).
+  `<procedure_type_spec>` = `'procedure'` `<proc_type_param_list>`.
+  `<function_type_spec>` = `'function'` `<proc_type_param_list>` `':'` `<type_specification>`.
+  New AST nodes: `ProcedureTypeSpecASTNode` (PARAMETERS),
+  `FunctionTypeSpecASTNode` (PARAMETERS, RETURN_TYPE).
+  gen + submit. Parse smoke: `type Handler = procedure(x: integer);`
+  and `type Comparator = function(a, b: integer): boolean;`.
+
+* **E6-2 — Semantic passes**
+  `resolve_procedure_type_spec` — matches `ProcedureTypeSpecASTNode`; walks
+  PARAMETERS; builds `TypeKind::Procedure` with `params` + `paramModes`.
+  `resolve_function_type_spec` — same plus RETURN_TYPE; convention: `params[0]` =
+  return type, `params[1..]` = parameter types (matches existing lower_ops.cpp usage).
+  Wiring: interpreter, validator, emitter. Two-pass gen workflow applies.
+  `run_sem.py` → OK.
+
+* **E6-3 — Lowering**
+  `bir_type()`: `TypeKind::Procedure` → `typePtr(typeFnV(void, paramTypes))`;
+  `TypeKind::Function` → `typePtr(typeFnV(retType, paramTypes))`. Currently both
+  fall to `default: typeI64()`.
+  `impl_load_symbol_value()`: when sym is `SymbolKind::Procedure`/`Function` and
+  role is not callee, emit `Op::FnAddr` (stores function address into proc-var slot).
+  `impl_lower_call_stmt()`: if callee sym is a `Variable` with
+  `TypeKind::Procedure`/`Function` declared type, load fnptr from slot, emit
+  `Op::CallIndirect` instead of named `Op::Call`.
+  No new JSON node hooks needed — existing `ProcedureCallStatementASTNode` hook
+  routes through `impl_lower_call_stmt`; discrimination is done at runtime.
+  Regenerate lowering (`submit --what lowering`). `run_sem.py` → OK.
+
+* **E6-4 — Forward declaration semantic enforcement** *(separable; can be deferred)*
+  During `collect_decls`: flag symbols whose implementation is `StringASTNode("forward")`.
+  During `resolve_types`: when a non-forward definition of the same name appears and a
+  forward symbol exists, verify parameter counts and types match; emit diagnostic if not.
+  No grammar, AST, or lowering changes. Isolated to semantic layer.
+
+* **E6-5 — Golden tests**
+  Six cases: `proc_var_basic` (assign proc, call through var),
+  `proc_var_reassign` (reassign to different proc, call both),
+  `func_var_basic` (assign func, call through var, writeln result),
+  `proc_var_param` (pass proc var as `var` parameter),
+  `forward_proc_basic` (Foo forward; called from Bar; real Foo after),
+  `forward_func_basic` (same with function returning integer).
+  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
 
 ---
 

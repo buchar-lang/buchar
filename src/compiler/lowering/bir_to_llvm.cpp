@@ -303,6 +303,42 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
             break;
           }
 
+          case Op::FnAddr: {
+            // Produce a pointer value for the address of a named function.
+            // LLVM: Function* is-a Value*; use it directly as the pointer result.
+            llvm::Function* F = M.getFunction(I.callee);
+            if (!F) {
+              // Function not yet declared; insert a stub so the IR is valid.
+              llvm::Type* ptrTy = I.ty ? lowerType(I.ty, C) : llvm::PointerType::get(C, 0);
+              (void)ptrTy;
+              F = llvm::Function::Create(
+                  llvm::FunctionType::get(llvm::Type::getVoidTy(C), /*isVarArg*/false),
+                  llvm::Function::ExternalLinkage, I.callee, &M);
+            }
+            putIfHasResult(I, F);
+            break;
+          }
+
+          case Op::CallIndirect: {
+            // Indirect call through a function pointer.
+            // ops[0] = callee ptr; ops[1..] = arguments; I.ty = fn type.
+            if (I.ops.empty() || !I.ty) break;
+            llvm::Value* fnPtr = valueOrNull(I.ops[0]);
+            if (!fnPtr) break;
+            llvm::Type* llvmFnTy = lowerType(I.ty, C);
+            auto* fnTy = llvm::dyn_cast<llvm::FunctionType>(llvmFnTy);
+            if (!fnTy) break;
+            std::vector<llvm::Value*> args;
+            args.reserve(I.ops.size() - 1);
+            for (size_t k = 1; k < I.ops.size(); ++k) {
+              auto* V = valueOrNull(I.ops[k]);
+              args.push_back(V ? V : llvm::UndefValue::get(llvm::Type::getInt64Ty(C)));
+            }
+            llvm::CallInst* CI = B.CreateCall(fnTy, fnPtr, args);
+            if (!fnTy->getReturnType()->isVoidTy()) putIfHasResult(I, CI);
+            break;
+          }
+
           case Op::Call: {
             const std::string& calleeName = I.callee.empty() ? I.dbg : I.callee;
             llvm::Function* Callee = M.getFunction(calleeName);

@@ -215,6 +215,30 @@ ValueId Builder::call_v(Function& callee, const std::vector<ValueId>& args, Type
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::fn_addr(const std::string& name, Type* fnPtrTy) {
+  Instr I;
+  I.op = Op::FnAddr;
+  I.hasResult = true;
+  I.ty = fnPtrTy;
+  I.callee = name;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::call_indirect_v(Type* fnTy, ValueId fnPtr, const std::vector<ValueId>& args) {
+  Instr I;
+  I.op = Op::CallIndirect;
+  I.ty = fnTy;  // function type (not pointer); LLVM needs it for CreateCall
+  I.ops.reserve(1 + args.size());
+  I.ops.push_back(fnPtr);
+  I.ops.insert(I.ops.end(), args.begin(), args.end());
+  // has a result iff return type is non-void
+  bool hasRet = false;
+  if (fnTy && fnTy->kind == TypeKind::Function && !fnTy->params.empty())
+    hasRet = (fnTy->params.back()->kind != TypeKind::Void);
+  I.hasResult = hasRet;
+  return emit(std::move(I)).id;
+}
+
 void Builder::ret_i32(ValueId v) {
   Instr I; I.op = Op::Ret; I.hasResult = false; I.ty = typeI32(); I.ops = {v};
   emit(std::move(I));
