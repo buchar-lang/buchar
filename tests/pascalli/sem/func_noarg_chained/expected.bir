@@ -14,7 +14,7 @@ module bucle-module {
     entry:
       %2 = alloca.ptr()
       %3 = const.cstr "inner result"
-      store.i64(%2, %3)
+      store.ptr(%2, %3)
       %4 = load.ptr(%2)
       ret.ptr %4
   }
@@ -22,7 +22,7 @@ module bucle-module {
     entry:
       %5 = alloca.ptr()
       %6 = call ptr @Inner()
-      store.i64(%5, %6)
+      store.ptr(%5, %6)
       %7 = load.ptr(%5)
       ret.ptr %7
   }

@@ -14,7 +14,7 @@ module bucle-module {
     entry:
       %2 = alloca.ptr()
       %3 = const.cstr "NoArg works"
-      store.i64(%2, %3)
+      store.ptr(%2, %3)
       %4 = load.ptr(%2)
       ret.ptr %4
   }

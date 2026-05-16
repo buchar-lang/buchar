@@ -89,18 +89,7 @@ Phases:
 
 * **E6-2 — Semantic passes** *(complete — see `done.md`)*
 
-* **E6-3 — Lowering**
-  `bir_type()`: `TypeKind::Procedure` → `typePtr(typeFnV(void, paramTypes))`;
-  `TypeKind::Function` → `typePtr(typeFnV(retType, paramTypes))`. Currently both
-  fall to `default: typeI64()`.
-  `impl_load_symbol_value()`: when sym is `SymbolKind::Procedure`/`Function` and
-  role is not callee, emit `Op::FnAddr` (stores function address into proc-var slot).
-  `impl_lower_call_stmt()`: if callee sym is a `Variable` with
-  `TypeKind::Procedure`/`Function` declared type, load fnptr from slot, emit
-  `Op::CallIndirect` instead of named `Op::Call`.
-  No new JSON node hooks needed — existing `ProcedureCallStatementASTNode` hook
-  routes through `impl_lower_call_stmt`; discrimination is done at runtime.
-  Regenerate lowering (`submit --what lowering`). `run_sem.py` → OK.
+* **E6-3 — Lowering** *(complete — see `done.md`)*
 
 * **E6-4 — Forward declaration semantic enforcement** *(separable; can be deferred)*
   During `collect_decls`: flag symbols whose implementation is `StringASTNode("forward")`.

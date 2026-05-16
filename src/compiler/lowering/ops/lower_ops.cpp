@@ -104,6 +104,39 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       return C.B.typeI64();
     case ::bucle::sem::TypeKind::Subrange:
       return bir_type(C, ty->subrangeBase);
+    case ::bucle::sem::TypeKind::Procedure: {
+      // sem: params[0..n-1] = parameter types; paramModes parallel
+      std::vector<Type*> paramBirTypes;
+      paramBirTypes.reserve(ty->params.size());
+      for (std::size_t i = 0; i < ty->params.size(); ++i) {
+        Type* pt = bir_type(C, ty->params[i]);
+        if (i < ty->paramModes.size()) {
+          const auto m = ty->paramModes[i];
+          if (m == ::bucle::sem::ParamMode::Var || m == ::bucle::sem::ParamMode::Out)
+            pt = C.B.typePtr(pt);
+        }
+        paramBirTypes.push_back(pt);
+      }
+      return C.B.typePtr(C.B.typeFnV(C.B.typeVoid(), paramBirTypes));
+    }
+    case ::bucle::sem::TypeKind::Function: {
+      // sem: params[0] = return type, params[1..n-1] = parameter types;
+      // paramModes[i] corresponds to params[i+1]
+      Type* retTy = ty->params.empty() ? C.B.typeVoid() : bir_type(C, ty->params[0]);
+      std::vector<Type*> paramBirTypes;
+      paramBirTypes.reserve(ty->params.size() > 1 ? ty->params.size() - 1 : 0);
+      for (std::size_t i = 1; i < ty->params.size(); ++i) {
+        Type* pt = bir_type(C, ty->params[i]);
+        const std::size_t modeIdx = i - 1;
+        if (modeIdx < ty->paramModes.size()) {
+          const auto m = ty->paramModes[modeIdx];
+          if (m == ::bucle::sem::ParamMode::Var || m == ::bucle::sem::ParamMode::Out)
+            pt = C.B.typePtr(pt);
+        }
+        paramBirTypes.push_back(pt);
+      }
+      return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
+    }
     default:                              return C.B.typeI64();
   }
 }
@@ -362,12 +395,28 @@ void impl_load_symbol_value(LoweringContext& C,
       std::string role;
       node.getFieldStr(roleField, role);
       if (role != "func_callee" && role != "procedure_callee") {
+        // Function identifier used in value position: zero-arg call (Pascal idiom).
+        // Proc-var assignment from a Function sym is handled in impl_lower_assign.
         const auto* fty = sym->declaredType;
         Type* ret = (fty && fty->kind == ::bucle::sem::TypeKind::Function
                      && !fty->params.empty())
                     ? bir_type(C, fty->params.front())
                     : C.B.typeVoid();
         C.val[&node] = C.B.call_v(*fnIt->second, {}, ret);
+      }
+    }
+    return;
+  }
+
+  if (sym->kind == ::bucle::sem::SymbolKind::Procedure) {
+    std::string role;
+    node.getFieldStr(roleField, role);
+    if (role != "procedure_callee") {
+      // Procedure identifier used as a proc-var value: take its address.
+      auto fnIt = C.symToFn.find(sym);
+      if (fnIt != C.symToFn.end()) {
+        Type* fnPtrTy = bir_type(C, sym->declaredType);
+        C.val[&node] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
       }
     }
     return;
@@ -639,6 +688,24 @@ void impl_emit_call(LoweringContext& C,
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
   if (!sym) return;
+
+  // Indirect call through a function variable in expression context.
+  if (sym->kind == ::bucle::sem::SymbolKind::Variable && sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
+    ensure_slot(C, sym);
+    ValueId slot = slot_for(C, sym);
+    if (slot == kNoValue) return;
+    Type* fnPtrTy = bir_type(C, sym->declaredType);
+    ValueId fnPtr = C.B.load_ty(fnPtrTy, slot);
+    Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr && !fnPtrTy->params.empty())
+                 ? fnPtrTy->params[0] : nullptr;
+    if (!fnTy || fnTy->kind != TypeKind::Function) return;
+    const auto* argsHead = child_field(node, argumentsField);
+    const auto callArgs = collect_call_args(C, argsHead, sym);
+    C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
+    return;
+  }
+
   auto fnIt = C.symToFn.find(sym);
   if (fnIt == C.symToFn.end()) return;
 
@@ -781,23 +848,55 @@ void impl_lower_assign(LoweringContext& C,
                        const std::string& rhsField) {
   const auto* rhsNode = child_field(node, rhsField);
   const auto* lhsNode = child_field(node, lhsField);
-  if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
-  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
   if (!lhsNode || !rhsNode) return;
+
+  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
+  // resolvedSymbol is set by the sem pass and available before any callback runs.
+  const auto* lhsSym = resolved_symbol(C, lhsNode);
+  const bool isProcVarLhs =
+      (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&
+       lhsSym->declaredType &&
+       (lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
+        lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));
+
+  if (isProcVarLhs) {
+    // RHS is either:
+    // (a) A named Function sym — the zero-arg-call idiom would be wrong here;
+    //     emit FnAddr directly without calling the function.
+    // (b) A named Procedure sym or a proc-var Variable — evaluate normally;
+    //     impl_load_symbol_value already emits FnAddr for Procedure sym.
+    const auto* rhsSym = resolved_symbol(C, rhsNode);
+    if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
+      auto fnIt = C.symToFn.find(rhsSym);
+      if (fnIt != C.symToFn.end()) {
+        Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
+        C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+      }
+    } else {
+      if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+    }
+  } else {
+    if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  }
+
+  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
 
   ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
   if (addrV == kNoValue) {
-    const auto* sym = resolved_symbol(C, lhsNode);
-    ensure_slot(C, sym);
-    addrV = slot_for(C, sym);
+    ensure_slot(C, lhsSym);
+    addrV = slot_for(C, lhsSym);
   }
   if (addrV == kNoValue) return;
 
   ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
   if (rhsV == kNoValue) return;
 
-  const auto* sym = resolved_symbol(C, lhsNode);
-  const auto* storeSemTy = sym ? sym->declaredType : resolved_type(C, lhsNode);
+  // Store type: use return type for the function result-variable pattern
+  // (FuncName := value inside the function body), since lhsSym->declaredType
+  // is TypeKind::Function (the function's own type) rather than the return type.
+  const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
+  if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
+    storeSemTy = C.resultType;
   C.B.store_ty(bir_type(C, storeSemTy), addrV, rhsV);
 }
 
@@ -897,6 +996,25 @@ void impl_lower_call_stmt(LoweringContext& C,
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
   if (!sym) return;
+
+  // Indirect call through a procedure/function variable.
+  if (sym->kind == ::bucle::sem::SymbolKind::Variable && sym->declaredType &&
+      (sym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
+       sym->declaredType->kind == ::bucle::sem::TypeKind::Function)) {
+    ensure_slot(C, sym);
+    ValueId slot = slot_for(C, sym);
+    if (slot == kNoValue) return;
+    Type* fnPtrTy = bir_type(C, sym->declaredType);
+    ValueId fnPtr = C.B.load_ty(fnPtrTy, slot);
+    // Unwrap ptr→fn: fnPtrTy is Ptr{params[0] = fn type}
+    Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr && !fnPtrTy->params.empty())
+                 ? fnPtrTy->params[0] : nullptr;
+    if (!fnTy || fnTy->kind != TypeKind::Function) return;
+    const auto callArgs = collect_call_args(C, argsHead, sym);
+    (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
+    return;
+  }
+
   auto fnIt = C.symToFn.find(sym);
   if (fnIt == C.symToFn.end()) return;
   const auto callArgs = collect_call_args(C, argsHead, sym);
