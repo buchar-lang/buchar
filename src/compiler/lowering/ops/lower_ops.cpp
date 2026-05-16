@@ -206,15 +206,24 @@ static bool is_fnptr_param(const ::bucle::sem::Symbol* calleeSym, std::size_t ar
 }
 
 // Collect BIR argument values for a call, passing addresses for var/out params.
+// When evalPerArg is true, evaluate each argument node individually via
+// lowerExprCallback instead of relying on a prior bulk evaluation.
+// Function/procedure-pointer parameter positions are NEVER evaluated through the
+// callback — this prevents Change 1 in impl_load_symbol_value from emitting a
+// spurious indirect call before the correct pointer is determined here.
 static std::vector<ValueId> collect_call_args(
     LoweringContext& C,
     const ::bucle::ast::BaseASTNode* argsHead,
-    const ::bucle::sem::Symbol* calleeSym) {
+    const ::bucle::sem::Symbol* calleeSym,
+    bool evalPerArg = false) {
   std::vector<ValueId> callArgs;
   const auto argNodes = collect_sequence_items(argsHead);
   for (std::size_t i = 0; i < argNodes.size(); ++i) {
     const auto* arg = argNodes[i];
     if (is_ref_param(calleeSym, i)) {
+      // Evaluate the arg subtree when driving per-argument: needed for complex
+      // lvalues (array subscripts, field accesses) that populate C.addr.
+      if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
       // Pass address: check addr map first (e.g., array element), then symbol slot.
       ValueId addrV = kNoValue;
       auto ait = C.addr.find(arg);
@@ -226,14 +235,15 @@ static std::vector<ValueId> collect_call_args(
       }
       if (addrV != kNoValue) callArgs.push_back(addrV);
     } else if (is_fnptr_param(calleeSym, i)) {
-      // Parameter expects a function/procedure pointer. Two argument shapes need
-      // correction; the third (Variable/Parameter with Procedure type) already
-      // carries a pointer in C.val and is handled by the fallthrough.
+      // Parameter expects a function/procedure pointer. The callback is never
+      // called for this position — for evalPerArg callers this prevents Change 1
+      // in impl_load_symbol_value from emitting a spurious indirect call; for
+      // pre-evaluated callers the correct pointer is still determined here.
+      // All four argument shapes are handled directly from the symbol:
       const auto* argSym = resolved_symbol(C, arg);
       ValueId fnPtrV = kNoValue;
       if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Function) {
-        // Named function sym: zero-arg-call idiom fired during expression eval,
-        // putting the call result in C.val. Emit fn_addr instead.
+        // Named function sym: emit fn_addr using the expected parameter type.
         auto fnIt = C.symToFn.find(argSym);
         if (fnIt != C.symToFn.end()) {
           const auto& ty = *calleeSym->declaredType;
@@ -243,13 +253,20 @@ static std::vector<ValueId> collect_call_args(
                           ? bir_type(C, ty.params[idx]) : nullptr;
           if (fnPtrTy) fnPtrV = C.B.fn_addr(fnIt->second->name, fnPtrTy);
         }
+      } else if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Procedure) {
+        // Named procedure sym: emit fn_addr.
+        auto fnIt = C.symToFn.find(argSym);
+        if (fnIt != C.symToFn.end()) {
+          Type* fnPtrTy = bir_type(C, argSym->declaredType);
+          fnPtrV = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+        }
       } else if (argSym &&
                  (argSym->kind == ::bucle::sem::SymbolKind::Variable ||
                   argSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
                  argSym->declaredType &&
-                 argSym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
-        // Function variable: Change 1 in impl_load_symbol_value fired and put the
-        // indirect-call result in C.val. Load the slot pointer directly instead.
+                 (argSym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
+                  argSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure)) {
+        // Function or procedure variable: load the slot pointer directly.
         ensure_slot(C, argSym);
         ValueId slot = slot_for(C, argSym);
         if (slot != kNoValue) {
@@ -257,14 +274,10 @@ static std::vector<ValueId> collect_call_args(
           fnPtrV = C.B.load_ty(fnPtrTy, slot);
         }
       }
-      // Procedure-typed variables already carry the correct pointer in C.val.
       if (fnPtrV != kNoValue)
         callArgs.push_back(fnPtrV);
-      else {
-        auto vit = C.val.find(arg);
-        if (vit != C.val.end()) callArgs.push_back(vit->second);
-      }
     } else {
+      if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
       auto vit = C.val.find(arg);
       if (vit != C.val.end()) callArgs.push_back(vit->second);
     }
@@ -1053,14 +1066,15 @@ void impl_lower_call_stmt(LoweringContext& C,
     return;
   }
 
-  // For write and user-defined procedure calls, evaluate args as rvalues first.
-  if (C.lowerExprCallback) C.lowerExprCallback(argsHead);
-
   const bool isWrite   = (builtin == ::bucle::sem::BuiltinKind::Write);
   const bool isWriteln = (builtin == ::bucle::sem::BuiltinKind::WriteLn);
 
   if (isWrite || isWriteln) {
     for (const auto* argNode : collect_sequence_items(argsHead)) {
+      // Evaluate each write argument individually. For function variables this
+      // triggers Change 1 in impl_load_symbol_value, which emits the indirect
+      // call and places the return value in C.val — the desired behaviour for write.
+      if (C.lowerExprCallback) C.lowerExprCallback(argNode);
       const auto* ty = resolved_type(C, argNode);
       const std::string typeName = ty ? ty->name : "integer";
       std::string writeFnName;
@@ -1114,14 +1128,14 @@ void impl_lower_call_stmt(LoweringContext& C,
     Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr && !fnPtrTy->params.empty())
                  ? fnPtrTy->params[0] : nullptr;
     if (!fnTy || fnTy->kind != TypeKind::Function) return;
-    const auto callArgs = collect_call_args(C, argsHead, sym);
+    const auto callArgs = collect_call_args(C, argsHead, sym, true);
     (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
     return;
   }
 
   auto fnIt = C.symToFn.find(sym);
   if (fnIt == C.symToFn.end()) return;
-  const auto callArgs = collect_call_args(C, argsHead, sym);
+  const auto callArgs = collect_call_args(C, argsHead, sym, true);
   (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
 }
 

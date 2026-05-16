@@ -1,5 +1,40 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Pascalli language completeness — L6 partial: E6-6 (eliminate spurious indirect call for fnptr arguments)
+
+`src/compiler/lowering/ops/lower_ops.cpp` — canonical, no JSON/submit needed:
+
+- **`collect_call_args` — `bool evalPerArg = false` parameter added:** When `true`,
+  the function drives argument evaluation per-position instead of relying on a prior
+  bulk `lowerExprCallback(argsHead)` call. Function/procedure-pointer parameter positions
+  are **never** evaluated through the callback regardless of `evalPerArg`; this prevents
+  Change 1 in `impl_load_symbol_value` from emitting a spurious indirect call before the
+  correct pointer is determined. All four fnptr argument shapes are handled directly from
+  the resolved symbol (no C.val fallback), covering: named `Function` sym → `fn_addr`;
+  named `Procedure` sym → `fn_addr`; `Variable`/`Parameter` with `Function` type → slot
+  load; `Variable`/`Parameter` with `Procedure` type → slot load.
+
+- **`impl_lower_call_stmt` — bulk eval removed; per-arg eval added:**
+  The single `C.lowerExprCallback(argsHead)` call that evaluated all arguments before
+  the write/call dispatch was removed. Write/writeln arguments are now evaluated
+  individually inside the write loop (`C.lowerExprCallback(argNode)` per iteration)
+  — Change 1 still fires correctly there, producing the indirect-call result used by
+  the write dispatch. Both `collect_call_args` calls (indirect-call and user-defined-call
+  paths) now pass `evalPerArg = true`, driving per-argument evaluation with fnptr-position
+  bypass. BIR instruction ordering changes: write-call instructions now interleave with
+  their argument expression instructions rather than following a batch of expression
+  instructions; semantics are identical.
+
+Four golden files refreshed: `func_arg_named` (spurious `call i64 @GetAnswer()` in
+`main` removed — only `call void @Use(ptr @GetAnswer)` remains), `func_arg_var`
+(spurious `call i64 %N()` in `main` removed — slot load + `call void @Use(ptr %N)`
+remains), `multi_argument_mixed_output` and `typed_writeln_scalars` (BIR reordering
+only; stdout unchanged).
+
+Release build clean; `run_sem.py` → OK (70 tests, no regressions).
+
+---
+
 ## Pascalli language completeness — L6 partial: E6-5c (type-directed argument evaluation)
 
 `src/compiler/lowering/ops/lower_ops.cpp` — two additions (canonical; no JSON/submit needed):
@@ -9,36 +44,18 @@
   uses the same sem convention (Procedure: `params[argIdx]`; Function: `params[argIdx+1]`
   because `params[0]` is the return type).
 
-- **`collect_call_args` extended:** New `else if (is_fnptr_param(...))` branch. Two
-  sub-cases overriding whatever `lowerExprCallback` put in `C.val[arg]`:
-  — Named `Function` sym: the zero-arg-call idiom fired during expression eval and placed
-    the call result in `C.val`. The branch emits `fn_addr` instead, using the expected
-    param type from the callee's declared type.
-  — `Variable`/`Parameter` with `TypeKind::Function`: Change 1 in
-    `impl_load_symbol_value` fired and placed an indirect-call result in `C.val`. The
-    branch loads the slot pointer directly, bypassing Change 1's result. The spurious
-    indirect call is already in the BIR stream but its result is discarded.
-  — `Variable`/`Parameter` with `TypeKind::Procedure`: Change 1 does not apply (only
-    Function type), so `C.val` already holds the correct pointer; falls through to
-    normal `C.val` read with no extra instruction emitted.
+- **`collect_call_args` extended:** New `else if (is_fnptr_param(...))` branch, handling
+  fnptr-typed parameter positions. The named-Function, Function-variable, named-Procedure,
+  and Procedure-variable cases were initially handled with a partial C.val fallback;
+  this was superseded by E6-6's full direct-sym-lookup approach.
 
 - **`impl_lower_call_stmt` writeln dispatch extended:** When the argument's resolved
   sem type is `TypeKind::Function` (a function variable passed to `writeln`), fall back
   to the function's return type (`params[0]`) to select the write function and build
-  the write function signature. This makes `writeln(vf)` where `vf: function: integer`
-  emit `write_i64` with the indirect-call result already in `C.val`.
+  the write function signature.
 
 `src/compiler/sem/ops/sem_ops.cpp` — `impl_sem_validate_arg_types`: exemption added
 for named `Function`/`Procedure` sym passed to a `Function`/`Procedure`-typed parameter.
-Previously this produced a type-mismatch diagnostic because the sym's resolved type is
-its return type (not the function type itself). The exemption detects the argument's
-resolved symbol kind and suppresses the error.
-
-Known limitation (documented): when a function variable is passed as a function-typed
-argument, the expression evaluator (Change 1) still emits a spurious indirect call before
-`collect_call_args` intercepts. The spurious call's result is unused but the call
-instruction remains in the BIR/LLVM IR. Eliminating it requires pre-analysing the call
-site before argument evaluation — deferred to a future optimisation phase.
 
 Two new test cases bootstrapped under `tests/pascalli/sem/`:
 

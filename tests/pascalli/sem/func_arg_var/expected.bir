@@ -5,11 +5,9 @@ module bucle-module {
       %9 = op.ptr()
       store.ptr(%4, %9)
       %10 = load.ptr(%4)
-      %11 = op.fn() -> i64(%10)
-      %12 = load.ptr(%4)
-      call void @Use(%12)
-      %13 = const.i64 0
-      ret.i32 %13
+      call void @Use(%10)
+      %11 = const.i64 0
+      ret.i32 %11
   }
   func GetAnswer(): i64 {
     entry:

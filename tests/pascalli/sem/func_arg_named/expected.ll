@@ -6,7 +6,6 @@ source_filename = "bucle-module"
 
 define i32 @main() {
 entry:
-  %0 = call i64 @GetAnswer()
   call void @Use(ptr @GetAnswer)
   ret i32 0
 }

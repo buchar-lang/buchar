@@ -106,37 +106,7 @@ Phases:
 
 * **E6-5c — Type-directed argument evaluation for function-typed parameters** *(complete — see `done.md`)*
 
-* **E6-6 — Eliminate spurious indirect call for function-variable arguments** *(decision gate)*
-
-  **Problem:** When a `Variable`/`Parameter` with `TypeKind::Function` declared type is
-  passed as an argument at a position expecting a function/procedure pointer, the dynamic
-  lowerer evaluates all argument nodes via `lowerExprCallback(argsHead)` before
-  `impl_lower_call_stmt` has access to the callee's parameter types. Change 1 in
-  `impl_load_symbol_value` fires during that evaluation and emits a `CallIndirect`
-  instruction whose result is never used — `collect_call_args` later overrides with the
-  correct slot load. The spurious call instruction remains in the BIR/LLVM IR stream.
-  For pure functions this is harmless; for functions with side effects it causes an
-  extra execution.
-
-  **Fix shape 1 — `fnPtrArgNodes` pre-analysis map:**
-  Before calling `lowerExprCallback(argsHead)`, walk the argument list and the callee's
-  declared parameter types to build a map
-  `std::unordered_map<const ast::BaseASTNode*, const sem::Type*> fnPtrArgNodes` on
-  `LoweringContext` (or scoped locally). In `impl_load_symbol_value`, Change 1 checks
-  `fnPtrArgNodes.count(&node)` before firing; if the node is in the map it skips the
-  `CallIndirect` emission. Surgical — does not restructure the callback contract.
-  Risk: the map must be cleared after each call site to avoid poisoning later calls.
-
-  **Fix shape 2 — per-argument evaluation inside `collect_call_args`:**
-  Remove the bulk `lowerExprCallback(argsHead)` from `impl_lower_call_stmt` and drive
-  evaluation per-argument inside `collect_call_args`, calling `lowerExprCallback` on each
-  argument node individually and bypassing the callback entirely for function-typed
-  positions. Architecturally cleaner (evaluation order matches type awareness), but
-  requires restructuring the callback contract between `impl_lower_call_stmt` and the
-  dynamic lowerer. May affect other call-site paths that rely on bulk evaluation.
-
-  **Decision gate:** Fix shape 1 is the minimal patch; shape 2 is the correct structural
-  fix but touches shared infrastructure. Explicit approval required before implementation.
+* **E6-6 — Eliminate spurious indirect call for function-variable arguments** *(complete — see `done.md`)*
 
 ---
 

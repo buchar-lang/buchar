@@ -1,11 +1,10 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      %8 = call i64 @GetAnswer()
-      %9 = op.ptr()
-      call void @Use(%9)
-      %10 = const.i64 0
-      ret.i32 %10
+      %8 = op.ptr()
+      call void @Use(%8)
+      %9 = const.i64 0
+      ret.i32 %9
   }
   func GetAnswer(): i64 {
     entry:

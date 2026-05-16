@@ -9,9 +9,7 @@ entry:
   %0 = alloca ptr, align 8
   store ptr @GetAnswer, ptr %0, align 8
   %1 = load ptr, ptr %0, align 8
-  %2 = call i64 %1()
-  %3 = load ptr, ptr %0, align 8
-  call void @Use(ptr %3)
+  call void @Use(ptr %1)
   ret i32 0
 }
 
