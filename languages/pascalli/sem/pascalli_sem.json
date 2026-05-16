@@ -1262,6 +1262,24 @@
           "control": "continue"
         },
         {
+          "name": "subrange_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": { "nodeType": "SubrangeTypeASTNode" }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_subrange_type_spec",
+              "args": { "lowField": "LOW", "highField": "HIGH" }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
           "name": "field_access_type",
           "match": {
             "all": [

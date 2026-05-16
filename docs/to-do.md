@@ -58,11 +58,7 @@ Phases:
 
 * **E5-1 — Grammar + AST node** *(complete — see `done.md`)*
 
-* **E5-2 — Semantic pass**
-  `impl_sem_resolve_subrange_type_spec` C++ hook (mirrors array pattern).
-  `pascalli_sem.json` `resolve_types` rule: `subrange_type_specification`
-  on `SubrangeTypeASTNode`. No new `declarationRoles` or `collect_decls`
-  rule needed. Regenerate sem artifacts. `run_sem.py` → OK.
+* **E5-2 — Semantic pass** *(complete — see `done.md`)*
 
 * **E5-3 — Lowering**
   `bir_type()`: `TypeKind::Subrange` delegates to base type.

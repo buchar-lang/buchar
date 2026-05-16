@@ -282,6 +282,11 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "EnumTypeASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_enum_type_spec(_s, "VALUES");
   }
+  // rule: subrange_type_specification
+  if (nmatch(node, "SubrangeTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_subrange_type_spec(_s, "LOW", "HIGH");
+      return true;
+  }
   // rule: field_access_type
   if (nmatch(node, "FieldAccessASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");

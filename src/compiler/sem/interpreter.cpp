@@ -451,6 +451,13 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "resolve_subrange_type_spec") {
+    semops::impl_sem_resolve_subrange_type_spec(s,
+        args.value("lowField",  "LOW"),
+        args.value("highField", "HIGH"));
+    return true;
+  }
+
   if (op == "resolve_pointer_type_spec") {
     semops::impl_sem_resolve_pointer_type_spec(s,
         args.value("elementField", "ELEMENT_TYPE"));

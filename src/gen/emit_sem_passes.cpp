@@ -574,6 +574,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_subrange_type_spec") {
+    os << I << NS << "impl_sem_resolve_subrange_type_spec(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("lowField",  "LOW")) << ", "
+       << ::bucle::gen::cxx_string_literal(args.value("highField", "HIGH")) << ");\n";
+    return;
+  }
+
   if (op == "resolve_record_type_spec") {
     os << I << NS << "impl_sem_resolve_record_type_spec(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("fieldsField", "FIELDS")) << ");\n";

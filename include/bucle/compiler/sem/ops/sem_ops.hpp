@@ -211,6 +211,14 @@ void impl_sem_declare_enum_values(SemOpState& s, const std::string& valuesField)
 // and constValue (ordinal) on each value's registered symbol.
 void impl_sem_resolve_enum_type_spec(SemOpState& s, const std::string& valuesField);
 
+// ---- Subrange type opcodes ----
+
+// lowField/highField: AST fields holding NumberASTNode children (integer bounds).
+// Runs post-order in resolve_types; creates TypeKind::Subrange with integer base.
+void impl_sem_resolve_subrange_type_spec(SemOpState& s,
+                                          const std::string& lowField,
+                                          const std::string& highField);
+
 // ---- Pointer type opcodes ----
 
 // elementField: AST field of the pointee type-spec child (already resolved post-order).

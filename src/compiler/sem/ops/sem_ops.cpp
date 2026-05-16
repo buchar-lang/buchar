@@ -779,6 +779,26 @@ void impl_sem_resolve_enum_type_spec(SemOpState& s, const std::string& valuesFie
   }
 }
 
+void impl_sem_resolve_subrange_type_spec(SemOpState& s,
+                                          const std::string& lowField,
+                                          const std::string& highField) {
+  if (!s.currentNode) return;
+
+  double lowD = 0.0;
+  const auto* lowNode = child_field_node(*s.currentNode, lowField);
+  if (lowNode) lowNode->getField("value", lowD);
+
+  double highD = 0.0;
+  const auto* highNode = child_field_node(*s.currentNode, highField);
+  if (highNode) highNode->getField("value", highD);
+
+  const Type* baseType = helpers::ensureBuiltinType(s.sem, "integer");
+  s.sem.resolvedType[s.currentNode] = helpers::createSubrangeType(
+      s.sem, baseType,
+      static_cast<long long>(lowD),
+      static_cast<long long>(highD));
+}
+
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);
