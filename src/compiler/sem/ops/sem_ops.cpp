@@ -913,13 +913,26 @@ void impl_sem_validate_call_arguments(SemOpState& s,
       if (expectedType && argType &&
           expectedType->kind != TypeKind::Error && argType->kind != TypeKind::Error &&
           expectedType->kind != argType->kind) {
-        // var/out: exact type required.  value/const: type mismatch is also an error
-        // in Pascalli (no implicit coercion for now).
-        helpers::addDiagnostic(s.sem, argNode,
-            std::string("argument ") + std::to_string(i + 1) +
-            " type mismatch: '" + argType->name +
-            "' cannot be passed as '" + expectedType->name + "'");
-        s.sem.resolvedType[argNode] = errorType;
+        // Named Function/Procedure sym passed to a function/procedure-typed parameter:
+        // sem resolves such syms to their return type, but the lowering emits fn_addr.
+        bool compatible = false;
+        if (expectedType->kind == TypeKind::Function ||
+            expectedType->kind == TypeKind::Procedure) {
+          auto argSymIt = s.sem.resolvedSymbol.find(argNode);
+          if (argSymIt != s.sem.resolvedSymbol.end() && argSymIt->second) {
+            const auto sk = argSymIt->second->kind;
+            compatible = (sk == SymbolKind::Function || sk == SymbolKind::Procedure);
+          }
+        }
+        if (!compatible) {
+          // var/out: exact type required.  value/const: type mismatch is also an error
+          // in Pascalli (no implicit coercion for now).
+          helpers::addDiagnostic(s.sem, argNode,
+              std::string("argument ") + std::to_string(i + 1) +
+              " type mismatch: '" + argType->name +
+              "' cannot be passed as '" + expectedType->name + "'");
+          s.sem.resolvedType[argNode] = errorType;
+        }
       }
     }
   }

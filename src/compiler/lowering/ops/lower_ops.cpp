@@ -191,6 +191,20 @@ static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argI
          modes[argIdx] == ::bucle::sem::ParamMode::Out;
 }
 
+// True when the parameter at argIdx expects a function or procedure pointer.
+// Sem convention: Procedure params → params[argIdx]; Function params → params[argIdx+1]
+// (params[0] is the return type for Function).
+static bool is_fnptr_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
+  if (!calleeSym || !calleeSym->declaredType) return false;
+  const auto& ty = *calleeSym->declaredType;
+  const std::size_t idx = (ty.kind == ::bucle::sem::TypeKind::Function)
+                          ? argIdx + 1 : argIdx;
+  if (idx >= ty.params.size()) return false;
+  const auto k = ty.params[idx]->kind;
+  return k == ::bucle::sem::TypeKind::Function ||
+         k == ::bucle::sem::TypeKind::Procedure;
+}
+
 // Collect BIR argument values for a call, passing addresses for var/out params.
 static std::vector<ValueId> collect_call_args(
     LoweringContext& C,
@@ -211,6 +225,45 @@ static std::vector<ValueId> collect_call_args(
         if (argSym) addrV = slot_for(C, argSym);
       }
       if (addrV != kNoValue) callArgs.push_back(addrV);
+    } else if (is_fnptr_param(calleeSym, i)) {
+      // Parameter expects a function/procedure pointer. Two argument shapes need
+      // correction; the third (Variable/Parameter with Procedure type) already
+      // carries a pointer in C.val and is handled by the fallthrough.
+      const auto* argSym = resolved_symbol(C, arg);
+      ValueId fnPtrV = kNoValue;
+      if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Function) {
+        // Named function sym: zero-arg-call idiom fired during expression eval,
+        // putting the call result in C.val. Emit fn_addr instead.
+        auto fnIt = C.symToFn.find(argSym);
+        if (fnIt != C.symToFn.end()) {
+          const auto& ty = *calleeSym->declaredType;
+          const std::size_t idx = (ty.kind == ::bucle::sem::TypeKind::Function)
+                                  ? i + 1 : i;
+          Type* fnPtrTy = idx < ty.params.size()
+                          ? bir_type(C, ty.params[idx]) : nullptr;
+          if (fnPtrTy) fnPtrV = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+        }
+      } else if (argSym &&
+                 (argSym->kind == ::bucle::sem::SymbolKind::Variable ||
+                  argSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+                 argSym->declaredType &&
+                 argSym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
+        // Function variable: Change 1 in impl_load_symbol_value fired and put the
+        // indirect-call result in C.val. Load the slot pointer directly instead.
+        ensure_slot(C, argSym);
+        ValueId slot = slot_for(C, argSym);
+        if (slot != kNoValue) {
+          Type* fnPtrTy = bir_type(C, argSym->declaredType);
+          fnPtrV = C.B.load_ty(fnPtrTy, slot);
+        }
+      }
+      // Procedure-typed variables already carry the correct pointer in C.val.
+      if (fnPtrV != kNoValue)
+        callArgs.push_back(fnPtrV);
+      else {
+        auto vit = C.val.find(arg);
+        if (vit != C.val.end()) callArgs.push_back(vit->second);
+      }
     } else {
       auto vit = C.val.find(arg);
       if (vit != C.val.end()) callArgs.push_back(vit->second);
@@ -1019,8 +1072,18 @@ void impl_lower_call_stmt(LoweringContext& C,
           (ty->kind == ::bucle::sem::TypeKind::Enum ||
            ty->kind == ::bucle::sem::TypeKind::Subrange))
         writeFnName = "write_i64";
+      // Function variable: Change 1 placed the call result in C.val already.
+      // Dispatch on the function's return type (params[0]) for the write function.
+      const ::bucle::sem::Type* writeTy = ty;
+      if (writeFnName.empty() && ty &&
+          ty->kind == ::bucle::sem::TypeKind::Function &&
+          !ty->params.empty() && ty->params[0]) {
+        writeTy = ty->params[0];
+        for (const auto& [tn, fn] : writeFns)
+          if (tn == writeTy->name) { writeFnName = fn; break; }
+      }
       if (writeFnName.empty()) continue;
-      Type* argBirTy = bir_type(C, ty);
+      Type* argBirTy = bir_type(C, writeTy);
       Function* wfn = ensure_fn(C, writeFnName, C.B.typeVoid(), {argBirTy});
       ValueId argV = C.val.count(argNode) ? C.val[argNode] : kNoValue;
       if (argV == kNoValue) argV = C.B.const_i64(0);

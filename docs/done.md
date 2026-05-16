@@ -1,5 +1,56 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Pascalli language completeness — L6 partial: E6-5c (type-directed argument evaluation)
+
+`src/compiler/lowering/ops/lower_ops.cpp` — two additions (canonical; no JSON/submit needed):
+
+- **`is_fnptr_param` helper:** Returns true when the parameter at a given argument index
+  expects a `Function` or `Procedure` type. Mirrors the existing `is_ref_param` pattern;
+  uses the same sem convention (Procedure: `params[argIdx]`; Function: `params[argIdx+1]`
+  because `params[0]` is the return type).
+
+- **`collect_call_args` extended:** New `else if (is_fnptr_param(...))` branch. Two
+  sub-cases overriding whatever `lowerExprCallback` put in `C.val[arg]`:
+  — Named `Function` sym: the zero-arg-call idiom fired during expression eval and placed
+    the call result in `C.val`. The branch emits `fn_addr` instead, using the expected
+    param type from the callee's declared type.
+  — `Variable`/`Parameter` with `TypeKind::Function`: Change 1 in
+    `impl_load_symbol_value` fired and placed an indirect-call result in `C.val`. The
+    branch loads the slot pointer directly, bypassing Change 1's result. The spurious
+    indirect call is already in the BIR stream but its result is discarded.
+  — `Variable`/`Parameter` with `TypeKind::Procedure`: Change 1 does not apply (only
+    Function type), so `C.val` already holds the correct pointer; falls through to
+    normal `C.val` read with no extra instruction emitted.
+
+- **`impl_lower_call_stmt` writeln dispatch extended:** When the argument's resolved
+  sem type is `TypeKind::Function` (a function variable passed to `writeln`), fall back
+  to the function's return type (`params[0]`) to select the write function and build
+  the write function signature. This makes `writeln(vf)` where `vf: function: integer`
+  emit `write_i64` with the indirect-call result already in `C.val`.
+
+`src/compiler/sem/ops/sem_ops.cpp` — `impl_sem_validate_arg_types`: exemption added
+for named `Function`/`Procedure` sym passed to a `Function`/`Procedure`-typed parameter.
+Previously this produced a type-mismatch diagnostic because the sym's resolved type is
+its return type (not the function type itself). The exemption detects the argument's
+resolved symbol kind and suppresses the error.
+
+Known limitation (documented): when a function variable is passed as a function-typed
+argument, the expression evaluator (Change 1) still emits a spurious indirect call before
+`collect_call_args` intercepts. The spurious call's result is unused but the call
+instruction remains in the BIR/LLVM IR. Eliminating it requires pre-analysing the call
+site before argument evaluation — deferred to a future optimisation phase.
+
+Two new test cases bootstrapped under `tests/pascalli/sem/`:
+
+- `func_arg_named` — named function `GetAnswer` passed as `f: function: integer` param,
+  called through inside `Use`; expected stdout: `42`
+- `func_arg_var` — function variable `f` passed as `vf: function: integer` param,
+  called through inside `Use`; expected stdout: `42`
+
+Release build clean; `run_sem.py` → OK (70 tests, no regressions).
+
+---
+
 ## Pascalli language completeness — L6 partial: E6-5a (golden tests, procedure variables)
 
 `src/compiler/lowering/ops/lower_ops.cpp` — two changes (canonical; no JSON/submit needed):
