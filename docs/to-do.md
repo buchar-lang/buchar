@@ -15,6 +15,35 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ---
 
+### Generator: `bucle gen init` — generate canonical language scaffold files
+
+**Background:** The `bucle submit --what all --clean` command erases entire subdirectories
+of a language tree before copying generated artifacts back. This works correctly for the
+directories that are fully generated (`ast`, `lexer`, `parser`, `sem`). However, a language
+tree also contains **canonical source files** that are never generated — files that are
+hand-authored once and maintained manually:
+
+* `languages/<lang>/lowering/src/context.cpp`, `bir_lowerer.cpp`, `lower_hooks.cpp`,
+  `dynamic_lowerer.cpp` and their headers
+* `languages/<lang>/interface/` — provider adapter headers and lowering entrypoint
+* `languages/<lang>/tools/` — per-language CLI (`main.cpp`, commands, registry)
+* `languages/<lang>/includes/` — standard library wrappers (e.g. `io.pas`)
+* `languages/<lang>/grammar/` — grammar source files (`.bgsyn`)
+* `languages/<lang>/manifest.json`, `readme.md`
+
+When `--clean` is used, these files are silently deleted and are not restored by submit
+because they are not part of the generated output. The only recovery path is `git restore`.
+
+**Goal:** Introduce a `bucle gen init` subcommand (or equivalent `--what init` mode) that
+generates all of the above scaffold files from templates driven by `manifest.json`. This
+would make `--clean` safe to use unconditionally: every file in a language tree would be
+either (a) produced by `gen` or (b) produced by `gen init`. The manifest would need to
+capture enough metadata (language namespace, CLI name, lowering entry points, runtime hook
+list) to drive the templates. Generator emitter templates in `src/gen/templates/` are the
+natural home for the scaffold text.
+
+---
+
 ### Pascalli language completeness
 
 Roadmap phases L1–L8 in dependency order.

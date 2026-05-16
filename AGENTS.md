@@ -372,6 +372,26 @@ Before inventing a new manual workflow, inspect:
 - `languages/*/tests/scripts/windows/`
 - `tests/harness/python/`
 
+### `bucle submit` — safe usage rules
+
+**Never use `--clean` with `--what all`.**
+`--clean` erases entire destination subdirectories before copying generated artifacts.
+A language tree contains canonical source files that are never generated and therefore
+not restored by submit: lowering infrastructure (`context.cpp`, `bir_lowerer.cpp`,
+`lower_hooks.cpp`, `dynamic_lowerer.cpp` and headers), `interface/`, `tools/`, `grammar/`,
+`includes/`, `manifest.json`. These are silently destroyed and can only be recovered via
+`git restore`. The batch scripts in `src/scripts/windows/generators/` use `--clean` by
+default — do not invoke them verbatim.
+
+Safe submit patterns:
+
+- **Lowering-only change:** `bucle submit --language <lang> --what lowering`
+- **Sem-only change:** `bucle submit --language <lang> --what sem`
+- **Full regeneration without canonical file risk:** `bucle submit --language <lang> --what all`
+  (no `--clean`) — overwrites generated files in place, leaves canonical files untouched.
+- **`--backup`:** also unsafe on Windows due to recursive path length exceeding MAX_PATH;
+  do not use.
+
 ## Validation rules by change type
 
 ### If you changed build logic
