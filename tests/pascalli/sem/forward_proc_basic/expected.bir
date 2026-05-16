@@ -1,0 +1,24 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @Bar()
+      %2 = const.i64 0
+      ret.i32 %2
+  }
+  func Foo(): void {
+    entry:
+      %1 = const.i64 42
+      call void @write_i64(%1)
+      call void @write_newline()
+      ret.void
+  }
+  func Bar(): void {
+    entry:
+      call void @Foo()
+      ret.void
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}

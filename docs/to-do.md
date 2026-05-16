@@ -91,18 +91,11 @@ Phases:
 
 * **E6-3 — Lowering** *(complete — see `done.md`)*
 
-* **E6-4 — Forward declaration semantic enforcement** *(separable; can be deferred)*
-  During `collect_decls`: flag symbols whose implementation is `StringASTNode("forward")`.
-  During `resolve_types`: when a non-forward definition of the same name appears and a
-  forward symbol exists, verify parameter counts and types match; emit diagnostic if not.
-  No grammar, AST, or lowering changes. Isolated to semantic layer.
+* **E6-4 — Forward declaration semantic enforcement** *(complete — see `done.md`)*
 
 * **E6-5a — Golden tests: procedure variables** *(complete — see `done.md`)*
 
-* **E6-5b — Golden tests: forward declarations**
-  Two cases: `forward_proc_basic` (Foo forward; called from Bar; real Foo after),
-  `forward_func_basic` (same with function returning integer).
-  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
+* **E6-5b — Golden tests: forward declarations** *(complete — see `done.md`)*
 
 * **E6-5c — Type-directed argument evaluation for function-typed parameters** *(complete — see `done.md`)*
 

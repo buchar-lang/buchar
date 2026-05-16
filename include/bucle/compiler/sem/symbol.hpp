@@ -37,6 +37,7 @@ struct Symbol {
 
   bool isMutable = false;
   bool isExternal = false;
+  bool isForward = false;
   ParamMode paramMode = ParamMode::Value;
 };
 

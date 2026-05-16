@@ -1,0 +1,30 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %7 = call i64 @Bar()
+      call void @write_i64(%7)
+      call void @write_newline()
+      %8 = const.i64 0
+      ret.i32 %8
+  }
+  func Foo(): i64 {
+    entry:
+      %4 = alloca.ptr()
+      %5 = const.i64 42
+      store.i64(%4, %5)
+      %6 = load.i64(%4)
+      ret.i64 %6
+  }
+  func Bar(): i64 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = call i64 @Foo()
+      store.i64(%1, %2)
+      %3 = load.i64(%1)
+      ret.i64 %3
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}

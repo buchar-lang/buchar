@@ -52,6 +52,17 @@ static bool ident_role_eq(
   return r == role;
 }
 
+// True when a procedure or function declaration carries a "forward" implementation.
+static bool decl_is_forward(const ::bucle::ast::BaseASTNode& node) {
+  const ::bucle::ast::BaseASTNode* implNode = nullptr;
+  if (!node.getField("IMPL", implNode) || !implNode) return false;
+  const ::bucle::ast::BaseASTNode* item = nullptr;
+  if (!implNode->getField("ITEM", item) || !item) return false;
+  std::string text;
+  item->getFieldStr("text", text);
+  return text == "forward";
+}
+
 static void collect_children(
     const ::bucle::ast::BaseASTNode& n,
     std::vector<const ::bucle::ast::BaseASTNode*>& out) {
@@ -128,11 +139,29 @@ static bool pascalli_collect_decls_process(
   // rule: declare_procedure_symbol
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "IDENT", ::bucle::sem::SymbolKind::Procedure, encl, true);
+      if (decl_is_forward(node)) {
+        const ::bucle::ast::BaseASTNode* identNode = nullptr;
+        node.getField("IDENT", identNode);
+        if (identNode) {
+          auto symIt = sem.resolvedSymbol.find(identNode);
+          if (symIt != sem.resolvedSymbol.end() && symIt->second)
+            const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
+        }
+      }
       return true;
   }
   // rule: declare_function_symbol
   if (nmatch(node, "FunctionDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "IDENT", ::bucle::sem::SymbolKind::Function, encl, true);
+      if (decl_is_forward(node)) {
+        const ::bucle::ast::BaseASTNode* identNode = nullptr;
+        node.getField("IDENT", identNode);
+        if (identNode) {
+          auto symIt = sem.resolvedSymbol.find(identNode);
+          if (symIt != sem.resolvedSymbol.end() && symIt->second)
+            const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
+        }
+      }
       return true;
   }
   // rule: declare_parameters
@@ -370,12 +399,53 @@ static bool pascalli_resolve_types_process(
   }
   // rule: procedure_decl_type
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
+      // Forward-declaration match check: save the forward type before build_routine_type
+      // overwrites it, then compare afterwards. Types are structurally interned, so
+      // pointer equality is sufficient to detect mismatches.
+      const ::bucle::sem::Type* forwardType = nullptr;
+      const ::bucle::ast::BaseASTNode* identNodeP = nullptr;
+      node.getField("IDENT", identNodeP);
+      if (!decl_is_forward(node) && identNodeP) {
+        auto symIt = sem.resolvedSymbol.find(identNodeP);
+        if (symIt != sem.resolvedSymbol.end() && symIt->second
+            && symIt->second->isForward && symIt->second->declaredType)
+          forwardType = symIt->second->declaredType;
+      }
       ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Procedure", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "IDENT", "");
+      if (forwardType && identNodeP) {
+        auto symIt = sem.resolvedSymbol.find(identNodeP);
+        if (symIt != sem.resolvedSymbol.end() && symIt->second) {
+          auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+          if (sym->declaredType != forwardType)
+            ::bucle::sem::helpers::addDiagnostic(sem, identNodeP,
+                "forward declaration of '" + sym->name + "' does not match definition");
+          sym->isForward = false;
+        }
+      }
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: function_decl_type
   if (nmatch(node, "FunctionDeclarationASTNode")) {
+      const ::bucle::sem::Type* forwardType = nullptr;
+      const ::bucle::ast::BaseASTNode* identNodeF = nullptr;
+      node.getField("IDENT", identNodeF);
+      if (!decl_is_forward(node) && identNodeF) {
+        auto symIt = sem.resolvedSymbol.find(identNodeF);
+        if (symIt != sem.resolvedSymbol.end() && symIt->second
+            && symIt->second->isForward && symIt->second->declaredType)
+          forwardType = symIt->second->declaredType;
+      }
       ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Function", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "IDENT", "RETURNTYPE");
+      if (forwardType && identNodeF) {
+        auto symIt = sem.resolvedSymbol.find(identNodeF);
+        if (symIt != sem.resolvedSymbol.end() && symIt->second) {
+          auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+          if (sym->declaredType != forwardType)
+            ::bucle::sem::helpers::addDiagnostic(sem, identNodeF,
+                "forward declaration of '" + sym->name + "' does not match definition");
+          sym->isForward = false;
+        }
+      }
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: unary_operator_type
