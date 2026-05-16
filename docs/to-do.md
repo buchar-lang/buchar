@@ -60,13 +60,7 @@ Phases:
 
 * **E5-2 — Semantic pass** *(complete — see `done.md`)*
 
-* **E5-3 — Lowering**
-  `bir_type()`: `TypeKind::Subrange` delegates to base type.
-  `impl_lower_call_stmt` fallback extended to cover `Subrange` (same as
-  Enum — user-defined subrange names are not in the JSON `writeFns` table).
-  `pascalli_lower.json` `writeFns`: `"subrange"` → `"write_i64"` (covers
-  any anonymous/named subrange resolved by type name).
-  Regenerate lowering. `run_sem.py` → OK.
+* **E5-3 — Lowering** *(complete — see `done.md`)*
 
 * **E5-4 — Golden tests**
   Six cases: `subrange_basic`, `subrange_arith`, `subrange_compare`,

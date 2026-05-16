@@ -235,7 +235,7 @@ public:
 
   void exec_ProcedureCallStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_call_stmt(C_, node, "CALLEE", "ARGUMENTS",
-        {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"word", "write_i64"}},
+        {{"boolean", "write_bool"}, {"byte", "write_i64"}, {"cardinal", "write_i64"}, {"char", "write_char_i64"}, {"integer", "write_i64"}, {"longword", "write_i64"}, {"real", "write_f64"}, {"shortint", "write_i64"}, {"string", "write_cstr"}, {"subrange", "write_i64"}, {"word", "write_i64"}},
         "write_newline",
         {{"integer", "read_i64"}, {"real", "read_f64"}, {"string", "read_line"}});
   }

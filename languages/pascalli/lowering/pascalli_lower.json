@@ -194,7 +194,8 @@
               "shortint": "write_i64",
               "word":     "write_i64",
               "longword": "write_i64",
-              "cardinal": "write_i64"
+              "cardinal": "write_i64",
+              "subrange": "write_i64"
             },
             "newlineFn": "write_newline",
             "readFns": {

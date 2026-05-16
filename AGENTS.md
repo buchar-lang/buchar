@@ -394,6 +394,8 @@ Before inventing a new manual workflow, inspect:
 - validate using the relevant compile path
 - check the narrowest affected language frontend first
 - preserve LLVM/LLD integration assumptions
+- direct any `.ll` / BIR / IR output produced during ad-hoc validation to
+  `out/ir/` or `local/playground/` — never leave such files in the project root
 
 ### If you changed CLI behavior
 - validate the affected command
@@ -421,6 +423,9 @@ When fixing a bug:
 - manual edits to `out/build/`
 - broad refactors without request
 - replacing the current Windows + VS Code + CMake workflow with a different workflow without request
+- leaving ad-hoc `.ll` / BIR / IR output files in the project root — during
+  implementation-phase validation always direct output explicitly to `out/ir/`
+  or `local/playground/`; harness goldens under `tests/` are exempt
 
 ## Completion criteria
 

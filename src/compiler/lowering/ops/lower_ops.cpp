@@ -102,6 +102,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Word:
     case ::bucle::sem::TypeKind::Longword:
       return C.B.typeI64();
+    case ::bucle::sem::TypeKind::Subrange:
+      return bir_type(C, ty->subrangeBase);
     default:                              return C.B.typeI64();
   }
 }
@@ -872,10 +874,11 @@ void impl_lower_call_stmt(LoweringContext& C,
       std::string writeFnName;
       for (const auto& [tn, fn] : writeFns)
         if (tn == typeName) { writeFnName = fn; break; }
-      // Enum types have user-defined names (e.g. "Color") that can't be pre-listed;
-      // fall back to write_i64 since enum values lower to i64 ordinals.
+      // Enum and Subrange types have user-defined names that can't be pre-listed;
+      // fall back to write_i64 since both lower to i64 ordinals.
       if (writeFnName.empty() && ty &&
-          ty->kind == ::bucle::sem::TypeKind::Enum)
+          (ty->kind == ::bucle::sem::TypeKind::Enum ||
+           ty->kind == ::bucle::sem::TypeKind::Subrange))
         writeFnName = "write_i64";
       if (writeFnName.empty()) continue;
       Type* argBirTy = bir_type(C, ty);
