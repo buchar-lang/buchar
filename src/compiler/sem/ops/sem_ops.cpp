@@ -851,6 +851,11 @@ void impl_sem_validate_callee_is_procedure(SemOpState& s, const std::string& cal
   if (sym->kind == SymbolKind::Procedure ||
       sym->kind == SymbolKind::Function  ||
       sym->kind == SymbolKind::Builtin)  return;
+  // Accept proc-var: Variable or Parameter whose declared type is Procedure/Function.
+  if ((sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
+      sym->declaredType &&
+      (sym->declaredType->kind == TypeKind::Procedure ||
+       sym->declaredType->kind == TypeKind::Function)) return;
   std::string calleeName;
   calleeNode->getFieldStr("identifier", calleeName);
   helpers::addDiagnostic(s.sem, calleeNode,

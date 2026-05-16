@@ -437,6 +437,32 @@ void impl_load_symbol_value(LoweringContext& C,
     return;
   }
 
+  // Change 1 — Variable/Parameter with Function declared type in value context:
+  // call through (indirect call) rather than loading the raw pointer.
+  // Proc-var-to-proc-var assignment (p := f) is intercepted in impl_lower_assign
+  // before lowerExprCallback fires, so it never reaches this point.
+  if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+       sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+      sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
+    std::string role;
+    node.getFieldStr(roleField, role);
+    if (role != addrRole && role != "func_callee" && role != "procedure_callee"
+        && role != "array_base" && role != "record_base") {
+      ensure_slot(C, sym);
+      ValueId slot = slot_for(C, sym);
+      if (slot == kNoValue) return;
+      Type* fnPtrTy = bir_type(C, sym->declaredType);
+      ValueId fnPtr = C.B.load_ty(fnPtrTy, slot);
+      Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr
+                    && !fnPtrTy->params.empty())
+                   ? fnPtrTy->params[0] : nullptr;
+      if (!fnTy || fnTy->kind != TypeKind::Function) return;
+      C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, {});
+      return;
+    }
+  }
+
   ensure_slot(C, sym);
   ValueId slot = slot_for(C, sym);
   if (slot == kNoValue) return;
@@ -689,8 +715,9 @@ void impl_emit_call(LoweringContext& C,
   const auto* sym = resolved_symbol(C, calleeNode);
   if (!sym) return;
 
-  // Indirect call through a function variable in expression context.
-  if (sym->kind == ::bucle::sem::SymbolKind::Variable && sym->declaredType &&
+  // Indirect call through a function variable or parameter in expression context.
+  if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+       sym->kind == ::bucle::sem::SymbolKind::Parameter) && sym->declaredType &&
       sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
     ensure_slot(C, sym);
     ValueId slot = slot_for(C, sym);
@@ -860,17 +887,30 @@ void impl_lower_assign(LoweringContext& C,
         lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));
 
   if (isProcVarLhs) {
-    // RHS is either:
-    // (a) A named Function sym — the zero-arg-call idiom would be wrong here;
-    //     emit FnAddr directly without calling the function.
-    // (b) A named Procedure sym or a proc-var Variable — evaluate normally;
-    //     impl_load_symbol_value already emits FnAddr for Procedure sym.
+    // RHS is one of:
+    // (a) Named Function sym — zero-arg-call idiom would be wrong; emit FnAddr.
+    // (b) Named Procedure sym — evaluate normally; impl_load_symbol_value emits FnAddr.
+    // (c) Variable/Parameter with Function/Procedure type (proc-var copy: p := f) —
+    //     Change 2: load the pointer directly, bypassing lowerExprCallback so that
+    //     Change 1 in impl_load_symbol_value does not fire and call through f.
     const auto* rhsSym = resolved_symbol(C, rhsNode);
     if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
       auto fnIt = C.symToFn.find(rhsSym);
       if (fnIt != C.symToFn.end()) {
         Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
         C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+      }
+    } else if (rhsSym &&
+               (rhsSym->kind == ::bucle::sem::SymbolKind::Variable ||
+                rhsSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+               rhsSym->declaredType &&
+               (rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
+                rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure)) {
+      ensure_slot(C, rhsSym);
+      ValueId slot = slot_for(C, rhsSym);
+      if (slot != kNoValue) {
+        Type* fnPtrTy = bir_type(C, rhsSym->declaredType);
+        C.val[rhsNode] = C.B.load_ty(fnPtrTy, slot);
       }
     } else {
       if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
@@ -997,8 +1037,9 @@ void impl_lower_call_stmt(LoweringContext& C,
   const auto* sym = resolved_symbol(C, calleeNode);
   if (!sym) return;
 
-  // Indirect call through a procedure/function variable.
-  if (sym->kind == ::bucle::sem::SymbolKind::Variable && sym->declaredType &&
+  // Indirect call through a procedure/function variable or parameter.
+  if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+       sym->kind == ::bucle::sem::SymbolKind::Parameter) && sym->declaredType &&
       (sym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
        sym->declaredType->kind == ::bucle::sem::TypeKind::Function)) {
     ensure_slot(C, sym);

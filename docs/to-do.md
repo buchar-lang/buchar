@@ -97,14 +97,31 @@ Phases:
   forward symbol exists, verify parameter counts and types match; emit diagnostic if not.
   No grammar, AST, or lowering changes. Isolated to semantic layer.
 
-* **E6-5 — Golden tests**
-  Six cases: `proc_var_basic` (assign proc, call through var),
+* **E6-5a — Golden tests: procedure variables**
+  Four cases: `proc_var_basic` (assign proc, call through var),
   `proc_var_reassign` (reassign to different proc, call both),
-  `func_var_basic` (assign func, call through var, writeln result),
-  `proc_var_param` (pass proc var as `var` parameter),
-  `forward_proc_basic` (Foo forward; called from Bar; real Foo after),
+  `func_var_basic` (assign func to func-var, call through var in assignment RHS),
+  `proc_var_param` (pass proc var as value parameter, call through inside callee).
+  Scope: direct call-through (`r := f`) and proc-var param passing only.
+  Passing a function variable as a function-typed argument is E6-5c.
+  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
+
+* **E6-5b — Golden tests: forward declarations**
+  Two cases: `forward_proc_basic` (Foo forward; called from Bar; real Foo after),
   `forward_func_basic` (same with function returning integer).
   Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
+
+* **E6-5c — Type-directed argument evaluation for function-typed parameters**
+  When a function variable or named function sym is passed as an argument where
+  the expected parameter type is a function/procedure type, the argument must be
+  passed as a pointer (not called through). Requires `collect_call_args` to inspect
+  the callee's declared parameter types (`is_fnptr_param` helper, symmetric with the
+  existing `is_ref_param`). Two sub-cases:
+  — Function sym as function-typed arg: emit `fn_addr` instead of zero-arg call.
+  — Variable/Parameter with Function type as function-typed arg: load slot (pointer),
+    bypass Change 1 in `impl_load_symbol_value`.
+  Also requires type alias support (`type tf = function: integer`) before golden tests
+  can cover the full surface.
 
 ---
 
