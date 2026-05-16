@@ -71,30 +71,7 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### L5 — Subrange types
-
-Enables bounded index types for arrays; optional range-check mode.
-Integer-bounded subranges only; char/enum-bounded subranges deferred.
-
-Phases:
-
-* **E5-0 — Type system infrastructure** *(complete — see `done.md`)*
-  `TypeKind::Subrange` + subrange fields on `sem::Type`.
-  Helpers: `createSubrangeType`, `getSubrangeBase/Low/High`.
-  `type_matches_name` `"ordinal"` wildcard extended to include `Subrange`.
-  `printer.cpp` `Subrange` case added.
-  Validation: build only.
-
-* **E5-1 — Grammar + AST node** *(complete — see `done.md`)*
-
-* **E5-2 — Semantic pass** *(complete — see `done.md`)*
-
-* **E5-3 — Lowering** *(complete — see `done.md`)*
-
-* **E5-4 — Golden tests**
-  Six cases: `subrange_basic`, `subrange_arith`, `subrange_compare`,
-  `subrange_array_bounds_unchanged`, `subrange_ord`, `subrange_assign_bounds`.
-  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
+#### L5 — Subrange types *(complete — see `done.md`)*
 
 ---
 

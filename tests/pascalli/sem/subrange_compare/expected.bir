@@ -1,0 +1,59 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = const.i64 5
+      store.i64(%1, %2)
+      %3 = load.i64(%1)
+      %4 = const.i64 8
+      %5 = icmp.slt.i1 %3, %4
+      condbr %5, if.then0, if.else2
+    if.then0:
+      %6 = const.i64 1
+      call void @write_i64(%6)
+      call void @write_newline()
+      br if.merge1
+    if.merge1:
+      %8 = load.i64(%1)
+      %9 = const.i64 5
+      %10 = icmp.eq.i1 %8, %9
+      condbr %10, if.then3, if.else5
+    if.else2:
+      %7 = const.i64 0
+      call void @write_i64(%7)
+      call void @write_newline()
+      br if.merge1
+    if.then3:
+      %11 = const.i64 1
+      call void @write_i64(%11)
+      call void @write_newline()
+      br if.merge4
+    if.merge4:
+      %13 = load.i64(%1)
+      %14 = const.i64 6
+      %15 = icmp.sgt.i1 %13, %14
+      condbr %15, if.then6, if.else8
+    if.else5:
+      %12 = const.i64 0
+      call void @write_i64(%12)
+      call void @write_newline()
+      br if.merge4
+    if.then6:
+      %16 = const.i64 1
+      call void @write_i64(%16)
+      call void @write_newline()
+      br if.merge7
+    if.merge7:
+      %18 = const.i64 0
+      ret.i32 %18
+    if.else8:
+      %17 = const.i64 0
+      call void @write_i64(%17)
+      call void @write_newline()
+      br if.merge7
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}
