@@ -1316,6 +1316,49 @@
           "control": "continue"
         },
         {
+          "name": "procedure_type_specification",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "ProcedureTypeSpecASTNode" } }
+            ]
+          },
+          "steps": [
+            {
+              "op": "build_routine_type",
+              "args": {
+                "routineKind": "Procedure",
+                "parametersField": "PARAMETERS",
+                "paramBlockItemsField": "PARAMETERS",
+                "paramItemIdentifiersField": "IDENTIFIERS",
+                "identField": ""
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "function_type_specification",
+          "match": {
+            "all": [
+              { "op": "match_node_type", "args": { "nodeType": "FunctionTypeSpecASTNode" } }
+            ]
+          },
+          "steps": [
+            {
+              "op": "build_routine_type",
+              "args": {
+                "routineKind": "Function",
+                "parametersField": "PARAMETERS",
+                "paramBlockItemsField": "PARAMETERS",
+                "paramItemIdentifiersField": "IDENTIFIERS",
+                "identField": "",
+                "returnTypeField": "RETURN_TYPE"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
           "name": "deref_type",
           "match": {
             "all": [

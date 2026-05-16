@@ -87,13 +87,7 @@ Phases:
 
 * **E6-1 — Grammar + AST** *(complete — see `done.md`)*
 
-* **E6-2 — Semantic passes**
-  `resolve_procedure_type_spec` — matches `ProcedureTypeSpecASTNode`; walks
-  PARAMETERS; builds `TypeKind::Procedure` with `params` + `paramModes`.
-  `resolve_function_type_spec` — same plus RETURN_TYPE; convention: `params[0]` =
-  return type, `params[1..]` = parameter types (matches existing lower_ops.cpp usage).
-  Wiring: interpreter, validator, emitter. Two-pass gen workflow applies.
-  `run_sem.py` → OK.
+* **E6-2 — Semantic passes** *(complete — see `done.md`)*
 
 * **E6-3 — Lowering**
   `bir_type()`: `TypeKind::Procedure` → `typePtr(typeFnV(void, paramTypes))`;

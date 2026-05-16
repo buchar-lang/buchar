@@ -295,6 +295,14 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "PointerTypeASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_pointer_type_spec(_s, "ELEMENT_TYPE");
   }
+  // rule: procedure_type_specification
+  if (nmatch(node, "ProcedureTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Procedure", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "", "");
+  }
+  // rule: function_type_specification
+  if (nmatch(node, "FunctionTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Function", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "", "RETURN_TYPE");
+  }
   // rule: deref_type
   if (nmatch(node, "DereferenceASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_deref_type(_s, "POINTER", "role");
