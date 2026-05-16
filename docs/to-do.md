@@ -85,17 +85,7 @@ Phases:
 
 * **E6-0 — BIR infrastructure** *(complete — see `done.md`)*
 
-* **E6-1 — Grammar + AST**
-  New rules in `pascalli_types.bgsyn` added as `<type_specification>` alternatives:
-  `<proc_type_param_list>` = `<param_list>` | empty (reuses existing `<param_list>`,
-  not `<procedure_param_list>` / `<function_param_list>` which consume a trailing
-  `;` or `:`).
-  `<procedure_type_spec>` = `'procedure'` `<proc_type_param_list>`.
-  `<function_type_spec>` = `'function'` `<proc_type_param_list>` `':'` `<type_specification>`.
-  New AST nodes: `ProcedureTypeSpecASTNode` (PARAMETERS),
-  `FunctionTypeSpecASTNode` (PARAMETERS, RETURN_TYPE).
-  gen + submit. Parse smoke: `type Handler = procedure(x: integer);`
-  and `type Comparator = function(a, b: integer): boolean;`.
+* **E6-1 — Grammar + AST** *(complete — see `done.md`)*
 
 * **E6-2 — Semantic passes**
   `resolve_procedure_type_spec` — matches `ProcedureTypeSpecASTNode`; walks

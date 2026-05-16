@@ -85,6 +85,41 @@
     ,
     <subrange_type_spec>
     ,
+    // Procedure type: 'procedure' optionally followed by a parameter list.
+    // <param_list> starts with '(' so we can safely make it optional with [].
+    'procedure' : {
+            CREATE RA ParamDeclarationBlockASTNode;
+            PUSH RA                               // default empty block
+        }
+    [ <param_list> : {
+            POP RA;                               // RA = real param block from <param_list>
+            POP RB;                               // RB = empty default block (discard)
+            PUSH RA
+        } ] : {
+            POP RA;                               // RA = ParamDeclarationBlockASTNode
+            CREATE RB ProcedureTypeSpecASTNode;
+            SETNODEB PARAMETERS RA;
+            PUSH RB                               // [ProcedureTypeSpecASTNode]
+        }
+    ,
+    // Function type: 'function' optionally followed by params, then ':' return type.
+    'function' : {
+            CREATE RA ParamDeclarationBlockASTNode;
+            PUSH RA                               // default empty block
+        }
+    [ <param_list> : {
+            POP RA;                               // RA = real param block from <param_list>
+            POP RB;                               // RB = empty default block (discard)
+            PUSH RA
+        } ] ':' <type_specification> : {
+            POP RA;                               // RA = return type spec
+            POP RB;                               // RB = ParamDeclarationBlockASTNode
+            CREATE RC FunctionTypeSpecASTNode;
+            SETNODEC PARAMETERS RB;
+            SETNODEC RETURN_TYPE RA;
+            PUSH RC                               // [FunctionTypeSpecASTNode]
+        }
+    ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound

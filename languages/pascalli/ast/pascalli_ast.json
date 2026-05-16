@@ -378,6 +378,19 @@
             { "name": "LOW",  "kind": "child" },
             { "name": "HIGH", "kind": "child" }
           ]
+        },
+        {
+          "name": "ProcedureTypeSpecASTNode",
+          "fields": [
+            { "name": "PARAMETERS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FunctionTypeSpecASTNode",
+          "fields": [
+            { "name": "PARAMETERS",   "kind": "child" },
+            { "name": "RETURN_TYPE",  "kind": "child" }
+          ]
         }
       ]
     },

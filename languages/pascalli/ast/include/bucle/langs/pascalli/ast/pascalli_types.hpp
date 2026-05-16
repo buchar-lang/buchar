@@ -148,6 +148,32 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class ProcedureTypeSpecASTNode : public ::bucle::ast::ReflectableASTNode<ProcedureTypeSpecASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS;
+public:
+    ProcedureTypeSpecASTNode() : PARAMETERS(nullptr) {}
+    explicit ProcedureTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class FunctionTypeSpecASTNode : public ::bucle::ast::ReflectableASTNode<FunctionTypeSpecASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE;
+public:
+    FunctionTypeSpecASTNode() : PARAMETERS(nullptr), RETURN_TYPE(nullptr) {}
+    FunctionTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_PARAMETERS() const noexcept { return PARAMETERS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RETURN_TYPE() const noexcept { return RETURN_TYPE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

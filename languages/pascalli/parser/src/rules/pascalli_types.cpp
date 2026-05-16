@@ -545,7 +545,179 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_12[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_specification_22[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_16[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "ParamDeclarationBlockASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_17[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_18[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ProcedureTypeSpecASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "PARAMETERS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_19[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "ParamDeclarationBlockASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_20[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_23[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "FunctionTypeSpecASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "PARAMETERS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "RETURN_TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_specification_30[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -595,7 +767,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_specification_22[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_type_specification_23[] = {
+static const ::bucle::ast::assembler::Instr g_code_type_specification_31[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -656,14 +828,22 @@ static const _Node_type_specification g_nodes_type_specification[] = {
   { 2, 0, -1, 14, nullptr, 0, 58, "<record_type_spec>" },
   { 2, 0, -1, 15, nullptr, 0, 51, "<enum_type_spec>" },
   { 2, 0, -1, 16, nullptr, 0, 33, "<subrange_type_spec>" },
-  { 1, 2071, 17, -1, nullptr, 0, -1, "'array'" },
-  { 1, 2002, 18, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 19, -1, nullptr, 0, 14, "<number>" },
-  { 1, 2072, 20, -1, nullptr, 0, -1, "'..'" },
-  { 2, 0, 21, -1, nullptr, 0, 14, "<number>" },
-  { 1, 2003, 22, -1, nullptr, 0, -1, "']'" },
-  { 1, 2035, 23, -1, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), -1, "'of'" },
+  { 1, 2053, 17, 19, g_code_type_specification_16, (int)(sizeof(g_code_type_specification_16)/sizeof(g_code_type_specification_16[0])), -1, "'procedure'" },
+  { 2, 0, 17, 18, g_code_type_specification_17, (int)(sizeof(g_code_type_specification_17)/sizeof(g_code_type_specification_17[0])), 49, "<param_list>" },
+  { 0, 0, -1, -1, g_code_type_specification_18, (int)(sizeof(g_code_type_specification_18)/sizeof(g_code_type_specification_18[0])), -1, nullptr },
+  { 1, 2054, 20, 24, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), -1, "'function'" },
+  { 2, 0, 20, 21, g_code_type_specification_20, (int)(sizeof(g_code_type_specification_20)/sizeof(g_code_type_specification_20[0])), 49, "<param_list>" },
+  { 0, 0, 22, -1, nullptr, 0, -1, nullptr },
+  { 1, 2032, 23, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_type_specification_23, (int)(sizeof(g_code_type_specification_23)/sizeof(g_code_type_specification_23[0])), 50, "<type_specification>" },
+  { 1, 2071, 25, -1, nullptr, 0, -1, "'array'" },
+  { 1, 2002, 26, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 27, -1, nullptr, 0, 14, "<number>" },
+  { 1, 2072, 28, -1, nullptr, 0, -1, "'..'" },
+  { 2, 0, 29, -1, nullptr, 0, 14, "<number>" },
+  { 1, 2003, 30, -1, nullptr, 0, -1, "']'" },
+  { 1, 2035, 31, -1, g_code_type_specification_30, (int)(sizeof(g_code_type_specification_30)/sizeof(g_code_type_specification_30[0])), -1, "'of'" },
+  { 2, 0, -1, -1, g_code_type_specification_31, (int)(sizeof(g_code_type_specification_31)/sizeof(g_code_type_specification_31[0])), 50, "<type_specification>" },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -694,6 +874,7 @@ int PascalliParser::parse_type_specification() {
           case 58: mr = this->parse_record_type_spec(); break;
           case 51: mr = this->parse_enum_type_spec(); break;
           case 33: mr = this->parse_subrange_type_spec(); break;
+          case 49: mr = this->parse_param_list(); break;
           case 14: mr = this->parse_number(); break;
           default: mr = 1; break;
         }

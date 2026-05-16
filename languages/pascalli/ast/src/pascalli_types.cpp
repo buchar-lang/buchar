@@ -331,6 +331,69 @@ void SubrangeTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
+ProcedureTypeSpecASTNode::ProcedureTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS)
+    : PARAMETERS(std::move(PARAMETERS)) {}
+
+void ProcedureTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "PARAMETERS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ProcedureTypeSpecASTNode*>(obj)->PARAMETERS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ProcedureTypeSpecASTNode*>(obj)->PARAMETERS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+FunctionTypeSpecASTNode::FunctionTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMETERS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE)
+    : PARAMETERS(std::move(PARAMETERS)), RETURN_TYPE(std::move(RETURN_TYPE)) {}
+
+void FunctionTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "PARAMETERS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FunctionTypeSpecASTNode*>(obj)->PARAMETERS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FunctionTypeSpecASTNode*>(obj)->PARAMETERS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "RETURN_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FunctionTypeSpecASTNode*>(obj)->RETURN_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FunctionTypeSpecASTNode*>(obj)->RETURN_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");
@@ -343,6 +406,8 @@ void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<EnumTypeASTNode>("EnumTypeASTNode");
     reg->add<EnumValueASTNode>("EnumValueASTNode");
     reg->add<SubrangeTypeASTNode>("SubrangeTypeASTNode");
+    reg->add<ProcedureTypeSpecASTNode>("ProcedureTypeSpecASTNode");
+    reg->add<FunctionTypeSpecASTNode>("FunctionTypeSpecASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast
