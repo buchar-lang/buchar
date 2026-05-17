@@ -17,6 +17,7 @@
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 
+#include <algorithm>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -315,14 +316,21 @@ static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
 // Called at scope-exit for both the program body and subroutine bodies.
 // Parameters are excluded (kind != Variable); the function result slot is also
 // excluded because its symbol has kind == Function, not Variable.
+// Releases are emitted in alphabetical order by symbol name so that the BIR/IR
+// output is identical between dynamic and hardcoded compilation modes.
 static void emit_string_scope_releases(LoweringContext& C) {
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  std::vector<std::pair<std::string, ValueId>> toRelease;
   for (const auto& [sym, slot] : C.slots) {
     if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
     if (!sym->declaredType ||
         sym->declaredType->kind != ::bucle::sem::TypeKind::String) continue;
-    C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+    toRelease.emplace_back(sym->name, slot);
   }
+  std::sort(toRelease.begin(), toRelease.end(),
+            [](const auto& a, const auto& b) { return a.first < b.first; });
+  for (const auto& [name, slot] : toRelease)
+    C.B.arc_release(C.B.load_ty(strPtrTy, slot));
 }
 
 static void lower_subroutine_body(

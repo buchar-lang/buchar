@@ -1,0 +1,52 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = alloca.ptr()
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %3 = alloca.ptr()
+      %4 = ptr.null.ptr()
+      store.ptr(%3, %4)
+      %5 = const.cstr "hello"
+      %6 = const.i64 5
+      %7 = call ptr @pascal_string_from_literal(%5, %6)
+      %8 = arc.retain.ptr(%7)
+      %9 = load.ptr(%1)
+      arc.release(%9)
+      store.ptr(%1, %8)
+      %10 = load.ptr(%1)
+      %11 = arc.retain.ptr(%10)
+      %12 = load.ptr(%3)
+      arc.release(%12)
+      store.ptr(%3, %11)
+      %13 = const.cstr " world"
+      %14 = const.i64 6
+      %15 = call ptr @pascal_string_from_literal(%13, %14)
+      %16 = load.ptr(%1)
+      %17 = const.i64 6
+      call void @pascal_string_insert(%15, %16, %17)
+      %18 = load.ptr(%1)
+      call void @write_cstr(%18)
+      call void @write_newline()
+      %19 = load.ptr(%3)
+      call void @write_cstr(%19)
+      call void @write_newline()
+      %20 = load.ptr(%1)
+      arc.release(%20)
+      %21 = load.ptr(%3)
+      arc.release(%21)
+      %22 = const.i64 0
+      ret.i32 %22
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_insert(): void {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

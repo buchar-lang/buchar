@@ -31,33 +31,7 @@ for L1b; see BUCLE infrastructure phases below.
 
 * **B0 — ARC framework** — see BUCLE infrastructure phases below; prerequisite for L1b.
 
-* **L1b — Strings on ARC**
-
-  Replaces copy-on-assign with `Op::ArcRetain` / `Op::ArcRelease`. Strings
-  registered with the ARC type registry at program startup. Assignment = retain
-  (no copy); scope-exit = release. Same L1a golden tests must still pass.
-
-  Known limitation accepted for L1b: string temporaries produced by
-  `pascal_string_from_literal`, `Concat`, and `Copy` that are not stored
-  in a named variable carry one unbalanced reference and leak. Eliminating
-  this requires an ownership-tracking pass (deferred beyond L1b).
-
-  **Sub-phases:**
-
-  * **L1b-1 — Runtime: string ARC integration** *(complete — see `done.md`)*
-
-  * **L1b-2 — Startup wiring** *(complete — see `done.md`)*
-
-  * **L1b-3 — Assignment lowering** *(complete — see `done.md`)*
-
-  * **L1b-4 — Scope-exit cleanup** *(complete — see `done.md`)*
-
-  * **L1b-5 — Golden tests**
-    Write `tests/pascalli/sem/string_aliasing/main.pas`:
-    `s := 'hello'; t := s; Insert(' world', s, 6); writeln(s); writeln(t);`
-    Expected: both lines print `hello world` (Insert mutates the shared
-    backing buffer; visible through both variables).
-    Force-refresh all string golden tests (IR changes). `run_sem.py` → OK.
+* **L1b — Strings on ARC** *(complete — see `done.md`)*
 
 ---
 
