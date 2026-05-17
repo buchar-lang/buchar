@@ -725,6 +725,227 @@ static void definePascalSetFillRangeBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// ---- ARC runtime (B0) ----
+
+static llvm::StructType* getBucleArcHeaderStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucleArcHeader")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  // { uint64_t refcount, uint32_t type_id, uint32_t flags }
+  return llvm::StructType::create(C, {i64Ty, i32Ty, i32Ty}, "BucleArcHeader");
+}
+
+static llvm::StructType* getBucleArcTypeDescStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucleArcTypeDesc")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  // { ptr typeName, i64 payloadSize, ptr destructor, ptr copy, ptr trace, ptr repr }
+  return llvm::StructType::create(C, {ptrTy, i64Ty, ptrTy, ptrTy, ptrTy, ptrTy},
+                                  "BucleArcTypeDesc");
+}
+
+static llvm::GlobalVariable* getOrCreateArcRegistry(llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("bucle_arc_registry")) return G;
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* arrTy = llvm::ArrayType::get(ptrTy, 64);
+  return new llvm::GlobalVariable(M, arrTy, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantAggregateZero::get(arrTy),
+                                  "bucle_arc_registry");
+}
+
+static llvm::GlobalVariable* getOrCreateArcCount(llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("bucle_arc_count")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  // Starts at 1: type_id 0 is reserved as "unregistered".
+  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantInt::get(i32Ty, 1), "bucle_arc_count");
+}
+
+// bucle_arc_register_type(ptr desc) -> i32
+// Stores desc in the next registry slot; returns the assigned type_id (>= 1).
+static void defineBucleArcRegisterTypeBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_register_type");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* regG   = getOrCreateArcRegistry(M, C);
+  auto* countG = getOrCreateArcCount(M, C);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* count  = B.CreateLoad(i32Ty, countG, "count");
+  auto* idxI64 = B.CreateSExt(count, i64Ty, "idx");
+  auto* slot   = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
+  B.CreateStore(W->getArg(0), slot);
+  B.CreateStore(B.CreateAdd(count, llvm::ConstantInt::get(i32Ty, 1)), countG);
+  B.CreateRet(count);
+}
+
+// bucle_arc_alloc(i32 type_id) -> ptr
+// malloc(16 + payloadSize), initialises header, returns payload pointer (header+16).
+static void defineBucleArcAllocBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_alloc");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty   = llvm::Type::getInt8Ty(C);
+  auto* i32Ty  = llvm::Type::getInt32Ty(C);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* ptrTy  = llvm::PointerType::get(i8Ty, 0);
+  auto* hdrTy  = getBucleArcHeaderStructTy(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* regG   = getOrCreateArcRegistry(M, C);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* type_id = W->getArg(0);
+  auto* idxI64  = B.CreateSExt(type_id, i64Ty, "idx");
+  auto* slot    = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
+  auto* desc    = B.CreateLoad(ptrTy, slot, "desc");
+  auto* szPtr   = B.CreateStructGEP(descTy, desc, 1, "szp");
+  auto* pSize   = B.CreateLoad(i64Ty, szPtr, "psize");
+  auto* total   = B.CreateAdd(llvm::ConstantInt::get(i64Ty, 16), pSize, "total");
+  auto* hdr     = B.CreateCall(mallocF, {total}, "hdr");
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 1), B.CreateStructGEP(hdrTy, hdr, 0));
+  B.CreateStore(type_id,                           B.CreateStructGEP(hdrTy, hdr, 1));
+  B.CreateStore(llvm::ConstantInt::get(i32Ty, 0), B.CreateStructGEP(hdrTy, hdr, 2));
+  auto* payload = B.CreateGEP(i8Ty, hdr, {llvm::ConstantInt::get(i64Ty, 16)}, "payload");
+  B.CreateRet(payload);
+}
+
+// bucle_arc_retain(ptr userPtr) -> ptr
+// Null-safe. Increments header->refcount; returns userPtr.
+// Atomicity: replace load/add/store with atomicrmw add to enable thread safety.
+static void defineBucleArcRetainBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_retain");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* hdrTy = getBucleArcHeaderStructTy(C);
+  auto* null  = llvm::ConstantPointerNull::get(ptrTy);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",    W);
+  auto* doBB    = llvm::BasicBlock::Create(C, "do_retain", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",      W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* userPtr = W->getArg(0);
+  B.CreateCondBr(B.CreateICmpEQ(userPtr, null), exitBB, doBB);
+  B.SetInsertPoint(doBB);
+  auto* hdr = B.CreateGEP(i8Ty, userPtr, {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
+  auto* rcp = B.CreateStructGEP(hdrTy, hdr, 0, "rcp");
+  auto* rc  = B.CreateLoad(i64Ty, rcp, "rc");
+  B.CreateStore(B.CreateAdd(rc, llvm::ConstantInt::get(i64Ty, 1)), rcp);
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRet(userPtr);
+}
+
+// bucle_arc_release(ptr userPtr) -> void
+// Null-safe. Decrements header->refcount; at zero calls destructor then frees.
+// Atomicity: replace load/sub/store with atomicrmw sub to enable thread safety.
+static void defineBucleArcReleaseBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_release");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty   = llvm::Type::getInt8Ty(C);
+  auto* i32Ty  = llvm::Type::getInt32Ty(C);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* ptrTy  = llvm::PointerType::get(i8Ty, 0);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* hdrTy  = getBucleArcHeaderStructTy(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* regG   = getOrCreateArcRegistry(M, C);
+  auto* arrTy  = llvm::ArrayType::get(ptrTy, 64);
+  auto* freeF  = getOrCreateFree(M, C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
+  auto* dtorFnTy = llvm::FunctionType::get(voidTy, {ptrTy}, false);
+  auto* entryBB    = llvm::BasicBlock::Create(C, "entry",      W);
+  auto* doRelBB    = llvm::BasicBlock::Create(C, "do_release",  W);
+  auto* freeBB     = llvm::BasicBlock::Create(C, "do_free",     W);
+  auto* callDtorBB = llvm::BasicBlock::Create(C, "call_dtor",   W);
+  auto* skipDtorBB = llvm::BasicBlock::Create(C, "skip_dtor",   W);
+  auto* exitBB     = llvm::BasicBlock::Create(C, "exit",        W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* userPtr = W->getArg(0);
+  B.CreateCondBr(B.CreateICmpEQ(userPtr, null), exitBB, doRelBB);
+  B.SetInsertPoint(doRelBB);
+  auto* hdr = B.CreateGEP(i8Ty, userPtr, {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
+  auto* rcp = B.CreateStructGEP(hdrTy, hdr, 0, "rcp");
+  auto* rc  = B.CreateLoad(i64Ty, rcp, "rc");
+  auto* rc1 = B.CreateSub(rc, llvm::ConstantInt::get(i64Ty, 1), "rc1");
+  B.CreateStore(rc1, rcp);
+  B.CreateCondBr(B.CreateICmpEQ(rc1, llvm::ConstantInt::get(i64Ty, 0)), freeBB, exitBB);
+  B.SetInsertPoint(freeBB);
+  auto* tidp    = B.CreateStructGEP(hdrTy, hdr, 1, "tidp");
+  auto* type_id = B.CreateLoad(i32Ty, tidp, "tid");
+  auto* idxI64  = B.CreateSExt(type_id, i64Ty, "idx");
+  auto* slot    = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
+  auto* desc    = B.CreateLoad(ptrTy, slot, "desc");
+  auto* dtorp   = B.CreateStructGEP(descTy, desc, 2, "dtorp");
+  auto* dtor    = B.CreateLoad(ptrTy, dtorp, "dtor");
+  B.CreateCondBr(B.CreateICmpEQ(dtor, null), skipDtorBB, callDtorBB);
+  B.SetInsertPoint(callDtorBB);
+  B.CreateCall(dtorFnTy, dtor, {userPtr});
+  B.CreateBr(skipDtorBB);
+  B.SetInsertPoint(skipDtorBB);
+  B.CreateCall(freeF, {hdr});
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// Introspection — each steps back 16 bytes to reach the header.
+
+static void defineBucleArcTypeIdBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_type_id");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* hdrTy = getBucleArcHeaderStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* hdr = B.CreateGEP(llvm::Type::getInt8Ty(C), W->getArg(0),
+                           {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
+  B.CreateRet(B.CreateLoad(i32Ty, B.CreateStructGEP(hdrTy, hdr, 1)));
+}
+
+static void defineBucleArcRefcountBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_refcount");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* hdrTy = getBucleArcHeaderStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* hdr = B.CreateGEP(llvm::Type::getInt8Ty(C), W->getArg(0),
+                           {llvm::ConstantInt::get(i64Ty, -16)}, "hdr");
+  B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(hdrTy, hdr, 0)));
+}
+
+static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bucle_arc_type_desc");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* regG  = getOrCreateArcRegistry(M, C);
+  auto* arrTy = llvm::ArrayType::get(ptrTy, 64);
+  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* idxI64 = B.CreateSExt(W->getArg(0), i64Ty, "idx");
+  auto* slot   = B.CreateInBoundsGEP(arrTy, regG, {zero32, idxI64}, "slot");
+  B.CreateRet(B.CreateLoad(ptrTy, slot));
+}
+
 } // namespace
 
 void materializeBuiltinRuntime(llvm::Module& module) {
@@ -758,6 +979,15 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   definePascalStringInsertBodyIfNeeded(module);
   definePascalStringDeleteBodyIfNeeded(module);
   definePascalSetFillRangeBodyIfNeeded(module);
+  // ARC runtime (B0): all lazy — bodies filled only if the function is declared in
+  // the module. No program uses ARC ops until L1b, so these are no-ops for now.
+  defineBucleArcRegisterTypeBodyIfNeeded(module);
+  defineBucleArcAllocBodyIfNeeded(module);
+  defineBucleArcRetainBodyIfNeeded(module);
+  defineBucleArcReleaseBodyIfNeeded(module);
+  defineBucleArcTypeIdBodyIfNeeded(module);
+  defineBucleArcRefcountBodyIfNeeded(module);
+  defineBucleArcTypeDescBodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

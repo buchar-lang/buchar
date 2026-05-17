@@ -103,24 +103,7 @@ complete before L1b begins.
 
 * **B0-3 — BIR → LLVM lowering** *(complete — see `done.md`)*
 
-* **B0-4 — Runtime materialization**
-  `src/compiler/backend/runtime/llvm_runtime.cpp` — add materializers for all six
-  public functions plus the internal type registry. Implementation details:
-  — Type registry: global static array `[64 x { i32 size, ptr destructor, ptr copy,
-    ptr trace, ptr repr, ptr name }]` and a `i32` count; both emitted as
-    `GlobalVariable` with `InternalLinkage`.
-  — `bucle_arc_register_type(ptr desc) -> i32`: stores `desc` fields into registry slot,
-    returns and increments count. Called once per type at program startup.
-  — `bucle_arc_alloc(i32 type_id) -> ptr`: `malloc(16 + payloadSize)`, writes header
-    (refcount=1, type_id, flags=0), returns pointer to payload (header+16).
-  — `bucle_arc_retain(ptr userPtr) -> ptr`: null-safe; GEP back 16 bytes to header,
-    `arc_rc_inc`; returns userPtr. `arc_rc_inc` = plain `++refcount` behind a helper.
-  — `bucle_arc_release(ptr userPtr) -> void`: null-safe; GEP back 16 bytes to header,
-    `arc_rc_dec`; if zero: load destructor from registry, call it with payload ptr,
-    `free(header)`.
-  — Introspection: `bucle_arc_type_id`, `bucle_arc_refcount`, `bucle_arc_type_desc`
-    each step back 16 bytes and load the relevant header field or registry entry.
-  All six + registry added to `materializeBuiltinRuntime`.
+* **B0-4 — Runtime materialization** *(complete — see `done.md`)*
 
 * **B0-5 — Validation**
   Build must be clean. BIR printer round-trip verified: a BIR containing
