@@ -311,6 +311,20 @@ static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
   return text == "forward" || text == "external";
 }
 
+// L1b-4: emit arc_release for every string-typed Variable slot in C.slots.
+// Called at scope-exit for both the program body and subroutine bodies.
+// Parameters are excluded (kind != Variable); the function result slot is also
+// excluded because its symbol has kind == Function, not Variable.
+static void emit_string_scope_releases(LoweringContext& C) {
+  auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  for (const auto& [sym, slot] : C.slots) {
+    if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
+    if (!sym->declaredType ||
+        sym->declaredType->kind != ::bucle::sem::TypeKind::String) continue;
+    C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+  }
+}
+
 static void lower_subroutine_body(
     LoweringContext& C,
     const ::bucle::ast::BaseASTNode* impl,
@@ -325,6 +339,9 @@ static void lower_subroutine_body(
   auto  savedResult  = C.resultSlot;
   const auto* savedRetTy = C.resultType;
   const unsigned savedCounter = C.blockCounter;
+  // L1b-4: isolate this function's slots so scope-exit releases only touch locals.
+  auto  savedSlots   = std::move(C.slots);
+  C.slots.clear();
 
   C.loopStack.clear();
   C.labelBlocks.clear();
@@ -377,6 +394,7 @@ static void lower_subroutine_body(
     if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
 
   if (!block_has_terminator(C.B.BB)) {
+    emit_string_scope_releases(C);
     if (C.resultSlot != kNoValue && retType &&
         retType->kind != ::bucle::sem::TypeKind::Void) {
       Type* rty = bir_type(C, retType);
@@ -394,6 +412,7 @@ static void lower_subroutine_body(
   C.resultSlot   = savedResult;
   C.resultType   = savedRetTy;
   C.blockCounter = savedCounter;
+  C.slots        = std::move(savedSlots);
 }
 
 } // namespace
@@ -1627,7 +1646,10 @@ void impl_lower_program(LoweringContext& C,
     if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
   const auto* mainNode = child_field(node, mainField);
   if (mainNode && C.lowerStmtCallback) C.lowerStmtCallback(mainNode);
-  if (!block_has_terminator(C.B.BB)) C.B.ret_i32(C.B.const_i64(0));
+  if (!block_has_terminator(C.B.BB)) {
+    emit_string_scope_releases(C);
+    C.B.ret_i32(C.B.const_i64(0));
+  }
 }
 
 void impl_lower_routine_decl(LoweringContext& C,

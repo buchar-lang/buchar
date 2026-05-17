@@ -50,16 +50,7 @@ for L1b; see BUCLE infrastructure phases below.
 
   * **L1b-3 — Assignment lowering** *(complete — see `done.md`)*
 
-  * **L1b-4 — Scope-exit cleanup**
-    `src/compiler/lowering/ops/lower_ops.cpp` — two sites:
-
-    — `impl_lower_program`: before the final `ret_i32(0)`, emit
-    `ArcRelease` for every string-typed variable slot in `C.slots`.
-
-    — `impl_lower_routine_decl`: before emitting the function return,
-    emit `ArcRelease` for every string-typed local variable slot in
-    `C.slots`. The `C.resultSlot` for a string-returning function is
-    NOT released (ownership transferred to caller).
+  * **L1b-4 — Scope-exit cleanup** *(complete — see `done.md`)*
 
   * **L1b-5 — Golden tests**
     Write `tests/pascalli/sem/string_aliasing/main.pas`:

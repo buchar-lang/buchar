@@ -41,6 +41,8 @@ entry:
   %8 = load i1, ptr %2, align 1
   call void @write_bool(i1 %8)
   call void @write_newline()
+  %9 = load ptr, ptr %1, align 8
+  call void @bucle_arc_release(ptr %9)
   ret i32 0
 }
 

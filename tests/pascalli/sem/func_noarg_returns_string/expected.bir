@@ -13,8 +13,10 @@ module bucle-module {
       %14 = load.ptr(%1)
       call void @write_cstr(%14)
       call void @write_newline()
-      %15 = const.i64 0
-      ret.i32 %15
+      %15 = load.ptr(%1)
+      arc.release(%15)
+      %16 = const.i64 0
+      ret.i32 %16
   }
   func pascal_strings_init(): void {
   }

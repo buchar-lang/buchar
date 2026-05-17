@@ -36,6 +36,8 @@ entry:
   %9 = load ptr, ptr %0, align 8
   call void @write_cstr(ptr %9)
   call void @write_newline()
+  %10 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %10)
   ret i32 0
 }
 

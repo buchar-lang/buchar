@@ -81,8 +81,10 @@ module bucle-module {
       %55 = load.i64(%3)
       call void @write_i64(%55)
       call void @write_newline()
-      %56 = const.i64 0
-      ret.i32 %56
+      %56 = load.ptr(%1)
+      arc.release(%56)
+      %57 = const.i64 0
+      ret.i32 %57
   }
   func pascal_strings_init(): void {
   }
