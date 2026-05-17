@@ -219,6 +219,14 @@ void impl_sem_resolve_subrange_type_spec(SemOpState& s,
                                           const std::string& lowField,
                                           const std::string& highField);
 
+// ---- Set type opcodes ----
+
+// elementTypeField: AST field of the base-type child (already resolved post-order).
+// Reads the element type's ordinal bounds and creates TypeKind::Set via ensureSetType.
+// Char → 0..255; Boolean/Byte → 0..255/0..1; Enum → 0..N-1; Subrange → its bounds;
+// Integer and others → 0..255 (safe fallback — full integer sets are impractical).
+void impl_sem_resolve_set_type_spec(SemOpState& s, const std::string& elementTypeField);
+
 // ---- Pointer type opcodes ----
 
 // elementField: AST field of the pointee type-spec child (already resolved post-order).

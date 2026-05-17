@@ -799,6 +799,23 @@ void impl_sem_resolve_subrange_type_spec(SemOpState& s,
       static_cast<long long>(highD));
 }
 
+void impl_sem_resolve_set_type_spec(SemOpState& s, const std::string& elementTypeField) {
+  if (!s.currentNode) return;
+  const auto* elemNode = child_field_node(*s.currentNode, elementTypeField);
+  const Type* elemTy = resolved_type_for_node(s.sem, elemNode);
+  if (!elemTy) elemTy = helpers::ensureBuiltinType(s.sem, "error");
+  long long low = 0, high = 255;
+  switch (elemTy->kind) {
+    case TypeKind::Char:     low = 0; high = 255; break;
+    case TypeKind::Boolean:  low = 0; high = 1;   break;
+    case TypeKind::Byte:     low = 0; high = 255; break;
+    case TypeKind::Enum:     low = 0; high = static_cast<long long>(elemTy->enumValues.size()) - 1; break;
+    case TypeKind::Subrange: low = elemTy->subrangeLow; high = elemTy->subrangeHigh; break;
+    default:                 low = 0; high = 255; break;
+  }
+  s.sem.resolvedType[s.currentNode] = helpers::ensureSetType(s.sem, elemTy, low, high);
+}
+
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);

@@ -92,16 +92,7 @@ Phases:
 
 * **E7-1 — Grammar + AST** *(complete — see `done.md`)*
 
-* **E7-2 — Semantic passes**
-  `resolve_types` additions:
-  — `SetTypeSpecASTNode`: resolve ELEMENT_TYPE, read bounds from it (for Enum: 0..N-1;
-    for Subrange: low..high; for Char: 0..255), call `ensureSetType`.
-  — `SetLiteralASTNode`: type is the enclosing set type (propagated from declaration
-    context or inferred from elements); each element/range validates against the base type.
-  — `in` operator entry in `binaryOperatorTyping` table: LHS = base type, RHS = set
-    type → result type `boolean`.
-  — Set arithmetic operators (`+`, `*`, `-`) in `binaryOperatorTyping`: both operands
-    set of same base type → result type same set type.
+* **E7-2 — Semantic passes** *(complete — see `done.md`)*
 
 * **E7-3 — Lowering**
   `ensure_slot` for `TypeKind::Set` variables: emit `alloca_array(typeI64(), W)` where

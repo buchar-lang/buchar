@@ -52,6 +52,50 @@ static bool ident_role_eq(
   return r == role;
 }
 
+// First ITEM node from the head of a sequence (ITEM/NEXT linked list), or nullptr.
+static const ::bucle::ast::BaseASTNode*
+first_seq_item(const ::bucle::ast::BaseASTNode* head) {
+  if (!head) return nullptr;
+  const ::bucle::ast::BaseASTNode* item = nullptr;
+  head->getField("ITEM", item);
+  return item;
+}
+
+// Handle set-specific binary operators before the general typing table.
+// Returns true (and sets resolvedType) when the operator is set-specific;
+// false means fall through to the normal table lookup.
+static bool try_set_operator_typing(const ::bucle::ast::BaseASTNode& node,
+                                     ::bucle::sem::Context& sem) {
+  std::string oper;
+  node.getFieldStr("oper", oper);
+  oper = ::bucle::sem::canonicalize_name(oper, false);
+
+  const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+  const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+  node.getField("LHS", lhsNode);
+  node.getField("RHS", rhsNode);
+
+  const ::bucle::sem::Type* lhsTy = nullptr;
+  const ::bucle::sem::Type* rhsTy = nullptr;
+  if (lhsNode) { auto it = sem.resolvedType.find(lhsNode); if (it != sem.resolvedType.end()) lhsTy = it->second; }
+  if (rhsNode) { auto it = sem.resolvedType.find(rhsNode); if (it != sem.resolvedType.end()) rhsTy = it->second; }
+
+  if (oper == "in") {
+    if (rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::Set) {
+      sem.resolvedType[&node] = ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
+      return true;
+    }
+    return false;
+  }
+  if ((oper == "+" || oper == "*" || oper == "-") &&
+      lhsTy && lhsTy->kind == ::bucle::sem::TypeKind::Set &&
+      rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::Set) {
+    sem.resolvedType[&node] = lhsTy;
+    return true;
+  }
+  return false;
+}
+
 // True when a procedure or function declaration carries a "forward" implementation.
 static bool decl_is_forward(const ::bucle::ast::BaseASTNode& node) {
   const ::bucle::ast::BaseASTNode* implNode = nullptr;
@@ -316,6 +360,55 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_resolve_subrange_type_spec(_s, "LOW", "HIGH");
       return true;
   }
+  // rule: set_type_specification
+  if (nmatch(node, "SetTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_set_type_spec(_s, "ELEMENT_TYPE");
+      return true;
+  }
+  // rule: set_element_range_type — type = type of the low-bound expression
+  if (nmatch(node, "SetElementRangeASTNode")) {
+      const ::bucle::ast::BaseASTNode* lowNode = nullptr;
+      node.getField("LOW", lowNode);
+      if (lowNode) {
+        auto it = sem.resolvedType.find(lowNode);
+        if (it != sem.resolvedType.end() && it->second)
+          sem.resolvedType[&node] = it->second;
+      }
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
+  }
+  // rule: set_literal_type — infer set type from first element; empty '[]' → error
+  if (nmatch(node, "SetLiteralASTNode")) {
+      const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+      node.getField("ELEMENTS", elemsHead);
+      const auto* firstElem = first_seq_item(elemsHead);
+      const ::bucle::sem::Type* setTy = nullptr;
+      if (!firstElem) {
+        setTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+      } else {
+        const ::bucle::sem::Type* elemTy = nullptr;
+        auto it = sem.resolvedType.find(firstElem);
+        if (it != sem.resolvedType.end()) elemTy = it->second;
+        if (!elemTy || elemTy->kind == ::bucle::sem::TypeKind::Error)
+          elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+        long long low = 0, high = 255;
+        if (elemTy->kind == ::bucle::sem::TypeKind::Subrange) {
+          low = elemTy->subrangeLow; high = elemTy->subrangeHigh;
+        } else if (elemTy->kind == ::bucle::sem::TypeKind::Enum) {
+          high = static_cast<long long>(elemTy->enumValues.size()) - 1;
+        } else if (elemTy->kind == ::bucle::sem::TypeKind::Boolean) {
+          high = 1;
+        } else if (elemTy->kind == ::bucle::sem::TypeKind::Byte) {
+          high = 255;
+        }
+        setTy = (elemTy->kind == ::bucle::sem::TypeKind::Error)
+                ? elemTy
+                : ::bucle::sem::helpers::ensureSetType(sem, elemTy, low, high);
+      }
+      sem.resolvedType[&node] = setTy;
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
+  }
   // rule: field_access_type
   if (nmatch(node, "FieldAccessASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");
@@ -455,7 +548,10 @@ static bool pascalli_resolve_types_process(
   }
   // rule: binary_operator_type
   if (nmatch(node, "BinaryOperatorASTNode")) {
-      ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "oper", "LHS", "RHS", "binaryOperatorTyping");
+      // Set-specific operators ('in', '+', '*', '-' on sets) are handled before
+      // the general table so the result type reflects the actual set semantics.
+      if (!try_set_operator_typing(node, sem))
+        ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "oper", "LHS", "RHS", "binaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: function_call_type
