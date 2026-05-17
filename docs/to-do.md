@@ -76,41 +76,7 @@ Implement only if real use cases require it.
 
 ---
 
-#### B0 — ARC framework (BUCLE shared infrastructure)
-
-Reusable reference-counting runtime. No language uses it until L1b; B0 must
-complete before L1b begins.
-
-**Design constants** (settled in planning):
-
-* Object layout: `[BucleArcHeader][payload]` — user code holds a pointer to
-  payload; the ARC runtime steps back `sizeof(BucleArcHeader)` to reach the header.
-* `BucleArcHeader { uint64_t refcount; uint32_t type_id; uint32_t flags; }` (16 bytes).
-  `flags` reserved for weak-ref, pinned, future GC bits.
-* Open type descriptor (`BucleArcTypeDesc`): `typeName`, `payloadSize`, plus four
-  optional function-pointer slots (`destructor`, `copy`, `trace`, `repr`);
-  null = not implemented.
-* Atomicity isolated behind two internal helpers `arc_rc_inc` / `arc_rc_dec`;
-  plain `++`/`--` now; swapping for `std::atomic_ref` later touches only those helpers.
-* Runtime stays LLVM-materialized (consistent with L1a strings); B1 will decide
-  whether to externalize. No new CMake source target for B0.
-
-**Sub-phases:**
-
-* **B0-1 — API header** *(complete — see `done.md`)*
-
-* **B0-2 — BIR ops** *(complete — see `done.md`)*
-
-* **B0-3 — BIR → LLVM lowering** *(complete — see `done.md`)*
-
-* **B0-4 — Runtime materialization** *(complete — see `done.md`)*
-
-* **B0-5 — Validation**
-  Build must be clean. BIR printer round-trip verified: a BIR containing
-  `arc.retain` / `arc.release` must parse and print symmetrically.
-  BIR verifier must accept both ops without errors.
-  Full end-to-end validation deferred to L1b (strings on ARC); B0 itself has no
-  Pascalli-level golden tests — its correctness is proven when L1b passes.
+#### B0 — ARC framework (BUCLE shared infrastructure) *(complete — see `done.md`)*
 
 ---
 
