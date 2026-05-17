@@ -143,6 +143,18 @@ Type* createSubrangeType(Context& sem,
                          long long low,
                          long long high);
 
+// Find or create a set type for the given base ordinal type and inclusive ordinal range.
+// elementType is the ordinal base (Char, Enum, Subrange, Integer, etc.).
+// low/high are the ordinal bounds of the base type.
+Type* ensureSetType(Context& sem,
+                    const Type* elementType,
+                    long long low,
+                    long long high);
+
+// Return the number of 64-bit words needed to store a set with the given type.
+// Returns 1 for any non-Set type (safe fallback).
+long long setWordCount(const Type* setType);
+
 // Return the base type of a subrange type, or nullptr if not a subrange.
 const Type* getSubrangeBase(const Type* subrangeType);
 

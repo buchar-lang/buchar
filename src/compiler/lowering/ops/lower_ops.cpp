@@ -11,6 +11,7 @@
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
@@ -104,6 +105,10 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       return C.B.typeI64();
     case ::bucle::sem::TypeKind::Subrange:
       return bir_type(C, ty->subrangeBase);
+    case ::bucle::sem::TypeKind::Set:
+      // A set variable is a [W x i64] word array on the stack.
+      // The BIR type for the slot pointer is ptr-to-i64.
+      return C.B.typePtr(C.B.typeI64());
     case ::bucle::sem::TypeKind::Procedure: {
       // sem: params[0..n-1] = parameter types; paramModes parallel
       std::vector<Type*> paramBirTypes;
@@ -158,6 +163,10 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     }
     Type* elemTy = bir_type(C, cursor);
     C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(totalCount));
+  } else if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
+    // A set is a [W x i64] word array; W = ceil((high-low+1)/64).
+    const long long W = ::bucle::sem::helpers::setWordCount(ty);
+    C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
   } else {
     C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
   }

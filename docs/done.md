@@ -1,5 +1,54 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## Pascalli language completeness — L7 partial: E7-0 (set type infrastructure)
+
+`include/bucle/compiler/sem/type.hpp` — `TypeKind::Set` added between `Subrange` and
+`Procedure`. The existing `Type` struct fields cover everything a set type needs:
+`elementType` (base ordinal type), `lowBound`/`highBound` (element ordinal range).
+No new struct members required.
+
+`include/bucle/compiler/sem/helpers.hpp` — two new declarations:
+
+- **`ensureSetType(sem, elementType, low, high)`:** Finds or creates a `TypeKind::Set`
+  type structurally interned on `(elementType*, low, high)`.
+- **`setWordCount(setType)`:** Returns `W = ceil((high - low + 1) / 64)`. Safe fallback
+  returns 1 for non-Set types. Used by both the semantic layer and lowering.
+
+`src/compiler/sem/helpers.cpp` — both functions implemented after `createSubrangeType`.
+
+`src/compiler/lowering/ops/lower_ops.cpp` — two additions:
+
+- `#include <bucle/compiler/sem/helpers.hpp>` added to the include block.
+- **`bir_type` case `TypeKind::Set`:** Returns `typePtr(typeI64())` — the pointer type
+  for the word-array slot. (Scalar loads on a Set variable never happen; the slot pointer
+  is used directly for GEP and word-level loads, analogous to Array.)
+- **`ensure_slot` branch `TypeKind::Set`:** Emits `alloca_array(typeI64(), W)` where
+  `W = setWordCount(ty)`. Placed alongside the existing Array branch.
+
+Release build clean; `run_sem.py` → OK (72 tests, no regressions).
+
+---
+
+## Pascalli language completeness — L6 complete (procedure variables and forward declarations)
+
+All eight sub-phases delivered. Detailed per-phase records follow below.
+
+| Phase | What was delivered |
+| --- | --- |
+| E6-0 | BIR `Op::FnAddr`, `Op::CallIndirect`; BIR builder API |
+| E6-1 | Grammar + AST for procedure/function type specs and proc-var declarations |
+| E6-2 | Sem: proc/func type building, call validation, proc-var assignment types |
+| E6-3 | Lowering: `bir_type` for Procedure/Function, `FnAddr`, `CallIndirect` emission |
+| E6-4 | Sem: `Symbol::isForward` flag; forward-declaration parameter-match check |
+| E6-5a | Golden tests: `proc_var_basic`, `proc_var_reassign`, `func_var_basic`, `proc_var_param` |
+| E6-5b | Golden tests: `forward_proc_basic`, `forward_func_basic` |
+| E6-5c | Type-directed argument evaluation; `is_fnptr_param`; writeln dispatch fallback |
+| E6-6 | Eliminated spurious indirect call; per-arg eval in `collect_call_args` |
+
+Final state: release build clean; `run_sem.py` → OK (72 tests).
+
+---
+
 ## Pascalli language completeness — L6 partial: E6-4 + E6-5b (forward declaration enforcement and golden tests)
 
 `include/bucle/compiler/sem/symbol.hpp` — `bool isForward = false` added to `Symbol`.

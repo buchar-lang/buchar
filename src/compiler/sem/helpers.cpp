@@ -390,6 +390,26 @@ Type* createSubrangeType(Context& sem,
   return t;
 }
 
+Type* ensureSetType(Context& sem, const Type* elementType, long long low, long long high) {
+  for (const auto& type : sem.types) {
+    if (!type || type->kind != TypeKind::Set) continue;
+    if (type->elementType == elementType &&
+        type->lowBound == low && type->highBound == high)
+      return type.get();
+  }
+  auto* t = sem.createType(TypeKind::Set, "set");
+  t->elementType = elementType;
+  t->lowBound    = low;
+  t->highBound   = high;
+  return t;
+}
+
+long long setWordCount(const Type* setType) {
+  if (!setType || setType->kind != TypeKind::Set) return 1;
+  const long long count = setType->highBound - setType->lowBound + 1;
+  return (count + 63) / 64;
+}
+
 const Type* getSubrangeBase(const Type* subrangeType) {
   if (!subrangeType || subrangeType->kind != TypeKind::Subrange) return nullptr;
   return subrangeType->subrangeBase;

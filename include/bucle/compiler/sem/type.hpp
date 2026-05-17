@@ -36,6 +36,7 @@ enum class TypeKind {
   Word,
   Longword,
   Subrange,
+  Set,
   Procedure,
   Function,
   UserDefined,

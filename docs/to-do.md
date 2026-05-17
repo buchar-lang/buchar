@@ -75,42 +75,65 @@ Small, independent items; no new type infrastructure required.
 
 ---
 
-#### L6 — Procedure variables and forward declarations
-
-Two sub-features: (A) procedure/function type variables with indirect dispatch —
-novel, requires new BIR instructions; (B) forward declaration semantic enforcement —
-grammar and lowering already work, only the semantic check is missing.
-
-Phases:
-
-* **E6-0 — BIR infrastructure** *(complete — see `done.md`)*
-
-* **E6-1 — Grammar + AST** *(complete — see `done.md`)*
-
-* **E6-2 — Semantic passes** *(complete — see `done.md`)*
-
-* **E6-3 — Lowering** *(complete — see `done.md`)*
-
-* **E6-4 — Forward declaration semantic enforcement** *(complete — see `done.md`)*
-
-* **E6-5a — Golden tests: procedure variables** *(complete — see `done.md`)*
-
-* **E6-5b — Golden tests: forward declarations** *(complete — see `done.md`)*
-
-* **E6-5c — Type-directed argument evaluation for function-typed parameters** *(complete — see `done.md`)*
-
-* **E6-6 — Eliminate spurious indirect call for function-variable arguments** *(complete — see `done.md`)*
+#### L6 — Procedure variables and forward declarations *(complete — see `done.md`)*
 
 ---
 
-#### L7 — Set types (optional)
+#### L7 — Set types
 
-Lower priority; implement only if real use cases arise.
+Unified-pointer representation chosen: all sets are `[W x i64]*` regardless of
+element count, where `W = ceil((high - low + 1) / 64)`. This avoids a bifurcated
+code path; LLVM collapses the W=1 case during optimization. Depends on L4 (enum
+ordinals) and L5 (subrange bounds).
 
-* `type CharSet = set of char;` / `set of Enum`.
-* Operators: `in`, union (`+`), intersection (`*`), difference (`-`).
-* Lowering: integer bitmask for sets ≤ 64 elements; pointer to bitarray for larger.
-* Depends on L4.
+Phases:
+
+* **E7-0 — Type system infrastructure** *(complete — see `done.md`)*
+
+* **E7-1 — Grammar + AST**
+  New grammar rule: `set of <type>` type specification → `SetTypeSpecASTNode` with
+  ELEMENT_TYPE child. New grammar rule: set literal `[<element-list>]` → `SetLiteralASTNode`
+  with ELEMENTS sequence child; each element is either a single expression or a
+  range `<expr>..<expr>`. The `in` operator extends the existing binary operator
+  grammar (keyword already reserved; needs routing to `BinaryOperatorASTNode`).
+  Regenerate: grammar → AST → sem/lowering JSON stubs.
+
+* **E7-2 — Semantic passes**
+  `resolve_types` additions:
+  — `SetTypeSpecASTNode`: resolve ELEMENT_TYPE, read bounds from it (for Enum: 0..N-1;
+    for Subrange: low..high; for Char: 0..255), call `ensureSetType`.
+  — `SetLiteralASTNode`: type is the enclosing set type (propagated from declaration
+    context or inferred from elements); each element/range validates against the base type.
+  — `in` operator entry in `binaryOperatorTyping` table: LHS = base type, RHS = set
+    type → result type `boolean`.
+  — Set arithmetic operators (`+`, `*`, `-`) in `binaryOperatorTyping`: both operands
+    set of same base type → result type same set type.
+
+* **E7-3 — Lowering**
+  `ensure_slot` for `TypeKind::Set` variables: emit `alloca_array(typeI64(), W)` where
+  `W` is computed from the sem type bounds. All other layers see a pointer (consistent
+  with the existing array slot pattern).
+  `impl_lower_set_literal`: zero the W words; for each element or range, compute offset,
+  word index, bit index, and emit a load-or-store sequence. Inline for ≤ ~16 elements;
+  runtime helper (`pascal_set_fill_range`) for range elements.
+  `impl_lower_set_in`: compute offset = x - low; wordIdx = offset >> 6; bitIdx = offset
+  & 63; load word; lshr + and → i1 result.
+  `impl_lower_set_op` (union `+`, intersection `*`, difference `-`): loop over W words;
+  emit `or`, `and`, or `and + xor(-1)` per word into the result alloca.
+  `impl_lower_assign` extension: Set-typed LHS → word-by-word copy (or `memcpy` for W
+  large enough that LLVM will convert anyway).
+
+* **E7-4 — Runtime helper**
+  `pascal_set_fill_range(i64* words, i64 lo, i64 hi, i64 base_low)`: sets bits for all
+  ordinals lo..hi in the word array. Used by `impl_lower_set_literal` for range elements.
+  Materialized in the LLVM runtime module (same mechanism as `pascal_strlen` etc.).
+
+* **E7-5 — Golden tests**
+  Three cases:
+  — `set_membership_basic` — `set of 1..8` (W=1); assign literal, test `in`.
+  — `set_operations` — union, intersection, difference on `set of 1..16` (W=1).
+  — `set_char` — `set of char` (W=4); assign a range literal, test membership.
+  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
 
 ---
 
