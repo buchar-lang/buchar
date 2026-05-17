@@ -362,6 +362,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_set_literal";
+      step.args = ::nlohmann::json::parse("{\"elementsField\":\"ELEMENTS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["SetLiteralASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "emit_const_cstr";
       step.args = ::nlohmann::json::parse("{\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
       hook.steps.push_back(std::move(step));

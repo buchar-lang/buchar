@@ -285,6 +285,13 @@
       ]
     },
 
+    "SetLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "lower_set_literal", "args": { "elementsField": "ELEMENTS" } }
+      ]
+    },
+
     "ProcedureDeclarationASTNode": {
       "mode": "stmt",
       "steps": [

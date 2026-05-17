@@ -94,24 +94,7 @@ Phases:
 
 * **E7-2 — Semantic passes** *(complete — see `done.md`)*
 
-* **E7-3 — Lowering**
-  `ensure_slot` for `TypeKind::Set` variables: emit `alloca_array(typeI64(), W)` where
-  `W` is computed from the sem type bounds. All other layers see a pointer (consistent
-  with the existing array slot pattern).
-  `impl_lower_set_literal`: zero the W words; for each element or range, compute offset,
-  word index, bit index, and emit a load-or-store sequence. Inline for ≤ ~16 elements;
-  runtime helper (`pascal_set_fill_range`) for range elements.
-  `impl_lower_set_in`: compute offset = x - low; wordIdx = offset >> 6; bitIdx = offset
-  & 63; load word; lshr + and → i1 result.
-  `impl_lower_set_op` (union `+`, intersection `*`, difference `-`): loop over W words;
-  emit `or`, `and`, or `and + xor(-1)` per word into the result alloca.
-  `impl_lower_assign` extension: Set-typed LHS → word-by-word copy (or `memcpy` for W
-  large enough that LLVM will convert anyway).
-
-* **E7-4 — Runtime helper**
-  `pascal_set_fill_range(i64* words, i64 lo, i64 hi, i64 base_low)`: sets bits for all
-  ordinals lo..hi in the word array. Used by `impl_lower_set_literal` for range elements.
-  Materialized in the LLVM runtime module (same mechanism as `pascal_strlen` etc.).
+* **E7-3 + E7-4 — Lowering + Runtime helper** *(complete — see `done.md`)*
 
 * **E7-5 — Golden tests**
   Three cases:

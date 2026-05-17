@@ -434,6 +434,12 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_set_literal") {
+    ops::impl_lower_set_literal(C_, node,
+      args.value("elementsField", "ELEMENTS"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

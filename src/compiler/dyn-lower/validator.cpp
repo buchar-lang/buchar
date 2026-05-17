@@ -28,7 +28,8 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_field_access",
   "lower_deref",
   "lower_address_of",
-  "lower_nil"
+  "lower_nil",
+  "lower_set_literal"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {

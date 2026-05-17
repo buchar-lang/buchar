@@ -413,6 +413,46 @@ static void defineWriteNewlineBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+static void definePascalSetFillRangeBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_set_fill_range");
+  if (!W || !W->empty()) return;
+  auto& Ctx  = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(Ctx);
+  // words(ptr), lo(i64), hi(i64), base_low(i64)
+  auto* words    = W->getArg(0);
+  auto* lo       = W->getArg(1);
+  auto* hi       = W->getArg(2);
+  auto* base_low = W->getArg(3);
+
+  auto* entryBB  = llvm::BasicBlock::Create(Ctx, "entry",       W);
+  auto* headerBB = llvm::BasicBlock::Create(Ctx, "loop.header", W);
+  auto* bodyBB   = llvm::BasicBlock::Create(Ctx, "loop.body",   W);
+  auto* exitBB   = llvm::BasicBlock::Create(Ctx, "exit",        W);
+
+  llvm::IRBuilder<> B(entryBB);
+  B.CreateBr(headerBB);
+
+  B.SetInsertPoint(headerBB);
+  auto* phi = B.CreatePHI(i64Ty, 2, "i");
+  phi->addIncoming(lo, entryBB);
+  B.CreateCondBr(B.CreateICmpSLE(phi, hi, "cmp"), bodyBB, exitBB);
+
+  B.SetInsertPoint(bodyBB);
+  auto* offset  = B.CreateSub(phi, base_low, "offset");
+  auto* wordIdx = B.CreateLShr(offset, llvm::ConstantInt::get(i64Ty, 6), "widx");
+  auto* bitIdx  = B.CreateAnd(offset, llvm::ConstantInt::get(i64Ty, 63), "bidx");
+  auto* mask    = B.CreateShl(llvm::ConstantInt::get(i64Ty, 1), bitIdx, "mask");
+  auto* wPtr    = B.CreateGEP(i64Ty, words, {wordIdx}, "wptr");
+  auto* word    = B.CreateLoad(i64Ty, wPtr, "word");
+  B.CreateStore(B.CreateOr(word, mask, "nword"), wPtr);
+  auto* iNext   = B.CreateAdd(phi, llvm::ConstantInt::get(i64Ty, 1), "inext");
+  phi->addIncoming(iNext, bodyBB);
+  B.CreateBr(headerBB);
+
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
 } // namespace
 
 void materializeBuiltinRuntime(llvm::Module& module) {
@@ -435,6 +475,7 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   definePascalConcatBodyIfNeeded(module);
   definePascalCopyBodyIfNeeded(module);
   definePascalPosBodyIfNeeded(module);
+  definePascalSetFillRangeBodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

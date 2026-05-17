@@ -101,6 +101,14 @@ void impl_lower_address_of(LoweringContext& C,
 void impl_lower_nil(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node);
 
+// Allocates a [W x i64] word array, zeros it, and sets bits for each element.
+// elementsField: AST field holding the ELEMENTS sequence (ITEM/NEXT chain).
+// Plain elements set one bit; SetElementRangeASTNode elements call pascal_set_fill_range.
+// Children are assumed already evaluated post-order; C.val is read, not lowerExprCallback.
+void impl_lower_set_literal(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& elementsField);
+
 // ---- Statement opcodes ----
 
 void impl_lower_assign(LoweringContext& C,

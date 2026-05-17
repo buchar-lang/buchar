@@ -9,6 +9,7 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/sem/builtin.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
@@ -538,16 +539,32 @@ void impl_load_symbol_value(LoweringContext& C,
     }
   }
 
+  // Set-typed variable: the alloca slot IS the word-array pointer; expose it directly.
+  // Never load through the slot — the pointer itself is the set value.
+  if (sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::Set) {
+    std::string role;
+    node.getFieldStr(roleField, role);
+    ensure_slot(C, sym);
+    ValueId slot = slot_for(C, sym);
+    if (slot == kNoValue) return;
+    if (role == addrRole)
+      C.addr[&node] = slot;
+    else
+      C.val[&node] = slot;
+    return;
+  }
+
   ensure_slot(C, sym);
-  ValueId slot = slot_for(C, sym);
-  if (slot == kNoValue) return;
+  ValueId slot2 = slot_for(C, sym);
+  if (slot2 == kNoValue) return;
 
   std::string role;
   node.getFieldStr(roleField, role);
   if (role == addrRole)
-    C.addr[&node] = slot;
+    C.addr[&node] = slot2;
   else if (role != "array_base" && role != "record_base")
-    C.val[&node] = C.B.load_ty(bir_type(C, sym->declaredType), slot);
+    C.val[&node] = C.B.load_ty(bir_type(C, sym->declaredType), slot2);
 }
 
 void impl_emit_unary_op(LoweringContext& C,
@@ -596,6 +613,43 @@ void impl_emit_binary_op(LoweringContext& C,
   const bool fp    = nTy && nTy->kind == ::bucle::sem::TypeKind::Real;
   const bool fpCmp = lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
 
+  // Set membership: x in S → bit test
+  if (oper == "in") {
+    const auto* setTy = resolved_type(C, rhsNode);
+    if (setTy && setTy->kind == ::bucle::sem::TypeKind::Set) {
+      const long long baseLow = setTy->lowBound;
+      ValueId offset   = (baseLow == 0) ? L : C.B.sub_i64(L, C.B.const_i64(baseLow));
+      ValueId wordIdx  = C.B.lshr_i64(offset, C.B.const_i64(6));
+      ValueId bitIdx   = C.B.and_i64(offset, C.B.const_i64(63));
+      ValueId wordPtr  = C.B.gep(C.B.typeI64(), R, wordIdx);
+      ValueId word     = C.B.load_ty(C.B.typeI64(), wordPtr);
+      ValueId shifted  = C.B.lshr_i64(word, bitIdx);
+      ValueId bit      = C.B.and_i64(shifted, C.B.const_i64(1));
+      C.val[&node]     = C.B.icmp_i64(ICmpPred::NE, bit, C.B.const_i64(0));
+    } else {
+      C.val[&node] = C.B.const_i1(false);
+    }
+    return;
+  }
+  // Set arithmetic: union (+), intersection (*), difference (-)
+  if (nTy && nTy->kind == ::bucle::sem::TypeKind::Set) {
+    const long long W  = ::bucle::sem::helpers::setWordCount(nTy);
+    ValueId result     = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
+    for (long long wi = 0; wi < W; ++wi) {
+      ValueId lPtr  = C.B.gep(C.B.typeI64(), L, C.B.const_i64(wi));
+      ValueId rPtr  = C.B.gep(C.B.typeI64(), R, C.B.const_i64(wi));
+      ValueId lWord = C.B.load_ty(C.B.typeI64(), lPtr);
+      ValueId rWord = C.B.load_ty(C.B.typeI64(), rPtr);
+      ValueId res   = kNoValue;
+      if      (oper == "+") res = C.B.or_i64(lWord, rWord);
+      else if (oper == "*") res = C.B.and_i64(lWord, rWord);
+      else if (oper == "-") res = C.B.and_i64(lWord, C.B.xor_i64(rWord, C.B.const_i64(-1)));
+      if (res == kNoValue) res = C.B.const_i64(0);
+      C.B.store_ty(C.B.typeI64(), C.B.gep(C.B.typeI64(), result, C.B.const_i64(wi)), res);
+    }
+    C.val[&node] = result;
+    return;
+  }
   if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
   if (oper == "/")   { C.val[&node] = fp ? C.B.fdiv_f64(L,R) : C.B.sdiv_i64(L,R); return; }
   if (oper == "div") { C.val[&node] = C.B.sdiv_i64(L,R); return; }
@@ -1012,6 +1066,16 @@ void impl_lower_assign(LoweringContext& C,
   const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
   if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
     storeSemTy = C.resultType;
+  // Set assignment: word-by-word copy (addrV and rhsV are both word-array pointers).
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::Set) {
+    const long long W = ::bucle::sem::helpers::setWordCount(storeSemTy);
+    for (long long wi = 0; wi < W; ++wi) {
+      ValueId srcPtr = C.B.gep(C.B.typeI64(), rhsV, C.B.const_i64(wi));
+      ValueId dstPtr = C.B.gep(C.B.typeI64(), addrV, C.B.const_i64(wi));
+      C.B.store_ty(C.B.typeI64(), dstPtr, C.B.load_ty(C.B.typeI64(), srcPtr));
+    }
+    return;
+  }
   C.B.store_ty(bir_type(C, storeSemTy), addrV, rhsV);
 }
 
@@ -1562,6 +1626,56 @@ void impl_lower_new_stmt(LoweringContext& C,
   Type* ptrBirTy     = bir_type(C, ptrSemTy);
   ValueId newVal = C.B.new_heap(pointeeBirTy);
   C.B.store_ty(ptrBirTy, slot, newVal);
+}
+
+void impl_lower_set_literal(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& elementsField) {
+  const auto* setTy = resolved_type(C, &node);
+  if (!setTy || setTy->kind != ::bucle::sem::TypeKind::Set) return;
+
+  const long long W       = ::bucle::sem::helpers::setWordCount(setTy);
+  const long long baseLow = setTy->lowBound;
+
+  // Allocate [W x i64] result and zero all words.
+  ValueId result = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
+  for (long long wi = 0; wi < W; ++wi)
+    C.B.store_ty(C.B.typeI64(),
+                 C.B.gep(C.B.typeI64(), result, C.B.const_i64(wi)),
+                 C.B.const_i64(0));
+
+  // Process each element — children are pre-evaluated by post-order traversal;
+  // only read from C.val, do not call lowerExprCallback again.
+  const auto* elemsHead = child_field(node, elementsField);
+  for (const auto* elem : collect_sequence_items(elemsHead)) {
+    std::string typeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(elem->nodeTypeId(), typeName);
+    const bool isRange = (typeName.find("SetElementRangeASTNode") != std::string::npos);
+
+    if (isRange) {
+      const ::bucle::ast::BaseASTNode* lowNode  = nullptr;
+      const ::bucle::ast::BaseASTNode* highNode = nullptr;
+      elem->getField("LOW",  lowNode);
+      elem->getField("HIGH", highNode);
+      ValueId loV = (lowNode  && C.val.count(lowNode))  ? C.val[lowNode]  : C.B.const_i64(baseLow);
+      ValueId hiV = (highNode && C.val.count(highNode)) ? C.val[highNode] : C.B.const_i64(baseLow);
+      Type* ptrTy = C.B.typePtr(C.B.typeI64());
+      Function* fn = ensure_fn(C, "pascal_set_fill_range", C.B.typeVoid(),
+                               {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+      (void)C.B.call(*fn, {result, loV, hiV, C.B.const_i64(baseLow)}, C.B.typeVoid());
+    } else {
+      ValueId elemV = C.val.count(elem) ? C.val[elem] : kNoValue;
+      if (elemV == kNoValue) continue;
+      ValueId offset  = (baseLow == 0) ? elemV : C.B.sub_i64(elemV, C.B.const_i64(baseLow));
+      ValueId wordIdx = C.B.lshr_i64(offset, C.B.const_i64(6));
+      ValueId bitIdx  = C.B.and_i64(offset, C.B.const_i64(63));
+      ValueId mask    = C.B.shl_i64(C.B.const_i64(1), bitIdx);
+      ValueId wordPtr = C.B.gep(C.B.typeI64(), result, wordIdx);
+      ValueId word    = C.B.load_ty(C.B.typeI64(), wordPtr);
+      C.B.store_ty(C.B.typeI64(), wordPtr, C.B.or_i64(word, mask));
+    }
+  }
+  C.val[&node] = result;
 }
 
 void impl_lower_dispose_stmt(LoweringContext& C,

@@ -402,6 +402,12 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_set_literal") {
+    os << I << NS << "impl_lower_set_literal(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("elementsField", "ELEMENTS")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

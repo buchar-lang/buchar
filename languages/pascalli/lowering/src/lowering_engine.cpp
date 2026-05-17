@@ -104,6 +104,7 @@ public:
     if (node_type_matches(node,"FieldAccessASTNode")) { exec_FieldAccessASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"NilLiteralASTNode")) { exec_NilLiteralASTNode(node); return; }
+    if (node_type_matches(node,"SetLiteralASTNode")) { exec_SetLiteralASTNode(node); return; }
     if (node_type_matches(node,"StringASTNode")) { exec_StringASTNode(node); return; }
   }
 
@@ -242,6 +243,10 @@ public:
 
   void exec_RepeatStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_repeat(C_, node, "BODY", "CONDITION");
+  }
+
+  void exec_SetLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_set_literal(C_, node, "ELEMENTS");
   }
 
   void exec_StringASTNode(const ::bucle::ast::BaseASTNode& node) {
