@@ -20,6 +20,7 @@ source_filename = "bucle-module"
 
 define i32 @main() {
 entry:
+  call void @pascal_strings_init()
   %0 = alloca double, align 8
   %1 = alloca ptr, align 8
   store ptr null, ptr %1, align 8
@@ -41,6 +42,21 @@ entry:
   call void @write_bool(i1 %8)
   call void @write_newline()
   ret i32 0
+}
+
+define void @pascal_strings_init() {
+entry:
+  %tid = load i32, ptr @kPascalStringTypeId, align 4
+  %0 = icmp ne i32 %tid, 0
+  br i1 %0, label %exit, label %do_reg
+
+do_reg:                                           ; preds = %entry
+  %new_tid = call i32 @bucle_arc_register_type(ptr @kPascalStringDesc)
+  store i32 %new_tid, ptr @kPascalStringTypeId, align 4
+  br label %exit
+
+exit:                                             ; preds = %do_reg, %entry
+  ret void
 }
 
 define ptr @pascal_string_from_literal(ptr %0, i64 %1) {
@@ -189,21 +205,6 @@ entry:
   store i32 0, ptr %3, align 4
   %payload = getelementptr i8, ptr %hdr, i64 16
   ret ptr %payload
-}
-
-define void @pascal_strings_init() {
-entry:
-  %tid = load i32, ptr @kPascalStringTypeId, align 4
-  %0 = icmp ne i32 %tid, 0
-  br i1 %0, label %exit, label %do_reg
-
-do_reg:                                           ; preds = %entry
-  %new_tid = call i32 @bucle_arc_register_type(ptr @kPascalStringDesc)
-  store i32 %new_tid, ptr @kPascalStringTypeId, align 4
-  br label %exit
-
-exit:                                             ; preds = %do_reg, %entry
-  ret void
 }
 
 define i32 @bucle_arc_register_type(ptr %0) {

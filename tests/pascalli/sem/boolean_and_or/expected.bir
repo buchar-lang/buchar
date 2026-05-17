@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      call void @pascal_strings_init()
       %1 = alloca.ptr()
       %2 = alloca.ptr()
       %3 = alloca.ptr()
@@ -256,6 +257,8 @@ module bucle-module {
       call void @write_cstr(%100)
       call void @write_newline()
       br if.merge41
+  }
+  func pascal_strings_init(): void {
   }
   func pascal_string_from_literal(): ptr {
   }

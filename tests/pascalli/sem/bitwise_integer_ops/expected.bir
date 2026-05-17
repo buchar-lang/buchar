@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      call void @pascal_strings_init()
       %1 = const.i64 6
       %2 = const.i64 3
       %3 = and.i64 %1, %2
@@ -38,6 +39,8 @@ module bucle-module {
       call void @write_newline()
       %22 = const.i64 0
       ret.i32 %22
+  }
+  func pascal_strings_init(): void {
   }
   func write_i64(): void {
   }

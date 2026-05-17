@@ -1617,6 +1617,13 @@ void impl_lower_program(LoweringContext& C,
     C.B.positionAtEnd(&entry);
     C.currentFn = mainFn;
   }
+  // L1b-2: register ARC-managed types before any declarations or user code.
+  // pascal_strings_init is idempotent so the lazy guard in pascal_string_alloc
+  // is a no-op after this explicit call.
+  {
+    Function* initFn = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
+    (void)C.B.call(*initFn, {}, C.B.typeVoid());
+  }
   const auto* decls = child_field(node, declarationsField);
   for (const auto* decl : collect_sequence_items(decls))
     if (C.lowerStmtCallback) C.lowerStmtCallback(decl);

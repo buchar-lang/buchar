@@ -46,10 +46,7 @@ for L1b; see BUCLE infrastructure phases below.
 
   * **L1b-1 — Runtime: string ARC integration** *(complete — see `done.md`)*
 
-  * **L1b-2 — Startup wiring**
-    `src/compiler/lowering/ops/lower_ops.cpp`, `impl_lower_program`:
-    before lowering declarations, emit `call void @pascal_strings_init()`
-    so the string type is registered before any PascalString is allocated.
+  * **L1b-2 — Startup wiring** *(complete — see `done.md`)*
 
   * **L1b-3 — Assignment lowering**
     `src/compiler/lowering/ops/lower_ops.cpp`, `impl_lower_assign` String

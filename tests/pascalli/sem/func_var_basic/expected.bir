@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      call void @pascal_strings_init()
       %4 = alloca.ptr()
       %5 = alloca.ptr()
       %6 = op.ptr()
@@ -13,6 +14,8 @@ module bucle-module {
       call void @write_newline()
       %10 = const.i64 0
       ret.i32 %10
+  }
+  func pascal_strings_init(): void {
   }
   func GetAnswer(): i64 {
     entry:

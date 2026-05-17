@@ -1,12 +1,15 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      call void @pascal_strings_init()
       %4 = const.i64 7
       call void @PrintNum(%4)
       %5 = const.i64 42
       call void @PrintNum(%5)
       %6 = const.i64 0
       ret.i32 %6
+  }
+  func pascal_strings_init(): void {
   }
   func PrintNum(): void {
     entry:

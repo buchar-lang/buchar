@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      call void @pascal_strings_init()
       %1 = alloca.ptr()
       %2 = const.i64 2
       store.i64(%1, %2)
@@ -41,6 +42,8 @@ module bucle-module {
       %8 = const.i64 3
       %9 = icmp.eq.i1 %3, %8
       condbr %9, case.body4, case.otherwise1
+  }
+  func pascal_strings_init(): void {
   }
   func write_i64(): void {
   }
