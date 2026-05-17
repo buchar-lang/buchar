@@ -108,6 +108,8 @@ struct Builder {
   ValueId ptr_null(Type* ptrTy);
   ValueId new_heap(Type* pointeeTy);
   void    dispose_heap(ValueId ptrVal);
+  ValueId arc_retain(ValueId userPtr);   // ARC retain — null-safe; returns same pointer
+  void    arc_release(ValueId userPtr);  // ARC release — null-safe; destructor+free at 0
 
   // ---- dynamic function-type constructor ----
   Type* typeFnV(Type* ret, const std::vector<Type*>& params);

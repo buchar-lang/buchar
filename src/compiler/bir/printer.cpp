@@ -65,9 +65,11 @@ static const char* opName(Op op) {
     case Op::Alloca:   return "alloca";
     case Op::GEP:      return "gep";
     case Op::GEPStruct: return "gep.struct";
-    case Op::PtrNull:  return "ptr.null";
-    case Op::New:      return "new";
-    case Op::Dispose:  return "dispose";
+    case Op::PtrNull:    return "ptr.null";
+    case Op::New:        return "new";
+    case Op::Dispose:    return "dispose";
+    case Op::ArcRetain:  return "arc.retain";
+    case Op::ArcRelease: return "arc.release";
     case Op::Call:     return "call";
     case Op::Ret:      return "ret";
     case Op::Br:       return "br";

@@ -382,4 +382,21 @@ void Builder::dispose_heap(ValueId ptrVal) {
   emit(std::move(I));
 }
 
+ValueId Builder::arc_retain(ValueId userPtr) {
+  Instr I;
+  I.op = Op::ArcRetain;
+  I.hasResult = true;
+  I.ty = typePtr(typeI8()); // returns the same pointer
+  I.ops = {userPtr};
+  return emit(std::move(I)).id;
+}
+
+void Builder::arc_release(ValueId userPtr) {
+  Instr I;
+  I.op = Op::ArcRelease;
+  I.hasResult = false;
+  I.ops = {userPtr};
+  emit(std::move(I));
+}
+
 } // namespace bucle::bir

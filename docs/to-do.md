@@ -99,16 +99,7 @@ complete before L1b begins.
 
 * **B0-1 — API header** *(complete — see `done.md`)*
 
-* **B0-2 — BIR ops**
-  `include/bucle/compiler/bir/instruction.hpp` — add `Op::ArcRetain`, `Op::ArcRelease`
-  to the `Op` enum (after `Dispose`).
-  `include/bucle/compiler/bir/builder.hpp` — declare:
-  `ValueId arc_retain(ValueId ptr)` and `void arc_release(ValueId ptr)`.
-  `src/compiler/bir/builder.cpp` — implement both (emit `Op::ArcRetain` / `Op::ArcRelease`
-  with `hasResult = true` / `false` respectively; operand = ptr).
-  `src/compiler/bir/printer.cpp` — add name cases: `"arc.retain"`, `"arc.release"`.
-  `src/compiler/bir/verifier.cpp` — add verification cases parallel to `Op::Dispose`
-  (single pointer operand; `ArcRetain` has a result, `ArcRelease` does not).
+* **B0-2 — BIR ops** *(complete — see `done.md`)*
 
 * **B0-3 — BIR → LLVM lowering**
   `src/compiler/lowering/bir_to_llvm.cpp` — add cases for `Op::ArcRetain` and
