@@ -1160,16 +1160,14 @@ void impl_lower_assign(LoweringContext& C,
   const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
   if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
     storeSemTy = C.resultType;
-  // String assignment: free old value, deep-copy new value (copy-on-assign, L1a).
-  // Scope-exit cleanup (ARC retain/release) is deferred to L1b.
+  // String assignment (L1b ARC): retain new first (safe against s := s), then
+  // release old, then store. Uses Op::ArcRetain / Op::ArcRelease BIR ops (B0-2).
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::String) {
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-    ValueId oldV = C.B.load_ty(strPtrTy, addrV);
-    Function* freeF = ensure_fn(C, "pascal_string_free", C.B.typeVoid(), {strPtrTy});
-    (void)C.B.call(*freeF, {oldV}, C.B.typeVoid());
-    Function* copyF = ensure_fn(C, "pascal_string_copy_heap", strPtrTy, {strPtrTy});
-    ValueId newV = C.B.call(*copyF, {rhsV}, strPtrTy);
-    C.B.store_ty(strPtrTy, addrV, newV);
+    ValueId retainedV = C.B.arc_retain(rhsV);
+    ValueId oldV      = C.B.load_ty(strPtrTy, addrV);
+    C.B.arc_release(oldV);
+    C.B.store_ty(strPtrTy, addrV, retainedV);
     return;
   }
   // Set assignment: word-by-word copy (addrV and rhsV are both word-array pointers).

@@ -48,11 +48,7 @@ for L1b; see BUCLE infrastructure phases below.
 
   * **L1b-2 — Startup wiring** *(complete — see `done.md`)*
 
-  * **L1b-3 — Assignment lowering**
-    `src/compiler/lowering/ops/lower_ops.cpp`, `impl_lower_assign` String
-    LHS intercept: replace `free(old) + copy_heap(rhs) + store` with:
-    `ArcRetain(rhs)` → `ArcRelease(old)` → `store`. Uses `C.B.arc_retain`
-    and `C.B.arc_release` BIR builder methods (from B0-2).
+  * **L1b-3 — Assignment lowering** *(complete — see `done.md`)*
 
   * **L1b-4 — Scope-exit cleanup**
     `src/compiler/lowering/ops/lower_ops.cpp` — two sites:

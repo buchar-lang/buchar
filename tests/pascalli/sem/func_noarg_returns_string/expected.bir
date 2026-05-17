@@ -6,10 +6,10 @@ module bucle-module {
       %2 = ptr.null.ptr()
       store.ptr(%1, %2)
       %11 = call ptr @GetMessage()
-      %12 = load.ptr(%1)
-      call void @pascal_string_free(%12)
-      %13 = call ptr @pascal_string_copy_heap(%11)
-      store.ptr(%1, %13)
+      %12 = arc.retain.ptr(%11)
+      %13 = load.ptr(%1)
+      arc.release(%13)
+      store.ptr(%1, %12)
       %14 = load.ptr(%1)
       call void @write_cstr(%14)
       call void @write_newline()
@@ -26,18 +26,14 @@ module bucle-module {
       %5 = const.cstr "NoArg works"
       %6 = const.i64 11
       %7 = call ptr @pascal_string_from_literal(%5, %6)
-      %8 = load.ptr(%3)
-      call void @pascal_string_free(%8)
-      %9 = call ptr @pascal_string_copy_heap(%7)
-      store.ptr(%3, %9)
+      %8 = arc.retain.ptr(%7)
+      %9 = load.ptr(%3)
+      arc.release(%9)
+      store.ptr(%3, %8)
       %10 = load.ptr(%3)
       ret.ptr %10
   }
   func pascal_string_from_literal(): ptr {
-  }
-  func pascal_string_free(): void {
-  }
-  func pascal_string_copy_heap(): ptr {
   }
   func write_cstr(): void {
   }

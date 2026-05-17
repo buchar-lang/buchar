@@ -9,10 +9,10 @@ module bucle-module {
       %4 = const.cstr "Hello"
       %5 = const.i64 5
       %6 = call ptr @pascal_string_from_literal(%4, %5)
-      %7 = load.ptr(%1)
-      call void @pascal_string_free(%7)
-      %8 = call ptr @pascal_string_copy_heap(%6)
-      store.ptr(%1, %8)
+      %7 = arc.retain.ptr(%6)
+      %8 = load.ptr(%1)
+      arc.release(%8)
+      store.ptr(%1, %7)
       %9 = load.ptr(%1)
       %10 = call i64 @pascal_string_length(%9)
       store.i64(%3, %10)
@@ -26,10 +26,10 @@ module bucle-module {
       %16 = const.i64 7
       %17 = call ptr @pascal_string_from_literal(%15, %16)
       %18 = call ptr @pascal_string_concat(%14, %17)
-      %19 = load.ptr(%1)
-      call void @pascal_string_free(%19)
-      %20 = call ptr @pascal_string_copy_heap(%18)
-      store.ptr(%1, %20)
+      %19 = arc.retain.ptr(%18)
+      %20 = load.ptr(%1)
+      arc.release(%20)
+      store.ptr(%1, %19)
       %21 = load.ptr(%1)
       call void @write_cstr(%21)
       call void @write_newline()
@@ -39,10 +39,10 @@ module bucle-module {
       %25 = const.i64 1
       %26 = const.i64 5
       %27 = call ptr @pascal_string_copy(%24, %25, %26)
-      %28 = load.ptr(%1)
-      call void @pascal_string_free(%28)
-      %29 = call ptr @pascal_string_copy_heap(%27)
-      store.ptr(%1, %29)
+      %28 = arc.retain.ptr(%27)
+      %29 = load.ptr(%1)
+      arc.release(%29)
+      store.ptr(%1, %28)
       %30 = load.ptr(%1)
       call void @write_cstr(%30)
       call void @write_newline()
@@ -52,10 +52,10 @@ module bucle-module {
       %34 = const.i64 8
       %35 = const.i64 5
       %36 = call ptr @pascal_string_copy(%33, %34, %35)
-      %37 = load.ptr(%1)
-      call void @pascal_string_free(%37)
-      %38 = call ptr @pascal_string_copy_heap(%36)
-      store.ptr(%1, %38)
+      %37 = arc.retain.ptr(%36)
+      %38 = load.ptr(%1)
+      arc.release(%38)
+      store.ptr(%1, %37)
       %39 = load.ptr(%1)
       call void @write_cstr(%39)
       call void @write_newline()
@@ -87,10 +87,6 @@ module bucle-module {
   func pascal_strings_init(): void {
   }
   func pascal_string_from_literal(): ptr {
-  }
-  func pascal_string_free(): void {
-  }
-  func pascal_string_copy_heap(): ptr {
   }
   func pascal_string_length(): i64 {
   }

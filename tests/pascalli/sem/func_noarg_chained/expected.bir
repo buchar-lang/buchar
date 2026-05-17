@@ -6,10 +6,10 @@ module bucle-module {
       %2 = ptr.null.ptr()
       store.ptr(%1, %2)
       %17 = call ptr @Outer()
-      %18 = load.ptr(%1)
-      call void @pascal_string_free(%18)
-      %19 = call ptr @pascal_string_copy_heap(%17)
-      store.ptr(%1, %19)
+      %18 = arc.retain.ptr(%17)
+      %19 = load.ptr(%1)
+      arc.release(%19)
+      store.ptr(%1, %18)
       %20 = load.ptr(%1)
       call void @write_cstr(%20)
       call void @write_newline()
@@ -26,18 +26,14 @@ module bucle-module {
       %5 = const.cstr "inner result"
       %6 = const.i64 12
       %7 = call ptr @pascal_string_from_literal(%5, %6)
-      %8 = load.ptr(%3)
-      call void @pascal_string_free(%8)
-      %9 = call ptr @pascal_string_copy_heap(%7)
-      store.ptr(%3, %9)
+      %8 = arc.retain.ptr(%7)
+      %9 = load.ptr(%3)
+      arc.release(%9)
+      store.ptr(%3, %8)
       %10 = load.ptr(%3)
       ret.ptr %10
   }
   func pascal_string_from_literal(): ptr {
-  }
-  func pascal_string_free(): void {
-  }
-  func pascal_string_copy_heap(): ptr {
   }
   func Outer(): ptr {
     entry:
@@ -45,10 +41,10 @@ module bucle-module {
       %12 = ptr.null.ptr()
       store.ptr(%11, %12)
       %13 = call ptr @Inner()
-      %14 = load.ptr(%11)
-      call void @pascal_string_free(%14)
-      %15 = call ptr @pascal_string_copy_heap(%13)
-      store.ptr(%11, %15)
+      %14 = arc.retain.ptr(%13)
+      %15 = load.ptr(%11)
+      arc.release(%15)
+      store.ptr(%11, %14)
       %16 = load.ptr(%11)
       ret.ptr %16
   }

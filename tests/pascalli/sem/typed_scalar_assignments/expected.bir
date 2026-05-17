@@ -12,10 +12,10 @@ module bucle-module {
       %6 = const.cstr "Hello"
       %7 = const.i64 5
       %8 = call ptr @pascal_string_from_literal(%6, %7)
-      %9 = load.ptr(%2)
-      call void @pascal_string_free(%9)
-      %10 = call ptr @pascal_string_copy_heap(%8)
-      store.ptr(%2, %10)
+      %9 = arc.retain.ptr(%8)
+      %10 = load.ptr(%2)
+      arc.release(%10)
+      store.ptr(%2, %9)
       %11 = const.i64 1
       store.i1(%4, %11)
       %12 = load.f64(%1)
@@ -33,10 +33,6 @@ module bucle-module {
   func pascal_strings_init(): void {
   }
   func pascal_string_from_literal(): ptr {
-  }
-  func pascal_string_free(): void {
-  }
-  func pascal_string_copy_heap(): ptr {
   }
   func write_f64(): void {
   }

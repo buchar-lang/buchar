@@ -30,10 +30,10 @@ entry:
   store ptr null, ptr %0, align 8
   %1 = alloca i64, align 8
   %2 = call ptr @pascal_string_from_literal(ptr @.str.lit.4, i64 5)
-  %3 = load ptr, ptr %0, align 8
-  call void @pascal_string_free(ptr %3)
-  %4 = call ptr @pascal_string_copy_heap(ptr %2)
-  store ptr %4, ptr %0, align 8
+  %3 = call ptr @bucle_arc_retain(ptr %2)
+  %4 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %4)
+  store ptr %3, ptr %0, align 8
   %5 = load ptr, ptr %0, align 8
   %6 = call i64 @pascal_string_length(ptr %5)
   store i64 %6, ptr %1, align 4
@@ -43,28 +43,28 @@ entry:
   %8 = call ptr @pascal_string_from_literal(ptr @.str.lit.12, i64 5)
   %9 = call ptr @pascal_string_from_literal(ptr @.str.lit.15, i64 7)
   %10 = call ptr @pascal_string_concat(ptr %8, ptr %9)
-  %11 = load ptr, ptr %0, align 8
-  call void @pascal_string_free(ptr %11)
-  %12 = call ptr @pascal_string_copy_heap(ptr %10)
-  store ptr %12, ptr %0, align 8
+  %11 = call ptr @bucle_arc_retain(ptr %10)
+  %12 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %12)
+  store ptr %11, ptr %0, align 8
   %13 = load ptr, ptr %0, align 8
   call void @write_cstr(ptr %13)
   call void @write_newline()
   %14 = call ptr @pascal_string_from_literal(ptr @.str.lit.22, i64 12)
   %15 = call ptr @pascal_string_copy(ptr %14, i64 1, i64 5)
-  %16 = load ptr, ptr %0, align 8
-  call void @pascal_string_free(ptr %16)
-  %17 = call ptr @pascal_string_copy_heap(ptr %15)
-  store ptr %17, ptr %0, align 8
+  %16 = call ptr @bucle_arc_retain(ptr %15)
+  %17 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %17)
+  store ptr %16, ptr %0, align 8
   %18 = load ptr, ptr %0, align 8
   call void @write_cstr(ptr %18)
   call void @write_newline()
   %19 = call ptr @pascal_string_from_literal(ptr @.str.lit.31, i64 12)
   %20 = call ptr @pascal_string_copy(ptr %19, i64 8, i64 5)
-  %21 = load ptr, ptr %0, align 8
-  call void @pascal_string_free(ptr %21)
-  %22 = call ptr @pascal_string_copy_heap(ptr %20)
-  store ptr %22, ptr %0, align 8
+  %21 = call ptr @bucle_arc_retain(ptr %20)
+  %22 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %22)
+  store ptr %21, ptr %0, align 8
   %23 = load ptr, ptr %0, align 8
   call void @write_cstr(ptr %23)
   call void @write_newline()
@@ -111,18 +111,6 @@ entry:
   %4 = getelementptr inbounds nuw %PascalString, ptr %s, i32 0, i32 0
   store i64 %1, ptr %4, align 4
   ret ptr %s
-}
-
-define void @pascal_string_free(ptr %0) {
-entry:
-  call void @bucle_arc_release(ptr %0)
-  ret void
-}
-
-define ptr @pascal_string_copy_heap(ptr %0) {
-entry:
-  %1 = call ptr @bucle_arc_retain(ptr %0)
-  ret ptr %1
 }
 
 define i64 @pascal_string_length(ptr %0) {
@@ -221,7 +209,22 @@ miss:                                             ; preds = %entry
   ret i64 0
 }
 
-declare i32 @printf(ptr, ...)
+define ptr @bucle_arc_retain(ptr %0) {
+entry:
+  %1 = icmp eq ptr %0, null
+  br i1 %1, label %exit, label %do_retain
+
+do_retain:                                        ; preds = %entry
+  %hdr = getelementptr i8, ptr %0, i64 -16
+  %rcp = getelementptr inbounds nuw %BucleArcHeader, ptr %hdr, i32 0, i32 0
+  %rc = load i64, ptr %rcp, align 4
+  %2 = add i64 %rc, 1
+  store i64 %2, ptr %rcp, align 4
+  br label %exit
+
+exit:                                             ; preds = %do_retain, %entry
+  ret ptr %0
+}
 
 define void @bucle_arc_release(ptr %0) {
 entry:
@@ -260,6 +263,8 @@ exit:                                             ; preds = %skip_dtor, %do_rele
   ret void
 }
 
+declare i32 @printf(ptr, ...)
+
 define internal ptr @pascal_string_alloc(i64 %0) {
 entry:
   call void @pascal_strings_init()
@@ -278,23 +283,6 @@ entry:
 }
 
 declare ptr @memcpy(ptr, ptr, i64)
-
-define ptr @bucle_arc_retain(ptr %0) {
-entry:
-  %1 = icmp eq ptr %0, null
-  br i1 %1, label %exit, label %do_retain
-
-do_retain:                                        ; preds = %entry
-  %hdr = getelementptr i8, ptr %0, i64 -16
-  %rcp = getelementptr inbounds nuw %BucleArcHeader, ptr %hdr, i32 0, i32 0
-  %rc = load i64, ptr %rcp, align 4
-  %2 = add i64 %rc, 1
-  store i64 %2, ptr %rcp, align 4
-  br label %exit
-
-exit:                                             ; preds = %do_retain, %entry
-  ret ptr %0
-}
 
 declare ptr @malloc(i64)
 

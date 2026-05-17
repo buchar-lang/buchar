@@ -22,10 +22,10 @@ entry:
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8
   %1 = call ptr @pascal_string_from_literal(ptr @.str.lit.3, i64 11)
-  %2 = load ptr, ptr %0, align 8
-  call void @pascal_string_free(ptr %2)
-  %3 = call ptr @pascal_string_copy_heap(ptr %1)
-  store ptr %3, ptr %0, align 8
+  %2 = call ptr @bucle_arc_retain(ptr %1)
+  %3 = load ptr, ptr %0, align 8
+  call void @bucle_arc_release(ptr %3)
+  store ptr %2, ptr %0, align 8
   %4 = call ptr @pascal_string_from_literal(ptr @.str.lit.8, i64 6)
   %5 = load ptr, ptr %0, align 8
   call void @pascal_string_insert(ptr %4, ptr %5, i64 6)
@@ -70,18 +70,6 @@ entry:
   %4 = getelementptr inbounds nuw %PascalString, ptr %s, i32 0, i32 0
   store i64 %1, ptr %4, align 4
   ret ptr %s
-}
-
-define void @pascal_string_free(ptr %0) {
-entry:
-  call void @bucle_arc_release(ptr %0)
-  ret void
-}
-
-define ptr @pascal_string_copy_heap(ptr %0) {
-entry:
-  %1 = call ptr @bucle_arc_retain(ptr %0)
-  ret ptr %1
 }
 
 define void @pascal_string_insert(ptr %0, ptr %1, i64 %2) {
@@ -152,7 +140,22 @@ entry:
   ret i64 %2
 }
 
-declare i32 @printf(ptr, ...)
+define ptr @bucle_arc_retain(ptr %0) {
+entry:
+  %1 = icmp eq ptr %0, null
+  br i1 %1, label %exit, label %do_retain
+
+do_retain:                                        ; preds = %entry
+  %hdr = getelementptr i8, ptr %0, i64 -16
+  %rcp = getelementptr inbounds nuw %BucleArcHeader, ptr %hdr, i32 0, i32 0
+  %rc = load i64, ptr %rcp, align 4
+  %2 = add i64 %rc, 1
+  store i64 %2, ptr %rcp, align 4
+  br label %exit
+
+exit:                                             ; preds = %do_retain, %entry
+  ret ptr %0
+}
 
 define void @bucle_arc_release(ptr %0) {
 entry:
@@ -191,6 +194,8 @@ exit:                                             ; preds = %skip_dtor, %do_rele
   ret void
 }
 
+declare i32 @printf(ptr, ...)
+
 define internal ptr @pascal_string_alloc(i64 %0) {
 entry:
   call void @pascal_strings_init()
@@ -209,23 +214,6 @@ entry:
 }
 
 declare ptr @memcpy(ptr, ptr, i64)
-
-define ptr @bucle_arc_retain(ptr %0) {
-entry:
-  %1 = icmp eq ptr %0, null
-  br i1 %1, label %exit, label %do_retain
-
-do_retain:                                        ; preds = %entry
-  %hdr = getelementptr i8, ptr %0, i64 -16
-  %rcp = getelementptr inbounds nuw %BucleArcHeader, ptr %hdr, i32 0, i32 0
-  %rc = load i64, ptr %rcp, align 4
-  %2 = add i64 %rc, 1
-  store i64 %2, ptr %rcp, align 4
-  br label %exit
-
-exit:                                             ; preds = %do_retain, %entry
-  ret ptr %0
-}
 
 declare ptr @malloc(i64)
 

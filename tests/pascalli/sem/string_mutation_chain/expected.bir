@@ -8,10 +8,10 @@ module bucle-module {
       %3 = const.cstr "abcdef"
       %4 = const.i64 6
       %5 = call ptr @pascal_string_from_literal(%3, %4)
-      %6 = load.ptr(%1)
-      call void @pascal_string_free(%6)
-      %7 = call ptr @pascal_string_copy_heap(%5)
-      store.ptr(%1, %7)
+      %6 = arc.retain.ptr(%5)
+      %7 = load.ptr(%1)
+      arc.release(%7)
+      store.ptr(%1, %6)
       %8 = load.ptr(%1)
       %9 = const.i64 4
       %10 = const.i64 3
@@ -41,10 +41,6 @@ module bucle-module {
   func pascal_strings_init(): void {
   }
   func pascal_string_from_literal(): ptr {
-  }
-  func pascal_string_free(): void {
-  }
-  func pascal_string_copy_heap(): ptr {
   }
   func pascal_string_delete(): void {
   }
