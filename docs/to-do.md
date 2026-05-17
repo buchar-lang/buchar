@@ -32,11 +32,48 @@ for L1b; see BUCLE infrastructure phases below.
 * **B0 — ARC framework** — see BUCLE infrastructure phases below; prerequisite for L1b.
 
 * **L1b — Strings on ARC**
+
   Replaces copy-on-assign with `Op::ArcRetain` / `Op::ArcRelease`. Strings
   registered with the ARC type registry at program startup. Assignment = retain
   (no copy); scope-exit = release. Same L1a golden tests must still pass.
-  New test `string_aliasing` verifies shared-backing semantics (two variables,
-  one backing buffer; mutation visible through both).
+
+  Known limitation accepted for L1b: string temporaries produced by
+  `pascal_string_from_literal`, `Concat`, and `Copy` that are not stored
+  in a named variable carry one unbalanced reference and leak. Eliminating
+  this requires an ownership-tracking pass (deferred beyond L1b).
+
+  **Sub-phases:**
+
+  * **L1b-1 — Runtime: string ARC integration** *(complete — see `done.md`)*
+
+  * **L1b-2 — Startup wiring**
+    `src/compiler/lowering/ops/lower_ops.cpp`, `impl_lower_program`:
+    before lowering declarations, emit `call void @pascal_strings_init()`
+    so the string type is registered before any PascalString is allocated.
+
+  * **L1b-3 — Assignment lowering**
+    `src/compiler/lowering/ops/lower_ops.cpp`, `impl_lower_assign` String
+    LHS intercept: replace `free(old) + copy_heap(rhs) + store` with:
+    `ArcRetain(rhs)` → `ArcRelease(old)` → `store`. Uses `C.B.arc_retain`
+    and `C.B.arc_release` BIR builder methods (from B0-2).
+
+  * **L1b-4 — Scope-exit cleanup**
+    `src/compiler/lowering/ops/lower_ops.cpp` — two sites:
+
+    — `impl_lower_program`: before the final `ret_i32(0)`, emit
+    `ArcRelease` for every string-typed variable slot in `C.slots`.
+
+    — `impl_lower_routine_decl`: before emitting the function return,
+    emit `ArcRelease` for every string-typed local variable slot in
+    `C.slots`. The `C.resultSlot` for a string-returning function is
+    NOT released (ownership transferred to caller).
+
+  * **L1b-5 — Golden tests**
+    Write `tests/pascalli/sem/string_aliasing/main.pas`:
+    `s := 'hello'; t := s; Insert(' world', s, 6); writeln(s); writeln(t);`
+    Expected: both lines print `hello world` (Insert mutates the shared
+    backing buffer; visible through both variables).
+    Force-refresh all string golden tests (IR changes). `run_sem.py` → OK.
 
 ---
 

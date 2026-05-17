@@ -333,22 +333,91 @@ static llvm::Function* getOrCreatePascalStringAlloc(llvm::Module& M, llvm::LLVMC
   return getOrCreateStrFn(M, C, "pascal_string_alloc", ptrTy, {llvm::Type::getInt64Ty(C)});
 }
 
+// ARC function helpers — used by string runtime functions under L1b.
+static llvm::Function* getOrCreateBucleArcAlloc(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "bucle_arc_alloc", ptrTy, {llvm::Type::getInt32Ty(C)});
+}
+
+static llvm::Function* getOrCreateBucleArcRetain(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "bucle_arc_retain", ptrTy, {ptrTy});
+}
+
+static llvm::Function* getOrCreateBucleArcRelease(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "bucle_arc_release", llvm::Type::getVoidTy(C), {ptrTy});
+}
+
+static llvm::Function* getOrCreateBucleArcRegisterType(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "bucle_arc_register_type", llvm::Type::getInt32Ty(C), {ptrTy});
+}
+
+// Global holding the registered string type_id; set by pascal_strings_init().
+static llvm::GlobalVariable* getOrCreatePascalStringTypeId(llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kPascalStringTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantInt::get(i32Ty, 0), "kPascalStringTypeId");
+}
+
+// Forward declaration — defined in the ARC B0 section below.
+static llvm::StructType* getBucleArcTypeDescStructTy(llvm::LLVMContext& C);
+
+// Global BucleArcTypeDesc for the PascalString type.
+// Created lazily by definePascalStringsInitBodyIfNeeded.
+static llvm::GlobalVariable* getOrCreatePascalStringDesc(llvm::Module& M, llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kPascalStringDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  // typeName: pointer to "string" C string constant.
+  auto* typeNameG = getOrCreateCString(M, C, ".str.pascal_typename", "string");
+  // destructor: declared here, body filled by definePascalStringArcDestructorBodyIfNeeded.
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("pascal_string_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,                             // typeName (ptr to "string\0")
+       llvm::ConstantInt::get(i64Ty, 24),     // payloadSize = sizeof(PascalString)
+       dtorF,                                  // destructor
+       null, null, null});                     // copy, trace, repr: not implemented
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kPascalStringDesc");
+}
+
 // pascal_string_alloc(i64 cap) -> ptr
-// Allocates PascalString header + data buffer of cap+1 bytes; len=0.
+// Allocates an ARC-managed PascalString payload + data buffer of cap+1 bytes; len=0.
+// Calls pascal_strings_init() lazily so programs that omit explicit startup wiring
+// still work correctly (init is idempotent — registers only once).
 // Declared lazily by callers (from_literal, concat, copy) via getOrCreatePascalStringAlloc.
 static void definePascalStringAllocBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("pascal_string_alloc");
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
   auto& C = M.getContext();
-  auto* i8Ty   = llvm::Type::getInt8Ty(C);
-  auto* i64Ty  = llvm::Type::getInt64Ty(C);
-  auto* strTy = getPascalStringStructTy(C);
+  auto* i8Ty    = llvm::Type::getInt8Ty(C);
+  auto* i32Ty   = llvm::Type::getInt32Ty(C);
+  auto* i64Ty   = llvm::Type::getInt64Ty(C);
+  auto* strTy   = getPascalStringStructTy(C);
   auto* mallocF = getOrCreateMalloc(M, C);
+  auto* allocF  = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG    = getOrCreatePascalStringTypeId(M, C);
+  // Declare pascal_strings_init() so the lazy-init call can be emitted.
+  auto* initFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("pascal_strings_init", initFT).getCallee());
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
-  // Allocate struct: sizeof({i64,i64,ptr}) = 24 bytes on 64-bit.
-  auto* s = B.CreateCall(mallocF, {llvm::ConstantInt::get(i64Ty, 24)}, "s");
+  // Lazy init: ensures the string type is registered before the first allocation.
+  B.CreateCall(initF, {});
+  // Allocate ARC-managed struct via bucle_arc_alloc(kPascalStringTypeId).
+  // Returns a pointer to the 24-byte PascalString payload (header is 16 bytes before it).
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* s   = B.CreateCall(allocF, {tid}, "s");
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(strTy, s, 0));
   B.CreateStore(W->getArg(0),                      B.CreateStructGEP(strTy, s, 1));
   auto* dataSz = B.CreateAdd(W->getArg(0), llvm::ConstantInt::get(i64Ty, 1), "dsz");
@@ -359,26 +428,16 @@ static void definePascalStringAllocBodyIfNeeded(llvm::Module& M) {
 }
 
 // pascal_string_free(ptr s) -> void
-// Null-safe: frees data buffer then the struct itself.
+// Delegates to bucle_arc_release; ARC calls the destructor (which frees data) then
+// frees the header+struct block. Null-safety is inside bucle_arc_release.
 static void definePascalStringFreeBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("pascal_string_free");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
-  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* strTy = getPascalStringStructTy(C);
-  auto* freeF = getOrCreateFree(M, C);
-  auto* null  = llvm::ConstantPointerNull::get(i8Ptr);
-  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
-  auto* freeBB  = llvm::BasicBlock::Create(C, "do_free", W);
-  auto* exitBB  = llvm::BasicBlock::Create(C, "exit", W);
-  llvm::IRBuilder<> B(entryBB);
-  B.CreateCondBr(B.CreateICmpEQ(W->getArg(0), null), exitBB, freeBB);
-  B.SetInsertPoint(freeBB);
-  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
-  B.CreateCall(freeF, {data});
-  B.CreateCall(freeF, {W->getArg(0)});
-  B.CreateBr(exitBB);
-  B.SetInsertPoint(exitBB);
+  auto* releaseF = getOrCreateBucleArcRelease(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(releaseF, {W->getArg(0)});
   B.CreateRetVoid();
 }
 
@@ -488,21 +547,16 @@ static void definePascalStringCopyBodyIfNeeded(llvm::Module& M) {
 }
 
 // pascal_string_copy_heap(ptr s) -> ptr
-// Deep copy for copy-on-assign: duplicates the full string.
+// ARC: retain the existing PascalString instead of making a deep copy.
+// Both the caller's variable and the new slot will share the same backing buffer.
 static void definePascalStringCopyHeapBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("pascal_string_copy_heap");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
-  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* copyFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty, i64Ty}, false);
-  auto* copyF  = llvm::cast<llvm::Function>(
-      M.getOrInsertFunction("pascal_string_copy", copyFT).getCallee());
+  auto* retainF = getOrCreateBucleArcRetain(M, C);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
-  auto* big = llvm::ConstantInt::get(i64Ty, 0x7FFFFFFFFFFFFFFFLL);
-  B.CreateRet(B.CreateCall(copyF,
-      {W->getArg(0), llvm::ConstantInt::get(i64Ty, 1), big}));
+  B.CreateRet(B.CreateCall(retainF, {W->getArg(0)}));
 }
 
 // pascal_string_pos(ptr sub, ptr s) -> i64
@@ -721,6 +775,52 @@ static void definePascalSetFillRangeBodyIfNeeded(llvm::Module& M) {
   phi->addIncoming(iNext, bodyBB);
   B.CreateBr(headerBB);
 
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// ---- String ARC integration (L1b) ----
+
+// pascal_string_arc_destructor(ptr payload) -> void
+// Called by bucle_arc_release when the PascalString refcount reaches zero.
+// Frees the data buffer; the ARC runtime frees the header+struct block itself.
+static void definePascalStringArcDestructorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_arc_destructor");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  B.CreateCall(freeF, {data});
+  B.CreateRetVoid();
+}
+
+// pascal_strings_init() -> void
+// Idempotent: registers the PascalString type only if not yet registered
+// (kPascalStringTypeId == 0). Safe to call multiple times; also called
+// lazily from pascal_string_alloc for programs that skip explicit startup wiring.
+static void definePascalStringsInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_strings_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* regF  = getOrCreateBucleArcRegisterType(M, C);
+  auto* descG = getOrCreatePascalStringDesc(M, C);
+  auto* tidG  = getOrCreatePascalStringTypeId(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",   W);
+  auto* doRegBB = llvm::BasicBlock::Create(C, "do_reg",  W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",    W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  // If type_id != 0 it is already registered — skip.
+  B.CreateCondBr(B.CreateICmpNE(tid, llvm::ConstantInt::get(i32Ty, 0)), exitBB, doRegBB);
+  B.SetInsertPoint(doRegBB);
+  auto* newTid = B.CreateCall(regF, {descG}, "new_tid");
+  B.CreateStore(newTid, tidG);
+  B.CreateBr(exitBB);
   B.SetInsertPoint(exitBB);
   B.CreateRetVoid();
 }
@@ -964,15 +1064,19 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   definePascalTruncBodyIfNeeded(module);
   definePascalRoundBodyIfNeeded(module);
   definePascalOrdBoolBodyIfNeeded(module);
-  // String runtime (L1a): callers first so internal functions are declared
-  // before their body-fillers run. pascal_string_alloc is declared by
-  // from_literal/concat/copy; pascal_string_copy is declared by copy_heap.
+  // String runtime (L1a + L1b) — dependency order:
+  //   from_literal/concat/copy_heap declare pascal_string_alloc;
+  //   pascal_string_alloc (when filled) declares pascal_strings_init;
+  //   pascal_strings_init (when filled) creates kPascalStringDesc which declares
+  //   pascal_string_arc_destructor. Each body-filler runs after its function is declared.
   definePascalStringFreeBodyIfNeeded(module);
-  definePascalStringFromLiteralBodyIfNeeded(module);  // declares pascal_string_alloc
-  definePascalStringConcatBodyIfNeeded(module);        // declares pascal_string_alloc
-  definePascalStringCopyHeapBodyIfNeeded(module);      // declares pascal_string_copy
-  definePascalStringAllocBodyIfNeeded(module);         // fills body (if declared)
-  definePascalStringCopyBodyIfNeeded(module);          // fills body (if declared)
+  definePascalStringFromLiteralBodyIfNeeded(module);   // declares pascal_string_alloc
+  definePascalStringConcatBodyIfNeeded(module);         // declares pascal_string_alloc
+  definePascalStringCopyHeapBodyIfNeeded(module);       // declares pascal_string_copy
+  definePascalStringAllocBodyIfNeeded(module);          // fills alloc; declares pascal_strings_init
+  definePascalStringCopyBodyIfNeeded(module);           // fills copy
+  definePascalStringsInitBodyIfNeeded(module);          // fills init; declares pascal_string_arc_destructor
+  definePascalStringArcDestructorBodyIfNeeded(module);  // fills destructor
   definePascalStringLengthBodyIfNeeded(module);
   definePascalStringPosBodyIfNeeded(module);
   definePascalStringEqBodyIfNeeded(module);
