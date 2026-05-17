@@ -120,6 +120,14 @@
             PUSH RC                               // [FunctionTypeSpecASTNode]
         }
     ,
+    // Set type: 'set of <type>'
+    'set' 'of' <type_specification> : {
+            POP RA;                               // RA = element type spec
+            CREATE RB SetTypeSpecASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB                               // [SetTypeSpecASTNode]
+        }
+    ,
     'array' '[' <number> '..' <number> ']' 'of' : {
             POP RA;                               // RA = high bound
             POP RB;                               // RB = low bound

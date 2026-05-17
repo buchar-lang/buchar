@@ -352,16 +352,16 @@ struct _Node_after_ident_operand_forking {
 };
 static const _Node_after_ident_operand_forking g_nodes_after_ident_operand_forking[] = {
   { 1, 2000, 1, 3, g_code_after_ident_operand_forking_0, (int)(sizeof(g_code_after_ident_operand_forking_0)/sizeof(g_code_after_ident_operand_forking_0[0])), -1, "'('" },
-  { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 5, "<argument_list>" },
+  { 2, 0, 2, -1, g_code_after_ident_operand_forking_1, (int)(sizeof(g_code_after_ident_operand_forking_1)/sizeof(g_code_after_ident_operand_forking_1[0])), 6, "<argument_list>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
   { 1, 2002, 4, 8, g_code_after_ident_operand_forking_3, (int)(sizeof(g_code_after_ident_operand_forking_3)/sizeof(g_code_after_ident_operand_forking_3[0])), -1, "'['" },
-  { 2, 0, 5, -1, nullptr, 0, 3, "<expression>" },
+  { 2, 0, 5, -1, nullptr, 0, 4, "<expression>" },
   { 1, 2003, 6, -1, g_code_after_ident_operand_forking_5, (int)(sizeof(g_code_after_ident_operand_forking_5)/sizeof(g_code_after_ident_operand_forking_5[0])), -1, "']'" },
   { 2, 0, 6, 7, nullptr, 0, 7, "<subscript_continuation>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
   { 1, 2004, 9, 12, g_code_after_ident_operand_forking_8, (int)(sizeof(g_code_after_ident_operand_forking_8)/sizeof(g_code_after_ident_operand_forking_8[0])), -1, "'.'" },
-  { 2, 0, 10, -1, g_code_after_ident_operand_forking_9, (int)(sizeof(g_code_after_ident_operand_forking_9)/sizeof(g_code_after_ident_operand_forking_9[0])), 12, "<identifier>" },
-  { 2, 0, 10, 11, nullptr, 0, 6, "<field_access_continuation>" },
+  { 2, 0, 10, -1, g_code_after_ident_operand_forking_9, (int)(sizeof(g_code_after_ident_operand_forking_9)/sizeof(g_code_after_ident_operand_forking_9[0])), 10, "<identifier>" },
+  { 2, 0, 10, 11, nullptr, 0, 9, "<field_access_continuation>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
   { 1, 2005, -1, 13, g_code_after_ident_operand_forking_12, (int)(sizeof(g_code_after_ident_operand_forking_12)/sizeof(g_code_after_ident_operand_forking_12[0])), -1, "'^'" },
   { 0, 0, -1, -1, g_code_after_ident_operand_forking_13, (int)(sizeof(g_code_after_ident_operand_forking_13)/sizeof(g_code_after_ident_operand_forking_13[0])), -1, nullptr },
@@ -391,11 +391,11 @@ int PascalliParser::parse_after_ident_operand_forking() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_argument_list(); break;
-          case 3: mr = this->parse_expression(); break;
+          case 6: mr = this->parse_argument_list(); break;
+          case 4: mr = this->parse_expression(); break;
           case 7: mr = this->parse_subscript_continuation(); break;
-          case 12: mr = this->parse_identifier(); break;
-          case 6: mr = this->parse_field_access_continuation(); break;
+          case 10: mr = this->parse_identifier(); break;
+          case 9: mr = this->parse_field_access_continuation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -476,9 +476,9 @@ struct _Node_expression {
 	const char* expected; 
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 29, "<simple_expression>" },
-  { 2, 0, 2, 3, nullptr, 0, 25, "<binary_operands_relational>" },
-  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 29, "<simple_expression>" },
+  { 2, 0, 1, -1, nullptr, 0, 32, "<simple_expression>" },
+  { 2, 0, 2, 3, nullptr, 0, 28, "<binary_operands_relational>" },
+  { 2, 0, 1, -1, g_code_expression_2, (int)(sizeof(g_code_expression_2)/sizeof(g_code_expression_2[0])), 32, "<simple_expression>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -506,8 +506,8 @@ int PascalliParser::parse_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_simple_expression(); break;
-          case 25: mr = this->parse_binary_operands_relational(); break;
+          case 32: mr = this->parse_simple_expression(); break;
+          case 28: mr = this->parse_binary_operands_relational(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -623,7 +623,7 @@ struct _Node_subscript_continuation {
 };
 static const _Node_subscript_continuation g_nodes_subscript_continuation[] = {
   { 1, 2002, 1, -1, g_code_subscript_continuation_0, (int)(sizeof(g_code_subscript_continuation_0)/sizeof(g_code_subscript_continuation_0[0])), -1, "'['" },
-  { 2, 0, 2, -1, nullptr, 0, 3, "<expression>" },
+  { 2, 0, 2, -1, nullptr, 0, 4, "<expression>" },
   { 1, 2003, -1, -1, g_code_subscript_continuation_2, (int)(sizeof(g_code_subscript_continuation_2)/sizeof(g_code_subscript_continuation_2[0])), -1, "']'" },
 };
 
@@ -651,7 +651,7 @@ int PascalliParser::parse_subscript_continuation() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 3: mr = this->parse_expression(); break;
+          case 4: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -775,7 +775,7 @@ struct _Node_field_access_continuation {
 };
 static const _Node_field_access_continuation g_nodes_field_access_continuation[] = {
   { 1, 2004, 1, -1, g_code_field_access_continuation_0, (int)(sizeof(g_code_field_access_continuation_0)/sizeof(g_code_field_access_continuation_0[0])), -1, "'.'" },
-  { 2, 0, -1, -1, g_code_field_access_continuation_1, (int)(sizeof(g_code_field_access_continuation_1)/sizeof(g_code_field_access_continuation_1[0])), 12, "<identifier>" },
+  { 2, 0, -1, -1, g_code_field_access_continuation_1, (int)(sizeof(g_code_field_access_continuation_1)/sizeof(g_code_field_access_continuation_1[0])), 10, "<identifier>" },
 };
 
 int PascalliParser::parse_field_access_continuation() {
@@ -802,7 +802,7 @@ int PascalliParser::parse_field_access_continuation() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 12: mr = this->parse_identifier(); break;
+          case 10: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -813,6 +813,409 @@ int PascalliParser::parse_field_access_continuation() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "field_access_continuation");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_set_element_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SetElementRangeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "LOW",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "HIGH",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_set_element {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_set_element g_nodes_set_element[] = {
+  { 2, 0, 1, -1, nullptr, 0, 4, "<expression>" },
+  { 1, 2006, 2, 3, nullptr, 0, -1, "'..'" },
+  { 2, 0, 1, -1, g_code_set_element_2, (int)(sizeof(g_code_set_element_2)/sizeof(g_code_set_element_2[0])), 4, "<expression>" },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+};
+
+int PascalliParser::parse_set_element() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "set_element");
+  for (;;) {
+    const auto& N = g_nodes_set_element[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "set_element");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 4: mr = this->parse_expression(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "set_element");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_set_element_list_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_set_element_list_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_set_element_list_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_set_element_list {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_set_element_list g_nodes_set_element_list[] = {
+  { 2, 0, 1, -1, g_code_set_element_list_0, (int)(sizeof(g_code_set_element_list_0)/sizeof(g_code_set_element_list_0[0])), 8, "<set_element>" },
+  { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 1, -1, g_code_set_element_list_2, (int)(sizeof(g_code_set_element_list_2)/sizeof(g_code_set_element_list_2[0])), 8, "<set_element>" },
+  { 0, 0, -1, -1, g_code_set_element_list_3, (int)(sizeof(g_code_set_element_list_3)/sizeof(g_code_set_element_list_3[0])), -1, nullptr },
+};
+
+int PascalliParser::parse_set_element_list() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "set_element_list");
+  for (;;) {
+    const auto& N = g_nodes_set_element_list[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "set_element_list");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 8: mr = this->parse_set_element(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "set_element_list");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_set_literal_0[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "SetLiteralASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_set_literal_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ELEMENTS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_set_literal {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_set_literal g_nodes_set_literal[] = {
+  { 1, 2002, 1, -1, g_code_set_literal_0, (int)(sizeof(g_code_set_literal_0)/sizeof(g_code_set_literal_0[0])), -1, "'['" },
+  { 2, 0, 1, 2, g_code_set_literal_1, (int)(sizeof(g_code_set_literal_1)/sizeof(g_code_set_literal_1[0])), 1, "<set_element_list>" },
+  { 0, 0, 3, -1, nullptr, 0, -1, nullptr },
+  { 1, 2003, -1, -1, nullptr, 0, -1, "']'" },
+};
+
+int PascalliParser::parse_set_literal() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "set_literal");
+  for (;;) {
+    const auto& N = g_nodes_set_literal[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "set_literal");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 1: mr = this->parse_set_element_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "set_literal");
           return 0;
         } else {
           return -1;
@@ -874,7 +1277,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -884,7 +1287,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_9[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -934,7 +1337,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_10[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_12[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -944,7 +1347,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_11[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_12[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_13[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -994,7 +1397,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_12[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_13[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_14[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -1004,7 +1407,7 @@ static const ::bucle::ast::assembler::Instr g_code_operand_13[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_operand_14[] = {
+static const ::bucle::ast::assembler::Instr g_code_operand_15[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -1065,23 +1468,24 @@ struct _Node_operand {
 	const char* expected; 
 };
 static const _Node_operand g_nodes_operand[] = {
-  { 1, 2006, 1, 2, nullptr, 0, -1, "'@'" },
-  { 2, 0, -1, -1, g_code_operand_1, (int)(sizeof(g_code_operand_1)/sizeof(g_code_operand_1[0])), 12, "<identifier>" },
-  { 1, 2007, -1, 3, g_code_operand_2, (int)(sizeof(g_code_operand_2)/sizeof(g_code_operand_2[0])), -1, "'nil'" },
-  { 2, 0, 4, 5, nullptr, 0, 12, "<identifier>" },
-  { 2, 0, -1, -1, nullptr, 0, 2, "<after_ident_operand_forking>" },
-  { 2, 0, -1, 6, nullptr, 0, 14, "<number>" },
-  { 2, 0, -1, 7, nullptr, 0, 16, "<string>" },
-  { 2, 0, -1, 8, nullptr, 0, 1, "<true>" },
-  { 2, 0, -1, 9, nullptr, 0, 20, "<false>" },
-  { 1, 2008, 10, 11, g_code_operand_9, (int)(sizeof(g_code_operand_9)/sizeof(g_code_operand_9[0])), -1, "'-'" },
-  { 2, 0, -1, -1, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), 11, "<operand>" },
-  { 1, 2009, 12, 13, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), -1, "'+'" },
-  { 2, 0, -1, -1, g_code_operand_12, (int)(sizeof(g_code_operand_12)/sizeof(g_code_operand_12[0])), 11, "<operand>" },
-  { 1, 2010, 14, 15, g_code_operand_13, (int)(sizeof(g_code_operand_13)/sizeof(g_code_operand_13[0])), -1, "'not'" },
-  { 2, 0, -1, -1, g_code_operand_14, (int)(sizeof(g_code_operand_14)/sizeof(g_code_operand_14[0])), 11, "<operand>" },
-  { 1, 2000, 16, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 17, -1, nullptr, 0, 3, "<expression>" },
+  { 1, 2008, 1, 2, nullptr, 0, -1, "'@'" },
+  { 2, 0, -1, -1, g_code_operand_1, (int)(sizeof(g_code_operand_1)/sizeof(g_code_operand_1[0])), 10, "<identifier>" },
+  { 1, 2009, -1, 3, g_code_operand_2, (int)(sizeof(g_code_operand_2)/sizeof(g_code_operand_2[0])), -1, "'nil'" },
+  { 2, 0, -1, 4, nullptr, 0, 13, "<set_literal>" },
+  { 2, 0, 5, 6, nullptr, 0, 10, "<identifier>" },
+  { 2, 0, -1, -1, nullptr, 0, 3, "<after_ident_operand_forking>" },
+  { 2, 0, -1, 7, nullptr, 0, 18, "<number>" },
+  { 2, 0, -1, 8, nullptr, 0, 20, "<string>" },
+  { 2, 0, -1, 9, nullptr, 0, 2, "<true>" },
+  { 2, 0, -1, 10, nullptr, 0, 24, "<false>" },
+  { 1, 2010, 11, 12, g_code_operand_10, (int)(sizeof(g_code_operand_10)/sizeof(g_code_operand_10[0])), -1, "'-'" },
+  { 2, 0, -1, -1, g_code_operand_11, (int)(sizeof(g_code_operand_11)/sizeof(g_code_operand_11[0])), 16, "<operand>" },
+  { 1, 2011, 13, 14, g_code_operand_12, (int)(sizeof(g_code_operand_12)/sizeof(g_code_operand_12[0])), -1, "'+'" },
+  { 2, 0, -1, -1, g_code_operand_13, (int)(sizeof(g_code_operand_13)/sizeof(g_code_operand_13[0])), 16, "<operand>" },
+  { 1, 2012, 15, 16, g_code_operand_14, (int)(sizeof(g_code_operand_14)/sizeof(g_code_operand_14[0])), -1, "'not'" },
+  { 2, 0, -1, -1, g_code_operand_15, (int)(sizeof(g_code_operand_15)/sizeof(g_code_operand_15[0])), 16, "<operand>" },
+  { 1, 2000, 17, -1, nullptr, 0, -1, "'('" },
+  { 2, 0, 18, -1, nullptr, 0, 4, "<expression>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -1109,14 +1513,15 @@ int PascalliParser::parse_operand() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 12: mr = this->parse_identifier(); break;
-          case 2: mr = this->parse_after_ident_operand_forking(); break;
-          case 14: mr = this->parse_number(); break;
-          case 16: mr = this->parse_string(); break;
-          case 1: mr = this->parse_true(); break;
-          case 20: mr = this->parse_false(); break;
-          case 11: mr = this->parse_operand(); break;
-          case 3: mr = this->parse_expression(); break;
+          case 10: mr = this->parse_identifier(); break;
+          case 13: mr = this->parse_set_literal(); break;
+          case 3: mr = this->parse_after_ident_operand_forking(); break;
+          case 18: mr = this->parse_number(); break;
+          case 20: mr = this->parse_string(); break;
+          case 2: mr = this->parse_true(); break;
+          case 24: mr = this->parse_false(); break;
+          case 16: mr = this->parse_operand(); break;
+          case 4: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1381,15 +1786,15 @@ struct _Node_binary_operands_first_priority {
 	const char* expected; 
 };
 static const _Node_binary_operands_first_priority g_nodes_binary_operands_first_priority[] = {
-  { 1, 2011, -1, 1, g_code_binary_operands_first_priority_0, (int)(sizeof(g_code_binary_operands_first_priority_0)/sizeof(g_code_binary_operands_first_priority_0[0])), -1, "'*'" },
-  { 1, 2012, -1, 2, g_code_binary_operands_first_priority_1, (int)(sizeof(g_code_binary_operands_first_priority_1)/sizeof(g_code_binary_operands_first_priority_1[0])), -1, "'/'" },
-  { 1, 2013, -1, 3, g_code_binary_operands_first_priority_2, (int)(sizeof(g_code_binary_operands_first_priority_2)/sizeof(g_code_binary_operands_first_priority_2[0])), -1, "'div'" },
-  { 1, 2014, -1, 4, g_code_binary_operands_first_priority_3, (int)(sizeof(g_code_binary_operands_first_priority_3)/sizeof(g_code_binary_operands_first_priority_3[0])), -1, "'mod'" },
-  { 1, 2015, -1, 5, g_code_binary_operands_first_priority_4, (int)(sizeof(g_code_binary_operands_first_priority_4)/sizeof(g_code_binary_operands_first_priority_4[0])), -1, "'and'" },
-  { 1, 2016, -1, 6, g_code_binary_operands_first_priority_5, (int)(sizeof(g_code_binary_operands_first_priority_5)/sizeof(g_code_binary_operands_first_priority_5[0])), -1, "'shr'" },
-  { 1, 2017, -1, 7, g_code_binary_operands_first_priority_6, (int)(sizeof(g_code_binary_operands_first_priority_6)/sizeof(g_code_binary_operands_first_priority_6[0])), -1, "'shl'" },
-  { 1, 2018, -1, 8, g_code_binary_operands_first_priority_7, (int)(sizeof(g_code_binary_operands_first_priority_7)/sizeof(g_code_binary_operands_first_priority_7[0])), -1, "'<<'" },
-  { 1, 2019, -1, -1, g_code_binary_operands_first_priority_8, (int)(sizeof(g_code_binary_operands_first_priority_8)/sizeof(g_code_binary_operands_first_priority_8[0])), -1, "'>>'" },
+  { 1, 2013, -1, 1, g_code_binary_operands_first_priority_0, (int)(sizeof(g_code_binary_operands_first_priority_0)/sizeof(g_code_binary_operands_first_priority_0[0])), -1, "'*'" },
+  { 1, 2014, -1, 2, g_code_binary_operands_first_priority_1, (int)(sizeof(g_code_binary_operands_first_priority_1)/sizeof(g_code_binary_operands_first_priority_1[0])), -1, "'/'" },
+  { 1, 2015, -1, 3, g_code_binary_operands_first_priority_2, (int)(sizeof(g_code_binary_operands_first_priority_2)/sizeof(g_code_binary_operands_first_priority_2[0])), -1, "'div'" },
+  { 1, 2016, -1, 4, g_code_binary_operands_first_priority_3, (int)(sizeof(g_code_binary_operands_first_priority_3)/sizeof(g_code_binary_operands_first_priority_3[0])), -1, "'mod'" },
+  { 1, 2017, -1, 5, g_code_binary_operands_first_priority_4, (int)(sizeof(g_code_binary_operands_first_priority_4)/sizeof(g_code_binary_operands_first_priority_4[0])), -1, "'and'" },
+  { 1, 2018, -1, 6, g_code_binary_operands_first_priority_5, (int)(sizeof(g_code_binary_operands_first_priority_5)/sizeof(g_code_binary_operands_first_priority_5[0])), -1, "'shr'" },
+  { 1, 2019, -1, 7, g_code_binary_operands_first_priority_6, (int)(sizeof(g_code_binary_operands_first_priority_6)/sizeof(g_code_binary_operands_first_priority_6[0])), -1, "'shl'" },
+  { 1, 2020, -1, 8, g_code_binary_operands_first_priority_7, (int)(sizeof(g_code_binary_operands_first_priority_7)/sizeof(g_code_binary_operands_first_priority_7[0])), -1, "'<<'" },
+  { 1, 2021, -1, -1, g_code_binary_operands_first_priority_8, (int)(sizeof(g_code_binary_operands_first_priority_8)/sizeof(g_code_binary_operands_first_priority_8[0])), -1, "'>>'" },
 };
 
 int PascalliParser::parse_binary_operands_first_priority() {
@@ -1550,10 +1955,10 @@ struct _Node_binary_operands_second_priority {
 	const char* expected; 
 };
 static const _Node_binary_operands_second_priority g_nodes_binary_operands_second_priority[] = {
-  { 1, 2009, -1, 1, g_code_binary_operands_second_priority_0, (int)(sizeof(g_code_binary_operands_second_priority_0)/sizeof(g_code_binary_operands_second_priority_0[0])), -1, "'+'" },
-  { 1, 2008, -1, 2, g_code_binary_operands_second_priority_1, (int)(sizeof(g_code_binary_operands_second_priority_1)/sizeof(g_code_binary_operands_second_priority_1[0])), -1, "'-'" },
-  { 1, 2020, -1, 3, g_code_binary_operands_second_priority_2, (int)(sizeof(g_code_binary_operands_second_priority_2)/sizeof(g_code_binary_operands_second_priority_2[0])), -1, "'or'" },
-  { 1, 2021, -1, -1, g_code_binary_operands_second_priority_3, (int)(sizeof(g_code_binary_operands_second_priority_3)/sizeof(g_code_binary_operands_second_priority_3[0])), -1, "'xor'" },
+  { 1, 2011, -1, 1, g_code_binary_operands_second_priority_0, (int)(sizeof(g_code_binary_operands_second_priority_0)/sizeof(g_code_binary_operands_second_priority_0[0])), -1, "'+'" },
+  { 1, 2010, -1, 2, g_code_binary_operands_second_priority_1, (int)(sizeof(g_code_binary_operands_second_priority_1)/sizeof(g_code_binary_operands_second_priority_1[0])), -1, "'-'" },
+  { 1, 2022, -1, 3, g_code_binary_operands_second_priority_2, (int)(sizeof(g_code_binary_operands_second_priority_2)/sizeof(g_code_binary_operands_second_priority_2[0])), -1, "'or'" },
+  { 1, 2023, -1, -1, g_code_binary_operands_second_priority_3, (int)(sizeof(g_code_binary_operands_second_priority_3)/sizeof(g_code_binary_operands_second_priority_3[0])), -1, "'xor'" },
 };
 
 int PascalliParser::parse_binary_operands_second_priority() {
@@ -1755,6 +2160,32 @@ static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_5[
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_binary_operands_relational_6[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "BinaryOperatorASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "oper",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_binary_operands_relational {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -1766,12 +2197,13 @@ struct _Node_binary_operands_relational {
 	const char* expected; 
 };
 static const _Node_binary_operands_relational g_nodes_binary_operands_relational[] = {
-  { 1, 2022, -1, 1, g_code_binary_operands_relational_0, (int)(sizeof(g_code_binary_operands_relational_0)/sizeof(g_code_binary_operands_relational_0[0])), -1, "'='" },
-  { 1, 2023, -1, 2, g_code_binary_operands_relational_1, (int)(sizeof(g_code_binary_operands_relational_1)/sizeof(g_code_binary_operands_relational_1[0])), -1, "'<>'" },
-  { 1, 2024, -1, 3, g_code_binary_operands_relational_2, (int)(sizeof(g_code_binary_operands_relational_2)/sizeof(g_code_binary_operands_relational_2[0])), -1, "'<'" },
-  { 1, 2025, -1, 4, g_code_binary_operands_relational_3, (int)(sizeof(g_code_binary_operands_relational_3)/sizeof(g_code_binary_operands_relational_3[0])), -1, "'<='" },
-  { 1, 2026, -1, 5, g_code_binary_operands_relational_4, (int)(sizeof(g_code_binary_operands_relational_4)/sizeof(g_code_binary_operands_relational_4[0])), -1, "'>'" },
-  { 1, 2027, -1, -1, g_code_binary_operands_relational_5, (int)(sizeof(g_code_binary_operands_relational_5)/sizeof(g_code_binary_operands_relational_5[0])), -1, "'>='" },
+  { 1, 2024, -1, 1, g_code_binary_operands_relational_0, (int)(sizeof(g_code_binary_operands_relational_0)/sizeof(g_code_binary_operands_relational_0[0])), -1, "'='" },
+  { 1, 2025, -1, 2, g_code_binary_operands_relational_1, (int)(sizeof(g_code_binary_operands_relational_1)/sizeof(g_code_binary_operands_relational_1[0])), -1, "'<>'" },
+  { 1, 2026, -1, 3, g_code_binary_operands_relational_2, (int)(sizeof(g_code_binary_operands_relational_2)/sizeof(g_code_binary_operands_relational_2[0])), -1, "'<'" },
+  { 1, 2027, -1, 4, g_code_binary_operands_relational_3, (int)(sizeof(g_code_binary_operands_relational_3)/sizeof(g_code_binary_operands_relational_3[0])), -1, "'<='" },
+  { 1, 2028, -1, 5, g_code_binary_operands_relational_4, (int)(sizeof(g_code_binary_operands_relational_4)/sizeof(g_code_binary_operands_relational_4[0])), -1, "'>'" },
+  { 1, 2029, -1, 6, g_code_binary_operands_relational_5, (int)(sizeof(g_code_binary_operands_relational_5)/sizeof(g_code_binary_operands_relational_5[0])), -1, "'>='" },
+  { 1, 2030, -1, -1, g_code_binary_operands_relational_6, (int)(sizeof(g_code_binary_operands_relational_6)/sizeof(g_code_binary_operands_relational_6[0])), -1, "'in'" },
 };
 
 int PascalliParser::parse_binary_operands_relational() {
@@ -1828,7 +2260,7 @@ struct _Node_factor {
 	const char* expected; 
 };
 static const _Node_factor g_nodes_factor[] = {
-  { 2, 0, -1, -1, nullptr, 0, 11, "<operand>" },
+  { 2, 0, -1, -1, nullptr, 0, 16, "<operand>" },
 };
 
 int PascalliParser::parse_factor() {
@@ -1855,7 +2287,7 @@ int PascalliParser::parse_factor() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_operand(); break;
+          case 16: mr = this->parse_operand(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1936,9 +2368,9 @@ struct _Node_term {
 	const char* expected; 
 };
 static const _Node_term g_nodes_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 26, "<factor>" },
-  { 2, 0, 2, 3, nullptr, 0, 21, "<binary_operands_first_priority>" },
-  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 26, "<factor>" },
+  { 2, 0, 1, -1, nullptr, 0, 30, "<factor>" },
+  { 2, 0, 2, 3, nullptr, 0, 25, "<binary_operands_first_priority>" },
+  { 2, 0, 1, -1, g_code_term_2, (int)(sizeof(g_code_term_2)/sizeof(g_code_term_2[0])), 30, "<factor>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1966,8 +2398,8 @@ int PascalliParser::parse_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 26: mr = this->parse_factor(); break;
-          case 21: mr = this->parse_binary_operands_first_priority(); break;
+          case 30: mr = this->parse_factor(); break;
+          case 25: mr = this->parse_binary_operands_first_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2048,9 +2480,9 @@ struct _Node_simple_expression {
 	const char* expected; 
 };
 static const _Node_simple_expression g_nodes_simple_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, "<term>" },
-  { 2, 0, 2, 3, nullptr, 0, 22, "<binary_operands_second_priority>" },
-  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 27, "<term>" },
+  { 2, 0, 1, -1, nullptr, 0, 31, "<term>" },
+  { 2, 0, 2, 3, nullptr, 0, 26, "<binary_operands_second_priority>" },
+  { 2, 0, 1, -1, g_code_simple_expression_2, (int)(sizeof(g_code_simple_expression_2)/sizeof(g_code_simple_expression_2[0])), 31, "<term>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -2078,8 +2510,8 @@ int PascalliParser::parse_simple_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 27: mr = this->parse_term(); break;
-          case 22: mr = this->parse_binary_operands_second_priority(); break;
+          case 31: mr = this->parse_term(); break;
+          case 26: mr = this->parse_binary_operands_second_priority(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

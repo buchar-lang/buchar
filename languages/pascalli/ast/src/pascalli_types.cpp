@@ -394,6 +394,92 @@ void FunctionTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fie
 
 }
 
+SetTypeSpecASTNode::SetTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
+
+void SetTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SetTypeSpecASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SetTypeSpecASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SetLiteralASTNode::SetLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS)
+    : ELEMENTS(std::move(ELEMENTS)) {}
+
+void SetLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SetLiteralASTNode*>(obj)->ELEMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SetLiteralASTNode*>(obj)->ELEMENTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SetElementRangeASTNode::SetElementRangeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOW, std::unique_ptr<::bucle::ast::BaseASTNode> HIGH)
+    : LOW(std::move(LOW)), HIGH(std::move(HIGH)) {}
+
+void SetElementRangeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "LOW",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SetElementRangeASTNode*>(obj)->LOW;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SetElementRangeASTNode*>(obj)->LOW;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "HIGH",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SetElementRangeASTNode*>(obj)->HIGH;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SetElementRangeASTNode*>(obj)->HIGH;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<TypeSpecificationItemASTNode>("TypeSpecificationItemASTNode");
@@ -408,6 +494,9 @@ void registerTypesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<SubrangeTypeASTNode>("SubrangeTypeASTNode");
     reg->add<ProcedureTypeSpecASTNode>("ProcedureTypeSpecASTNode");
     reg->add<FunctionTypeSpecASTNode>("FunctionTypeSpecASTNode");
+    reg->add<SetTypeSpecASTNode>("SetTypeSpecASTNode");
+    reg->add<SetLiteralASTNode>("SetLiteralASTNode");
+    reg->add<SetElementRangeASTNode>("SetElementRangeASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast

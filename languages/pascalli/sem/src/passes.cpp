@@ -55,7 +55,7 @@ static bool ident_role_eq(
 // True when a procedure or function declaration carries a "forward" implementation.
 static bool decl_is_forward(const ::bucle::ast::BaseASTNode& node) {
   const ::bucle::ast::BaseASTNode* implNode = nullptr;
-  if (!node.getField("IMPL", implNode) || !implNode) return false;
+  if (!node.getField("IMPLEMENTATION", implNode) || !implNode) return false;
   const ::bucle::ast::BaseASTNode* item = nullptr;
   if (!implNode->getField("ITEM", item) || !item) return false;
   std::string text;

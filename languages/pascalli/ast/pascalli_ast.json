@@ -391,6 +391,25 @@
             { "name": "PARAMETERS",   "kind": "child" },
             { "name": "RETURN_TYPE",  "kind": "child" }
           ]
+        },
+        {
+          "name": "SetTypeSpecASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SetLiteralASTNode",
+          "fields": [
+            { "name": "ELEMENTS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SetElementRangeASTNode",
+          "fields": [
+            { "name": "LOW",  "kind": "child" },
+            { "name": "HIGH", "kind": "child" }
+          ]
         }
       ]
     },

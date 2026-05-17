@@ -90,13 +90,7 @@ Phases:
 
 * **E7-0 — Type system infrastructure** *(complete — see `done.md`)*
 
-* **E7-1 — Grammar + AST**
-  New grammar rule: `set of <type>` type specification → `SetTypeSpecASTNode` with
-  ELEMENT_TYPE child. New grammar rule: set literal `[<element-list>]` → `SetLiteralASTNode`
-  with ELEMENTS sequence child; each element is either a single expression or a
-  range `<expr>..<expr>`. The `in` operator extends the existing binary operator
-  grammar (keyword already reserved; needs routing to `BinaryOperatorASTNode`).
-  Regenerate: grammar → AST → sem/lowering JSON stubs.
+* **E7-1 — Grammar + AST** *(complete — see `done.md`)*
 
 * **E7-2 — Semantic passes**
   `resolve_types` additions:

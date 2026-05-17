@@ -120,6 +120,63 @@
             }
     ;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Set literals: [a, b, c]  or  [a..z, x]
+// ─────────────────────────────────────────────────────────────────────────────
+
+// A set element is either a single expression or an inclusive range low..high.
+<set_element> =
+    <expression>
+    [ '..' <expression> : {
+            POP RA;                                // RA = high bound
+            POP RB;                                // RB = low bound
+            CREATE RC SetElementRangeASTNode;
+            SETNODEC LOW RB;
+            SETNODEC HIGH RA;
+            PUSH RC                                // [SetElementRangeASTNode]
+        }
+    ]
+    ;
+
+// A non-empty comma-separated list of set elements; leaves head seq node on stack.
+<set_element_list> =
+    <set_element> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                                    // [head, tail=head]
+        }
+    [ ',' <set_element> : {
+            POP RA;                                // RA = next element
+            POP RB;                                // RB = current tail
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                                // [head, new_tail]
+        } ]
+    : {
+            POP RB;                                // drop tail
+            POP RA;                                // RA = head
+            PUSH RA                                // [head]
+        }
+    ;
+
+// Set literal '[' optional-elements ']'.  Empty set '[]' leaves ELEMENTS null.
+<set_literal> =
+    '[' : {
+            CREATE RA SetLiteralASTNode;
+            PUSH RA                                // [SetLiteralASTNode]
+        }
+    [ <set_element_list> : {
+            POP RA;                                // RA = head seq item
+            POP RB;                                // RB = SetLiteralASTNode
+            SETNODEB ELEMENTS RA;
+            PUSH RB                                // [SetLiteralASTNode(with ELEMENTS)]
+        } ]
+    ']'
+    ;
+
 <operand> =
     // address-of: @v → AddressOfASTNode
     '@' <identifier> : {
@@ -134,6 +191,9 @@
             CREATE RA NilLiteralASTNode;
             PUSH RA                                // [nil]
         }
+    ,
+    // set literal: [ ... ]
+    <set_literal>
     ,
     // identifier possibly followed by a function-call argument list
     <identifier> <after_ident_operand_forking>
@@ -209,12 +269,13 @@
     'xor' : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 
 <binary_operands_relational> =
-    '='   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
+    '='   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
     '<>'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
-    '<'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    '<='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    '>'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } , 
-    '>='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
+    '<'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '<='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '>'   : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    '>='  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ,
+    'in'  : { CREATE RA BinaryOperatorASTNode; SETA oper #; PUSH RA } ;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tighter tiers assembly

@@ -174,6 +174,44 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class SetTypeSpecASTNode : public ::bucle::ast::ReflectableASTNode<SetTypeSpecASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    SetTypeSpecASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit SetTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class SetLiteralASTNode : public ::bucle::ast::ReflectableASTNode<SetLiteralASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
+public:
+    SetLiteralASTNode() : ELEMENTS(nullptr) {}
+    explicit SetLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENTS() const noexcept { return ELEMENTS.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class SetElementRangeASTNode : public ::bucle::ast::ReflectableASTNode<SetElementRangeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> LOW;
+    std::unique_ptr<::bucle::ast::BaseASTNode> HIGH;
+public:
+    SetElementRangeASTNode() : LOW(nullptr), HIGH(nullptr) {}
+    SetElementRangeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOW, std::unique_ptr<::bucle::ast::BaseASTNode> HIGH);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_LOW() const noexcept { return LOW.get(); }
+    const ::bucle::ast::BaseASTNode* get_HIGH() const noexcept { return HIGH.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerTypesNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

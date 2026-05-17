@@ -89,6 +89,9 @@ private:
   int parse_subscript_continuation();
   int parse_identifier();
   int parse_field_access_continuation();
+  int parse_set_element();
+  int parse_set_element_list();
+  int parse_set_literal();
   int parse_operand();
   int parse_number();
   int parse_string();

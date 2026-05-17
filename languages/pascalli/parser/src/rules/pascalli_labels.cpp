@@ -191,12 +191,12 @@ struct _Node_label_declaration {
 	const char* expected; 
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
-  { 1, 2040, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
-  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 12, "<identifier>" },
-  { 1, 2031, 3, 4, nullptr, 0, -1, "','" },
-  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 12, "<identifier>" },
+  { 1, 2042, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
+  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 10, "<identifier>" },
+  { 1, 2007, 3, 4, nullptr, 0, -1, "','" },
+  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 10, "<identifier>" },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2033, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'" },
+  { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'" },
 };
 
 int PascalliParser::parse_label_declaration() {
@@ -223,7 +223,7 @@ int PascalliParser::parse_label_declaration() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 12: mr = this->parse_identifier(); break;
+          case 10: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
