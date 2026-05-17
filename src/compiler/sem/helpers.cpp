@@ -49,6 +49,7 @@ bool type_matches_name(const Type* type, const std::string& name) {
         || type->kind == TypeKind::Enum
         || type->kind == TypeKind::Subrange;
   }
+  if (name == "set") return type->kind == TypeKind::Set;
   return type->name == name;
 }
 
@@ -281,7 +282,13 @@ bool applyBinaryOperatorTyping(Context& sem,
     if (canonical_operator(row.value("operator", "")) != canonOper) continue;
     if (!type_matches_name(lhsType, row.value("lhsType", ""))) continue;
     if (!type_matches_name(rhsType, row.value("rhsType", ""))) continue;
-    sem.resolvedType[node] = ensureBuiltinType(sem, row.value("resultType", "error"));
+    const std::string resultTypeName = row.value("resultType", "error");
+    if (resultTypeName == "lhs")
+      sem.resolvedType[node] = lhsType;
+    else if (resultTypeName == "rhs")
+      sem.resolvedType[node] = rhsType;
+    else
+      sem.resolvedType[node] = ensureBuiltinType(sem, resultTypeName);
     if (err) err->clear();
     return true;
   }

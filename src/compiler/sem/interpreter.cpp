@@ -464,6 +464,24 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "resolve_set_type_spec") {
+    semops::impl_sem_resolve_set_type_spec(s,
+        args.value("elementTypeField", "ELEMENT_TYPE"));
+    return true;
+  }
+
+  if (op == "resolve_set_literal_type") {
+    semops::impl_sem_resolve_set_literal_type(s,
+        args.value("elementsField", "ELEMENTS"));
+    return true;
+  }
+
+  if (op == "resolve_set_element_range_type") {
+    semops::impl_sem_resolve_set_element_range_type(s,
+        args.value("lowField", "LOW"));
+    return true;
+  }
+
   if (op == "resolve_deref_type") {
     semops::impl_sem_resolve_deref_type(s,
         args.value("ptrField",  "POINTER"),

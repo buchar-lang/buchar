@@ -52,6 +52,111 @@ static bool ident_role_eq(
   return r == role;
 }
 
+// If a declaration item's TYPE child is a SetTypeSpecASTNode that has not yet
+// been resolved (e.g. because the resolve_types walk doesn't visit it before
+// propagate_child_type_to_declaration reads its resolved type), ensure it is
+// resolved now.  Detection is by field-presence rather than nmatch so it works
+// even when the factory lookup is unavailable for freshly-added node types.
+static void impl_resolve_set_type_if_needed(
+    const ::bucle::ast::BaseASTNode& declNode,
+    ::bucle::sem::Context& sem) {
+  const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+  declNode.getField("TYPE", typeChild);
+  if (!typeChild) return;
+  // Already resolved?
+  if (sem.resolvedType.count(typeChild)) return;
+  // Detect SetTypeSpecASTNode: it has ELEMENT_TYPE but is not Array or Pointer spec.
+  // (ArrayTypeSpec also has ELEMENT_TYPE, so we check the structural difference:
+  //  ArrayTypeSpec also has LOW and HIGH whereas SetTypeSpec does not.)
+  const ::bucle::ast::BaseASTNode* elemChild = nullptr;
+  typeChild->getField("ELEMENT_TYPE", elemChild);
+  if (!elemChild) return;
+  const ::bucle::ast::BaseASTNode* lowChild = nullptr;
+  typeChild->getField("LOW", lowChild);
+  if (lowChild) return;  // has LOW → ArrayTypeSpec, not SetTypeSpec
+  const ::bucle::ast::BaseASTNode* pointeeChild = nullptr;
+  typeChild->getField("POINTEE_TYPE", pointeeChild);  // PointerTypeASTNode uses ELEMENT_TYPE too
+  // PointerTypeASTNode field name is "element_type" but it has no LOW, so disambiguate:
+  // check if ELEMENT_TYPE child is a type specification (has tname or further type children)
+  // Simpler: check if resolvedType of elemChild is a Pointer kind — no, elemChild is unresolved.
+  // Best heuristic: check if the elemChild has a "tname" scalar (TypeSpecificationItemASTNode)
+  // or is a SubrangeTypeASTNode (has LOW). PointerTypeASTNode's elem would be another type spec.
+  // The real discriminator: SetTypeSpecASTNode comes from 'set of <type_spec>',
+  // and its elemChild is the element type which has already been resolved post-order.
+  // If elemChild is already resolved and is a valid ordinal type, this is a SetTypeSpec.
+  auto elemIt = sem.resolvedType.find(elemChild);
+  const ::bucle::sem::Type* elemTy = (elemIt != sem.resolvedType.end()) ? elemIt->second : nullptr;
+  if (!elemTy) {
+    // Try to resolve elemChild if it's a SubrangeTypeASTNode (has LOW/HIGH children).
+    const ::bucle::ast::BaseASTNode* subLow  = nullptr;
+    const ::bucle::ast::BaseASTNode* subHigh = nullptr;
+    elemChild->getField("LOW",  subLow);
+    elemChild->getField("HIGH", subHigh);
+    if (subLow && subHigh) {
+      // Looks like a SubrangeTypeASTNode — resolve it now.
+      double lo = 0.0, hi = 0.0;
+      subLow->getField("value", lo);
+      subHigh->getField("value", hi);
+      const auto* baseIntTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
+      auto* subTy = ::bucle::sem::helpers::createSubrangeType(
+          sem, baseIntTy,
+          static_cast<long long>(lo), static_cast<long long>(hi));
+      sem.resolvedType[elemChild] = subTy;
+      elemTy = subTy;
+    }
+  }
+  // Check for TypeSpecificationItemASTNode (named type like 'char') by tname field
+  if (!elemTy) {
+    std::string tname;
+    if (elemChild->getFieldStr("tname", tname) && !tname.empty()) {
+      elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, tname);
+      sem.resolvedType[elemChild] = elemTy;
+    }
+  }
+  if (!elemTy) elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+  // Only treat as SetTypeSpec if elemTy is an ordinal type
+  using TK = ::bucle::sem::TypeKind;
+  const bool isOrdinal = (elemTy->kind == TK::Char || elemTy->kind == TK::Boolean
+      || elemTy->kind == TK::Byte || elemTy->kind == TK::Enum
+      || elemTy->kind == TK::Subrange || elemTy->kind == TK::Integer
+      || elemTy->kind == TK::Word || elemTy->kind == TK::Longword
+      || elemTy->kind == TK::Shortint);
+  // Also exclude Pointer type spec: PointerTypeASTNode's element_type is a type spec
+  // that would typically NOT be an ordinal — but guard with nmatch just in case.
+  if (!isOrdinal && !nmatch(*typeChild, "PointerTypeASTNode")) return;
+  if (nmatch(*typeChild, "PointerTypeASTNode")) return;
+  long long setLow = 0, setHigh = 255;
+  switch (elemTy->kind) {
+    case TK::Char:     setLow = 0; setHigh = 255; break;
+    case TK::Boolean:  setLow = 0; setHigh = 1;   break;
+    case TK::Byte:     setLow = 0; setHigh = 255;  break;
+    case TK::Enum:     setLow = 0; setHigh = static_cast<long long>(elemTy->enumValues.size()) - 1; break;
+    case TK::Subrange: setLow = elemTy->subrangeLow; setHigh = elemTy->subrangeHigh; break;
+    default: setLow = 0; setHigh = 255; break;
+  }
+  auto* setTy = ::bucle::sem::helpers::ensureSetType(sem, elemTy, setLow, setHigh);
+  sem.resolvedType[typeChild] = setTy;
+  // Also propagate directly to the declared symbols so the type reaches lhsSym->declaredType
+  // even when impl_sem_propagate_child_type_to_declaration can't read the TYPE child
+  // (which can happen in dynamic mode if the field getter behaves unexpectedly).
+  const ::bucle::ast::BaseASTNode* identsHead = nullptr;
+  declNode.getField("IDENTIFIERS", identsHead);
+  for (const ::bucle::ast::BaseASTNode* cur = identsHead; cur; ) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    cur->getField("ITEM", item);
+    cur->getField("NEXT", next);
+    if (item) {
+      auto symIt = sem.resolvedSymbol.find(item);
+      if (symIt != sem.resolvedSymbol.end() && symIt->second) {
+        const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = setTy;
+        sem.resolvedType[item] = setTy;
+      }
+    }
+    cur = next;
+  }
+}
+
 // First ITEM node from the head of a sequence (ITEM/NEXT linked list), or nullptr.
 static const ::bucle::ast::BaseASTNode*
 first_seq_item(const ::bucle::ast::BaseASTNode* head) {
@@ -361,8 +466,57 @@ static bool pascalli_resolve_types_process(
       return true;
   }
   // rule: set_type_specification
+  // Use field-presence detection as a reliable fallback independent of factory
+  // name lookup (which can fail when the factory hasn't registered the new type
+  // yet — e.g. when the AST registration .cpp is stale from an older build).
+  // SetTypeSpecASTNode is the only spec node with "element_type" that is not
+  // ArrayTypeSpecificationASTNode or PointerTypeASTNode (those are checked first
+  // with their own nmatch rules, but we guard here as well).
+  {
+    const ::bucle::ast::BaseASTNode* _elemChild = nullptr;
+    node.getField("ELEMENT_TYPE", _elemChild);
+    const bool _isSetSpec = _elemChild
+        && !nmatch(node, "ArrayTypeSpecificationASTNode")
+        && !nmatch(node, "PointerTypeASTNode");
+    if (_isSetSpec) {
+      const ::bucle::sem::Type* _elemTy = nullptr;
+      auto _eIt = sem.resolvedType.find(_elemChild);
+      if (_eIt != sem.resolvedType.end()) _elemTy = _eIt->second;
+      if (!_elemTy) _elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+      long long _setLow = 0, _setHigh = 255;
+      switch (_elemTy->kind) {
+        case ::bucle::sem::TypeKind::Char:     _setLow = 0; _setHigh = 255; break;
+        case ::bucle::sem::TypeKind::Boolean:  _setLow = 0; _setHigh = 1;   break;
+        case ::bucle::sem::TypeKind::Byte:     _setLow = 0; _setHigh = 255; break;
+        case ::bucle::sem::TypeKind::Enum:     _setLow = 0; _setHigh = static_cast<long long>(_elemTy->enumValues.size()) - 1; break;
+        case ::bucle::sem::TypeKind::Subrange: _setLow = _elemTy->subrangeLow; _setHigh = _elemTy->subrangeHigh; break;
+        default: break;
+      }
+      sem.resolvedType[&node] = ::bucle::sem::helpers::ensureSetType(sem, _elemTy, _setLow, _setHigh);
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
+    }
+  }
   if (nmatch(node, "SetTypeSpecASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_set_type_spec(_s, "ELEMENT_TYPE");
+      const ::bucle::ast::BaseASTNode* setElemNode = nullptr;
+      node.getField("ELEMENT_TYPE", setElemNode);
+      const ::bucle::sem::Type* setElemTy = nullptr;
+      if (setElemNode) {
+        auto setElemIt = sem.resolvedType.find(setElemNode);
+        if (setElemIt != sem.resolvedType.end()) setElemTy = setElemIt->second;
+      }
+      if (!setElemTy) setElemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
+      long long setLow = 0, setHigh = 255;
+      switch (setElemTy->kind) {
+        case ::bucle::sem::TypeKind::Char:     setLow = 0; setHigh = 255; break;
+        case ::bucle::sem::TypeKind::Boolean:  setLow = 0; setHigh = 1;   break;
+        case ::bucle::sem::TypeKind::Byte:     setLow = 0; setHigh = 255; break;
+        case ::bucle::sem::TypeKind::Enum:     setLow = 0; setHigh = static_cast<long long>(setElemTy->enumValues.size()) - 1; break;
+        case ::bucle::sem::TypeKind::Subrange: setLow = setElemTy->subrangeLow; setHigh = setElemTy->subrangeHigh; break;
+        default: setLow = 0; setHigh = 255; break;
+      }
+      sem.resolvedType[&node] = ::bucle::sem::helpers::ensureSetType(sem, setElemTy, setLow, setHigh);
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       return true;
   }
   // rule: set_element_range_type — type = type of the low-bound expression
@@ -477,11 +631,13 @@ static bool pascalli_resolve_types_process(
   }
   // rule: parameter_decl_type
   if (nmatch(node, "ParamDeclarationItemASTNode")) {
+      impl_resolve_set_type_if_needed(node, sem);
       ::bucle::sem::ops::impl_sem_propagate_child_type_to_declaration(_s, "TYPE", "IDENTIFIERS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: variable_decl_type
   if (nmatch(node, "VarDeclarationItemASTNode")) {
+      impl_resolve_set_type_if_needed(node, sem);
       ::bucle::sem::ops::impl_sem_propagate_child_type_to_declaration(_s, "TYPE", "IDENTIFIERS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }

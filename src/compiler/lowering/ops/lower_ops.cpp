@@ -613,19 +613,19 @@ void impl_emit_binary_op(LoweringContext& C,
   const bool fp    = nTy && nTy->kind == ::bucle::sem::TypeKind::Real;
   const bool fpCmp = lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
 
-  // Set membership: x in S → bit test
+  // Set membership: x in S → bit test.
+  // Bit positions use the element value directly as the absolute bit index
+  // (baseLow = 0 convention), matching impl_lower_set_literal.
   if (oper == "in") {
     const auto* setTy = resolved_type(C, rhsNode);
     if (setTy && setTy->kind == ::bucle::sem::TypeKind::Set) {
-      const long long baseLow = setTy->lowBound;
-      ValueId offset   = (baseLow == 0) ? L : C.B.sub_i64(L, C.B.const_i64(baseLow));
-      ValueId wordIdx  = C.B.lshr_i64(offset, C.B.const_i64(6));
-      ValueId bitIdx   = C.B.and_i64(offset, C.B.const_i64(63));
-      ValueId wordPtr  = C.B.gep(C.B.typeI64(), R, wordIdx);
-      ValueId word     = C.B.load_ty(C.B.typeI64(), wordPtr);
-      ValueId shifted  = C.B.lshr_i64(word, bitIdx);
-      ValueId bit      = C.B.and_i64(shifted, C.B.const_i64(1));
-      C.val[&node]     = C.B.icmp_i64(ICmpPred::NE, bit, C.B.const_i64(0));
+      ValueId wordIdx = C.B.lshr_i64(L, C.B.const_i64(6));
+      ValueId bitIdx  = C.B.and_i64(L, C.B.const_i64(63));
+      ValueId wordPtr = C.B.gep(C.B.typeI64(), R, wordIdx);
+      ValueId word    = C.B.load_ty(C.B.typeI64(), wordPtr);
+      ValueId shifted = C.B.lshr_i64(word, bitIdx);
+      ValueId bit     = C.B.and_i64(shifted, C.B.const_i64(1));
+      C.val[&node]    = C.B.icmp_i64(ICmpPred::NE, bit, C.B.const_i64(0));
     } else {
       C.val[&node] = C.B.const_i1(false);
     }
@@ -1058,6 +1058,49 @@ void impl_lower_assign(LoweringContext& C,
   if (addrV == kNoValue) return;
 
   ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
+
+  // Set literal fallback: if RHS was not lowered (dynamic path — hook dispatch may
+  // have failed for SetLiteralASTNode), detect the literal by field presence and
+  // lower it inline using the LHS set type. In the hardcoded path rhsV is already
+  // set; the outer `if (rhsV == kNoValue)` guard makes this a no-op there.
+  if (rhsV == kNoValue && lhsSym && lhsSym->declaredType &&
+      lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Set) {
+    const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+    (void)rhsNode->getField("ELEMENTS", elemsHead);
+    if (elemsHead) {
+      const auto* lhsSetTy = lhsSym->declaredType;
+      const long long W2 = ::bucle::sem::helpers::setWordCount(lhsSetTy);
+      ValueId litResult = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W2));
+      for (long long wi = 0; wi < W2; ++wi)
+        C.B.store_ty(C.B.typeI64(),
+                     C.B.gep(C.B.typeI64(), litResult, C.B.const_i64(wi)),
+                     C.B.const_i64(0));
+      for (const auto* elem : collect_sequence_items(elemsHead)) {
+        const ::bucle::ast::BaseASTNode* rangeLow = nullptr;
+        (void)elem->getField("LOW", rangeLow);
+        if (rangeLow) {
+          const ::bucle::ast::BaseASTNode* rangeHigh = nullptr;
+          (void)elem->getField("HIGH", rangeHigh);
+          ValueId loV = (rangeLow  && C.val.count(rangeLow))  ? C.val[rangeLow]  : C.B.const_i64(0);
+          ValueId hiV = (rangeHigh && C.val.count(rangeHigh)) ? C.val[rangeHigh] : C.B.const_i64(0);
+          Type* pFn = C.B.typePtr(C.B.typeI64());
+          Function* rfn = ensure_fn(C, "pascal_set_fill_range", C.B.typeVoid(),
+                                    {pFn, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+          (void)C.B.call(*rfn, {litResult, loV, hiV, C.B.const_i64(0)}, C.B.typeVoid());
+        } else {
+          ValueId elemV = C.val.count(elem) ? C.val[elem] : kNoValue;
+          if (elemV == kNoValue) continue;
+          ValueId wi2 = C.B.lshr_i64(elemV, C.B.const_i64(6));
+          ValueId bi2 = C.B.and_i64(elemV, C.B.const_i64(63));
+          ValueId m2  = C.B.shl_i64(C.B.const_i64(1), bi2);
+          ValueId wp2 = C.B.gep(C.B.typeI64(), litResult, wi2);
+          C.B.store_ty(C.B.typeI64(), wp2, C.B.or_i64(C.B.load_ty(C.B.typeI64(), wp2), m2));
+        }
+      }
+      rhsV = litResult;
+    }
+  }
+
   if (rhsV == kNoValue) return;
 
   // Store type: use return type for the function result-variable pattern
@@ -1634,8 +1677,7 @@ void impl_lower_set_literal(LoweringContext& C,
   const auto* setTy = resolved_type(C, &node);
   if (!setTy || setTy->kind != ::bucle::sem::TypeKind::Set) return;
 
-  const long long W       = ::bucle::sem::helpers::setWordCount(setTy);
-  const long long baseLow = setTy->lowBound;
+  const long long W = ::bucle::sem::helpers::setWordCount(setTy);
 
   // Allocate [W x i64] result and zero all words.
   ValueId result = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
@@ -1646,6 +1688,8 @@ void impl_lower_set_literal(LoweringContext& C,
 
   // Process each element — children are pre-evaluated by post-order traversal;
   // only read from C.val, do not call lowerExprCallback again.
+  // Bit positions use the element value directly as the absolute bit index
+  // (base_low = 0 convention), matching the 'in' operator in impl_emit_binary_op.
   const auto* elemsHead = child_field(node, elementsField);
   for (const auto* elem : collect_sequence_items(elemsHead)) {
     std::string typeName;
@@ -1657,18 +1701,17 @@ void impl_lower_set_literal(LoweringContext& C,
       const ::bucle::ast::BaseASTNode* highNode = nullptr;
       elem->getField("LOW",  lowNode);
       elem->getField("HIGH", highNode);
-      ValueId loV = (lowNode  && C.val.count(lowNode))  ? C.val[lowNode]  : C.B.const_i64(baseLow);
-      ValueId hiV = (highNode && C.val.count(highNode)) ? C.val[highNode] : C.B.const_i64(baseLow);
+      ValueId loV = (lowNode  && C.val.count(lowNode))  ? C.val[lowNode]  : C.B.const_i64(0);
+      ValueId hiV = (highNode && C.val.count(highNode)) ? C.val[highNode] : C.B.const_i64(0);
       Type* ptrTy = C.B.typePtr(C.B.typeI64());
       Function* fn = ensure_fn(C, "pascal_set_fill_range", C.B.typeVoid(),
                                {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
-      (void)C.B.call(*fn, {result, loV, hiV, C.B.const_i64(baseLow)}, C.B.typeVoid());
+      (void)C.B.call(*fn, {result, loV, hiV, C.B.const_i64(0)}, C.B.typeVoid());
     } else {
       ValueId elemV = C.val.count(elem) ? C.val[elem] : kNoValue;
       if (elemV == kNoValue) continue;
-      ValueId offset  = (baseLow == 0) ? elemV : C.B.sub_i64(elemV, C.B.const_i64(baseLow));
-      ValueId wordIdx = C.B.lshr_i64(offset, C.B.const_i64(6));
-      ValueId bitIdx  = C.B.and_i64(offset, C.B.const_i64(63));
+      ValueId wordIdx = C.B.lshr_i64(elemV, C.B.const_i64(6));
+      ValueId bitIdx  = C.B.and_i64(elemV, C.B.const_i64(63));
       ValueId mask    = C.B.shl_i64(C.B.const_i64(1), bitIdx);
       ValueId wordPtr = C.B.gep(C.B.typeI64(), result, wordIdx);
       ValueId word    = C.B.load_ty(C.B.typeI64(), wordPtr);

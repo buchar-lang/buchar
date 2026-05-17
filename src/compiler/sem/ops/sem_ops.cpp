@@ -816,6 +816,42 @@ void impl_sem_resolve_set_type_spec(SemOpState& s, const std::string& elementTyp
   s.sem.resolvedType[s.currentNode] = helpers::ensureSetType(s.sem, elemTy, low, high);
 }
 
+void impl_sem_resolve_set_literal_type(SemOpState& s, const std::string& elementsField) {
+  if (!s.currentNode) return;
+  const auto* elemsHead = child_field_node(*s.currentNode, elementsField);
+  const ::bucle::ast::BaseASTNode* firstElem = nullptr;
+  if (elemsHead) elemsHead->getField("ITEM", firstElem);
+  const Type* setTy = nullptr;
+  if (!firstElem) {
+    setTy = helpers::ensureBuiltinType(s.sem, "error");
+  } else {
+    const Type* elemTy = resolved_type_for_node(s.sem, firstElem);
+    if (!elemTy || elemTy->kind == TypeKind::Error)
+      elemTy = helpers::ensureBuiltinType(s.sem, "error");
+    long long low = 0, high = 255;
+    if (elemTy->kind == TypeKind::Subrange) {
+      low = elemTy->subrangeLow; high = elemTy->subrangeHigh;
+    } else if (elemTy->kind == TypeKind::Enum) {
+      high = static_cast<long long>(elemTy->enumValues.size()) - 1;
+    } else if (elemTy->kind == TypeKind::Boolean) {
+      high = 1;
+    } else if (elemTy->kind == TypeKind::Byte) {
+      high = 255;
+    }
+    setTy = (elemTy->kind == TypeKind::Error)
+        ? elemTy : helpers::ensureSetType(s.sem, elemTy, low, high);
+  }
+  s.sem.resolvedType[s.currentNode] = setTy;
+}
+
+void impl_sem_resolve_set_element_range_type(SemOpState& s, const std::string& lowField) {
+  if (!s.currentNode) return;
+  const auto* lowNode = child_field_node(*s.currentNode, lowField);
+  if (!lowNode) return;
+  const Type* ty = resolved_type_for_node(s.sem, lowNode);
+  if (ty) s.sem.resolvedType[s.currentNode] = ty;
+}
+
 void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);

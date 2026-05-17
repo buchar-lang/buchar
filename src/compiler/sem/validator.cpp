@@ -137,7 +137,11 @@ bool validate_instruction(const SemanticPackage& package,
     "resolve_address_of_type",
     "resolve_nil_literal_type",
     "resolve_new_stmt",
-    "resolve_dispose_stmt"
+    "resolve_dispose_stmt",
+    // Set type opcodes (E7-2)
+    "resolve_set_type_spec",
+    "resolve_set_literal_type",
+    "resolve_set_element_range_type"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

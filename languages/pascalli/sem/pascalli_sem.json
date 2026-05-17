@@ -26,38 +26,38 @@
       "writeln": "WriteLn",
       "read": "Read",
       "readln": "ReadLn",
-      "abs":   "Abs",
-      "sqr":   "Sqr",
+      "abs": "Abs",
+      "sqr": "Sqr",
       "trunc": "Trunc",
       "round": "Round",
-      "sqrt":  "Sqrt",
-      "pred":  "Pred",
-      "succ":  "Succ",
-      "ord":    "Ord",
-      "chr":    "Chr",
+      "sqrt": "Sqrt",
+      "pred": "Pred",
+      "succ": "Succ",
+      "ord": "Ord",
+      "chr": "Chr",
       "length": "Length",
       "concat": "Concat",
-      "copy":   "Copy",
-      "pos":    "Pos"
+      "copy": "Copy",
+      "pos": "Pos"
     },
     "valueBuiltins": {
       "inputln": "InputLn"
     },
     "builtinReturnTypes": {
       "InputLn": "string",
-      "Abs":   "arg0",
-      "Sqr":   "arg0",
+      "Abs": "arg0",
+      "Sqr": "arg0",
       "Trunc": "integer",
       "Round": "integer",
-      "Sqrt":  "real",
-      "Pred":  "arg0",
-      "Succ":  "arg0",
-      "Ord":    "integer",
-      "Chr":    "char",
+      "Sqrt": "real",
+      "Pred": "arg0",
+      "Succ": "arg0",
+      "Ord": "integer",
+      "Chr": "char",
       "Length": "integer",
       "Concat": "string",
-      "Copy":   "string",
-      "Pos":    "integer"
+      "Copy": "string",
+      "Pos": "integer"
     },
     "declarationRoles": [
       "program_name",
@@ -374,6 +374,30 @@
         "lhsType": "ordinal",
         "rhsType": "ordinal",
         "resultType": "boolean"
+      },
+      {
+        "operator": "in",
+        "lhsType": "ordinal",
+        "rhsType": "set",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "+",
+        "lhsType": "set",
+        "rhsType": "set",
+        "resultType": "lhs"
+      },
+      {
+        "operator": "*",
+        "lhsType": "set",
+        "rhsType": "set",
+        "resultType": "lhs"
+      },
+      {
+        "operator": "-",
+        "lhsType": "set",
+        "rhsType": "set",
+        "resultType": "lhs"
       }
     ]
   },
@@ -834,7 +858,9 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "TypeAliasDeclarationItemASTNode" }
+                "args": {
+                  "nodeType": "TypeAliasDeclarationItemASTNode"
+                }
               }
             ]
           },
@@ -843,7 +869,7 @@
               "op": "declare_type_alias",
               "args": {
                 "identField": "IDENT",
-                "typeField":  "TYPE"
+                "typeField": "TYPE"
               }
             }
           ],
@@ -855,14 +881,18 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "EnumTypeASTNode" }
+                "args": {
+                  "nodeType": "EnumTypeASTNode"
+                }
               }
             ]
           },
           "steps": [
             {
               "op": "declare_enum_values",
-              "args": { "valuesField": "VALUES" }
+              "args": {
+                "valuesField": "VALUES"
+              }
             }
           ],
           "control": "continue"
@@ -1098,14 +1128,18 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "IdentifierASTNode" }
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
               }
             ]
           },
           "steps": [
             {
               "op": "bind_builtin_identifier",
-              "args": { "table": "valueBuiltins" }
+              "args": {
+                "table": "valueBuiltins"
+              }
             }
           ],
           "control": "continue"
@@ -1215,7 +1249,7 @@
               "op": "resolve_type_alias",
               "args": {
                 "identField": "IDENT",
-                "typeField":  "TYPE"
+                "typeField": "TYPE"
               }
             }
           ],
@@ -1249,14 +1283,18 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "EnumTypeASTNode" }
+                "args": {
+                  "nodeType": "EnumTypeASTNode"
+                }
               }
             ]
           },
           "steps": [
             {
               "op": "resolve_enum_type_spec",
-              "args": { "valuesField": "VALUES" }
+              "args": {
+                "valuesField": "VALUES"
+              }
             }
           ],
           "control": "continue"
@@ -1267,14 +1305,19 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "SubrangeTypeASTNode" }
+                "args": {
+                  "nodeType": "SubrangeTypeASTNode"
+                }
               }
             ]
           },
           "steps": [
             {
               "op": "resolve_subrange_type_spec",
-              "args": { "lowField": "LOW", "highField": "HIGH" }
+              "args": {
+                "lowField": "LOW",
+                "highField": "HIGH"
+              }
             }
           ],
           "control": "break_node_rules"
@@ -1297,7 +1340,7 @@
               "args": {
                 "recordVarField": "RECORD_VAR",
                 "fieldNameField": "FIELD_NAME",
-                "roleField":      "role"
+                "roleField": "role"
               }
             }
           ],
@@ -1307,19 +1350,136 @@
           "name": "pointer_type_specification",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "PointerTypeASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "PointerTypeASTNode"
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "resolve_pointer_type_spec", "args": { "elementField": "ELEMENT_TYPE" } }
+            {
+              "op": "resolve_pointer_type_spec",
+              "args": {
+                "elementField": "ELEMENT_TYPE"
+              }
+            }
           ],
           "control": "continue"
+        },
+        {
+          "name": "set_type_specification",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetTypeSpecASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_set_type_spec",
+              "args": {
+                "elementTypeField": "ELEMENT_TYPE"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "set_element_range_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetElementRangeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_set_element_range_type",
+              "args": {
+                "lowField": "LOW"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "set_literal_type",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetLiteralASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "resolve_set_literal_type",
+              "args": {
+                "elementsField": "ELEMENTS"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
         },
         {
           "name": "procedure_type_specification",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "ProcedureTypeSpecASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureTypeSpecASTNode"
+                }
+              }
             ]
           },
           "steps": [
@@ -1340,7 +1500,12 @@
           "name": "function_type_specification",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "FunctionTypeSpecASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionTypeSpecASTNode"
+                }
+              }
             ]
           },
           "steps": [
@@ -1362,13 +1527,21 @@
           "name": "deref_type",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "DereferenceASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DereferenceASTNode"
+                }
+              }
             ]
           },
           "steps": [
             {
               "op": "resolve_deref_type",
-              "args": { "ptrField": "POINTER", "roleField": "role" }
+              "args": {
+                "ptrField": "POINTER",
+                "roleField": "role"
+              }
             }
           ],
           "control": "continue"
@@ -1377,11 +1550,21 @@
           "name": "address_of_type",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "AddressOfASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AddressOfASTNode"
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "resolve_address_of_type", "args": { "varField": "VARIABLE" } }
+            {
+              "op": "resolve_address_of_type",
+              "args": {
+                "varField": "VARIABLE"
+              }
+            }
           ],
           "control": "continue"
         },
@@ -1389,11 +1572,19 @@
           "name": "nil_literal_type",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "NilLiteralASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "NilLiteralASTNode"
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "resolve_nil_literal_type", "args": {} }
+            {
+              "op": "resolve_nil_literal_type",
+              "args": {}
+            }
           ],
           "control": "continue"
         },
@@ -1401,11 +1592,21 @@
           "name": "new_stmt_validate",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "NewStmtASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "NewStmtASTNode"
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "resolve_new_stmt", "args": { "ptrVarField": "POINTER_VAR" } }
+            {
+              "op": "resolve_new_stmt",
+              "args": {
+                "ptrVarField": "POINTER_VAR"
+              }
+            }
           ],
           "control": "continue"
         },
@@ -1413,11 +1614,21 @@
           "name": "dispose_stmt_validate",
           "match": {
             "all": [
-              { "op": "match_node_type", "args": { "nodeType": "DisposeStmtASTNode" } }
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DisposeStmtASTNode"
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "resolve_dispose_stmt", "args": { "ptrVarField": "POINTER_VAR" } }
+            {
+              "op": "resolve_dispose_stmt",
+              "args": {
+                "ptrVarField": "POINTER_VAR"
+              }
+            }
           ],
           "control": "continue"
         },
@@ -1573,20 +1784,29 @@
             "all": [
               {
                 "op": "match_node_type",
-                "args": { "nodeType": "IdentifierASTNode" }
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
               }
             ]
           },
           "steps": [
             {
               "op": "set_type_from_builtin_call_table",
-              "args": { "table": "builtinReturnTypes" }
+              "args": {
+                "table": "builtinReturnTypes"
+              }
             },
             {
               "op": "set_value_category",
               "args": {
-                "target": { "kind": "currentNode" },
-                "value": { "kind": "literal", "value": "RValue" }
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
               }
             }
           ],
@@ -1610,7 +1830,9 @@
                   "fact": {
                     "kind": "fact",
                     "table": "resolvedCall",
-                    "node": { "kind": "currentNode" }
+                    "node": {
+                      "kind": "currentNode"
+                    }
                   }
                 }
               }

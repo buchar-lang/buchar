@@ -227,6 +227,15 @@ void impl_sem_resolve_subrange_type_spec(SemOpState& s,
 // Integer and others → 0..255 (safe fallback — full integer sets are impractical).
 void impl_sem_resolve_set_type_spec(SemOpState& s, const std::string& elementTypeField);
 
+// elementsField: AST field of the ELEMENTS sequence child (ITEM/NEXT linked list).
+// Infers the Set type from the first element's resolved type and creates TypeKind::Set.
+// Empty literals (null ELEMENTS) resolve to error type.
+void impl_sem_resolve_set_literal_type(SemOpState& s, const std::string& elementsField);
+
+// lowField: AST field of the low-bound expression child (already resolved post-order).
+// Sets the range node's type to the LOW child's resolved type (the base ordinal type).
+void impl_sem_resolve_set_element_range_type(SemOpState& s, const std::string& lowField);
+
 // ---- Pointer type opcodes ----
 
 // elementField: AST field of the pointee type-spec child (already resolved post-order).

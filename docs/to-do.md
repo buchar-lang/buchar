@@ -96,12 +96,7 @@ Phases:
 
 * **E7-3 + E7-4 — Lowering + Runtime helper** *(complete — see `done.md`)*
 
-* **E7-5 — Golden tests**
-  Three cases:
-  — `set_membership_basic` — `set of 1..8` (W=1); assign literal, test `in`.
-  — `set_operations` — union, intersection, difference on `set of 1..16` (W=1).
-  — `set_char` — `set of char` (W=4); assign a range literal, test membership.
-  Bootstrap via `update_golden_sem.py --write-missing`. `run_sem.py` → OK.
+* **E7-5 — Golden tests** *(complete — see `done.md`)*
 
 ---
 
