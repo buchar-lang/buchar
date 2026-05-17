@@ -55,6 +55,15 @@ static llvm::Value* cStringPtr(llvm::IRBuilder<>& B, llvm::GlobalVariable* G) {
   return B.CreateInBoundsGEP(G->getValueType(), G, {zero32, zero32});
 }
 
+// PascalString struct type: { i64 len, i64 cap, ptr data }
+// Declared early because write_cstr and other helpers use it.
+static llvm::StructType* getPascalStringStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "PascalString")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(C, {i64Ty, i64Ty, ptrTy}, "PascalString");
+}
+
 static void defineWriteI64BodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("write_i64");
   if (!W || !W->empty()) return;
@@ -88,15 +97,16 @@ static void defineWriteF64BodyIfNeeded(llvm::Module& M) {
 static void defineWriteCStrBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("write_cstr");
   if (!W || !W->empty()) return;
-
   auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* strTy = getPascalStringStructTy(C);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
-
   auto* printfF = getOrCreatePrintf(M, C);
-  auto* fmtG = getOrCreateCString(M, C, ".fmt.cstr", "%s");
-  llvm::Value* text = W->getArg(0);
-  B.CreateCall(printfF, {cStringPtr(B, fmtG), text});
+  auto* fmtG    = getOrCreateCString(M, C, ".fmt.cstr", "%s");
+  // Load data field from PascalString struct.
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), data});
   B.CreateRetVoid();
 }
 
@@ -282,7 +292,7 @@ static void definePascalRoundBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateFPToSI(rounded, i64Ty));
 }
 
-// Helper: declare a (i8*)->i8* or (i8*,i8*)->i8* C string function.
+// Helper: declare an external C function with the given signature.
 static llvm::Function* getOrCreateStrFn(llvm::Module& M, llvm::LLVMContext& C,
                                         const char* name,
                                         llvm::Type* retTy,
@@ -292,101 +302,363 @@ static llvm::Function* getOrCreateStrFn(llvm::Module& M, llvm::LLVMContext& C,
   return llvm::Function::Create(FT, llvm::Function::ExternalLinkage, name, &M);
 }
 
-static void definePascalStrlenBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("pascal_strlen");
+static llvm::Function* getOrCreateMalloc(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "malloc", ptrTy, {llvm::Type::getInt64Ty(C)});
+}
+
+static llvm::Function* getOrCreateFree(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "free", llvm::Type::getVoidTy(C), {ptrTy});
+}
+
+static llvm::Function* getOrCreateMemcpy(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "memcpy", ptrTy, {ptrTy, ptrTy, llvm::Type::getInt64Ty(C)});
+}
+
+static llvm::Function* getOrCreateMemmove(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "memmove", ptrTy, {ptrTy, ptrTy, llvm::Type::getInt64Ty(C)});
+}
+
+static llvm::Function* getOrCreateRealloc(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "realloc", ptrTy, {ptrTy, llvm::Type::getInt64Ty(C)});
+}
+
+// Helper: declare pascal_string_alloc(i64) -> ptr for internal call sites.
+static llvm::Function* getOrCreatePascalStringAlloc(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "pascal_string_alloc", ptrTy, {llvm::Type::getInt64Ty(C)});
+}
+
+// pascal_string_alloc(i64 cap) -> ptr
+// Allocates PascalString header + data buffer of cap+1 bytes; len=0.
+// Declared lazily by callers (from_literal, concat, copy) via getOrCreatePascalStringAlloc.
+static void definePascalStringAllocBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_alloc");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty   = llvm::Type::getInt8Ty(C);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  // Allocate struct: sizeof({i64,i64,ptr}) = 24 bytes on 64-bit.
+  auto* s = B.CreateCall(mallocF, {llvm::ConstantInt::get(i64Ty, 24)}, "s");
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(strTy, s, 0));
+  B.CreateStore(W->getArg(0),                      B.CreateStructGEP(strTy, s, 1));
+  auto* dataSz = B.CreateAdd(W->getArg(0), llvm::ConstantInt::get(i64Ty, 1), "dsz");
+  auto* data   = B.CreateCall(mallocF, {dataSz}, "data");
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), data);
+  B.CreateStore(data, B.CreateStructGEP(strTy, s, 2));
+  B.CreateRet(s);
+}
+
+// pascal_string_free(ptr s) -> void
+// Null-safe: frees data buffer then the struct itself.
+static void definePascalStringFreeBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_free");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* null  = llvm::ConstantPointerNull::get(i8Ptr);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* freeBB  = llvm::BasicBlock::Create(C, "do_free", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit", W);
+  llvm::IRBuilder<> B(entryBB);
+  B.CreateCondBr(B.CreateICmpEQ(W->getArg(0), null), exitBB, freeBB);
+  B.SetInsertPoint(freeBB);
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  B.CreateCall(freeF, {data});
+  B.CreateCall(freeF, {W->getArg(0)});
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// pascal_string_from_literal(ptr cstr, i64 len) -> ptr
+// Wraps a compile-time C string in a fresh heap PascalString.
+static void definePascalStringFromLiteralBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_from_literal");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* allocF  = getOrCreatePascalStringAlloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* len  = W->getArg(1);
+  auto* s    = B.CreateCall(allocF, {len}, "s");
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, s, 2), "data");
+  B.CreateCall(memcpyF, {data, W->getArg(0), len});
+  auto* term = B.CreateGEP(i8Ty, data, {len}, "term");
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), term);
+  B.CreateStore(len, B.CreateStructGEP(strTy, s, 0));
+  B.CreateRet(s);
+}
+
+// pascal_string_length(ptr s) -> i64
+static void definePascalStringLengthBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_length");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(0), 0)));
+}
+
+// pascal_string_concat(ptr a, ptr b) -> ptr
+static void definePascalStringConcatBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_concat");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty    = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr   = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty   = llvm::Type::getInt64Ty(C);
+  auto* strTy   = getPascalStringStructTy(C);
+  auto* allocF  = getOrCreatePascalStringAlloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* a = W->getArg(0);
+  auto* b = W->getArg(1);
+  auto* aLen   = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, a, 0), "alen");
+  auto* bLen   = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, b, 0), "blen");
+  auto* newLen = B.CreateAdd(aLen, bLen, "newlen");
+  auto* r      = B.CreateCall(allocF, {newLen}, "r");
+  auto* rData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, r, 2), "rdata");
+  auto* aData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, a, 2), "adata");
+  B.CreateCall(memcpyF, {rData, aData, aLen});
+  auto* rData2 = B.CreateGEP(i8Ty, rData, {aLen}, "rdata2");
+  auto* bData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, b, 2), "bdata");
+  B.CreateCall(memcpyF, {rData2, bData, bLen});
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0),
+                B.CreateGEP(i8Ty, rData, {newLen}, "term"));
+  B.CreateStore(newLen, B.CreateStructGEP(strTy, r, 0));
+  B.CreateRet(r);
+}
+
+// pascal_string_copy(ptr s, i64 from, i64 count) -> ptr
+// Pascal Copy: from is 1-based; count is clamped to available chars.
+// Declared lazily by pascal_string_copy_heap via getOrInsertFunction.
+static void definePascalStringCopyBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_copy");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty   = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr  = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* strTy   = getPascalStringStructTy(C);
+  auto* allocF  = getOrCreatePascalStringAlloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* s      = W->getArg(0);
+  auto* from   = W->getArg(1);
+  auto* count  = W->getArg(2);
+  auto* srcLen = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, s, 0), "srclen");
+  auto* start  = B.CreateSub(from, llvm::ConstantInt::get(i64Ty, 1), "start");
+  auto* avail  = B.CreateSub(srcLen, start, "avail");
+  // actual = min(count, avail); clamp to 0 below
+  auto* useCount = B.CreateICmpSLE(count, avail, "usecount");
+  auto* actual   = B.CreateSelect(useCount, count, avail, "actual");
+  auto* pos      = B.CreateICmpSLT(actual, llvm::ConstantInt::get(i64Ty, 0), "neg");
+  auto* safe     = B.CreateSelect(pos, llvm::ConstantInt::get(i64Ty, 0), actual, "safe");
+  auto* r      = B.CreateCall(allocF, {safe}, "r");
+  auto* sData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, s, 2), "sdata");
+  auto* src    = B.CreateGEP(i8Ty, sData, {start}, "src");
+  auto* rData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, r, 2), "rdata");
+  B.CreateCall(memcpyF, {rData, src, safe});
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0),
+                B.CreateGEP(i8Ty, rData, {safe}, "term"));
+  B.CreateStore(safe, B.CreateStructGEP(strTy, r, 0));
+  B.CreateRet(r);
+}
+
+// pascal_string_copy_heap(ptr s) -> ptr
+// Deep copy for copy-on-assign: duplicates the full string.
+static void definePascalStringCopyHeapBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_copy_heap");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
   auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* copyFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty, i64Ty}, false);
+  auto* copyF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("pascal_string_copy", copyFT).getCallee());
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
-  auto* strlenF = getOrCreateStrFn(M, C, "strlen", i64Ty, {i8Ptr});
-  B.CreateRet(B.CreateCall(strlenF, {W->getArg(0)}));
+  auto* big = llvm::ConstantInt::get(i64Ty, 0x7FFFFFFFFFFFFFFFLL);
+  B.CreateRet(B.CreateCall(copyF,
+      {W->getArg(0), llvm::ConstantInt::get(i64Ty, 1), big}));
 }
 
-static void definePascalConcatBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("pascal_concat");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* i8Ty  = llvm::Type::getInt8Ty(C);
-  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
-  auto* i32Ty = llvm::Type::getInt32Ty(C);
-  // Static 2 KB concat buffer.
-  auto* bufTy = llvm::ArrayType::get(i8Ty, 2048);
-  auto* bufG  = new llvm::GlobalVariable(M, bufTy, false,
-      llvm::GlobalValue::PrivateLinkage,
-      llvm::ConstantAggregateZero::get(bufTy), "_concat_buf");
-  bufG->setAlignment(llvm::MaybeAlign(1));
-  auto* strcpyF = getOrCreateStrFn(M, C, "strcpy", i8Ptr, {i8Ptr, i8Ptr});
-  auto* strcatF = getOrCreateStrFn(M, C, "strcat", i8Ptr, {i8Ptr, i8Ptr});
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* zero = llvm::ConstantInt::get(i32Ty, 0);
-  auto* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero, zero});
-  B.CreateCall(strcpyF, {bufPtr, W->getArg(0)});
-  B.CreateCall(strcatF, {bufPtr, W->getArg(1)});
-  B.CreateRet(bufPtr);
-}
-
-static void definePascalCopyBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("pascal_copy");
+// pascal_string_pos(ptr sub, ptr s) -> i64
+// Pascal Pos: finds sub in s; returns 1-based index or 0.
+static void definePascalStringPosBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_pos");
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
-  auto* i32Ty = llvm::Type::getInt32Ty(C);
-  // Static 2 KB copy buffer.
-  auto* bufTy = llvm::ArrayType::get(i8Ty, 2048);
-  auto* bufG  = new llvm::GlobalVariable(M, bufTy, false,
-      llvm::GlobalValue::PrivateLinkage,
-      llvm::ConstantAggregateZero::get(bufTy), "_copy_buf");
-  bufG->setAlignment(llvm::MaybeAlign(1));
-  // strncpy(i8*, i8*, i64) -> i8*
-  auto* strncpyF = getOrCreateStrFn(M, C, "strncpy", i8Ptr, {i8Ptr, i8Ptr, i64Ty});
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* zero32 = llvm::ConstantInt::get(i32Ty, 0);
-  auto* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero32, zero32});
-  // src = s + (from - 1)  [convert 1-based to 0-based]
-  auto* from0  = B.CreateSub(W->getArg(1), llvm::ConstantInt::get(i64Ty, 1));
-  auto* src    = B.CreateGEP(i8Ty, W->getArg(0), {from0});
-  B.CreateCall(strncpyF, {bufPtr, src, W->getArg(2)});
-  // Null-terminate: bufPtr[count] = '\0'
-  auto* termPtr = B.CreateGEP(i8Ty, bufPtr, {W->getArg(2)});
-  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), termPtr);
-  B.CreateRet(bufPtr);
-}
-
-static void definePascalPosBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("pascal_pos");
-  if (!W || !W->empty()) return;
-  auto& C = M.getContext();
-  auto* i8Ty  = llvm::Type::getInt8Ty(C);
-  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
-  auto* i64Ty = llvm::Type::getInt64Ty(C);
-  // strstr(haystack, needle) -> i8*
+  auto* strTy = getPascalStringStructTy(C);
   auto* strstrF = getOrCreateStrFn(M, C, "strstr", i8Ptr, {i8Ptr, i8Ptr});
-  auto* found_bb    = llvm::BasicBlock::Create(C, "found", W);
-  auto* notfound_bb = llvm::BasicBlock::Create(C, "notfound", W);
-  auto* entry_bb    = llvm::BasicBlock::Create(C, "entry", W);
-  // Reorder blocks so entry comes first in the function
-  entry_bb->moveBefore(found_bb);
-  llvm::IRBuilder<> B(entry_bb);
-  auto* needle   = W->getArg(0);
-  auto* haystack = W->getArg(1);
-  auto* hit = B.CreateCall(strstrF, {haystack, needle});
-  auto* isNull = B.CreateICmpEQ(hit,
-      llvm::ConstantPointerNull::get(llvm::PointerType::get(i8Ty, 0)));
-  B.CreateCondBr(isNull, notfound_bb, found_bb);
-  B.SetInsertPoint(found_bb);
-  // Pascal Pos is 1-based: offset = (hit - haystack) + 1
-  auto* hitInt = B.CreatePtrToInt(hit, i64Ty);
-  auto* baseInt = B.CreatePtrToInt(haystack, i64Ty);
+  auto* null    = llvm::ConstantPointerNull::get(i8Ptr);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* foundBB = llvm::BasicBlock::Create(C, "found", W);
+  auto* missBB  = llvm::BasicBlock::Create(C, "miss", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* subData = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2));
+  auto* sData   = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(1), 2));
+  auto* hit     = B.CreateCall(strstrF, {sData, subData}, "hit");
+  B.CreateCondBr(B.CreateICmpEQ(hit, null), missBB, foundBB);
+  B.SetInsertPoint(foundBB);
+  auto* hitInt  = B.CreatePtrToInt(hit,   i64Ty);
+  auto* baseInt = B.CreatePtrToInt(sData, i64Ty);
   B.CreateRet(B.CreateAdd(B.CreateSub(hitInt, baseInt),
                            llvm::ConstantInt::get(i64Ty, 1)));
-  B.SetInsertPoint(notfound_bb);
+  B.SetInsertPoint(missBB);
   B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
+}
+
+// pascal_string_eq(ptr a, ptr b) -> i64
+// Returns 1 if strings have equal content, 0 otherwise.
+static void definePascalStringEqBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_eq");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getPascalStringStructTy(C);
+  auto* memcmpF = getOrCreateStrFn(M, C, "memcmp", i32Ty, {i8Ptr, i8Ptr, i64Ty});
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* cmpBB   = llvm::BasicBlock::Create(C, "cmp",   W);
+  auto* retTBB  = llvm::BasicBlock::Create(C, "ret1",  W);
+  auto* retFBB  = llvm::BasicBlock::Create(C, "ret0",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* aLen = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(0), 0), "alen");
+  auto* bLen = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(1), 0), "blen");
+  B.CreateCondBr(B.CreateICmpEQ(aLen, bLen), cmpBB, retFBB);
+  B.SetInsertPoint(cmpBB);
+  auto* aData = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2));
+  auto* bData = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(1), 2));
+  auto* cmp   = B.CreateCall(memcmpF, {aData, bData, aLen});
+  B.CreateCondBr(B.CreateICmpEQ(cmp, llvm::ConstantInt::get(i32Ty, 0)), retTBB, retFBB);
+  B.SetInsertPoint(retTBB);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 1));
+  B.SetInsertPoint(retFBB);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
+}
+
+// pascal_string_insert(ptr sub, ptr s, i64 pos) -> void
+// In-place insert: inserts sub->data into s at pos (1-based); reallocates if needed.
+static void definePascalStringInsertBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_insert");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty     = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr    = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty    = llvm::Type::getInt64Ty(C);
+  auto* strTy    = getPascalStringStructTy(C);
+  auto* memcpyF  = getOrCreateMemcpy(M, C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* reallocF = getOrCreateRealloc(M, C);
+  auto* i64z     = llvm::ConstantInt::get(i64Ty, 0);
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry",     W);
+  auto* doBB     = llvm::BasicBlock::Create(C, "do_insert", W);
+  auto* exitBB   = llvm::BasicBlock::Create(C, "exit",      W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* sub    = W->getArg(0);
+  auto* s      = W->getArg(1);
+  auto* pos    = W->getArg(2);
+  auto* subLen = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, sub, 0), "sublen");
+  B.CreateCondBr(B.CreateICmpEQ(subLen, i64z), exitBB, doBB);
+  B.SetInsertPoint(doBB);
+  auto* sLen   = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, s, 0), "slen");
+  auto* sCap   = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, s, 1), "scap");
+  auto* newLen = B.CreateAdd(sLen, subLen, "newlen");
+  // clamp insertAt = pos-1 to [0, sLen]
+  auto* at0  = B.CreateSub(pos, llvm::ConstantInt::get(i64Ty, 1));
+  auto* at1  = B.CreateSelect(B.CreateICmpSLT(at0, i64z), i64z, at0);
+  auto* at   = B.CreateSelect(B.CreateICmpSGT(at1, sLen), sLen, at1, "at");
+  // realloc data if newLen >= sCap
+  auto* sDataP   = B.CreateStructGEP(strTy, s, 2, "sdatap");
+  auto* sData    = B.CreateLoad(i8Ptr, sDataP, "sdata");
+  auto* needReal = B.CreateICmpSGE(newLen, sCap);
+  auto* newCap   = B.CreateAdd(newLen, llvm::ConstantInt::get(i64Ty, 16));
+  auto* rData    = B.CreateCall(reallocF, {sData, newCap}, "rdata");
+  auto* fData    = B.CreateSelect(needReal, rData, sData, "fdata");
+  B.CreateStore(fData, sDataP);
+  B.CreateStore(B.CreateSelect(needReal, newCap, sCap), B.CreateStructGEP(strTy, s, 1));
+  // memmove(fData + at + subLen, fData + at, sLen - at)
+  auto* tail   = B.CreateSub(sLen, at, "tail");
+  auto* movDst = B.CreateGEP(i8Ty, fData, {B.CreateAdd(at, subLen)});
+  auto* movSrc = B.CreateGEP(i8Ty, fData, {at});
+  B.CreateCall(memmoveF, {movDst, movSrc, tail});
+  // memcpy(fData + at, sub->data, subLen)
+  auto* subData = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, sub, 2), "subdata");
+  B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, fData, {at}), subData, subLen});
+  // null-terminate; update len
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), B.CreateGEP(i8Ty, fData, {newLen}));
+  B.CreateStore(newLen, B.CreateStructGEP(strTy, s, 0));
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// pascal_string_delete(ptr s, i64 pos, i64 count) -> void
+// In-place delete: removes count chars from s starting at pos (1-based).
+static void definePascalStringDeleteBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("pascal_string_delete");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty     = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr    = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty    = llvm::Type::getInt64Ty(C);
+  auto* strTy    = getPascalStringStructTy(C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* i64z     = llvm::ConstantInt::get(i64Ty, 0);
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* doBB     = llvm::BasicBlock::Create(C, "do_del", W);
+  auto* exitBB   = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* s     = W->getArg(0);
+  auto* pos   = W->getArg(1);
+  auto* count = W->getArg(2);
+  auto* sLen  = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, s, 0), "slen");
+  auto* at0   = B.CreateSub(pos, llvm::ConstantInt::get(i64Ty, 1), "at0");
+  auto* skip  = B.CreateOr(B.CreateICmpSGE(at0, sLen),
+                            B.CreateICmpSLE(count, i64z), "skip");
+  B.CreateCondBr(skip, exitBB, doBB);
+  B.SetInsertPoint(doBB);
+  auto* avail  = B.CreateSub(sLen, at0, "avail");
+  auto* actual = B.CreateSelect(B.CreateICmpSLE(count, avail), count, avail, "actual");
+  auto* sData  = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, s, 2), "sdata");
+  auto* dst    = B.CreateGEP(i8Ty, sData, {at0});
+  auto* src    = B.CreateGEP(i8Ty, sData, {B.CreateAdd(at0, actual)});
+  auto* tail   = B.CreateSub(avail, actual, "tail");
+  B.CreateCall(memmoveF, {dst, src, tail});
+  auto* newLen = B.CreateSub(sLen, actual, "newlen");
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), B.CreateGEP(i8Ty, sData, {newLen}));
+  B.CreateStore(newLen, B.CreateStructGEP(strTy, s, 0));
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
 }
 
 static void definePascalOrdBoolBodyIfNeeded(llvm::Module& M) {
@@ -471,10 +743,20 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   definePascalTruncBodyIfNeeded(module);
   definePascalRoundBodyIfNeeded(module);
   definePascalOrdBoolBodyIfNeeded(module);
-  definePascalStrlenBodyIfNeeded(module);
-  definePascalConcatBodyIfNeeded(module);
-  definePascalCopyBodyIfNeeded(module);
-  definePascalPosBodyIfNeeded(module);
+  // String runtime (L1a): callers first so internal functions are declared
+  // before their body-fillers run. pascal_string_alloc is declared by
+  // from_literal/concat/copy; pascal_string_copy is declared by copy_heap.
+  definePascalStringFreeBodyIfNeeded(module);
+  definePascalStringFromLiteralBodyIfNeeded(module);  // declares pascal_string_alloc
+  definePascalStringConcatBodyIfNeeded(module);        // declares pascal_string_alloc
+  definePascalStringCopyHeapBodyIfNeeded(module);      // declares pascal_string_copy
+  definePascalStringAllocBodyIfNeeded(module);         // fills body (if declared)
+  definePascalStringCopyBodyIfNeeded(module);          // fills body (if declared)
+  definePascalStringLengthBodyIfNeeded(module);
+  definePascalStringPosBodyIfNeeded(module);
+  definePascalStringEqBodyIfNeeded(module);
+  definePascalStringInsertBodyIfNeeded(module);
+  definePascalStringDeleteBodyIfNeeded(module);
   definePascalSetFillRangeBodyIfNeeded(module);
 }
 

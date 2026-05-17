@@ -25,209 +25,239 @@ module bucle-module {
       condbr %12, if.then2, if.else4
     if.then2:
       %13 = const.cstr "and1: true"
-      call void @write_cstr(%13)
+      %14 = const.i64 10
+      %15 = call ptr @pascal_string_from_literal(%13, %14)
+      call void @write_cstr(%15)
       call void @write_newline()
       br if.merge3
     if.merge3:
-      %15 = load.i1(%1)
-      %16 = load.i1(%3)
-      %17 = alloca.ptr()
-      %18 = const.i64 0
-      store.i1(%17, %18)
-      condbr %15, and.rhs5, and.merge6
+      %19 = load.i1(%1)
+      %20 = load.i1(%3)
+      %21 = alloca.ptr()
+      %22 = const.i64 0
+      store.i1(%21, %22)
+      condbr %19, and.rhs5, and.merge6
     if.else4:
-      %14 = const.cstr "and1: false"
-      call void @write_cstr(%14)
+      %16 = const.cstr "and1: false"
+      %17 = const.i64 11
+      %18 = call ptr @pascal_string_from_literal(%16, %17)
+      call void @write_cstr(%18)
       call void @write_newline()
       br if.merge3
     and.rhs5:
-      store.i1(%17, %16)
+      store.i1(%21, %20)
       br and.merge6
     and.merge6:
-      %19 = load.i1(%17)
-      condbr %19, if.then7, if.else9
+      %23 = load.i1(%21)
+      condbr %23, if.then7, if.else9
     if.then7:
-      %20 = const.cstr "and2: true"
-      call void @write_cstr(%20)
+      %24 = const.cstr "and2: true"
+      %25 = const.i64 10
+      %26 = call ptr @pascal_string_from_literal(%24, %25)
+      call void @write_cstr(%26)
       call void @write_newline()
       br if.merge8
     if.merge8:
-      %22 = load.i1(%2)
-      %23 = load.i1(%2)
-      %24 = alloca.ptr()
-      %25 = const.i64 1
-      store.i1(%24, %25)
-      condbr %22, or.merge11, or.rhs10
+      %30 = load.i1(%2)
+      %31 = load.i1(%2)
+      %32 = alloca.ptr()
+      %33 = const.i64 1
+      store.i1(%32, %33)
+      condbr %30, or.merge11, or.rhs10
     if.else9:
-      %21 = const.cstr "and2: false"
-      call void @write_cstr(%21)
+      %27 = const.cstr "and2: false"
+      %28 = const.i64 11
+      %29 = call ptr @pascal_string_from_literal(%27, %28)
+      call void @write_cstr(%29)
       call void @write_newline()
       br if.merge8
     or.rhs10:
-      store.i1(%24, %23)
+      store.i1(%32, %31)
       br or.merge11
     or.merge11:
-      %26 = load.i1(%24)
-      condbr %26, if.then12, if.else14
+      %34 = load.i1(%32)
+      condbr %34, if.then12, if.else14
     if.then12:
-      %27 = const.cstr "or1: true"
-      call void @write_cstr(%27)
+      %35 = const.cstr "or1: true"
+      %36 = const.i64 9
+      %37 = call ptr @pascal_string_from_literal(%35, %36)
+      call void @write_cstr(%37)
       call void @write_newline()
       br if.merge13
     if.merge13:
-      %29 = load.i1(%2)
-      %30 = load.i1(%3)
-      %31 = alloca.ptr()
-      %32 = const.i64 1
-      store.i1(%31, %32)
-      condbr %29, or.merge16, or.rhs15
+      %41 = load.i1(%2)
+      %42 = load.i1(%3)
+      %43 = alloca.ptr()
+      %44 = const.i64 1
+      store.i1(%43, %44)
+      condbr %41, or.merge16, or.rhs15
     if.else14:
-      %28 = const.cstr "or1: false"
-      call void @write_cstr(%28)
+      %38 = const.cstr "or1: false"
+      %39 = const.i64 10
+      %40 = call ptr @pascal_string_from_literal(%38, %39)
+      call void @write_cstr(%40)
       call void @write_newline()
       br if.merge13
     or.rhs15:
-      store.i1(%31, %30)
+      store.i1(%43, %42)
       br or.merge16
     or.merge16:
-      %33 = load.i1(%31)
-      condbr %33, if.then17, if.else19
+      %45 = load.i1(%43)
+      condbr %45, if.then17, if.else19
     if.then17:
-      %34 = const.cstr "or2: true"
-      call void @write_cstr(%34)
+      %46 = const.cstr "or2: true"
+      %47 = const.i64 9
+      %48 = call ptr @pascal_string_from_literal(%46, %47)
+      call void @write_cstr(%48)
       call void @write_newline()
       br if.merge18
     if.merge18:
-      %36 = load.i1(%1)
-      %37 = load.i1(%3)
-      %38 = alloca.ptr()
-      %39 = const.i64 0
-      store.i1(%38, %39)
-      condbr %36, and.rhs20, and.merge21
+      %52 = load.i1(%1)
+      %53 = load.i1(%3)
+      %54 = alloca.ptr()
+      %55 = const.i64 0
+      store.i1(%54, %55)
+      condbr %52, and.rhs20, and.merge21
     if.else19:
-      %35 = const.cstr "or2: false"
-      call void @write_cstr(%35)
+      %49 = const.cstr "or2: false"
+      %50 = const.i64 10
+      %51 = call ptr @pascal_string_from_literal(%49, %50)
+      call void @write_cstr(%51)
       call void @write_newline()
       br if.merge18
     and.rhs20:
-      store.i1(%38, %37)
+      store.i1(%54, %53)
       br and.merge21
     and.merge21:
-      %40 = load.i1(%38)
-      %41 = load.i1(%2)
-      %42 = alloca.ptr()
-      %43 = const.i64 0
-      store.i1(%42, %43)
-      condbr %40, and.rhs22, and.merge23
+      %56 = load.i1(%54)
+      %57 = load.i1(%2)
+      %58 = alloca.ptr()
+      %59 = const.i64 0
+      store.i1(%58, %59)
+      condbr %56, and.rhs22, and.merge23
     and.rhs22:
-      store.i1(%42, %41)
+      store.i1(%58, %57)
       br and.merge23
     and.merge23:
-      %44 = load.i1(%42)
-      condbr %44, if.then24, if.else26
+      %60 = load.i1(%58)
+      condbr %60, if.then24, if.else26
     if.then24:
-      %45 = const.cstr "chain-and: true"
-      call void @write_cstr(%45)
+      %61 = const.cstr "chain-and: true"
+      %62 = const.i64 15
+      %63 = call ptr @pascal_string_from_literal(%61, %62)
+      call void @write_cstr(%63)
       call void @write_newline()
       br if.merge25
     if.merge25:
-      %47 = load.i1(%2)
-      %48 = load.i1(%2)
-      %49 = alloca.ptr()
-      %50 = const.i64 1
-      store.i1(%49, %50)
-      condbr %47, or.merge28, or.rhs27
+      %67 = load.i1(%2)
+      %68 = load.i1(%2)
+      %69 = alloca.ptr()
+      %70 = const.i64 1
+      store.i1(%69, %70)
+      condbr %67, or.merge28, or.rhs27
     if.else26:
-      %46 = const.cstr "chain-and: false"
-      call void @write_cstr(%46)
+      %64 = const.cstr "chain-and: false"
+      %65 = const.i64 16
+      %66 = call ptr @pascal_string_from_literal(%64, %65)
+      call void @write_cstr(%66)
       call void @write_newline()
       br if.merge25
     or.rhs27:
-      store.i1(%49, %48)
+      store.i1(%69, %68)
       br or.merge28
     or.merge28:
-      %51 = load.i1(%49)
-      %52 = load.i1(%1)
-      %53 = alloca.ptr()
-      %54 = const.i64 1
-      store.i1(%53, %54)
-      condbr %51, or.merge30, or.rhs29
+      %71 = load.i1(%69)
+      %72 = load.i1(%1)
+      %73 = alloca.ptr()
+      %74 = const.i64 1
+      store.i1(%73, %74)
+      condbr %71, or.merge30, or.rhs29
     or.rhs29:
-      store.i1(%53, %52)
+      store.i1(%73, %72)
       br or.merge30
     or.merge30:
-      %55 = load.i1(%53)
-      condbr %55, if.then31, if.else33
+      %75 = load.i1(%73)
+      condbr %75, if.then31, if.else33
     if.then31:
-      %56 = const.cstr "chain-or: true"
-      call void @write_cstr(%56)
+      %76 = const.cstr "chain-or: true"
+      %77 = const.i64 14
+      %78 = call ptr @pascal_string_from_literal(%76, %77)
+      call void @write_cstr(%78)
       call void @write_newline()
       br if.merge32
     if.merge32:
-      %58 = load.i1(%2)
-      %59 = load.i1(%1)
-      %60 = alloca.ptr()
-      %61 = const.i64 1
-      store.i1(%60, %61)
-      condbr %58, or.merge35, or.rhs34
+      %82 = load.i1(%2)
+      %83 = load.i1(%1)
+      %84 = alloca.ptr()
+      %85 = const.i64 1
+      store.i1(%84, %85)
+      condbr %82, or.merge35, or.rhs34
     if.else33:
-      %57 = const.cstr "chain-or: false"
-      call void @write_cstr(%57)
+      %79 = const.cstr "chain-or: false"
+      %80 = const.i64 15
+      %81 = call ptr @pascal_string_from_literal(%79, %80)
+      call void @write_cstr(%81)
       call void @write_newline()
       br if.merge32
     or.rhs34:
-      store.i1(%60, %59)
+      store.i1(%84, %83)
       br or.merge35
     or.merge35:
-      %62 = load.i1(%60)
-      %63 = load.i1(%3)
-      %64 = load.i1(%2)
-      %65 = alloca.ptr()
-      %66 = const.i64 0
-      store.i1(%65, %66)
-      condbr %63, and.rhs36, and.merge37
+      %86 = load.i1(%84)
+      %87 = load.i1(%3)
+      %88 = load.i1(%2)
+      %89 = alloca.ptr()
+      %90 = const.i64 0
+      store.i1(%89, %90)
+      condbr %87, and.rhs36, and.merge37
     and.rhs36:
-      store.i1(%65, %64)
+      store.i1(%89, %88)
       br and.merge37
     and.merge37:
-      %67 = load.i1(%65)
-      %68 = alloca.ptr()
-      %69 = const.i64 0
-      store.i1(%68, %69)
-      condbr %62, and.rhs38, and.merge39
+      %91 = load.i1(%89)
+      %92 = alloca.ptr()
+      %93 = const.i64 0
+      store.i1(%92, %93)
+      condbr %86, and.rhs38, and.merge39
     and.rhs38:
-      store.i1(%68, %67)
+      store.i1(%92, %91)
       br and.merge39
     and.merge39:
-      %70 = load.i1(%68)
-      condbr %70, if.then40, if.else42
+      %94 = load.i1(%92)
+      condbr %94, if.then40, if.else42
     if.then40:
-      %71 = const.cstr "mixed: true"
-      call void @write_cstr(%71)
+      %95 = const.cstr "mixed: true"
+      %96 = const.i64 11
+      %97 = call ptr @pascal_string_from_literal(%95, %96)
+      call void @write_cstr(%97)
       call void @write_newline()
       br if.merge41
     if.merge41:
-      %73 = const.i64 6
-      %74 = const.i64 3
-      %75 = and.i64 %73, %74
-      store.i64(%4, %75)
-      %76 = load.i64(%4)
-      call void @write_i64(%76)
+      %101 = const.i64 6
+      %102 = const.i64 3
+      %103 = and.i64 %101, %102
+      store.i64(%4, %103)
+      %104 = load.i64(%4)
+      call void @write_i64(%104)
       call void @write_newline()
-      %77 = const.i64 6
-      %78 = const.i64 1
-      %79 = or.i64 %77, %78
-      store.i64(%4, %79)
-      %80 = load.i64(%4)
-      call void @write_i64(%80)
+      %105 = const.i64 6
+      %106 = const.i64 1
+      %107 = or.i64 %105, %106
+      store.i64(%4, %107)
+      %108 = load.i64(%4)
+      call void @write_i64(%108)
       call void @write_newline()
-      %81 = const.i64 0
-      ret.i32 %81
+      %109 = const.i64 0
+      ret.i32 %109
     if.else42:
-      %72 = const.cstr "mixed: false"
-      call void @write_cstr(%72)
+      %98 = const.cstr "mixed: false"
+      %99 = const.i64 12
+      %100 = call ptr @pascal_string_from_literal(%98, %99)
+      call void @write_cstr(%100)
       call void @write_newline()
       br if.merge41
+  }
+  func pascal_string_from_literal(): ptr {
   }
   func write_cstr(): void {
   }

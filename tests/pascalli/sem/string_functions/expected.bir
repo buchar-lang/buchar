@@ -2,67 +2,105 @@ module bucle-module {
   func main(): i32 {
     entry:
       %1 = alloca.ptr()
-      %2 = alloca.ptr()
-      %3 = const.cstr "Hello"
-      store.ptr(%1, %3)
-      %4 = load.ptr(%1)
-      %5 = call i64 @pascal_strlen(%4)
-      store.i64(%2, %5)
-      %6 = load.i64(%2)
-      call void @write_i64(%6)
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %3 = alloca.ptr()
+      %4 = const.cstr "Hello"
+      %5 = const.i64 5
+      %6 = call ptr @pascal_string_from_literal(%4, %5)
+      %7 = load.ptr(%1)
+      call void @pascal_string_free(%7)
+      %8 = call ptr @pascal_string_copy_heap(%6)
+      store.ptr(%1, %8)
+      %9 = load.ptr(%1)
+      %10 = call i64 @pascal_string_length(%9)
+      store.i64(%3, %10)
+      %11 = load.i64(%3)
+      call void @write_i64(%11)
       call void @write_newline()
-      %7 = const.cstr "Hello"
-      %8 = const.cstr ", world"
-      %9 = call ptr @pascal_concat(%7, %8)
-      store.ptr(%1, %9)
-      %10 = load.ptr(%1)
-      call void @write_cstr(%10)
-      call void @write_newline()
-      %11 = const.cstr "Hello, world"
-      %12 = const.i64 1
+      %12 = const.cstr "Hello"
       %13 = const.i64 5
-      %14 = call ptr @pascal_copy(%11, %12, %13)
-      store.ptr(%1, %14)
-      %15 = load.ptr(%1)
-      call void @write_cstr(%15)
+      %14 = call ptr @pascal_string_from_literal(%12, %13)
+      %15 = const.cstr ", world"
+      %16 = const.i64 7
+      %17 = call ptr @pascal_string_from_literal(%15, %16)
+      %18 = call ptr @pascal_string_concat(%14, %17)
+      %19 = load.ptr(%1)
+      call void @pascal_string_free(%19)
+      %20 = call ptr @pascal_string_copy_heap(%18)
+      store.ptr(%1, %20)
+      %21 = load.ptr(%1)
+      call void @write_cstr(%21)
       call void @write_newline()
-      %16 = const.cstr "Hello, world"
-      %17 = const.i64 8
-      %18 = const.i64 5
-      %19 = call ptr @pascal_copy(%16, %17, %18)
-      store.ptr(%1, %19)
-      %20 = load.ptr(%1)
-      call void @write_cstr(%20)
-      call void @write_newline()
-      %21 = const.cstr "world"
       %22 = const.cstr "Hello, world"
-      %23 = call i64 @pascal_pos(%21, %22)
-      store.i64(%2, %23)
-      %24 = load.i64(%2)
-      call void @write_i64(%24)
+      %23 = const.i64 12
+      %24 = call ptr @pascal_string_from_literal(%22, %23)
+      %25 = const.i64 1
+      %26 = const.i64 5
+      %27 = call ptr @pascal_string_copy(%24, %25, %26)
+      %28 = load.ptr(%1)
+      call void @pascal_string_free(%28)
+      %29 = call ptr @pascal_string_copy_heap(%27)
+      store.ptr(%1, %29)
+      %30 = load.ptr(%1)
+      call void @write_cstr(%30)
       call void @write_newline()
-      %25 = const.cstr "xyz"
-      %26 = const.cstr "Hello, world"
-      %27 = call i64 @pascal_pos(%25, %26)
-      store.i64(%2, %27)
-      %28 = load.i64(%2)
-      call void @write_i64(%28)
+      %31 = const.cstr "Hello, world"
+      %32 = const.i64 12
+      %33 = call ptr @pascal_string_from_literal(%31, %32)
+      %34 = const.i64 8
+      %35 = const.i64 5
+      %36 = call ptr @pascal_string_copy(%33, %34, %35)
+      %37 = load.ptr(%1)
+      call void @pascal_string_free(%37)
+      %38 = call ptr @pascal_string_copy_heap(%36)
+      store.ptr(%1, %38)
+      %39 = load.ptr(%1)
+      call void @write_cstr(%39)
       call void @write_newline()
-      %29 = const.i64 0
-      ret.i32 %29
+      %40 = const.cstr "world"
+      %41 = const.i64 5
+      %42 = call ptr @pascal_string_from_literal(%40, %41)
+      %43 = const.cstr "Hello, world"
+      %44 = const.i64 12
+      %45 = call ptr @pascal_string_from_literal(%43, %44)
+      %46 = call i64 @pascal_string_pos(%42, %45)
+      store.i64(%3, %46)
+      %47 = load.i64(%3)
+      call void @write_i64(%47)
+      call void @write_newline()
+      %48 = const.cstr "xyz"
+      %49 = const.i64 3
+      %50 = call ptr @pascal_string_from_literal(%48, %49)
+      %51 = const.cstr "Hello, world"
+      %52 = const.i64 12
+      %53 = call ptr @pascal_string_from_literal(%51, %52)
+      %54 = call i64 @pascal_string_pos(%50, %53)
+      store.i64(%3, %54)
+      %55 = load.i64(%3)
+      call void @write_i64(%55)
+      call void @write_newline()
+      %56 = const.i64 0
+      ret.i32 %56
   }
-  func pascal_strlen(): i64 {
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_free(): void {
+  }
+  func pascal_string_copy_heap(): ptr {
+  }
+  func pascal_string_length(): i64 {
   }
   func write_i64(): void {
   }
   func write_newline(): void {
   }
-  func pascal_concat(): ptr {
+  func pascal_string_concat(): ptr {
   }
   func write_cstr(): void {
   }
-  func pascal_copy(): ptr {
+  func pascal_string_copy(): ptr {
   }
-  func pascal_pos(): i64 {
+  func pascal_string_pos(): i64 {
   }
 }

@@ -3,15 +3,19 @@ module bucle-module {
     entry:
       call void @SayHello()
       call void @SayBye()
-      %3 = const.i64 0
-      ret.i32 %3
+      %7 = const.i64 0
+      ret.i32 %7
   }
   func SayHello(): void {
     entry:
       %1 = const.cstr "Hello from bare call"
-      call void @write_cstr(%1)
+      %2 = const.i64 20
+      %3 = call ptr @pascal_string_from_literal(%1, %2)
+      call void @write_cstr(%3)
       call void @write_newline()
       ret.void
+  }
+  func pascal_string_from_literal(): ptr {
   }
   func write_cstr(): void {
   }
@@ -19,8 +23,10 @@ module bucle-module {
   }
   func SayBye(): void {
     entry:
-      %2 = const.cstr "Goodbye from bare call"
-      call void @write_cstr(%2)
+      %4 = const.cstr "Goodbye from bare call"
+      %5 = const.i64 22
+      %6 = call ptr @pascal_string_from_literal(%4, %5)
+      call void @write_cstr(%6)
       call void @write_newline()
       ret.void
   }

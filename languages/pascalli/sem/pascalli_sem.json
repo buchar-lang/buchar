@@ -38,7 +38,9 @@
       "length": "Length",
       "concat": "Concat",
       "copy": "Copy",
-      "pos": "Pos"
+      "pos": "Pos",
+      "insert": "Insert",
+      "delete": "Delete"
     },
     "valueBuiltins": {
       "inputln": "InputLn"

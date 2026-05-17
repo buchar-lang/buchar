@@ -168,6 +168,13 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     // A set is a [W x i64] word array; W = ceil((high-low+1)/64).
     const long long W = ::bucle::sem::helpers::setWordCount(ty);
     C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
+  } else if (ty && ty->kind == ::bucle::sem::TypeKind::String) {
+    // String slot holds a PascalString* (heap pointer). Initialize to null so
+    // the copy-on-assign free(old) is null-safe on the first assignment.
+    Type* strPtrTy = C.B.typePtr(C.B.typeI8());
+    ValueId slot = C.B.alloca_ty(strPtrTy);
+    C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));
+    C.slots[sym] = slot;
   } else {
     C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
   }
@@ -361,6 +368,9 @@ static void lower_subroutine_body(
   if (retType && retType->kind != ::bucle::sem::TypeKind::Void) {
     Type* rty = bir_type(C, retType);
     C.resultSlot = C.B.alloca_ty(rty);
+    // Null-init string result slots so copy-on-assign free(old) is null-safe.
+    if (retType->kind == ::bucle::sem::TypeKind::String)
+      C.B.store_ty(rty, C.resultSlot, C.B.ptr_null(rty));
   }
 
   for (const auto* stmt : collect_sequence_items(impl))
@@ -401,7 +411,13 @@ void impl_emit_const_cstr(LoweringContext& C,
     node.getFieldStr(fieldName, text);
   else
     text = literalValue;
-  C.val[&node] = C.B.const_cstr(text);
+  // Wrap the compile-time char data in a heap PascalString (L1a representation).
+  auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  Function* fn = ensure_fn(C, "pascal_string_from_literal", strPtrTy,
+                            {strPtrTy, C.B.typeI64()});
+  ValueId cstrV = C.B.const_cstr(text);
+  ValueId lenV  = C.B.const_i64(static_cast<long long>(text.size()));
+  C.val[&node]  = C.B.call(*fn, {cstrV, lenV}, strPtrTy);
 }
 
 void impl_emit_const_i1(LoweringContext& C,
@@ -711,6 +727,14 @@ void impl_emit_binary_op(LoweringContext& C,
     if (oper == ">")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGT,L,R);  return; }
     if (oper == ">=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGE,L,R);  return; }
   } else {
+    // String equality: use content comparison, not pointer comparison.
+    if (lTy && lTy->kind == ::bucle::sem::TypeKind::String) {
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* eqFn = ensure_fn(C, "pascal_string_eq", C.B.typeI64(), {strPtrTy, strPtrTy});
+      ValueId eqI64  = C.B.call_v(*eqFn, std::vector<ValueId>{L, R}, C.B.typeI64());
+      if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
+      if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
+    }
     if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
     if (oper == "<")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SLT,L,R);  return; }
@@ -786,7 +810,7 @@ static void emit_std_function(LoweringContext& C,
       break;
     case Bk::Length: {
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_strlen", C.B.typeI64(), {strPtrTy});
+      Function* fn = ensure_fn(C, "pascal_string_length", C.B.typeI64(), {strPtrTy});
       C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
       break;
     }
@@ -795,7 +819,7 @@ static void emit_std_function(LoweringContext& C,
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_concat", strPtrTy, {strPtrTy, strPtrTy});
+      Function* fn = ensure_fn(C, "pascal_string_concat", strPtrTy, {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fn, args2, strPtrTy);
       break;
@@ -806,7 +830,8 @@ static void emit_std_function(LoweringContext& C,
       ValueId a2 = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (a1 == kNoValue || a2 == kNoValue) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_copy", strPtrTy, {strPtrTy, C.B.typeI64(), C.B.typeI64()});
+      Function* fn = ensure_fn(C, "pascal_string_copy", strPtrTy,
+                                {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, a1, a2};
       C.val[&node] = C.B.call_v(*fn, args3, strPtrTy);
       break;
@@ -816,9 +841,35 @@ static void emit_std_function(LoweringContext& C,
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_pos", C.B.typeI64(), {strPtrTy, strPtrTy});
+      Function* fn = ensure_fn(C, "pascal_string_pos", C.B.typeI64(), {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
       C.val[&node] = C.B.call_v(*fn, args2, C.B.typeI64());
+      break;
+    }
+    case Bk::Insert: {
+      // Insert(sub, s, pos): in-place; sub=items[0], s=items[1], pos=items[2].
+      if (items.size() < 3) break;
+      ValueId s   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      ValueId pos = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
+      if (s == kNoValue || pos == kNoValue) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_string_insert", C.B.typeVoid(),
+                                {strPtrTy, strPtrTy, C.B.typeI64()});
+      std::vector<ValueId> args3 = {argV, s, pos};
+      (void)C.B.call_v(*fn, args3, C.B.typeVoid());
+      break;
+    }
+    case Bk::Delete: {
+      // Delete(s, pos, count): in-place; s=items[0], pos=items[1], count=items[2].
+      if (items.size() < 3) break;
+      ValueId pos   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      ValueId count = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
+      if (pos == kNoValue || count == kNoValue) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fn = ensure_fn(C, "pascal_string_delete", C.B.typeVoid(),
+                                {strPtrTy, C.B.typeI64(), C.B.typeI64()});
+      std::vector<ValueId> args3 = {argV, pos, count};
+      (void)C.B.call_v(*fn, args3, C.B.typeVoid());
       break;
     }
     default: break;
@@ -1109,6 +1160,18 @@ void impl_lower_assign(LoweringContext& C,
   const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
   if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
     storeSemTy = C.resultType;
+  // String assignment: free old value, deep-copy new value (copy-on-assign, L1a).
+  // Scope-exit cleanup (ARC retain/release) is deferred to L1b.
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::String) {
+    auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+    ValueId oldV = C.B.load_ty(strPtrTy, addrV);
+    Function* freeF = ensure_fn(C, "pascal_string_free", C.B.typeVoid(), {strPtrTy});
+    (void)C.B.call(*freeF, {oldV}, C.B.typeVoid());
+    Function* copyF = ensure_fn(C, "pascal_string_copy_heap", strPtrTy, {strPtrTy});
+    ValueId newV = C.B.call(*copyF, {rhsV}, strPtrTy);
+    C.B.store_ty(strPtrTy, addrV, newV);
+    return;
+  }
   // Set assignment: word-by-word copy (addrV and rhsV are both word-array pointers).
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::Set) {
     const long long W = ::bucle::sem::helpers::setWordCount(storeSemTy);
@@ -1156,6 +1219,8 @@ void impl_lower_call_stmt(LoweringContext& C,
       if (key == "writeln") builtin = ::bucle::sem::BuiltinKind::WriteLn;
       if (key == "read")    builtin = ::bucle::sem::BuiltinKind::Read;
       if (key == "readln")  builtin = ::bucle::sem::BuiltinKind::ReadLn;
+      if (key == "insert")  builtin = ::bucle::sem::BuiltinKind::Insert;
+      if (key == "delete")  builtin = ::bucle::sem::BuiltinKind::Delete;
     }
   }
 
@@ -1179,6 +1244,15 @@ void impl_lower_call_stmt(LoweringContext& C,
       ValueId v = C.B.call(*rfn, {}, birTy);
       C.B.store_ty(birTy, slot, v);
     }
+    return;
+  }
+
+  // String mutation procedures: evaluate arguments then delegate to emit_std_function.
+  if (builtin == ::bucle::sem::BuiltinKind::Insert ||
+      builtin == ::bucle::sem::BuiltinKind::Delete) {
+    for (const auto* argNode : collect_sequence_items(argsHead))
+      if (C.lowerExprCallback) C.lowerExprCallback(argNode);
+    emit_std_function(C, node, builtin, argumentsField);
     return;
   }
 

@@ -14,23 +14,27 @@ module bucle-module {
       call void @write_i64(%6)
       call void @write_newline()
       %7 = const.cstr "Hello"
-      call void @write_cstr(%7)
+      %8 = const.i64 5
+      %9 = call ptr @pascal_string_from_literal(%7, %8)
+      call void @write_cstr(%9)
       call void @write_newline()
-      %8 = const.i64 1
-      call void @write_bool(%8)
-      call void @write_newline()
-      %9 = const.i64 0
-      call void @write_bool(%9)
-      call void @write_newline()
-      %10 = const.f64 3.5
-      call void @write_f64(%10)
+      %10 = const.i64 1
+      call void @write_bool(%10)
       call void @write_newline()
       %11 = const.i64 0
-      ret.i32 %11
+      call void @write_bool(%11)
+      call void @write_newline()
+      %12 = const.f64 3.5
+      call void @write_f64(%12)
+      call void @write_newline()
+      %13 = const.i64 0
+      ret.i32 %13
   }
   func write_i64(): void {
   }
   func write_newline(): void {
+  }
+  func pascal_string_from_literal(): ptr {
   }
   func write_cstr(): void {
   }

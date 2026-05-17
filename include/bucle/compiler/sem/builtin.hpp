@@ -32,7 +32,10 @@ enum class BuiltinKind {
   Length,
   Concat,
   Copy,
-  Pos
+  Pos,
+  // Mutable string procedures (L1a)
+  Insert,
+  Delete
 };
 
 struct CallBinding {

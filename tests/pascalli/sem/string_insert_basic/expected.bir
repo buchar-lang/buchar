@@ -1,0 +1,52 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %3 = const.cstr "Hello World"
+      %4 = const.i64 11
+      %5 = call ptr @pascal_string_from_literal(%3, %4)
+      %6 = load.ptr(%1)
+      call void @pascal_string_free(%6)
+      %7 = call ptr @pascal_string_copy_heap(%5)
+      store.ptr(%1, %7)
+      %8 = const.cstr ", dear"
+      %9 = const.i64 6
+      %10 = call ptr @pascal_string_from_literal(%8, %9)
+      %11 = load.ptr(%1)
+      %12 = const.i64 6
+      call void @pascal_string_insert(%10, %11, %12)
+      %13 = load.ptr(%1)
+      call void @write_cstr(%13)
+      call void @write_newline()
+      %14 = const.cstr "!"
+      %15 = const.i64 1
+      %16 = call ptr @pascal_string_from_literal(%14, %15)
+      %17 = load.ptr(%1)
+      %18 = load.ptr(%1)
+      %19 = call i64 @pascal_string_length(%18)
+      %20 = const.i64 1
+      %21 = add.i64 %19, %20
+      call void @pascal_string_insert(%16, %17, %21)
+      %22 = load.ptr(%1)
+      call void @write_cstr(%22)
+      call void @write_newline()
+      %23 = const.i64 0
+      ret.i32 %23
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_free(): void {
+  }
+  func pascal_string_copy_heap(): ptr {
+  }
+  func pascal_string_insert(): void {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_string_length(): i64 {
+  }
+}

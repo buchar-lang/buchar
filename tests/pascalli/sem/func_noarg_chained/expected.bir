@@ -2,29 +2,52 @@ module bucle-module {
   func main(): i32 {
     entry:
       %1 = alloca.ptr()
-      %8 = call ptr @Outer()
-      store.ptr(%1, %8)
-      %9 = load.ptr(%1)
-      call void @write_cstr(%9)
+      %2 = ptr.null.ptr()
+      store.ptr(%1, %2)
+      %17 = call ptr @Outer()
+      %18 = load.ptr(%1)
+      call void @pascal_string_free(%18)
+      %19 = call ptr @pascal_string_copy_heap(%17)
+      store.ptr(%1, %19)
+      %20 = load.ptr(%1)
+      call void @write_cstr(%20)
       call void @write_newline()
-      %10 = const.i64 0
-      ret.i32 %10
+      %21 = const.i64 0
+      ret.i32 %21
   }
   func Inner(): ptr {
     entry:
-      %2 = alloca.ptr()
-      %3 = const.cstr "inner result"
-      store.ptr(%2, %3)
-      %4 = load.ptr(%2)
-      ret.ptr %4
+      %3 = alloca.ptr()
+      %4 = ptr.null.ptr()
+      store.ptr(%3, %4)
+      %5 = const.cstr "inner result"
+      %6 = const.i64 12
+      %7 = call ptr @pascal_string_from_literal(%5, %6)
+      %8 = load.ptr(%3)
+      call void @pascal_string_free(%8)
+      %9 = call ptr @pascal_string_copy_heap(%7)
+      store.ptr(%3, %9)
+      %10 = load.ptr(%3)
+      ret.ptr %10
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_free(): void {
+  }
+  func pascal_string_copy_heap(): ptr {
   }
   func Outer(): ptr {
     entry:
-      %5 = alloca.ptr()
-      %6 = call ptr @Inner()
-      store.ptr(%5, %6)
-      %7 = load.ptr(%5)
-      ret.ptr %7
+      %11 = alloca.ptr()
+      %12 = ptr.null.ptr()
+      store.ptr(%11, %12)
+      %13 = call ptr @Inner()
+      %14 = load.ptr(%11)
+      call void @pascal_string_free(%14)
+      %15 = call ptr @pascal_string_copy_heap(%13)
+      store.ptr(%11, %15)
+      %16 = load.ptr(%11)
+      ret.ptr %16
   }
   func write_cstr(): void {
   }

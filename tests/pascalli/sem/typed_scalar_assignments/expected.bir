@@ -3,24 +3,37 @@ module bucle-module {
     entry:
       %1 = alloca.ptr()
       %2 = alloca.ptr()
-      %3 = alloca.ptr()
-      %4 = const.f64 3.5
-      store.f64(%1, %4)
-      %5 = const.cstr "Hello"
-      store.ptr(%2, %5)
-      %6 = const.i64 1
-      store.i1(%3, %6)
-      %7 = load.f64(%1)
-      call void @write_f64(%7)
+      %3 = ptr.null.ptr()
+      store.ptr(%2, %3)
+      %4 = alloca.ptr()
+      %5 = const.f64 3.5
+      store.f64(%1, %5)
+      %6 = const.cstr "Hello"
+      %7 = const.i64 5
+      %8 = call ptr @pascal_string_from_literal(%6, %7)
+      %9 = load.ptr(%2)
+      call void @pascal_string_free(%9)
+      %10 = call ptr @pascal_string_copy_heap(%8)
+      store.ptr(%2, %10)
+      %11 = const.i64 1
+      store.i1(%4, %11)
+      %12 = load.f64(%1)
+      call void @write_f64(%12)
       call void @write_newline()
-      %8 = load.ptr(%2)
-      call void @write_cstr(%8)
+      %13 = load.ptr(%2)
+      call void @write_cstr(%13)
       call void @write_newline()
-      %9 = load.i1(%3)
-      call void @write_bool(%9)
+      %14 = load.i1(%4)
+      call void @write_bool(%14)
       call void @write_newline()
-      %10 = const.i64 0
-      ret.i32 %10
+      %15 = const.i64 0
+      ret.i32 %15
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func pascal_string_free(): void {
+  }
+  func pascal_string_copy_heap(): ptr {
   }
   func write_f64(): void {
   }
