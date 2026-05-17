@@ -101,11 +101,7 @@ complete before L1b begins.
 
 * **B0-2 — BIR ops** *(complete — see `done.md`)*
 
-* **B0-3 — BIR → LLVM lowering**
-  `src/compiler/lowering/bir_to_llvm.cpp` — add cases for `Op::ArcRetain` and
-  `Op::ArcRelease`. Each emits a call to the corresponding external function declared
-  in the module (`bucle_arc_retain(ptr) -> ptr` and `bucle_arc_release(ptr) -> void`).
-  Pattern matches the existing `Op::New` / `Op::Dispose` handling.
+* **B0-3 — BIR → LLVM lowering** *(complete — see `done.md`)*
 
 * **B0-4 — Runtime materialization**
   `src/compiler/backend/runtime/llvm_runtime.cpp` — add materializers for all six

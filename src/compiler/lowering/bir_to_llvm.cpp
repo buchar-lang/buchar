@@ -413,6 +413,8 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::PtrNull:
           case Op::New:
           case Op::Dispose:
+          case Op::ArcRetain:
+          case Op::ArcRelease:
           case Op::Br: case Op::CondBr: case Op::Phi:
           case Op::Select: case Op::Cast:
             // Op::Arg — read the Nth llvm::Argument of the current function
@@ -565,6 +567,38 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                     freeTy, llvm::Function::ExternalLinkage, "free", &M);
               }
               B.CreateCall(freeFn, {ptrV});
+              break;
+            }
+
+            if (I.op == Op::ArcRetain) {
+              if (I.ops.empty()) break;
+              llvm::Value* ptrV = valueOrNull(I.ops[0]);
+              if (!ptrV) break;
+              auto* ptrTy = llvm::PointerType::get(C, 0);
+              llvm::Function* retainFn = M.getFunction("bucle_arc_retain");
+              if (!retainFn) {
+                auto* fnTy = llvm::FunctionType::get(ptrTy, {ptrTy}, /*isVarArg=*/false);
+                retainFn = llvm::Function::Create(
+                    fnTy, llvm::Function::ExternalLinkage, "bucle_arc_retain", &M);
+              }
+              llvm::Value* V = B.CreateCall(retainFn, {ptrV});
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::ArcRelease) {
+              if (I.ops.empty()) break;
+              llvm::Value* ptrV = valueOrNull(I.ops[0]);
+              if (!ptrV) break;
+              auto* ptrTy = llvm::PointerType::get(C, 0);
+              llvm::Function* releaseFn = M.getFunction("bucle_arc_release");
+              if (!releaseFn) {
+                auto* fnTy = llvm::FunctionType::get(
+                    llvm::Type::getVoidTy(C), {ptrTy}, /*isVarArg=*/false);
+                releaseFn = llvm::Function::Create(
+                    fnTy, llvm::Function::ExternalLinkage, "bucle_arc_release", &M);
+              }
+              B.CreateCall(releaseFn, {ptrV});
               break;
             }
 
