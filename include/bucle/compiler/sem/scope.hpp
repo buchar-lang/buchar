@@ -18,6 +18,7 @@ struct Symbol;
 
 enum class ScopeKind {
   Global,
+  Unit,
   Routine,
   Block,
   Loop,

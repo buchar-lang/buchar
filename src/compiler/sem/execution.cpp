@@ -21,6 +21,8 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
                             SemanticExecutionResult& result) {
   ::bucle::passes::PassManager pm;
   pm.configureForLanguage(options.languageKey);
+  if (!options.sourceFilePath.empty())
+    pm.semanticContext().sourceFilePath = options.sourceFilePath;
   for (const auto& name : options.astPasses) {
     if (name.empty()) continue;
     (void)pm.addASTByName(name);
@@ -62,6 +64,7 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     return false;
   }
 
+  result.sem.sourceFilePath = options.sourceFilePath;
   if (!interpretSemanticPackage(package, root, result.sem, executionOrder, err)) {
     result.error = err;
     return false;

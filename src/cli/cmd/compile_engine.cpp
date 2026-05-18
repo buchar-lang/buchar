@@ -193,6 +193,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   semOpt.mode = to_sem_mode(opt.mode);
   semOpt.astPasses = opt.ast_passes;
   semOpt.semanticContractPath = semanticContractPath;
+  semOpt.sourceFilePath = baseInputPath;
   ::bucle::sem::SemanticExecutionResult semResult;
   if (!::bucle::sem::runSemanticPipeline(root, semOpt, semResult)) {
     // Print positioned semantic diagnostics (file:line:col format with source caret).

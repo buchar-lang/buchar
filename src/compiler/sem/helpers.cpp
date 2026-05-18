@@ -199,6 +199,13 @@ bool bindIdentifier(Context& sem,
                     const SemanticPackage& package) {
   if (!identNode) return false;
   const Symbol* symbol = lookupSymbol(scope, name, package);
+  if (!symbol) {
+    const std::string key = canonical_name(package, name);
+    for (const Scope* us : sem.unitScopes) {
+      auto it = us->names.find(key);
+      if (it != us->names.end()) { symbol = it->second; break; }
+    }
+  }
   if (!symbol) return false;
   sem.resolvedSymbol[identNode] = symbol;
   return true;

@@ -79,46 +79,7 @@ transitive symbols require explicit import.
 
 ---
 
-##### L9-2 — BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier`
-
-**Goal:** Extend the BUCLE semantic core with the unit-scope concept. No behavior visible
-until the ModuleResolutionPass populates `unitScopes` in L9-3.
-
-**Files to change:**
-
-1. `include/bucle/compiler/sem/scope.hpp` — add `Unit` to `ScopeKind` enum:
-
-   ```cpp
-   enum class ScopeKind { Global, Unit, Routine, Block, Loop, Conditional, Type };
-   ```
-
-2. `include/bucle/compiler/sem/context.hpp` — add two fields to `Context`:
-
-   ```cpp
-   std::string sourceFilePath;          // set by compile engine; used by ModuleResolutionPass
-   std::vector<const Scope*> unitScopes; // populated by ModuleResolutionPass; ordered by import
-   ```
-
-3. `src/compiler/sem/helpers.cpp` — extend `bindIdentifier` (around line 195):
-   after `lookupSymbol(scope, name, package)` returns `nullptr`, scan `unitScopes`:
-
-   ```cpp
-   if (!symbol) {
-     const std::string key = canonical_name(package, name);
-     for (const Scope* us : sem.unitScopes) {
-       auto it = us->names.find(key);
-       if (it != us->names.end()) { symbol = it->second; break; }
-     }
-   }
-   ```
-
-   `canonical_name` is already a file-local helper in `helpers.cpp` — no new include needed.
-
-4. `src/cli/cmd/compile_engine.cpp` — in `run_pipeline_on_ast`, set `sem.sourceFilePath`
-   from the `path` argument before running the pass manager. Look for where
-   `bucle::sem::Context` is constructed and add: `sem.sourceFilePath = path;`.
-
-**Validate:** Build only. `run_sem.py` must still pass.
+##### L9-2 — BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier` *(complete — see `done.md`)*
 
 ---
 

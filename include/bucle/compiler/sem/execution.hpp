@@ -27,6 +27,7 @@ struct SemanticExecutionOptions {
   SemanticExecutionMode mode = SemanticExecutionMode::Hardcoded;
   std::vector<std::string> astPasses;
   std::filesystem::path semanticContractPath;
+  std::string sourceFilePath;
 };
 
 struct SemanticExecutionResult {

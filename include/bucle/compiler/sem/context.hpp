@@ -37,6 +37,11 @@ struct Context {
   bool identifiersCaseSensitive = true;
   std::vector<SemDiagnostic> errors;
 
+  // Set by the compile engine; used by ModuleResolutionPass to locate unit files.
+  std::string sourceFilePath;
+  // Populated by ModuleResolutionPass (L9-3); ordered by import declaration.
+  std::vector<const Scope*> unitScopes;
+
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;
   std::vector<std::unique_ptr<Type>> types;
