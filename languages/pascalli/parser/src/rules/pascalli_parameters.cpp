@@ -125,9 +125,9 @@ struct _Node_argument_list {
 	const char* expected; 
 };
 static const _Node_argument_list g_nodes_argument_list[] = {
-  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 34, "<rvalue>" },
+  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 37, "<rvalue>" },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 34, "<rvalue>" },
+  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 37, "<rvalue>" },
   { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr },
 };
 
@@ -155,7 +155,7 @@ int PascalliParser::parse_argument_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 34: mr = this->parse_rvalue(); break;
+          case 37: mr = this->parse_rvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -166,6 +166,162 @@ int PascalliParser::parse_argument_list() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "argument_list");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_procedure_param_list_2[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "ParamDeclarationBlockASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_procedure_param_list {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
+  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2035, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
+};
+
+int PascalliParser::parse_procedure_param_list() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "procedure_param_list");
+  for (;;) {
+    const auto& N = g_nodes_procedure_param_list[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "procedure_param_list");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 53: mr = this->parse_param_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "procedure_param_list");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_function_param_list_2[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "ParamDeclarationBlockASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_function_param_list {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_function_param_list g_nodes_function_param_list[] = {
+  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
+  { 1, 2034, -1, -1, nullptr, 0, -1, "':'" },
+  { 1, 2034, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
+};
+
+int PascalliParser::parse_function_param_list() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "function_param_list");
+  for (;;) {
+    const auto& N = g_nodes_function_param_list[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "function_param_list");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 53: mr = this->parse_param_list(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "function_param_list");
           return 0;
         } else {
           return -1;
@@ -304,9 +460,9 @@ struct _Node_param_variables_sequence {
 	const char* expected; 
 };
 static const _Node_param_variables_sequence g_nodes_param_variables_sequence[] = {
-  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 10, "<identifier>" },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 11, "<identifier>" },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 10, "<identifier>" },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 11, "<identifier>" },
   { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr },
 };
 
@@ -334,7 +490,7 @@ int PascalliParser::parse_param_variables_sequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 10: mr = this->parse_identifier(); break;
+          case 11: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -589,19 +745,19 @@ struct _Node_param_declaration_item {
 	const char* expected; 
 };
 static const _Node_param_declaration_item g_nodes_param_declaration_item[] = {
-  { 1, 2054, 1, 4, nullptr, 0, -1, "'var'" },
-  { 2, 0, 2, -1, nullptr, 0, 21, "<param_variables_sequence>" },
+  { 1, 2061, 1, 4, nullptr, 0, -1, "'var'" },
+  { 2, 0, 2, -1, nullptr, 0, 23, "<param_variables_sequence>" },
   { 1, 2034, 3, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_param_declaration_item_3, (int)(sizeof(g_code_param_declaration_item_3)/sizeof(g_code_param_declaration_item_3[0])), 54, "<type_specification>" },
   { 1, 2040, 5, 8, nullptr, 0, -1, "'const'" },
-  { 2, 0, 6, -1, nullptr, 0, 21, "<param_variables_sequence>" },
+  { 2, 0, 6, -1, nullptr, 0, 23, "<param_variables_sequence>" },
   { 1, 2034, 7, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_param_declaration_item_7, (int)(sizeof(g_code_param_declaration_item_7)/sizeof(g_code_param_declaration_item_7[0])), 54, "<type_specification>" },
-  { 1, 2055, 9, 12, nullptr, 0, -1, "'out'" },
-  { 2, 0, 10, -1, nullptr, 0, 21, "<param_variables_sequence>" },
+  { 1, 2062, 9, 12, nullptr, 0, -1, "'out'" },
+  { 2, 0, 10, -1, nullptr, 0, 23, "<param_variables_sequence>" },
   { 1, 2034, 11, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_param_declaration_item_11, (int)(sizeof(g_code_param_declaration_item_11)/sizeof(g_code_param_declaration_item_11[0])), 54, "<type_specification>" },
-  { 2, 0, 13, -1, nullptr, 0, 21, "<param_variables_sequence>" },
+  { 2, 0, 13, -1, nullptr, 0, 23, "<param_variables_sequence>" },
   { 1, 2034, 14, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_param_declaration_item_14, (int)(sizeof(g_code_param_declaration_item_14)/sizeof(g_code_param_declaration_item_14[0])), 54, "<type_specification>" },
 };
@@ -630,7 +786,7 @@ int PascalliParser::parse_param_declaration_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 21: mr = this->parse_param_variables_sequence(); break;
+          case 23: mr = this->parse_param_variables_sequence(); break;
           case 54: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
@@ -857,162 +1013,6 @@ int PascalliParser::parse_param_list() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "param_list");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-static const ::bucle::ast::assembler::Instr g_code_procedure_param_list_2[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "ParamDeclarationBlockASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-struct _Node_procedure_param_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
-  { 1, 2035, -1, -1, nullptr, 0, -1, "';'" },
-  { 1, 2035, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
-};
-
-int PascalliParser::parse_procedure_param_list() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "procedure_param_list");
-  for (;;) {
-    const auto& N = g_nodes_procedure_param_list[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "procedure_param_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 53: mr = this->parse_param_list(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "procedure_param_list");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-static const ::bucle::ast::assembler::Instr g_code_function_param_list_2[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "ParamDeclarationBlockASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-struct _Node_function_param_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_function_param_list g_nodes_function_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
-  { 1, 2034, -1, -1, nullptr, 0, -1, "':'" },
-  { 1, 2034, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
-};
-
-int PascalliParser::parse_function_param_list() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "function_param_list");
-  for (;;) {
-    const auto& N = g_nodes_function_param_list[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "function_param_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 53: mr = this->parse_param_list(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "function_param_list");
           return 0;
         } else {
           return -1;

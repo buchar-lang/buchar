@@ -62,6 +62,52 @@ public:
     PASCALLI_ACCEPT()
 };
 
+class UnitDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<UnitDeclarationASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> USES;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INTERFACE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INITIALIZATION;
+    std::unique_ptr<::bucle::ast::BaseASTNode> FINALIZATION;
+public:
+    UnitDeclarationASTNode() : NAME(nullptr), USES(nullptr), INTERFACE(nullptr), IMPLEMENTATION(nullptr), INITIALIZATION(nullptr), FINALIZATION(nullptr) {}
+    UnitDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> USES, std::unique_ptr<::bucle::ast::BaseASTNode> INTERFACE, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION, std::unique_ptr<::bucle::ast::BaseASTNode> INITIALIZATION, std::unique_ptr<::bucle::ast::BaseASTNode> FINALIZATION);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_USES() const noexcept { return USES.get(); }
+    const ::bucle::ast::BaseASTNode* get_INTERFACE() const noexcept { return INTERFACE.get(); }
+    const ::bucle::ast::BaseASTNode* get_IMPLEMENTATION() const noexcept { return IMPLEMENTATION.get(); }
+    const ::bucle::ast::BaseASTNode* get_INITIALIZATION() const noexcept { return INITIALIZATION.get(); }
+    const ::bucle::ast::BaseASTNode* get_FINALIZATION() const noexcept { return FINALIZATION.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class InterfaceSectionASTNode : public ::bucle::ast::ReflectableASTNode<InterfaceSectionASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS;
+public:
+    InterfaceSectionASTNode() : DECLARATIONS(nullptr) {}
+    explicit InterfaceSectionASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_DECLARATIONS() const noexcept { return DECLARATIONS.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class ImplementationSectionASTNode : public ::bucle::ast::ReflectableASTNode<ImplementationSectionASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS;
+public:
+    ImplementationSectionASTNode() : DECLARATIONS(nullptr) {}
+    explicit ImplementationSectionASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_DECLARATIONS() const noexcept { return DECLARATIONS.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
 void registerDeclarationsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::pascalli::ast

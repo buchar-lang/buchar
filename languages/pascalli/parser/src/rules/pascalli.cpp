@@ -23,7 +23,9 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, 1, -1, nullptr, 0, 49, "<program_sequence>" },
+  { 2, 0, 1, 2, nullptr, 0, 49, "<program_sequence>" },
+  { 1, 2004, -1, -1, nullptr, 0, -1, "'.'" },
+  { 2, 0, 3, -1, nullptr, 0, 60, "<unit_sequence>" },
   { 1, 2004, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
@@ -52,6 +54,7 @@ int PascalliParser::parse_start() {
         int mr = 0;
         switch (N.calleeTag) {
           case 49: mr = this->parse_program_sequence(); break;
+          case 60: mr = this->parse_unit_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

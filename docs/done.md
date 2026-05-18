@@ -1,5 +1,30 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-1 — Grammar + AST: `unit`/`interface`/`implementation`/`initialization`/`finalization`
+
+**Goal achieved:** Parser produces `UnitDeclarationASTNode` for unit files. `<start>` accepts both program and unit file forms.
+
+**Design note:** Helper rules `<interface_declarations_block>` and `<implementation_declarations_block>` were introduced to avoid shared-prefix ambiguity in alternatives. Each produces its section node; `<unit_sequence>` attaches the nodes to the unit. This is cleaner than the plan's original two-alternative approach on `<interface_section>`.
+
+**Files changed:**
+
+- `languages/pascalli/ast/pascalli_ast.json` — added `UnitDeclarationASTNode` (6 child fields), `InterfaceSectionASTNode`, `ImplementationSectionASTNode` to `pascalli_declarations` group.
+- `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn` — added: `<unit_declaration>`, `<interface_proc_header>`, `<interface_func_header>`, `<interface_declaration>`, `<interface_declarations_block>`, `<interface_section>`, `<implementation_declarations_block>`, `<implementation_section>`, `<initialization_section>`, `<finalization_section>`, `<unit_sequence>`.
+- `languages/pascalli/grammar/pascalli.bgsyn` — `<start>` changed to two alternatives (`<program_sequence> '.'` and `<unit_sequence> '.'`).
+
+**Generated files regenerated:** Yes — AST, lexer (5 new keywords: TK_UNIT, TK_INTERFACE, TK_IMPLEMENTATION, TK_INITIALIZATION, TK_FINALIZATION), parser all submitted.
+
+**Validated:**
+
+- `pascalli parse` on a simple unit file → `UnitDeclarationASTNode` root with correct INTERFACE (header-only proc, IMPLEMENTATION null) and IMPLEMENTATION (full proc body).
+- `pascalli parse` on a full unit (proc + func, init + final sections) → all 6 fields populated correctly.
+- `pascalli parse` on existing program files → unchanged, still produces `ProgramDeclarationASTNode`.
+- `python tests/harness/python/run_sem.py` → OK.
+
+**Remaining risk:** `<unit_sequence>` consumes `'end'` before `'.'`. The `empty` alternative in the helper rules is untested in the grammar engine beyond what the parse tests show.
+
+---
+
 ## L9 — Unit imports via `uses` clause (Option 2 / Stage 1) — complete
 
 Five sub-phases delivered end-to-end: grammar + AST (L9-1), BUCLE semantic model

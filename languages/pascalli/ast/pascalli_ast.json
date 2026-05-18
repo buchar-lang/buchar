@@ -165,6 +165,29 @@
           "fields": [
             { "name": "UNITS", "kind": "child" }
           ]
+        },
+        {
+          "name": "UnitDeclarationASTNode",
+          "fields": [
+            { "name": "NAME",           "kind": "child" },
+            { "name": "USES",           "kind": "child" },
+            { "name": "INTERFACE",      "kind": "child" },
+            { "name": "IMPLEMENTATION", "kind": "child" },
+            { "name": "INITIALIZATION", "kind": "child" },
+            { "name": "FINALIZATION",   "kind": "child" }
+          ]
+        },
+        {
+          "name": "InterfaceSectionASTNode",
+          "fields": [
+            { "name": "DECLARATIONS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ImplementationSectionASTNode",
+          "fields": [
+            { "name": "DECLARATIONS", "kind": "child" }
+          ]
         }
       ]
     },

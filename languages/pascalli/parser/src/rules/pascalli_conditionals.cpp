@@ -144,11 +144,11 @@ struct _Node_if_statement {
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
   { 1, 2031, 1, -1, g_code_if_statement_0, (int)(sizeof(g_code_if_statement_0)/sizeof(g_code_if_statement_0[0])), -1, "'if'" },
-  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 34, "<rvalue>" },
+  { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 37, "<rvalue>" },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'then'" },
-  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 35, "<statement>" },
+  { 2, 0, 4, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 38, "<statement>" },
   { 1, 2033, 5, 6, nullptr, 0, -1, "'else'" },
-  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 35, "<statement>" },
+  { 2, 0, 6, -1, g_code_if_statement_5, (int)(sizeof(g_code_if_statement_5)/sizeof(g_code_if_statement_5[0])), 38, "<statement>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -176,8 +176,8 @@ int PascalliParser::parse_if_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 34: mr = this->parse_rvalue(); break;
-          case 35: mr = this->parse_statement(); break;
+          case 37: mr = this->parse_rvalue(); break;
+          case 38: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -310,9 +310,9 @@ struct _Node_selectors_list {
 	const char* expected; 
 };
 static const _Node_selectors_list g_nodes_selectors_list[] = {
-  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 11, "<cvalue>" },
+  { 2, 0, 1, -1, g_code_selectors_list_0, (int)(sizeof(g_code_selectors_list_0)/sizeof(g_code_selectors_list_0[0])), 14, "<cvalue>" },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 11, "<cvalue>" },
+  { 2, 0, 1, -1, g_code_selectors_list_2, (int)(sizeof(g_code_selectors_list_2)/sizeof(g_code_selectors_list_2[0])), 14, "<cvalue>" },
   { 0, 0, -1, -1, g_code_selectors_list_3, (int)(sizeof(g_code_selectors_list_3)/sizeof(g_code_selectors_list_3[0])), -1, nullptr },
 };
 
@@ -340,7 +340,7 @@ int PascalliParser::parse_selectors_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_cvalue(); break;
+          case 14: mr = this->parse_cvalue(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -421,9 +421,9 @@ struct _Node_case_statement_item {
 	const char* expected; 
 };
 static const _Node_case_statement_item g_nodes_case_statement_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 36, "<selectors_list>" },
+  { 2, 0, 1, -1, nullptr, 0, 39, "<selectors_list>" },
   { 1, 2034, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 35, "<statement>" },
+  { 2, 0, 3, -1, nullptr, 0, 38, "<statement>" },
   { 1, 2035, -1, -1, g_code_case_statement_item_3, (int)(sizeof(g_code_case_statement_item_3)/sizeof(g_code_case_statement_item_3[0])), -1, "';'" },
 };
 
@@ -451,8 +451,8 @@ int PascalliParser::parse_case_statement_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 36: mr = this->parse_selectors_list(); break;
-          case 35: mr = this->parse_statement(); break;
+          case 39: mr = this->parse_selectors_list(); break;
+          case 38: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -704,13 +704,13 @@ struct _Node_case_statement {
 };
 static const _Node_case_statement g_nodes_case_statement[] = {
   { 1, 2036, 1, -1, g_code_case_statement_0, (int)(sizeof(g_code_case_statement_0)/sizeof(g_code_case_statement_0[0])), -1, "'case'" },
-  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 34, "<rvalue>" },
+  { 2, 0, 2, -1, g_code_case_statement_1, (int)(sizeof(g_code_case_statement_1)/sizeof(g_code_case_statement_1[0])), 37, "<rvalue>" },
   { 1, 2037, 3, -1, nullptr, 0, -1, "'of'" },
-  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 38, "<case_statement_item>" },
-  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 38, "<case_statement_item>" },
+  { 2, 0, 4, -1, g_code_case_statement_3, (int)(sizeof(g_code_case_statement_3)/sizeof(g_code_case_statement_3[0])), 40, "<case_statement_item>" },
+  { 2, 0, 4, 5, g_code_case_statement_4, (int)(sizeof(g_code_case_statement_4)/sizeof(g_code_case_statement_4[0])), 40, "<case_statement_item>" },
   { 0, 0, 6, -1, g_code_case_statement_5, (int)(sizeof(g_code_case_statement_5)/sizeof(g_code_case_statement_5[0])), -1, nullptr },
   { 1, 2038, 7, 8, nullptr, 0, -1, "'otherwise'" },
-  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 35, "<statement>" },
+  { 2, 0, 8, -1, g_code_case_statement_7, (int)(sizeof(g_code_case_statement_7)/sizeof(g_code_case_statement_7[0])), 38, "<statement>" },
   { 0, 0, 9, -1, nullptr, 0, -1, nullptr },
   { 1, 2039, -1, -1, nullptr, 0, -1, "'end'" },
 };
@@ -739,9 +739,9 @@ int PascalliParser::parse_case_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 34: mr = this->parse_rvalue(); break;
-          case 38: mr = this->parse_case_statement_item(); break;
-          case 35: mr = this->parse_statement(); break;
+          case 37: mr = this->parse_rvalue(); break;
+          case 40: mr = this->parse_case_statement_item(); break;
+          case 38: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

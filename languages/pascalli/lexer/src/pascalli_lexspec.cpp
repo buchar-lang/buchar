@@ -20,6 +20,18 @@ namespace bucle::langs::pascalli::lexer {
   spec.handleDirectives = true;
   spec.includePaths.push_back(".");
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_IMPLEMENTATION; d.name="TOK_IMPLEMENTATION"; d.spelling="implementation";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_INITIALIZATION; d.name="TOK_INITIALIZATION"; d.spelling="initialization";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_FINALIZATION; d.name="TOK_FINALIZATION"; d.spelling="finalization";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_OTHERWISE; d.name="TOK_OTHERWISE"; d.spelling="otherwise";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -28,11 +40,15 @@ namespace bucle::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
-		::bucle::lex::TerminalDef d; d.id=TK_CONTINUE; d.name="TOK_CONTINUE"; d.spelling="continue";
+		::bucle::lex::TerminalDef d; d.id=TK_INTERFACE; d.name="TOK_INTERFACE"; d.spelling="interface";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_FUNCTION; d.name="TOK_FUNCTION"; d.spelling="function";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_CONTINUE; d.name="TOK_CONTINUE"; d.spelling="continue";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
@@ -129,6 +145,10 @@ namespace bucle::langs::pascalli::lexer {
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_USES; d.name="TOK_USES"; d.spelling="uses";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_UNIT; d.name="TOK_UNIT"; d.spelling="unit";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{

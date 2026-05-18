@@ -151,11 +151,168 @@ void UsesClauseASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
 
 }
 
+UnitDeclarationASTNode::UnitDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> USES, std::unique_ptr<::bucle::ast::BaseASTNode> INTERFACE, std::unique_ptr<::bucle::ast::BaseASTNode> IMPLEMENTATION, std::unique_ptr<::bucle::ast::BaseASTNode> INITIALIZATION, std::unique_ptr<::bucle::ast::BaseASTNode> FINALIZATION)
+    : NAME(std::move(NAME)), USES(std::move(USES)), INTERFACE(std::move(INTERFACE)), IMPLEMENTATION(std::move(IMPLEMENTATION)), INITIALIZATION(std::move(INITIALIZATION)), FINALIZATION(std::move(FINALIZATION)) {}
+
+void UnitDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "USES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->USES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->USES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "INTERFACE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->INTERFACE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->INTERFACE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "IMPLEMENTATION",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->IMPLEMENTATION;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->IMPLEMENTATION;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "INITIALIZATION",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->INITIALIZATION;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->INITIALIZATION;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "FINALIZATION",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->FINALIZATION;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclarationASTNode*>(obj)->FINALIZATION;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+InterfaceSectionASTNode::InterfaceSectionASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS)
+    : DECLARATIONS(std::move(DECLARATIONS)) {}
+
+void InterfaceSectionASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "DECLARATIONS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<InterfaceSectionASTNode*>(obj)->DECLARATIONS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<InterfaceSectionASTNode*>(obj)->DECLARATIONS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+ImplementationSectionASTNode::ImplementationSectionASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS)
+    : DECLARATIONS(std::move(DECLARATIONS)) {}
+
+void ImplementationSectionASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "DECLARATIONS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ImplementationSectionASTNode*>(obj)->DECLARATIONS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ImplementationSectionASTNode*>(obj)->DECLARATIONS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerDeclarationsNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<ProgramDeclarationASTNode>("ProgramDeclarationASTNode");
     reg->add<SequenceItemASTNode>("SequenceItemASTNode");
     reg->add<UsesClauseASTNode>("UsesClauseASTNode");
+    reg->add<UnitDeclarationASTNode>("UnitDeclarationASTNode");
+    reg->add<InterfaceSectionASTNode>("InterfaceSectionASTNode");
+    reg->add<ImplementationSectionASTNode>("ImplementationSectionASTNode");
 }
 
 } // namespace bucle::langs::pascalli::ast
