@@ -1,5 +1,20 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-5 — Lowering: unit file compilation
+
+**Files changed:**
+
+- `include/bucle/compiler/lowering/ops/lower_ops.hpp` — declared `impl_lower_unit` (nameField, implField, initField, finalField).
+- `src/compiler/lowering/ops/lower_ops.cpp` — added `impl_lower_unit`: sets `C.M.isUnit = true`; predeclares BIR stubs for imported units; populates `exportedFunctions` from `INTERFACE.DECLARATIONS` (functions/procedures with IDENT field) plus `_init`/`_final` names when those sections are present; lowers `IMPLEMENTATION.DECLARATIONS` via `lowerStmtCallback`; emits `{unitName}_init` (with `pascal_strings_init` call) and `{unitName}_final` void functions when sections are present, with full context save/restore. Also added `F.blocks.empty()` guard to the `isExported` predicate in `bir_to_llvm.cpp` so external/runtime stub BIR functions always get `ExternalLinkage` even in unit modules.
+- `src/compiler/lowering/bir_to_llvm.cpp` — added `F.blocks.empty()` to the `isExported` guard (functions with no blocks are external declarations and must never get `InternalLinkage`).
+- `languages/pascalli/lowering/src/lowering_engine.cpp` — added `exec_UnitDeclarationASTNode` method and registered it in `dispatchStmt` alongside `exec_ProgramDeclarationASTNode`.
+
+**Generated files regenerated:** No.
+
+**Validated:** `pascalli compile --emit ll mylib.pas` → `@Greet()` external, `@mylib_init()` external (exported), `@pascal_string_alloc()` internal. `pascalli compile --emit obj mylib.pas` → `mylib.obj` produced without errors. `run_sem.py` → OK.
+
+---
+
 ## L9b-4 — `ModuleResolutionPass`: interface-only extraction + unit name tracking
 
 **Files changed:**

@@ -365,7 +365,7 @@ resolve correctly in hardcoded mode. If unit fixture files are updated to use `u
 
 ---
 
-##### L9b-5 — Lowering: unit file compilation
+##### L9b-5 — Lowering: unit file compilation *(complete — see `done.md`)*
 
 **Goal:** `pascalli compile mylib.pas` on a unit file (rooted at `UnitDeclarationASTNode`)
 emits no `main()`, emits all `implementation` procedure/function bodies, emits

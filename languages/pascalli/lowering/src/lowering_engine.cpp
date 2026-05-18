@@ -118,6 +118,7 @@ public:
     if (node_type_matches(node,"CompoundStatementASTNode")) { exec_CompoundStatementASTNode(node); return; }
     if (node_type_matches(node,"DisposeStmtASTNode")) { exec_DisposeStmtASTNode(node); return; }
     if (node_type_matches(node,"ProgramDeclarationASTNode")) { exec_ProgramDeclarationASTNode(node); return; }
+    if (node_type_matches(node,"UnitDeclarationASTNode"))   { exec_UnitDeclarationASTNode(node);   return; }
     if (node_type_matches(node,"ForStatementASTNode")) { exec_ForStatementASTNode(node); return; }
     if (node_type_matches(node,"GotoStatementASTNode")) { exec_GotoStatementASTNode(node); return; }
     if (node_type_matches(node,"VarDeclarationBlockASTNode")) { exec_VarDeclarationBlockASTNode(node); return; }
@@ -199,6 +200,11 @@ public:
 
   void exec_ProgramDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_program(C_, node, "DECLARATIONS", "MAIN");
+  }
+
+  void exec_UnitDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_unit(C_, node,
+        "NAME", "IMPLEMENTATION", "INITIALIZATION", "FINALIZATION");
   }
 
   void exec_ForStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

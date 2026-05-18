@@ -195,6 +195,16 @@ void impl_lower_program(LoweringContext& C,
                         const std::string& declarationsField,
                         const std::string& mainField);
 
+// implField:  field holding ImplementationSectionASTNode (IMPLEMENTATION).
+// initField:  field holding CompoundStatementASTNode for initialization, or empty.
+// finalField: field holding CompoundStatementASTNode for finalization, or empty.
+void impl_lower_unit(LoweringContext& C,
+                     const ::bucle::ast::BaseASTNode& node,
+                     const std::string& nameField,
+                     const std::string& implField,
+                     const std::string& initField,
+                     const std::string& finalField);
+
 // routineKind: "Procedure" or "Function".
 // returnTypeField: field name for the return type node; empty for procedures.
 void impl_lower_routine_decl(LoweringContext& C,

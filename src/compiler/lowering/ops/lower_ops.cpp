@@ -1680,6 +1680,106 @@ void impl_lower_program(LoweringContext& C,
   }
 }
 
+void impl_lower_unit(LoweringContext& C,
+                     const ::bucle::ast::BaseASTNode& node,
+                     const std::string& nameField,
+                     const std::string& implField,
+                     const std::string& initField,
+                     const std::string& finalField) {
+  C.M.isUnit = true;
+
+  const auto* nameNode = child_field(node, nameField);
+  std::string unitName;
+  if (nameNode) nameNode->getFieldStr("identifier", unitName);
+  unitName = ::bucle::sem::canonicalize_name(unitName, C.identifiersCaseSensitive());
+
+  // Predeclare BIR stubs for symbols imported from units this unit uses.
+  if (C.S) {
+    for (const auto* us : C.S->unitScopes) {
+      for (const auto& kv : us->names) {
+        const ::bucle::sem::Symbol* sym = kv.second;
+        if (!sym || !sym->isExternal) continue;
+        if (sym->kind != ::bucle::sem::SymbolKind::Procedure &&
+            sym->kind != ::bucle::sem::SymbolKind::Function) continue;
+        if (C.symToFn.count(sym)) continue;
+        const std::string fnName = ::bucle::sem::canonicalize_name(
+            sym->name, C.identifiersCaseSensitive());
+        Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
+                      ? C.B.typeI64() : C.B.typeVoid();
+        C.symToFn[sym] = ensure_fn(C, fnName, retTy, {});
+      }
+    }
+  }
+
+  // Collect exported function names from INTERFACE.DECLARATIONS.
+  {
+    const auto* iface = child_field(node, "INTERFACE");
+    const ::bucle::ast::BaseASTNode* declHead = nullptr;
+    if (iface) iface->getField("DECLARATIONS", declHead);
+    for (const auto* item : collect_sequence_items(declHead)) {
+      const auto* identNode = child_field(*item, "IDENT");
+      if (!identNode) continue;
+      std::string expName;
+      identNode->getFieldStr("identifier", expName);
+      expName = ::bucle::sem::canonicalize_name(expName, C.identifiersCaseSensitive());
+      if (!expName.empty()) C.M.exportedFunctions.insert(expName);
+    }
+  }
+
+  // Lower implementation declarations (bodies of procedures/functions).
+  {
+    const auto* implSection = child_field(node, implField);
+    const ::bucle::ast::BaseASTNode* declHead = nullptr;
+    if (implSection) implSection->getField("DECLARATIONS", declHead);
+    for (const auto* decl : collect_sequence_items(declHead))
+      if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
+  }
+
+  // Emit a void function for an init or final section. Saves/restores the full
+  // lowering context so the outer state (main function, slot map) is undisturbed.
+  auto lower_section_fn = [&](const std::string& fnName,
+                               const ::bucle::ast::BaseASTNode* sectionNode,
+                               bool emitStringsInit) {
+    Function& fn = C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
+    auto* sv_BB  = C.B.BB;  auto* sv_F  = C.B.F;  auto* sv_Fn = C.currentFn;
+    auto  sv_loops  = std::move(C.loopStack);
+    auto  sv_labels = std::move(C.labelBlocks);
+    auto  sv_res    = C.resultSlot;  const auto* sv_rty = C.resultType;
+    const unsigned sv_cnt = C.blockCounter;
+    auto  sv_slots  = std::move(C.slots);
+    C.loopStack.clear();  C.labelBlocks.clear();
+    C.resultSlot = kNoValue;  C.resultType = nullptr;
+    C.blockCounter = 0;  C.slots.clear();
+
+    BasicBlock& entry = C.B.createBlock(fn, "entry");
+    C.B.positionAtEnd(&entry);
+    C.currentFn = &fn;
+    if (emitStringsInit) {
+      Function* sf = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
+      (void)C.B.call(*sf, {}, C.B.typeVoid());
+    }
+    if (C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
+    if (!block_has_terminator(C.B.BB)) C.B.ret_void();
+
+    C.B.BB = sv_BB;  C.B.F = sv_F;  C.currentFn = sv_Fn;
+    C.loopStack = std::move(sv_loops);  C.labelBlocks = std::move(sv_labels);
+    C.resultSlot = sv_res;  C.resultType = sv_rty;
+    C.blockCounter = sv_cnt;  C.slots = std::move(sv_slots);
+  };
+
+  const auto* initNode  = child_field(node, initField);
+  if (initNode) {
+    C.M.exportedFunctions.insert(unitName + "_init");
+    lower_section_fn(unitName + "_init", initNode, true);
+  }
+
+  const auto* finalNode = child_field(node, finalField);
+  if (finalNode) {
+    C.M.exportedFunctions.insert(unitName + "_final");
+    lower_section_fn(unitName + "_final", finalNode, false);
+  }
+}
+
 void impl_lower_routine_decl(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
                              const std::string& routineKind,
