@@ -44,6 +44,14 @@ Default behavior:
 6. **Do not change Git/Codex safety setup unless explicitly asked.**
    Do not modify remotes, push behavior, `.codex/config.toml`, or `.codex/rules/*` unless the task is specifically about those files.
 
+7. **Git discipline.**
+   The repository is tracked with Git. Do not stage, commit, or push anything without explicit instruction. Claude Code may read Git state (status, log, diff) to orient itself, but all commit decisions belong to the developer.
+
+8. **Dynamic vs. Hardcoded mode consistency rule.**
+    Implementation roadmaps must include explicit provisions guaranteeing absolute consistency between BUCLE’s dynamic  and hardcoded compiling mode paths. Both mechanisms must produce identical operational results and identical generated artifacts at every stage of the pipeline, including AST, BIR, LLVM IR, OBJ, EXE, DLL, and any other derived outputs. No roadmap is acceptable unless it preserves this equivalence by design, implementation, and verification.
+ 
+
+
 ---
 
 ## Canonical source-of-truth rules

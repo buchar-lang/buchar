@@ -346,6 +346,15 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_unit") {
+    os << I << NS << "impl_lower_unit(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField",  "NAME"))           << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("implField",  "IMPLEMENTATION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("initField",  "INITIALIZATION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("finalField", "FINALIZATION"))   << ");\n";
+    return;
+  }
+
   if (op == "lower_routine_decl") {
     os << I << NS << "impl_lower_routine_decl(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("routineKind",     "Procedure"))      << ", "

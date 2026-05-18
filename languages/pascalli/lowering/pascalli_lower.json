@@ -285,6 +285,13 @@
       ]
     },
 
+    "UnitDeclarationASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_unit", "args": { "nameField": "NAME", "implField": "IMPLEMENTATION", "initField": "INITIALIZATION", "finalField": "FINALIZATION" } }
+      ]
+    },
+
     "SetLiteralASTNode": {
       "mode": "expr",
       "steps": [

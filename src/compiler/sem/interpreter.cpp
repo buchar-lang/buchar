@@ -608,7 +608,33 @@ bool interpretSemanticPackage(const SemanticPackage& package,
                               Context& sem,
                               const std::vector<const SemanticPass*>& executionOrder,
                               std::string& err) {
-  sem = {};
+  // Save any unit metadata populated by bridge pre-passes (e.g. resolve-uses)
+  // before the full context reset below. The owned Scope/Symbol objects must be
+  // saved alongside the raw Scope* references so pointers remain valid.
+  auto bridgeScopes     = std::move(sem.scopes);
+  auto bridgeSymbols    = std::move(sem.symbols);
+  auto bridgeUnitScopes    = std::move(sem.unitScopes);
+  auto bridgeUnitFilePaths = std::move(sem.unitFilePaths);
+  auto bridgeUnitInitNames = std::move(sem.unitInitNames);
+  auto bridgeUnitFinalNames= std::move(sem.unitFinalNames);
+  auto bridgeUnitInitSet   = std::move(sem.unitInitSet);
+  auto bridgeUnitFinalSet  = std::move(sem.unitFinalSet);
+  const std::string savedSourceFilePath = sem.sourceFilePath;
+
+  sem = {};  // Full context reset for a clean JSON-driven interpretation pass.
+
+  // Restore: source path, owned objects, and unit metadata so bindIdentifier
+  // can resolve imported unit symbols during the JSON name-resolution pass.
+  sem.sourceFilePath = savedSourceFilePath;
+  for (auto& s : bridgeScopes)  sem.scopes.push_back(std::move(s));
+  for (auto& s : bridgeSymbols) sem.symbols.push_back(std::move(s));
+  sem.unitScopes    = std::move(bridgeUnitScopes);
+  sem.unitFilePaths = std::move(bridgeUnitFilePaths);
+  sem.unitInitNames = std::move(bridgeUnitInitNames);
+  sem.unitFinalNames= std::move(bridgeUnitFinalNames);
+  sem.unitInitSet   = std::move(bridgeUnitInitSet);
+  sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
+
   prepareSemanticContextForPackage(package, sem);
   return executeSemanticPassOrder(package, root, sem, executionOrder, err);
 }

@@ -11,6 +11,7 @@
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/validator.hpp>
 #include <bucle/compiler/sem/passes/pass_manager.hpp>
+#include <bucle/compiler/frontend/lang/language_init.hpp>
 
 namespace bucle::sem {
 
@@ -65,6 +66,36 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
   }
 
   result.sem.sourceFilePath = options.sourceFilePath;
+
+  // Pre-pass bridge: run C++ passes that have no JSON equivalent (e.g. resolve-uses)
+  // before the JSON interpreter starts. This ensures unitScopes, unitFilePaths, etc.
+  // are populated so bindIdentifier can resolve imported unit symbols during the JSON
+  // name-resolution pass — making dynamic output identical to hardcoded output.
+  if (!options.languageKey.empty()) {
+    ::bucle::lang::initLanguage(options.languageKey); // idempotent; ensures factories registered
+    ::bucle::passes::PassManager prePM;
+    prePM.configureForLanguage(options.languageKey);
+    prePM.semanticContext().sourceFilePath = options.sourceFilePath;
+    if (prePM.addASTByName("resolve-uses")) {
+      const bool preOk = prePM.runOnAST(root);
+      auto& pre = prePM.semanticContext();
+      for (auto& e : pre.errors) result.sem.errors.push_back(std::move(e));
+      if (!preOk || !result.sem.errors.empty()) {
+        result.error = "resolve-uses pre-pass failed";
+        return false;
+      }
+      // Transfer owned scopes/symbols first so the raw Scope* in unitScopes stay valid.
+      for (auto& s : pre.scopes)   result.sem.scopes.push_back(std::move(s));
+      for (auto& s : pre.symbols)  result.sem.symbols.push_back(std::move(s));
+      result.sem.unitScopes    = std::move(pre.unitScopes);
+      result.sem.unitFilePaths = std::move(pre.unitFilePaths);
+      result.sem.unitInitNames = std::move(pre.unitInitNames);
+      result.sem.unitFinalNames= std::move(pre.unitFinalNames);
+      result.sem.unitInitSet   = std::move(pre.unitInitSet);
+      result.sem.unitFinalSet  = std::move(pre.unitFinalSet);
+    }
+  }
+
   if (!interpretSemanticPackage(package, root, result.sem, executionOrder, err)) {
     result.error = err;
     return false;

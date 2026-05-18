@@ -116,8 +116,8 @@
         "compile",
         "--language", "pascalli",
         //"--language", "buchar",
-        "--mode", "dynamic",
-        //"--mode", "hardcoded",
+        //"--mode", "dynamic",
+        "--mode", "hardcoded",
         "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
         //"--syntax", "${workspaceFolder}/languages/buchar/grammar/buchar.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
@@ -126,7 +126,8 @@
         "--print-bir",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
+        "${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
+        //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
         //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],
       "cwd": "${workspaceFolder}",

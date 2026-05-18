@@ -46,6 +46,7 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "emit_goto",
   "lower_label_entry",
   "lower_program",
+  "lower_unit",
   "lower_routine_decl",
   "lower_new_stmt",
   "lower_dispose_stmt"

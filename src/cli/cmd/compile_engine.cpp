@@ -601,6 +601,77 @@ int run_compile(const CompileOptions& opt) {
   codeParser.setLogLexer(opt.log_lexer_engine);
   if (opt.log_ast_engine) codeParser.setAstEngineLogger(&std::cout, bucle::ast::ASTComputer::LogLevel::Ops);
 
+  // --- EXE path: compile main + all used units to .obj, then link together ---
+  if (opt.emit == EmitKind::EXE) {
+    const std::string& langKey = opt.language.value_or("");
+    if (langKey.empty()) {
+      std::cerr << "Error: --language required for exe emit in dynamic mode.\n";
+      return 2;
+    }
+
+    CompileOptions objOpt = opt;
+    objOpt.emit = EmitKind::OBJ;
+    std::vector<std::string> allObjPaths;
+    bool anyFailed = false;
+
+    auto parseAndCompileDyn = [&](const std::string& path,
+                                   std::vector<std::string>* outUnitPaths) -> bool {
+      if (!codeParser.parseCode(path)) {
+        std::cerr << "Failed to parse: " << path << "\n";
+        return false;
+      }
+      const auto* root = codeParser.root();
+      if (!root) { std::cerr << "No AST root for: " << path << "\n"; return false; }
+      if (opt.print_ast) {
+        bucle::ast::ASTPrintOptions p;
+        p.print = [](std::string_view line){ std::printf("%.*s\n",(int)line.size(),line.data()); };
+        p.flattenSequenceChains = opt.print_flattened;
+        std::cout << "-- AST --\n";
+        printAST(*root, p);
+      }
+      return run_pipeline_on_ast(*root, langKey, objOpt, path,
+                                  semanticContractPath, loweringContractPath,
+                                  outUnitPaths) == 0;
+    };
+
+    // Unit files need the hardcoded pipeline: the dynamic JSON sem passes don't
+    // handle UnitDeclarationASTNode. Compile them via the provider regardless of mode.
+    auto unitProvider = bucle::lang::ProviderRegistry::instance().make(langKey);
+    const bool haveUnitProvider = (unitProvider != nullptr);
+
+    for (const auto& path : opt.files) {
+      std::vector<std::string> unitFilePaths;
+      if (!parseAndCompileDyn(path, &unitFilePaths)) { anyFailed = true; continue; }
+      allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
+
+      for (const auto& unitPath : unitFilePaths) {
+        if (!haveUnitProvider) {
+          std::cerr << "No provider for unit: " << unitPath << "\n";
+          anyFailed = true; continue;
+        }
+        std::unique_ptr<bucle::ast::BaseASTNode> unitRoot;
+        if (!unitProvider->parse_file_with_spec(unitPath, unitRoot, unitProvider->lexer_spec())) {
+          std::cerr << "Failed to parse unit: " << unitPath << "\n";
+          anyFailed = true; continue;
+        }
+        CompileOptions hcOpt = objOpt;
+        hcOpt.mode = CompileMode::Hardcoded;  // unit files always via hardcoded sem
+        if (run_pipeline_on_ast(*unitRoot, langKey, hcOpt, unitPath) != 0) {
+          anyFailed = true; continue;
+        }
+        allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+      }
+    }
+
+    if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+    const std::string exePath =
+        bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
+    if (!bucle::llvmutil::linkObjects(allObjPaths, exePath)) return 9;
+    std::cout << "wrote " << exePath << "\n";
+    return 0;
+  }
+
+  // --- Non-EXE path: single-file pipeline per input ---
   int rc = 0;
   for (const auto& path : opt.files) {
     rc |= compile_one_dynamic(opt, codeParser, path, semanticContractPath, loweringContractPath);

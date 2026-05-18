@@ -1,5 +1,34 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-9 — Dynamic/hardcoded parity for unit imports
+
+**Root causes fixed (three gaps):**
+
+1. `run_dynamic_pipeline` never ran `ModuleResolutionPass` → `unitScopes`, `unitInitNames`, `unitFilePaths`, `unitInitSet`, `unitFinalSet` all empty in dynamic mode.
+2. Dynamic exe path only compiled one file — no unit obj compilation or linking.
+3. `lower_unit` op unknown to the generator (`emit_lower_package.cpp`) → generated `exec_UnitDeclarationASTNode` was a silent no-op stub.
+
+**Files changed:**
+
+- `src/compiler/sem/execution.cpp` — `run_dynamic_pipeline`: added pre-pass bridge that runs `resolve-uses` (C++ pass) via `PassManager` before `interpretSemanticPackage`; transfers unit metadata (scopes, symbols, unitScopes, unitFilePaths, unitInitNames, unitFinalNames, unitInitSet, unitFinalSet) into the context.
+- `src/compiler/sem/interpreter.cpp` — `interpretSemanticPackage`: saves and restores unit metadata around `sem = {}` reset so the bridge-populated fields survive into the JSON interpretation pass (where `bindIdentifier` consults `unitScopes`).
+- `src/cli/cmd/compile_engine.cpp` — added EXE multi-file block to the dynamic path; unit files are always compiled via the hardcoded provider pipeline (JSON sem doesn't handle `UnitDeclarationASTNode`); uses `ProviderRegistry` to get the provider within the dynamic path.
+- `src/gen/emit_lower_package.cpp` — added `lower_unit` → `impl_lower_unit(C_, node, "NAME", "IMPLEMENTATION", "INITIALIZATION", "FINALIZATION")` mapping in the generator.
+- `src/compiler/dyn-lower/validator.cpp` — added `"lower_unit"` to `kStmtOpcodes`.
+- `src/compiler/dyn-lower/interpreter.cpp` — added `lower_unit` handler calling `ops::impl_lower_unit`.
+- `languages/pascalli/lowering/pascalli_lower.json` — added `UnitDeclarationASTNode` entry with `lower_unit` op.
+- `languages/pascalli/lowering/src/lowering_engine.cpp` and `src/package.cpp` — regenerated and submitted (generator now correctly emits `impl_lower_unit` call for `UnitDeclarationASTNode`).
+- `tests/pascalli/sem/uses_basic/harness.hardcoded-only` — deleted.
+- `tests/pascalli/sem/uses_transitive/harness.hardcoded-only` — deleted.
+- `tests/pascalli/sem/uses_basic/expected.{sem.txt,bir,ll,stdout.txt}` — updated goldens (dynamic==hardcoded, stdout now includes init/final output).
+- `tests/pascalli/sem/uses_transitive/expected.{sem.txt,bir,ll,stdout.txt}` — updated goldens (DFS init order: `b init` → `a init`).
+
+**Generated files regenerated:** Yes — `lowering_engine.cpp`, `package.cpp` submitted after generator fix.
+
+**Validated:** All three modes produce identical exe output for `uses_basic`: `mylib init` / `hello from mylib` / `ok` / `mylib final`. `run_sem.py` → OK with full dynamic==hardcoded parity check for all test cases including `uses_basic` and `uses_transitive` (no `harness.hardcoded-only` marker).
+
+---
+
 ## L9b-8 — Multi-file exe: auto-compile and link unit files
 
 **Files changed:**

@@ -54,6 +54,30 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 ##### L9b-8 — Multi-file exe: auto-compile and link unit files *(complete — see `done.md`)*
 
+##### L9b-9 — Dynamic/hardcoded parity for unit imports *(complete — see `done.md`)*
+
+**Goal:** `bucle compile --language pascalli --mode dynamic` must produce artifacts
+identical to `--mode hardcoded` (and `pascalli compile`) for programs that use units.
+
+**Three gaps to close:**
+
+1. **`src/compiler/sem/execution.cpp`** — `run_dynamic_pipeline`: add a pre-pass bridge
+   that runs `resolve-uses` (hardcoded C++ pass) before `interpretSemanticPackage`.
+   Transfer unit metadata (`unitScopes`, `unitFilePaths`, `unitInitNames`,
+   `unitFinalNames`, `unitInitSet`, `unitFinalSet`, owned scopes/symbols) into
+   `result.sem` so the JSON passes see resolved unit symbols via `bindIdentifier`.
+
+2. **`src/cli/cmd/compile_engine.cpp`** — add the EXE multi-file block to the dynamic
+   path (currently hardcoded-only). Dynamic mode needs the same: compile main→obj,
+   compile units→obj (using the dynamic parser), link all with `linkObjects`.
+
+3. **`src/compiler/dyn-lower/validator.cpp`** + **`interpreter.cpp`** + **`pascalli_lower.json`**:
+   register `lower_unit` op and add `UnitDeclarationASTNode` entry so unit files compile
+   identically in both modes.
+
+4. **Remove `harness.hardcoded-only` markers** from `uses_basic` and `uses_transitive`;
+   re-capture goldens; `run_sem.py` must pass with full dynamic==hardcoded check.
+
 **Goal:** `pascalli compile --emit exe main.pas` automatically compiles all unit files
 referenced in the `uses` clause to `.obj`, then links them together with `main.obj` to
 produce the final executable. `--emit ll` and `--emit bir` are unchanged (single-file,

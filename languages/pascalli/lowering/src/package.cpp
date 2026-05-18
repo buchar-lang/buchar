@@ -386,6 +386,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_unit";
+      step.args = ::nlohmann::json::parse("{\"finalField\":\"FINALIZATION\",\"implField\":\"IMPLEMENTATION\",\"initField\":\"INITIALIZATION\",\"nameField\":\"NAME\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["UnitDeclarationASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "alloca_decl_idents";
       step.args = ::nlohmann::json::parse("{\"identifiersField\":\"IDENTIFIERS\"}");
       hook.steps.push_back(std::move(step));

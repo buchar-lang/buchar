@@ -378,6 +378,15 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_unit") {
+    ops::impl_lower_unit(C_, node,
+      args.value("nameField",  "NAME"),
+      args.value("implField",  "IMPLEMENTATION"),
+      args.value("initField",  "INITIALIZATION"),
+      args.value("finalField", "FINALIZATION"));
+    return true;
+  }
+
   if (op == "lower_routine_decl") {
     ops::impl_lower_routine_decl(C_, node,
       args.value("routineKind",     "Procedure"),
