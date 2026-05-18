@@ -48,9 +48,35 @@ Default behavior:
    The repository is tracked with Git. Do not stage, commit, or push anything without explicit instruction. Claude Code may read Git state (status, log, diff) to orient itself, but all commit decisions belong to the developer.
 
 8. **Dynamic vs. Hardcoded mode consistency rule.**
-    Implementation roadmaps must include explicit provisions guaranteeing absolute consistency between BUCLE’s dynamic  and hardcoded compiling mode paths. Both mechanisms must produce identical operational results and identical generated artifacts at every stage of the pipeline, including AST, BIR, LLVM IR, OBJ, EXE, DLL, and any other derived outputs. No roadmap is acceptable unless it preserves this equivalence by design, implementation, and verification.
- 
+   Implementation roadmaps must include explicit provisions guaranteeing absolute consistency between BUCLE’s dynamic and hardcoded compiling mode paths. Both mechanisms must produce identical operational results and identical generated artifacts at every stage of the pipeline, including AST, BIR, LLVM IR, OBJ, EXE, DLL, and any other derived outputs. No roadmap is acceptable unless it preserves this equivalence by design, implementation, and verification.
 
+### Pipeline parity design rules
+
+These rules describe how to design and implement new features so that dynamic and hardcoded pipelines produce identical results from the start. Apply them whenever a new pass, op, or node type is introduced.
+
+**P1 — Bridge every C++ AST pass into the dynamic sem pipeline.**
+Any C++ AST pass that populates `sem::Context` must run in both pipelines. In the dynamic pipeline, register it as a bridge pass in `src/compiler/sem/execution.cpp` `run_dynamic_pipeline` via `PassManager::addASTByName` before `interpretSemanticPackage`. Transfer all context fields it produces — owned objects (`scopes`, `symbols`) first, then raw-pointer containers (`unitScopes` etc.) — so pointer validity is maintained. A pass that only runs in hardcoded mode is a parity defect; the bridge is the designed fix point.
+
+**P2 — Account for `interpretSemanticPackage`’s full context reset when adding new `sem::Context` fields.**
+`interpretSemanticPackage` begins with `sem = {}`. Any `Context` fields populated before that call must be saved before the reset and restored after. The existing save/restore block in `src/compiler/sem/interpreter.cpp` is the canonical location: add new fields to both sections when extending `Context`. Owned `unique_ptr<Scope>` objects must be restored before raw `Scope*` containers.
+
+**P3 — Add every new lowering op to all three of its definition sites simultaneously.**
+A lowering op is defined by three canonical files that must be updated as a single atomic change:
+
+- `src/compiler/dyn-lower/validator.cpp` — declares the op legal
+- `src/compiler/dyn-lower/interpreter.cpp` — executes the op in dynamic mode
+- `src/gen/emit_lower_package.cpp` — emits the hardcoded C++ call in the generated engine
+
+Also add the node → op mapping to `languages/<lang>/lowering/<lang>_lower.json`, then regenerate and submit. An op absent from `emit_lower_package.cpp` silently generates a no-op stub.
+
+**P4 — Compile unit files via the hardcoded provider pipeline regardless of outer mode.**
+Unit files require `ModuleResolutionPass` — file I/O, cycle detection, scope injection — which are always C++ operations. In the EXE compilation path, discover unit file paths from `sem.unitFilePaths` and compile each via `ProviderRegistry::instance().make(langKey)` + `parse_file_with_spec` + `run_pipeline_on_ast(mode = Hardcoded)`. The outer mode flag governs program file analysis; unit compilation is always hardcoded.
+
+**P5 — Set `InternalLinkage` on runtime helper definitions in unit modules.**
+Unit object files link with a program object file. Runtime helpers materialized by `materializeBuiltinRuntime` are defined in every module. In unit modules (`BIR.isUnit == true`), set `InternalLinkage` on any defined LLVM function not in `BIR.exportedFunctions` after `materializeBuiltinRuntime`. Keep the `F.blocks.empty()` guard so declaration-only stubs retain `ExternalLinkage`. Each unit owns its helpers privately; the linker sees no duplicates.
+
+**P6 — Every new test case must pass the full dynamic==hardcoded harness from day one.**
+Design features so both pipelines produce identical output before committing test goldens. The harness (`run_sem.py`) verifies dynamic==hardcoded for every discovered case. The only skip mechanism is `harness.skip` for compile-error cases that cannot produce output. Goldens are captured from the dynamic pipeline output and must include all artifacts: sem, bir, ll, stdout.
 
 ---
 
