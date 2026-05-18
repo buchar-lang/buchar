@@ -1649,6 +1649,17 @@ void impl_lower_program(LoweringContext& C,
     Function* initFn = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
     (void)C.B.call(*initFn, {}, C.B.typeVoid());
   }
+  // Call each used unit's init function in DFS dependency order (only if the
+  // unit actually has an initialization section, tracked by unitInitSet).
+  if (C.S) {
+    for (const auto& uName : C.S->unitInitNames) {
+      if (!C.S->unitInitSet.count(uName)) continue;
+      const std::string initFnName =
+          ::bucle::sem::canonicalize_name(uName, C.identifiersCaseSensitive()) + "_init";
+      Function* fn = ensure_fn(C, initFnName, C.B.typeVoid(), {});
+      (void)C.B.call(*fn, {}, C.B.typeVoid());
+    }
+  }
   // Predeclare BIR stubs for external unit symbols so that call sites can find
   // them in C.symToFn.  Parameter types are left empty; the LLVM lowering
   // corrects arity from the actual call-site argument types.
@@ -1675,6 +1686,17 @@ void impl_lower_program(LoweringContext& C,
   const auto* mainNode = child_field(node, mainField);
   if (mainNode && C.lowerStmtCallback) C.lowerStmtCallback(mainNode);
   if (!block_has_terminator(C.B.BB)) {
+    // Call each used unit's final function in reverse DFS order (only if the
+    // unit actually has a finalization section, tracked by unitFinalSet).
+    if (C.S) {
+      for (const auto& uName : C.S->unitFinalNames) {
+        if (!C.S->unitFinalSet.count(uName)) continue;
+        const std::string finalFnName =
+            ::bucle::sem::canonicalize_name(uName, C.identifiersCaseSensitive()) + "_final";
+        Function* fn = ensure_fn(C, finalFnName, C.B.typeVoid(), {});
+        (void)C.B.call(*fn, {}, C.B.typeVoid());
+      }
+    }
     emit_string_scope_releases(C);
     C.B.ret_i32(C.B.const_i64(0));
   }

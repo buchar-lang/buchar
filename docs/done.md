@@ -1,5 +1,19 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-6 — Lowering: program preamble and epilogue for unit init/final
+
+**Files changed:**
+
+- `include/bucle/compiler/sem/context.hpp` — added `#include <unordered_set>`; added `unitInitSet` and `unitFinalSet` (`std::unordered_set<std::string>`) — subsets of the init/final name vectors recording which units actually have those sections.
+- `languages/pascalli/sem/src/module_resolution_pass.cpp` — in `resolve_unit`, when processing a `UnitDeclarationASTNode`: inserts `name` into `sem.unitInitSet` if INITIALIZATION child is non-null; inserts into `sem.unitFinalSet` if FINALIZATION child is non-null.
+- `src/compiler/lowering/ops/lower_ops.cpp` — in `impl_lower_program`: after `pascal_strings_init`, iterates `C.S->unitInitNames` and calls `ensure_fn` + BIR call for each unit in `unitInitSet`; inside `if (!block_has_terminator)`, before `emit_string_scope_releases`, iterates `C.S->unitFinalNames` (reverse order) and emits calls for units in `unitFinalSet`.
+
+**Generated files regenerated:** No.
+
+**Validated:** `pascalli compile --emit ll main_uses.pas` (uses greeter with init+final) → `call void @pascal_strings_init()` then `call void @greeter_init()` then user code then `call void @greeter_final()` then `ret i32 0`. Stage 1 compat fixture (`_uses_basic/main.pas`, no init section) → no `mylib_init` call. `run_sem.py` → OK.
+
+---
+
 ## L9b-5 — Lowering: unit file compilation
 
 **Files changed:**

@@ -189,10 +189,13 @@ static void resolve_unit(const std::string&              name,
 
   // Determine the declaration head: interface section for unit files, top-level
   // DECLARATIONS for Stage 1 program-as-unit backward compat.
+  // For unit files, also record which sections are present for the lowering preamble.
   const ::bucle::ast::BaseASTNode* declHead = nullptr;
   if (node_is(*unitRoot, "UnitDeclarationASTNode")) {
     const auto* iface = get_child(*unitRoot, "INTERFACE");
     if (iface) declHead = get_child(*iface, "DECLARATIONS");
+    if (get_child(*unitRoot, "INITIALIZATION")) sem.unitInitSet.insert(name);
+    if (get_child(*unitRoot, "FINALIZATION"))   sem.unitFinalSet.insert(name);
   } else {
     declHead = get_child(*unitRoot, "DECLARATIONS");
   }

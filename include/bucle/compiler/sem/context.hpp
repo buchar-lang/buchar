@@ -18,6 +18,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -46,6 +47,10 @@ struct Context {
   std::vector<std::string> unitInitNames;
   // Same names in reverse order for finalization epilogue calls.
   std::vector<std::string> unitFinalNames;
+  // Units that actually define an initialization section (subset of unitInitNames).
+  std::unordered_set<std::string> unitInitSet;
+  // Units that actually define a finalization section (subset of unitFinalNames).
+  std::unordered_set<std::string> unitFinalSet;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

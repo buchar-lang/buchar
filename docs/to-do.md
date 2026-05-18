@@ -425,7 +425,7 @@ pascalli compile --emit obj tests/pascalli/sem/_uses_basic/mylib.pas
 
 ---
 
-##### L9b-6 — Lowering: program preamble and epilogue for unit init/final
+##### L9b-6 — Lowering: program preamble and epilogue for unit init/final *(complete — see `done.md`)*
 
 **Goal:** Programs that use units call `{unitname}_init()` at startup (after
 `pascal_strings_init`) and `{unitname}_final()` before `ret i32 0` in reverse order.
