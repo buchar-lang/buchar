@@ -5,7 +5,9 @@ import sys
 
 from sem_common import (
     CASES_ROOT,
+    HARDCODED_ONLY_MARKER,
     collect_case_outputs,
+    collect_case_outputs_hconly,
     discover_cases,
     dump_mismatch,
     mismatch_dir,
@@ -33,7 +35,29 @@ def compare_to_expected(case_dir: pathlib.Path,
     return False
 
 
+def run_case_hconly(case_dir: pathlib.Path) -> bool:
+    """Run case in hardcoded mode only; compare sem/bir/ll goldens (skip stdout)."""
+    ok_all = True
+    expected = sem_expected_paths(case_dir)
+
+    hard_ok, hard_outputs, hard_errors, _ = collect_case_outputs_hconly(case_dir)
+    if not hard_ok:
+        print(f"[FAIL] {case_dir} [hardcoded] compile failed")
+        for key, value in hard_errors.items():
+            if value:
+                print(value.strip())
+        return False
+
+    for tag in ["sem", "bir", "ll"]:
+        ok_all &= compare_to_expected(case_dir, "hardcoded", tag, expected[tag], hard_outputs[tag])
+
+    return ok_all
+
+
 def run_case(case_dir: pathlib.Path) -> bool:
+    if (case_dir / HARDCODED_ONLY_MARKER).exists():
+        return run_case_hconly(case_dir)
+
     ok_all = True
     expected = sem_expected_paths(case_dir)
 

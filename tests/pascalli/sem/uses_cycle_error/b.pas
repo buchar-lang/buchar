@@ -1,7 +1,13 @@
-program b;
+unit b;
 uses a;
-procedure BProc;
-begin
-end;
-begin
+
+interface
+  procedure BProc;
+
+implementation
+
+  procedure BProc;
+  begin
+  end;
+
 end.

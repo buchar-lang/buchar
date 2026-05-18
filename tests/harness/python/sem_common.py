@@ -11,6 +11,11 @@ import sys
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 WRITE_LINE_RE = re.compile(r"wrote [^\r\n]*\r?\n")
 
+# Marker files that modify harness behaviour for a case directory.
+# Place an empty file with this name inside a case dir to activate.
+SKIP_MARKER = "harness.skip"           # exclude from discovery entirely
+HARDCODED_ONLY_MARKER = "harness.hardcoded-only"  # run hardcoded mode only, skip exe/stdout
+
 
 def strip_ansi(text: str) -> str:
     return ANSI_RE.sub("", text)
@@ -98,6 +103,8 @@ def discover_cases(base: pathlib.Path, pattern: str | None):
         if any(parent.name.startswith("_") for parent in path.parents):
             continue
         case_dir = path.parent
+        if (case_dir / SKIP_MARKER).exists():
+            continue
         if pattern and pattern not in str(case_dir):
             continue
         yield case_dir
@@ -258,4 +265,46 @@ def collect_case_outputs(case_dir: pathlib.Path, mode: str):
         return False, outputs, errors, out_dir
 
     outputs["stdout"] = exe_stdout
+    return True, outputs, errors, out_dir
+
+
+def collect_case_outputs_hconly(case_dir: pathlib.Path):
+    """Hardcoded mode only, no exe step. Captures sem/bir/ll; stdout is always empty.
+
+    Used for test cases marked with HARDCODED_ONLY_MARKER — typically unit-file
+    tests where dynamic mode lacks ModuleResolutionPass and exe linking would fail
+    due to unresolved external unit symbols.
+    """
+    src = case_dir / "main.pas"
+    out_dir = case_temp_dir(case_dir, "hardcoded")
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    outputs = {"sem": "", "bir": "", "ll": "", "stdout": ""}
+    errors: dict = {}
+
+    rc_sem, out_sem, err_sem = run_cmd(
+        compile_cmd("hardcoded", src, out_dir, "ll", print_sem=True),
+        cwd=ROOT,
+    )
+    outputs["sem"] = sanitize_sem_stdout(out_sem)
+    errors["sem"] = err_sem
+    if rc_sem != 0:
+        return False, outputs, errors, out_dir
+
+    ll_path = out_dir / f"{src.stem}.ll"
+    outputs["ll"] = read_text_file(ll_path) if ll_path.exists() else ""
+
+    rc_bir, out_bir, err_bir = run_cmd(
+        compile_cmd("hardcoded", src, out_dir, "bir"),
+        cwd=ROOT,
+    )
+    errors["bir"] = err_bir
+    if rc_bir != 0:
+        return False, outputs, errors, out_dir
+
+    bir_path = out_dir / f"{src.stem}.bir"
+    outputs["bir"] = read_text_file(bir_path) if bir_path.exists() else ""
+
     return True, outputs, errors, out_dir

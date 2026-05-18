@@ -1,8 +1,19 @@
-program a;
+unit a;
 uses b;
-procedure AProc;
-begin
-  writeln('A')
-end;
-begin
+
+interface
+  procedure AProc;
+
+implementation
+
+  procedure AProc;
+  begin
+    writeln('A')
+  end;
+
+initialization
+  begin
+    writeln('a init')
+  end
+
 end.

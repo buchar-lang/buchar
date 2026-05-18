@@ -1,5 +1,31 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-7 — Update test fixtures and harness
+
+**Files changed:**
+
+- `tests/harness/python/sem_common.py` — added `SKIP_MARKER` and `HARDCODED_ONLY_MARKER` constants; `discover_cases` skips dirs containing `harness.skip`; added `collect_case_outputs_hconly` (hardcoded mode only, no exe step, sem/bir/ll only).
+- `tests/harness/python/run_sem.py` — added `run_case_hconly`; `run_case` dispatches to it when `harness.hardcoded-only` is present.
+- `tests/harness/python/update_golden_sem.py` — added `update_case_hconly`; `update_case` dispatches to it for hardcoded-only cases.
+- `tests/pascalli/sem/_uses_basic/` → `tests/pascalli/sem/uses_basic/` (`git mv`).
+- `tests/pascalli/sem/_uses_transitive/` → `tests/pascalli/sem/uses_transitive/` (`git mv`).
+- `tests/pascalli/sem/_uses_cycle_error/` → `tests/pascalli/sem/uses_cycle_error/` (`git mv`).
+- `uses_basic/mylib.pas` — rewritten as `unit mylib` with `interface` (Greet, GetVal, MAGIC const, TMode enum type, RunCount var), `implementation` (both bodies), `initialization`, `finalization`.
+- `uses_basic/main.pas` — calls Greet, writeln ok.
+- `uses_transitive/b.pas` — `unit b` with BProc, B_CONST, initialization.
+- `uses_transitive/a.pas` — `unit a uses b` with AProc, initialization.
+- `uses_transitive/main.pas` — calls AProc.
+- `uses_cycle_error/a.pas`, `b.pas` — updated to unit format (cycle preserved).
+- `uses_basic/harness.hardcoded-only`, `uses_transitive/harness.hardcoded-only` — hardcoded-only markers.
+- `uses_cycle_error/harness.skip` — skip marker (compile-error case).
+- `uses_basic/expected.{sem.txt,bir,ll}`, `uses_transitive/expected.{sem.txt,bir,ll}` — golden files captured.
+
+**Generated files regenerated:** No.
+
+**Validated:** `run_sem.py` → OK. `uses_basic` LL golden confirms: `call void @mylib_init()` in preamble, `call void @Greet()` in body, `call void @mylib_final()` before `ret i32 0`; all three are `declare` (external). `uses_transitive` golden confirms DFS ordering: `b_init` before `a_init`. `uses_cycle_error` is skipped (harness.skip). All 80+ existing tests continue to pass.
+
+---
+
 ## L9b-6 — Lowering: program preamble and epilogue for unit init/final
 
 **Files changed:**

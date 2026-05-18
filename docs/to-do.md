@@ -486,7 +486,7 @@ python tests/harness/python/run_sem.py
 
 ---
 
-##### L9b-7 — Update test fixtures and harness
+##### L9b-7 — Update test fixtures and harness *(complete — see `done.md`)*
 
 **Goal:** Promote `_uses_basic` and `_uses_transitive` fixtures from `program`-based to
 `unit`-based structure. Update the `_uses_cycle_error` fixture. Validate end-to-end.

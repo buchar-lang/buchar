@@ -6,7 +6,9 @@ import sys
 
 from sem_common import (
     CASES_ROOT,
+    HARDCODED_ONLY_MARKER,
     collect_case_outputs,
+    collect_case_outputs_hconly,
     discover_cases,
     dump_mismatch,
     sem_expected_paths,
@@ -25,7 +27,26 @@ def maybe_write(path: pathlib.Path, content: str, write_missing: bool, force: bo
     print(f"wrote {path}")
 
 
+def update_case_hconly(case_dir: pathlib.Path, write_missing: bool, force: bool) -> bool:
+    """Snapshot hardcoded-only case (sem/bir/ll; no stdout)."""
+    hard_ok, hard_outputs, hard_errors, _ = collect_case_outputs_hconly(case_dir)
+    if not hard_ok:
+        print(f"[FAIL] {case_dir} hardcoded compile failed; cannot snapshot.")
+        for key, value in hard_errors.items():
+            if value:
+                print(value.strip())
+        return False
+
+    expected = sem_expected_paths(case_dir)
+    for tag in ["sem", "bir", "ll"]:
+        maybe_write(expected[tag], hard_outputs[tag], write_missing, force)
+    return True
+
+
 def update_case(case_dir: pathlib.Path, write_missing: bool, force: bool) -> bool:
+    if (case_dir / HARDCODED_ONLY_MARKER).exists():
+        return update_case_hconly(case_dir, write_missing, force)
+
     dyn_ok, dyn_outputs, dyn_errors, _ = collect_case_outputs(case_dir, "dynamic")
     if not dyn_ok:
         print(f"[FAIL] {case_dir} dynamic compile/run failed; cannot snapshot.")

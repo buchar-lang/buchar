@@ -1,7 +1,13 @@
-program a;
+unit a;
 uses b;
-procedure AProc;
-begin
-end;
-begin
+
+interface
+  procedure AProc;
+
+implementation
+
+  procedure AProc;
+  begin
+  end;
+
 end.
