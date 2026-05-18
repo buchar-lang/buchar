@@ -5,6 +5,7 @@
 if(TARGET bucle_lang_pascalli)
   set(_PASCALLI_SEM_SRCS
     ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/passes.cpp
+    ${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/module_resolution_pass.cpp
   )
   if(EXISTS "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/package.cpp")
     list(APPEND _PASCALLI_SEM_SRCS
