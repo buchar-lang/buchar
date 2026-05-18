@@ -1,5 +1,17 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-3 — BUCLE semantic model: `Context.unitInitNames` / `Context.unitFinalNames`
+
+**Files changed:**
+
+- `include/bucle/compiler/sem/context.hpp` — added `std::vector<std::string> unitInitNames` and `std::vector<std::string> unitFinalNames` after `unitScopes`.
+
+**Generated files regenerated:** No.
+
+**Validated:** Build clean (28 TUs rebuilt due to header propagation). `run_sem.py` → OK. No behavior change yet — vectors are empty until L9b-4 populates them.
+
+---
+
 ## L9b-2 — `bir::Module` visibility metadata
 
 **Files changed:**

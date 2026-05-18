@@ -296,7 +296,7 @@ functions in unit modules.
 
 ---
 
-##### L9b-3 — BUCLE semantic model: `Context.unitInitNames` / `Context.unitFinalNames`
+##### L9b-3 — BUCLE semantic model: `Context.unitInitNames` / `Context.unitFinalNames` *(complete — see `done.md`)*
 
 **Goal:** Extend `Context` with the two vectors the lowering pipeline reads to emit init/final
 calls. No behavior change until L9b-4 populates them.

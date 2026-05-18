@@ -41,6 +41,11 @@ struct Context {
   std::string sourceFilePath;
   // Populated by ModuleResolutionPass (L9-3); ordered by import declaration.
   std::vector<const Scope*> unitScopes;
+  // Unit names in DFS resolution order; populated by ModuleResolutionPass (L9b-4).
+  // Read by impl_lower_program (L9b-6) to emit preamble init calls.
+  std::vector<std::string> unitInitNames;
+  // Same names in reverse order for finalization epilogue calls.
+  std::vector<std::string> unitFinalNames;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;
