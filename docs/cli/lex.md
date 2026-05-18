@@ -15,7 +15,7 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 
   * `syntax` — use the built-in **syntax** lexer (`buchar::syntax::makeSyntaxSpec()`).
   * `dynamic` — compile the supplied `.syn` grammar, export terminals to a `LexerSpec`, then **apply manifest presets** (flags, include paths, delimiters).
-  * `hardcoded` — use the generated, hardcoded lexer for the given language (currently `buchar`), via `::buchar::langs::<lang>::provider::make_lexer_spec()`.
+  * `hardcoded` — use the generated, hardcoded lexer for the selected language via its registered provider.
 
 * `--language <lang>` — language name (required for `--mode=hardcoded`; optional but recommended for `--mode=dynamic` to load manifest presets).
 
@@ -29,6 +29,8 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 * `-L, --languages-dir <dir>` — root directory that contains language folders (each with a `manifest.json`). This decouples manifest lookup from the current working directory.
 
 * `--print-specs` — print the effective `LexerSpec` (summary, terminals, delimiters) before lexing.
+
+* `--reference-output` — print output in the form expected by the regression test harness.
 
 * `--verbosity <0|1|2>` — verbosity for dynamic grammar compilation (default: `0`).
 
@@ -49,8 +51,7 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
     4. Appends any `-I` include paths after manifest ones.
 
   * **hardcoded**
-    Calls the generated provider for the selected language (currently `buchar`):
-    `::buchar::langs::buchar::provider::make_lexer_spec()`.
+    Calls the generated provider for the selected language via its registered factory.
     Appends any `-I` include paths.
 
 * Constructs `LexerEngine`, pushes all `includePaths`, then tokenizes each input file until EOF.
@@ -155,7 +156,7 @@ bucle lex --mode dynamic --language buchar \
 
 ## Implementation notes
 
-* Mode selection & orchestration live in `src/tools/buchar/commands/lex_command.cpp`.
+* Mode selection & orchestration live in `src/tools/bucle/commands/lex_command.cpp`.
 * Dynamic mode builds terminals via `TerminalCatalog` and `SyntaxParser`, then applies manifest-driven presets before lexing.
 * Hardcoded mode uses the generated provider’s `make_lexer_spec()` (per language).
 * Spec printing uses helpers in `src/core/lexer/lexer_specs_print.*`.

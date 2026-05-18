@@ -15,15 +15,14 @@ bucle parse --language <lang> [options] [--] <program_files>...
 ### Common invocations
 
 ```bash
-# Hardcoded parser (generated C++), parse a program and print its AST
-bucle parse --language buchar --mode hardcoded examples/hello.prg
+# Hardcoded parser (generated C++), parse a Pascalli program and print its AST
+bucle parse --language pascalli --mode hardcoded examples/hello.pas
 
 # Dynamic parser, provide grammar + includes, print grammar and AST
-bucle parse --language buchar --mode dynamic \
-  --syntax languages/buchar/grammar/buchar.syn \
-  -I languages/buchar/grammar/modules \
-  --print-syntax --print-syntax-code \
-  examples/hello.prg
+bucle parse --language pascalli --mode dynamic \
+  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --print-syntax \
+  examples/hello.pas
 ```
 
 ---
@@ -34,7 +33,8 @@ bucle parse --language buchar --mode dynamic \
 
 * `--language <name>`
   Language to use (folder under `languages/<name>`).
-  **Currently supported:** `buchar`. **Required.**
+  Languages with a compiled-in hardcoded provider: `pascalli`, `buchar`.
+  **Required.**
 
 * `--mode <hardcoded|dynamic>`
   Parser mode. Default: `hardcoded`.
@@ -42,13 +42,14 @@ bucle parse --language buchar --mode dynamic \
 ### Dynamic mode only
 
 * `--syntax <file>`
-  Path to the `.syn` grammar file. **Required for `--mode=dynamic`.**
+  Path to the `.bgsyn` grammar file. **Required for `--mode=dynamic`.**
 
 * `-I, --include <dir>` (repeatable)
   Extra include directories for the grammar (module resolution).
 
 * `-L, --languages-dir <dir>`
-  Root directory where language folders live (used to locate the language manifest for dynamic lexer presets). If omitted, defaults to the project layout.
+  Root directory where language folders live (used to locate the language manifest
+  for dynamic lexer presets). If omitted, defaults to the project layout.
 
 * `--print-syntax`
   Print the compiled syntax rule graph.
@@ -63,8 +64,21 @@ bucle parse --language buchar --mode dynamic \
 
 * `--print-specs`
   Print the effective `LexerSpec` (summary, terminals, delimiters).
-  *Hardcoded:* prints the generated lexer spec.
-  *Dynamic:* prints the spec built from the grammar’s terminal catalog plus manifest presets.
+
+* `--print-flattened`
+  Flatten `SequenceItemASTNode` chains when printing the AST.
+
+* `--syntax-check`
+  Stop after syntax checking; do not build or print the AST.
+
+* `--log-lexer-engine`
+  Log lexer engine token processing (for diagnostics).
+
+* `--log-ast-engine`
+  Log AST computer/assembler activity (for diagnostics).
+
+* `--reference-output`
+  Print output in the form expected by the regression test harness.
 
 * `--verbosity <0..2>`
   Diagnostic verbosity. Default: `0`.
@@ -78,55 +92,48 @@ bucle parse --language buchar --mode dynamic \
 
 ### Hardcoded mode
 
-1. Loads the **generated** lexer spec:
-   `buchar::langs::buchar::provider::make_lexer_spec()`
-2. Invokes the **generated** parser:
-   `buchar::langs::buchar::provider::parse_file(<path>, root, spec)`
-3. Pretty-prints AST (if `--print-ast`) using names derived from the lexer spec.
-
-Use this mode when you’ve already run `bucle gen` and linked the generated frontend into the CLI.
+1. Initializes the selected language control panel (registers AST node factories, pass plan, lowering hooks).
+2. Loads the **generated** lexer spec via the language provider.
+3. Invokes the **generated** parser:
+   `provider->parse_file_with_spec(<path>, root, spec)`
+4. Pretty-prints the AST (if `--print-ast`) using names derived from the lexer spec.
 
 ### Dynamic mode
 
-1. Parses the `.syn` grammar into a rule graph (TNodes) and builds a **TerminalCatalog** with stable token IDs.
+1. Parses the `.bgsyn` grammar into a rule graph and builds a **TerminalCatalog** with stable token IDs.
 2. Optionally prints the compiled grammar (`--print-syntax`, `--print-syntax-code`).
-3. Builds a `LexerSpec` from the catalog and applies **manifest-driven presets** (delimiters, whitespace/comment handling, include paths) if the language manifest is found (with `-L`).
+3. Builds a `LexerSpec` from the catalog and applies **manifest-driven presets** (delimiters, whitespace/comment handling, include paths) if the language manifest is found.
 4. Runs the dynamic `CodeParser` over each input file and prints the AST if requested.
 
 ---
 
 ## Examples
 
-**Hardcoded parser, quiet (no AST):**
+**Hardcoded parser — Pascalli:**
 
 ```bash
-bucle parse --language buchar --mode hardcoded --print-ast=false examples/hello.prg
+bucle parse --language pascalli examples/hello.pas
 ```
 
-**Hardcoded parser, print the effective lexer spec:**
+**Hardcoded parser — quiet (no AST):**
 
 ```bash
-bucle parse --language buchar --mode hardcoded --print-specs examples/hello.prg
+bucle parse --language pascalli --print-ast=false examples/hello.pas
 ```
 
-**Dynamic parser with module include dir and grammar printout:**
+**Hardcoded parser — print the effective lexer spec:**
 
 ```bash
-bucle parse --language buchar --mode dynamic \
-  --syntax languages/buchar/grammar/buchar.syn \
-  -I languages/buchar/grammar/modules \
-  --print-syntax --print-syntax-code \
-  examples/hello.prg
+bucle parse --language pascalli --print-specs examples/hello.pas
 ```
 
-**Dynamic parser, print effective lexer spec (after applying manifest presets):**
+**Dynamic parser — Pascalli grammar:**
 
 ```bash
-bucle parse --language buchar --mode dynamic \
-  --syntax languages/buchar/grammar/buchar.syn \
-  -L languages \
-  --print-specs \
-  examples/hello.prg
+bucle parse --language pascalli --mode dynamic \
+  --syntax languages/pascalli/grammar/pascalli.bgsyn \
+  --print-syntax \
+  examples/hello.pas
 ```
 
 ---
@@ -141,8 +148,8 @@ bucle parse --language buchar --mode dynamic \
 
 ---
 
-## Notes & tips
+## Notes
 
-* Only the `buchar` language is currently wired. More languages can be added as generated frontends or via dynamic grammars.
-* In dynamic mode, `-I` controls grammar include resolution; `-L` helps locate the language manifest to import lexer presets (delimiters, directive handling, etc.).
-* `--print-specs` works in both modes and is often handy to verify terminal IDs and delimiter behavior match your expectations.
+* In dynamic mode, `-I` controls grammar include resolution; the manifest at `--languages-dir/<lang>/manifest.json` imports lexer presets (delimiters, directive handling, etc.).
+* `--print-specs` works in both modes and is useful to verify terminal IDs and delimiter behavior.
+* `--syntax-check` stops before AST construction and is faster when only token-level validity is needed.

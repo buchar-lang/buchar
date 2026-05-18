@@ -36,11 +36,15 @@ bucle submit [options]
   `all` submits every artifact declared in `submit.artifacts`.
   A specific artifact name such as `ast`, `sem`, `lexer`, or `parser` submits only that artifact.
 
-* `--backup[=true|false]`
-  Back up destination subtrees before overwrite.
+* `--backup`
+  Back up destination subtrees before overwrite. Passing `--backup=false` disables even
+  if the manifest sets `backup: true`.
 
-* `--clean[=true|false]`
-  Remove selected destination artifact subtrees before copying.
+* `--clean`
+  Remove selected destination artifact subtrees before copying. Passing `--clean=false`
+  disables. **Never combine `--clean` with `--what all`** — canonical source files that
+  are not generated (lowering hooks, interface headers, grammar, manifest) are silently
+  destroyed by the clean step and can only be recovered via `git restore`.
 
 * `-h, --help`
   Show help.
@@ -68,13 +72,15 @@ Example:
   "sourceRoot": "out/generated/languages/${language}",
   "destRoot": "languages/${language}",
   "artifacts": {
-    "ast":    { "from": "ast",    "to": "ast"    },
-    "sem":    { "from": "sem",    "to": "sem"    },
-    "lexer":  { "from": "lexer",  "to": "lexer"  },
-    "parser": { "from": "parser", "to": "parser" }
+    "ast":      { "from": "ast",      "to": "ast"      },
+    "sem":      { "from": "sem",      "to": "sem"      },
+    "lowering": { "from": "lowering", "to": "lowering" },
+    "lexer":    { "from": "lexer",    "to": "lexer"    },
+    "parser":   { "from": "parser",   "to": "parser"   },
+    "init":     { "from": "init",     "to": "."        }
   },
   "backup": false,
-  "clean": true
+  "clean": false
 }
 ```
 
@@ -88,6 +94,7 @@ Example:
 
 * `artifacts`
   Mapping from artifact name to `{from,to}` relative subpaths.
+  Standard artifact names: `ast`, `sem`, `lowering`, `lexer`, `parser`, `init`.
 
 * `backup`
   Default backup policy.
@@ -124,6 +131,9 @@ bucle submit --language pascalli --what ast --to local/tmp/pascalli_submit_check
 
 ## Notes
 
-* The command no longer assumes only `lexer` and `parser`.
-* Artifact names come from `submit.artifacts` in the manifest.
-* This makes `submit` usable for phased AST and later SEM promotion workflows.
+* Artifact names are defined by `submit.artifacts` in the manifest. The set is not fixed
+  by the tool; any artifact declared there can be submitted with `--what <name>`.
+* The `init` artifact uses `"to": "."` because generated init sources go into the root
+  of `languages/<lang>/` (not a subdirectory).
+* Do not run submit scripts that pass `--clean` without reviewing which files they will
+  erase. Use `bucle submit --what <artifact>` (without `--clean`) as the safe default.

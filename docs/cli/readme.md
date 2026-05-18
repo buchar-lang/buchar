@@ -1,25 +1,24 @@
 # BUCLE CLI
 
-The `bucle` binary is the shared command-line entry point for the BUCLE environment.
-It keeps frontend generation, parsing, and compilation flows behind one stable command shape:
+Two binaries are the command-line entry points for the BUCLE environment.
+
+## `bucle` — shared infrastructure tool
 
 ```text
 bucle <command> [options]
 ```
 
-## Commands
+### Commands
 
-* `gen` - generate AST / semantic / lexer / parser sources from manifest-driven inputs
-* `submit` - promote generated frontend outputs into stable language trees
-* `lex` - inspect tokenization
-* `parse` - inspect AST construction
-* `compile` - run the full lowering pipeline to BIR / LLVM / executable artifacts
+* `gen` — generate AST / semantic / lowering / lexer / parser / init sources from manifest-driven inputs
+* `submit` — promote generated outputs into stable language trees
+* `lex` — inspect tokenization
+* `parse` — inspect AST construction
+* `compile` — run the full lowering pipeline to BIR / LLVM / executable artifacts
 
-## Preferred workflow
+### Preferred workflow
 
 For the current Windows-first development flow, prefer the repository CMake presets and VS Code launch configurations rather than ad hoc command lines.
-
-Typical command discovery:
 
 ```bash
 bucle --help
@@ -30,7 +29,7 @@ bucle parse --help
 bucle compile --help
 ```
 
-## Command references
+### Command references
 
 * [`gen.md`](./gen.md)
 * [`submit.md`](./submit.md)
@@ -38,8 +37,27 @@ bucle compile --help
 * [`parse.md`](./parse.md)
 * [`compile.md`](./compile.md)
 
+---
+
+## `pascalli` — Pascalli language cut CLI
+
+```text
+pascalli <command> [options]
+```
+
+A language-specific binary that wraps the hardcoded Pascalli frontend. All commands
+operate in hardcoded mode only; no grammar file is required.
+
+* `lex` — tokenize `.pas` files with the built-in Pascalli lexer
+* `parse` — parse `.pas` files and print the AST
+* `compile` — compile `.pas` files through the full BUCLE pipeline
+
+See [`pascalli.md`](./pascalli.md) for the full reference.
+
+---
+
 ## See also
 
-* [`../readme.md`](../readme.md) - documentation index
-* [`../to-do.md`](../to-do.md) - tracked planned / ongoing / finished work
-* [`../references/ini_api.md`](../references/ini_api.md) - INI and lexer-spec support
+* [`../readme.md`](../readme.md) — documentation index
+* [`../to-do.md`](../to-do.md) — tracked planned / ongoing / finished work
+* [`../references/ini_api.md`](../references/ini_api.md) — INI and lexer-spec support

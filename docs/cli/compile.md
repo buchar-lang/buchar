@@ -81,14 +81,32 @@ On Windows, executable emission currently links through LLVM/LLD and the CRT-bas
 
 For the current Pascalli implementation:
 
-* dynamic mode and hardcoded mode both produce the same `bucle::sem::Context` shape before lowering
 * semantic passes build scopes, collect declarations, resolve names, resolve builtins, and resolve basic types
-* `--print-sem` currently dumps the semantic context after the full semantic pass pipeline
-* lowering is already semantic-aware for:
-  * identifiers
-  * assignments
-  * typed `write/writeln`
-* built-in output runtime is now materialized from a dedicated runtime layer, not from shared BIR -> LLVM lowering
+* `--print-sem` dumps the semantic context after the full semantic pass pipeline
+* lowering is semantic-aware for identifiers, assignments, and typed `write/writeln`
+* the built-in output runtime is materialized from a dedicated runtime layer
+
+### Module resolution (`uses` clause) — hardcoded mode only
+
+When a Pascalli program contains a `uses` clause (e.g. `uses Foo, Bar;`), the
+`ModuleResolutionPass` runs as the first semantic pass and resolves each named
+unit from the **same directory** as the compiled source file.
+
+```bash
+# Directory layout required:
+#   src/mylib.pas   ← unit
+#   src/main.pas    ← uses mylib;
+pascalli compile src/main.pas --emit obj
+```
+
+The pass parses each unit file, extracts its top-level declarations as external
+symbols (`isExternal = true`), and makes them visible in the caller's scope.
+External procedure/function symbols appear as declaration-only stubs (no body)
+in the BIR and as `declare` directives in LLVM IR.
+
+**Dynamic mode does not support the `uses` clause.** The dynamic semantic
+interpreter has no equivalent of `ModuleResolutionPass`, so programs with a
+`uses` clause must be compiled with `--mode hardcoded`.
 
 ## Examples
 

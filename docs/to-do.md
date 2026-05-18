@@ -55,43 +55,7 @@ for L1b; see BUCLE infrastructure phases below.
 
 ---
 
-#### L9 — Unit imports via `uses` clause (Option 2 / Stage 1)
-
-Architecture summary — `uses A, B;` is a grammar construct that produces a
-`UsesClauseASTNode`. A new pure-C++ `ModuleResolutionPass` runs first in the semantic
-pipeline (before `build-scopes`). It performs DFS over the uses list, parses each unit
-file using the language provider, extracts all top-level declarations into a per-unit
-`ScopeKind::Unit` scope, and stores the scopes in `Context.unitScopes`.
-`helpers::bindIdentifier` is extended to scan `unitScopes` after the normal parent-chain
-lookup fails. Each imported symbol is created with `isExternal = true` so the lowerer
-emits external BIR declarations and LLVM `declare`. Separate compilation: both the
-unit's `.o` and the program's `.o` are linked by LLD.
-
-Transitive dependencies: DFS order ensures a unit's own `uses` are resolved before that
-unit's symbols are added to the caller's unit scope. Cycle detection: a "currently resolving"
-`std::unordered_set<std::string>` guards against A → B → A loops; cycle → compile error.
-Direct-import-only visibility: P sees only units named in P's own `uses` clause;
-transitive symbols require explicit import.
-
----
-
-##### L9-1 — Grammar + AST JSON: `uses` clause and `UsesClauseASTNode` *(complete — see `done.md`)*
-
----
-
-##### L9-2 — BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier` *(complete — see `done.md`)*
-
----
-
-##### L9-3 — `ModuleResolutionPass`: DFS resolution, parse, symbol injection *(complete — see `done.md`)*
-
----
-
-##### L9-4 — Lowering: external symbol declaration *(complete — see `done.md`)*
-
----
-
-##### L9-5 — Integration tests and golden harness *(complete — see `done.md`)*
+#### L9 — Unit imports via `uses` clause (Option 2 / Stage 1) *(complete — see `done.md`)*
 
 ---
 
