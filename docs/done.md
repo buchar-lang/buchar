@@ -1,5 +1,18 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-2 — `bir::Module` visibility metadata
+
+**Files changed:**
+
+- `include/bucle/compiler/bir/module.hpp` — added `#include <unordered_set>`; added `bool isUnit = false` and `std::unordered_set<std::string> exportedFunctions` to `struct Module`.
+- `src/compiler/lowering/bir_to_llvm.cpp` — step (1) function-declaration loop now computes `isExported` (`true` when `!BM.isUnit || exportedFunctions.count(name) || name=="main"`) and creates each LLVM function with `ExternalLinkage` or `InternalLinkage` accordingly.
+
+**Generated files regenerated:** No.
+
+**Validated:** Build clean. `run_sem.py` → OK. No behavior change yet (`isUnit` is always `false` until L9b-5).
+
+---
+
 ## L9b-1 — Grammar + AST: `unit`/`interface`/`implementation`/`initialization`/`finalization`
 
 **Goal achieved:** Parser produces `UnitDeclarationASTNode` for unit files. `<start>` accepts both program and unit file forms.

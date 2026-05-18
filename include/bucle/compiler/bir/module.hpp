@@ -9,6 +9,7 @@
 
 #include <string>
 #include <deque>
+#include <unordered_set>
 #include <vector>
 #include <bucle/compiler/bir/function.hpp>
 #include <bucle/compiler/bir/types.hpp>
@@ -20,6 +21,8 @@ namespace bucle::bir {
 // the lowering context's currentFn.
 struct Module {
   std::string name = "bucle-module";
+  bool isUnit = false;
+  std::unordered_set<std::string> exportedFunctions;
   std::vector<Type*> types;     // optional; for uniqueing later
   std::deque<Function> funcs;
   // TODO: globals, data layout, attrs

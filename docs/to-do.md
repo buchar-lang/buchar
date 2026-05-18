@@ -259,7 +259,7 @@ implementation procedure Greet; begin writeln('hi') end; end.` — AST must show
 
 ---
 
-##### L9b-2 — `bir::Module` visibility metadata
+##### L9b-2 — `bir::Module` visibility metadata *(complete — see `done.md`)*
 
 **Goal:** `bir::Module` tracks whether the module is a unit and which function names are
 exported (interface-visible). `bir_to_llvm.cpp` assigns `InternalLinkage` to non-exported

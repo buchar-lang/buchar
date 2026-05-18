@@ -181,8 +181,13 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
     if (!FTy)
       FTy = llvm::FunctionType::get(llvm::Type::getInt32Ty(C), /*isVarArg*/ false);
 
+    const bool isExported = !BM.isUnit ||
+        BM.exportedFunctions.count(F.name) ||
+        F.name == "main";
+    auto linkage = isExported ? llvm::Function::ExternalLinkage
+                              : llvm::Function::InternalLinkage;
     auto *LF = llvm::Function::Create(
-        FTy, llvm::Function::ExternalLinkage,
+        FTy, linkage,
         F.name.empty() ? "fn" : F.name, &M);
     FMap[&F] = LF;
   }
