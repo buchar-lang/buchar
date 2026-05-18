@@ -87,39 +87,7 @@ transitive symbols require explicit import.
 
 ---
 
-##### L9-4 — Lowering: external symbol declaration
-
-**Goal:** Calls to symbols with `isExternal = true` lower to external BIR function
-declarations and LLVM `declare` directives. The result can be linked with the compiled
-unit's `.o` by LLD.
-
-**Approach — determine during implementation (decision point):**
-
-Inspect `languages/pascalli/lowering/src/bir_lowerer.cpp` at the point where
-procedure/function calls are lowered. Currently `isForwardOrExternal` detects `forward`
-and `external` keyword markers in the AST text. For unit imports, the mechanism is
-`Symbol.isExternal` set by `ModuleResolutionPass`.
-
-Two sub-tasks:
-
-1. **BIR function stub emission:** When the lowerer encounters a call to a function
-   whose `Symbol.isExternal == true`, it must ensure a BIR `Function` entry exists in
-   the current `bir::Module` with the correct name and signature but no blocks
-   (declaration-only). Check whether the existing `isForwardOrExternal` path already
-   handles this; if not, add a parallel check on `Symbol.isExternal`.
-
-2. **LLVM `declare` emission:** Inspect the LLVM backend file. Verify that when
-   lowering a BIR `Function` with no blocks, it emits `llvm::Function` with
-   `ExternalLinkage` and no body. If it currently asserts on bodyless functions,
-   add the guard.
-
-**Validate end-to-end:**
-
-```bash
-pascalli compile myunit.pas   # produces myunit.o
-pascalli compile main.pas     # produces main.o (external declaration for unit proc)
-lld-link main.o myunit.o ...  # or the existing link step in compile_engine.cpp
-```
+##### L9-4 — Lowering: external symbol declaration *(complete — see `done.md`)*
 
 ---
 

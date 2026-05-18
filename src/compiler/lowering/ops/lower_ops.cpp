@@ -1649,6 +1649,26 @@ void impl_lower_program(LoweringContext& C,
     Function* initFn = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
     (void)C.B.call(*initFn, {}, C.B.typeVoid());
   }
+  // Predeclare BIR stubs for external unit symbols so that call sites can find
+  // them in C.symToFn.  Parameter types are left empty; the LLVM lowering
+  // corrects arity from the actual call-site argument types.
+  if (C.S) {
+    for (const auto* us : C.S->unitScopes) {
+      for (const auto& kv : us->names) {
+        const ::bucle::sem::Symbol* sym = kv.second;
+        if (!sym || !sym->isExternal) continue;
+        if (sym->kind != ::bucle::sem::SymbolKind::Procedure &&
+            sym->kind != ::bucle::sem::SymbolKind::Function) continue;
+        if (C.symToFn.count(sym)) continue;
+        const std::string fnName = ::bucle::sem::canonicalize_name(
+            sym->name, C.identifiersCaseSensitive());
+        Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
+                      ? C.B.typeI64() : C.B.typeVoid();
+        C.symToFn[sym] = ensure_fn(C, fnName, retTy, {});
+      }
+    }
+  }
+
   const auto* decls = child_field(node, declarationsField);
   for (const auto* decl : collect_sequence_items(decls))
     if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
