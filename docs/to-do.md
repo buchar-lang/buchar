@@ -50,7 +50,64 @@ Each phase touches the same four layers: grammar → AST → semantic passes →
 
 ---
 
-#### L9b — Unit imports, Stage 2: `unit`/`interface`/`implementation`/`initialization`/`finalization` *(L9b-1 complete — see `done.md`)*
+#### L9b — Unit imports, Stage 2: `unit`/`interface`/`implementation`/`initialization`/`finalization` *(L9b-1 through L9b-7 complete — see `done.md`)*
+
+##### L9b-8 — Multi-file exe: auto-compile and link unit files *(complete — see `done.md`)*
+
+**Goal:** `pascalli compile --emit exe main.pas` automatically compiles all unit files
+referenced in the `uses` clause to `.obj`, then links them together with `main.obj` to
+produce the final executable. `--emit ll` and `--emit bir` are unchanged (single-file,
+external declarations only).
+
+**Architecture decisions (locked):** D1=A (auto-detect from uses), D2=A1 (CLI layer),
+D3=Option 1 (new `sem::Context` field), D4=X (exe only).
+
+**Files to change:**
+
+1. `include/bucle/compiler/sem/context.hpp` — add after `unitFilePaths`:
+   ```cpp
+   // Absolute paths of resolved unit files, DFS order (parallel to unitInitNames).
+   // Populated by ModuleResolutionPass; read by compile_engine for --emit exe.
+   std::vector<std::string> unitFilePaths;
+   ```
+
+2. `languages/pascalli/sem/src/module_resolution_pass.cpp` — in `resolve_unit`, alongside
+   `sem.unitInitNames.push_back(name)`:
+   ```cpp
+   sem.unitFilePaths.push_back(file.string());
+   ```
+
+3. `include/bucle/compiler/backend/llvm/pipeline.hpp` — add:
+   ```cpp
+   // Link multiple object files into a single executable.
+   bool linkObjects(const std::vector<std::string>& objPaths,
+                    const std::string& exePath);
+   ```
+   Add `#include <vector>`.
+
+4. `src/compiler/backend/llvm/pipeline.cpp` — add `linkObjects` (multi-obj generalisation
+   of `linkEXE_Windows`); update the `EmitKind::EXE` case to call
+   `linkObjects({obj}, exe)` instead of `linkEXE_Windows(obj, exe)`.
+
+5. `src/cli/cmd/compile_engine.cpp`:
+   - `run_pipeline_on_ast`: add `std::vector<std::string>* outUnitFilePaths = nullptr`;
+     after `runSemanticPipeline` succeeds, populate it from `semResult.sem.unitFilePaths`.
+   - `run_compile` hardcoded path: when `opt.emit == EmitKind::EXE`, replace the current
+     single-file loop with:
+     1. Compile main file with overridden `emit=OBJ` → `main.obj`, capture `unitFilePaths`.
+     2. For each unit path: parse and compile with `emit=OBJ` → `unit.obj`.
+     3. Collect all `.obj` paths; call `bucle::llvmutil::linkObjects(allObjs, exePath)`.
+
+**Validate:**
+```bash
+pascalli compile --output-dir out/ir --emit exe tests/pascalli/sem/uses_basic/main.pas
+# Must produce out/ir/main.exe; running it must print:
+#   mylib init
+#   hello from mylib
+#   ok
+#   mylib final
+```
+`run_sem.py` must still pass.
 
 **Architecture decisions locked in:**
 

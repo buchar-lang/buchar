@@ -9,6 +9,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 #include <filesystem>
 
 namespace llvm { class LLVMContext; class Module; }
@@ -27,6 +28,10 @@ struct EmitOptions {
 };
 
 bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& opt);
+
+// Link one or more object files into a single executable.
+// Used by the compile engine when building multi-file programs (program + unit objects).
+bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath);
 
 }
 

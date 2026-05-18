@@ -1,5 +1,21 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-8 — Multi-file exe: auto-compile and link unit files
+
+**Files changed:**
+
+- `include/bucle/compiler/sem/context.hpp` — added `std::vector<std::string> unitFilePaths` (parallel to `unitInitNames`, DFS order).
+- `languages/pascalli/sem/src/module_resolution_pass.cpp` — `resolve_unit` now pushes `file.string()` to `sem.unitFilePaths` alongside `unitInitNames`.
+- `include/bucle/compiler/backend/llvm/pipeline.hpp` — added `#include <vector>`; declared `linkObjects(objPaths, exePath)`.
+- `src/compiler/backend/llvm/pipeline.cpp` — renamed `linkEXE_Windows(obj, exe)` to `linkObjects(objs, exe)` (takes `std::vector<std::string>`); updated `EmitKind::EXE` case to call `linkObjects({obj}, exe)`.
+- `src/cli/cmd/compile_engine.cpp` — `run_pipeline_on_ast` gains `outUnitFilePaths` out-param (populated from `semResult.sem.unitFilePaths`); `run_compile` hardcoded path gains an EXE branch that: compiles each input file to OBJ (capturing unit paths via the out-param), compiles each unit to OBJ, calls `linkObjects(allObjs, exePath)`; after `materializeBuiltinRuntime`, unit modules have all externally-defined non-exported functions demoted to `InternalLinkage` to prevent duplicate-symbol linker errors.
+
+**Generated files regenerated:** No.
+
+**Validated:** `pascalli compile --output-dir out/ir --emit exe tests/pascalli/sem/uses_basic/main.pas` → produces `main.obj`, `mylib.obj`, `main.exe`; running `main.exe` prints `mylib init` / `hello from mylib` / `ok` / `mylib final` in correct order. `run_sem.py` → OK.
+
+---
+
 ## L9b-7 — Update test fixtures and harness
 
 **Files changed:**

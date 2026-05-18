@@ -143,7 +143,7 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/examples/pascalli/05_compute_pi_with_accuracy/main.pas"
+        "${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

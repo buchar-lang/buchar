@@ -204,8 +204,8 @@ static void resolve_unit(const std::string&              name,
   extract_decls_from_seq(declHead, us, sem);
   sem.unitScopes.push_back(us);
 
-  // Track init/final ordering. unitInitNames is DFS dependency order;
-  // unitFinalNames is the reverse (prepend so deepest dependency finalizes last).
+  // Track init/final ordering and file paths (all parallel, DFS order).
+  sem.unitFilePaths.push_back(file.string());
   sem.unitInitNames.push_back(name);
   sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
 

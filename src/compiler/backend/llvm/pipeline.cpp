@@ -173,19 +173,18 @@ static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
   return true;
 }
 
-// Link on Windows
-static bool linkEXE_Windows(const std::string& objPath, const std::string& exePath) {
+bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath) {
 #if defined(_WIN32)
   using namespace llvm;
 
   // Build LLD argument vector
   llvm::SmallVector<const char*, 32> args;
   std::string outFlag = std::string("-out:") + exePath;
-  std::string objArg  = objPath;
 
   args.push_back("lld-link");                 // argv[0] (ignored but required)
   args.push_back(outFlag.c_str());
-  args.push_back(objArg.c_str());
+  for (const auto& p : objPaths)
+    args.push_back(p.c_str());               // stable: objPaths outlives args
 
   // Basic console app + CRT for printf-family
   args.push_back("-defaultlib:msvcrt");
@@ -243,7 +242,7 @@ static bool linkEXE_Windows(const std::string& objPath, const std::string& exePa
   //llvm::outs() << "wrote " << exePath << "\n";
   return true;
 #else
-  (void)objPath; (void)exePath;
+  (void)objPaths; (void)exePath;
   return false;
 #endif
 }
@@ -278,17 +277,16 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
       return true;
     }
     case EmitKind::EXE: {
-      // Always create an object first
+      // Compile to object first, then link via linkObjects (single-file path).
       auto obj = deriveOutputPath(opt.baseInput, opt.outDir, ".obj");
       if (!emitOBJ(M, obj, opt.opt)) return false;
 
 #if defined(_WIN32)
       auto exe = deriveOutputPath(opt.baseInput, opt.outDir, ".exe");
-      if (linkEXE_Windows(obj, exe)) {
+      if (linkObjects({obj}, exe)) {
         llvm::outs() << "wrote " << exe << "\n";
         return true;
       } else {
-        // Still consider success if .obj exists; user can link manually
         llvm::outs() << "left object at " << obj
                      << " (set LLD_LINK to lld-link.exe to auto-link)\n";
         return true;

@@ -185,7 +185,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
                                const bucle::cli::cmd::CompileOptions& opt,
                                const std::string&             baseInputPath,
                                const std::filesystem::path&   semanticContractPath = {},
-                               const std::filesystem::path&   loweringContractPath = {})
+                               const std::filesystem::path&   loweringContractPath = {},
+                               std::vector<std::string>*      outUnitFilePaths = nullptr)
 {
   // 1) AST passes
   ::bucle::sem::SemanticExecutionOptions semOpt;
@@ -224,6 +225,8 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     }
     return 5;
   }
+  if (outUnitFilePaths) *outUnitFilePaths = semResult.sem.unitFilePaths;
+
   if (opt.print_sem) {
     std::cout << "-- SEM --\n";
     ::bucle::sem::print(semResult.sem, root, std::cout);
@@ -301,6 +304,20 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   }
 
   ::bucle::runtime::materializeBuiltinRuntime(*llmod);
+
+  // For unit modules, demote externally-defined runtime functions (not in
+  // exportedFunctions) to InternalLinkage so multiple units can be linked
+  // together without duplicate-symbol errors. BIR functions are already handled
+  // by the isUnit check in bir_to_llvm.cpp step 1; this covers the runtime
+  // functions added by materializeBuiltinRuntime which bypass that check.
+  if (birMod.isUnit) {
+    for (auto& F : *llmod) {
+      if (F.isDeclaration()) continue;
+      if (F.getLinkage() != llvm::GlobalValue::ExternalLinkage) continue;
+      if (birMod.exportedFunctions.count(F.getName().str())) continue;
+      F.setLinkage(llvm::GlobalValue::InternalLinkage);
+    }
+  }
 
   // 6) LLVM pipeline + emission
   bucle::llvmutil::EmitOptions eo;
@@ -385,6 +402,54 @@ int run_compile(const CompileOptions& opt) {
     // For each file: provider->parse_file_with_spec(...) -> AST -> passes -> BIR -> LLVM
     const auto& spec = provider->lexer_spec();
 
+    // --- EXE path: compile main + all used units to .obj, then link together ---
+    if (opt.emit == EmitKind::EXE) {
+      CompileOptions objOpt = opt;
+      objOpt.emit = EmitKind::OBJ;
+
+      std::vector<std::string> allObjPaths;
+      bool anyFailed = false;
+
+      auto parseAndCompileToObj = [&](const std::string& path,
+                                       std::vector<std::string>* outUnitPaths) -> bool {
+        std::unique_ptr<bucle::ast::BaseASTNode> root;
+        if (!provider->parse_file_with_spec(path, root, spec)) {
+          std::cerr << "Failed to parse: " << path << "\n";
+          return false;
+        }
+        if (opt.print_ast && root) {
+          bucle::lex::TokenNameIndex tnames(spec);
+          bucle::ast::ASTPrintOptions p;
+          p.tokenNames = &tnames;
+          p.print = [](std::string_view line){ std::printf("%.*s\n",(int)line.size(),line.data()); };
+          p.flattenSequenceChains = opt.print_flattened;
+          std::cout << "-- AST --\n";
+          printAST(*root, p);
+        }
+        return run_pipeline_on_ast(*root, *opt.language, objOpt, path, {}, {}, outUnitPaths) == 0;
+      };
+
+      for (const auto& path : opt.files) {
+        std::vector<std::string> unitFilePaths;
+        if (!parseAndCompileToObj(path, &unitFilePaths)) { anyFailed = true; continue; }
+        allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(path, objOpt.output_dir, ".obj"));
+
+        for (const auto& unitPath : unitFilePaths) {
+          if (!parseAndCompileToObj(unitPath, nullptr)) { anyFailed = true; continue; }
+          allObjPaths.push_back(bucle::cli::fsutil::deriveOutputPath(unitPath, objOpt.output_dir, ".obj"));
+        }
+      }
+
+      if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
+
+      const std::string exePath =
+          bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
+      if (!bucle::llvmutil::linkObjects(allObjPaths, exePath)) return 9;
+      std::cout << "wrote " << exePath << "\n";
+      return 0;
+    }
+
+    // --- Non-EXE path (ll / bc / obj / bir): single-file pipeline per input ---
     int rc = 0;
     for (const auto& path : opt.files) {
       std::unique_ptr<bucle::ast::BaseASTNode> root;
