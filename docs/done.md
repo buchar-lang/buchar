@@ -1,5 +1,17 @@
 # BUCLE / BUCHAR / PASCALLI — Completed Work
 
+## L9b-4 — `ModuleResolutionPass`: interface-only extraction + unit name tracking
+
+**Files changed:**
+
+- `languages/pascalli/sem/src/module_resolution_pass.cpp` — renamed `extract_decls(unitRoot, us, sem)` to `extract_decls_from_seq(declHead, us, sem)` (takes the DECLARATIONS head pointer directly). Refactored `resolve_unit` to: hoist USES recursion above the branch (both AST root types carry `USES`); branch on `UnitDeclarationASTNode` to extract from `INTERFACE.DECLARATIONS` vs. `ProgramDeclarationASTNode` backward compat path using top-level `DECLARATIONS`; append `name` to `sem.unitInitNames` and prepend to `sem.unitFinalNames` after scope injection.
+
+**Generated files regenerated:** No.
+
+**Validated:** Build clean (4 steps). `run_sem.py` → OK. `_uses_basic` backward compat confirmed: `pascalli compile --emit ll` still produces `declare void @Greet()` in LLVM IR.
+
+---
+
 ## L9b-3 — BUCLE semantic model: `Context.unitInitNames` / `Context.unitFinalNames`
 
 **Files changed:**

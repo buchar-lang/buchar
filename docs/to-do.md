@@ -316,7 +316,7 @@ calls. No behavior change until L9b-4 populates them.
 
 ---
 
-##### L9b-4 — `ModuleResolutionPass`: interface-only extraction + unit name tracking
+##### L9b-4 — `ModuleResolutionPass`: interface-only extraction + unit name tracking *(complete — see `done.md`)*
 
 **Goal:** The pass adapts to handle both `UnitDeclarationASTNode` (new) and
 `ProgramDeclarationASTNode` (Stage 1 compatibility) as unit file roots. Only the

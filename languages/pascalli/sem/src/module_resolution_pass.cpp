@@ -75,10 +75,9 @@ static void inject_symbol(::bucle::sem::Scope* us,
   us->names[key]  = sym;
 }
 
-static void extract_decls(const ::bucle::ast::BaseASTNode& unitRoot,
-                           ::bucle::sem::Scope* us,
-                           ::bucle::sem::Context& sem) {
-  const auto* declHead = get_child(unitRoot, "DECLARATIONS");
+static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
+                                    ::bucle::sem::Scope* us,
+                                    ::bucle::sem::Context& sem) {
   for (const auto* cur = declHead; cur; ) {
     const auto* item = get_child(*cur, "ITEM");
     const auto* next = get_child(*cur, "NEXT");
@@ -179,7 +178,7 @@ static void resolve_unit(const std::string&              name,
     return;
   }
 
-  // Recurse: resolve units this unit itself uses.
+  // Recurse: both ProgramDeclarationASTNode and UnitDeclarationASTNode carry USES.
   const auto* subUses = get_child(*unitRoot, "USES");
   if (subUses) {
     std::vector<std::string> subNames;
@@ -188,10 +187,24 @@ static void resolve_unit(const std::string&              name,
       resolve_unit(sub, sem, inProgress, resolved);
   }
 
-  // Extract top-level declarations into a fresh Unit scope.
+  // Determine the declaration head: interface section for unit files, top-level
+  // DECLARATIONS for Stage 1 program-as-unit backward compat.
+  const ::bucle::ast::BaseASTNode* declHead = nullptr;
+  if (node_is(*unitRoot, "UnitDeclarationASTNode")) {
+    const auto* iface = get_child(*unitRoot, "INTERFACE");
+    if (iface) declHead = get_child(*iface, "DECLARATIONS");
+  } else {
+    declHead = get_child(*unitRoot, "DECLARATIONS");
+  }
+
   ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
-  extract_decls(*unitRoot, us, sem);
+  extract_decls_from_seq(declHead, us, sem);
   sem.unitScopes.push_back(us);
+
+  // Track init/final ordering. unitInitNames is DFS dependency order;
+  // unitFinalNames is the reverse (prepend so deepest dependency finalizes last).
+  sem.unitInitNames.push_back(name);
+  sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
 
   inProgress.erase(name);
   resolved.insert(name);
