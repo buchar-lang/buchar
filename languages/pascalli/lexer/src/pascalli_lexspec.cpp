@@ -128,6 +128,10 @@ namespace bucle::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_USES; d.name="TOK_USES"; d.spelling="uses";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_DOWN; d.name="TOK_DOWN"; d.spelling="down";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

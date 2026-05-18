@@ -26,15 +26,15 @@ static const _Node_statement g_nodes_statement[] = {
   { 2, 0, -1, 1, nullptr, 0, 45, "<compound_statement>" },
   { 2, 0, 2, 3, nullptr, 0, 10, "<identifier>" },
   { 2, 0, -1, -1, nullptr, 0, 27, "<after_ident_statement_forking>" },
-  { 2, 0, -1, 4, nullptr, 0, 58, "<goto_statement>" },
+  { 2, 0, -1, 4, nullptr, 0, 60, "<goto_statement>" },
   { 2, 0, -1, 5, nullptr, 0, 17, "<if_statement>" },
   { 2, 0, -1, 6, nullptr, 0, 39, "<case_statement>" },
   { 2, 0, -1, 7, nullptr, 0, 22, "<while_statement>" },
-  { 2, 0, -1, 8, nullptr, 0, 48, "<repeat_statement>" },
-  { 2, 0, -1, 9, nullptr, 0, 49, "<loop_control_statement>" },
+  { 2, 0, -1, 8, nullptr, 0, 50, "<repeat_statement>" },
+  { 2, 0, -1, 9, nullptr, 0, 51, "<loop_control_statement>" },
   { 2, 0, -1, 10, nullptr, 0, 14, "<for_statement>" },
-  { 2, 0, -1, 11, nullptr, 0, 59, "<new_statement>" },
-  { 2, 0, -1, -1, nullptr, 0, 57, "<dispose_statement>" },
+  { 2, 0, -1, 11, nullptr, 0, 46, "<new_statement>" },
+  { 2, 0, -1, -1, nullptr, 0, 59, "<dispose_statement>" },
 };
 
 int PascalliParser::parse_statement() {
@@ -64,15 +64,15 @@ int PascalliParser::parse_statement() {
           case 45: mr = this->parse_compound_statement(); break;
           case 10: mr = this->parse_identifier(); break;
           case 27: mr = this->parse_after_ident_statement_forking(); break;
-          case 58: mr = this->parse_goto_statement(); break;
+          case 60: mr = this->parse_goto_statement(); break;
           case 17: mr = this->parse_if_statement(); break;
           case 39: mr = this->parse_case_statement(); break;
           case 22: mr = this->parse_while_statement(); break;
-          case 48: mr = this->parse_repeat_statement(); break;
-          case 49: mr = this->parse_loop_control_statement(); break;
+          case 50: mr = this->parse_repeat_statement(); break;
+          case 51: mr = this->parse_loop_control_statement(); break;
           case 14: mr = this->parse_for_statement(); break;
-          case 59: mr = this->parse_new_statement(); break;
-          case 57: mr = this->parse_dispose_statement(); break;
+          case 46: mr = this->parse_new_statement(); break;
+          case 59: mr = this->parse_dispose_statement(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -121,7 +121,7 @@ struct _Node_compound_statement {
 	const char* expected; 
 };
 static const _Node_compound_statement g_nodes_compound_statement[] = {
-  { 1, 2059, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
+  { 1, 2060, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
   { 2, 0, -1, -1, nullptr, 0, 37, "<compound_statement_end_forking>" },
 };
 
@@ -952,7 +952,7 @@ struct _Node_after_ident_statement_forking {
 	const char* expected; 
 };
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
-  { 1, 2050, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
+  { 1, 2051, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_1, (int)(sizeof(g_code_after_ident_statement_forking_1)/sizeof(g_code_after_ident_statement_forking_1[0])), 34, "<rvalue>" },
   { 1, 2000, 3, 6, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), -1, "'('" },
   { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 6, "<argument_list>" },
@@ -965,16 +965,16 @@ static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_f
   { 1, 2003, 11, -1, g_code_after_ident_statement_forking_10, (int)(sizeof(g_code_after_ident_statement_forking_10)/sizeof(g_code_after_ident_statement_forking_10[0])), -1, "']'" },
   { 2, 0, 11, 12, nullptr, 0, 7, "<subscript_continuation>" },
   { 0, 0, 13, -1, nullptr, 0, -1, nullptr },
-  { 1, 2050, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='" },
+  { 1, 2051, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_14, (int)(sizeof(g_code_after_ident_statement_forking_14)/sizeof(g_code_after_ident_statement_forking_14[0])), 34, "<rvalue>" },
   { 1, 2004, 16, 21, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), -1, "'.'" },
   { 2, 0, 17, -1, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), 10, "<identifier>" },
   { 2, 0, 17, 18, nullptr, 0, 9, "<field_access_continuation>" },
   { 0, 0, 19, -1, nullptr, 0, -1, nullptr },
-  { 1, 2050, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='" },
+  { 1, 2051, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_20, (int)(sizeof(g_code_after_ident_statement_forking_20)/sizeof(g_code_after_ident_statement_forking_20[0])), 34, "<rvalue>" },
   { 1, 2005, 22, 24, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), -1, "'^'" },
-  { 1, 2050, 23, -1, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "':='" },
+  { 1, 2051, 23, -1, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "':='" },
   { 2, 0, -1, -1, g_code_after_ident_statement_forking_23, (int)(sizeof(g_code_after_ident_statement_forking_23)/sizeof(g_code_after_ident_statement_forking_23[0])), 34, "<rvalue>" },
   { 0, 0, -1, -1, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, nullptr },
 };
@@ -1100,7 +1100,7 @@ struct _Node_goto_statement {
 	const char* expected; 
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2060, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
+  { 1, 2061, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
   { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 10, "<identifier>" },
 };
 
@@ -1193,7 +1193,7 @@ struct _Node_new_statement {
 	const char* expected; 
 };
 static const _Node_new_statement g_nodes_new_statement[] = {
-  { 1, 2061, 1, -1, nullptr, 0, -1, "'new'" },
+  { 1, 2062, 1, -1, nullptr, 0, -1, "'new'" },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
   { 2, 0, 3, -1, nullptr, 0, 10, "<identifier>" },
   { 1, 2001, -1, -1, g_code_new_statement_3, (int)(sizeof(g_code_new_statement_3)/sizeof(g_code_new_statement_3[0])), -1, "')'" },
@@ -1288,7 +1288,7 @@ struct _Node_dispose_statement {
 	const char* expected; 
 };
 static const _Node_dispose_statement g_nodes_dispose_statement[] = {
-  { 1, 2062, 1, -1, nullptr, 0, -1, "'dispose'" },
+  { 1, 2063, 1, -1, nullptr, 0, -1, "'dispose'" },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
   { 2, 0, 3, -1, nullptr, 0, 10, "<identifier>" },
   { 1, 2001, -1, -1, g_code_dispose_statement_3, (int)(sizeof(g_code_dispose_statement_3)/sizeof(g_code_dispose_statement_3[0])), -1, "')'" },

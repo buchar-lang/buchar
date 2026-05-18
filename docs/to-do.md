@@ -75,41 +75,7 @@ transitive symbols require explicit import.
 
 ---
 
-##### L9-1 — Grammar + AST JSON: `uses` clause and `UsesClauseASTNode`
-
-**Goal:** Parser produces `UsesClauseASTNode` for `uses A, B;` and the node is attached
-to `ProgramDeclarationASTNode.USES`. All other passes see the new node but ignore it (no
-behavior change yet).
-
-**Files to change (canonical sources):**
-
-1. `languages/pascalli/ast/pascalli_ast.json` — two additions:
-
-   * In the `pascalli_declarations` group, add `UsesClauseASTNode` with one field:
-     `UNITS` (kind `child` — head of a `SequenceItemASTNode` chain; each ITEM is an
-     `IdentifierASTNode` with role `uses_unit_name`).
-   * Add field `USES` (kind `child`, optional) to `ProgramDeclarationASTNode`.
-
-2. `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn` — two additions:
-
-   * New rule `<uses_clause>` that parses `'uses' <identifier> [',' <identifier>]* ';'`
-     and produces a `UsesClauseASTNode` whose `UNITS` field is the head of a
-     `SequenceItemASTNode` chain (same linked-list pattern as `<program_body>` declarations).
-     Each identifier node gets role `uses_unit_name`.
-   * Modify `<program_sequence>` to accept an optional `<uses_clause>` between
-     `<program_declaration>` and `<program_body>`, and assign it to
-     `ProgramDeclarationASTNode.USES`.
-
-**Regenerate and submit:**
-
-```bash
-bucle submit --language pascalli --what parser
-cmake --build out\build\clang-release-win -- -j 1
-```
-
-**Validate:** Run `pascalli parse` on a `.pas` file with `uses Foo;` and verify the
-printed AST shows `UsesClauseASTNode` under `ProgramDeclarationASTNode.USES`.
-Run `python tests/harness/python/run_sem.py` — must still pass (no semantic change yet).
+##### L9-1 — Grammar + AST JSON: `uses` clause and `UsesClauseASTNode` *(complete — see `done.md`)*
 
 ---
 

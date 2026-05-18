@@ -121,6 +121,7 @@ private:
   int parse_program_declaration();
   int parse_program_body();
   int parse_compound_statement();
+  int parse_uses_clause();
   int parse_program_sequence();
   int parse_while_statement();
   int parse_repeat_statement();

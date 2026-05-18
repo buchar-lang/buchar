@@ -148,6 +148,7 @@
           "name": "ProgramDeclarationASTNode",
           "fields": [
             { "name": "NAME", "kind": "child" },
+            { "name": "USES", "kind": "child" },
             { "name": "DECLARATIONS", "kind": "child" },
             { "name": "MAIN", "kind": "child" }
           ]
@@ -157,6 +158,12 @@
           "fields": [
             { "name": "ITEM", "kind": "child" },
             { "name": "NEXT", "kind": "child" }
+          ]
+        },
+        {
+          "name": "UsesClauseASTNode",
+          "fields": [
+            { "name": "UNITS", "kind": "child" }
           ]
         }
       ]

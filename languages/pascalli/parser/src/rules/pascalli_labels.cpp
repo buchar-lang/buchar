@@ -191,7 +191,7 @@ struct _Node_label_declaration {
 	const char* expected; 
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
-  { 1, 2042, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
+  { 1, 2043, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
   { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 10, "<identifier>" },
   { 1, 2007, 3, 4, nullptr, 0, -1, "','" },
   { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 10, "<identifier>" },

@@ -28,6 +28,7 @@ class ConstDeclarationItemASTNode;
 class ConstDeclarationBlockASTNode;
 class ProgramDeclarationASTNode;
 class SequenceItemASTNode;
+class UsesClauseASTNode;
 class LabelDeclarationBlockASTNode;
 class LabelEntryPointASTNode;
 class WhileStatementASTNode;
@@ -85,6 +86,7 @@ struct IPascalliVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::pascalli::ast::ConstDeclarationBlockASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::ProgramDeclarationASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::SequenceItemASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::pascalli::ast::UsesClauseASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::LabelDeclarationBlockASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::LabelEntryPointASTNode&) = 0;
     virtual void visit(const ::bucle::langs::pascalli::ast::WhileStatementASTNode&) = 0;

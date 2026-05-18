@@ -20,14 +20,16 @@ namespace bucle::langs::pascalli::ast {
 
 class ProgramDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ProgramDeclarationASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> USES;
     std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS;
     std::unique_ptr<::bucle::ast::BaseASTNode> MAIN;
 public:
-    ProgramDeclarationASTNode() : NAME(nullptr), DECLARATIONS(nullptr), MAIN(nullptr) {}
-    ProgramDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS, std::unique_ptr<::bucle::ast::BaseASTNode> MAIN);
+    ProgramDeclarationASTNode() : NAME(nullptr), USES(nullptr), DECLARATIONS(nullptr), MAIN(nullptr) {}
+    ProgramDeclarationASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> USES, std::unique_ptr<::bucle::ast::BaseASTNode> DECLARATIONS, std::unique_ptr<::bucle::ast::BaseASTNode> MAIN);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_USES() const noexcept { return USES.get(); }
     const ::bucle::ast::BaseASTNode* get_DECLARATIONS() const noexcept { return DECLARATIONS.get(); }
     const ::bucle::ast::BaseASTNode* get_MAIN() const noexcept { return MAIN.get(); }
 
@@ -44,6 +46,18 @@ public:
 
     const ::bucle::ast::BaseASTNode* get_ITEM() const noexcept { return ITEM.get(); }
     const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    PASCALLI_ACCEPT()
+};
+
+class UsesClauseASTNode : public ::bucle::ast::ReflectableASTNode<UsesClauseASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> UNITS;
+public:
+    UsesClauseASTNode() : UNITS(nullptr) {}
+    explicit UsesClauseASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> UNITS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_UNITS() const noexcept { return UNITS.get(); }
 
     PASCALLI_ACCEPT()
 };

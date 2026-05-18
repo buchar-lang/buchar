@@ -74,12 +74,50 @@
     }
     ;
 
+<uses_clause> =
+    'uses'
+    <identifier> : {
+        // start list: [head, tail=head]
+        POP RA;
+        SETA role 'uses_unit_name';
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        PUSH RB;
+        DUP
+    }
+    [ ',' <identifier> : {
+        // append: [head, tail, ident]
+        POP RA;
+        SETA role 'uses_unit_name';
+        POP RB;
+        CREATE RC SequenceItemASTNode;
+        SETNODEC ITEM RA;
+        SETNODEB NEXT RC;
+        PUSH RC
+    } ]
+    ';' : {
+        // finishing: [head, tail] → UsesClauseASTNode
+        POP RA;                                // RA = tail (discard)
+        POP RB;                                // RB = head
+        CREATE RC UsesClauseASTNode;
+        SETNODEC UNITS RB;
+        PUSH RC;                               // [uses_clause]
+    }
+    ;
+
 <program_sequence> =
     <program_declaration> : {
         // top-level list in source order: [program]
         LOG <programsequence> BEGIN;
         LOGINDENT UP;
     }
+    [ <uses_clause> : {
+        // optional: [program, uses_clause] → attach and restore [program]
+        POP RA;                                // RA = uses_clause
+        POP RB;                                // RB = program
+        SETNODEB USES RA;
+        PUSH RB;                               // [program]
+    } ]
     <program_body> : {
         LOGINDENT DOWN;
         LOG <programsequence> END;

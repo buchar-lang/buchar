@@ -123,10 +123,10 @@ struct _Node_procedure_declaration {
 	const char* expected; 
 };
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
-  { 1, 2055, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
+  { 1, 2056, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'" },
   { 2, 0, 2, -1, nullptr, 0, 10, "<identifier>" },
-  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 54, "<procedure_param_list>" },
-  { 2, 0, -1, -1, nullptr, 0, 56, "<routine_implementation>" },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 56, "<procedure_param_list>" },
+  { 2, 0, -1, -1, nullptr, 0, 58, "<routine_implementation>" },
 };
 
 int PascalliParser::parse_procedure_declaration() {
@@ -154,8 +154,8 @@ int PascalliParser::parse_procedure_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 10: mr = this->parse_identifier(); break;
-          case 54: mr = this->parse_procedure_param_list(); break;
-          case 56: mr = this->parse_routine_implementation(); break;
+          case 56: mr = this->parse_procedure_param_list(); break;
+          case 58: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -302,12 +302,12 @@ struct _Node_function_declaration {
 	const char* expected; 
 };
 static const _Node_function_declaration g_nodes_function_declaration[] = {
-  { 1, 2056, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
+  { 1, 2057, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'" },
   { 2, 0, 2, -1, nullptr, 0, 10, "<identifier>" },
-  { 2, 0, 3, -1, nullptr, 0, 55, "<function_param_list>" },
-  { 2, 0, 4, -1, nullptr, 0, 52, "<type_specification>" },
+  { 2, 0, 3, -1, nullptr, 0, 57, "<function_param_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 54, "<type_specification>" },
   { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'" },
-  { 2, 0, -1, -1, nullptr, 0, 56, "<routine_implementation>" },
+  { 2, 0, -1, -1, nullptr, 0, 58, "<routine_implementation>" },
 };
 
 int PascalliParser::parse_function_declaration() {
@@ -335,9 +335,9 @@ int PascalliParser::parse_function_declaration() {
         int mr = 0;
         switch (N.calleeTag) {
           case 10: mr = this->parse_identifier(); break;
-          case 55: mr = this->parse_function_param_list(); break;
-          case 52: mr = this->parse_type_specification(); break;
-          case 56: mr = this->parse_routine_implementation(); break;
+          case 57: mr = this->parse_function_param_list(); break;
+          case 54: mr = this->parse_type_specification(); break;
+          case 58: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -624,9 +624,9 @@ struct _Node_routine_implementation {
 	const char* expected; 
 };
 static const _Node_routine_implementation g_nodes_routine_implementation[] = {
-  { 1, 2057, 1, 2, nullptr, 0, -1, "'forward'" },
+  { 1, 2058, 1, 2, nullptr, 0, -1, "'forward'" },
   { 1, 2035, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'" },
-  { 1, 2058, 3, 4, nullptr, 0, -1, "'external'" },
+  { 1, 2059, 3, 4, nullptr, 0, -1, "'external'" },
   { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'" },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
   { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 5, "<declaration>" },
