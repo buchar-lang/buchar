@@ -91,29 +91,7 @@ transitive symbols require explicit import.
 
 ---
 
-##### L9-5 — Integration tests and golden harness
-
-**Goal:** Three regression test cases; `run_sem.py` passes on all.
-
-**Test cases to create under `tests/pascalli/sem/`:**
-
-* `uses_basic/` — `main.pas` uses one unit (`mylib.pas`) that declares one procedure;
-  main calls it. Validates: symbol resolved, no errors, BIR contains an external
-  function declaration.
-* `uses_transitive/` — `main.pas` uses `a.pas`; `a.pas` uses `b.pas`; `b.pas`
-  declares a procedure. Validates: `b` is resolved before `a`; `main` sees `a`'s
-  symbols but not `b`'s directly (error expected on direct use without `uses b`).
-* `uses_cycle_error/` — `a.pas` uses `b.pas`; `b.pas` uses `a.pas`. Validates:
-  compile error "circular dependency" is reported and no crash occurs.
-
-**Run:**
-
-```bash
-python tests/harness/python/update_golden_sem.py --write-missing tests/pascalli/sem/uses_basic
-python tests/harness/python/update_golden_sem.py --write-missing tests/pascalli/sem/uses_transitive
-python tests/harness/python/update_golden_sem.py --write-missing tests/pascalli/sem/uses_cycle_error
-python tests/harness/python/run_sem.py
-```
+##### L9-5 — Integration tests and golden harness *(complete — see `done.md`)*
 
 ---
 
