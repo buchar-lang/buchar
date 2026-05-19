@@ -70,6 +70,10 @@ Implement only if real use cases require it.
 
 ---
 
+#### B4 — Newline-significant lexer mode and BGSYN `nl` keyword *(complete — see `done.md`)*
+
+---
+
 #### B0 — ARC framework (BUCLE shared infrastructure) *(complete — see `done.md`)*
 
 ---

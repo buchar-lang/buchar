@@ -770,11 +770,31 @@ void LexerEngine::nextSymbol() {
     }
 
     while (true) {
-        // Step 8: consume whitespace eagerly
-        src_.skipHorizontalSpace();
+        // Step 8: consume whitespace.
+        // When emitNewline is set, stop at '\n' so it can be emitted as TK_NEWLINE.
+        if (spec_.emitNewline) {
+            while (!src_.atGlobalEof()) {
+                char c = src_.peek();
+                if (c != ' ' && c != '\t' && c != '\r') break;
+                src_.advance();
+            }
+        } else {
+            src_.skipHorizontalSpace();
+        }
 
         // EOF?
         if (src_.atGlobalEof()) { emit(TK_EOF, TokenKind::EndOfFile, {}); return; }
+
+        // Emit newline token when in newline-significant mode
+        if (spec_.emitNewline && src_.peek() == '\n') {
+            tokStart_.fileId = src_.currentFileId();
+            tokStart_.line   = src_.currentLine();
+            tokStart_.column = src_.currentColumn();
+            tokStart_.unitId = src_.currentUnitId();
+            src_.advance();
+            emit(TK_NEWLINE, TokenKind::NewLine, {});
+            return;
+        }
 
         // (BOM eater at start-of-line)
         if (src_.currentColumn() == 1) {
@@ -806,8 +826,16 @@ void LexerEngine::nextSymbol() {
                 #endif
                 return; // unterminated block → surfaced once
             }
-            src_.skipHorizontalSpace();
-            if (src_.atGlobalEof()) { 
+            if (spec_.emitNewline) {
+                while (!src_.atGlobalEof()) {
+                    char c = src_.peek();
+                    if (c != ' ' && c != '\t' && c != '\r') break;
+                    src_.advance();
+                }
+            } else {
+                src_.skipHorizontalSpace();
+            }
+            if (src_.atGlobalEof()) {
                 emit(TK_EOF, TokenKind::EndOfFile, {}); 
                 #ifdef LEXER_DEBUG
                 std::cerr << "[nextSymbol] Reached EOF while skipping comments\n";

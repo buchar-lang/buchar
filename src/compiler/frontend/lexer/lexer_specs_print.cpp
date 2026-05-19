@@ -98,6 +98,7 @@ void print_lexer_spec_summary(const bucle::lex::LexerSpec& spec, std::ostream& o
     rows.push_back({"identifiersCaseSensitive", yn(spec.identifiersCaseSensitive)});
     rows.push_back({"skipCommentsToWhitespace", yn(spec.skipCommentsToWhitespace)});
     rows.push_back({"handleDirectives",         yn(spec.handleDirectives)});
+    rows.push_back({"emitNewline",              yn(spec.emitNewline)});
 
     rows.push_back({"terminals.count",   std::to_string(spec.terminals.size())});
     rows.push_back({"delimiters.count",  std::to_string(spec.delimiters.size())});

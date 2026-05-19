@@ -19,6 +19,7 @@ static std::string describeExpected(bucle::lex::TokenId id, const bucle::syntax:
     if (id == syntax::TK_IDENT_PLACEHOLDER || id == lex::TK_IDENTIFIER) return "<identifier>";
     if (id == syntax::TK_NUM_PLACEHOLDER   || id == lex::TK_NUMBER)     return "<number>";
     if (id == syntax::TK_STRING_PLACEHOLDER || id == lex::TK_STRING)    return "<string>";
+    if (id == lex::TK_NEWLINE)                                           return "<newline>";
 
     // If the grammar node carried a spelling, use it
     if (node && !node->terminalLexeme.empty()) {
@@ -236,6 +237,7 @@ void CodeParser::buildSpecFromCatalog() {
     spec_.identifiersCaseSensitive = presets_.identifiersCaseSensitive;
     spec_.skipCommentsToWhitespace = presets_.skipCommentsToWhitespace;
     spec_.handleDirectives         = presets_.handleDirectives;
+    spec_.emitNewline              = presets_.emitNewline;
 
     // Export fixed terminals from the grammar catalog (spelling + explicit id + name)
     if (catalog_) {

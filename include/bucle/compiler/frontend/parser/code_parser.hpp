@@ -44,6 +44,7 @@ public:
         bool identifiersCaseSensitive = true;
         bool skipCommentsToWhitespace = true;
         bool handleDirectives         = true;
+        bool emitNewline              = false;    // forward to LexerSpec::emitNewline
         std::vector<std::string> includePaths;   // for the lexer engine
         std::vector<bucle::lex::DelimiterDef> delimiters; // string/comment rules
     };

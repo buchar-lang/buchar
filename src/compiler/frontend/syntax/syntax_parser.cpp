@@ -174,6 +174,8 @@ std::string SyntaxParser::prettyExpectedToken(bucle::lex::TokenId id) const
         id == lex::TK_NUMBER)                       return "<number>";
     if (id == lex::TK_STRING ||
         id == syntax::TK_STRING_PLACEHOLDER)        return "<string>";
+    if (id == syntax::TK_NEWLINE_KW ||
+        id == lex::TK_NEWLINE)                      return "<newline>";
     if (id == syntax::TK_NONTERM)                   return "<NonTerminal>";  // e.g., "<name>"
     if (id == syntax::TK_TERMINAL)                  return "<terminal>";     // e.g., "'+'"
 
@@ -281,6 +283,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_STRING_PLACEHOLDER:
         case TK_LBRACK:
         case TK_EMPTY_KW:
+        case TK_NEWLINE_KW:
             return true;
         default:
             return false;
@@ -346,7 +349,8 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     const Token t = peek();
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
-        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER || t.id == TK_EMPTY_KW)
+        t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
+        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -384,6 +388,15 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode->origin = makeOriginFrom(t);
             endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'empty' if you like
+            return;
+        } else if (t.id == TK_NEWLINE_KW) {
+            consume(); // 'nl'
+            // Creates a real terminal node matching TK_NEWLINE (builtin id=2), not an epsilon.
+            startNode = std::make_shared<TNode>(bucle::lex::TK_NEWLINE, nullptr, nullptr);
+            startNode->terminalLexeme = "nl";
+            startNode->origin = makeOriginFrom(t);
+            endNode = startNode;
+            maybeAttachCode(startNode);
             return;
         } else { // placeholders (<#>, <$>)
             consume(); // eat placeholder
@@ -483,7 +496,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
     }
 
 
-    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_LBRACK });
+    const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
     Error("Expected factor (" + expected + "), got " + formatGotToken(t) + ".", 4);
 }
 
@@ -495,7 +508,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 // -----------------------------------------------------------------------------
 void SyntaxParser::TermNode(PNode& startNode, PNode& endNode, PNode& last) {
     if (!isFactorStart(peek().id)) {
-        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_LBRACK });
+        const auto expected = joinExpected({ TK_NONTERM, TK_TERMINAL, TK_IDENT_PLACEHOLDER, TK_NUM_PLACEHOLDER, TK_STRING_PLACEHOLDER, TK_NEWLINE_KW, TK_LBRACK });
         Error("Expected factor at start of term (" + expected + "), got " + formatGotToken(peek()) + ".", 43);
         return;
     }

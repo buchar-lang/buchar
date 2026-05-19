@@ -42,6 +42,7 @@ struct LexerSpec {
     bool identifiersCaseSensitive = true;
     bool skipCommentsToWhitespace = true;
     bool handleDirectives = true; // #include
+    bool emitNewline = false;     // when true: '\n' is emitted as TK_NEWLINE instead of being skipped
 };
 
 } // namespace bucle::lex

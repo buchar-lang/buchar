@@ -31,7 +31,8 @@ enum : bucle::lex::TokenId {
     TK_STAR,                    // '*'
     TK_PLUS,                    // '+'
     TK_QMARK,                   // '?'
-    TK_EMPTY_KW                 // keyword: empty
+    TK_EMPTY_KW,                // keyword: empty
+    TK_NEWLINE_KW               // keyword: nl  — creates a TK_NEWLINE terminal node
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------
