@@ -671,6 +671,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "hook_call") {
+    const std::string fn = args.value("fn", "");
+    if (!fn.empty())
+      os << I << fn << "(_s);\n";
+    return;
+  }
+
   os << I << "// Unhandled sem opcode: " << op << "\n";
 }
 
@@ -777,7 +784,8 @@ std::string emit_passes_source(const ::bucle::sem::SemanticPackage& package,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   os << "#include <bucle/langs/" << package.language << "/sem/package.hpp>\n";
-  os << "#include <bucle/langs/" << package.language << "/sem/passes.hpp>\n\n";
+  os << "#include <bucle/langs/" << package.language << "/sem/passes.hpp>\n";
+  os << "#include <bucle/langs/" << package.language << "/sem/json_hooks.hpp>\n\n";
   os << "#include <bucle/compiler/sem/ops/sem_ops.hpp>\n";
   os << "#include <bucle/compiler/sem/passes/ast_pass.hpp>\n";
   os << "#include <bucle/compiler/sem/passes/registry.hpp>\n";

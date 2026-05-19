@@ -1,164 +1,21 @@
-# BUCLE / BUCHAR / PASCALLI — Completed Work
+## L9b — Unit imports, Stage 2: `unit`/`interface`/`implementation`/`initialization`/`finalization` — complete
 
-## L9b-9 — Dynamic/hardcoded parity for unit imports
+Nine sub-phases delivered end-to-end (L9b-1 through L9b-9).
 
-**Root causes fixed (three gaps):**
+**What was built:**
 
-1. `run_dynamic_pipeline` never ran `ModuleResolutionPass` → `unitScopes`, `unitInitNames`, `unitFilePaths`, `unitInitSet`, `unitFinalSet` all empty in dynamic mode.
-2. Dynamic exe path only compiled one file — no unit obj compilation or linking.
-3. `lower_unit` op unknown to the generator (`emit_lower_package.cpp`) → generated `exec_UnitDeclarationASTNode` was a silent no-op stub.
+- Grammar + AST: `UnitDeclarationASTNode`, `InterfaceSectionASTNode`, `ImplementationSectionASTNode`; `<start>` accepts both program and unit forms; 5 new keywords.
+- BIR: `bir::Module` gains `isUnit` flag and `exportedFunctions` set; `bir_to_llvm.cpp` assigns `InternalLinkage` to unexported defined functions in unit modules.
+- Sem context: `unitScopes`, `unitFilePaths`, `unitInitNames`, `unitFinalNames`, `unitInitSet`, `unitFinalSet` added to `Context`; populated by `ModuleResolutionPass`.
+- `ModuleResolutionPass`: extracts from `INTERFACE.DECLARATIONS` for `UnitDeclarationASTNode`; program-as-unit backward compat retained.
+- `impl_lower_unit`: lowers `UnitDeclarationASTNode`; emits `{name}_init`/`{name}_final`; marks exported symbols; sets `isUnit`.
+- `impl_lower_program`: emits `{name}_init` calls after `pascal_strings_init` (guarded by `unitInitSet`) and `{name}_final` before `ret i32 0` (guarded by `unitFinalSet`, reverse order).
+- Multi-file exe: `linkObjects` replaces `linkEXE_Windows`; EXE path discovers unit files via `sem.unitFilePaths`, compiles each to `.obj`, links all.
+- Test fixtures: `_uses_*` renamed (git mv) to `uses_*`; rewritten as proper unit files; `uses_cycle_error` carries `harness.skip`; goldens captured.
+- Dynamic parity (L9b-9): pre-pass bridge in `run_dynamic_pipeline` runs `resolve-uses` before `interpretSemanticPackage`; context preserved across `sem={}`; `lower_unit` op added to dynamic interpreter, validator, and generator; dynamic EXE path compiles units via hardcoded provider pipeline.
+- Pipeline parity design rules P1–P6 written into `CLAUDE.md` and `AGENTS.md`.
 
-**Files changed:**
-
-- `src/compiler/sem/execution.cpp` — `run_dynamic_pipeline`: added pre-pass bridge that runs `resolve-uses` (C++ pass) via `PassManager` before `interpretSemanticPackage`; transfers unit metadata (scopes, symbols, unitScopes, unitFilePaths, unitInitNames, unitFinalNames, unitInitSet, unitFinalSet) into the context.
-- `src/compiler/sem/interpreter.cpp` — `interpretSemanticPackage`: saves and restores unit metadata around `sem = {}` reset so the bridge-populated fields survive into the JSON interpretation pass (where `bindIdentifier` consults `unitScopes`).
-- `src/cli/cmd/compile_engine.cpp` — added EXE multi-file block to the dynamic path; unit files are always compiled via the hardcoded provider pipeline (JSON sem doesn't handle `UnitDeclarationASTNode`); uses `ProviderRegistry` to get the provider within the dynamic path.
-- `src/gen/emit_lower_package.cpp` — added `lower_unit` → `impl_lower_unit(C_, node, "NAME", "IMPLEMENTATION", "INITIALIZATION", "FINALIZATION")` mapping in the generator.
-- `src/compiler/dyn-lower/validator.cpp` — added `"lower_unit"` to `kStmtOpcodes`.
-- `src/compiler/dyn-lower/interpreter.cpp` — added `lower_unit` handler calling `ops::impl_lower_unit`.
-- `languages/pascalli/lowering/pascalli_lower.json` — added `UnitDeclarationASTNode` entry with `lower_unit` op.
-- `languages/pascalli/lowering/src/lowering_engine.cpp` and `src/package.cpp` — regenerated and submitted (generator now correctly emits `impl_lower_unit` call for `UnitDeclarationASTNode`).
-- `tests/pascalli/sem/uses_basic/harness.hardcoded-only` — deleted.
-- `tests/pascalli/sem/uses_transitive/harness.hardcoded-only` — deleted.
-- `tests/pascalli/sem/uses_basic/expected.{sem.txt,bir,ll,stdout.txt}` — updated goldens (dynamic==hardcoded, stdout now includes init/final output).
-- `tests/pascalli/sem/uses_transitive/expected.{sem.txt,bir,ll,stdout.txt}` — updated goldens (DFS init order: `b init` → `a init`).
-
-**Generated files regenerated:** Yes — `lowering_engine.cpp`, `package.cpp` submitted after generator fix.
-
-**Validated:** All three modes produce identical exe output for `uses_basic`: `mylib init` / `hello from mylib` / `ok` / `mylib final`. `run_sem.py` → OK with full dynamic==hardcoded parity check for all test cases including `uses_basic` and `uses_transitive` (no `harness.hardcoded-only` marker).
-
----
-
-## L9b-8 — Multi-file exe: auto-compile and link unit files
-
-**Files changed:**
-
-- `include/bucle/compiler/sem/context.hpp` — added `std::vector<std::string> unitFilePaths` (parallel to `unitInitNames`, DFS order).
-- `languages/pascalli/sem/src/module_resolution_pass.cpp` — `resolve_unit` now pushes `file.string()` to `sem.unitFilePaths` alongside `unitInitNames`.
-- `include/bucle/compiler/backend/llvm/pipeline.hpp` — added `#include <vector>`; declared `linkObjects(objPaths, exePath)`.
-- `src/compiler/backend/llvm/pipeline.cpp` — renamed `linkEXE_Windows(obj, exe)` to `linkObjects(objs, exe)` (takes `std::vector<std::string>`); updated `EmitKind::EXE` case to call `linkObjects({obj}, exe)`.
-- `src/cli/cmd/compile_engine.cpp` — `run_pipeline_on_ast` gains `outUnitFilePaths` out-param (populated from `semResult.sem.unitFilePaths`); `run_compile` hardcoded path gains an EXE branch that: compiles each input file to OBJ (capturing unit paths via the out-param), compiles each unit to OBJ, calls `linkObjects(allObjs, exePath)`; after `materializeBuiltinRuntime`, unit modules have all externally-defined non-exported functions demoted to `InternalLinkage` to prevent duplicate-symbol linker errors.
-
-**Generated files regenerated:** No.
-
-**Validated:** `pascalli compile --output-dir out/ir --emit exe tests/pascalli/sem/uses_basic/main.pas` → produces `main.obj`, `mylib.obj`, `main.exe`; running `main.exe` prints `mylib init` / `hello from mylib` / `ok` / `mylib final` in correct order. `run_sem.py` → OK.
-
----
-
-## L9b-7 — Update test fixtures and harness
-
-**Files changed:**
-
-- `tests/harness/python/sem_common.py` — added `SKIP_MARKER` and `HARDCODED_ONLY_MARKER` constants; `discover_cases` skips dirs containing `harness.skip`; added `collect_case_outputs_hconly` (hardcoded mode only, no exe step, sem/bir/ll only).
-- `tests/harness/python/run_sem.py` — added `run_case_hconly`; `run_case` dispatches to it when `harness.hardcoded-only` is present.
-- `tests/harness/python/update_golden_sem.py` — added `update_case_hconly`; `update_case` dispatches to it for hardcoded-only cases.
-- `tests/pascalli/sem/_uses_basic/` → `tests/pascalli/sem/uses_basic/` (`git mv`).
-- `tests/pascalli/sem/_uses_transitive/` → `tests/pascalli/sem/uses_transitive/` (`git mv`).
-- `tests/pascalli/sem/_uses_cycle_error/` → `tests/pascalli/sem/uses_cycle_error/` (`git mv`).
-- `uses_basic/mylib.pas` — rewritten as `unit mylib` with `interface` (Greet, GetVal, MAGIC const, TMode enum type, RunCount var), `implementation` (both bodies), `initialization`, `finalization`.
-- `uses_basic/main.pas` — calls Greet, writeln ok.
-- `uses_transitive/b.pas` — `unit b` with BProc, B_CONST, initialization.
-- `uses_transitive/a.pas` — `unit a uses b` with AProc, initialization.
-- `uses_transitive/main.pas` — calls AProc.
-- `uses_cycle_error/a.pas`, `b.pas` — updated to unit format (cycle preserved).
-- `uses_basic/harness.hardcoded-only`, `uses_transitive/harness.hardcoded-only` — hardcoded-only markers.
-- `uses_cycle_error/harness.skip` — skip marker (compile-error case).
-- `uses_basic/expected.{sem.txt,bir,ll}`, `uses_transitive/expected.{sem.txt,bir,ll}` — golden files captured.
-
-**Generated files regenerated:** No.
-
-**Validated:** `run_sem.py` → OK. `uses_basic` LL golden confirms: `call void @mylib_init()` in preamble, `call void @Greet()` in body, `call void @mylib_final()` before `ret i32 0`; all three are `declare` (external). `uses_transitive` golden confirms DFS ordering: `b_init` before `a_init`. `uses_cycle_error` is skipped (harness.skip). All 80+ existing tests continue to pass.
-
----
-
-## L9b-6 — Lowering: program preamble and epilogue for unit init/final
-
-**Files changed:**
-
-- `include/bucle/compiler/sem/context.hpp` — added `#include <unordered_set>`; added `unitInitSet` and `unitFinalSet` (`std::unordered_set<std::string>`) — subsets of the init/final name vectors recording which units actually have those sections.
-- `languages/pascalli/sem/src/module_resolution_pass.cpp` — in `resolve_unit`, when processing a `UnitDeclarationASTNode`: inserts `name` into `sem.unitInitSet` if INITIALIZATION child is non-null; inserts into `sem.unitFinalSet` if FINALIZATION child is non-null.
-- `src/compiler/lowering/ops/lower_ops.cpp` — in `impl_lower_program`: after `pascal_strings_init`, iterates `C.S->unitInitNames` and calls `ensure_fn` + BIR call for each unit in `unitInitSet`; inside `if (!block_has_terminator)`, before `emit_string_scope_releases`, iterates `C.S->unitFinalNames` (reverse order) and emits calls for units in `unitFinalSet`.
-
-**Generated files regenerated:** No.
-
-**Validated:** `pascalli compile --emit ll main_uses.pas` (uses greeter with init+final) → `call void @pascal_strings_init()` then `call void @greeter_init()` then user code then `call void @greeter_final()` then `ret i32 0`. Stage 1 compat fixture (`_uses_basic/main.pas`, no init section) → no `mylib_init` call. `run_sem.py` → OK.
-
----
-
-## L9b-5 — Lowering: unit file compilation
-
-**Files changed:**
-
-- `include/bucle/compiler/lowering/ops/lower_ops.hpp` — declared `impl_lower_unit` (nameField, implField, initField, finalField).
-- `src/compiler/lowering/ops/lower_ops.cpp` — added `impl_lower_unit`: sets `C.M.isUnit = true`; predeclares BIR stubs for imported units; populates `exportedFunctions` from `INTERFACE.DECLARATIONS` (functions/procedures with IDENT field) plus `_init`/`_final` names when those sections are present; lowers `IMPLEMENTATION.DECLARATIONS` via `lowerStmtCallback`; emits `{unitName}_init` (with `pascal_strings_init` call) and `{unitName}_final` void functions when sections are present, with full context save/restore. Also added `F.blocks.empty()` guard to the `isExported` predicate in `bir_to_llvm.cpp` so external/runtime stub BIR functions always get `ExternalLinkage` even in unit modules.
-- `src/compiler/lowering/bir_to_llvm.cpp` — added `F.blocks.empty()` to the `isExported` guard (functions with no blocks are external declarations and must never get `InternalLinkage`).
-- `languages/pascalli/lowering/src/lowering_engine.cpp` — added `exec_UnitDeclarationASTNode` method and registered it in `dispatchStmt` alongside `exec_ProgramDeclarationASTNode`.
-
-**Generated files regenerated:** No.
-
-**Validated:** `pascalli compile --emit ll mylib.pas` → `@Greet()` external, `@mylib_init()` external (exported), `@pascal_string_alloc()` internal. `pascalli compile --emit obj mylib.pas` → `mylib.obj` produced without errors. `run_sem.py` → OK.
-
----
-
-## L9b-4 — `ModuleResolutionPass`: interface-only extraction + unit name tracking
-
-**Files changed:**
-
-- `languages/pascalli/sem/src/module_resolution_pass.cpp` — renamed `extract_decls(unitRoot, us, sem)` to `extract_decls_from_seq(declHead, us, sem)` (takes the DECLARATIONS head pointer directly). Refactored `resolve_unit` to: hoist USES recursion above the branch (both AST root types carry `USES`); branch on `UnitDeclarationASTNode` to extract from `INTERFACE.DECLARATIONS` vs. `ProgramDeclarationASTNode` backward compat path using top-level `DECLARATIONS`; append `name` to `sem.unitInitNames` and prepend to `sem.unitFinalNames` after scope injection.
-
-**Generated files regenerated:** No.
-
-**Validated:** Build clean (4 steps). `run_sem.py` → OK. `_uses_basic` backward compat confirmed: `pascalli compile --emit ll` still produces `declare void @Greet()` in LLVM IR.
-
----
-
-## L9b-3 — BUCLE semantic model: `Context.unitInitNames` / `Context.unitFinalNames`
-
-**Files changed:**
-
-- `include/bucle/compiler/sem/context.hpp` — added `std::vector<std::string> unitInitNames` and `std::vector<std::string> unitFinalNames` after `unitScopes`.
-
-**Generated files regenerated:** No.
-
-**Validated:** Build clean (28 TUs rebuilt due to header propagation). `run_sem.py` → OK. No behavior change yet — vectors are empty until L9b-4 populates them.
-
----
-
-## L9b-2 — `bir::Module` visibility metadata
-
-**Files changed:**
-
-- `include/bucle/compiler/bir/module.hpp` — added `#include <unordered_set>`; added `bool isUnit = false` and `std::unordered_set<std::string> exportedFunctions` to `struct Module`.
-- `src/compiler/lowering/bir_to_llvm.cpp` — step (1) function-declaration loop now computes `isExported` (`true` when `!BM.isUnit || exportedFunctions.count(name) || name=="main"`) and creates each LLVM function with `ExternalLinkage` or `InternalLinkage` accordingly.
-
-**Generated files regenerated:** No.
-
-**Validated:** Build clean. `run_sem.py` → OK. No behavior change yet (`isUnit` is always `false` until L9b-5).
-
----
-
-## L9b-1 — Grammar + AST: `unit`/`interface`/`implementation`/`initialization`/`finalization`
-
-**Goal achieved:** Parser produces `UnitDeclarationASTNode` for unit files. `<start>` accepts both program and unit file forms.
-
-**Design note:** Helper rules `<interface_declarations_block>` and `<implementation_declarations_block>` were introduced to avoid shared-prefix ambiguity in alternatives. Each produces its section node; `<unit_sequence>` attaches the nodes to the unit. This is cleaner than the plan's original two-alternative approach on `<interface_section>`.
-
-**Files changed:**
-
-- `languages/pascalli/ast/pascalli_ast.json` — added `UnitDeclarationASTNode` (6 child fields), `InterfaceSectionASTNode`, `ImplementationSectionASTNode` to `pascalli_declarations` group.
-- `languages/pascalli/grammar/modules/pascalli_declarations.bgsyn` — added: `<unit_declaration>`, `<interface_proc_header>`, `<interface_func_header>`, `<interface_declaration>`, `<interface_declarations_block>`, `<interface_section>`, `<implementation_declarations_block>`, `<implementation_section>`, `<initialization_section>`, `<finalization_section>`, `<unit_sequence>`.
-- `languages/pascalli/grammar/pascalli.bgsyn` — `<start>` changed to two alternatives (`<program_sequence> '.'` and `<unit_sequence> '.'`).
-
-**Generated files regenerated:** Yes — AST, lexer (5 new keywords: TK_UNIT, TK_INTERFACE, TK_IMPLEMENTATION, TK_INITIALIZATION, TK_FINALIZATION), parser all submitted.
-
-**Validated:**
-
-- `pascalli parse` on a simple unit file → `UnitDeclarationASTNode` root with correct INTERFACE (header-only proc, IMPLEMENTATION null) and IMPLEMENTATION (full proc body).
-- `pascalli parse` on a full unit (proc + func, init + final sections) → all 6 fields populated correctly.
-- `pascalli parse` on existing program files → unchanged, still produces `ProgramDeclarationASTNode`.
-- `python tests/harness/python/run_sem.py` → OK.
-
-**Remaining risk:** `<unit_sequence>` consumes `'end'` before `'.'`. The `empty` alternative in the helper rules is untested in the grammar engine beyond what the parse tests show.
+**Validated:** `run_sem.py` → OK with full dynamic==hardcoded parity. All three modes (`bucle compile --mode dynamic`, `--mode hardcoded`, `pascalli compile`) produce identical exe output.
 
 ---
 

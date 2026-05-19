@@ -141,7 +141,9 @@ bool validate_instruction(const SemanticPackage& package,
     // Set type opcodes (E7-2)
     "resolve_set_type_spec",
     "resolve_set_literal_type",
-    "resolve_set_element_range_type"
+    "resolve_set_element_range_type",
+    // Language-specific hook dispatch
+    "hook_call"
   };
 
   if (kActions.find(step.op) == kActions.end()) {

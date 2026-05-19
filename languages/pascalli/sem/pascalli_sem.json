@@ -1885,6 +1885,12 @@
           },
           "steps": [
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_resolve_set_type_for_decl"
+              }
+            },
+            {
               "op": "propagate_child_type_to_declaration",
               "args": {
                 "typeChildField": "TYPE",
@@ -1919,6 +1925,12 @@
             ]
           },
           "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_resolve_set_type_for_decl"
+              }
+            },
             {
               "op": "propagate_child_type_to_declaration",
               "args": {
@@ -2112,24 +2124,9 @@
           },
           "steps": [
             {
-              "op": "apply_binary_operator_typing",
+              "op": "hook_call",
               "args": {
-                "operatorField": {
-                  "kind": "field",
-                  "name": "oper"
-                },
-                "lhs": {
-                  "kind": "field",
-                  "name": "LHS"
-                },
-                "rhs": {
-                  "kind": "field",
-                  "name": "RHS"
-                },
-                "table": {
-                  "kind": "table",
-                  "name": "binaryOperatorTyping"
-                }
+                "fn": "hook_resolve_binary_operator_type"
               }
             },
             {

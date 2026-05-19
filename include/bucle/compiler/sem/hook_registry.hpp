@@ -8,6 +8,7 @@
 #define BUCLE_SEM_HOOK_REGISTRY_HPP
 
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/ops/sem_op_state.hpp>
 
 #include <string>
 
@@ -17,6 +18,7 @@ namespace bucle { namespace ast { class BaseASTNode; } }
 
 namespace bucle::sem {
 
+// Legacy hook type — used by the invoke_hook opcode.
 using SemanticHookFn =
   bool (*)(Context& sem,
            const ::bucle::ast::BaseASTNode& node,
@@ -25,6 +27,16 @@ using SemanticHookFn =
 
 void registerSemanticHook(const std::string& name, SemanticHookFn fn);
 SemanticHookFn findSemanticHook(const std::string& name);
+
+// State hook type — used by the hook_call opcode (emitted by bucle gen sem).
+// fn is keyed by (language, hookName) to avoid name collisions across languages.
+using SemStateHookFn = void(*)(SemOpState&);
+
+void registerSemStateHook(const std::string& language,
+                           const std::string& name,
+                           SemStateHookFn fn);
+SemStateHookFn findSemStateHook(const std::string& language,
+                                 const std::string& name);
 
 } // namespace bucle::sem
 

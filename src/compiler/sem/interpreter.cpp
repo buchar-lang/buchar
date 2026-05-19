@@ -512,6 +512,18 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "hook_call") {
+    const std::string fn = args.value("fn", "");
+    if (fn.empty()) return true;
+    auto hookFn = ::bucle::sem::findSemStateHook(s.package.language, fn);
+    if (!hookFn) {
+      err = "Unregistered sem state hook: " + fn + " (language: " + s.package.language + ")";
+      return false;
+    }
+    hookFn(s);
+    return true;
+  }
+
   err = "Unsupported semantic opcode: " + op;
   return false;
 }
