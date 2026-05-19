@@ -6,8 +6,12 @@ The command is manifest-driven. It reads the language's `submit` block and copie
 
 * `ast`
 * `sem`
+* `lowering`
 * `lexer`
 * `parser`
+* `init` — submit-safe init wiring (control panel, provider adapter, CMake)
+* `init-scaffold` — bootstrap-only stubs for new languages (sem hooks, lowering header stubs)
+* `tools` — CLI tool layer (lex, parse, compile commands)
 
 ## Usage
 
@@ -72,12 +76,14 @@ Example:
   "sourceRoot": "out/generated/languages/${language}",
   "destRoot": "languages/${language}",
   "artifacts": {
-    "ast":      { "from": "ast",      "to": "ast"      },
-    "sem":      { "from": "sem",      "to": "sem"      },
-    "lowering": { "from": "lowering", "to": "lowering" },
-    "lexer":    { "from": "lexer",    "to": "lexer"    },
-    "parser":   { "from": "parser",   "to": "parser"   },
-    "init":     { "from": "init",     "to": "."        }
+    "ast":           { "from": "ast",          "to": "ast"      },
+    "sem":           { "from": "sem",          "to": "sem"      },
+    "lowering":      { "from": "lowering",     "to": "lowering" },
+    "lexer":         { "from": "lexer",        "to": "lexer"    },
+    "parser":        { "from": "parser",       "to": "parser"   },
+    "init":          { "from": "init",         "to": "."        },
+    "init-scaffold": { "from": "init/scaffold","to": "."        },
+    "tools":         { "from": "tools",        "to": "tools"    }
   },
   "backup": false,
   "clean": false
@@ -94,7 +100,8 @@ Example:
 
 * `artifacts`
   Mapping from artifact name to `{from,to}` relative subpaths.
-  Standard artifact names: `ast`, `sem`, `lowering`, `lexer`, `parser`, `init`.
+  Standard artifact names: `ast`, `sem`, `lowering`, `lexer`, `parser`, `init`,
+  `init-scaffold` (bootstrap-only stubs, new languages only), `tools`.
 
 * `backup`
   Default backup policy.
@@ -125,6 +132,15 @@ bucle submit --language pascalli --what sem
 # Submit only parser
 bucle submit --language buchar --what parser
 
+# Submit init wiring (control panel, provider adapter, CMake — always safe)
+bucle submit --language pascalli --what init
+
+# Submit bootstrap-only scaffold stubs (new languages only; never for existing ones)
+bucle submit --language pascalli --what init-scaffold
+
+# Submit CLI tool layer (lex, parse, compile commands — always safe)
+bucle submit --language pascalli --what tools
+
 # Submit AST to a custom destination for inspection
 bucle submit --language pascalli --what ast --to local/tmp/pascalli_submit_check
 ```
@@ -135,5 +151,12 @@ bucle submit --language pascalli --what ast --to local/tmp/pascalli_submit_check
   by the tool; any artifact declared there can be submitted with `--what <name>`.
 * The `init` artifact uses `"to": "."` because generated init sources go into the root
   of `languages/<lang>/` (not a subdirectory).
+* The `init-scaffold` artifact contains bootstrap-only stub files (sem hooks headers,
+  lowering infrastructure headers). Submit it only when initialising a brand-new language
+  tree. For existing languages that already have real implementations, submitting
+  `init-scaffold` would overwrite them with empty stubs.
+* The `tools` artifact maps `"from": "tools"` to `"to": "tools"`, placing generated
+  CLI commands under `languages/<lang>/tools/`. All tool files are pure boilerplate;
+  submitting is always safe.
 * Do not run submit scripts that pass `--clean` without reviewing which files they will
   erase. Use `bucle submit --what <artifact>` (without `--clean`) as the safe default.

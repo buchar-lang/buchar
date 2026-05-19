@@ -9,17 +9,19 @@ The command supports:
 * lowering engine generation
 * lexer generation
 * parser generation
-* init (control-panel, provider-adapter, CMake wiring) generation
+* init (control-panel, provider-adapter, CMake wiring, scaffold headers) generation
+* CLI tool layer generation (lex, parse, compile commands)
 
 It also supports grammar printing and parser-IR dumping when the grammar pipeline is involved.
 
 ## Usage
 
 ```text
-bucle gen [ast|sem|lower|lexer|parser|init] --language <lang> [options]
+bucle gen [ast|sem|lower|lexer|parser|init|tools] --language <lang> [options]
 
 bucle gen --language <lang> [--ast ON|OFF] [--sem ON|OFF] [--lower ON|OFF]
-          [--lexer ON|OFF] [--parser ON|OFF] [--init ON|OFF] [options]
+          [--lexer ON|OFF] [--parser ON|OFF] [--init ON|OFF] [--tools ON|OFF]
+          [options]
 ```
 
 ## Common examples
@@ -37,8 +39,11 @@ bucle gen sem --language pascalli
 # Generate only lowering engine
 bucle gen lower --language pascalli
 
-# Generate only the init wiring (control panel, provider adapter, CMake)
+# Generate only the init wiring (control panel, provider adapter, CMake, scaffold stubs)
 bucle gen init --language pascalli
+
+# Generate CLI tool layer (lex, parse, compile commands)
+bucle gen tools --language pascalli
 
 # Generate only lexer and parser
 bucle gen lexer --language pascalli
@@ -56,7 +61,7 @@ bucle gen --language pascalli --print --dump-ir --dump-only
 * `-L, --languages-dir <dir>`
   Root directory containing language folders.
 
-* `ast|sem|lower|lexer|parser|init`
+* `ast|sem|lower|lexer|parser|init|tools`
   Optional first positional argument that narrows generation to one artifact kind.
   Equivalent to passing `--<kind> ON` with all others set to `OFF`.
 
@@ -76,7 +81,10 @@ bucle gen --language pascalli --print --dump-ir --dump-only
   Override manifest parser generation enablement.
 
 * `--init <ON|OFF>`
-  Override manifest init (control-panel / provider-adapter / CMake) generation enablement.
+  Override manifest init (control-panel / provider-adapter / CMake / scaffold stubs) generation enablement.
+
+* `--tools <ON|OFF>`
+  Override manifest tools (CLI commands) generation enablement.
 
 ## Grammar diagnostics
 
@@ -160,11 +168,35 @@ bucle gen --language pascalli --print --dump-ir --dump-only
   "init": {
     "enabled": true,
     "outRoot": "out/generated/languages/pascalli/init",
-    "passAliases": { "build-scopes": "BuildScopes", "..." : "..." },
-    "defaultPassPlan": ["build-scopes", "collect-decls", "..."]
+    "passAliases": { "resolve-uses": "ModuleResolution", "build-scopes": "BuildScopes", "..." : "..." },
+    "defaultPassPlan": ["resolve-uses", "build-scopes", "collect-decls", "..."]
+  },
+  "scaffold": {
+    "enabled": true,
+    "lowerContextComment": "Add language-specific runtime shim handles here."
   }
 }
 ```
+
+The `scaffold` block gates generation of bootstrap-only stub files (sem hooks headers,
+lowering infrastructure headers). See [Generated outputs — Init wiring](#init-wiring) below
+for the submit-safe vs bootstrap-only distinction.
+
+### Tools manifest block
+
+```json
+{
+  "tools": {
+    "enabled": true,
+    "binaryName": "pascalli",
+    "outRoot": "out/generated/languages/pascalli/tools"
+  }
+}
+```
+
+`binaryName` is the executable name printed in usage messages and used as the `argv[0]`
+prefix in help text. All other values (namespace, class prefix, include paths) are derived
+from `language`.
 
 ## What the command does
 
@@ -176,7 +208,8 @@ Depending on the selected artifacts, `bucle gen`:
 4. reads the lowering contract from `lower.main` when lowering generation is selected
 5. compiles the grammar when lexer/parser generation or grammar diagnostics are requested
 6. generates the init wiring sources when init generation is selected
-7. emits all selected outputs and prints the emitted paths
+7. generates the CLI tool layer when tools generation is selected
+8. emits all selected outputs and prints the emitted paths
 
 ## Generated outputs
 
@@ -213,12 +246,50 @@ Writes into `out/generated/languages/<lang>/`:
 
 ### Init wiring
 
-Writes into `out/generated/languages/<lang>/init/`:
+Writes into `out/generated/languages/<lang>/init/`.
 
-* `interface/src/pascalli_control_panel.cpp` — pass alias and plan registration
+**Submit-safe** (always safe to promote with `bucle submit --what init`):
+
+* `interface/src/<lang>_control_panel.cpp` — pass alias and plan registration (manifest-driven)
 * `interface/src/provider_adapter.cpp` — language provider factory
 * `interface/src/lowering_entrypoint.cpp` — AST→BIR lowering entry point
-* `cmake/pascalli_init.cmake` — CMake wiring fragment included by the root `CMakeLists.txt`
+* `interface/include/.../interface/provider_adapter.hpp`
+* `interface/include/.../interface/lowering_entrypoint.hpp`
+* `lowering/src/dynamic_lowerer.cpp` — thin dynamic lowering registrar
+* `lowering/src/lower_hooks.cpp` — intentionally empty placeholder
+* `cmake/<lang>_init.cmake` — CMake wiring fragment
+
+**Bootstrap-only** (promote with `bucle submit --what init-scaffold` for new languages only;
+do not submit for languages with existing implementations):
+
+* `scaffold/sem/include/.../sem/json_hooks.hpp` — empty hook header stub
+* `scaffold/sem/src/json_hooks.cpp` — empty hook implementation stub with registrar
+* `scaffold/lowering/include/.../lowering/context.hpp` — empty `Hooks` + `Context` stub
+* `scaffold/lowering/include/.../lowering/visitor_api.hpp` — empty visitor interface stub
+* `scaffold/lowering/include/.../lowering/default_visitor.hpp` — empty default visitor stub
+* `scaffold/lowering/include/.../lowering/bir_lowerer.hpp` — empty BIR lowerer stub
+* `scaffold/lowering/include/.../lowering/lower_hook_registry.hpp` — empty header
+* `scaffold/lowering/include/.../lowering/postorder.hpp` — `collectPostOrder` utility
+
+### Tools
+
+Writes into `out/generated/languages/<lang>/tools/<lang>/`:
+
+* `cli/main.cpp` — entry point; registers lex, parse, compile commands; prints banner
+* `cli/args.hpp` — `ArgvPack` / `make_argv` utility for cxxopts subcommand parsing
+* `cli/registry.hpp` — `Registry` class declaration
+* `cli/registry.cpp` — `Registry` method implementations
+* `commands/lex_command.hpp` — `make_lex_command()` factory declaration
+* `commands/lex_command.cpp` — `LexCmd` class delegating to `bucle::cli::cmd::run_lex`
+* `commands/parse_command.hpp` — `make_parse_command()` factory declaration
+* `commands/parse_command.cpp` — `ParseCmd` class delegating to `bucle::cli::cmd::run_parse`
+* `commands/compile_command.hpp` — `make_compile_command()` factory declaration
+* `commands/compile_command.cpp` — `CompileCmd` class with `--emit ll|bc|obj|exe`,
+  `-O 0..3`, `--output-dir`, pass override, and verification flags;
+  delegates to `bucle::cli::cmd::run_compile`
+
+CMakeLists.txt requires no changes for tools generation: `bucle_add_cut_cli` already
+globs `tools/<lang>/cli/*.cpp` and `tools/<lang>/commands/*.cpp` automatically.
 
 ## Validation
 
@@ -240,7 +311,9 @@ bucle submit --language pascalli --what sem
 bucle submit --language pascalli --what lower
 bucle submit --language pascalli --what lexer
 bucle submit --language pascalli --what parser
-bucle submit --language pascalli --what init
+bucle submit --language pascalli --what init          # submit-safe init wiring
+bucle submit --language pascalli --what init-scaffold # bootstrap-only stubs (new languages only)
+bucle submit --language pascalli --what tools         # CLI tool layer
 ```
 
 CMake source mode controls which copy is compiled:
