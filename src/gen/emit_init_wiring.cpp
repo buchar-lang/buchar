@@ -125,6 +125,125 @@ std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   return os.str();
 }
 
+// ---- Generate lowering/include/.../context.hpp ----
+std::string emit_lower_context_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\context.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/context.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_CONTEXT_HEADER, {
+      {"LANG",                lang},
+      {"LOWER_CONTEXT_COMMENT", opt.lowerContextComment},
+  });
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate lowering/include/.../visitor_api.hpp ----
+std::string emit_lower_visitor_api_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\visitor_api.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/visitor_api.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_VISITOR_API_HEADER, {
+      {"LANG",       lang},
+      {"LANG_CLASS", langClass},
+  });
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate lowering/include/.../default_visitor.hpp ----
+std::string emit_lower_default_visitor_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\default_visitor.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/default_visitor.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_DEFAULT_VISITOR_HEADER, {
+      {"LANG",       lang},
+      {"LANG_CLASS", langClass},
+  });
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate lowering/include/.../bir_lowerer.hpp ----
+std::string emit_lower_bir_lowerer_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\bir_lowerer.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/bir_lowerer.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_BIR_LOWERER_HEADER, {
+      {"LANG",       lang},
+      {"LANG_CLASS", langClass},
+  });
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate lowering/include/.../lower_hook_registry.hpp ----
+std::string emit_lower_hook_registry_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\lower_hook_registry.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/lower_hook_registry.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_HOOK_REGISTRY_HEADER,
+         {{"LANG", lang}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate lowering/include/.../postorder.hpp ----
+std::string emit_lower_postorder_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\lowering\\include\\bucle\\langs\\"
+                              + lang + "\\lowering\\postorder.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/lowering/postorder.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_POSTORDER_HEADER,
+         {{"LANG", lang}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
 // ---- Generate lowering/src/dynamic_lowerer.cpp ----
 std::string emit_lower_dynamic_lowerer(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
@@ -373,19 +492,37 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
+    const fs::path lowerInc = outRoot / "lowering" / "include" / "bucle" / "langs"
+                              / opt.language / "lowering";
+    if (!::bucle::cli::fsutil::ensure_dir(lowerInc, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+
     const fs::path pahPath  = ifaceInc / "provider_adapter.hpp";
     const fs::path lehPath  = ifaceInc / "lowering_entrypoint.hpp";
     const fs::path jhhPath  = semInc   / "json_hooks.hpp";
     const fs::path jhcPath  = semSrc   / "json_hooks.cpp";
     const fs::path dlPath   = lowerSrc / "dynamic_lowerer.cpp";
     const fs::path lhPath   = lowerSrc / "lower_hooks.cpp";
+    const fs::path ctxPath  = lowerInc / "context.hpp";
+    const fs::path visPath  = lowerInc / "visitor_api.hpp";
+    const fs::path dvPath   = lowerInc / "default_visitor.hpp";
+    const fs::path blPath   = lowerInc / "bir_lowerer.hpp";
+    const fs::path hrPath   = lowerInc / "lower_hook_registry.hpp";
+    const fs::path poPath   = lowerInc / "postorder.hpp";
 
-    if (!write_text_file(pahPath,  emit_provider_adapter_header(opt),    err)) return false;
-    if (!write_text_file(lehPath,  emit_lowering_entrypoint_header(opt),  err)) return false;
-    if (!write_text_file(jhhPath,  emit_sem_json_hooks_header(opt),       err)) return false;
-    if (!write_text_file(jhcPath,  emit_sem_json_hooks_impl(opt),         err)) return false;
-    if (!write_text_file(dlPath,   emit_lower_dynamic_lowerer(opt),       err)) return false;
-    if (!write_text_file(lhPath,   emit_lower_hooks(opt),                 err)) return false;
+    if (!write_text_file(pahPath,  emit_provider_adapter_header(opt),      err)) return false;
+    if (!write_text_file(lehPath,  emit_lowering_entrypoint_header(opt),   err)) return false;
+    if (!write_text_file(jhhPath,  emit_sem_json_hooks_header(opt),        err)) return false;
+    if (!write_text_file(jhcPath,  emit_sem_json_hooks_impl(opt),          err)) return false;
+    if (!write_text_file(dlPath,   emit_lower_dynamic_lowerer(opt),        err)) return false;
+    if (!write_text_file(lhPath,   emit_lower_hooks(opt),                  err)) return false;
+    if (!write_text_file(ctxPath,  emit_lower_context_header(opt),         err)) return false;
+    if (!write_text_file(visPath,  emit_lower_visitor_api_header(opt),     err)) return false;
+    if (!write_text_file(dvPath,   emit_lower_default_visitor_header(opt), err)) return false;
+    if (!write_text_file(blPath,   emit_lower_bir_lowerer_header(opt),     err)) return false;
+    if (!write_text_file(hrPath,   emit_lower_hook_registry_header(opt),   err)) return false;
+    if (!write_text_file(poPath,   emit_lower_postorder_header(opt),       err)) return false;
 
     if (result) {
       result->outputs.push_back(pahPath.string());
@@ -394,6 +531,12 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       result->outputs.push_back(jhcPath.string());
       result->outputs.push_back(dlPath.string());
       result->outputs.push_back(lhPath.string());
+      result->outputs.push_back(ctxPath.string());
+      result->outputs.push_back(visPath.string());
+      result->outputs.push_back(dvPath.string());
+      result->outputs.push_back(blPath.string());
+      result->outputs.push_back(hrPath.string());
+      result->outputs.push_back(poPath.string());
     }
   }
 

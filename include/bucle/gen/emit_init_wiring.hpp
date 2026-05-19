@@ -45,6 +45,12 @@ struct InitEmitResult {
 //   sem/src/json_hooks.cpp
 //   lowering/src/dynamic_lowerer.cpp
 //   lowering/src/lower_hooks.cpp
+//   lowering/include/bucle/langs/<lang>/lowering/context.hpp
+//   lowering/include/bucle/langs/<lang>/lowering/visitor_api.hpp
+//   lowering/include/bucle/langs/<lang>/lowering/default_visitor.hpp
+//   lowering/include/bucle/langs/<lang>/lowering/bir_lowerer.hpp
+//   lowering/include/bucle/langs/<lang>/lowering/lower_hook_registry.hpp
+//   lowering/include/bucle/langs/<lang>/lowering/postorder.hpp
 bool emit_init_wiring(const InitEmitOptions& opt,
                       InitEmitResult* result,
                       std::string* err);
