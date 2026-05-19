@@ -24,6 +24,8 @@ namespace fs = std::filesystem;
 namespace bucle::cppgen::toolsgen {
 namespace {
 
+// ---- Shared helpers ----
+
 std::string pascal_case(const std::string& text) {
   std::string out;
   bool up = true;
@@ -48,14 +50,141 @@ bool write_text_file(const fs::path& path, const std::string& body, std::string*
   return true;
 }
 
+std::string banner(const ToolsEmitOptions& opt, const std::string& relPath) {
+  return ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+}
+
+// ---- cli/main.cpp ----
+std::string emit_main(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\cli\\main.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  // Template wired in B3-3.
+  return os.str();
+}
+
+// ---- cli/args.hpp ----
+std::string emit_args_header(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\cli\\args.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/args.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- cli/registry.hpp ----
+std::string emit_registry_header(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\cli\\registry.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/registry.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- cli/registry.cpp ----
+std::string emit_registry_impl(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\cli\\registry.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  // Template wired in B3-3.
+  return os.str();
+}
+
+// ---- commands/lex_command.hpp ----
+std::string emit_lex_command_header(const ToolsEmitOptions& opt) {
+  const std::string langClass = pascal_case(opt.language);
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\lex_command.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/lex_command.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  // Template wired in B3-4.
+  (void)langClass;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- commands/lex_command.cpp ----
+std::string emit_lex_command_impl(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\lex_command.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  // Template wired in B3-4.
+  return os.str();
+}
+
+// ---- commands/parse_command.hpp ----
+std::string emit_parse_command_header(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\parse_command.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/parse_command.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  // Template wired in B3-4.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- commands/parse_command.cpp ----
+std::string emit_parse_command_impl(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\parse_command.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  // Template wired in B3-4.
+  return os.str();
+}
+
+// ---- commands/compile_command.hpp ----
+std::string emit_compile_command_header(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\compile_command.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + opt.language + "/tools/compile_command.hpp");
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  // Template wired in B3-5.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- commands/compile_command.cpp ----
+std::string emit_compile_command_impl(const ToolsEmitOptions& opt) {
+  const std::string relPath = "languages\\" + opt.language + "\\tools\\"
+                              + opt.language + "\\commands\\compile_command.cpp";
+  std::ostringstream os;
+  os << banner(opt, relPath);
+  // Template wired in B3-5.
+  return os.str();
+}
+
 } // namespace
 
 bool emit_tools(const ToolsEmitOptions& opt,
                 ToolsEmitResult* result,
                 std::string* err) {
   const fs::path outRoot(opt.outRoot);
-  const fs::path cliDir  = outRoot / opt.language / "cli";
-  const fs::path cmdDir  = outRoot / opt.language / "commands";
+  const fs::path cliDir = outRoot / opt.language / "cli";
+  const fs::path cmdDir = outRoot / opt.language / "commands";
 
   std::string fsErr;
   if (!::bucle::cli::fsutil::ensure_dir(cliDir, &fsErr)) {
@@ -65,9 +194,37 @@ bool emit_tools(const ToolsEmitOptions& opt,
     if (err) *err = fsErr; return false;
   }
 
-  // Templates and emit calls added in B3-3 through B3-5.
-  (void)pascal_case; // suppress unused warning until templates are wired
-  if (result) result->outputs.clear();
+  const fs::path mainPath  = cliDir / "main.cpp";
+  const fs::path argsPath  = cliDir / "args.hpp";
+  const fs::path regHPath  = cliDir / "registry.hpp";
+  const fs::path regCPath  = cliDir / "registry.cpp";
+  const fs::path lexHPath  = cmdDir / "lex_command.hpp";
+  const fs::path lexCPath  = cmdDir / "lex_command.cpp";
+  const fs::path parHPath  = cmdDir / "parse_command.hpp";
+  const fs::path parCPath  = cmdDir / "parse_command.cpp";
+  const fs::path cmpHPath  = cmdDir / "compile_command.hpp";
+  const fs::path cmpCPath  = cmdDir / "compile_command.cpp";
+
+  if (!write_text_file(mainPath,  emit_main(opt),                  err)) return false;
+  if (!write_text_file(argsPath,  emit_args_header(opt),           err)) return false;
+  if (!write_text_file(regHPath,  emit_registry_header(opt),       err)) return false;
+  if (!write_text_file(regCPath,  emit_registry_impl(opt),         err)) return false;
+  if (!write_text_file(lexHPath,  emit_lex_command_header(opt),    err)) return false;
+  if (!write_text_file(lexCPath,  emit_lex_command_impl(opt),      err)) return false;
+  if (!write_text_file(parHPath,  emit_parse_command_header(opt),  err)) return false;
+  if (!write_text_file(parCPath,  emit_parse_command_impl(opt),    err)) return false;
+  if (!write_text_file(cmpHPath,  emit_compile_command_header(opt), err)) return false;
+  if (!write_text_file(cmpCPath,  emit_compile_command_impl(opt),  err)) return false;
+
+  if (result) {
+    result->outputs = {
+      mainPath.string(), argsPath.string(),
+      regHPath.string(), regCPath.string(),
+      lexHPath.string(), lexCPath.string(),
+      parHPath.string(), parCPath.string(),
+      cmpHPath.string(), cmpCPath.string(),
+    };
+  }
   return true;
 }
 
