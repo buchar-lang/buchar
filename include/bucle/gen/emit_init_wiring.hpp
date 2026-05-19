@@ -38,19 +38,20 @@ struct InitEmitResult {
 //   interface/src/provider_adapter.cpp
 //   interface/src/lowering_entrypoint.cpp
 //   cmake/<lang>_init.cmake
-// When opt.scaffoldEnabled:
+// When opt.scaffoldEnabled — submit-safe (--what init):
 //   interface/include/bucle/langs/<lang>/interface/provider_adapter.hpp
 //   interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
-//   sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
-//   sem/src/json_hooks.cpp
 //   lowering/src/dynamic_lowerer.cpp
 //   lowering/src/lower_hooks.cpp
-//   lowering/include/bucle/langs/<lang>/lowering/context.hpp
-//   lowering/include/bucle/langs/<lang>/lowering/visitor_api.hpp
-//   lowering/include/bucle/langs/<lang>/lowering/default_visitor.hpp
-//   lowering/include/bucle/langs/<lang>/lowering/bir_lowerer.hpp
-//   lowering/include/bucle/langs/<lang>/lowering/lower_hook_registry.hpp
-//   lowering/include/bucle/langs/<lang>/lowering/postorder.hpp
+// When opt.scaffoldEnabled — bootstrap-only (--what init-scaffold, new languages only):
+//   scaffold/sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
+//   scaffold/sem/src/json_hooks.cpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/context.hpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/visitor_api.hpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/default_visitor.hpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/bir_lowerer.hpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/lower_hook_registry.hpp
+//   scaffold/lowering/include/bucle/langs/<lang>/lowering/postorder.hpp
 bool emit_init_wiring(const InitEmitOptions& opt,
                       InitEmitResult* result,
                       std::string* err);

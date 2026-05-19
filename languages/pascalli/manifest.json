@@ -130,7 +130,8 @@
       "lowering": { "from": "lowering", "to": "lowering" },
       "lexer":    { "from": "lexer",    "to": "lexer"    },
       "parser":   { "from": "parser",   "to": "parser"   },
-      "init":     { "from": "init",     "to": "."        }
+      "init":          { "from": "init",          "to": "." },
+      "init-scaffold": { "from": "init/scaffold", "to": "." }
     },
     "backup": false,
     "clean": false

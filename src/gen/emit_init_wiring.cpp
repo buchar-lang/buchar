@@ -476,13 +476,15 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path semInc = outRoot / "sem" / "include" / "bucle" / "langs"
+    // Sem hooks and lowering headers go under scaffold/ — they are bootstrap-only
+    // stubs for new languages; submit --what init-scaffold, not --what init.
+    const fs::path semInc = outRoot / "scaffold" / "sem" / "include" / "bucle" / "langs"
                             / opt.language / "sem";
     if (!::bucle::cli::fsutil::ensure_dir(semInc, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path semSrc = outRoot / "sem" / "src";
+    const fs::path semSrc = outRoot / "scaffold" / "sem" / "src";
     if (!::bucle::cli::fsutil::ensure_dir(semSrc, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
@@ -492,7 +494,7 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path lowerInc = outRoot / "lowering" / "include" / "bucle" / "langs"
+    const fs::path lowerInc = outRoot / "scaffold" / "lowering" / "include" / "bucle" / "langs"
                               / opt.language / "lowering";
     if (!::bucle::cli::fsutil::ensure_dir(lowerInc, &fsErr)) {
       if (err) *err = fsErr; return false;
