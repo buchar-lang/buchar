@@ -43,6 +43,8 @@ struct InitEmitResult {
 //   interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
 //   sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
 //   sem/src/json_hooks.cpp
+//   lowering/src/dynamic_lowerer.cpp
+//   lowering/src/lower_hooks.cpp
 bool emit_init_wiring(const InitEmitOptions& opt,
                       InitEmitResult* result,
                       std::string* err);

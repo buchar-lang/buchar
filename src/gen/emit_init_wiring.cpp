@@ -125,6 +125,34 @@ std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   return os.str();
 }
 
+// ---- Generate lowering/src/dynamic_lowerer.cpp ----
+std::string emit_lower_dynamic_lowerer(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
+  const std::string relPath = "languages\\" + lang + "\\lowering\\src\\dynamic_lowerer.cpp";
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_DYNAMIC_LOWERER, {
+      {"LANG",       lang},
+      {"LANG_CLASS", langClass},
+  });
+  return os.str();
+}
+
+// ---- Generate lowering/src/lower_hooks.cpp ----
+std::string emit_lower_hooks(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\lowering\\src\\lower_hooks.cpp";
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWER_HOOKS, {{"LANG", lang}});
+  return os.str();
+}
+
 // ---- Generate sem/include/.../json_hooks.hpp ----
 std::string emit_sem_json_hooks_header(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
@@ -340,21 +368,32 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
+    const fs::path lowerSrc = outRoot / "lowering" / "src";
+    if (!::bucle::cli::fsutil::ensure_dir(lowerSrc, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+
     const fs::path pahPath  = ifaceInc / "provider_adapter.hpp";
     const fs::path lehPath  = ifaceInc / "lowering_entrypoint.hpp";
     const fs::path jhhPath  = semInc   / "json_hooks.hpp";
     const fs::path jhcPath  = semSrc   / "json_hooks.cpp";
+    const fs::path dlPath   = lowerSrc / "dynamic_lowerer.cpp";
+    const fs::path lhPath   = lowerSrc / "lower_hooks.cpp";
 
-    if (!write_text_file(pahPath,  emit_provider_adapter_header(opt),   err)) return false;
-    if (!write_text_file(lehPath,  emit_lowering_entrypoint_header(opt), err)) return false;
-    if (!write_text_file(jhhPath,  emit_sem_json_hooks_header(opt),      err)) return false;
-    if (!write_text_file(jhcPath,  emit_sem_json_hooks_impl(opt),        err)) return false;
+    if (!write_text_file(pahPath,  emit_provider_adapter_header(opt),    err)) return false;
+    if (!write_text_file(lehPath,  emit_lowering_entrypoint_header(opt),  err)) return false;
+    if (!write_text_file(jhhPath,  emit_sem_json_hooks_header(opt),       err)) return false;
+    if (!write_text_file(jhcPath,  emit_sem_json_hooks_impl(opt),         err)) return false;
+    if (!write_text_file(dlPath,   emit_lower_dynamic_lowerer(opt),       err)) return false;
+    if (!write_text_file(lhPath,   emit_lower_hooks(opt),                 err)) return false;
 
     if (result) {
       result->outputs.push_back(pahPath.string());
       result->outputs.push_back(lehPath.string());
       result->outputs.push_back(jhhPath.string());
       result->outputs.push_back(jhcPath.string());
+      result->outputs.push_back(dlPath.string());
+      result->outputs.push_back(lhPath.string());
     }
   }
 

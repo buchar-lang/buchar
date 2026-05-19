@@ -1,11 +1,8 @@
 // =============================================
-// File: languages/pascalli/lowering/src/dynamic_lowerer.cpp
+// File: languages\pascalli\lowering\src\dynamic_lowerer.cpp
 // =============================================
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
-// PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
-//
-// Thin Pascalli adapter: instantiates the shared BUCLE LoweringInterpreter
-// and registers it as the dynamic lowerer for "pascalli".
+// PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/compiler/dyn-lower/interpreter.hpp>
 #include <bucle/compiler/dyn-lower/context.hpp>
