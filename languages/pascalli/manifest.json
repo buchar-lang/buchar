@@ -103,6 +103,7 @@
     "enabled": true,
     "outRoot": "out/generated/languages/pascalli/init",
     "passAliases": {
+      "resolve-uses":     "ModuleResolution",
       "build-scopes":     "BuildScopes",
       "collect-decls":    "CollectDecls",
       "resolve-names":    "ResolveNames",
@@ -111,7 +112,7 @@
       "wire-uses":        "ResolveNames"
     },
     "defaultPassPlan": [
-      "build-scopes", "collect-decls", "resolve-names", "resolve-builtins", "resolve-types"
+      "resolve-uses", "build-scopes", "collect-decls", "resolve-names", "resolve-builtins", "resolve-types"
     ]
   },
 

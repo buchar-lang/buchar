@@ -8,7 +8,6 @@
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
-#include <bucle/langs/pascalli/sem/module_resolution_pass.hpp>
 #include <bucle/compiler/sem/passes/pass_plan.hpp>
 #include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
 
@@ -17,14 +16,11 @@ namespace {
 static void register_pascalli_language() {
     bucle::passes::register_basic_ast_passes();
     ::bucle::langs::pascalli::sem::register_pascalli_semantic_passes();
-    ::bucle::langs::pascalli::sem::ModuleResolutionPass::registerFactory();
 
     bucle::lowering::registerAstToBirLowerer(
       "pascalli",
       &::bucle::langs::pascalli::lowering::lower_ast_to_bir_entrypoint);
 
-    bucle::passes::registerAstPassAlias(
-      "pascalli", "resolve-uses", "PascalliModuleResolutionAST");
     bucle::passes::registerAstPassAlias(
       "pascalli", "build-scopes", "PascalliBuildScopesAST");
     bucle::passes::registerAstPassAlias(
@@ -36,11 +32,12 @@ static void register_pascalli_language() {
     bucle::passes::registerAstPassAlias(
       "pascalli", "resolve-types", "PascalliResolveTypesAST");
     bucle::passes::registerAstPassAlias(
+      "pascalli", "resolve-uses", "PascalliModuleResolutionAST");
+    bucle::passes::registerAstPassAlias(
       "pascalli", "wire-uses", "PascalliResolveNamesAST");
 
     bucle::passes::registerDefaultAstPassPlan("pascalli",
-        { "resolve-uses", "build-scopes", "collect-decls",
-          "resolve-names", "resolve-builtins", "resolve-types" });
+        { "resolve-uses",  "build-scopes",  "collect-decls",  "resolve-names",  "resolve-builtins",  "resolve-types" });
 }
 
 } // namespace

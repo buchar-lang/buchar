@@ -125,6 +125,45 @@ std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   return os.str();
 }
 
+// ---- Generate interface/include/.../provider_adapter.hpp ----
+std::string emit_provider_adapter_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string className = pascal_case(lang) + "HardcodedProvider";
+  const std::string relPath = "languages\\" + lang + "\\interface\\include\\bucle\\langs\\"
+                              + lang + "\\interface\\provider_adapter.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/interface/provider_adapter.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_PROVIDER_ADAPTER_HEADER, {
+      {"LANG",       lang},
+      {"CLASS_NAME", className},
+  });
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate interface/include/.../lowering_entrypoint.hpp ----
+std::string emit_lowering_entrypoint_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\interface\\include\\bucle\\langs\\"
+                              + lang + "\\interface\\lowering_entrypoint.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/interface/lowering_entrypoint.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_LOWERING_ENTRYPOINT_HEADER,
+         {{"LANG", lang}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
 // ---- Generate cmake/<lang>_init.cmake ----
 // Extracts the per-language provider-adapter block as a standalone cmake fragment
 // that root CMakeLists.txt can include().  Variables set by
@@ -142,6 +181,16 @@ std::string emit_cmake_fragment(const InitEmitOptions& opt) {
   os << "  set(_" << LU << "_SEM_SRCS\n";
   os << "    ${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/passes.cpp\n";
   os << "  )\n";
+  os << "  if(EXISTS \"${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/json_hooks.cpp\")\n";
+  os << "    list(APPEND _" << LU << "_SEM_SRCS\n";
+  os << "      ${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/json_hooks.cpp\n";
+  os << "    )\n";
+  os << "  endif()\n";
+  os << "  if(EXISTS \"${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/module_resolution_pass.cpp\")\n";
+  os << "    list(APPEND _" << LU << "_SEM_SRCS\n";
+  os << "      ${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/module_resolution_pass.cpp\n";
+  os << "    )\n";
+  os << "  endif()\n";
   os << "  if(EXISTS \"${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/package.cpp\")\n";
   os << "    list(APPEND _" << LU << "_SEM_SRCS\n";
   os << "      ${BUCLE_LANG_" << LU << "_SEM_ROOT}/sem/src/package.cpp\n";
@@ -237,6 +286,27 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       cpPath.string(), paPath.string(), lePath.string(), cmPath.string()
     };
   }
+
+  // ---- Scaffold: interface headers (gated on manifest.scaffold.enabled) ----
+  if (opt.scaffoldEnabled) {
+    const fs::path ifaceInc = outRoot / "interface" / "include" / "bucle" / "langs"
+                              / opt.language / "interface";
+    if (!::bucle::cli::fsutil::ensure_dir(ifaceInc, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+
+    const fs::path pahPath = ifaceInc / "provider_adapter.hpp";
+    const fs::path lehPath = ifaceInc / "lowering_entrypoint.hpp";
+
+    if (!write_text_file(pahPath, emit_provider_adapter_header(opt), err)) return false;
+    if (!write_text_file(lehPath, emit_lowering_entrypoint_header(opt), err)) return false;
+
+    if (result) {
+      result->outputs.push_back(pahPath.string());
+      result->outputs.push_back(lehPath.string());
+    }
+  }
+
   return true;
 }
 

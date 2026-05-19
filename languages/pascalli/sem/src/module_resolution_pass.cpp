@@ -240,4 +240,10 @@ void ModuleResolutionPass::registerFactory() {
       []() { return std::make_unique<ModuleResolutionPass>(); });
 }
 
+namespace {
+struct ModuleResolutionPassRegistrar {
+  ModuleResolutionPassRegistrar() { ModuleResolutionPass::registerFactory(); }
+} g_module_resolution_registrar;
+} // namespace
+
 } // namespace bucle::langs::pascalli::sem

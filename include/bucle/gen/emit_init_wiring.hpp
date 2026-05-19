@@ -38,6 +38,9 @@ struct InitEmitResult {
 //   interface/src/provider_adapter.cpp
 //   interface/src/lowering_entrypoint.cpp
 //   cmake/<lang>_init.cmake
+// When opt.scaffoldEnabled:
+//   interface/include/bucle/langs/<lang>/interface/provider_adapter.hpp
+//   interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
 bool emit_init_wiring(const InitEmitOptions& opt,
                       InitEmitResult* result,
                       std::string* err);
