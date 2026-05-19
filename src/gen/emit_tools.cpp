@@ -61,7 +61,12 @@ std::string emit_main(const ToolsEmitOptions& opt) {
                               + opt.language + "\\cli\\main.cpp";
   std::ostringstream os;
   os << banner(opt, relPath);
-  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_MAIN, {
+      {"LANG",        opt.language},
+      {"LANG_CLASS",  pascal_case(opt.language)},
+      {"BINARY_NAME", opt.binaryName},
+      {"ACRONYM",     opt.acronym},
+  });
   return os.str();
 }
 
@@ -74,7 +79,7 @@ std::string emit_args_header(const ToolsEmitOptions& opt) {
   std::ostringstream os;
   os << banner(opt, relPath);
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
-  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_ARGS_HEADER, {{"LANG", opt.language}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
@@ -88,7 +93,7 @@ std::string emit_registry_header(const ToolsEmitOptions& opt) {
   std::ostringstream os;
   os << banner(opt, relPath);
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
-  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_REGISTRY_HEADER, {{"LANG", opt.language}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
@@ -99,7 +104,7 @@ std::string emit_registry_impl(const ToolsEmitOptions& opt) {
                               + opt.language + "\\cli\\registry.cpp";
   std::ostringstream os;
   os << banner(opt, relPath);
-  // Template wired in B3-3.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_REGISTRY_IMPL, {{"LANG", opt.language}});
   return os.str();
 }
 
