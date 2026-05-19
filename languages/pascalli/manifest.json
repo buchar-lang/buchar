@@ -121,6 +121,12 @@
     "lowerContextComment": "Add language-specific runtime shim handles (see lower_hooks.cpp)."
   },
 
+  "tools": {
+    "enabled": true,
+    "binaryName": "pascalli",
+    "outRoot": "out/generated/languages/pascalli/tools"
+  },
+
   "submit": {
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
@@ -131,7 +137,8 @@
       "lexer":    { "from": "lexer",    "to": "lexer"    },
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
-      "init-scaffold": { "from": "init/scaffold", "to": "." }
+      "init-scaffold": { "from": "init/scaffold", "to": "." },
+      "tools":         { "from": "tools",         "to": "tools" }
     },
     "backup": false,
     "clean": false

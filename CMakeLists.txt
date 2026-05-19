@@ -214,6 +214,7 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/gen/emit_parser_rules.cpp
   ${BUCLE_SRC_DIR}/gen/emit_sem_passes.cpp
   ${BUCLE_SRC_DIR}/gen/emit_init_wiring.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_tools.cpp
   ${BUCLE_SRC_DIR}/gen/first_sets.cpp
   ${BUCLE_SRC_DIR}/gen/parser_ir.cpp
   ${BUCLE_SRC_DIR}/gen/parser_ir_dump.cpp
