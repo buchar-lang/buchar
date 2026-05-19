@@ -115,6 +115,11 @@
     ]
   },
 
+  "scaffold": {
+    "enabled": true,
+    "lowerContextComment": "Add language-specific runtime shim handles (see lower_hooks.cpp)."
+  },
+
   "submit": {
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",

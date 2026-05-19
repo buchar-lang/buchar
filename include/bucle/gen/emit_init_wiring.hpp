@@ -24,6 +24,9 @@ struct InitEmitOptions {
   std::string lexerNs;             // from manifest generator.lexer.ns
   std::string parserClass;         // from manifest generator.parser.class
   std::string parserNs;            // from manifest generator.parser.ns
+  // scaffold section (manifest.scaffold)
+  bool scaffoldEnabled = false;    // emit scaffold stub files (B2-2 through B2-5)
+  std::string lowerContextComment; // hint comment for the Hooks struct in context.hpp stub
 };
 
 struct InitEmitResult {

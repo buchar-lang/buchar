@@ -405,6 +405,11 @@ public:
       initOpt.parserClass = S(JG(Jparser, "class"), (lang + "Parser").c_str());
       initOpt.parserNs    = S(JG(Jparser, "ns"),    ("bucle::langs::" + lang + "::parser").c_str());
 
+      const auto& Jscaffoldsec = J("scaffold");
+      initOpt.scaffoldEnabled     = B(JG(Jscaffoldsec, "enabled"), false);
+      initOpt.lowerContextComment = S(JG(Jscaffoldsec, "lowerContextComment"),
+                                      "Add language-specific runtime shim handles here.");
+
       bucle::cppgen::initgen::InitEmitResult initResult;
       std::string initErr;
       if (!bucle::cppgen::initgen::emit_init_wiring(initOpt, &initResult, &initErr)) {
