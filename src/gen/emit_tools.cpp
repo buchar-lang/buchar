@@ -118,8 +118,8 @@ std::string emit_lex_command_header(const ToolsEmitOptions& opt) {
   std::ostringstream os;
   os << banner(opt, relPath);
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
-  // Template wired in B3-4.
-  (void)langClass;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_LEX_COMMAND_HEADER,
+         {{"LANG", opt.language}, {"LANG_CLASS", langClass}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
@@ -130,7 +130,11 @@ std::string emit_lex_command_impl(const ToolsEmitOptions& opt) {
                               + opt.language + "\\commands\\lex_command.cpp";
   std::ostringstream os;
   os << banner(opt, relPath);
-  // Template wired in B3-4.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_LEX_COMMAND_IMPL, {
+      {"LANG",        opt.language},
+      {"LANG_CLASS",  pascal_case(opt.language)},
+      {"BINARY_NAME", opt.binaryName},
+  });
   return os.str();
 }
 
@@ -143,7 +147,8 @@ std::string emit_parse_command_header(const ToolsEmitOptions& opt) {
   std::ostringstream os;
   os << banner(opt, relPath);
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
-  // Template wired in B3-4.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_PARSE_COMMAND_HEADER,
+         {{"LANG", opt.language}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
@@ -154,7 +159,11 @@ std::string emit_parse_command_impl(const ToolsEmitOptions& opt) {
                               + opt.language + "\\commands\\parse_command.cpp";
   std::ostringstream os;
   os << banner(opt, relPath);
-  // Template wired in B3-4.
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::TOOLS_PARSE_COMMAND_IMPL, {
+      {"LANG",        opt.language},
+      {"LANG_CLASS",  pascal_case(opt.language)},
+      {"BINARY_NAME", opt.binaryName},
+  });
   return os.str();
 }
 
