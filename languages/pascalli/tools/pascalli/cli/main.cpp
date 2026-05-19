@@ -1,13 +1,11 @@
 // =============================================
 // File: languages\pascalli\tools\pascalli\cli\main.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "registry.hpp"
 #include <bucle/cli/subcommand.hpp>
-
-// per-command factories
 #include "../commands/lex_command.hpp"
 #include "../commands/parse_command.hpp"
 #include "../commands/compile_command.hpp"
@@ -19,8 +17,8 @@
 using namespace bucle::cli;
 
 static void register_all(Registry& reg) {
-  reg.add("lex",   &make_lex_command);
-  reg.add("parse", &make_parse_command);
+  reg.add("lex",     &make_lex_command);
+  reg.add("parse",   &make_parse_command);
   reg.add("compile", &make_compile_command);
 }
 
@@ -31,10 +29,8 @@ static void print_usage(const Registry& reg) {
 }
 
 int main(int argc, char** argv) {
-  printf("Pascalli - PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
-  //printf("Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research\n");
-  //printf("Bucle - BUCLE's Unified Chassis for Language Engineering\n");
-  printf("Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory\n");
+  printf("Pascalli - PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation\n");
+  printf("Created as part of the Buchar and Bucle project (c) 1995-2026 North Bohemian Computing Factory\n");
   Registry reg; register_all(reg);
   if (argc < 2) { print_usage(reg); return 0; }
 
@@ -42,13 +38,12 @@ int main(int argc, char** argv) {
   auto sub = reg.make(cmd);
   if (!sub) { std::cerr << "Unknown command: " << cmd << "\n"; print_usage(reg); return 2; }
 
-  std::vector<std::string> subargs; subargs.reserve(argc-2);
+  std::vector<std::string> subargs; subargs.reserve(argc - 2);
   for (int i = 2; i < argc; ++i) subargs.emplace_back(argv[i]);
   try {
     return sub->run(subargs);
   } catch (const std::exception& e) {
     std::cerr << "Exception while running command '" << cmd << "': " << e.what() << "\n";
     return 3;
-  }  
-
+  }
 }

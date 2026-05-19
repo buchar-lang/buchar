@@ -1,13 +1,12 @@
 // =============================================
 // File: languages\pascalli\tools\pascalli\commands\lex_command.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "lex_command.hpp"
 #include "../cli/args.hpp"
 #include <bucle/cli/subcommand.hpp>
-
 #include <bucle/cli/cmd/lex_engine.hpp>
 
 #include <cxxopts.hpp>
@@ -23,10 +22,10 @@ public:
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("pascalli lex", "Lex input using the built-in Pascalli lexer.");
     opts.add_options()
-      ("I,include","Extra include directories (repeatable).", cxxopts::value<std::vector<std::string>>()->default_value({}))
-      ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
-      ("files","Files to tokenize (positional).", cxxopts::value<std::vector<std::string>>())
-      ("h,help","Show help");
+      ("I,include",    "Extra include directories (repeatable).", cxxopts::value<std::vector<std::string>>()->default_value({}))
+      ("print-specs",  "Print the effective LexerSpec.",          cxxopts::value<bool>()->default_value("false"))
+      ("files",        "Files to tokenize (positional).",         cxxopts::value<std::vector<std::string>>())
+      ("h,help",       "Show help");
     opts.parse_positional({"files"});
     auto ap = make_argv("pascalli lex", args);
 
@@ -36,8 +35,8 @@ public:
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
     bucle::cli::cmd::LexOptions o;
-    o.mode = bucle::cli::cmd::LexMode::Hardcoded;
-    o.language = std::string("pascalli");
+    o.mode       = bucle::cli::cmd::LexMode::Hardcoded;
+    o.language   = "pascalli";
     if (res.count("include")) o.include_dirs = res["include"].as<std::vector<std::string>>();
     if (res.count("files"))   o.files        = res["files"].as<std::vector<std::string>>();
     o.print_specs = res["print-specs"].as<bool>();

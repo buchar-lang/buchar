@@ -1,13 +1,12 @@
 // =============================================
 // File: languages\pascalli\tools\pascalli\commands\parse_command.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include "parse_command.hpp"
 #include "../cli/args.hpp"
 #include <bucle/cli/subcommand.hpp>
-
 #include <bucle/cli/cmd/parse_engine.hpp>
 
 #include <cxxopts.hpp>
@@ -23,11 +22,11 @@ public:
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("pascalli parse", "Parse program files and print ASTs.");
     opts.add_options()
-      ("print-ast","Print AST for each program.", cxxopts::value<bool>()->default_value("true"))
-      ("print-specs","Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
-      ("print-flattened","Print flattened AST.", cxxopts::value<bool>()->default_value("false"))
-      ("files","Program files (positional).", cxxopts::value<std::vector<std::string>>())
-      ("h,help","Show help");
+      ("print-ast",       "Print AST for each program.", cxxopts::value<bool>()->default_value("true"))
+      ("print-specs",     "Print the effective LexerSpec.", cxxopts::value<bool>()->default_value("false"))
+      ("print-flattened", "Print flattened AST.",         cxxopts::value<bool>()->default_value("false"))
+      ("files",           "Program files (positional).",  cxxopts::value<std::vector<std::string>>())
+      ("h,help",          "Show help");
     opts.parse_positional({"files"});
     auto ap = make_argv("pascalli parse", args);
 
@@ -37,11 +36,11 @@ public:
     if (res.count("help")) { std::cout << opts.help() << "\n"; return 0; }
 
     bucle::cli::cmd::ParseOptions o;
-    o.mode                          = bucle::cli::cmd::ParseMode::Hardcoded;
-    o.language                      = std::string("pascalli");
-    o.print_ast                     = res["print-ast"].as<bool>();
-    o.print_specs                   = res["print-specs"].as<bool>();
-    o.print_flattened               = res["print-flattened"].as<bool>();
+    o.mode             = bucle::cli::cmd::ParseMode::Hardcoded;
+    o.language         = "pascalli";
+    o.print_ast        = res["print-ast"].as<bool>();
+    o.print_specs      = res["print-specs"].as<bool>();
+    o.print_flattened  = res["print-flattened"].as<bool>();
     if (res.count("files")) o.files = res["files"].as<std::vector<std::string>>();
 
     return bucle::cli::cmd::run_parse(o);
