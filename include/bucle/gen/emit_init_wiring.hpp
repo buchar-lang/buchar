@@ -41,6 +41,8 @@ struct InitEmitResult {
 // When opt.scaffoldEnabled:
 //   interface/include/bucle/langs/<lang>/interface/provider_adapter.hpp
 //   interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
+//   sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
+//   sem/src/json_hooks.cpp
 bool emit_init_wiring(const InitEmitOptions& opt,
                       InitEmitResult* result,
                       std::string* err);

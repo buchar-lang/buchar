@@ -125,6 +125,40 @@ std::string emit_lowering_entrypoint(const InitEmitOptions& opt) {
   return os.str();
 }
 
+// ---- Generate sem/include/.../json_hooks.hpp ----
+std::string emit_sem_json_hooks_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang + "\\sem\\include\\bucle\\langs\\"
+                              + lang + "\\sem\\json_hooks.hpp";
+  const std::string guard = ::bucle::gen::make_guard(
+      "bucle/langs/" + lang + "/sem/json_hooks.hpp");
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_SEM_JSON_HOOKS_HEADER,
+         {{"LANG", lang}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
+  return os.str();
+}
+
+// ---- Generate sem/src/json_hooks.cpp ----
+std::string emit_sem_json_hooks_impl(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
+  const std::string relPath = "languages\\" + lang + "\\sem\\src\\json_hooks.cpp";
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_SEM_JSON_HOOKS_IMPL, {
+      {"LANG",       lang},
+      {"LANG_CLASS", langClass},
+  });
+  return os.str();
+}
+
 // ---- Generate interface/include/.../provider_adapter.hpp ----
 std::string emit_provider_adapter_header(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
@@ -287,7 +321,7 @@ bool emit_init_wiring(const InitEmitOptions& opt,
     };
   }
 
-  // ---- Scaffold: interface headers (gated on manifest.scaffold.enabled) ----
+  // ---- Scaffold: interface headers + sem hooks stubs (gated on manifest.scaffold.enabled) ----
   if (opt.scaffoldEnabled) {
     const fs::path ifaceInc = outRoot / "interface" / "include" / "bucle" / "langs"
                               / opt.language / "interface";
@@ -295,15 +329,32 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path pahPath = ifaceInc / "provider_adapter.hpp";
-    const fs::path lehPath = ifaceInc / "lowering_entrypoint.hpp";
+    const fs::path semInc = outRoot / "sem" / "include" / "bucle" / "langs"
+                            / opt.language / "sem";
+    if (!::bucle::cli::fsutil::ensure_dir(semInc, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
 
-    if (!write_text_file(pahPath, emit_provider_adapter_header(opt), err)) return false;
-    if (!write_text_file(lehPath, emit_lowering_entrypoint_header(opt), err)) return false;
+    const fs::path semSrc = outRoot / "sem" / "src";
+    if (!::bucle::cli::fsutil::ensure_dir(semSrc, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+
+    const fs::path pahPath  = ifaceInc / "provider_adapter.hpp";
+    const fs::path lehPath  = ifaceInc / "lowering_entrypoint.hpp";
+    const fs::path jhhPath  = semInc   / "json_hooks.hpp";
+    const fs::path jhcPath  = semSrc   / "json_hooks.cpp";
+
+    if (!write_text_file(pahPath,  emit_provider_adapter_header(opt),   err)) return false;
+    if (!write_text_file(lehPath,  emit_lowering_entrypoint_header(opt), err)) return false;
+    if (!write_text_file(jhhPath,  emit_sem_json_hooks_header(opt),      err)) return false;
+    if (!write_text_file(jhcPath,  emit_sem_json_hooks_impl(opt),        err)) return false;
 
     if (result) {
       result->outputs.push_back(pahPath.string());
       result->outputs.push_back(lehPath.string());
+      result->outputs.push_back(jhhPath.string());
+      result->outputs.push_back(jhcPath.string());
     }
   }
 
