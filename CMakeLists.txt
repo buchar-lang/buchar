@@ -52,7 +52,7 @@ option(BUCLE_CLI_SUBMIT               "Enable 'submit' command (in bucle)" ON)
 
 # --- Language selection (B2) ---
 # Semicolon-separated list of enabled languages (folder names under /languages and /out/generated/languages)
-set(BUCLE_ENABLED_LANGS "buchar;pascalli" CACHE STRING "Languages to enable (e.g. \"buchar;pascalli\")")
+set(BUCLE_ENABLED_LANGS "buchar;pascalli;bubas" CACHE STRING "Languages to enable (e.g. \"buchar;pascalli\")")
 
 # Per-language source mode: Dev | Stable | Off  (A1/A2/A3, A4: no Auto)
 # A cache entry is created for each language listed in BUCLE_ENABLED_LANGS.
@@ -543,6 +543,9 @@ endif()
 # ---- Pascalli provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)
 
+# ---- BUBAS provider adapter — generated cmake fragment ----
+include("${BUCLE_LANG_DIR}/bubas/cmake/bubas_init.cmake" OPTIONAL)
+
 # =============================
 # Per-language "cut" CLIs (B1)
 # =============================
@@ -610,6 +613,7 @@ endfunction()
 # Build cut tool for Buchar if available now (others will plug in later the same way)
 bucle_add_cut_cli("buchar")
 bucle_add_cut_cli("pascalli")
+bucle_add_cut_cli("bubas")
 
 # =============================
 # Swiss-army CLI: bucle (bucle development kit)

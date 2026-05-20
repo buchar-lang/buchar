@@ -184,13 +184,13 @@
     ,
     ';' : {
             CREATE RA PrintSeparatorItemASTNode;
-            SETA separator ';';
+            SETA separator 'semicolon';
             PUSH RA
         }
     ,
     ',' : {
             CREATE RA PrintSeparatorItemASTNode;
-            SETA separator ',';
+            SETA separator 'comma';
             PUSH RA
         }
     ;
