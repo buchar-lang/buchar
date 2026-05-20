@@ -347,8 +347,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <fn_call> =
-    'FN' $ : {
-            POP RA;                                // RA = function name identifier
+    'FN' <identifier> : {
+            POP RA;                                // RA = IdentifierASTNode (from <identifier> rule)
             SETA role 'function_callee';
             CREATE RB FunctionCallASTNode;
             SETNODEB CALLEE RA;

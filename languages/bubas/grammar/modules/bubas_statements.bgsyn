@@ -311,8 +311,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <def_fn_statement> =
-    'def' 'fn' $ : {
-            POP RA;                              // RA = function name identifier
+    'def' 'fn' <identifier> : {
+            POP RA;                              // RA = IdentifierASTNode (from <identifier> rule)
             SETA role 'function_name';
             CREATE RB FunctionDeclarationASTNode;
             SETNODEB NAME RA;

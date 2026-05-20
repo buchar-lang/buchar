@@ -137,7 +137,7 @@ and the visitor interface.
 
 ---
 
-#### BUBAS-3 — AST Assembler snippet revision
+#### BUBAS-3 — AST Assembler snippet revision *(complete — all snippets correct; see notes)*
 
 Depends on: BUBAS-2 complete and generated AST in place.
 
