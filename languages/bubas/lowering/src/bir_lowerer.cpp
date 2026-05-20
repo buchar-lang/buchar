@@ -24,10 +24,12 @@ static bool blockHasTerminator(const BasicBlock* BB) {
 // Converts an i1 BIR value to f64 0.0/1.0 via a conditional branch.
 static ValueId f64FromBool(Context& C, ValueId cond) {
   if (!C.currentFn) return C.B.const_f64(0.0);
+  auto* preBB  = C.B.BB;
   ValueId slot = C.B.alloca_ty(C.B.typeF64());
   C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(0.0));
   auto& trueBlk  = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.true"));
   auto& mergeBlk = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.merge"));
+  C.B.positionAtEnd(preBB);
   C.B.cond_br(cond, trueBlk.name, mergeBlk.name);
   C.B.positionAtEnd(&trueBlk);
   C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(1.0));
@@ -203,6 +205,25 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::PrintStatementAS
   });
 
   if (!lastWasSep) (void)C.B.call(*fnNl, {}, voidTy);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::IfStatementASTNode& n) {
+  if (!C.currentFn) return;
+  lowerExprTree(n.get_CONDITION());
+  ValueId condF64 = n.get_CONDITION() && C.val.count(n.get_CONDITION())
+                  ? C.val[n.get_CONDITION()] : C.B.const_f64(0.0);
+  ValueId cond_i1 = C.B.fcmp_f64(ICmpPred::NE, condF64, C.B.const_f64(0.0));
+  auto* preBB    = C.B.BB;
+  auto& then_bb  = C.B.createBlock(*C.currentFn, C.freshLabel("if.then"));
+  auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("if.merge"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(cond_i1, then_bb.name, merge_bb.name);
+  C.B.positionAtEnd(&then_bb);
+  forEachSequenceItem(n.get_THEN_BRANCH(), [&](const ::bucle::ast::BaseASTNode& stmt) {
+    lowerStatement(&stmt);
+  });
+  if (!blockHasTerminator(C.B.BB)) C.B.br(merge_bb.name);
+  C.B.positionAtEnd(&merge_bb);
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StopStatementASTNode& n) {

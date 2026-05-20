@@ -32,6 +32,7 @@ public:
   void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&)      override;
   void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&)       override;
   void visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode&)   override;
+  void visit(const ::bucle::langs::bubas::ast::IfStatementASTNode&)       override;
   void visit(const ::bucle::langs::bubas::ast::StopStatementASTNode&)    override;
 
   // ---- Helpers ----

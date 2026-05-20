@@ -57,6 +57,7 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_new_stmt",
   "lower_dispose_stmt",
   // f64-typed / BASIC opcodes (no sem required)
+  "lower_basic_if",
   "lower_f64_assign",
   "lower_basic_stop",
   "lower_basic_print",

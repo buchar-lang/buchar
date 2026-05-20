@@ -1990,6 +1990,29 @@ void impl_lower_dispose_stmt(LoweringContext& C,
   C.B.dispose_heap(ptrVal);
 }
 
+void impl_lower_basic_if(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& conditionField,
+                         const std::string& thenField) {
+  if (!C.currentFn) return;
+  const auto* condNode = child_field(node, conditionField);
+  if (!condNode) return;
+  if (C.lowerExprCallback) C.lowerExprCallback(condNode);
+  ValueId condF64 = C.val.count(condNode) ? C.val[condNode] : C.B.const_f64(0.0);
+  ValueId cond_i1 = C.B.fcmp_f64(ICmpPred::NE, condF64, C.B.const_f64(0.0));
+  auto* preBB    = C.B.BB;
+  auto& then_bb  = C.B.createBlock(*C.currentFn, C.freshLabel("if.then"));
+  auto& merge_bb = C.B.createBlock(*C.currentFn, C.freshLabel("if.merge"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(cond_i1, then_bb.name, merge_bb.name);
+  C.B.positionAtEnd(&then_bb);
+  const auto* thenSeq = child_field(node, thenField);
+  for (const auto* stmt : collect_sequence_items(thenSeq))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+  if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+  C.B.positionAtEnd(&merge_bb);
+}
+
 void impl_emit_raw_cstr(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& fieldName) {
@@ -2013,10 +2036,12 @@ void impl_emit_f64_const(LoweringContext& C,
 // Converts an i1 BIR value to a f64 0.0/1.0 via a conditional branch.
 static ValueId f64_from_bool(LoweringContext& C, ValueId cond) {
   if (!C.currentFn) return C.B.const_f64(0.0);
+  auto* preBB  = C.B.BB;
   ValueId slot = C.B.alloca_ty(C.B.typeF64());
   C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(0.0));
   auto& trueBlk  = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.true"));
   auto& mergeBlk = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.merge"));
+  C.B.positionAtEnd(preBB);
   C.B.cond_br(cond, trueBlk.name, mergeBlk.name);
   C.B.positionAtEnd(&trueBlk);
   C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(1.0));

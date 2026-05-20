@@ -454,6 +454,13 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_basic_if") {
+    os << I << NS << "impl_lower_basic_if(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("thenField",      "THEN_BRANCH")) << ");\n";
+    return;
+  }
+
   if (op == "lower_f64_assign") {
     os << I << NS << "impl_lower_f64_assign(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField", "TARGET")) << ", "

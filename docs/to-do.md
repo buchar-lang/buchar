@@ -138,15 +138,9 @@ BIR-infra complete — see `done.md`.
 
 BIR-1 complete — see `done.md`.
 
+BIR-2 complete — see `done.md`.
+
 ---
-
-**Phase BIR-2 — IF/THEN:**
-
-New op needed: `lower_basic_if` (condition is f64; convert to i1 via `fcmp_f64(NE, v, 0.0)`;
-branch to then-sequence; fall through to merge). P3 change + package.cpp entry.
-
-- Evaluate condition (f64); branch on `!= 0.0`.
-- THEN branch is a statement sequence followed by fall-through to the next line.
 
 **Phase BIR-3 — GOTO / GOSUB / RETURN (line dispatch):**
 

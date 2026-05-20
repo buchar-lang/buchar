@@ -215,6 +215,14 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& implField,
                              const std::string& returnTypeField);
 
+// BASIC IF/THEN: evaluates CONDITION as f64, branches on != 0.0.
+// THEN_BRANCH is a statement sequence; falls through to a merge block.
+// No ELSE branch (BUBAS line-IF has no ELSE).
+void impl_lower_basic_if(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& conditionField,
+                         const std::string& thenField);
+
 // Emits a raw i8* string constant (no PascalString wrapping).
 // Use for languages whose string type is a plain C char* (e.g. BUBAS).
 void impl_emit_raw_cstr(LoweringContext& C,

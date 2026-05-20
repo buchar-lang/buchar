@@ -58,6 +58,10 @@ namespace {
        ::nlohmann::json::parse(R"({"linesField":"LINES"})"));
   hook("ProgramLineASTNode",    "stmt", "lower_sequence_stmts",
        ::nlohmann::json::parse(R"({"sequenceField":"STATEMENTS"})"));
+  // ---- BIR-2: IF/THEN ----
+  hook("IfStatementASTNode", "stmt", "lower_basic_if",
+       ::nlohmann::json::parse(
+         R"({"conditionField":"CONDITION","thenField":"THEN_BRANCH"})"));
 
   return package;
 }

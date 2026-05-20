@@ -484,6 +484,13 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_basic_if") {
+    ops::impl_lower_basic_if(C_, node,
+      args.value("conditionField", "CONDITION"),
+      args.value("thenField",      "THEN_BRANCH"));
+    return true;
+  }
+
   if (op == "lower_f64_assign") {
     ops::impl_lower_f64_assign(C_, node,
       args.value("lhsField", "TARGET"),
