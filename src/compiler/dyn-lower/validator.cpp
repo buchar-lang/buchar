@@ -29,7 +29,12 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_deref",
   "lower_address_of",
   "lower_nil",
-  "lower_set_literal"
+  "lower_set_literal",
+  // f64-typed opcodes (no sem required)
+  "emit_f64_const",
+  "emit_f64_unary",
+  "emit_f64_binary",
+  "load_f64_var"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -49,7 +54,12 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_unit",
   "lower_routine_decl",
   "lower_new_stmt",
-  "lower_dispose_stmt"
+  "lower_dispose_stmt",
+  // f64-typed / BASIC opcodes (no sem required)
+  "lower_f64_assign",
+  "lower_basic_stop",
+  "lower_basic_print",
+  "lower_basic_program"
 };
 
 bool validate_instruction(const LoweringPackage& package,

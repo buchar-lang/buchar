@@ -417,6 +417,65 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // ---- f64-typed / BASIC opcodes ----
+
+  if (op == "emit_f64_const") {
+    os << I << NS << "impl_emit_f64_const(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "value")) << ");\n";
+    return;
+  }
+
+  if (op == "emit_f64_unary") {
+    os << I << NS << "impl_emit_f64_unary(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField",    "oper"))    << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
+    return;
+  }
+
+  if (op == "emit_f64_binary") {
+    os << I << NS << "impl_emit_f64_binary(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField", "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
+    return;
+  }
+
+  if (op == "load_f64_var") {
+    os << I << NS << "impl_load_f64_var(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role"))            << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("addrRole",   "assignment_target")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_f64_assign") {
+    os << I << NS << "impl_lower_f64_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "VALUE"))  << ");\n";
+    return;
+  }
+
+  if (op == "lower_basic_stop") {
+    os << I << NS << "impl_lower_basic_stop(C_, node);\n";
+    return;
+  }
+
+  if (op == "lower_basic_print") {
+    os << I << NS << "impl_lower_basic_print(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("sequenceField", "SEQUENCE"))           << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printNumFn",    "bubas_print_number")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printStrFn",    "bubas_print_string")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printNlFn",     "bubas_print_newline")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printTabFn",    "bubas_print_tab"))    << ");\n";
+    return;
+  }
+
+  if (op == "lower_basic_program") {
+    os << I << NS << "impl_lower_basic_program(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

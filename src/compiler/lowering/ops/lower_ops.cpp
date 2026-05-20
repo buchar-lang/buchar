@@ -1990,4 +1990,212 @@ void impl_lower_dispose_stmt(LoweringContext& C,
   C.B.dispose_heap(ptrVal);
 }
 
+// ============================================================
+// f64-typed opcodes — no semantic analysis required
+// ============================================================
+
+void impl_emit_f64_const(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& valueField) {
+  double d = 0.0;
+  node.getField(valueField, d);
+  C.val[&node] = C.B.const_f64(d);
+}
+
+// Converts an i1 BIR value to a f64 0.0/1.0 via a conditional branch.
+static ValueId f64_from_bool(LoweringContext& C, ValueId cond) {
+  if (!C.currentFn) return C.B.const_f64(0.0);
+  ValueId slot = C.B.alloca_ty(C.B.typeF64());
+  C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(0.0));
+  auto& trueBlk  = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.true"));
+  auto& mergeBlk = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.merge"));
+  C.B.cond_br(cond, trueBlk.name, mergeBlk.name);
+  C.B.positionAtEnd(&trueBlk);
+  C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(1.0));
+  C.B.br(mergeBlk.name);
+  C.B.positionAtEnd(&mergeBlk);
+  return C.B.load_ty(C.B.typeF64(), slot);
+}
+
+void impl_emit_f64_unary(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& operField,
+                         const std::string& operandField) {
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  const auto* operand = child_field(node, operandField);
+  ValueId v = (operand && C.val.count(operand)) ? C.val[operand] : C.B.const_f64(0.0);
+  if (oper == "-") {
+    C.val[&node] = C.B.sub_f64(C.B.const_f64(0.0), v);
+  } else if (oper == "not") {
+    ValueId cond = C.B.fcmp_f64(ICmpPred::EQ, v, C.B.const_f64(0.0));
+    C.val[&node] = f64_from_bool(C, cond);
+  } else {
+    C.val[&node] = v; // '+' or unknown: pass-through
+  }
+}
+
+void impl_emit_f64_binary(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& operField,
+                          const std::string& lhsField,
+                          const std::string& rhsField) {
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  ValueId L = (lhsNode && C.val.count(lhsNode)) ? C.val[lhsNode] : C.B.const_f64(0.0);
+  ValueId R = (rhsNode && C.val.count(rhsNode)) ? C.val[rhsNode] : C.B.const_f64(0.0);
+  // Arithmetic
+  if (oper == "+") { C.val[&node] = C.B.add_f64(L, R); return; }
+  if (oper == "-") { C.val[&node] = C.B.sub_f64(L, R); return; }
+  if (oper == "*") { C.val[&node] = C.B.mul_f64(L, R); return; }
+  if (oper == "/") { C.val[&node] = C.B.fdiv_f64(L, R); return; }
+  if (oper == "^") {
+    Function* powFn = ensure_fn(C, "bubas_pow", C.B.typeF64(),
+                                {C.B.typeF64(), C.B.typeF64()});
+    C.val[&node] = C.B.call(*powFn, {L, R}, C.B.typeF64());
+    return;
+  }
+  // Relational — produce 0.0/1.0
+  if (oper == "=")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::EQ,  L, R)); return; }
+  if (oper == "<>") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::NE,  L, R)); return; }
+  if (oper == "<")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLT, L, R)); return; }
+  if (oper == "<=") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLE, L, R)); return; }
+  if (oper == ">")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGT, L, R)); return; }
+  if (oper == ">=") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGE, L, R)); return; }
+  // Logical — both operands as booleans, result as 0.0/1.0
+  if (oper == "and") {
+    ValueId li = C.B.fcmp_f64(ICmpPred::NE, L, C.B.const_f64(0.0));
+    ValueId ri = C.B.fcmp_f64(ICmpPred::NE, R, C.B.const_f64(0.0));
+    C.val[&node] = f64_from_bool(C, C.B.and_i64(li, ri));
+    return;
+  }
+  if (oper == "or") {
+    ValueId li = C.B.fcmp_f64(ICmpPred::NE, L, C.B.const_f64(0.0));
+    ValueId ri = C.B.fcmp_f64(ICmpPred::NE, R, C.B.const_f64(0.0));
+    C.val[&node] = f64_from_bool(C, C.B.or_i64(li, ri));
+    return;
+  }
+  C.val[&node] = C.B.const_f64(0.0); // fallback
+}
+
+void impl_load_f64_var(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& identField,
+                       const std::string& roleField,
+                       const std::string& addrRole) {
+  std::string name;
+  node.getFieldStr(identField, name);
+  if (name.empty()) return;
+  // Get or create the f64 alloca for this variable name
+  ValueId slot = kNoValue;
+  auto it = C.namedSlots.find(name);
+  if (it != C.namedSlots.end()) {
+    slot = it->second;
+  } else {
+    slot = C.B.alloca_ty(C.B.typeF64());
+    C.namedSlots[name] = slot;
+  }
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role == addrRole)
+    C.addr[&node] = slot;
+  else
+    C.val[&node] = C.B.load_ty(C.B.typeF64(), slot);
+}
+
+void impl_lower_f64_assign(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node,
+                           const std::string& lhsField,
+                           const std::string& rhsField) {
+  const auto* rhsNode = child_field(node, rhsField);
+  const auto* lhsNode = child_field(node, lhsField);
+  if (!lhsNode || !rhsNode) return;
+  if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+  ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
+  if (addrV == kNoValue) return;
+  ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
+  if (rhsV == kNoValue) return;
+  C.B.store_ty(C.B.typeF64(), addrV, rhsV);
+}
+
+void impl_lower_basic_stop(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node) {
+  (void)node;
+  if (!block_has_terminator(C.B.BB))
+    C.B.ret_i32(C.B.const_i64(0));
+}
+
+void impl_lower_basic_print(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& sequenceField,
+                            const std::string& printNumFn,
+                            const std::string& printStrFn,
+                            const std::string& printNlFn,
+                            const std::string& printTabFn) {
+  auto* f64Ty  = C.B.typeF64();
+  auto* i8Ptr  = C.B.typePtr(C.B.typeI8());
+  auto* voidTy = C.B.typeVoid();
+  Function* fnNum = ensure_fn(C, printNumFn, voidTy, {f64Ty});
+  Function* fnStr = ensure_fn(C, printStrFn, voidTy, {i8Ptr});
+  Function* fnNl  = ensure_fn(C, printNlFn,  voidTy, {});
+  Function* fnTab = ensure_fn(C, printTabFn, voidTy, {});
+  const auto* seqHead = child_field(node, sequenceField);
+  const auto  items   = collect_sequence_items(seqHead);
+  bool lastWasSep = false;
+  for (const auto* item : items) {
+    const ::bucle::ast::BaseASTNode* exprChild = nullptr;
+    if (item->getField("EXPRESSION", exprChild) && exprChild) {
+      // Expression item: evaluate and print
+      if (C.lowerExprCallback) C.lowerExprCallback(exprChild);
+      ValueId val = C.val.count(exprChild) ? C.val[exprChild] : kNoValue;
+      // Detect string by presence of "text" scalar field (StringASTNode has it)
+      std::string textVal;
+      if (exprChild->getField("text", textVal)) {
+        if (val == kNoValue) val = C.B.const_cstr("");
+        (void)C.B.call(*fnStr, {val}, voidTy);
+      } else {
+        if (val == kNoValue) val = C.B.const_f64(0.0);
+        (void)C.B.call(*fnNum, {val}, voidTy);
+      }
+      lastWasSep = false;
+    } else {
+      // Separator item
+      std::string sep;
+      item->getFieldStr("separator", sep);
+      if (sep == "comma")
+        (void)C.B.call(*fnTab, {}, voidTy);
+      // "semicolon": silent — items abut each other
+      lastWasSep = true;
+    }
+  }
+  // Trailing newline unless suppressed by a trailing separator
+  if (!lastWasSep)
+    (void)C.B.call(*fnNl, {}, voidTy);
+}
+
+void impl_lower_basic_program(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& linesField) {
+  // Find or create main()
+  Function* mainFn = nullptr;
+  for (auto& f : C.M.funcs) if (f.name == "main") { mainFn = &f; break; }
+  if (!mainFn) {
+    auto* fnT = C.B.typeFn(C.B.typeI32(), {});
+    mainFn = &C.B.createFunction("main", fnT);
+    BasicBlock& entry = C.B.createBlock(*mainFn, "entry");
+    C.B.positionAtEnd(&entry);
+    C.currentFn = mainFn;
+  }
+  // Iterate program lines as statements
+  const auto* linesHead = child_field(node, linesField);
+  for (const auto* line : collect_sequence_items(linesHead))
+    if (C.lowerStmtCallback) C.lowerStmtCallback(line);
+  // Terminate main if needed
+  if (!block_has_terminator(C.B.BB))
+    C.B.ret_i32(C.B.const_i64(0));
+}
+
 } // namespace bucle::lower::ops

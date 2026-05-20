@@ -215,6 +215,68 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& implField,
                              const std::string& returnTypeField);
 
+// ---- f64-typed opcodes (no semantic analysis required) ----
+// For languages such as BUBAS where all numeric values are doubles and variables
+// are resolved by name rather than through a semantic symbol table.
+
+// Emits a double constant from a scalar double field (no sem type lookup).
+void impl_emit_f64_const(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& valueField);
+
+// f64 unary: '+' pass-through; '-' negates; 'not' emits 0.0/1.0 boolean NOT.
+void impl_emit_f64_unary(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& operField,
+                         const std::string& operandField);
+
+// f64 binary arithmetic (+,-,*,/,^) and relational/logical ops.
+// Relational ops (=,<>,<,<=,>,>=) produce 0.0 (false) or 1.0 (true).
+// 'and'/'or' treat non-zero as true and return 0.0 or 1.0.
+// '^' calls an external bubas_pow(f64,f64)->f64.
+void impl_emit_f64_binary(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& operField,
+                          const std::string& lhsField,
+                          const std::string& rhsField);
+
+// Name-based f64 variable: creates an f64 alloca in C.namedSlots on first use.
+// Loads the value into C.val (read) or stores the slot in C.addr (assignment target).
+void impl_load_f64_var(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& identField,
+                       const std::string& roleField,
+                       const std::string& addrRole);
+
+// Evaluates RHS then LHS (in address context); stores f64 from C.val to C.addr.
+void impl_lower_f64_assign(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node,
+                           const std::string& lhsField,
+                           const std::string& rhsField);
+
+// Emits ret i32 0 — BASIC STOP statement.
+void impl_lower_basic_stop(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node);
+
+// BASIC PRINT statement: iterates the SEQUENCE child.
+// For each PrintExpressionItemASTNode calls printNumFn or printStrFn (detected by
+// presence of a "text" scalar field on the expression node).
+// PrintSeparatorItemASTNode "comma" calls printTabFn; "semicolon" is silent.
+// A trailing newline (printNlFn) is emitted unless the last item was a separator.
+void impl_lower_basic_print(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& sequenceField,
+                            const std::string& printNumFn,
+                            const std::string& printStrFn,
+                            const std::string& printNlFn,
+                            const std::string& printTabFn);
+
+// BASIC program block: creates main() with an entry block, iterates the
+// linesField sequence as statements, then emits ret i32 0 if unterminated.
+void impl_lower_basic_program(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& linesField);
+
 } // namespace bucle::lower::ops
 
 #endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP

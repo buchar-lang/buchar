@@ -449,6 +449,64 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // ---- f64-typed / BASIC opcodes ----
+
+  if (op == "emit_f64_const") {
+    ops::impl_emit_f64_const(C_, node, args.value("valueField", "value"));
+    return true;
+  }
+
+  if (op == "emit_f64_unary") {
+    ops::impl_emit_f64_unary(C_, node,
+      args.value("operField",    "oper"),
+      args.value("operandField", "OPERAND"));
+    return true;
+  }
+
+  if (op == "emit_f64_binary") {
+    ops::impl_emit_f64_binary(C_, node,
+      args.value("operField", "oper"),
+      args.value("lhsField",  "LHS"),
+      args.value("rhsField",  "RHS"));
+    return true;
+  }
+
+  if (op == "load_f64_var") {
+    ops::impl_load_f64_var(C_, node,
+      args.value("identField", "identifier"),
+      args.value("roleField",  "role"),
+      args.value("addrRole",   "assignment_target"));
+    return true;
+  }
+
+  if (op == "lower_f64_assign") {
+    ops::impl_lower_f64_assign(C_, node,
+      args.value("lhsField", "TARGET"),
+      args.value("rhsField", "VALUE"));
+    return true;
+  }
+
+  if (op == "lower_basic_stop") {
+    ops::impl_lower_basic_stop(C_, node);
+    return true;
+  }
+
+  if (op == "lower_basic_print") {
+    ops::impl_lower_basic_print(C_, node,
+      args.value("sequenceField", "SEQUENCE"),
+      args.value("printNumFn",    "bubas_print_number"),
+      args.value("printStrFn",    "bubas_print_string"),
+      args.value("printNlFn",     "bubas_print_newline"),
+      args.value("printTabFn",    "bubas_print_tab"));
+    return true;
+  }
+
+  if (op == "lower_basic_program") {
+    ops::impl_lower_basic_program(C_, node,
+      args.value("linesField", "LINES"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

@@ -98,7 +98,7 @@ tests/bubas/
 
 ---
 
-#### BUBAS-6 — BIR lowering roadmap
+#### BUBAS-6 — BIR lowering
 
 Depends on: BUBAS-5 golden tests passing (parser correct by definition).
 
@@ -128,21 +128,102 @@ while (true) {
 `NEXT` increments the variable, tests the limit, and either sets `pc = loop_entry_pc`
 or falls through.
 
+**Both pipelines from day one (P6 rule):** Every BIR phase implements the hardcoded
+`BirLowererVisitor` path and the dynamic parametric-ops path simultaneously, validated
+by `tests/bubas/harness/run_compile.py` before any execution goldens are committed.
+
+---
+
+BIR-infra complete — see `done.md`.
+
+---
+
 **Phase BIR-1 — Simple statements (LET, PRINT, STOP):**
 
-- Variable table: map of name → BIR local (double for numeric, i8* for string).
-- LET: evaluate expression, store to variable.
-- PRINT: evaluate each item in the sequence; emit runtime calls for `;` / `,` / newline.
-- STOP: emit `return 0` or a trap.
-- Runtime library stubs: `bubas_print_number`, `bubas_print_string`,
-  `bubas_print_newline`, `bubas_print_tab`.
+*Hardcoded path:*
+
+- MODIFY `languages/bubas/lowering/include/.../context.hpp` — add `Hooks` struct with
+  four declarations (`ensure_print_number`, `ensure_print_string`, `ensure_print_newline`,
+  `ensure_print_tab`); add `varSlots` (`std::unordered_map<std::string, ValueId>`) and
+  `isStr` (`std::unordered_map<const BaseASTNode*, bool>`) to `Context`
+- MODIFY `languages/bubas/lowering/src/context.cpp` — implement four hook functions;
+  each uses `find_fn`/`createFunction` pattern to declare BIR external functions:
+  `bubas_print_number(f64)`, `bubas_print_string(i8*)`, `bubas_print_newline()`,
+  `bubas_print_tab()`
+- MODIFY `languages/bubas/lowering/include/.../bir_lowerer.hpp` — declare visit()
+  overrides for BIR-1 nodes; declare `lowerExprTree`, `lowerStatement`, `ensureMain`,
+  `ensureVarSlot`, `isStringExpr`, `forEachSequenceItem` helpers
+- MODIFY `languages/bubas/lowering/src/bir_lowerer.cpp` — implement:
+  - `NumberASTNode` → `const_f64(value)`, mark `isStr = false`
+  - `StringASTNode` → `const_cstr(text)`, mark `isStr = true`
+  - `IdentifierASTNode` → load f64 from `varSlots` or set `addr` (by role `"assignment_target"`)
+  - `UnaryOperatorASTNode` → f64 +/- pass-through or negate
+  - `BinaryOperatorASTNode` → f64 +,-,*,/ (arithmetic only in BIR-1; relational deferred to BIR-2)
+  - `AssignmentASTNode` → `lowerExprTree(VALUE)`, `lowerExprTree(TARGET)`, `store_ty(f64, addr, rhs)`
+  - `PrintStatementASTNode` → iterate SEQUENCE via `forEachSequenceItem`; dispatch
+    print_number or print_string based on `isStr`; emit newline unless trailing separator
+  - `StopStatementASTNode` → `ret i32 0`
+  - `ProgramBlockASTNode` → `ensureMain()`, iterate LINES sequence, `ret i32 0` if unterminated
+  - `ProgramLineASTNode` → iterate STATEMENTS sequence via `forEachSequenceItem`
+- MODIFY `languages/bubas/lowering/src/lowering_engine.cpp` — replace no-op stub:
+  `const_cast<BaseASTNode&>(root).accept(visitor)`
+
+*Runtime (separate file — Decision A):*
+
+- NEW `languages/bubas/runtime/bubas_runtime.cpp` — `extern "C"` implementations:
+  - `bubas_print_number(double v)` — `printf("%g", v)`
+  - `bubas_print_string(const char* s)` — `printf("%s", s)`
+  - `bubas_print_newline()` — `putchar('\n')`
+  - `bubas_print_tab()` — advance to next 14-column tab zone
+- MODIFY `languages/bubas/cmake/bubas_init.cmake` — add
+  `languages/bubas/runtime/bubas_runtime.cpp` to `_BUBAS_LOWER_SRCS` (or a new
+  `_BUBAS_RUNTIME_SRCS` appended to provider adapter sources)
+
+*Dynamic path (uses BIR-infra ops):*
+
+- MODIFY `languages/bubas/lowering/src/package.cpp` — add BIR-1 node → op mappings:
+  - `NumberASTNode` → `emit_f64_const` (valueField = `"value"`)
+  - `StringASTNode` → `emit_const_cstr` (value.name = `"text"`)
+  - `IdentifierASTNode` → `load_f64_var` (identField = `"identifier"`, roleField = `"role"`, addrRole = `"assignment_target"`)
+  - `UnaryOperatorASTNode` → `emit_f64_unary` (operField = `"oper"`, operandField = `"OPERAND"`)
+  - `BinaryOperatorASTNode` → `emit_f64_binary` (operField = `"oper"`, lhsField = `"LHS"`, rhsField = `"RHS"`)
+  - `AssignmentASTNode` → `lower_f64_assign` (lhsField = `"TARGET"`, rhsField = `"VALUE"`)
+  - `StopStatementASTNode` → `lower_basic_stop`
+  - `PrintStatementASTNode` → `lower_basic_print` (sequenceField = `"SEQUENCE"`,
+    printNumFn = `"bubas_print_number"`, printStrFn = `"bubas_print_string"`,
+    printNlFn = `"bubas_print_newline"`, printTabFn = `"bubas_print_tab"`)
+  - `ProgramBlockASTNode` → `lower_basic_program` (linesField = `"LINES"`)
+  - `ProgramLineASTNode` → `lower_sequence_stmts` (sequenceField = `"STATEMENTS"`)
+  - `SequenceItemASTNode` → no-op
+
+*Execution harness:*
+
+- NEW `tests/bubas/harness/run_compile.py` — drives `bubas compile` in both dynamic and
+  hardcoded modes; diffs output; mirrors `run_sem.py` structure; exit 0 = all pass
+- NEW `tests/bubas/compile_golden/t01_let_print.txt` — expected stdout for t01
+
+Validation:
+
+- `cmake --build out\build\clang-release-win -- -j 1`
+- `python tests/bubas/harness/run_parse.py` — 10/10 (no parser regressions)
+- `python tests/bubas/harness/run_compile.py` — t01 passes both pipelines
+- `python tests/harness/python/run_sem.py` — PASCALLI unaffected
+
+---
 
 **Phase BIR-2 — IF/THEN:**
 
-- Evaluate condition (double); branch on != 0.
-- THEN branch is a sequence of statements followed by fall-through to the next pc step.
+New op needed: `lower_basic_if` (condition is f64; convert to i1 via `fcmp_f64(NE, v, 0.0)`;
+branch to then-sequence; fall through to merge). P3 change + package.cpp entry.
+
+- Evaluate condition (f64); branch on `!= 0.0`.
+- THEN branch is a statement sequence followed by fall-through to the next line.
 
 **Phase BIR-3 — GOTO / GOSUB / RETURN (line dispatch):**
+
+State-machine construction spans the whole program, not single nodes — dynamic pipeline
+strategy for this phase to be decided at implementation time (may require a whole-program
+op or remain hardcoded-only with dynamic path as a no-op wrapper).
 
 - Build a line-number → block-label map from the program AST.
 - GOTO: set `pc` and continue.
@@ -181,6 +262,12 @@ or falls through.
 - Math functions: link to `libm` (`sin`, `cos`, `exp`, `log`, `sqrt`, `fabs`, `floor`).
 - RND: `bubas_rnd()` (seeded `drand48` or equivalent).
 - Error handling: BASIC error codes for NEXT without FOR, RETURN without GOSUB, etc.
+
+**After each BIR phase:**
+
+1. `python tests/bubas/harness/run_parse.py` — parser must remain 10/10.
+2. `python tests/bubas/harness/run_compile.py` — both pipelines must match for all covered programs.
+3. Add execution golden for the phase's test programs.
 
 ---
 

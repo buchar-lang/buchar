@@ -67,6 +67,10 @@ struct LoweringContext {
   // Label name → basic block (for goto support; cleared on subroutine entry).
   std::unordered_map<std::string, ::bucle::bir::BasicBlock*> labelBlocks;
 
+  // Named variable slots: used by languages without semantic analysis (e.g. BUBAS).
+  // Keyed by identifier name; value is the alloca ValueId.
+  std::unordered_map<std::string, ::bucle::bir::ValueId> namedSlots;
+
   // Traversal callbacks set by the dynamic interpreter; nullptr in the hardcoded path.
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;
