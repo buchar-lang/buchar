@@ -1,0 +1,11 @@
+// =============================================
+// File: languages\bubas\grammar\bubas.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUBAS's Ultrasimple BUCLE Applied Syntax
+
+#include "modules/bubas_arithmetics.bgsyn"
+#include "modules/bubas_strings.bgsyn"
+#include "modules/bubas_statements.bgsyn"
+
+<start> = <program> ;

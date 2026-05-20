@@ -1,0 +1,104 @@
+// =============================================
+// File: languages\bubas\grammar\modules\bubas_strings.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUBAS's Ultrasimple BUCLE Applied Syntax
+
+// ─────────────────────────────────────────────────────────────────────────────
+// String literal
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string> =
+    @ : {
+            CREATE RA StringASTNode;
+            SETA text @;
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// String expression: concatenation with '+'
+// Same operator-node-first pattern as numeric expressions.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_expression> =
+    <string_factor>
+    [ '+' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '+';
+            PUSH RA
+        }
+      <string_factor> : {
+            POP RA;                              // RA = rhs
+            POP RB;                              // RB = BinaryOperatorASTNode
+            POP RC;                              // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// String factors
+// Identifier used as string variable: role set here, semantic pass validates '$' suffix.
+// FN calls reuse <fn_call>; semantic pass determines return type from callee name.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_factor> =
+    <string>
+    ,
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA identifier $;
+            SETA role 'string_variable';
+            PUSH RA
+        }
+    ,
+    <string_function_call>
+    ,
+    <fn_call>
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Built-in string functions
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_function_call> =
+    'CHR$' <numeric_primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'CHR$';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ,
+    'STR$' <numeric_primary> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'STR$';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ,
+    'VAL$' <string_function_argument> : {
+            POP RA;
+            CREATE RB StringUnaryFunctionASTNode;
+            SETB name 'VAL$';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ;
+
+<string_function_argument> =
+    <string>
+    ,
+    '(' <string_expression> ')'
+    ,
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA identifier $;
+            SETA role 'string_variable';
+            PUSH RA
+        }
+    ;

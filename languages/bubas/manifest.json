@@ -1,0 +1,133 @@
+{
+  "language": "bubas",
+  "version": "0.0.1",
+  "acronym": "BUBAS’s Ultrasimple BUCLE Applied Syntax",
+
+  "grammar": {
+    "main": "languages/bubas/grammar/bubas.bgsyn",
+    "includePaths": [
+      "languages/bubas/grammar/modules"
+    ]
+  },
+
+  "ast": {
+    "enabled": true,
+    "main": "languages/bubas/ast/bubas_ast.json",
+    "outRoot": "out/generated/languages/bubas/ast"
+  },
+
+  "generator": {
+    "clean": true,
+
+    "enabled": {
+      "lexer": true,
+      "parser": true
+    },
+
+    "outRoot": "out/generated/languages/bubas",
+
+    "lexer": {
+      "clean": true,
+      "ns": "bucle::langs::bubas::lexer",
+      "func": "makeBubasLexerSpec",
+      "header_guard": "BUCLE_LANGS_BUBAS_LEXER_HPP",
+      "enum_prefix": "TK_",
+      "ids_base": 1000,
+      "identifiersCaseSensitive": false,
+      "emit_banner": true,
+      "out": {
+        "cpp": "${outRoot}/lexer/src/bubas_lexspec.cpp",
+        "hpp": "${outRoot}/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp",
+        "ini": ""
+      },
+      "spec": {
+        "identifiersCaseSensitive": false,
+        "skipCommentsToWhitespace": true,
+        "handleDirectives": true,
+        "emitNewline": true,
+        "includePaths": ["."],
+        "delimiters": [
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "REM",  "close": "\\n", "isComment": true,     "includeDelims": false }
+        ]
+      }
+    },
+
+    "parser": {
+      "clean": true,
+      "ns": "bucle::langs::bubas::parser",
+      "class": "BubasParser",
+      "token_prefix": "TOK_",
+      "deterministic": true,
+
+      "scaffold": {
+        "out_hpp": "${outRoot}/parser/include/bucle/langs/bubas/parser/bubas_parser.hpp",
+        "out_cpp": "${outRoot}/parser/src/bubas_parser.cpp",
+        "out_tokens_hpp": "${outRoot}/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp"
+      },
+
+      "rules": {
+        "clean": true,
+        "out_dir": "${outRoot}/parser/src",
+        "split": "per-source",
+        "rules_subdir": "rules",
+        "emit_banner": true,
+        "header": "${outRoot}/parser/include/bucle/langs/bubas/parser/bubas_parser.hpp",
+        "common_header": "bubas_parser_common.hpp"
+      },
+
+      "dump": {
+        "ir": false,
+        "by_source": true,
+        "show_code": false,
+        "snippet_max": 80,
+        "only": false
+      }
+    }
+  },
+
+  "init": {
+    "enabled": true,
+    "outRoot": "out/generated/languages/bubas/init",
+    "passAliases": {
+      "resolve-uses":     "ModuleResolution",
+      "build-scopes":     "BuildScopes",
+      "collect-decls":    "CollectDecls",
+      "resolve-names":    "ResolveNames",
+      "resolve-builtins": "ResolveBuiltins",
+      "resolve-types":    "ResolveTypes",
+      "wire-uses":        "ResolveNames"
+    },
+    "defaultPassPlan": [
+      "resolve-uses", "build-scopes", "collect-decls", "resolve-names", "resolve-builtins", "resolve-types"
+    ]
+  },
+
+  "scaffold": {
+    "enabled": true,
+    "lowerContextComment": "Add language-specific runtime shim handles (see lower_hooks.cpp)."
+  },
+
+  "tools": {
+    "enabled": true,
+    "binaryName": "bubas",
+    "outRoot": "out/generated/languages/bubas/tools"
+  },
+
+  "submit": {
+    "sourceRoot": "out/generated/languages/${language}",
+    "destRoot": "languages/${language}",
+    "artifacts": {
+      "ast":      { "from": "ast",      "to": "ast"      },
+      "sem":      { "from": "sem",      "to": "sem"      },
+      "lowering": { "from": "lowering", "to": "lowering" },
+      "lexer":    { "from": "lexer",    "to": "lexer"    },
+      "parser":   { "from": "parser",   "to": "parser"   },
+      "init":          { "from": "init",          "to": "." },
+      "init-scaffold": { "from": "init/scaffold", "to": "." },
+      "tools":         { "from": "tools",         "to": "tools" }
+    },
+    "backup": false,
+    "clean": false
+  }
+}

@@ -1,0 +1,22 @@
+// =============================================
+// File: languages\bubas\grammar\bubas.gbsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUBAS’s Ultrasimple BUCLE Applied Syntax
+
+#include "modules/pascalli_arithmetics.bgsyn"
+#include "modules/pascalli_conditionals.bgsyn"
+#include "modules/pascalli_constants.bgsyn"
+#include "modules/pascalli_declarations.bgsyn"
+#include "modules/pascalli_labels.bgsyn"
+#include "modules/pascalli_loops.bgsyn"
+#include "modules/pascalli_parameters.bgsyn"
+#include "modules/pascalli_procedures.bgsyn"
+#include "modules/pascalli_statements.bgsyn"
+#include "modules/pascalli_types.bgsyn"
+#include "modules/pascalli_values.bgsyn"
+#include "modules/pascalli_variables.bgsyn"
+
+<start> =
+    <program_sequence> 
+    ;

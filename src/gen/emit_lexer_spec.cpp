@@ -182,6 +182,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     spec.identifiersCaseSensitive = opt.identifiersCaseSensitive;
     spec.skipCommentsToWhitespace = opt.spec_skipCommentsToWhitespace;
     spec.handleDirectives         = opt.spec_handleDirectives;
+    spec.emitNewline              = opt.spec_emitNewline;
 
     // 2) enum-name collision validation with the chosen prefix
     bool enumOk = true;
@@ -304,6 +305,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     c << indent(2) << "spec.identifiersCaseSensitive = " << (opt.identifiersCaseSensitive ? "true" : "false") << ";\n";
     c << indent(2) << "spec.skipCommentsToWhitespace = " << (opt.spec_skipCommentsToWhitespace ? "true" : "false") << ";\n";
     c << indent(2) << "spec.handleDirectives = " << (opt.spec_handleDirectives ? "true" : "false") << ";\n";
+    c << indent(2) << "spec.emitNewline = " << (opt.spec_emitNewline ? "true" : "false") << ";\n";
 
     // Include paths (from manifest)
     for (const auto& p : opt.spec_includePaths) {

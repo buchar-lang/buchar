@@ -1,0 +1,219 @@
+{
+  "language": "bubas",
+  "cppNamespace": "bucle::langs::bubas::ast",
+  "visitorNamespace": "bucle::langs::bubas::lowering",
+  "visitorName": "IBubasVisitor",
+  "acceptHookHeader": "bucle/langs/bubas/ast/accept_hook.hpp",
+  "acceptHookMacro": "BUBAS_ACCEPT",
+  "batches": [
+    {
+      "name": "bubas_values",
+      "registerFunction": "registerValuesNodes",
+      "nodes": [
+        {
+          "name": "IdentifierASTNode",
+          "fields": [
+            { "name": "identifier", "kind": "scalar", "type": "string" },
+            { "name": "role",       "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "NumberASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "double" },
+            { "name": "text",  "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "StringASTNode",
+          "fields": [
+            { "name": "text", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "RandomNumberASTNode",
+          "fields": []
+        },
+        {
+          "name": "ArrayAccessASTNode",
+          "fields": [
+            { "name": "ARRAY_VAR", "kind": "child" },
+            { "name": "INDEX",     "kind": "child" },
+            { "name": "role",      "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "LineNumberASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "double" }
+          ]
+        },
+        {
+          "name": "SequenceItemASTNode",
+          "fields": [
+            { "name": "ITEM", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "bubas_arithmetics",
+      "registerFunction": "registerArithmeticsNodes",
+      "nodes": [
+        {
+          "name": "UnaryOperatorASTNode",
+          "fields": [
+            { "name": "oper",    "kind": "scalar", "type": "string" },
+            { "name": "OPERAND", "kind": "child" }
+          ]
+        },
+        {
+          "name": "BinaryOperatorASTNode",
+          "fields": [
+            { "name": "oper", "kind": "scalar", "type": "string" },
+            { "name": "LHS",  "kind": "child" },
+            { "name": "RHS",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "NumericUnaryFunctionASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" },
+            { "name": "ARG",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "FunctionCallASTNode",
+          "fields": [
+            { "name": "CALLEE",    "kind": "child" },
+            { "name": "ARGUMENTS", "kind": "child" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "bubas_strings",
+      "registerFunction": "registerStringsNodes",
+      "nodes": [
+        {
+          "name": "StringUnaryFunctionASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" },
+            { "name": "ARG",  "kind": "child" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "name": "bubas_statements",
+      "registerFunction": "registerStatementsNodes",
+      "nodes": [
+        {
+          "name": "ProgramBlockASTNode",
+          "fields": [
+            { "name": "LINES", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ProgramLineASTNode",
+          "fields": [
+            { "name": "LINE_NUMBER", "kind": "child" },
+            { "name": "STATEMENTS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "AssignmentASTNode",
+          "fields": [
+            { "name": "TARGET", "kind": "child" },
+            { "name": "VALUE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "PrintStatementASTNode",
+          "fields": [
+            { "name": "SEQUENCE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "PrintExpressionItemASTNode",
+          "fields": [
+            { "name": "EXPRESSION", "kind": "child" }
+          ]
+        },
+        {
+          "name": "PrintSeparatorItemASTNode",
+          "fields": [
+            { "name": "separator", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "InputStatementASTNode",
+          "fields": [
+            { "name": "TARGET", "kind": "child" }
+          ]
+        },
+        {
+          "name": "IfStatementASTNode",
+          "fields": [
+            { "name": "CONDITION",   "kind": "child" },
+            { "name": "THEN_BRANCH", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ForStatementASTNode",
+          "fields": [
+            { "name": "VARIABLE", "kind": "child" },
+            { "name": "FROM",     "kind": "child" },
+            { "name": "TO",       "kind": "child" },
+            { "name": "STEP",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "NextStatementASTNode",
+          "fields": [
+            { "name": "VARIABLE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "GotoStatementASTNode",
+          "fields": [
+            { "name": "TARGET", "kind": "child" }
+          ]
+        },
+        {
+          "name": "GosubStatementASTNode",
+          "fields": [
+            { "name": "TARGET", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ReturnStatementASTNode",
+          "fields": []
+        },
+        {
+          "name": "FunctionDeclarationASTNode",
+          "fields": [
+            { "name": "NAME",       "kind": "child" },
+            { "name": "PARAMETERS", "kind": "child" },
+            { "name": "BODY",       "kind": "child" }
+          ]
+        },
+        {
+          "name": "DimStatementASTNode",
+          "fields": [
+            { "name": "IDENT",      "kind": "child" },
+            { "name": "DIMENSIONS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "StopStatementASTNode",
+          "fields": []
+        }
+      ]
+    }
+  ]
+}

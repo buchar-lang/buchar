@@ -128,6 +128,8 @@ int run_lex(const LexOptions& opt) {
               spec.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), spec.skipCommentsToWhitespace);
             if (Jspec.contains("handleDirectives"))
               spec.handleDirectives = B(JG(Jspec, "handleDirectives"), spec.handleDirectives);
+            if (Jspec.contains("emitNewline"))
+              spec.emitNewline = B(JG(Jspec, "emitNewline"), spec.emitNewline);
 
             if (Jspec.contains("includePaths")) {
               const auto& arr = JG(Jspec, "includePaths");

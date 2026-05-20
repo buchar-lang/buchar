@@ -31,6 +31,7 @@ struct GenOptions {
     // Top-level flags
     bool spec_skipCommentsToWhitespace = true;
     bool spec_handleDirectives         = false;
+    bool spec_emitNewline              = false;
     // Optional include paths for the lexer engine (#include support etc.)
     std::vector<std::string> spec_includePaths;
 

@@ -1,0 +1,390 @@
+// =============================================
+// File: languages\bubas\grammar\modules\bubas_statements.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUBAS's Ultrasimple BUCLE Applied Syntax
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Program structure
+// A program is one or more numbered lines separated by newlines.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<program> =
+    [nl]*                                        // skip leading blank lines
+    <program_line> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP                         // [head, tail=head]
+        }
+    [ [nl]* <program_line> : {
+            POP RA;                              // RA = new ProgramLineASTNode
+            POP RB;                              // RB = tail SequenceItemASTNode
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                              // new tail
+        }
+    ]* : {
+            POP RB;                              // drop tail → [head]
+            POP RA;                              // sequence head
+            CREATE RB ProgramBlockASTNode;
+            SETNODEB LINES RA;
+            PUSH RB
+        }
+    ;
+
+<program_line> =
+    <line_number> <statement_sequence> : {
+            POP RA;                              // RA = statement sequence head
+            POP RB;                              // RB = LineNumberASTNode
+            CREATE RC ProgramLineASTNode;
+            SETNODEC LINE_NUMBER RB;
+            SETNODEC STATEMENTS RA;
+            PUSH RC
+        }
+    nl [nl]*                                     // consume line-ending newline(s)
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statement sequence (colon-separated on one line)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<statement_sequence> =
+    <statement> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP                         // [head, tail=head]
+        }
+    [ ':' <statement> : {
+            POP RA;                              // RA = next statement
+            POP RB;                              // RB = tail
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC
+        }
+    ]* : {
+            POP RB;                              // drop tail → [head]
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statement dispatcher
+// ─────────────────────────────────────────────────────────────────────────────
+
+<statement> =
+    <let_statement>
+    ,
+    <print_statement>
+    ,
+    <input_statement>
+    ,
+    <if_statement>
+    ,
+    <for_statement>
+    ,
+    <next_statement>
+    ,
+    <goto_statement>
+    ,
+    <gosub_statement>
+    ,
+    <return_statement>
+    ,
+    <def_fn_statement>
+    ,
+    <dim_statement>
+    ,
+    <stop_statement>
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Line number  (dedicated node for interpreter jump tables)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<line_number> =
+    # : {
+            CREATE RA LineNumberASTNode;
+            SETA value #;
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LET  — assignment
+// ─────────────────────────────────────────────────────────────────────────────
+
+<let_statement> =
+    'let' <identifier> '=' <expression> : {
+            POP RA;                              // RA = value expression
+            POP RB;                              // RB = target identifier
+            SETB role 'assignment_target';
+            CREATE RC AssignmentASTNode;
+            SETNODEC TARGET RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRINT  — output with optional ZX-BASIC separators (; ,)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<print_statement> =
+    'print' : {
+            PUSHTOKEN;
+        }
+    <print_sequence_opt>
+    ;
+
+<print_sequence_opt> =
+    <print_sequence> : {
+            POP RA;                              // RA = sequence head
+            CREATE RB PrintStatementASTNode;
+            POPTOKENB;
+            SETNODEB SEQUENCE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+            CREATE RA PrintStatementASTNode;
+            POPTOKENA;
+            PUSH RA
+        }
+    ;
+
+// Build a SequenceItemASTNode chain of PrintExpressionItemASTNode /
+// PrintSeparatorItemASTNode elements.
+<print_sequence> =
+    <print_element> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP
+        }
+    [ <print_element> : {
+            POP RA;
+            POP RB;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC
+        }
+    ]* : {
+            POP RB;                              // drop tail → [head]
+        }
+    ;
+
+<print_element> =
+    <expression> : {
+            CREATE RA PrintExpressionItemASTNode;
+            POP RB;
+            SETNODEA EXPRESSION RB;
+            PUSH RA
+        }
+    ,
+    ';' : {
+            CREATE RA PrintSeparatorItemASTNode;
+            SETA separator ';';
+            PUSH RA
+        }
+    ,
+    ',' : {
+            CREATE RA PrintSeparatorItemASTNode;
+            SETA separator ',';
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INPUT  — read one variable from the user
+// ─────────────────────────────────────────────────────────────────────────────
+
+<input_statement> =
+    'input' <identifier> : {
+            POP RA;                              // RA = target identifier
+            SETA role 'input_target';
+            CREATE RB InputStatementASTNode;
+            SETNODEB TARGET RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IF  — conditional (no ELSE in ZX-BASIC line-IF)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<if_statement> =
+    'if' <numeric_expression> : {
+            POP RA;                              // RA = condition
+            CREATE RB IfStatementASTNode;
+            SETNODEB CONDITION RA;
+            PUSH RB
+        }
+    'then' <statement_sequence> : {
+            POP RA;                              // RA = then-branch head
+            POP RB;                              // RB = IfStatementASTNode
+            SETNODEB THEN_BRANCH RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FOR / NEXT
+// ─────────────────────────────────────────────────────────────────────────────
+
+<for_statement> =
+    'for' <identifier> : {
+            POP RA;                              // RA = loop variable
+            SETA role 'loop_variable';
+            CREATE RB ForStatementASTNode;
+            SETNODEB VARIABLE RA;
+            PUSH RB
+        }
+    '=' <numeric_expression> : {
+            POP RA;                              // RA = FROM expression
+            POP RB;                              // RB = ForStatementASTNode
+            SETNODEB FROM RA;
+            PUSH RB
+        }
+    'to' <numeric_expression> : {
+            POP RA;                              // RA = TO expression
+            POP RB;                              // RB = ForStatementASTNode
+            SETNODEB TO RA;
+            PUSH RB
+        }
+    <step_value_controller>
+    ;
+
+// Optional STEP clause. When absent, STEP child stays null; interpreter uses 1.0.
+<step_value_controller> =
+    'STEP' <numeric_expression> : {
+            POP RA;                              // RA = step expression
+            POP RB;                              // RB = ForStatementASTNode
+            SETNODEB STEP RA;
+            PUSH RB
+        }
+    ,
+    empty
+    ;
+
+<next_statement> =
+    'next' <identifier> : {
+            POP RA;                              // RA = loop variable
+            CREATE RB NextStatementASTNode;
+            SETNODEB VARIABLE RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GOTO / GOSUB / RETURN
+// ─────────────────────────────────────────────────────────────────────────────
+
+<goto_statement> =
+    'goto' <line_number> : {
+            POP RA;                              // RA = LineNumberASTNode
+            CREATE RB GotoStatementASTNode;
+            SETNODEB TARGET RA;
+            PUSH RB
+        }
+    ;
+
+<gosub_statement> =
+    'gosub' <line_number> : {
+            POP RA;                              // RA = LineNumberASTNode
+            CREATE RB GosubStatementASTNode;
+            SETNODEB TARGET RA;
+            PUSH RB
+        }
+    ;
+
+<return_statement> =
+    'return' : {
+            CREATE RA ReturnStatementASTNode;
+            POPTOKENA;
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DEF FN  — user-defined function (numeric or string; zero or more parameters)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<def_fn_statement> =
+    'def' 'fn' $ : {
+            POP RA;                              // RA = function name identifier
+            SETA role 'function_name';
+            CREATE RB FunctionDeclarationASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '(' <parameter_list> ')' : {
+            POP RA;                              // RA = parameter list head
+            POP RB;                              // RB = FunctionDeclarationASTNode
+            SETNODEB PARAMETERS RA;
+            PUSH RB
+        }
+    '=' <numeric_expression> : {
+            POP RA;                              // RA = function body expression
+            POP RB;                              // RB = FunctionDeclarationASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// Zero or more comma-separated identifier parameters.
+<parameter_list> =
+    <identifier> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP
+        }
+    [ ',' <identifier> : {
+            POP RA;
+            POP RB;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC
+        }
+    ]* : {
+            POP RB;                              // drop tail → [head]
+        }
+    ,
+    empty : {
+            CREATE RA SequenceItemASTNode;       // empty sentinel
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DIM  — array declaration
+// ─────────────────────────────────────────────────────────────────────────────
+
+<dim_statement> =
+    'dim' <identifier> : {
+            POP RA;                              // RA = array name
+            SETA role 'array_name';
+            CREATE RB DimStatementASTNode;
+            SETNODEB IDENT RA;
+            PUSH RB
+        }
+    '(' <dim_argument_list> ')' : {
+            POP RA;                              // RA = dimension list head
+            POP RB;                              // RB = DimStatementASTNode
+            SETNODEB DIMENSIONS RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STOP
+// ─────────────────────────────────────────────────────────────────────────────
+
+<stop_statement> =
+    'stop' : {
+            CREATE RA StopStatementASTNode;
+            POPTOKENA;
+            PUSH RA
+        }
+    ;

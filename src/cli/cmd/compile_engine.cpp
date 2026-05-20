@@ -536,6 +536,7 @@ int run_compile(const CompileOptions& opt) {
           presets.identifiersCaseSensitive = B(JG(Jspec, "identifiersCaseSensitive"), true);
         presets.skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), true);
         presets.handleDirectives         = B(JG(Jspec, "handleDirectives"), true);
+        presets.emitNewline              = B(JG(Jspec, "emitNewline"), false);
 
         if (Jspec.contains("includePaths")) {
           const auto& arr = JG(Jspec, "includePaths");

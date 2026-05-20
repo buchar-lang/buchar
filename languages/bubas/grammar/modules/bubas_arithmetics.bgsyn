@@ -1,0 +1,410 @@
+// =============================================
+// File: languages\bubas\grammar\modules\bubas_arithmetics.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUBAS's Ultrasimple BUCLE Applied Syntax
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Leaf terminals
+// ─────────────────────────────────────────────────────────────────────────────
+
+<identifier> =
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA identifier $;
+            PUSH RA
+        }
+    ;
+
+<number> =
+    # : {
+            CREATE RA NumberASTNode;
+            SETA value #;
+            SETA text @;
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Expression entry points
+// ─────────────────────────────────────────────────────────────────────────────
+
+<expression> =
+    <numeric_expression>
+    ,
+    <string_expression>
+    ;
+
+<numeric_expression> =
+    <or_expression>
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Boolean layer  (or / and / not)
+// Pattern: operator token creates BinaryOperatorASTNode and pushes it,
+// then the rhs is parsed, then action pops rhs/op/lhs and wires them.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<or_expression> =
+    <and_expression>
+    [ 'or' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper 'or';
+            PUSH RA
+        }
+      <and_expression> : {
+            POP RA;                              // RA = rhs
+            POP RB;                              // RB = BinaryOperatorASTNode
+            POP RC;                              // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<and_expression> =
+    <not_expression>
+    [ 'and' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper 'and';
+            PUSH RA
+        }
+      <not_expression> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<not_expression> =
+    'not' <relational_expression> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            SETB oper 'not';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <relational_expression>
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Relational layer  (= <> < <= > >=)
+// <relational_operator> creates and pushes the operator node.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<relational_expression> =
+    <additive_expression>
+    [ <relational_operator> <additive_expression> : {
+            POP RA;                              // RA = rhs
+            POP RB;                              // RB = BinaryOperatorASTNode (from operator rule)
+            POP RC;                              // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]?
+    ;
+
+<relational_operator> =
+    '=' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '=';
+            PUSH RA
+        }
+    ,
+    '<>' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '<>';
+            PUSH RA
+        }
+    ,
+    '<' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '<';
+            PUSH RA
+        }
+    ,
+    '<=' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '<=';
+            PUSH RA
+        }
+    ,
+    '>' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '>';
+            PUSH RA
+        }
+    ,
+    '>=' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '>=';
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Additive layer  (+ -)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<additive_expression> =
+    <multiplicative_expression>
+    [ <additive_operator> <multiplicative_expression> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<additive_operator> =
+    '+' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '+';
+            PUSH RA
+        }
+    ,
+    '-' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '-';
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Multiplicative layer  (* /)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<multiplicative_expression> =
+    <unary_expression>
+    [ <multiplicative_operator> <unary_expression> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<multiplicative_operator> =
+    '*' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '*';
+            PUSH RA
+        }
+    ,
+    '/' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '/';
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Unary layer  (- + pass-through)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<unary_expression> =
+    '-' <power_expression> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            SETB oper '-';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    '+' <power_expression> : {
+            POP RA;
+            CREATE RB UnaryOperatorASTNode;
+            SETB oper '+';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <power_expression>
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Power layer  (^)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<power_expression> =
+    <numeric_primary>
+    [ '^' : {
+            CREATE RA BinaryOperatorASTNode;
+            SETA oper '^';
+            PUSH RA
+        }
+      <numeric_primary> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]?
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Numeric primaries
+// ─────────────────────────────────────────────────────────────────────────────
+
+<numeric_primary> =
+    <number>
+    ,
+    <numeric_function_call>
+    ,
+    <fn_call>
+    ,
+    <identifier> [<subscript_continuation>]?
+    ,
+    'PI' : {
+            CREATE RA NumberASTNode;
+            SETA value 3.141592653589793;
+            PUSH RA
+        }
+    ,
+    'RND' : {
+            CREATE RA RandomNumberASTNode;
+            PUSH RA
+        }
+    ,
+    '(' <numeric_expression> ')'
+    ;
+
+// Zero-or-one subscript: a(i,j) — wraps identifier in ArrayAccessASTNode.
+<subscript_continuation> =
+    '(' : {
+            POP RA;                                // RA = identifier (base variable)
+            CREATE RB ArrayAccessASTNode;
+            SETNODEB ARRAY_VAR RA;
+            PUSH RB
+        }
+    <dim_argument_list> ')' : {
+            POP RA;                                // RA = dimension list head
+            POP RB;                                // RB = ArrayAccessASTNode
+            SETNODEB INDEX RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Built-in numeric functions  e.g. SIN X, SQR X
+// <numeric_unary_function> pushes NumericUnaryFunctionASTNode (name set).
+// Outer rule pops argument and function node, wires ARG, pushes function node.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<numeric_function_call> =
+    <numeric_unary_function> <numeric_primary> : {
+            POP RA;                                // RA = argument
+            POP RB;                                // RB = NumericUnaryFunctionASTNode
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ;
+
+<numeric_unary_function> =
+    'ABS' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'ABS'; PUSH RA }
+    ,
+    'ACS' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'ACS'; PUSH RA }
+    ,
+    'ASN' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'ASN'; PUSH RA }
+    ,
+    'ATN' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'ATN'; PUSH RA }
+    ,
+    'COS' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'COS'; PUSH RA }
+    ,
+    'EXP' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'EXP'; PUSH RA }
+    ,
+    'INT' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'INT'; PUSH RA }
+    ,
+    'LN'  : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'LN';  PUSH RA }
+    ,
+    'SGN' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'SGN'; PUSH RA }
+    ,
+    'SIN' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'SIN'; PUSH RA }
+    ,
+    'SQR' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'SQR'; PUSH RA }
+    ,
+    'TAN' : { CREATE RA NumericUnaryFunctionASTNode; SETA name 'TAN'; PUSH RA }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// User-defined function call: FN name(args) or FN name$(args)
+// Semantic pass determines return type from callee name suffix.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<fn_call> =
+    'FN' $ : {
+            POP RA;                                // RA = function name identifier
+            SETA role 'function_callee';
+            CREATE RB FunctionCallASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB
+        }
+    '(' <fn_argument_list> ')' : {
+            POP RA;                                // RA = argument list head
+            POP RB;                                // RB = FunctionCallASTNode
+            SETNODEB ARGUMENTS RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Argument lists (shared by fn_call and dim subscripts)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<fn_argument_list> =
+    <numeric_expression> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP
+        }
+    [ ',' <numeric_expression> : {
+            POP RA;
+            POP RB;                                // RB = tail
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC
+        }
+    ]* : {
+            POP RB;                                // drop tail, head remains
+        }
+    ,
+    empty : {
+            CREATE RA SequenceItemASTNode;         // empty sentinel
+            PUSH RA
+        }
+    ;
+
+<dim_argument_list> =
+    <numeric_expression> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA; DUP
+        }
+    [ ',' <numeric_expression> : {
+            POP RA;
+            POP RB;
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC
+        }
+    ]* : {
+            POP RB;
+        }
+    ;

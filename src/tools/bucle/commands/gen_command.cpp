@@ -496,6 +496,7 @@ public:
         }
         opt.spec_skipCommentsToWhitespace = B(JG(Jspec, "skipCommentsToWhitespace"), /*def*/ true);
         opt.spec_handleDirectives         = B(JG(Jspec, "handleDirectives"),         /*def*/ false);
+        opt.spec_emitNewline              = B(JG(Jspec, "emitNewline"),              /*def*/ false);
 
         // includePaths: array of strings
         if (Jspec.contains("includePaths")) {
