@@ -521,6 +521,20 @@ Do not casually rename, remove, or break existing commands:
 - `submit`
 - `compile`
 
+**Pipeline mode separation — non-negotiable:**
+
+Language-specific cut CLIs (`bubas`, `pascalli`, `buchar`, …) run the **hardcoded pipeline only**.
+They exist for fast, direct compilation of the language they serve and must never expose a `--mode dynamic` flag.
+
+The fused **`bucle` CLI** is the exclusive entry point for **both** hardcoded and dynamic modes.
+It links every language provider and is the tool used by all parity harnesses (`run_sem.py`, `run_compile.py`).
+
+Consequences:
+
+- Dynamic lowering packages, sem contracts, and parity testing are always exercised through `bucle compile --mode dynamic --language <lang>`.
+- Adding a `--mode` flag to a cut CLI is a violation of this rule.
+- Wiring a new language provider into `bucle.exe` (via `target_sources` in `CMakeLists.txt`) is required alongside adding the cut CLI.
+
 ### VS Code workflow
 
 `.vscode/launch.json` is part of the real developer workflow.
