@@ -26,6 +26,9 @@ struct LoweringExecutionOptions {
   LoweringExecutionMode mode = LoweringExecutionMode::Hardcoded;
   std::filesystem::path loweringContractPath;
   const ::bucle::sem::Context* sem = nullptr;
+  // Set true for languages with no semantic pass (e.g. BUBAS). Dynamic mode
+  // will use an empty sem::Context instead of failing when sem is null.
+  bool allowNullSem = false;
 };
 
 // Signature for a language-specific dynamic lowering function.

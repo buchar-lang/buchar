@@ -1990,6 +1990,14 @@ void impl_lower_dispose_stmt(LoweringContext& C,
   C.B.dispose_heap(ptrVal);
 }
 
+void impl_emit_raw_cstr(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& fieldName) {
+  std::string text;
+  if (!fieldName.empty()) node.getFieldStr(fieldName, text);
+  C.val[&node] = C.B.const_cstr(text);
+}
+
 // ============================================================
 // f64-typed opcodes — no semantic analysis required
 // ============================================================

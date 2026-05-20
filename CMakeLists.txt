@@ -754,6 +754,10 @@ if(BUCLE_BUILD_TOOLS)
   if(TARGET bucle_lang_pascalli_provider_adapter)
     target_sources(bucle PRIVATE $<TARGET_OBJECTS:bucle_lang_pascalli_provider_adapter>)
   endif()
+  # Register BUBAS provider in the swiss-army CLI
+  if(TARGET bucle_lang_bubas_provider_adapter)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:bucle_lang_bubas_provider_adapter>)
+  endif()
   target_link_libraries(bucle PRIVATE
     bucle_utils 
     cxxopts

@@ -20,8 +20,44 @@ namespace {
   package.generatedOutRoot = "out/generated/languages/bubas/lowering";
   package.hooksDecl       = ::nlohmann::json::parse("{}");
 
-  // Node → op mappings are added per BIR phase.
-  // BIR-1 entries are populated during the BIR-1 implementation phase.
+  // ---- BIR-1: LET, PRINT, STOP ----
+  // Helper lambda: build a single-step node hook.
+  auto hook = [&](const char* node, const char* mode, const char* op,
+                  ::nlohmann::json args) {
+    ::bucle::lower::LoweringNodeHook h;
+    h.mode = mode;
+    h.hook = "";
+    ::bucle::lower::LoweringInstruction step;
+    step.op   = op;
+    step.args = std::move(args);
+    h.steps.push_back(std::move(step));
+    package.nodeHooks[node] = std::move(h);
+  };
+
+  hook("NumberASTNode",   "expr", "emit_f64_const",
+       ::nlohmann::json::parse(R"({"valueField":"value"})"));
+  hook("StringASTNode",   "expr", "emit_raw_cstr",
+       ::nlohmann::json::parse(R"({"fieldName":"text"})"));
+  hook("IdentifierASTNode", "expr", "load_f64_var",
+       ::nlohmann::json::parse(
+         R"({"identField":"identifier","roleField":"role","addrRole":"assignment_target"})"));
+  hook("UnaryOperatorASTNode",  "expr", "emit_f64_unary",
+       ::nlohmann::json::parse(R"({"operField":"oper","operandField":"OPERAND"})"));
+  hook("BinaryOperatorASTNode", "expr", "emit_f64_binary",
+       ::nlohmann::json::parse(R"({"operField":"oper","lhsField":"LHS","rhsField":"RHS"})"));
+  hook("AssignmentASTNode",     "stmt", "lower_f64_assign",
+       ::nlohmann::json::parse(R"({"lhsField":"TARGET","rhsField":"VALUE"})"));
+  hook("StopStatementASTNode",  "stmt", "lower_basic_stop",
+       ::nlohmann::json::object());
+  hook("PrintStatementASTNode", "stmt", "lower_basic_print",
+       ::nlohmann::json::parse(
+         R"({"sequenceField":"SEQUENCE","printNumFn":"bubas_print_number",)"
+         R"("printStrFn":"bubas_print_string","printNlFn":"bubas_print_newline",)"
+         R"("printTabFn":"bubas_print_tab"})"));
+  hook("ProgramBlockASTNode",   "stmt", "lower_basic_program",
+       ::nlohmann::json::parse(R"({"linesField":"LINES"})"));
+  hook("ProgramLineASTNode",    "stmt", "lower_sequence_stmts",
+       ::nlohmann::json::parse(R"({"sequenceField":"STATEMENTS"})"));
 
   return package;
 }

@@ -9,15 +9,40 @@
 
 #include <bucle/langs/bubas/lowering/default_visitor.hpp>
 #include <bucle/langs/bubas/lowering/context.hpp>
+#include <bucle/langs/bubas/ast/bubas_values.hpp>
+#include <bucle/langs/bubas/ast/bubas_arithmetics.hpp>
+#include <bucle/langs/bubas/ast/bubas_statements.hpp>
+
+#include <functional>
+#include <string>
 
 namespace bucle::langs::bubas::lowering {
 
-// AST-to-BIR lowering visitor.  Override visit() for each AST node type
-// that must produce BIR output; default no-ops are inherited from
-// DefaultBubasVisitor.
 class BirLowererVisitor final : public DefaultBubasVisitor {
 public:
   explicit BirLowererVisitor(Context& c) : C(c) {}
+
+  // ---- BIR-1 overrides ----
+  void visit(const ::bucle::langs::bubas::ast::NumberASTNode&)          override;
+  void visit(const ::bucle::langs::bubas::ast::StringASTNode&)           override;
+  void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&)       override;
+  void visit(const ::bucle::langs::bubas::ast::UnaryOperatorASTNode&)    override;
+  void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&)   override;
+  void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&)     override;
+  void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&)      override;
+  void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&)       override;
+  void visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode&)   override;
+  void visit(const ::bucle::langs::bubas::ast::StopStatementASTNode&)    override;
+
+  // ---- Helpers ----
+  void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
+  void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);
+  ::bucle::bir::Function& ensureMain();
+  ::bucle::bir::ValueId   ensureVarSlot(const std::string& name);
+
+  void forEachSequenceItem(
+      const ::bucle::ast::BaseASTNode* chain,
+      const std::function<void(const ::bucle::ast::BaseASTNode&)>& fn);
 
 private:
   Context& C;

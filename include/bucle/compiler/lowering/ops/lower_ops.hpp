@@ -215,6 +215,12 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& implField,
                              const std::string& returnTypeField);
 
+// Emits a raw i8* string constant (no PascalString wrapping).
+// Use for languages whose string type is a plain C char* (e.g. BUBAS).
+void impl_emit_raw_cstr(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& fieldName);
+
 // ---- f64-typed opcodes (no semantic analysis required) ----
 // For languages such as BUBAS where all numeric values are doubles and variables
 // are resolved by name rather than through a semantic symbol table.

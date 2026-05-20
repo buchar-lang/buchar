@@ -30,6 +30,7 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_address_of",
   "lower_nil",
   "lower_set_literal",
+  "emit_raw_cstr",
   // f64-typed opcodes (no sem required)
   "emit_f64_const",
   "emit_f64_unary",

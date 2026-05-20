@@ -449,6 +449,11 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "emit_raw_cstr") {
+    ops::impl_emit_raw_cstr(C_, node, args.value("fieldName", "text"));
+    return true;
+  }
+
   // ---- f64-typed / BASIC opcodes ----
 
   if (op == "emit_f64_const") {

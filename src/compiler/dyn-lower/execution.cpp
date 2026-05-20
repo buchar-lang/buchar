@@ -56,10 +56,14 @@ bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
                  const LoweringExecutionOptions& opts,
                  ::bucle::bir::Module& out,
                  std::string& err) {
-  if (!opts.sem) {
+  if (!opts.sem && !opts.allowNullSem) {
     err = "Dynamic lowering requires a semantic context.";
     return false;
   }
+
+  // Languages with no semantic pass (allowNullSem) receive an empty context.
+  static const ::bucle::sem::Context s_emptySem{};
+  const ::bucle::sem::Context& semRef = opts.sem ? *opts.sem : s_emptySem;
 
   DynamicLowerFn fn = nullptr;
   {
@@ -78,7 +82,7 @@ bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
     auto it = getPrebuiltMap().find(opts.languageKey);
     if (it != getPrebuiltMap().end() && it->second) {
       const LoweringPackage& pkg = it->second();
-      return fn(root, *opts.sem, out, pkg, err);
+      return fn(root, semRef, out, pkg, err);
     }
   }
 
@@ -95,7 +99,7 @@ bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
   if (!validateLoweringPackage(package, &err))
     return false;
 
-  return fn(root, *opts.sem, out, package, err);
+  return fn(root, semRef, out, package, err);
 }
 
 } // namespace

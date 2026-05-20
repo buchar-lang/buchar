@@ -9,7 +9,6 @@
 
 namespace bucle::langs::bubas::lowering {
 
-// Stub — BirLowererVisitor visits implemented during BUBAS-6 (BIR lowering).
 void generated_lower_entry(
     const ::bucle::ast::BaseASTNode& root,
     ::bucle::bir::Module& mod,
@@ -17,8 +16,7 @@ void generated_lower_entry(
 {
     Context C(mod, sem);
     BirLowererVisitor visitor(C);
-    (void)root;
-    (void)visitor;
+    const_cast<::bucle::ast::BaseASTNode&>(root).accept(visitor);
 }
 
 } // namespace bucle::langs::bubas::lowering

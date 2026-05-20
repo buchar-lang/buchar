@@ -417,6 +417,12 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "emit_raw_cstr") {
+    os << I << NS << "impl_emit_raw_cstr(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("fieldName", "text")) << ");\n";
+    return;
+  }
+
   // ---- f64-typed / BASIC opcodes ----
 
   if (op == "emit_f64_const") {

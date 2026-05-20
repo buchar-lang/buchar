@@ -1,0 +1,11 @@
+{
+  "language": "bubas",
+  "contractVersion": 1,
+  "cppNamespace": "bucle::langs::bubas::sem",
+  "generatedOutRoot": "out/generated/languages/bubas/sem",
+  "namePolicy": {
+    "caseSensitive": false,
+    "canonicalization": "ascii"
+  },
+  "passes": []
+}

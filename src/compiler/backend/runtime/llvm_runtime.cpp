@@ -1046,6 +1046,80 @@ static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateLoad(ptrTy, slot));
 }
 
+// ============================================================
+// BUBAS runtime — printf wrappers for the BUBAS language.
+// Each definer only fires when the function is already declared (no body),
+// so they are no-ops for PASCALLI and other languages.
+// ============================================================
+
+static void defineBubasPrintNumberBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_print_number");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.num", "%g");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
+  B.CreateRetVoid();
+}
+
+static void defineBubasPrintStringBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_print_string");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.str", "%s");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
+  B.CreateRetVoid();
+}
+
+static void defineBubasPrintNewlineBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_print_newline");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.nl", "\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
+  B.CreateRetVoid();
+}
+
+static void defineBubasPrintTabBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_print_tab");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* printfF = getOrCreatePrintf(M, C);
+  // Simple tab: advance to a fixed column by printing spaces.
+  // Full ZX-Spectrum tab-zone tracking would require a global column counter;
+  // for BIR-1 use a single tab character as a pragmatic approximation.
+  auto* fmtG    = getOrCreateCString(M, C, ".fmt.bubas.tab", "\t");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
+  B.CreateRetVoid();
+}
+
+static void defineBubasPowBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_pow");
+  if (!W || !W->empty()) return;
+  auto& C  = M.getContext();
+  auto* f64 = llvm::Type::getDoubleTy(C);
+  // Delegate to libm pow(double,double) -> double.
+  llvm::Function* powFn = M.getFunction("pow");
+  if (!powFn) {
+    auto* powTy = llvm::FunctionType::get(f64, {f64, f64}, false);
+    powFn = llvm::Function::Create(
+        powTy, llvm::Function::ExternalLinkage, "pow", &M);
+  }
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateCall(powFn, {W->getArg(0), W->getArg(1)}));
+}
+
 } // namespace
 
 void materializeBuiltinRuntime(llvm::Module& module) {
@@ -1092,6 +1166,12 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineBucleArcTypeIdBodyIfNeeded(module);
   defineBucleArcRefcountBodyIfNeeded(module);
   defineBucleArcTypeDescBodyIfNeeded(module);
+  // BUBAS runtime — no-ops for non-BUBAS programs (only fires when declared).
+  defineBubasPrintNumberBodyIfNeeded(module);
+  defineBubasPrintStringBodyIfNeeded(module);
+  defineBubasPrintNewlineBodyIfNeeded(module);
+  defineBubasPrintTabBodyIfNeeded(module);
+  defineBubasPowBodyIfNeeded(module);
 }
 
 } // namespace bucle::runtime

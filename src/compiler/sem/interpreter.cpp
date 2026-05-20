@@ -607,7 +607,7 @@ bool executeSemanticPassOrder(const SemanticPackage& package,
                               Context& sem,
                               const std::vector<const SemanticPass*>& executionOrder,
                               std::string& err) {
-  if (executionOrder.empty()) { err = "Semantic interpreter received no execution order."; return false; }
+  if (executionOrder.empty()) { return true; } // no passes — language has no semantic analysis
   for (const SemanticPass* pass : executionOrder) {
     if (!pass) { err = "Invalid semantic pass entry."; return false; }
     if (!walk_pass(*pass, root, sem, package, nullptr, err)) return false;

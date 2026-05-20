@@ -224,10 +224,8 @@ bool validate_rule(const SemanticPackage& package,
 
 bool validateSemanticPackage(const SemanticPackage& package,
                              std::string* err) {
-  if (package.passes.empty()) {
-    if (err) *err = "Semantic package has no passes.";
-    return false;
-  }
+  // An empty passes array is valid: the language has no dynamic semantic analysis.
+  if (err) err->clear();
 
   std::unordered_map<std::string, std::size_t> passOrder;
   for (std::size_t i = 0; i < package.passes.size(); ++i) {
