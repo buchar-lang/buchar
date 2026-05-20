@@ -62,7 +62,7 @@ Wire `BubasProviderAdapter` into `ProviderRegistry` (same pattern as PASCALLI in
 
 ---
 
-#### BUBAS-5 — Testing infrastructure
+#### BUBAS-5 — Testing infrastructure *(complete — see `done.md`)*
 
 Depends on: BUBAS-4 complete and `bubas` CLI available.
 

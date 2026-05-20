@@ -307,7 +307,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <numeric_function_call> =
-    <numeric_unary_function> <numeric_primary> : {
+    <numeric_unary_function> <unary_expression> : {
             POP RA;                                // RA = argument
             POP RB;                                // RB = NumericUnaryFunctionASTNode
             SETNODEB ARG RA;

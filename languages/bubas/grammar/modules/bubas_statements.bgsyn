@@ -16,7 +16,7 @@
             POP RB; SETNODEA ITEM RB;
             PUSH RA; DUP                         // [head, tail=head]
         }
-    [ [nl]* <program_line> : {
+    [ <program_line> : {
             POP RA;                              // RA = new ProgramLineASTNode
             POP RB;                              // RB = tail SequenceItemASTNode
             CREATE RC SequenceItemASTNode;
@@ -115,7 +115,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <let_statement> =
-    'let' <identifier> '=' <expression> : {
+    'let' <identifier> [<subscript_continuation>]? '=' <expression> : {
             POP RA;                              // RA = value expression
             POP RB;                              // RB = target identifier
             SETB role 'assignment_target';

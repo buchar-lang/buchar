@@ -1900,7 +1900,7 @@ struct _Node_numeric_function_call {
 };
 static const _Node_numeric_function_call g_nodes_numeric_function_call[] = {
   { 2, 0, 1, -1, nullptr, 0, 30, "<numeric_unary_function>" },
-  { 2, 0, -1, -1, g_code_numeric_function_call_1, (int)(sizeof(g_code_numeric_function_call_1)/sizeof(g_code_numeric_function_call_1[0])), 25, "<numeric_primary>" },
+  { 2, 0, -1, -1, g_code_numeric_function_call_1, (int)(sizeof(g_code_numeric_function_call_1)/sizeof(g_code_numeric_function_call_1[0])), 22, "<unary_expression>" },
 };
 
 int BubasParser::parse_numeric_function_call() {
@@ -1928,7 +1928,7 @@ int BubasParser::parse_numeric_function_call() {
         int mr = 0;
         switch (N.calleeTag) {
           case 30: mr = this->parse_numeric_unary_function(); break;
-          case 25: mr = this->parse_numeric_primary(); break;
+          case 22: mr = this->parse_unary_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

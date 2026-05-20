@@ -54,6 +54,56 @@ static const ::bucle::ast::assembler::Instr g_code_program_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+static const ::bucle::ast::assembler::Instr g_code_program_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "SequenceItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ITEM",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RC,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 static const ::bucle::ast::assembler::Instr g_code_program_4[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -110,7 +160,7 @@ static const _Node_program g_nodes_program[] = {
   { 1, 2, 0, 1, nullptr, 0, -1, "'nl'" },
   { 0, 0, 2, -1, nullptr, 0, -1, nullptr },
   { 2, 0, 3, -1, g_code_program_2, (int)(sizeof(g_code_program_2)/sizeof(g_code_program_2[0])), 20, "<program_line>" },
-  { 1, 2, 3, 4, nullptr, 0, -1, "'nl'" },
+  { 2, 0, 3, 4, g_code_program_3, (int)(sizeof(g_code_program_3)/sizeof(g_code_program_3[0])), 20, "<program_line>" },
   { 0, 0, -1, -1, g_code_program_4, (int)(sizeof(g_code_program_4)/sizeof(g_code_program_4[0])), -1, nullptr },
 };
 
@@ -597,7 +647,7 @@ int BubasParser::parse_statement() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_let_statement_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_let_statement_5[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -668,8 +718,10 @@ struct _Node_let_statement {
 static const _Node_let_statement g_nodes_let_statement[] = {
   { 1, 2036, 1, -1, nullptr, 0, -1, "'let'" },
   { 2, 0, 2, -1, nullptr, 0, 3, "<identifier>" },
-  { 1, 2003, 3, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, -1, -1, g_code_let_statement_3, (int)(sizeof(g_code_let_statement_3)/sizeof(g_code_let_statement_3[0])), 8, "<expression>" },
+  { 2, 0, 3, 3, nullptr, 0, 29, "<subscript_continuation>" },
+  { 0, 0, 4, -1, nullptr, 0, -1, nullptr },
+  { 1, 2003, 5, -1, nullptr, 0, -1, "'='" },
+  { 2, 0, -1, -1, g_code_let_statement_5, (int)(sizeof(g_code_let_statement_5)/sizeof(g_code_let_statement_5[0])), 8, "<expression>" },
 };
 
 int BubasParser::parse_let_statement() {
@@ -697,6 +749,7 @@ int BubasParser::parse_let_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 3: mr = this->parse_identifier(); break;
+          case 29: mr = this->parse_subscript_continuation(); break;
           case 8: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
