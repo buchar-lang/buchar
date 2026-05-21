@@ -484,6 +484,22 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // ---- FOR / NEXT opcodes ----
+
+  if (op == "lower_sm_for") {
+    ops::impl_lower_sm_for(C_, node,
+      args.value("varField",  "VARIABLE"),
+      args.value("fromField", "FROM"),
+      args.value("toField",   "TO"),
+      args.value("stepField", "STEP"));
+    return true;
+  }
+
+  if (op == "lower_sm_next") {
+    ops::impl_lower_sm_next(C_, node, args.value("varField", "VARIABLE"));
+    return true;
+  }
+
   // ---- GOTO-style state-machine opcodes ----
 
   if (op == "lower_sm_program") {

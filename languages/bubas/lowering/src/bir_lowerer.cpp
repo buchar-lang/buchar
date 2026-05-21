@@ -269,6 +269,39 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ProgramBlockASTN
   C.B.store_ty(C.B.typeI64(), C.pcSlot,  C.B.const_i64(lines[0].num));
   C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.const_i64(0));
 
+  // Phase 3.5: FOR/NEXT pre-scan — builder is still at entryBB.
+  {
+    using namespace ::bucle::langs::bubas::ast;
+    struct ForPre { long long bodyLine; };
+    std::unordered_map<std::string, ForPre> pending;
+    for (size_t i = 0; i < lines.size(); ++i) {
+      forEachSequenceItem(lines[i].nd->get_STATEMENTS(),
+        [&](const ::bucle::ast::BaseASTNode& stmt) {
+          const auto* forNd  = dynamic_cast<const ForStatementASTNode*>(&stmt);
+          const auto* nextNd = dynamic_cast<const NextStatementASTNode*>(&stmt);
+          if (forNd) {
+            const auto* vn = dynamic_cast<const IdentifierASTNode*>(forNd->get_VARIABLE());
+            if (!vn) return;
+            long long bodyLine = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+            pending[vn->get_identifier()] = {bodyLine};
+          } else if (nextNd) {
+            const auto* vn = dynamic_cast<const IdentifierASTNode*>(nextNd->get_VARIABLE());
+            if (!vn) return;
+            auto pit = pending.find(vn->get_identifier());
+            if (pit == pending.end()) return;
+            long long postLine = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+            ::bucle::lower::LoweringContext::ForLoopRecord rec;
+            rec.limitSlot = C.B.alloca_ty(C.B.typeF64());
+            rec.stepSlot  = C.B.alloca_ty(C.B.typeF64());
+            rec.bodyLine  = pit->second.bodyLine;
+            rec.postLine  = postLine;
+            C.forLoops[vn->get_identifier()] = rec;
+            pending.erase(pit);
+          }
+        });
+    }
+  }
+
   // Phase 4: pre-create all blocks.
   auto& dispatchBB = C.B.createBlock(F, "sm_dispatch");
   C.smDispatch = dispatchBB.name;
@@ -330,6 +363,92 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ProgramBlockASTN
   C.B.positionAtEnd(entryBB);
   C.B.br(dispatchBB.name);
   C.allocaBlock = nullptr;
+}
+
+// ---- FOR / NEXT ----
+
+static void birForVacuityBranch(Context& C,
+                                ValueId fromVal, ValueId toVal, ValueId stepVal,
+                                long long postLine) {
+  // Compute comparisons FIRST (builder still in line block), then create target blocks.
+  ValueId spos  = C.B.fcmp_f64(ICmpPred::SGT, stepVal, C.B.const_f64(0.0));
+  ValueId fgt   = C.B.fcmp_f64(ICmpPred::SGT, fromVal, toVal);
+  ValueId sneg  = C.B.fcmp_f64(ICmpPred::SLT, stepVal, C.B.const_f64(0.0));
+  ValueId flt   = C.B.fcmp_f64(ICmpPred::SLT, fromVal, toVal);
+  ValueId vac   = C.B.or_i64(C.B.and_i64(spos, fgt), C.B.and_i64(sneg, flt));
+  auto* preBB   = C.B.BB;
+  auto& skipBlk = C.B.createBlock(*C.currentFn, C.freshLabel("for.skip"));
+  auto& bodyBlk = C.B.createBlock(*C.currentFn, C.freshLabel("for.body"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(vac, skipBlk.name, bodyBlk.name);
+  C.B.positionAtEnd(&skipBlk);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(postLine));
+  C.B.br(C.smDispatch);
+  C.B.positionAtEnd(&bodyBlk);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ForStatementASTNode& n) {
+  if (!C.currentFn || C.pcSlot == kNoValue) return;
+  const auto* varNd = dynamic_cast<const ::bucle::langs::bubas::ast::IdentifierASTNode*>(n.get_VARIABLE());
+  if (!varNd) return;
+  const std::string& vn = varNd->get_identifier();
+  auto it = C.forLoops.find(vn);
+  if (it == C.forLoops.end()) return;
+  const auto& rec = it->second;
+
+  // Evaluate FROM, TO, STEP.
+  lowerExprTree(n.get_FROM());
+  ValueId fromVal = n.get_FROM() && C.val.count(n.get_FROM()) ? C.val[n.get_FROM()] : C.B.const_f64(0.0);
+  lowerExprTree(n.get_TO());
+  ValueId toVal   = n.get_TO()   && C.val.count(n.get_TO())   ? C.val[n.get_TO()]   : C.B.const_f64(0.0);
+  ValueId stepVal = C.B.const_f64(1.0);
+  if (n.get_STEP()) {
+    lowerExprTree(n.get_STEP());
+    if (C.val.count(n.get_STEP())) stepVal = C.val[n.get_STEP()];
+  }
+
+  // Initialise variable.
+  ValueId varSlot = ensureVarSlot(vn);
+  C.B.store_ty(C.B.typeF64(), varSlot,       fromVal);
+  C.B.store_ty(C.B.typeF64(), rec.limitSlot, toVal);
+  C.B.store_ty(C.B.typeF64(), rec.stepSlot,  stepVal);
+
+  if (rec.postLine >= 0)
+    birForVacuityBranch(C, fromVal, toVal, stepVal, rec.postLine);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::NextStatementASTNode& n) {
+  if (!C.currentFn || C.pcSlot == kNoValue) return;
+  const auto* varNd = dynamic_cast<const ::bucle::langs::bubas::ast::IdentifierASTNode*>(n.get_VARIABLE());
+  if (!varNd) return;
+  auto it = C.forLoops.find(varNd->get_identifier());
+  if (it == C.forLoops.end()) return;
+  const auto& rec  = it->second;
+  ValueId varSlot  = ensureVarSlot(varNd->get_identifier());
+
+  // Step the variable.
+  ValueId cur  = C.B.load_ty(C.B.typeF64(), varSlot);
+  ValueId stp  = C.B.load_ty(C.B.typeF64(), rec.stepSlot);
+  ValueId nxt  = C.B.add_f64(cur, stp);
+  C.B.store_ty(C.B.typeF64(), varSlot, nxt);
+
+  // Limit check: (step>=0 AND new<=limit) OR (step<0 AND new>=limit).
+  ValueId lim  = C.B.load_ty(C.B.typeF64(), rec.limitSlot);
+  ValueId spos = C.B.fcmp_f64(ICmpPred::SGE, stp, C.B.const_f64(0.0));
+  ValueId nle  = C.B.fcmp_f64(ICmpPred::SLE, nxt, lim);
+  ValueId sneg = C.B.fcmp_f64(ICmpPred::SLT, stp, C.B.const_f64(0.0));
+  ValueId nge  = C.B.fcmp_f64(ICmpPred::SGE, nxt, lim);
+  ValueId cont = C.B.or_i64(C.B.and_i64(spos, nle), C.B.and_i64(sneg, nge));
+
+  auto* preBB   = C.B.BB;
+  auto& loopBlk = C.B.createBlock(*C.currentFn, C.freshLabel("next.loop"));
+  auto& exitBlk = C.B.createBlock(*C.currentFn, C.freshLabel("next.exit"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(cont, loopBlk.name, exitBlk.name);
+  C.B.positionAtEnd(&loopBlk);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(rec.bodyLine));
+  C.B.br(C.smDispatch);
+  C.B.positionAtEnd(&exitBlk);
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::GotoStatementASTNode& n) {

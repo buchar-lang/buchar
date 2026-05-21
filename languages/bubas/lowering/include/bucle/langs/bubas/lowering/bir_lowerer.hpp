@@ -33,6 +33,8 @@ public:
   void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&)       override;
   void visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode&)   override;
   void visit(const ::bucle::langs::bubas::ast::IfStatementASTNode&)       override;
+  void visit(const ::bucle::langs::bubas::ast::ForStatementASTNode&)     override;
+  void visit(const ::bucle::langs::bubas::ast::NextStatementASTNode&)    override;
   void visit(const ::bucle::langs::bubas::ast::GotoStatementASTNode&)    override;
   void visit(const ::bucle::langs::bubas::ast::GosubStatementASTNode&)   override;
   void visit(const ::bucle::langs::bubas::ast::ReturnStatementASTNode&)  override;

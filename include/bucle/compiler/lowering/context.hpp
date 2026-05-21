@@ -71,6 +71,15 @@ struct LoweringContext {
   // Keyed by identifier name; value is the alloca ValueId.
   std::unordered_map<std::string, ::bucle::bir::ValueId> namedSlots;
 
+  // FOR loop records populated during the state-machine pre-scan.
+  struct ForLoopRecord {
+    ::bucle::bir::ValueId limitSlot = ::bucle::bir::kNoValue;
+    ::bucle::bir::ValueId stepSlot  = ::bucle::bir::kNoValue;
+    long long             bodyLine  = -1LL; // first line of loop body
+    long long             postLine  = -1LL; // first line after matching NEXT
+  };
+  std::unordered_map<std::string, ForLoopRecord> forLoops;
+
   // Block where named-variable allocas should be emitted (set to entry block).
   // When non-null, ensureVarSlot / impl_load_f64_var redirects alloca emission
   // there instead of the current block, ensuring LLVM dominator validity.

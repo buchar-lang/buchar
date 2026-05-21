@@ -142,14 +142,9 @@ BIR-2 complete — see `done.md`.
 
 BIR-3 complete — see `done.md`.
 
+BIR-4 complete — see `done.md`.
+
 ---
-
-**Phase BIR-4 — FOR / NEXT loops:**
-
-- FOR: initialise variable, push `ForRecord{var, limit, step, loop_pc}`.
-- NEXT var: find record for `var`, step the value, test limit, set `pc`.
-- Edge case: if loop is vacuous at FOR time (step > 0 and start > limit,
-  or step < 0 and start < limit), scan forward to matching NEXT and skip.
 
 **Phase BIR-5 — Arrays (DIM + subscript access):**
 

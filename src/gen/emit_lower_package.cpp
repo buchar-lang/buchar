@@ -454,6 +454,23 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // ---- FOR / NEXT opcodes ----
+
+  if (op == "lower_sm_for") {
+    os << I << NS << "impl_lower_sm_for(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField",  "VARIABLE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fromField", "FROM"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("toField",   "TO"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stepField", "STEP"))     << ");\n";
+    return;
+  }
+
+  if (op == "lower_sm_next") {
+    os << I << NS << "impl_lower_sm_next(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField", "VARIABLE")) << ");\n";
+    return;
+  }
+
   // ---- GOTO-style state-machine opcodes ----
 
   if (op == "lower_sm_program") {

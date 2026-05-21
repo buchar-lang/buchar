@@ -215,6 +215,24 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& implField,
                              const std::string& returnTypeField);
 
+// ---- FOR / NEXT opcodes ----
+// Rely on C.forLoops populated by lower_sm_program's pre-scan.
+
+// FOR statement: init var, store limit and step, vacuity check (skip to postLine
+// if the loop body would never execute), then fall through to body.
+void impl_lower_sm_for(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& varField,
+                       const std::string& fromField,
+                       const std::string& toField,
+                       const std::string& stepField);
+
+// NEXT statement: step the variable, compare with limit, loop back to bodyLine or
+// fall through to the line after NEXT.
+void impl_lower_sm_next(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& varField);
+
 // ---- GOTO-style state-machine opcodes ----
 // These ops use C.pcSlot / C.gosubStk / C.gosubSp / C.smDispatch set up by
 // lower_sm_program. They are no-ops if those fields are not initialised.

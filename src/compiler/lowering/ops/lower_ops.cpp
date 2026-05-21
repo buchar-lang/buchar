@@ -1991,6 +1991,121 @@ void impl_lower_dispose_stmt(LoweringContext& C,
 }
 
 // ============================================================
+// FOR / NEXT opcodes
+// ============================================================
+
+static void for_vacuity_branch(LoweringContext& C,
+                               ValueId fromVal, ValueId toVal, ValueId stepVal,
+                               long long postLine) {
+  // Compute comparisons FIRST (while builder is still in the current line block),
+  // then create the target blocks (which would move the builder position).
+  ValueId spos  = C.B.fcmp_f64(ICmpPred::SGT, stepVal, C.B.const_f64(0.0));
+  ValueId fgt   = C.B.fcmp_f64(ICmpPred::SGT, fromVal, toVal);
+  ValueId sneg  = C.B.fcmp_f64(ICmpPred::SLT, stepVal, C.B.const_f64(0.0));
+  ValueId flt   = C.B.fcmp_f64(ICmpPred::SLT, fromVal, toVal);
+  ValueId vac   = C.B.or_i64(C.B.and_i64(spos, fgt), C.B.and_i64(sneg, flt));
+  auto* preBB   = C.B.BB;
+  auto& skipBlk = C.B.createBlock(*C.currentFn, C.freshLabel("for.skip"));
+  auto& bodyBlk = C.B.createBlock(*C.currentFn, C.freshLabel("for.body"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(vac, skipBlk.name, bodyBlk.name);
+  C.B.positionAtEnd(&skipBlk);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(postLine));
+  C.B.br(C.smDispatch);
+  C.B.positionAtEnd(&bodyBlk);
+}
+
+void impl_lower_sm_for(LoweringContext& C,
+                       const ::bucle::ast::BaseASTNode& node,
+                       const std::string& varField,
+                       const std::string& fromField,
+                       const std::string& toField,
+                       const std::string& stepField) {
+  if (!C.currentFn || C.pcSlot == kNoValue) return;
+  const auto* varNd = child_field(node, varField);
+  if (!varNd) return;
+  std::string varName; varNd->getFieldStr("identifier", varName);
+  auto it = C.forLoops.find(varName);
+  if (it == C.forLoops.end()) return;
+  const auto& rec = it->second;
+
+  // Evaluate FROM, TO, STEP.
+  auto eval = [&](const std::string& field) -> ValueId {
+    const auto* nd = child_field(node, field);
+    if (!nd) return kNoValue;
+    if (C.lowerExprCallback) C.lowerExprCallback(nd);
+    return C.val.count(nd) ? C.val[nd] : kNoValue;
+  };
+  ValueId fromVal = eval(fromField);
+  if (fromVal == kNoValue) fromVal = C.B.const_f64(0.0);
+  ValueId toVal   = eval(toField);
+  if (toVal   == kNoValue) toVal   = C.B.const_f64(0.0);
+  ValueId stepVal = eval(stepField);
+  if (stepVal == kNoValue) stepVal = C.B.const_f64(1.0); // default STEP = 1
+
+  // Ensure var slot exists.
+  ValueId varSlot = kNoValue;
+  {
+    auto vi = C.namedSlots.find(varName);
+    if (vi != C.namedSlots.end()) {
+      varSlot = vi->second;
+    } else {
+      auto* savedBB = C.B.BB;
+      if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+      varSlot = C.B.alloca_ty(C.B.typeF64());
+      C.namedSlots[varName] = varSlot;
+      if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+    }
+  }
+  C.B.store_ty(C.B.typeF64(), varSlot,       fromVal);
+  C.B.store_ty(C.B.typeF64(), rec.limitSlot, toVal);
+  C.B.store_ty(C.B.typeF64(), rec.stepSlot,  stepVal);
+
+  if (rec.postLine >= 0)
+    for_vacuity_branch(C, fromVal, toVal, stepVal, rec.postLine);
+}
+
+void impl_lower_sm_next(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& varField) {
+  if (!C.currentFn || C.pcSlot == kNoValue) return;
+  const auto* varNd = child_field(node, varField);
+  if (!varNd) return;
+  std::string varName; varNd->getFieldStr("identifier", varName);
+  auto it = C.forLoops.find(varName);
+  if (it == C.forLoops.end()) return;
+  const auto& rec = it->second;
+  auto vi = C.namedSlots.find(varName);
+  if (vi == C.namedSlots.end()) return;
+  ValueId varSlot = vi->second;
+
+  // Step.
+  ValueId cur  = C.B.load_ty(C.B.typeF64(), varSlot);
+  ValueId stp  = C.B.load_ty(C.B.typeF64(), rec.stepSlot);
+  ValueId nxt  = C.B.add_f64(cur, stp);
+  C.B.store_ty(C.B.typeF64(), varSlot, nxt);
+
+  // Limit check: (step>=0 AND new<=limit) OR (step<0 AND new>=limit).
+  ValueId lim      = C.B.load_ty(C.B.typeF64(), rec.limitSlot);
+  ValueId spos     = C.B.fcmp_f64(ICmpPred::SGE, stp, C.B.const_f64(0.0));
+  ValueId nle      = C.B.fcmp_f64(ICmpPred::SLE, nxt, lim);
+  ValueId sneg     = C.B.fcmp_f64(ICmpPred::SLT, stp, C.B.const_f64(0.0));
+  ValueId nge      = C.B.fcmp_f64(ICmpPred::SGE, nxt, lim);
+  ValueId cont     = C.B.or_i64(C.B.and_i64(spos, nle), C.B.and_i64(sneg, nge));
+
+  auto* preBB   = C.B.BB;
+  auto& loopBlk = C.B.createBlock(*C.currentFn, C.freshLabel("next.loop"));
+  auto& exitBlk = C.B.createBlock(*C.currentFn, C.freshLabel("next.exit"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(cont, loopBlk.name, exitBlk.name);
+  C.B.positionAtEnd(&loopBlk);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(rec.bodyLine));
+  C.B.br(C.smDispatch);
+  C.B.positionAtEnd(&exitBlk);
+  // Fall-through: lower_sm_program will store postLine pc and br dispatch.
+}
+
+// ============================================================
 // GOTO-style state-machine opcodes
 // ============================================================
 
@@ -2027,6 +2142,38 @@ void impl_lower_sm_program(LoweringContext& C,
   C.gosubSp  = C.B.alloca_ty(C.B.typeI64());
   C.B.store_ty(C.B.typeI64(), C.pcSlot,  C.B.const_i64(lines[0].num));
   C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.const_i64(0));
+
+  // Phase 3.5: FOR/NEXT pre-scan — builder still at entryBB, allocas go there directly.
+  {
+    struct ForPre { long long bodyLine; };
+    std::unordered_map<std::string, ForPre> pending;
+    for (size_t i = 0; i < lines.size(); ++i) {
+      const auto* stmts = child_field(*lines[i].nd, "STATEMENTS");
+      for (const auto* stmt : collect_sequence_items(stmts)) {
+        const auto* varNd  = child_field(*stmt, "VARIABLE");
+        if (!varNd) continue;
+        std::string vn; varNd->getFieldStr("identifier", vn);
+        if (vn.empty()) continue;
+        if (child_field(*stmt, "FROM")) {
+          // FOR: has FROM child
+          long long bodyLine = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+          pending[vn] = {bodyLine};
+        } else {
+          // NEXT: has VARIABLE but no FROM
+          auto pit = pending.find(vn);
+          if (pit == pending.end()) continue;
+          long long postLine = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+          LoweringContext::ForLoopRecord rec;
+          rec.limitSlot = C.B.alloca_ty(C.B.typeF64());
+          rec.stepSlot  = C.B.alloca_ty(C.B.typeF64());
+          rec.bodyLine  = pit->second.bodyLine;
+          rec.postLine  = postLine;
+          C.forLoops[vn] = rec;
+          pending.erase(pit);
+        }
+      }
+    }
+  }
 
   // Phase 4: pre-create all blocks (createBlock advances the builder position).
   auto& dispatchBB = C.B.createBlock(*mainFn, "sm_dispatch");

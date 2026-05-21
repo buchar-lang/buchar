@@ -56,6 +56,12 @@ namespace {
          R"("printTabFn":"bubas_print_tab"})"));
   hook("ProgramBlockASTNode",   "stmt", "lower_sm_program",
        ::nlohmann::json::parse(R"({"linesField":"LINES"})"));
+  // ---- BIR-4: FOR / NEXT ----
+  hook("ForStatementASTNode",  "stmt", "lower_sm_for",
+       ::nlohmann::json::parse(
+         R"({"varField":"VARIABLE","fromField":"FROM","toField":"TO","stepField":"STEP"})"));
+  hook("NextStatementASTNode", "stmt", "lower_sm_next",
+       ::nlohmann::json::parse(R"({"varField":"VARIABLE"})"));
   // ---- BIR-3: GOTO / GOSUB / RETURN ----
   hook("GotoStatementASTNode",   "stmt", "lower_sm_goto",
        ::nlohmann::json::parse(R"({"targetField":"TARGET"})"));
