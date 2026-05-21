@@ -81,8 +81,12 @@ Function& BirLowererVisitor::ensureMain() {
 ValueId BirLowererVisitor::ensureVarSlot(const std::string& name) {
   auto it = C.namedSlots.find(name);
   if (it != C.namedSlots.end()) return it->second;
+  // Emit alloca in the allocaBlock (entry block) so it dominates all uses.
+  auto* savedBB = C.B.BB;
+  if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
   ValueId slot = C.B.alloca_ty(C.B.typeF64());
   C.namedSlots[name] = slot;
+  if (C.allocaBlock) C.B.positionAtEnd(savedBB);
   return slot;
 }
 
@@ -233,18 +237,136 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StopStatementAST
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode& n) {
+  // Used by the dynamic path (lower_sequence_stmts on ProgramLineASTNode).
+  // The hardcoded path handles lines directly inside ProgramBlockASTNode.
   forEachSequenceItem(n.get_STATEMENTS(), [&](const ::bucle::ast::BaseASTNode& stmt) {
     lowerStatement(&stmt);
   });
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode& n) {
-  ensureMain();
-  forEachSequenceItem(n.get_LINES(), [&](const ::bucle::ast::BaseASTNode& line) {
-    lowerStatement(&line);
+  using namespace ::bucle::langs::bubas::ast;
+
+  // Phase 1: collect lines in program order.
+  struct LI { long long num; const ProgramLineASTNode* nd; };
+  std::vector<LI> lines;
+  forEachSequenceItem(n.get_LINES(), [&](const ::bucle::ast::BaseASTNode& item) {
+    const auto* line  = dynamic_cast<const ProgramLineASTNode*>(&item);
+    const auto* lnNd  = line ? dynamic_cast<const LineNumberASTNode*>(line->get_LINE_NUMBER()) : nullptr;
+    if (line && lnNd)
+      lines.push_back({static_cast<long long>(lnNd->get_value()), line});
   });
-  if (!blockHasTerminator(C.B.BB))
-    C.B.ret_i32(C.B.const_i64(0));
+  if (lines.empty()) return;
+
+  // Phase 2: create main() and record entry block.
+  Function& F      = ensureMain();
+  auto*     entryBB = C.B.BB;
+
+  // Phase 3: state-machine variables in entry.
+  C.pcSlot   = C.B.alloca_ty(C.B.typeI64());
+  C.gosubStk = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(256));
+  C.gosubSp  = C.B.alloca_ty(C.B.typeI64());
+  C.B.store_ty(C.B.typeI64(), C.pcSlot,  C.B.const_i64(lines[0].num));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.const_i64(0));
+
+  // Phase 4: pre-create all blocks.
+  auto& dispatchBB = C.B.createBlock(F, "sm_dispatch");
+  C.smDispatch = dispatchBB.name;
+
+  std::vector<BasicBlock*> checkBBs;
+  for (size_t i = 1; i < lines.size(); ++i)
+    checkBBs.push_back(&C.B.createBlock(F, "sm_check" + std::to_string(lines[i].num)));
+
+  auto& doneBB = C.B.createBlock(F, "sm_done");
+
+  std::vector<BasicBlock*> lineBBs;
+  for (const auto& li : lines)
+    lineBBs.push_back(&C.B.createBlock(F, "sm_line" + std::to_string(li.num)));
+
+  // Phase 5: mark entry as alloca insertion point; branch added after phase 9.
+  C.allocaBlock = entryBB;
+
+  // Phase 6: fill dispatch block.
+  C.B.positionAtEnd(&dispatchBB);
+  {
+    ValueId pcV = C.B.load_ty(C.B.typeI64(), C.pcSlot);
+    ValueId cmp = C.B.icmp_i64(ICmpPred::EQ, pcV, C.B.const_i64(lines[0].num));
+    C.B.cond_br(cmp, lineBBs[0]->name,
+                checkBBs.empty() ? doneBB.name : checkBBs[0]->name);
+  }
+
+  // Phase 7: fill check blocks.
+  for (size_t i = 0; i < checkBBs.size(); ++i) {
+    C.B.positionAtEnd(checkBBs[i]);
+    ValueId pcV = C.B.load_ty(C.B.typeI64(), C.pcSlot);
+    ValueId cmp = C.B.icmp_i64(ICmpPred::EQ, pcV, C.B.const_i64(lines[i+1].num));
+    C.B.cond_br(cmp, lineBBs[i+1]->name,
+                (i + 1 < checkBBs.size()) ? checkBBs[i+1]->name : doneBB.name);
+  }
+
+  // Phase 8: done block.
+  C.B.positionAtEnd(&doneBB);
+  C.B.ret_i32(C.B.const_i64(0));
+
+  // Phase 9: per-line blocks.
+  for (size_t i = 0; i < lines.size(); ++i) {
+    C.B.positionAtEnd(lineBBs[i]);
+    const long long nextPc = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+    C.smNextLine = nextPc;
+    forEachSequenceItem(lines[i].nd->get_STATEMENTS(), [&](const ::bucle::ast::BaseASTNode& stmt) {
+      lowerStatement(&stmt);
+    });
+    if (!blockHasTerminator(C.B.BB)) {
+      if (nextPc >= 0) {
+        C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(nextPc));
+        C.B.br(dispatchBB.name);
+      } else {
+        C.B.ret_i32(C.B.const_i64(0));
+      }
+    }
+  }
+
+  // Phase 10: terminate entry block now that all variable allocas have been emitted.
+  C.B.positionAtEnd(entryBB);
+  C.B.br(dispatchBB.name);
+  C.allocaBlock = nullptr;
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::GotoStatementASTNode& n) {
+  if (C.pcSlot == kNoValue || C.smDispatch.empty() || blockHasTerminator(C.B.BB)) return;
+  const auto* tgt = dynamic_cast<const ::bucle::langs::bubas::ast::LineNumberASTNode*>(n.get_TARGET());
+  if (!tgt) return;
+  C.B.store_ty(C.B.typeI64(), C.pcSlot,
+               C.B.const_i64(static_cast<long long>(tgt->get_value())));
+  C.B.br(C.smDispatch);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::GosubStatementASTNode& n) {
+  if (C.pcSlot == kNoValue || C.smDispatch.empty() || blockHasTerminator(C.B.BB)) return;
+  const auto* tgt = dynamic_cast<const ::bucle::langs::bubas::ast::LineNumberASTNode*>(n.get_TARGET());
+  if (!tgt) return;
+  long long target = static_cast<long long>(tgt->get_value());
+  // Push return line onto gosub stack.
+  ValueId sp     = C.B.load_ty(C.B.typeI64(), C.gosubSp);
+  ValueId stkPtr = C.B.gep(C.B.typeI64(), C.gosubStk, sp);
+  C.B.store_ty(C.B.typeI64(), stkPtr, C.B.const_i64(C.smNextLine));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.add_i64(sp, C.B.const_i64(1)));
+  // Jump to target.
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(target));
+  C.B.br(C.smDispatch);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ReturnStatementASTNode& n) {
+  (void)n;
+  if (C.pcSlot == kNoValue || C.smDispatch.empty() || blockHasTerminator(C.B.BB)) return;
+  // Pop gosub stack.
+  ValueId sp     = C.B.load_ty(C.B.typeI64(), C.gosubSp);
+  ValueId sp1    = C.B.sub_i64(sp, C.B.const_i64(1));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, sp1);
+  ValueId stkPtr = C.B.gep(C.B.typeI64(), C.gosubStk, sp1);
+  ValueId retPc  = C.B.load_ty(C.B.typeI64(), stkPtr);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, retPc);
+  C.B.br(C.smDispatch);
 }
 
 } // namespace bucle::langs::bubas::lowering

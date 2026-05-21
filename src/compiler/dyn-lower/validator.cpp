@@ -56,6 +56,11 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_routine_decl",
   "lower_new_stmt",
   "lower_dispose_stmt",
+  // GOTO-style state-machine opcodes
+  "lower_sm_program",
+  "lower_sm_goto",
+  "lower_sm_gosub",
+  "lower_sm_return",
   // f64-typed / BASIC opcodes (no sem required)
   "lower_basic_if",
   "lower_f64_assign",

@@ -215,6 +215,33 @@ void impl_lower_routine_decl(LoweringContext& C,
                              const std::string& implField,
                              const std::string& returnTypeField);
 
+// ---- GOTO-style state-machine opcodes ----
+// These ops use C.pcSlot / C.gosubStk / C.gosubSp / C.smDispatch set up by
+// lower_sm_program. They are no-ops if those fields are not initialised.
+
+// Builds the state-machine dispatch loop for a BASIC program block.
+// Collects line numbers from linesField, creates the dispatch + check + line blocks,
+// lowers each line's statements via lowerStmtCallback, and adds fall-through edges.
+// Sets C.pcSlot, C.gosubStk, C.gosubSp, C.smDispatch on the context.
+void impl_lower_sm_program(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node,
+                           const std::string& linesField);
+
+// GOTO: stores target line number to pcSlot and branches to smDispatch.
+void impl_lower_sm_goto(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& targetField);
+
+// GOSUB: pushes smNextLine onto the gosub stack, stores target to pcSlot,
+// branches to smDispatch.
+void impl_lower_sm_gosub(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& targetField);
+
+// RETURN: pops the gosub stack into pcSlot, branches to smDispatch.
+void impl_lower_sm_return(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node);
+
 // BASIC IF/THEN: evaluates CONDITION as f64, branches on != 0.0.
 // THEN_BRANCH is a statement sequence; falls through to a merge block.
 // No ELSE branch (BUBAS line-IF has no ELSE).

@@ -71,6 +71,18 @@ struct LoweringContext {
   // Keyed by identifier name; value is the alloca ValueId.
   std::unordered_map<std::string, ::bucle::bir::ValueId> namedSlots;
 
+  // Block where named-variable allocas should be emitted (set to entry block).
+  // When non-null, ensureVarSlot / impl_load_f64_var redirects alloca emission
+  // there instead of the current block, ensuring LLVM dominator validity.
+  ::bucle::bir::BasicBlock* allocaBlock = nullptr;
+
+  // GOTO-style state-machine dispatch (set up by lower_sm_program).
+  ::bucle::bir::ValueId pcSlot   = ::bucle::bir::kNoValue; // alloca for program counter (i64)
+  ::bucle::bir::ValueId gosubStk = ::bucle::bir::kNoValue; // alloca for GOSUB stack (i64 array)
+  ::bucle::bir::ValueId gosubSp  = ::bucle::bir::kNoValue; // alloca for stack pointer (i64)
+  std::string smDispatch;          // name of the sm_dispatch block
+  long long   smNextLine = -1LL;   // next line number; set per-line for GOSUB return address
+
   // Traversal callbacks set by the dynamic interpreter; nullptr in the hardcoded path.
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;

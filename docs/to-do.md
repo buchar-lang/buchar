@@ -140,18 +140,9 @@ BIR-1 complete — see `done.md`.
 
 BIR-2 complete — see `done.md`.
 
+BIR-3 complete — see `done.md`.
+
 ---
-
-**Phase BIR-3 — GOTO / GOSUB / RETURN (line dispatch):**
-
-State-machine construction spans the whole program, not single nodes — dynamic pipeline
-strategy for this phase to be decided at implementation time (may require a whole-program
-op or remain hardcoded-only with dynamic path as a no-op wrapper).
-
-- Build a line-number → block-label map from the program AST.
-- GOTO: set `pc` and continue.
-- GOSUB: push `pc_return` onto `gosub_stack`, set `pc` to target.
-- RETURN: pop `gosub_stack`, set `pc`; error if stack empty.
 
 **Phase BIR-4 — FOR / NEXT loops:**
 

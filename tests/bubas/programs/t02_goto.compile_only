@@ -1,0 +1,2 @@
+Infinite loop — compile-only test. Execution would run forever.
+GOTO-cycle correctness is verified by t03_gosub_return.bas execution golden.

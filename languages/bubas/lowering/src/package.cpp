@@ -54,8 +54,15 @@ namespace {
          R"({"sequenceField":"SEQUENCE","printNumFn":"bubas_print_number",)"
          R"("printStrFn":"bubas_print_string","printNlFn":"bubas_print_newline",)"
          R"("printTabFn":"bubas_print_tab"})"));
-  hook("ProgramBlockASTNode",   "stmt", "lower_basic_program",
+  hook("ProgramBlockASTNode",   "stmt", "lower_sm_program",
        ::nlohmann::json::parse(R"({"linesField":"LINES"})"));
+  // ---- BIR-3: GOTO / GOSUB / RETURN ----
+  hook("GotoStatementASTNode",   "stmt", "lower_sm_goto",
+       ::nlohmann::json::parse(R"({"targetField":"TARGET"})"));
+  hook("GosubStatementASTNode",  "stmt", "lower_sm_gosub",
+       ::nlohmann::json::parse(R"({"targetField":"TARGET"})"));
+  hook("ReturnStatementASTNode", "stmt", "lower_sm_return",
+       ::nlohmann::json::object());
   hook("ProgramLineASTNode",    "stmt", "lower_sequence_stmts",
        ::nlohmann::json::parse(R"({"sequenceField":"STATEMENTS"})"));
   // ---- BIR-2: IF/THEN ----

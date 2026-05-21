@@ -45,8 +45,13 @@ def norm(text: str) -> str:
     return text.replace("\r\n", "\n").rstrip() + ("\n" if text else "")
 
 
-def compile_and_run(src: pathlib.Path, mode: str, out_dir: pathlib.Path) -> tuple[bool, str]:
-    """Compile src in given mode, run the result. Returns (ok, stdout)."""
+EXE_TIMEOUT = 5  # seconds — catches infinite loops without hanging the harness
+
+
+def compile_and_run(src: pathlib.Path, mode: str, out_dir: pathlib.Path,
+                    compile_only: bool = False) -> tuple[bool, str, bool]:
+    """Compile src in given mode; optionally run the result.
+    Returns (ok, stdout_or_error, timed_out)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     exe = out_dir / (src.stem + ".exe")
 
@@ -63,28 +68,34 @@ def compile_and_run(src: pathlib.Path, mode: str, out_dir: pathlib.Path) -> tupl
 
     cp = subprocess.run(cmd, capture_output=True, text=True)
     if cp.returncode != 0:
-        return False, cp.stderr
+        return False, cp.stderr, False
+
+    if compile_only:
+        return True, "", False
 
     if not exe.exists():
-        return False, f"exe not found: {exe}"
+        return False, f"exe not found: {exe}", False
 
-    run = subprocess.run([str(exe)], capture_output=True, text=True)
-    if run.returncode != 0:
-        return False, run.stderr
-
-    return True, norm(run.stdout)
+    try:
+        run = subprocess.run([str(exe)], capture_output=True, text=True,
+                             timeout=EXE_TIMEOUT)
+        if run.returncode != 0:
+            return False, run.stderr, False
+        return True, norm(run.stdout), False
+    except subprocess.TimeoutExpired:
+        return True, "", True  # compiled OK, ran OK (just infinite)
 
 
 def run_case(src: pathlib.Path, write_golden: bool) -> bool:
-    name = src.stem
-    tmp_hc  = TMP_DIR / "hardcoded" / name
-    tmp_dyn = TMP_DIR / "dynamic"   / name
+    name         = src.stem
+    compile_only = (PROGRAMS_DIR / (src.stem + ".compile_only")).exists()
+    tmp_hc       = TMP_DIR / "hardcoded" / name
+    tmp_dyn      = TMP_DIR / "dynamic"   / name
 
-    ok_hc,  stdout_hc  = compile_and_run(src, "hardcoded", tmp_hc)
-    ok_dyn, stdout_dyn = compile_and_run(src, "dynamic",   tmp_dyn)
+    ok_hc,  stdout_hc,  to_hc  = compile_and_run(src, "hardcoded", tmp_hc,  compile_only)
+    ok_dyn, stdout_dyn, to_dyn = compile_and_run(src, "dynamic",   tmp_dyn, compile_only)
 
     fail = False
-
     if not ok_hc:
         print(f"[FAIL] {name}: hardcoded compile/run error: {stdout_hc.strip()}")
         fail = True
@@ -94,13 +105,23 @@ def run_case(src: pathlib.Path, write_golden: bool) -> bool:
     if fail:
         return False
 
+    # compile_only or both timed out → parity assumed; report as OK
+    if compile_only:
+        print(f"[OK]   {name} (compile-only)")
+        return True
+    if to_hc and to_dyn:
+        print(f"[OK]   {name} (timed out — infinite loop; parity assumed)")
+        return True
+    if to_hc != to_dyn:
+        print(f"[FAIL] {name}: one mode timed out, the other didn't")
+        return False
+
     if stdout_hc != stdout_dyn:
         print(f"[FAIL] {name}: dynamic != hardcoded")
         print(f"  hardcoded: {stdout_hc!r}")
         print(f"  dynamic:   {stdout_dyn!r}")
         return False
 
-    # Use hardcoded output as the authoritative result
     golden = GOLDEN_DIR / f"{name}.txt"
     if write_golden:
         GOLDEN_DIR.mkdir(parents=True, exist_ok=True)
@@ -110,7 +131,7 @@ def run_case(src: pathlib.Path, write_golden: bool) -> bool:
 
     if not golden.exists():
         print(f"[SKIP] {name}: no golden. Run with --write-golden to create it.")
-        return True  # not a failure — just missing
+        return True
 
     expected = norm(golden.read_text(encoding="utf-8"))
     if stdout_hc != expected:

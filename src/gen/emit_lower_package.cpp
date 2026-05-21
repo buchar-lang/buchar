@@ -454,6 +454,31 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // ---- GOTO-style state-machine opcodes ----
+
+  if (op == "lower_sm_program") {
+    os << I << NS << "impl_lower_sm_program(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_sm_goto") {
+    os << I << NS << "impl_lower_sm_goto(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_sm_gosub") {
+    os << I << NS << "impl_lower_sm_gosub(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_sm_return") {
+    os << I << NS << "impl_lower_sm_return(C_, node);\n";
+    return;
+  }
+
   if (op == "lower_basic_if") {
     os << I << NS << "impl_lower_basic_if(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION")) << ", "

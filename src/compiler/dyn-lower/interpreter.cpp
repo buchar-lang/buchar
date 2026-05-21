@@ -484,6 +484,28 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // ---- GOTO-style state-machine opcodes ----
+
+  if (op == "lower_sm_program") {
+    ops::impl_lower_sm_program(C_, node, args.value("linesField", "LINES"));
+    return true;
+  }
+
+  if (op == "lower_sm_goto") {
+    ops::impl_lower_sm_goto(C_, node, args.value("targetField", "TARGET"));
+    return true;
+  }
+
+  if (op == "lower_sm_gosub") {
+    ops::impl_lower_sm_gosub(C_, node, args.value("targetField", "TARGET"));
+    return true;
+  }
+
+  if (op == "lower_sm_return") {
+    ops::impl_lower_sm_return(C_, node);
+    return true;
+  }
+
   if (op == "lower_basic_if") {
     ops::impl_lower_basic_if(C_, node,
       args.value("conditionField", "CONDITION"),

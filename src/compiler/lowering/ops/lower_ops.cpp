@@ -1990,6 +1990,153 @@ void impl_lower_dispose_stmt(LoweringContext& C,
   C.B.dispose_heap(ptrVal);
 }
 
+// ============================================================
+// GOTO-style state-machine opcodes
+// ============================================================
+
+void impl_lower_sm_program(LoweringContext& C,
+                           const ::bucle::ast::BaseASTNode& node,
+                           const std::string& linesField) {
+  // Phase 1: collect (lineNumber, lineASTNode) pairs in program order.
+  struct LI { long long num; const ::bucle::ast::BaseASTNode* nd; };
+  std::vector<LI> lines;
+  const auto* linesHead = child_field(node, linesField);
+  for (const auto* lineNd : collect_sequence_items(linesHead)) {
+    const auto* lnNd = child_field(*lineNd, "LINE_NUMBER");
+    double d = 0.0;
+    if (lnNd) lnNd->getField("value", d);
+    lines.push_back({static_cast<long long>(d), lineNd});
+  }
+  if (lines.empty()) return;
+
+  // Phase 2: ensure main() exists and record entry block.
+  Function* mainFn = nullptr;
+  for (auto& f : C.M.funcs) if (f.name == "main") { mainFn = &f; break; }
+  if (!mainFn) {
+    auto* fnT = C.B.typeFn(C.B.typeI32(), {});
+    mainFn = &C.B.createFunction("main", fnT);
+    BasicBlock& entry = C.B.createBlock(*mainFn, "entry");
+    C.B.positionAtEnd(&entry);
+    C.currentFn = mainFn;
+  }
+  auto* entryBB = C.B.BB;
+
+  // Phase 3: state-machine variables in entry block.
+  C.pcSlot   = C.B.alloca_ty(C.B.typeI64());
+  C.gosubStk = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(256));
+  C.gosubSp  = C.B.alloca_ty(C.B.typeI64());
+  C.B.store_ty(C.B.typeI64(), C.pcSlot,  C.B.const_i64(lines[0].num));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.const_i64(0));
+
+  // Phase 4: pre-create all blocks (createBlock advances the builder position).
+  auto& dispatchBB = C.B.createBlock(*mainFn, "sm_dispatch");
+  C.smDispatch = dispatchBB.name;
+
+  std::vector<BasicBlock*> checkBBs;
+  for (size_t i = 1; i < lines.size(); ++i)
+    checkBBs.push_back(&C.B.createBlock(*mainFn,
+        "sm_check" + std::to_string(lines[i].num)));
+
+  auto& doneBB = C.B.createBlock(*mainFn, "sm_done");
+
+  std::vector<BasicBlock*> lineBBs;
+  for (const auto& li : lines)
+    lineBBs.push_back(&C.B.createBlock(*mainFn,
+        "sm_line" + std::to_string(li.num)));
+
+  // Phase 5: mark entry as alloca insertion point (branch added after phase 9).
+  C.allocaBlock = entryBB;
+
+  // Phase 6: fill dispatch (compares pc with line[0]).
+  C.B.positionAtEnd(&dispatchBB);
+  {
+    ValueId pcV = C.B.load_ty(C.B.typeI64(), C.pcSlot);
+    ValueId cmp = C.B.icmp_i64(ICmpPred::EQ, pcV, C.B.const_i64(lines[0].num));
+    const std::string& nxt = checkBBs.empty() ? doneBB.name : checkBBs[0]->name;
+    C.B.cond_br(cmp, lineBBs[0]->name, nxt);
+  }
+
+  // Phase 7: fill check blocks (each reloads pc and compares with lines[i+1]).
+  for (size_t i = 0; i < checkBBs.size(); ++i) {
+    C.B.positionAtEnd(checkBBs[i]);
+    ValueId pcV = C.B.load_ty(C.B.typeI64(), C.pcSlot);
+    ValueId cmp = C.B.icmp_i64(ICmpPred::EQ, pcV, C.B.const_i64(lines[i+1].num));
+    const std::string& nxt = (i + 1 < checkBBs.size())
+                           ? checkBBs[i+1]->name : doneBB.name;
+    C.B.cond_br(cmp, lineBBs[i+1]->name, nxt);
+  }
+
+  // Phase 8: done block — fell off end of program.
+  C.B.positionAtEnd(&doneBB);
+  if (!block_has_terminator(C.B.BB))
+    C.B.ret_i32(C.B.const_i64(0));
+
+  // Phase 9: fill per-line blocks.
+  for (size_t i = 0; i < lines.size(); ++i) {
+    C.B.positionAtEnd(lineBBs[i]);
+    const long long nextPc = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
+    C.smNextLine = nextPc;
+    if (C.lowerStmtCallback) C.lowerStmtCallback(lines[i].nd);
+    // Add fall-through if the block is still open.
+    if (!block_has_terminator(C.B.BB)) {
+      if (nextPc >= 0) {
+        C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(nextPc));
+        C.B.br(dispatchBB.name);
+      } else {
+        C.B.ret_i32(C.B.const_i64(0));
+      }
+    }
+  }
+
+  // Phase 10: terminate entry block → dispatch (deferred so allocas land here first).
+  C.B.positionAtEnd(entryBB);
+  C.B.br(dispatchBB.name);
+  C.allocaBlock = nullptr;
+}
+
+void impl_lower_sm_goto(LoweringContext& C,
+                        const ::bucle::ast::BaseASTNode& node,
+                        const std::string& targetField) {
+  if (C.pcSlot == kNoValue || C.smDispatch.empty()) return;
+  const auto* targetNd = child_field(node, targetField);
+  if (!targetNd || block_has_terminator(C.B.BB)) return;
+  double d = 0.0; targetNd->getField("value", d);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(static_cast<long long>(d)));
+  C.B.br(C.smDispatch);
+}
+
+void impl_lower_sm_gosub(LoweringContext& C,
+                         const ::bucle::ast::BaseASTNode& node,
+                         const std::string& targetField) {
+  if (C.pcSlot == kNoValue || C.smDispatch.empty()) return;
+  const auto* targetNd = child_field(node, targetField);
+  if (!targetNd || block_has_terminator(C.B.BB)) return;
+  double d = 0.0; targetNd->getField("value", d);
+  long long target = static_cast<long long>(d);
+  // Push return line onto gosub stack.
+  ValueId sp     = C.B.load_ty(C.B.typeI64(), C.gosubSp);
+  ValueId stkPtr = C.B.gep(C.B.typeI64(), C.gosubStk, sp);
+  C.B.store_ty(C.B.typeI64(), stkPtr, C.B.const_i64(C.smNextLine));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.add_i64(sp, C.B.const_i64(1)));
+  // Jump to target.
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, C.B.const_i64(target));
+  C.B.br(C.smDispatch);
+}
+
+void impl_lower_sm_return(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node) {
+  (void)node;
+  if (C.pcSlot == kNoValue || C.smDispatch.empty() || block_has_terminator(C.B.BB)) return;
+  // Pop gosub stack.
+  ValueId sp     = C.B.load_ty(C.B.typeI64(), C.gosubSp);
+  ValueId sp1    = C.B.sub_i64(sp, C.B.const_i64(1));
+  C.B.store_ty(C.B.typeI64(), C.gosubSp, sp1);
+  ValueId stkPtr = C.B.gep(C.B.typeI64(), C.gosubStk, sp1);
+  ValueId retPc  = C.B.load_ty(C.B.typeI64(), stkPtr);
+  C.B.store_ty(C.B.typeI64(), C.pcSlot, retPc);
+  C.B.br(C.smDispatch);
+}
+
 void impl_lower_basic_if(LoweringContext& C,
                          const ::bucle::ast::BaseASTNode& node,
                          const std::string& conditionField,
@@ -2121,14 +2268,18 @@ void impl_load_f64_var(LoweringContext& C,
   std::string name;
   node.getFieldStr(identField, name);
   if (name.empty()) return;
-  // Get or create the f64 alloca for this variable name
+  // Get or create the f64 alloca for this variable name.
+  // Emit alloca in allocaBlock (entry block) to satisfy LLVM dominance.
   ValueId slot = kNoValue;
   auto it = C.namedSlots.find(name);
   if (it != C.namedSlots.end()) {
     slot = it->second;
   } else {
+    auto* savedBB = C.B.BB;
+    if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
     slot = C.B.alloca_ty(C.B.typeF64());
     C.namedSlots[name] = slot;
+    if (C.allocaBlock) C.B.positionAtEnd(savedBB);
   }
   std::string role;
   node.getFieldStr(roleField, role);
