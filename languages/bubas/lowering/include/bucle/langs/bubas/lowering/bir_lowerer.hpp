@@ -11,6 +11,7 @@
 #include <bucle/langs/bubas/lowering/context.hpp>
 #include <bucle/langs/bubas/ast/bubas_values.hpp>
 #include <bucle/langs/bubas/ast/bubas_arithmetics.hpp>
+#include <bucle/langs/bubas/ast/bubas_strings.hpp>
 #include <bucle/langs/bubas/ast/bubas_statements.hpp>
 
 #include <functional>
@@ -23,22 +24,28 @@ public:
   explicit BirLowererVisitor(Context& c) : C(c) {}
 
   // ---- BIR-1 overrides ----
-  void visit(const ::bucle::langs::bubas::ast::NumberASTNode&)          override;
-  void visit(const ::bucle::langs::bubas::ast::StringASTNode&)           override;
-  void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&)       override;
-  void visit(const ::bucle::langs::bubas::ast::UnaryOperatorASTNode&)    override;
-  void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&)   override;
-  void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&)     override;
-  void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&)      override;
-  void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&)       override;
-  void visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode&)   override;
-  void visit(const ::bucle::langs::bubas::ast::IfStatementASTNode&)       override;
-  void visit(const ::bucle::langs::bubas::ast::ForStatementASTNode&)     override;
-  void visit(const ::bucle::langs::bubas::ast::NextStatementASTNode&)    override;
-  void visit(const ::bucle::langs::bubas::ast::GotoStatementASTNode&)    override;
-  void visit(const ::bucle::langs::bubas::ast::GosubStatementASTNode&)   override;
-  void visit(const ::bucle::langs::bubas::ast::ReturnStatementASTNode&)  override;
-  void visit(const ::bucle::langs::bubas::ast::StopStatementASTNode&)    override;
+  void visit(const ::bucle::langs::bubas::ast::NumberASTNode&)                   override;
+  void visit(const ::bucle::langs::bubas::ast::StringASTNode&)                   override;
+  void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&)               override;
+  void visit(const ::bucle::langs::bubas::ast::UnaryOperatorASTNode&)            override;
+  void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&)           override;
+  void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&)             override;
+  void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&)              override;
+  void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&)               override;
+  void visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode&)           override;
+  void visit(const ::bucle::langs::bubas::ast::IfStatementASTNode&)              override;
+  void visit(const ::bucle::langs::bubas::ast::ForStatementASTNode&)             override;
+  void visit(const ::bucle::langs::bubas::ast::NextStatementASTNode&)            override;
+  void visit(const ::bucle::langs::bubas::ast::GotoStatementASTNode&)            override;
+  void visit(const ::bucle::langs::bubas::ast::GosubStatementASTNode&)           override;
+  void visit(const ::bucle::langs::bubas::ast::ReturnStatementASTNode&)          override;
+  void visit(const ::bucle::langs::bubas::ast::StopStatementASTNode&)            override;
+
+  // ---- BUBAS-5b stubs (real lowering in BIR-6) ----
+  void visit(const ::bucle::langs::bubas::ast::StringTypeASTNode&)               override;
+  void visit(const ::bucle::langs::bubas::ast::NumericTypeASTNode&)              override;
+  void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) override;
+  void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&)              override;
 
   // ---- Helpers ----
   void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);

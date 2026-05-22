@@ -76,6 +76,20 @@ public:
     BUBAS_ACCEPT()
 };
 
+class StringArgNumericFunctionASTNode : public ::bucle::ast::ReflectableASTNode<StringArgNumericFunctionASTNode> {
+    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARG;
+public:
+    StringArgNumericFunctionASTNode() : name(""), ARG(nullptr) {}
+    StringArgNumericFunctionASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> ARG);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_ARG() const noexcept { return ARG.get(); }
+
+    BUBAS_ACCEPT()
+};
+
 void registerArithmeticsNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::bubas::ast

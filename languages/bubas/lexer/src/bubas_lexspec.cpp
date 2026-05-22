@@ -37,16 +37,8 @@ namespace bucle::langs::bubas::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
-		::bucle::lex::TerminalDef d; d.id=TK_CHR_DOLLAR; d.name="TOK_CHR_DOLLAR"; d.spelling="CHR$";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::bucle::lex::TerminalDef d; d.id=TK_STR_DOLLAR; d.name="TOK_STR_DOLLAR"; d.spelling="STR$";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::bucle::lex::TerminalDef d; d.id=TK_VAL_DOLLAR; d.name="TOK_VAL_DOLLAR"; d.spelling="VAL$";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+		::bucle::lex::TerminalDef d; d.id=TK_CODE; d.name="TOK_CODE"; d.spelling="CODE";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_THEN; d.name="TOK_THEN"; d.spelling="then";
@@ -78,6 +70,10 @@ namespace bucle::langs::bubas::lexer {
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_RND; d.name="TOK_RND"; d.spelling="RND";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_VAL; d.name="TOK_VAL"; d.spelling="VAL";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
@@ -125,6 +121,14 @@ namespace bucle::langs::bubas::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_CHR; d.name="TOK_CHR"; d.spelling="CHR";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_STR; d.name="TOK_STR"; d.spelling="STR";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_LET; d.name="TOK_LET"; d.spelling="let";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -169,12 +173,16 @@ namespace bucle::langs::bubas::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_TO; d.name="TOK_TO"; d.spelling="to";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_IF; d.name="TOK_IF"; d.spelling="if";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
-		::bucle::lex::TerminalDef d; d.id=TK_TO; d.name="TOK_TO"; d.spelling="to";
-		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+		::bucle::lex::TerminalDef d; d.id=TK_DOLLAR; d.name="TOK_DOLLAR"; d.spelling="$";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_ASSIGN; d.name="TOK_ASSIGN"; d.spelling="=";

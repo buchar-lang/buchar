@@ -33,11 +33,6 @@ if(TARGET bucle_lang_bubas)
     languages/bubas/lowering/src/lower_hooks.cpp
     languages/bubas/lowering/src/dynamic_lowerer.cpp
   )
-
-  # BUBAS runtime: extern "C" print/math stubs linked into the bubas executable.
-  set(_BUBAS_RUNTIME_SRCS
-    languages/bubas/runtime/bubas_runtime.cpp
-  )
   set(_BUBAS_LOWER_INCLUDES "")
   if(EXISTS "${_BUBAS_LOWER_ROOT}/lowering/src/package.cpp")
     list(APPEND _BUBAS_LOWER_SRCS
@@ -64,7 +59,6 @@ if(TARGET bucle_lang_bubas)
     languages/bubas/interface/src/lowering_entrypoint.cpp
     ${_BUBAS_SEM_SRCS}
     ${_BUBAS_LOWER_SRCS}
-    ${_BUBAS_RUNTIME_SRCS}
   )
   target_include_directories(bucle_lang_bubas_provider_adapter PUBLIC
     ${BUCLE_INCLUDE_DIR}

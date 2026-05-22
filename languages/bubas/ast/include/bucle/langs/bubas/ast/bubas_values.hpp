@@ -21,13 +21,15 @@ namespace bucle::langs::bubas::ast {
 class IdentifierASTNode : public ::bucle::ast::ReflectableASTNode<IdentifierASTNode> {
     std::string identifier;
     std::string role;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
 public:
-    IdentifierASTNode() : identifier(""), role("") {}
-    IdentifierASTNode(const std::string& identifier, const std::string& role);
+    IdentifierASTNode() : identifier(""), role(""), TYPE(nullptr) {}
+    IdentifierASTNode(const std::string& identifier, const std::string& role, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_identifier() const noexcept { return identifier; }
     const std::string& get_role() const noexcept { return role; }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
 
     BUBAS_ACCEPT()
 };
@@ -54,6 +56,24 @@ public:
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_text() const noexcept { return text; }
+
+    BUBAS_ACCEPT()
+};
+
+class StringTypeASTNode : public ::bucle::ast::ReflectableASTNode<StringTypeASTNode> {
+public:
+    StringTypeASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+
+    BUBAS_ACCEPT()
+};
+
+class NumericTypeASTNode : public ::bucle::ast::ReflectableASTNode<NumericTypeASTNode> {
+public:
+    NumericTypeASTNode() {}
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
 
     BUBAS_ACCEPT()
 };

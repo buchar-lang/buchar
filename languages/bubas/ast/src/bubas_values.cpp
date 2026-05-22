@@ -14,8 +14,8 @@
 
 namespace bucle::langs::bubas::ast {
 
-IdentifierASTNode::IdentifierASTNode(const std::string& identifier, const std::string& role)
-    : identifier(identifier), role(role) {}
+IdentifierASTNode::IdentifierASTNode(const std::string& identifier, const std::string& role, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE)
+    : identifier(identifier), role(role), TYPE(std::move(TYPE)) {}
 
 void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -55,6 +55,23 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<IdentifierASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<IdentifierASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
 }
 
@@ -125,6 +142,12 @@ void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
+}
+
+void StringTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+}
+
+void NumericTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
 }
 
 void RandomNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
@@ -259,6 +282,8 @@ void registerValuesNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<IdentifierASTNode>("IdentifierASTNode");
     reg->add<NumberASTNode>("NumberASTNode");
     reg->add<StringASTNode>("StringASTNode");
+    reg->add<StringTypeASTNode>("StringTypeASTNode");
+    reg->add<NumericTypeASTNode>("NumericTypeASTNode");
     reg->add<RandomNumberASTNode>("RandomNumberASTNode");
     reg->add<ArrayAccessASTNode>("ArrayAccessASTNode");
     reg->add<LineNumberASTNode>("LineNumberASTNode");

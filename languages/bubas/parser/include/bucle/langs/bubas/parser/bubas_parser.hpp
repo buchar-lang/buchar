@@ -84,6 +84,7 @@ private:
   // --- One function per grammar rule (generated in rule TUs) ---
   int parse_start();
   int parse_identifier();
+  int parse_type_switch();
   int parse_number();
   int parse_expression();
   int parse_numeric_expression();
@@ -101,15 +102,21 @@ private:
   int parse_power_expression();
   int parse_numeric_primary();
   int parse_numeric_function_call();
+  int parse_string_arg_numeric_function_call();
   int parse_fn_call();
   int parse_subscript_continuation();
   int parse_dim_argument_list();
   int parse_numeric_unary_function();
+  int parse_string_primary();
   int parse_fn_argument_list();
   int parse_string();
   int parse_string_factor();
+  int parse_string_atom();
   int parse_string_function_call();
-  int parse_string_function_argument();
+  int parse_string_subscript_content();
+  int parse_string_to_bound_opt();
+  int parse_string_after_first_num();
+  int parse_string_more_array_indices();
   int parse_program();
   int parse_program_line();
   int parse_line_number();

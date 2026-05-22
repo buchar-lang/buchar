@@ -14,6 +14,12 @@
             SETA identifier $;
             PUSH RA
         }
+    <type_switch> : {
+            POP RA;                              // RA = StringTypeASTNode or NumericTypeASTNode
+            POP RB;                              // RB = IdentifierASTNode
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
     ;
 
 <number> =
@@ -21,6 +27,23 @@
             CREATE RA NumberASTNode;
             SETA value #;
             SETA text @;
+            PUSH RA
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Type switch: '$' produces StringTypeASTNode; absence produces NumericTypeASTNode.
+// Consumed immediately after every identifier terminal.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<type_switch> =
+    '$' : {
+            CREATE RA StringTypeASTNode;
+            PUSH RA
+        }
+    ,
+    empty : {
+            CREATE RA NumericTypeASTNode;
             PUSH RA
         }
     ;
@@ -266,6 +289,8 @@
     ,
     <numeric_function_call>
     ,
+    <string_arg_numeric_function_call>
+    ,
     <fn_call>
     ,
     <identifier> [<subscript_continuation>]?
@@ -310,6 +335,30 @@
     <numeric_unary_function> <unary_expression> : {
             POP RA;                                // RA = argument
             POP RB;                                // RB = NumericUnaryFunctionASTNode
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Built-in numeric functions that take a string argument:
+// VAL  — numeric value of a string (e.g. VAL "3.14" = 3.14)
+// CODE — ASCII code of the first character of a string
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_arg_numeric_function_call> =
+    'VAL' <string_primary> : {
+            POP RA;
+            CREATE RB StringArgNumericFunctionASTNode;
+            SETB name 'VAL';
+            SETNODEB ARG RA;
+            PUSH RB
+        }
+    ,
+    'CODE' <string_primary> : {
+            POP RA;
+            CREATE RB StringArgNumericFunctionASTNode;
+            SETB name 'CODE';
             SETNODEB ARG RA;
             PUSH RB
         }

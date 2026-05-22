@@ -14,7 +14,8 @@
           "name": "IdentifierASTNode",
           "fields": [
             { "name": "identifier", "kind": "scalar", "type": "string" },
-            { "name": "role",       "kind": "scalar", "type": "string" }
+            { "name": "role",       "kind": "scalar", "type": "string" },
+            { "name": "TYPE",       "kind": "child" }
           ]
         },
         {
@@ -29,6 +30,14 @@
           "fields": [
             { "name": "text", "kind": "scalar", "type": "string" }
           ]
+        },
+        {
+          "name": "StringTypeASTNode",
+          "fields": []
+        },
+        {
+          "name": "NumericTypeASTNode",
+          "fields": []
         },
         {
           "name": "RandomNumberASTNode",
@@ -90,6 +99,13 @@
             { "name": "CALLEE",    "kind": "child" },
             { "name": "ARGUMENTS", "kind": "child" }
           ]
+        },
+        {
+          "name": "StringArgNumericFunctionASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" },
+            { "name": "ARG",  "kind": "child" }
+          ]
         }
       ]
     },
@@ -103,6 +119,14 @@
           "fields": [
             { "name": "name", "kind": "scalar", "type": "string" },
             { "name": "ARG",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "StringSliceASTNode",
+          "fields": [
+            { "name": "STRING",   "kind": "child" },
+            { "name": "FROM",     "kind": "child" },
+            { "name": "TO_BOUND", "kind": "child" }
           ]
         }
       ]

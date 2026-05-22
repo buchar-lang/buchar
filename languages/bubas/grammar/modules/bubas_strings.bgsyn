@@ -40,65 +40,165 @@
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// String factors
-// Identifier used as string variable: role set here, semantic pass validates '$' suffix.
-// FN calls reuse <fn_call>; semantic pass determines return type from callee name.
+// String atom: irreducible string base before any postfix.
+// Identifiers carry a TYPE child (StringTypeASTNode or NumericTypeASTNode) via
+// the type_switch inside <identifier>; no separate 'string_variable' role needed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-<string_factor> =
+<string_atom> =
     <string>
     ,
-    $ : {
-            CREATE RA IdentifierASTNode;
-            SETA identifier $;
-            SETA role 'string_variable';
-            PUSH RA
-        }
+    <identifier>
     ,
     <string_function_call>
     ,
     <fn_call>
+    ,
+    '(' <string_expression> ')'
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Built-in string functions
+// String primary: atom optionally followed by a subscript/slice bracket.
+// Supported postfix forms (ZX Spectrum BASIC style):
+//   (TO m)      — slice from position 1 to m
+//   (TO)        — entire string (identity slice)
+//   (n TO m)    — slice from n to m
+//   (n TO)      — slice from n to end
+//   (n)         — single-index array subscript or single-character access
+//   (n, m, ...) — multi-index array subscript (no TO)
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_primary> =
+    <string_atom>
+    [ '(' <string_subscript_content> ')' ]?
+    ;
+
+// <string_factor> is kept as a grammar alias so <string_expression> compiles unchanged.
+<string_factor> = <string_primary> ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Built-in string functions: take a number, return a string.
+// CHR '$' — character from ASCII code
+// STR '$' — string representation of a number
 // ─────────────────────────────────────────────────────────────────────────────
 
 <string_function_call> =
-    'CHR$' <numeric_primary> : {
+    'CHR' '$' <numeric_primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
-            SETB name 'CHR$';
+            SETB name 'CHR';
             SETNODEB ARG RA;
             PUSH RB
         }
     ,
-    'STR$' <numeric_primary> : {
+    'STR' '$' <numeric_primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
-            SETB name 'STR$';
-            SETNODEB ARG RA;
-            PUSH RB
-        }
-    ,
-    'VAL$' <string_function_argument> : {
-            POP RA;
-            CREATE RB StringUnaryFunctionASTNode;
-            SETB name 'VAL$';
+            SETB name 'STR';
             SETNODEB ARG RA;
             PUSH RB
         }
     ;
 
-<string_function_argument> =
-    <string>
+// ─────────────────────────────────────────────────────────────────────────────
+// String subscript / slice bracket interior.
+//
+// Entry invariant : [base_expr] on top of the value stack.
+// Exit  invariant : [result_node] on top (ArrayAccessASTNode or StringSliceASTNode).
+// ─────────────────────────────────────────────────────────────────────────────
+
+<string_subscript_content> =
+    // (TO) or (TO m): slice from position 1, no FROM.
+    'to' : {
+                POP RA;                            // RA = base string expression
+                CREATE RB StringSliceASTNode;
+                SETNODEB STRING RA;
+                PUSH RB
+            }
+    <string_to_bound_opt>
     ,
-    '(' <string_expression> ')'
+    // Starts with a numeric expression: slice, single-index, or multi-index array.
+    <numeric_expression> <string_after_first_num>
+    ;
+
+// Optional TO_BOUND after the 'to' keyword.
+// Entry: [slice_node]   Exit: [slice_node] with TO_BOUND wired if an expression follows.
+<string_to_bound_opt> =
+    <numeric_expression> : {
+                POP RA;                            // RA = TO_BOUND expression
+                POP RB;                            // RB = StringSliceASTNode
+                SETNODEB TO_BOUND RA;
+                PUSH RB
+            }
     ,
-    $ : {
-            CREATE RA IdentifierASTNode;
-            SETA identifier $;
-            SETA role 'string_variable';
-            PUSH RA
-        }
+    empty
+    ;
+
+// Decision point after the first numeric expression inside the bracket.
+// Entry: [base_expr, first_num] on the value stack.
+<string_after_first_num> =
+    // (n TO [m]): first_num is the FROM bound of a slice.
+    'to' : {
+                POP RA;                            // RA = first_num (FROM)
+                POP RB;                            // RB = base string
+                CREATE RC StringSliceASTNode;
+                SETNODEC STRING RB;
+                SETNODEC FROM RA;
+                PUSH RC
+            }
+    <string_to_bound_opt>
+    ,
+    // (n, m, ...): first_num is first array index; second index follows immediately.
+    // Split into two action blocks so no more than three registers are live at once.
+    ',' : {
+                POP RA;                            // RA = first_num
+                POP RB;                            // RB = base (ARRAY_VAR)
+                CREATE RC ArrayAccessASTNode;      // RC = array_node
+                SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
+                PUSH RC;                           // [array_node]
+                CREATE RB SequenceItemASTNode;     // RB = seq1
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_num
+                PUSH RB; DUP                       // [array_node, seq1, seq1]
+            }
+    <numeric_expression> : {
+                POP RA;                            // RA = second_num
+                POP RB;                            // RB = seq1 (tail dup)
+                CREATE RC SequenceItemASTNode;     // RC = seq2
+                SETNODEC ITEM RA;                  // seq2.ITEM = second_num
+                SETNODEB NEXT RC;                  // link seq1 → seq2
+                PUSH RC                            // [array_node, seq1, seq2]
+            }
+    <string_more_array_indices>
+    ,
+    // (n): single index — single-character access or 1-D array subscript.
+    empty : {
+                POP RA;                            // RA = first_num (only index)
+                POP RB;                            // RB = base (ARRAY_VAR)
+                CREATE RC ArrayAccessASTNode;      // RC = array_node
+                SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
+                CREATE RB SequenceItemASTNode;     // RB = seq1
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_num
+                SETNODEC INDEX RB;                 // wire single-element index chain
+                PUSH RC                            // [array_node]
+            }
+    ;
+
+// Zero or more additional comma-separated array indices after the second.
+// Entry: [array_node, seq_head, seq_tail]   Exit: [array_node] with INDEX wired.
+<string_more_array_indices> =
+    [ ',' <numeric_expression> : {
+                POP RA;                            // RA = new index expression
+                POP RB;                            // RB = current seq tail
+                CREATE RC SequenceItemASTNode;
+                SETNODEC ITEM RA;
+                SETNODEB NEXT RC;                  // link old tail → new item
+                PUSH RC                            // new tail
+            }
+    ]* : {
+                POP RA;                            // RA = seq_tail  (drop)
+                POP RB;                            // RB = seq_head
+                POP RC;                            // RC = array_node
+                SETNODEC INDEX RB;                 // wire complete index chain
+                PUSH RC
+            }
     ;

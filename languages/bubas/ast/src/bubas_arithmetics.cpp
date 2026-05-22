@@ -197,12 +197,55 @@ void FunctionCallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
+StringArgNumericFunctionASTNode::StringArgNumericFunctionASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> ARG)
+    : name(name), ARG(std::move(ARG)) {}
+
+void StringArgNumericFunctionASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "name",
+        [](void* obj, const std::string& txt) {
+            static_cast<StringArgNumericFunctionASTNode*>(obj)->name = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<StringArgNumericFunctionASTNode*>(obj)->name;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<StringArgNumericFunctionASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<StringArgNumericFunctionASTNode*>(obj)->name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "ARG",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<StringArgNumericFunctionASTNode*>(obj)->ARG;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<StringArgNumericFunctionASTNode*>(obj)->ARG;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerArithmeticsNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<UnaryOperatorASTNode>("UnaryOperatorASTNode");
     reg->add<BinaryOperatorASTNode>("BinaryOperatorASTNode");
     reg->add<NumericUnaryFunctionASTNode>("NumericUnaryFunctionASTNode");
     reg->add<FunctionCallASTNode>("FunctionCallASTNode");
+    reg->add<StringArgNumericFunctionASTNode>("StringArgNumericFunctionASTNode");
 }
 
 } // namespace bucle::langs::bubas::ast

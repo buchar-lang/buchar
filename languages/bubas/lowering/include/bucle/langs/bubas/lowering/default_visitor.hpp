@@ -16,20 +16,24 @@ namespace bucle::langs::bubas::lowering {
 class DefaultBubasVisitor : public IBubasVisitor {
 public:
     // Values
-    void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&)           override {}
-    void visit(const ::bucle::langs::bubas::ast::NumberASTNode&)                override {}
-    void visit(const ::bucle::langs::bubas::ast::StringASTNode&)                override {}
-    void visit(const ::bucle::langs::bubas::ast::RandomNumberASTNode&)          override {}
-    void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&)           override {}
-    void visit(const ::bucle::langs::bubas::ast::LineNumberASTNode&)            override {}
-    void visit(const ::bucle::langs::bubas::ast::SequenceItemASTNode&)          override {}
+    void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&)              override {}
+    void visit(const ::bucle::langs::bubas::ast::NumberASTNode&)                   override {}
+    void visit(const ::bucle::langs::bubas::ast::StringASTNode&)                   override {}
+    void visit(const ::bucle::langs::bubas::ast::StringTypeASTNode&)               override {}
+    void visit(const ::bucle::langs::bubas::ast::NumericTypeASTNode&)              override {}
+    void visit(const ::bucle::langs::bubas::ast::RandomNumberASTNode&)             override {}
+    void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&)              override {}
+    void visit(const ::bucle::langs::bubas::ast::LineNumberASTNode&)               override {}
+    void visit(const ::bucle::langs::bubas::ast::SequenceItemASTNode&)             override {}
     // Arithmetic
-    void visit(const ::bucle::langs::bubas::ast::UnaryOperatorASTNode&)         override {}
-    void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&)        override {}
-    void visit(const ::bucle::langs::bubas::ast::NumericUnaryFunctionASTNode&)  override {}
-    void visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode&)          override {}
+    void visit(const ::bucle::langs::bubas::ast::UnaryOperatorASTNode&)            override {}
+    void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&)           override {}
+    void visit(const ::bucle::langs::bubas::ast::NumericUnaryFunctionASTNode&)     override {}
+    void visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode&)             override {}
+    void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) override {}
     // Strings
-    void visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode&)   override {}
+    void visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode&)      override {}
+    void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&)              override {}
     // Statements
     void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&)          override {}
     void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&)           override {}

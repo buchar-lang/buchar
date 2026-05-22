@@ -23,7 +23,7 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 7, "<program>" },
+  { 2, 0, -1, -1, nullptr, 0, 12, "<program>" },
 };
 
 int BubasParser::parse_start() {
@@ -50,7 +50,7 @@ int BubasParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 7: mr = this->parse_program(); break;
+          case 12: mr = this->parse_program(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

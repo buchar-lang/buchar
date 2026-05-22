@@ -144,6 +144,8 @@ BIR-3 complete — see `done.md`.
 
 BIR-4 complete — see `done.md`.
 
+BUBAS-5b complete — see `done.md`.
+
 ---
 
 **Phase BIR-5 — Arrays (DIM + subscript access):**
@@ -156,14 +158,14 @@ BIR-4 complete — see `done.md`.
 
 - String variables backed by `i8*` (heap-allocated, ref-counted or arena).
 - Concatenation: `bubas_string_concat(a, b)`.
-- CHR$, STR$, VAL$: runtime calls.
+- CHR, STR, VAL (string functions): runtime calls.
 - String comparison: `bubas_string_cmp`.
 
 **Phase BIR-7 — User-defined functions (DEF FN):**
 
 - Each DEF FN becomes a BIR function with its parameters as arguments.
 - FN call compiles to a direct function call.
-- String FN (name ending in `$`) returns `i8*`.
+- String FN (TYPE child is `StringTypeASTNode`) returns `i8*`.
 
 **Phase BIR-8 — INPUT and runtime polish:**
 

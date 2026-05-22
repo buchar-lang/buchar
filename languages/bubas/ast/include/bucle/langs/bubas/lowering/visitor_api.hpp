@@ -13,6 +13,8 @@ namespace bucle::langs::bubas::ast {
 class IdentifierASTNode;
 class NumberASTNode;
 class StringASTNode;
+class StringTypeASTNode;
+class NumericTypeASTNode;
 class RandomNumberASTNode;
 class ArrayAccessASTNode;
 class LineNumberASTNode;
@@ -21,7 +23,9 @@ class UnaryOperatorASTNode;
 class BinaryOperatorASTNode;
 class NumericUnaryFunctionASTNode;
 class FunctionCallASTNode;
+class StringArgNumericFunctionASTNode;
 class StringUnaryFunctionASTNode;
+class StringSliceASTNode;
 class ProgramBlockASTNode;
 class ProgramLineASTNode;
 class AssignmentASTNode;
@@ -46,6 +50,8 @@ struct IBubasVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::bubas::ast::IdentifierASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::NumberASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::StringASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::StringTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::NumericTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::RandomNumberASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::LineNumberASTNode&) = 0;
@@ -54,7 +60,9 @@ struct IBubasVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::NumericUnaryFunctionASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::ProgramBlockASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::ProgramLineASTNode&) = 0;
     virtual void visit(const ::bucle::langs::bubas::ast::AssignmentASTNode&) = 0;

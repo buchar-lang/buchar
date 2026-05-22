@@ -103,12 +103,21 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringASTNode& n
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::IdentifierASTNode& n) {
+  // Determine string vs. numeric type from the TYPE child node.
+  // StringTypeASTNode and NumericTypeASTNode are defined in bubas_values.hpp
+  // (available after bucle gen regenerates that header in Step 8).
+  const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+  n.getField("TYPE", typeChild);
+  const bool isString = typeChild &&
+      dynamic_cast<const ::bucle::langs::bubas::ast::StringTypeASTNode*>(typeChild) != nullptr;
+
   ValueId slot = ensureVarSlot(n.get_identifier());
   if (n.get_role() == "assignment_target") {
-    C.addr[&n] = slot;
+    C.addr[&n]  = slot;
   } else {
-    C.val[&n]  = C.B.load_ty(C.B.typeF64(), slot);
-    C.isStr[&n] = false;
+    // String load/store is wired in BIR-6; emit f64 load for numeric variables.
+    C.val[&n]   = C.B.load_ty(C.B.typeF64(), slot);
+    C.isStr[&n] = isString;
   }
 }
 
@@ -486,6 +495,30 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ReturnStatementA
   ValueId retPc  = C.B.load_ty(C.B.typeI64(), stkPtr);
   C.B.store_ty(C.B.typeI64(), C.pcSlot, retPc);
   C.B.br(C.smDispatch);
+}
+
+// ---- BUBAS-5b stubs — real lowering deferred to BIR-6 ----
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringTypeASTNode&) {
+  // Type marker node; no BIR value produced. Inspected via getField("TYPE") at parent.
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::NumericTypeASTNode&) {
+  // Type marker node; no BIR value produced.
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode& n) {
+  // VAL / CODE — string-argument numeric functions. Lowered in BIR-6.
+  (void)n;
+  C.val[&n]   = C.B.const_f64(0.0);
+  C.isStr[&n] = false;
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringSliceASTNode& n) {
+  // String slice operator. Lowered in BIR-6.
+  (void)n;
+  C.val[&n]   = C.B.const_cstr("");
+  C.isStr[&n] = true;
 }
 
 } // namespace bucle::langs::bubas::lowering
