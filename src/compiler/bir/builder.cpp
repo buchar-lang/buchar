@@ -281,6 +281,11 @@ ValueId Builder::fcmp_f64(ICmpPred p, ValueId a, ValueId b) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::fptosi(ValueId v) {
+  Instr I; I.op = Op::Cast; I.hasResult = true; I.ty = typeI64(); I.ops = {v};
+  return emit(std::move(I)).id;
+}
+
 // ---- function parameter value ----
 
 ValueId Builder::arg(int index, Type* ty) {

@@ -608,6 +608,22 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               break;
             }
 
+            if (I.op == Op::Cast) {
+              if (I.ops.empty()) break;
+              llvm::Value* Src = valueOrNull(I.ops[0]);
+              if (!Src) break;
+              llvm::Type* dstTy = I.ty ? lowerType(I.ty, C) : llvm::Type::getInt64Ty(C);
+              llvm::Value* V = nullptr;
+              if (Src->getType()->isFloatingPointTy() && dstTy && dstTy->isIntegerTy())
+                V = B.CreateFPToSI(Src, dstTy);
+              else if (Src->getType()->isIntegerTy() && dstTy && dstTy->isFloatingPointTy())
+                V = B.CreateSIToFP(Src, dstTy);
+              else
+                V = Src;  // already the right type — identity
+              if (V) putIfHasResult(I, V);
+              break;
+            }
+
             if (I.op == Op::GEP) {
               if (I.ops.size() < 2) break;
               llvm::Value* Ptr = valueOrNull(I.ops[0]);

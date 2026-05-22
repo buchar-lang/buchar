@@ -71,6 +71,11 @@ struct LoweringContext {
   // Keyed by identifier name; value is the alloca ValueId.
   std::unordered_map<std::string, ::bucle::bir::ValueId> namedSlots;
 
+  // Array storage: base pointer and compile-time dimension sizes per array name.
+  // Used by languages without semantic analysis (e.g. BUBAS DIM / subscript).
+  std::unordered_map<std::string, ::bucle::bir::ValueId>        arraySlots;
+  std::unordered_map<std::string, std::vector<long long>>       arrayDims;
+
   // FOR loop records populated during the state-machine pre-scan.
   struct ForLoopRecord {
     ::bucle::bir::ValueId limitSlot = ::bucle::bir::kNoValue;

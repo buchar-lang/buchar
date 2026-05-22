@@ -557,6 +557,21 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_bubas_dim") {
+    ops::impl_lower_bubas_dim(C_, node,
+      args.value("identField", "IDENT"),
+      args.value("dimsField",  "DIMENSIONS"));
+    return true;
+  }
+
+  if (op == "lower_bubas_array_access") {
+    ops::impl_lower_bubas_array_access(C_, node,
+      args.value("varField",   "ARRAY_VAR"),
+      args.value("indexField", "INDEX"),
+      args.value("roleField",  "role"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

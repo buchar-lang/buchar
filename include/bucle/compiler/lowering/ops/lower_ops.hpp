@@ -336,6 +336,22 @@ void impl_lower_basic_program(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               const std::string& linesField);
 
+// BUBAS DIM statement: allocates a flat f64 array; records base pointer and
+// compile-time dimension sizes in C.arraySlots / C.arrayDims.
+void impl_lower_bubas_dim(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& identField,
+                          const std::string& dimsField);
+
+// BUBAS array element access (read or write).
+// Computes the 0-based flat index from C.arrayDims and the evaluated INDEX chain,
+// emits a GEP, then loads (value) or stores the element address (assignment target).
+void impl_lower_bubas_array_access(LoweringContext& C,
+                                   const ::bucle::ast::BaseASTNode& node,
+                                   const std::string& varField,
+                                   const std::string& indexField,
+                                   const std::string& roleField);
+
 } // namespace bucle::lower::ops
 
 #endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP

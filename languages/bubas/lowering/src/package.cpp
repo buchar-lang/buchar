@@ -75,6 +75,13 @@ namespace {
   hook("IfStatementASTNode", "stmt", "lower_basic_if",
        ::nlohmann::json::parse(
          R"({"conditionField":"CONDITION","thenField":"THEN_BRANCH"})"));
+  // ---- BIR-5: Arrays ----
+  hook("DimStatementASTNode", "stmt", "lower_bubas_dim",
+       ::nlohmann::json::parse(
+         R"({"identField":"IDENT","dimsField":"DIMENSIONS"})"));
+  hook("ArrayAccessASTNode", "expr", "lower_bubas_array_access",
+       ::nlohmann::json::parse(
+         R"({"varField":"ARRAY_VAR","indexField":"INDEX","roleField":"role"})"));
 
   return package;
 }

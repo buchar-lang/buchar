@@ -531,6 +531,21 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_bubas_dim") {
+    os << I << NS << "impl_lower_bubas_dim(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "IDENT")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("dimsField",  "DIMENSIONS")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_array_access") {
+    os << I << NS << "impl_lower_bubas_array_access(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField",   "ARRAY_VAR")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("indexField", "INDEX")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

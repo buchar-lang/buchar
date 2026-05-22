@@ -2529,4 +2529,93 @@ void impl_lower_basic_program(LoweringContext& C,
     C.B.ret_i32(C.B.const_i64(0));
 }
 
+// ---- BUBAS array ops (no semantic type system required) ----
+
+void impl_lower_bubas_dim(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& identField,
+                          const std::string& dimsField) {
+  const auto* identNd = child_field(node, identField);
+  if (!identNd) return;
+  std::string name;
+  if (!identNd->getFieldStr("identifier", name)) return;
+
+  // Collect compile-time dimension sizes from the DIMENSIONS chain.
+  std::vector<long long> dims;
+  const auto* dimsHead = child_field(node, dimsField);
+  for (const auto* item : collect_sequence_items(dimsHead)) {
+    std::string vStr;
+    long long d = 1;
+    if (item && item->getFieldStr("value", vStr)) {
+      try { d = static_cast<long long>(std::stod(vStr)); } catch (...) {}
+    }
+    dims.push_back(d > 0 ? d : 1LL);
+  }
+  if (dims.empty()) dims.push_back(1LL);
+
+  long long total = 1;
+  for (long long d : dims) total *= d;
+
+  // Allocate in the current block (the dynamic path emits all allocas early).
+  auto* savedBB = C.B.BB;
+  if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+  ValueId base = C.B.alloca_array(C.B.typeF64(), C.B.const_i64(total));
+  if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+
+  C.arraySlots[name] = base;
+  C.arrayDims [name] = std::move(dims);
+}
+
+void impl_lower_bubas_array_access(LoweringContext& C,
+                                   const ::bucle::ast::BaseASTNode& node,
+                                   const std::string& varField,
+                                   const std::string& indexField,
+                                   const std::string& roleField) {
+  const auto* varNd = child_field(node, varField);
+  if (!varNd) return;
+  std::string name;
+  if (!varNd->getFieldStr("identifier", name)) return;
+
+  auto sit = C.arraySlots.find(name);
+  auto dit = C.arrayDims .find(name);
+  if (sit == C.arraySlots.end() || dit == C.arrayDims.end()) return;
+
+  ValueId base             = sit->second;
+  const auto& dims         = dit->second;
+  const std::size_t ndims  = dims.size();
+
+  // Evaluate the index chain.
+  const auto* indexHead = child_field(node, indexField);
+  if (indexHead && C.lowerExprCallback) C.lowerExprCallback(indexHead);
+
+  // Collect evaluated index values from the sequence.
+  std::vector<ValueId> idxVals;
+  for (const auto* item : collect_sequence_items(indexHead)) {
+    ValueId v = C.val.count(item) ? C.val[item] : C.B.const_f64(1.0);
+    idxVals.push_back(v);
+  }
+
+  // Compute 0-based flat index in row-major order.
+  ValueId flat = C.B.const_i64(0);
+  for (std::size_t k = 0; k < ndims; ++k) {
+    long long stride = 1;
+    for (std::size_t j = k + 1; j < ndims; ++j) stride *= dims[j];
+
+    ValueId idx_f64 = (k < idxVals.size()) ? idxVals[k] : C.B.const_f64(1.0);
+    ValueId idx_i64 = C.B.fptosi(idx_f64);
+    ValueId adj     = C.B.sub_i64(idx_i64, C.B.const_i64(1));
+    ValueId contrib = (stride == 1) ? adj : C.B.mul_i64(adj, C.B.const_i64(stride));
+    flat = C.B.add_i64(flat, contrib);
+  }
+
+  ValueId elemPtr = C.B.gep(C.B.typeF64(), base, flat);
+  C.addr[&node] = elemPtr;
+
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role != "assignment_target") {
+    C.val[&node] = C.B.load_ty(C.B.typeF64(), elemPtr);
+  }
+}
+
 } // namespace bucle::lower::ops

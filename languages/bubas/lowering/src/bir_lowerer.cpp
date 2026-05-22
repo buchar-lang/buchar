@@ -103,15 +103,22 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringASTNode& n
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::IdentifierASTNode& n) {
+  const std::string& id = n.get_identifier();
+
+  // If this identifier names an array (DIM was seen), skip scalar slot creation.
+  // The parent ArrayAccessASTNode visitor handles all array addressing.
+  if (C.arraySlots.count(id)) {
+    C.val[&n] = ::bucle::bir::kNoValue;
+    return;
+  }
+
   // Determine string vs. numeric type from the TYPE child node.
-  // StringTypeASTNode and NumericTypeASTNode are defined in bubas_values.hpp
-  // (available after bucle gen regenerates that header in Step 8).
   const ::bucle::ast::BaseASTNode* typeChild = nullptr;
   n.getField("TYPE", typeChild);
   const bool isString = typeChild &&
       dynamic_cast<const ::bucle::langs::bubas::ast::StringTypeASTNode*>(typeChild) != nullptr;
 
-  ValueId slot = ensureVarSlot(n.get_identifier());
+  ValueId slot = ensureVarSlot(id);
   if (n.get_role() == "assignment_target") {
     C.addr[&n]  = slot;
   } else {
@@ -506,6 +513,89 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ReturnStatementA
   ValueId retPc  = C.B.load_ty(C.B.typeI64(), stkPtr);
   C.B.store_ty(C.B.typeI64(), C.pcSlot, retPc);
   C.B.br(C.smDispatch);
+}
+
+// ---- BIR-5: Arrays ----
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::DimStatementASTNode& n) {
+  // Resolve array name.
+  const auto* identNode =
+    dynamic_cast<const ::bucle::langs::bubas::ast::IdentifierASTNode*>(n.get_IDENT());
+  if (!identNode) return;
+  const std::string& name = identNode->get_identifier();
+
+  // Collect compile-time dimension sizes from the DIMENSIONS chain.
+  std::vector<long long> dims;
+  forEachSequenceItem(n.get_DIMENSIONS(), [&](const ::bucle::ast::BaseASTNode& item) {
+    const auto* numNd = dynamic_cast<const ::bucle::langs::bubas::ast::NumberASTNode*>(&item);
+    dims.push_back(numNd ? static_cast<long long>(numNd->get_value()) : 1LL);
+  });
+  if (dims.empty()) dims.push_back(1LL);
+
+  // Total element count: product of all dimension sizes (1-based, so d1 slots used).
+  long long total = 1;
+  for (long long d : dims) total *= d;
+
+  // Emit alloca in the entry block so it dominates all uses.
+  auto* savedBB = C.B.BB;
+  if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+  ValueId base = C.B.alloca_array(C.B.typeF64(), C.B.const_i64(total));
+  if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+
+  C.arraySlots[name] = base;
+  C.arrayDims [name] = dims;
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode& n) {
+  // Get array name from ARRAY_VAR child.
+  const auto* varNd =
+    dynamic_cast<const ::bucle::langs::bubas::ast::IdentifierASTNode*>(n.get_ARRAY_VAR());
+  if (!varNd) return;
+  const std::string& name = varNd->get_identifier();
+
+  auto sit = C.arraySlots.find(name);
+  auto dit = C.arrayDims .find(name);
+  if (sit == C.arraySlots.end() || dit == C.arrayDims.end()) return;
+
+  ValueId base             = sit->second;
+  const auto& dims         = dit->second;
+  const std::size_t ndims  = dims.size();
+
+  // Collect index values from the INDEX chain (already lowered by post-order).
+  std::vector<ValueId> idxVals;
+  forEachSequenceItem(n.get_INDEX(), [&](const ::bucle::ast::BaseASTNode& item) {
+    ValueId v = C.val.count(&item) ? C.val[&item] : C.B.const_f64(1.0);
+    idxVals.push_back(v);
+  });
+
+  // Row-major flat index with 1-based → 0-based adjustment.
+  // flat = (i0-1)*d1*d2*...*d(N-1) + (i1-1)*d2*...*d(N-1) + ... + (iN-1 - 1)
+  ValueId flat = C.B.const_i64(0);
+  for (std::size_t k = 0; k < ndims; ++k) {
+    // Stride = product of remaining dimension sizes.
+    long long stride = 1;
+    for (std::size_t j = k + 1; j < ndims; ++j) stride *= dims[j];
+
+    ValueId idx_f64 = (k < idxVals.size()) ? idxVals[k] : C.B.const_f64(1.0);
+    // Convert f64 index to i64, adjust to 0-base, multiply by stride.
+    ValueId idx_i64 = C.B.fptosi(idx_f64);
+    ValueId adj     = C.B.sub_i64(idx_i64, C.B.const_i64(1));
+    ValueId contrib = (stride == 1) ? adj : C.B.mul_i64(adj, C.B.const_i64(stride));
+    flat = C.B.add_i64(flat, contrib);
+  }
+
+  // GEP to the element.
+  ValueId elemPtr = C.B.gep(C.B.typeF64(), base, flat);
+
+  // For an assignment target: record the address; the AssignmentASTNode stores into it.
+  // For a value: load the f64.
+  const std::string& role = n.get_role();
+  if (role == "assignment_target") {
+    C.addr[&n] = elemPtr;
+  } else {
+    C.val[&n]   = C.B.load_ty(C.B.typeF64(), elemPtr);
+    C.isStr[&n] = false;
+  }
 }
 
 // ---- BUBAS-5b stubs — real lowering deferred to BIR-6 ----

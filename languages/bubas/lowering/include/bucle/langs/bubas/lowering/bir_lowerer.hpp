@@ -47,6 +47,10 @@ public:
   void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) override;
   void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&)              override;
 
+  // ---- BIR-5: Arrays ----
+  void visit(const ::bucle::langs::bubas::ast::DimStatementASTNode&)             override;
+  void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&)              override;
+
   // ---- Helpers ----
   void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
   void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);

@@ -152,11 +152,7 @@ BUBAS-5c complete — see `done.md`.
 
 ---
 
-**Phase BIR-5 — Arrays (DIM + subscript access):**
-
-- DIM: allocate a flat array of doubles (or strings) sized by the dimension list.
-  Row-major index calculation for multi-dimensional arrays.
-- Subscript access: compute flat index, load/store.
+BIR-5 complete — see `done.md`.
 
 **Phase BIR-6 — String operations:**
 
