@@ -5,85 +5,14 @@
 // BUBAS's Ultrasimple BUCLE Applied Syntax
 
 // ─────────────────────────────────────────────────────────────────────────────
-// String literal
-// ─────────────────────────────────────────────────────────────────────────────
-
-<string> =
-    @ : {
-            CREATE RA StringASTNode;
-            SETA text @;
-            PUSH RA
-        }
-    ;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// String expression: concatenation with '+'
-// Same operator-node-first pattern as numeric expressions.
-// ─────────────────────────────────────────────────────────────────────────────
-
-<string_expression> =
-    <string_factor>
-    [ '+' : {
-            CREATE RA BinaryOperatorASTNode;
-            SETA oper '+';
-            PUSH RA
-        }
-      <string_factor> : {
-            POP RA;                              // RA = rhs
-            POP RB;                              // RB = BinaryOperatorASTNode
-            POP RC;                              // RC = lhs
-            SETNODEB LHS RC;
-            SETNODEB RHS RA;
-            PUSH RB
-        }
-    ]*
-    ;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// String atom: irreducible string base before any postfix.
-// Identifiers carry a TYPE child (StringTypeASTNode or NumericTypeASTNode) via
-// the type_switch inside <identifier>; no separate 'string_variable' role needed.
-// ─────────────────────────────────────────────────────────────────────────────
-
-<string_atom> =
-    <string>
-    ,
-    <identifier>
-    ,
-    <string_function_call>
-    ,
-    <fn_call>
-    ,
-    '(' <string_expression> ')'
-    ;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// String primary: atom optionally followed by a subscript/slice bracket.
-// Supported postfix forms (ZX Spectrum BASIC style):
-//   (TO m)      — slice from position 1 to m
-//   (TO)        — entire string (identity slice)
-//   (n TO m)    — slice from n to m
-//   (n TO)      — slice from n to end
-//   (n)         — single-index array subscript or single-character access
-//   (n, m, ...) — multi-index array subscript (no TO)
-// ─────────────────────────────────────────────────────────────────────────────
-
-<string_primary> =
-    <string_atom>
-    [ '(' <string_subscript_content> ')' ]?
-    ;
-
-// <string_factor> is kept as a grammar alias so <string_expression> compiles unchanged.
-<string_factor> = <string_primary> ;
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Built-in string functions: take a number, return a string.
 // CHR '$' — character from ASCII code
 // STR '$' — string representation of a number
+// Referenced from <primary> in bubas_arithmetics.bgsyn.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <string_function_call> =
-    'CHR' '$' <numeric_primary> : {
+    'CHR' '$' <primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
             SETB name 'CHR';
@@ -91,7 +20,7 @@
             PUSH RB
         }
     ,
-    'STR' '$' <numeric_primary> : {
+    'STR' '$' <primary> : {
             POP RA;
             CREATE RB StringUnaryFunctionASTNode;
             SETB name 'STR';
@@ -102,6 +31,8 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // String subscript / slice bracket interior.
+// Used by <subscript_or_slice_opt> in bubas_arithmetics.bgsyn for both
+// '(' <string_subscript_content> ')' and '[' <string_subscript_content> ']'.
 //
 // Entry invariant : [base_expr] on top of the value stack.
 // Exit  invariant : [result_node] on top (ArrayAccessASTNode or StringSliceASTNode).
@@ -118,13 +49,13 @@
     <string_to_bound_opt>
     ,
     // Starts with a numeric expression: slice, single-index, or multi-index array.
-    <numeric_expression> <string_after_first_num>
+    <expression> <string_after_first_num>
     ;
 
 // Optional TO_BOUND after the 'to' keyword.
 // Entry: [slice_node]   Exit: [slice_node] with TO_BOUND wired if an expression follows.
 <string_to_bound_opt> =
-    <numeric_expression> : {
+    <expression> : {
                 POP RA;                            // RA = TO_BOUND expression
                 POP RB;                            // RB = StringSliceASTNode
                 SETNODEB TO_BOUND RA;
@@ -134,12 +65,12 @@
     empty
     ;
 
-// Decision point after the first numeric expression inside the bracket.
-// Entry: [base_expr, first_num] on the value stack.
+// Decision point after the first expression inside the bracket.
+// Entry: [base_expr, first_expr] on the value stack.
 <string_after_first_num> =
-    // (n TO [m]): first_num is the FROM bound of a slice.
+    // (n TO [m]): first_expr is the FROM bound of a slice.
     'to' : {
-                POP RA;                            // RA = first_num (FROM)
+                POP RA;                            // RA = first_expr (FROM)
                 POP RB;                            // RB = base string
                 CREATE RC StringSliceASTNode;
                 SETNODEC STRING RB;
@@ -148,36 +79,35 @@
             }
     <string_to_bound_opt>
     ,
-    // (n, m, ...): first_num is first array index; second index follows immediately.
-    // Split into two action blocks so no more than three registers are live at once.
+    // (n, m, ...): first_expr is the first array index; a second index follows.
     ',' : {
-                POP RA;                            // RA = first_num
+                POP RA;                            // RA = first_expr (first index)
                 POP RB;                            // RB = base (ARRAY_VAR)
                 CREATE RC ArrayAccessASTNode;      // RC = array_node
                 SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
                 PUSH RC;                           // [array_node]
                 CREATE RB SequenceItemASTNode;     // RB = seq1
-                SETNODEB ITEM RA;                  // seq1.ITEM = first_num
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_expr
                 PUSH RB; DUP                       // [array_node, seq1, seq1]
             }
-    <numeric_expression> : {
-                POP RA;                            // RA = second_num
+    <expression> : {
+                POP RA;                            // RA = second_expr
                 POP RB;                            // RB = seq1 (tail dup)
                 CREATE RC SequenceItemASTNode;     // RC = seq2
-                SETNODEC ITEM RA;                  // seq2.ITEM = second_num
+                SETNODEC ITEM RA;                  // seq2.ITEM = second_expr
                 SETNODEB NEXT RC;                  // link seq1 → seq2
                 PUSH RC                            // [array_node, seq1, seq2]
             }
     <string_more_array_indices>
     ,
-    // (n): single index — single-character access or 1-D array subscript.
+    // (n): single index — either single-character access or 1-D array subscript.
     empty : {
-                POP RA;                            // RA = first_num (only index)
+                POP RA;                            // RA = first_expr (only index)
                 POP RB;                            // RB = base (ARRAY_VAR)
                 CREATE RC ArrayAccessASTNode;      // RC = array_node
                 SETNODEC ARRAY_VAR RB;             // wire base (RB now free)
                 CREATE RB SequenceItemASTNode;     // RB = seq1
-                SETNODEB ITEM RA;                  // seq1.ITEM = first_num
+                SETNODEB ITEM RA;                  // seq1.ITEM = first_expr
                 SETNODEC INDEX RB;                 // wire single-element index chain
                 PUSH RC                            // [array_node]
             }
@@ -186,7 +116,7 @@
 // Zero or more additional comma-separated array indices after the second.
 // Entry: [array_node, seq_head, seq_tail]   Exit: [array_node] with INDEX wired.
 <string_more_array_indices> =
-    [ ',' <numeric_expression> : {
+    [ ',' <expression> : {
                 POP RA;                            // RA = new index expression
                 POP RB;                            // RB = current seq tail
                 CREATE RC SequenceItemASTNode;

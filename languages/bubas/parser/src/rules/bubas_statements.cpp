@@ -269,8 +269,8 @@ struct _Node_program_line {
 	const char* expected; 
 };
 static const _Node_program_line g_nodes_program_line[] = {
-  { 2, 0, 1, -1, nullptr, 0, 46, "<line_number>" },
-  { 2, 0, 2, -1, g_code_program_line_1, (int)(sizeof(g_code_program_line_1)/sizeof(g_code_program_line_1[0])), 49, "<statement_sequence>" },
+  { 2, 0, 1, -1, nullptr, 0, 42, "<line_number>" },
+  { 2, 0, 2, -1, g_code_program_line_1, (int)(sizeof(g_code_program_line_1)/sizeof(g_code_program_line_1[0])), 45, "<statement_sequence>" },
   { 1, 2, 3, -1, nullptr, 0, -1, "'nl'" },
   { 1, 2, 3, 4, nullptr, 0, -1, "'nl'" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
@@ -300,8 +300,8 @@ int BubasParser::parse_program_line() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 46: mr = this->parse_line_number(); break;
-          case 49: mr = this->parse_statement_sequence(); break;
+          case 42: mr = this->parse_line_number(); break;
+          case 45: mr = this->parse_statement_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -518,7 +518,7 @@ struct _Node_statement_sequence {
 };
 static const _Node_statement_sequence g_nodes_statement_sequence[] = {
   { 2, 0, 1, -1, g_code_statement_sequence_0, (int)(sizeof(g_code_statement_sequence_0)/sizeof(g_code_statement_sequence_0[0])), 21, "<statement>" },
-  { 1, 2038, 2, 3, nullptr, 0, -1, "':'" },
+  { 1, 2040, 2, 3, nullptr, 0, -1, "':'" },
   { 2, 0, 1, -1, g_code_statement_sequence_2, (int)(sizeof(g_code_statement_sequence_2)/sizeof(g_code_statement_sequence_2[0])), 21, "<statement>" },
   { 0, 0, -1, -1, g_code_statement_sequence_3, (int)(sizeof(g_code_statement_sequence_3)/sizeof(g_code_statement_sequence_3[0])), -1, nullptr },
 };
@@ -578,17 +578,17 @@ struct _Node_statement {
 	const char* expected; 
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 2, 0, -1, 1, nullptr, 0, 50, "<let_statement>" },
-  { 2, 0, -1, 2, nullptr, 0, 42, "<print_statement>" },
-  { 2, 0, -1, 3, nullptr, 0, 34, "<input_statement>" },
+  { 2, 0, -1, 1, nullptr, 0, 46, "<let_statement>" },
+  { 2, 0, -1, 2, nullptr, 0, 32, "<print_statement>" },
+  { 2, 0, -1, 3, nullptr, 0, 27, "<input_statement>" },
   { 2, 0, -1, 4, nullptr, 0, 8, "<if_statement>" },
   { 2, 0, -1, 5, nullptr, 0, 3, "<for_statement>" },
-  { 2, 0, -1, 6, nullptr, 0, 41, "<next_statement>" },
-  { 2, 0, -1, 7, nullptr, 0, 51, "<goto_statement>" },
-  { 2, 0, -1, 8, nullptr, 0, 53, "<gosub_statement>" },
-  { 2, 0, -1, 9, nullptr, 0, 52, "<return_statement>" },
+  { 2, 0, -1, 6, nullptr, 0, 31, "<next_statement>" },
+  { 2, 0, -1, 7, nullptr, 0, 47, "<goto_statement>" },
+  { 2, 0, -1, 8, nullptr, 0, 49, "<gosub_statement>" },
+  { 2, 0, -1, 9, nullptr, 0, 48, "<return_statement>" },
   { 2, 0, -1, 10, nullptr, 0, 11, "<def_fn_statement>" },
-  { 2, 0, -1, 11, nullptr, 0, 54, "<dim_statement>" },
+  { 2, 0, -1, 11, nullptr, 0, 50, "<dim_statement>" },
   { 2, 0, -1, -1, nullptr, 0, 0, "<stop_statement>" },
 };
 
@@ -616,17 +616,17 @@ int BubasParser::parse_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 50: mr = this->parse_let_statement(); break;
-          case 42: mr = this->parse_print_statement(); break;
-          case 34: mr = this->parse_input_statement(); break;
+          case 46: mr = this->parse_let_statement(); break;
+          case 32: mr = this->parse_print_statement(); break;
+          case 27: mr = this->parse_input_statement(); break;
           case 8: mr = this->parse_if_statement(); break;
           case 3: mr = this->parse_for_statement(); break;
-          case 41: mr = this->parse_next_statement(); break;
-          case 51: mr = this->parse_goto_statement(); break;
-          case 53: mr = this->parse_gosub_statement(); break;
-          case 52: mr = this->parse_return_statement(); break;
+          case 31: mr = this->parse_next_statement(); break;
+          case 47: mr = this->parse_goto_statement(); break;
+          case 49: mr = this->parse_gosub_statement(); break;
+          case 48: mr = this->parse_return_statement(); break;
           case 11: mr = this->parse_def_fn_statement(); break;
-          case 54: mr = this->parse_dim_statement(); break;
+          case 50: mr = this->parse_dim_statement(); break;
           case 0: mr = this->parse_stop_statement(); break;
           default: mr = 1; break;
         }
@@ -716,9 +716,9 @@ struct _Node_let_statement {
 	const char* expected; 
 };
 static const _Node_let_statement g_nodes_let_statement[] = {
-  { 1, 2039, 1, -1, nullptr, 0, -1, "'let'" },
+  { 1, 2041, 1, -1, nullptr, 0, -1, "'let'" },
   { 2, 0, 2, -1, nullptr, 0, 7, "<identifier>" },
-  { 2, 0, 3, 3, nullptr, 0, 32, "<subscript_continuation>" },
+  { 2, 0, 3, 3, nullptr, 0, 38, "<subscript_continuation>" },
   { 0, 0, 4, -1, nullptr, 0, -1, nullptr },
   { 1, 2004, 5, -1, nullptr, 0, -1, "'='" },
   { 2, 0, -1, -1, g_code_let_statement_5, (int)(sizeof(g_code_let_statement_5)/sizeof(g_code_let_statement_5[0])), 13, "<expression>" },
@@ -749,7 +749,7 @@ int BubasParser::parse_let_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 7: mr = this->parse_identifier(); break;
-          case 32: mr = this->parse_subscript_continuation(); break;
+          case 38: mr = this->parse_subscript_continuation(); break;
           case 13: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
@@ -791,8 +791,8 @@ struct _Node_print_statement {
 	const char* expected; 
 };
 static const _Node_print_statement g_nodes_print_statement[] = {
-  { 1, 2040, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'" },
-  { 2, 0, -1, -1, nullptr, 0, 55, "<print_sequence_opt>" },
+  { 1, 2042, 1, -1, g_code_print_statement_0, (int)(sizeof(g_code_print_statement_0)/sizeof(g_code_print_statement_0[0])), -1, "'print'" },
+  { 2, 0, -1, -1, nullptr, 0, 51, "<print_sequence_opt>" },
 };
 
 int BubasParser::parse_print_statement() {
@@ -819,7 +819,7 @@ int BubasParser::parse_print_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 55: mr = this->parse_print_sequence_opt(); break;
+          case 51: mr = this->parse_print_sequence_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -892,7 +892,7 @@ struct _Node_input_statement {
 	const char* expected; 
 };
 static const _Node_input_statement g_nodes_input_statement[] = {
-  { 1, 2042, 1, -1, nullptr, 0, -1, "'input'" },
+  { 1, 2044, 1, -1, nullptr, 0, -1, "'input'" },
   { 2, 0, -1, -1, g_code_input_statement_1, (int)(sizeof(g_code_input_statement_1)/sizeof(g_code_input_statement_1[0])), 7, "<identifier>" },
 };
 
@@ -1019,10 +1019,10 @@ struct _Node_if_statement {
 	const char* expected; 
 };
 static const _Node_if_statement g_nodes_if_statement[] = {
-  { 1, 2043, 1, -1, nullptr, 0, -1, "'if'" },
+  { 1, 2045, 1, -1, nullptr, 0, -1, "'if'" },
   { 2, 0, 2, -1, g_code_if_statement_1, (int)(sizeof(g_code_if_statement_1)/sizeof(g_code_if_statement_1[0])), 15, "<numeric_expression>" },
-  { 1, 2044, 3, -1, nullptr, 0, -1, "'then'" },
-  { 2, 0, -1, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 49, "<statement_sequence>" },
+  { 1, 2046, 3, -1, nullptr, 0, -1, "'then'" },
+  { 2, 0, -1, -1, g_code_if_statement_3, (int)(sizeof(g_code_if_statement_3)/sizeof(g_code_if_statement_3[0])), 45, "<statement_sequence>" },
 };
 
 int BubasParser::parse_if_statement() {
@@ -1050,7 +1050,7 @@ int BubasParser::parse_if_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 15: mr = this->parse_numeric_expression(); break;
-          case 49: mr = this->parse_statement_sequence(); break;
+          case 45: mr = this->parse_statement_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1191,13 +1191,13 @@ struct _Node_for_statement {
 	const char* expected; 
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2045, 1, -1, nullptr, 0, -1, "'for'" },
+  { 1, 2047, 1, -1, nullptr, 0, -1, "'for'" },
   { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 7, "<identifier>" },
   { 1, 2004, 3, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 15, "<numeric_expression>" },
-  { 1, 2037, 5, -1, nullptr, 0, -1, "'to'" },
+  { 1, 2039, 5, -1, nullptr, 0, -1, "'to'" },
   { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 15, "<numeric_expression>" },
-  { 2, 0, -1, -1, nullptr, 0, 29, "<step_value_controller>" },
+  { 2, 0, -1, -1, nullptr, 0, 34, "<step_value_controller>" },
 };
 
 int BubasParser::parse_for_statement() {
@@ -1226,7 +1226,7 @@ int BubasParser::parse_for_statement() {
         switch (N.calleeTag) {
           case 7: mr = this->parse_identifier(); break;
           case 15: mr = this->parse_numeric_expression(); break;
-          case 29: mr = this->parse_step_value_controller(); break;
+          case 34: mr = this->parse_step_value_controller(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1291,7 +1291,7 @@ struct _Node_next_statement {
 	const char* expected; 
 };
 static const _Node_next_statement g_nodes_next_statement[] = {
-  { 1, 2047, 1, -1, nullptr, 0, -1, "'next'" },
+  { 1, 2049, 1, -1, nullptr, 0, -1, "'next'" },
   { 2, 0, -1, -1, g_code_next_statement_1, (int)(sizeof(g_code_next_statement_1)/sizeof(g_code_next_statement_1[0])), 7, "<identifier>" },
 };
 
@@ -1384,8 +1384,8 @@ struct _Node_goto_statement {
 	const char* expected; 
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2048, 1, -1, nullptr, 0, -1, "'goto'" },
-  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 46, "<line_number>" },
+  { 1, 2050, 1, -1, nullptr, 0, -1, "'goto'" },
+  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 42, "<line_number>" },
 };
 
 int BubasParser::parse_goto_statement() {
@@ -1412,7 +1412,7 @@ int BubasParser::parse_goto_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 46: mr = this->parse_line_number(); break;
+          case 42: mr = this->parse_line_number(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1477,8 +1477,8 @@ struct _Node_gosub_statement {
 	const char* expected; 
 };
 static const _Node_gosub_statement g_nodes_gosub_statement[] = {
-  { 1, 2049, 1, -1, nullptr, 0, -1, "'gosub'" },
-  { 2, 0, -1, -1, g_code_gosub_statement_1, (int)(sizeof(g_code_gosub_statement_1)/sizeof(g_code_gosub_statement_1[0])), 46, "<line_number>" },
+  { 1, 2051, 1, -1, nullptr, 0, -1, "'gosub'" },
+  { 2, 0, -1, -1, g_code_gosub_statement_1, (int)(sizeof(g_code_gosub_statement_1)/sizeof(g_code_gosub_statement_1[0])), 42, "<line_number>" },
 };
 
 int BubasParser::parse_gosub_statement() {
@@ -1505,7 +1505,7 @@ int BubasParser::parse_gosub_statement() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 46: mr = this->parse_line_number(); break;
+          case 42: mr = this->parse_line_number(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1562,7 +1562,7 @@ struct _Node_return_statement {
 	const char* expected; 
 };
 static const _Node_return_statement g_nodes_return_statement[] = {
-  { 1, 2050, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'" },
+  { 1, 2052, -1, -1, g_code_return_statement_0, (int)(sizeof(g_code_return_statement_0)/sizeof(g_code_return_statement_0[0])), -1, "'return'" },
 };
 
 int BubasParser::parse_return_statement() {
@@ -1729,11 +1729,11 @@ struct _Node_def_fn_statement {
 	const char* expected; 
 };
 static const _Node_def_fn_statement g_nodes_def_fn_statement[] = {
-  { 1, 2051, 1, -1, nullptr, 0, -1, "'def'" },
-  { 1, 2033, 2, -1, nullptr, 0, -1, "'fn'" },
+  { 1, 2053, 1, -1, nullptr, 0, -1, "'def'" },
+  { 1, 2035, 2, -1, nullptr, 0, -1, "'fn'" },
   { 2, 0, 3, -1, g_code_def_fn_statement_2, (int)(sizeof(g_code_def_fn_statement_2)/sizeof(g_code_def_fn_statement_2[0])), 7, "<identifier>" },
   { 1, 2017, 4, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 5, -1, nullptr, 0, 45, "<parameter_list>" },
+  { 2, 0, 5, -1, nullptr, 0, 41, "<parameter_list>" },
   { 1, 2018, 6, -1, g_code_def_fn_statement_5, (int)(sizeof(g_code_def_fn_statement_5)/sizeof(g_code_def_fn_statement_5[0])), -1, "')'" },
   { 1, 2004, 7, -1, nullptr, 0, -1, "'='" },
   { 2, 0, -1, -1, g_code_def_fn_statement_7, (int)(sizeof(g_code_def_fn_statement_7)/sizeof(g_code_def_fn_statement_7[0])), 15, "<numeric_expression>" },
@@ -1764,7 +1764,7 @@ int BubasParser::parse_def_fn_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 7: mr = this->parse_identifier(); break;
-          case 45: mr = this->parse_parameter_list(); break;
+          case 41: mr = this->parse_parameter_list(); break;
           case 15: mr = this->parse_numeric_expression(); break;
           default: mr = 1; break;
         }
@@ -1872,10 +1872,10 @@ struct _Node_dim_statement {
 	const char* expected; 
 };
 static const _Node_dim_statement g_nodes_dim_statement[] = {
-  { 1, 2052, 1, -1, nullptr, 0, -1, "'dim'" },
+  { 1, 2054, 1, -1, nullptr, 0, -1, "'dim'" },
   { 2, 0, 2, -1, g_code_dim_statement_1, (int)(sizeof(g_code_dim_statement_1)/sizeof(g_code_dim_statement_1[0])), 7, "<identifier>" },
   { 1, 2017, 3, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 4, -1, nullptr, 0, 30, "<dim_argument_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 35, "<dim_argument_list>" },
   { 1, 2018, -1, -1, g_code_dim_statement_4, (int)(sizeof(g_code_dim_statement_4)/sizeof(g_code_dim_statement_4[0])), -1, "')'" },
 };
 
@@ -1904,7 +1904,7 @@ int BubasParser::parse_dim_statement() {
         int mr = 0;
         switch (N.calleeTag) {
           case 7: mr = this->parse_identifier(); break;
-          case 30: mr = this->parse_dim_argument_list(); break;
+          case 35: mr = this->parse_dim_argument_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1961,7 +1961,7 @@ struct _Node_stop_statement {
 	const char* expected; 
 };
 static const _Node_stop_statement g_nodes_stop_statement[] = {
-  { 1, 2053, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'" },
+  { 1, 2055, -1, -1, g_code_stop_statement_0, (int)(sizeof(g_code_stop_statement_0)/sizeof(g_code_stop_statement_0[0])), -1, "'stop'" },
 };
 
 int BubasParser::parse_stop_statement() {
@@ -2086,7 +2086,7 @@ struct _Node_print_sequence_opt {
 	const char* expected; 
 };
 static const _Node_print_sequence_opt g_nodes_print_sequence_opt[] = {
-  { 2, 0, -1, 1, g_code_print_sequence_opt_0, (int)(sizeof(g_code_print_sequence_opt_0)/sizeof(g_code_print_sequence_opt_0[0])), 37, "<print_sequence>" },
+  { 2, 0, -1, 1, g_code_print_sequence_opt_0, (int)(sizeof(g_code_print_sequence_opt_0)/sizeof(g_code_print_sequence_opt_0[0])), 52, "<print_sequence>" },
   { 0, 0, -1, -1, g_code_print_sequence_opt_1, (int)(sizeof(g_code_print_sequence_opt_1)/sizeof(g_code_print_sequence_opt_1[0])), -1, nullptr },
 };
 
@@ -2114,7 +2114,7 @@ int BubasParser::parse_print_sequence_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_print_sequence(); break;
+          case 52: mr = this->parse_print_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2247,8 +2247,8 @@ struct _Node_print_sequence {
 	const char* expected; 
 };
 static const _Node_print_sequence g_nodes_print_sequence[] = {
-  { 2, 0, 1, -1, g_code_print_sequence_0, (int)(sizeof(g_code_print_sequence_0)/sizeof(g_code_print_sequence_0[0])), 56, "<print_element>" },
-  { 2, 0, 1, 2, g_code_print_sequence_1, (int)(sizeof(g_code_print_sequence_1)/sizeof(g_code_print_sequence_1[0])), 56, "<print_element>" },
+  { 2, 0, 1, -1, g_code_print_sequence_0, (int)(sizeof(g_code_print_sequence_0)/sizeof(g_code_print_sequence_0[0])), 53, "<print_element>" },
+  { 2, 0, 1, 2, g_code_print_sequence_1, (int)(sizeof(g_code_print_sequence_1)/sizeof(g_code_print_sequence_1[0])), 53, "<print_element>" },
   { 0, 0, -1, -1, g_code_print_sequence_2, (int)(sizeof(g_code_print_sequence_2)/sizeof(g_code_print_sequence_2[0])), -1, nullptr },
 };
 
@@ -2276,7 +2276,7 @@ int BubasParser::parse_print_sequence() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 56: mr = this->parse_print_element(); break;
+          case 53: mr = this->parse_print_element(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2394,8 +2394,8 @@ struct _Node_print_element {
 };
 static const _Node_print_element g_nodes_print_element[] = {
   { 2, 0, -1, 1, g_code_print_element_0, (int)(sizeof(g_code_print_element_0)/sizeof(g_code_print_element_0[0])), 13, "<expression>" },
-  { 1, 2041, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'" },
-  { 1, 2034, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','" },
+  { 1, 2043, -1, 2, g_code_print_element_1, (int)(sizeof(g_code_print_element_1)/sizeof(g_code_print_element_1[0])), -1, "';'" },
+  { 1, 2036, -1, -1, g_code_print_element_2, (int)(sizeof(g_code_print_element_2)/sizeof(g_code_print_element_2[0])), -1, "','" },
 };
 
 int BubasParser::parse_print_element() {
@@ -2487,7 +2487,7 @@ struct _Node_step_value_controller {
 	const char* expected; 
 };
 static const _Node_step_value_controller g_nodes_step_value_controller[] = {
-  { 1, 2046, 1, 2, nullptr, 0, -1, "'STEP'" },
+  { 1, 2048, 1, 2, nullptr, 0, -1, "'STEP'" },
   { 2, 0, -1, -1, g_code_step_value_controller_1, (int)(sizeof(g_code_step_value_controller_1)/sizeof(g_code_step_value_controller_1[0])), 15, "<numeric_expression>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -2668,7 +2668,7 @@ struct _Node_parameter_list {
 };
 static const _Node_parameter_list g_nodes_parameter_list[] = {
   { 2, 0, 1, 4, g_code_parameter_list_0, (int)(sizeof(g_code_parameter_list_0)/sizeof(g_code_parameter_list_0[0])), 7, "<identifier>" },
-  { 1, 2034, 2, 3, nullptr, 0, -1, "','" },
+  { 1, 2036, 2, 3, nullptr, 0, -1, "','" },
   { 2, 0, 1, -1, g_code_parameter_list_2, (int)(sizeof(g_code_parameter_list_2)/sizeof(g_code_parameter_list_2[0])), 7, "<identifier>" },
   { 0, 0, -1, -1, g_code_parameter_list_3, (int)(sizeof(g_code_parameter_list_3)/sizeof(g_code_parameter_list_3[0])), -1, nullptr },
   { 0, 0, -1, -1, g_code_parameter_list_4, (int)(sizeof(g_code_parameter_list_4)/sizeof(g_code_parameter_list_4[0])), -1, nullptr },

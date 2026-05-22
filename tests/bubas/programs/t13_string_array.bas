@@ -1,0 +1,17 @@
+10 dim words$(3)
+20 dim grid$(2, 2)
+30 let words$(1) = "alpha"
+40 let words$(2) = "beta"
+50 let words$(3) = "gamma"
+60 print words$(1)
+70 print words$(2)
+80 print words$(3)
+90 let grid$(1, 1) = "aa"
+100 let grid$(1, 2) = "bb"
+110 let grid$(2, 1) = "cc"
+120 let grid$(2, 2) = "dd"
+130 print grid$(1, 1)
+140 print grid$(1, 2)
+150 print grid$(2, 1)
+160 print grid$(2, 2)
+170 stop

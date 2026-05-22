@@ -49,23 +49,19 @@
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Expression entry points
+// Unified expression entry point.
+// All numeric and string expressions share one hierarchy.
+// Type is tracked at lowering time via node kinds and the TYPE child on identifiers.
+// <numeric_expression> and <string_expression> are kept as aliases so statement
+// rules in bubas_statements.bgsyn require no changes.
 // ─────────────────────────────────────────────────────────────────────────────
 
-<expression> =
-    <numeric_expression>
-    ,
-    <string_expression>
-    ;
-
-<numeric_expression> =
-    <or_expression>
-    ;
+<expression>        = <or_expression> ;
+<numeric_expression> = <expression> ;
+<string_expression>  = <expression> ;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Boolean layer  (or / and / not)
-// Pattern: operator token creates BinaryOperatorASTNode and pushes it,
-// then the rhs is parsed, then action pops rhs/op/lhs and wires them.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <or_expression> =
@@ -118,14 +114,13 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Relational layer  (= <> < <= > >=)
-// <relational_operator> creates and pushes the operator node.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <relational_expression> =
     <additive_expression>
     [ <relational_operator> <additive_expression> : {
             POP RA;                              // RA = rhs
-            POP RB;                              // RB = BinaryOperatorASTNode (from operator rule)
+            POP RB;                              // RB = BinaryOperatorASTNode
             POP RC;                              // RC = lhs
             SETNODEB LHS RC;
             SETNODEB RHS RA;
@@ -174,6 +169,8 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Additive layer  (+ -)
+// '+' covers both numeric addition and string concatenation; the lowering
+// inspects the isStr flags of the operands to select the correct BIR op.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <additive_expression> =
@@ -263,13 +260,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <power_expression> =
-    <numeric_primary>
+    <primary>
     [ '^' : {
             CREATE RA BinaryOperatorASTNode;
             SETA oper '^';
             PUSH RA
         }
-      <numeric_primary> : {
+      <primary> : {
             POP RA;
             POP RB;
             POP RC;
@@ -281,19 +278,30 @@
     ;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Numeric primaries
+// Unified primary.
+// Covers all numeric and string value forms.  The lowering determines the
+// runtime type from node kinds and the TYPE child on IdentifierASTNode.
 // ─────────────────────────────────────────────────────────────────────────────
 
-<numeric_primary> =
+<primary> =
     <number>
+    ,
+    @ : {
+            CREATE RA StringASTNode;
+            SETA text @;
+            PUSH RA
+        }
+    <subscript_or_slice_opt>
     ,
     <numeric_function_call>
     ,
     <string_arg_numeric_function_call>
     ,
+    <string_function_call>
+    ,
     <fn_call>
     ,
-    <identifier> [<subscript_continuation>]?
+    <identifier> <subscript_or_slice_opt>
     ,
     'PI' : {
             CREATE RA NumberASTNode;
@@ -306,10 +314,32 @@
             PUSH RA
         }
     ,
-    '(' <numeric_expression> ')'
+    '(' <expression> ')' <subscript_or_slice_opt>
     ;
 
-// Zero-or-one subscript: a(i,j) — wraps identifier in ArrayAccessASTNode.
+// ─────────────────────────────────────────────────────────────────────────────
+// Optional subscript or slice postfix.
+// Unified rule replaces the former split between <subscript_continuation>
+// (numeric arrays) and <string_postfix_opt> (string slices).
+// '(' ZX-style: a(1,2) or a$(1 to 3)
+// '[' bracket-style: a$[1 to 3] or ("abc")[1 to 3]
+// Produces ArrayAccessASTNode (no TO) or StringSliceASTNode (TO present).
+// ─────────────────────────────────────────────────────────────────────────────
+
+<subscript_or_slice_opt> =
+    '(' <string_subscript_content> ')'
+    ,
+    '[' <string_subscript_content> ']'
+    ,
+    empty
+    ;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LET-target subscript: pure numeric index list, no TO allowed.
+// Kept separate from <subscript_or_slice_opt> so that slice assignment
+// to the LET left-hand side is a syntax error (deferred to BIR-6).
+// ─────────────────────────────────────────────────────────────────────────────
+
 <subscript_continuation> =
     '(' : {
             POP RA;                                // RA = identifier (base variable)
@@ -327,8 +357,6 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Built-in numeric functions  e.g. SIN X, SQR X
-// <numeric_unary_function> pushes NumericUnaryFunctionASTNode (name set).
-// Outer rule pops argument and function node, wires ARG, pushes function node.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <numeric_function_call> =
@@ -342,12 +370,12 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Built-in numeric functions that take a string argument:
-// VAL  — numeric value of a string (e.g. VAL "3.14" = 3.14)
+// VAL  — numeric value of a string (e.g. VAL "3.14")
 // CODE — ASCII code of the first character of a string
 // ─────────────────────────────────────────────────────────────────────────────
 
 <string_arg_numeric_function_call> =
-    'VAL' <string_primary> : {
+    'VAL' <primary> : {
             POP RA;
             CREATE RB StringArgNumericFunctionASTNode;
             SETB name 'VAL';
@@ -355,7 +383,7 @@
             PUSH RB
         }
     ,
-    'CODE' <string_primary> : {
+    'CODE' <primary> : {
             POP RA;
             CREATE RB StringArgNumericFunctionASTNode;
             SETB name 'CODE';
@@ -392,12 +420,12 @@
 
 // ─────────────────────────────────────────────────────────────────────────────
 // User-defined function call: FN name(args) or FN name$(args)
-// Semantic pass determines return type from callee name suffix.
+// TYPE child on the callee identifier encodes the expected return type.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <fn_call> =
     'fn' <identifier> : {
-            POP RA;                                // RA = IdentifierASTNode (from <identifier> rule)
+            POP RA;                                // RA = IdentifierASTNode
             SETA role 'function_callee';
             CREATE RB FunctionCallASTNode;
             SETNODEB CALLEE RA;
@@ -416,12 +444,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <fn_argument_list> =
-    <numeric_expression> : {
+    <expression> : {
             CREATE RA SequenceItemASTNode;
             POP RB; SETNODEA ITEM RB;
             PUSH RA; DUP
         }
-    [ ',' <numeric_expression> : {
+    [ ',' <expression> : {
             POP RA;
             POP RB;                                // RB = tail
             CREATE RC SequenceItemASTNode;
@@ -440,12 +468,12 @@
     ;
 
 <dim_argument_list> =
-    <numeric_expression> : {
+    <expression> : {
             CREATE RA SequenceItemASTNode;
             POP RB; SETNODEA ITEM RB;
             PUSH RA; DUP
         }
-    [ ',' <numeric_expression> : {
+    [ ',' <expression> : {
             POP RA;
             POP RB;
             CREATE RC SequenceItemASTNode;

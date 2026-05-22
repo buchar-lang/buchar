@@ -225,6 +225,14 @@ namespace bucle::langs::bubas::lexer {
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_LBRACK; d.name="TOK_LBRACK"; d.spelling="[";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
+		::bucle::lex::TerminalDef d; d.id=TK_RBRACK; d.name="TOK_RBRACK"; d.spelling="]";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_COMMA; d.name="TOK_COMMA"; d.spelling=",";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}

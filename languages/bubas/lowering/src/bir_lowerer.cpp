@@ -141,7 +141,18 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::BinaryOperatorAS
   const auto& op  = n.get_oper();
   ValueId L = n.get_LHS() && C.val.count(n.get_LHS()) ? C.val[n.get_LHS()] : C.B.const_f64(0.0);
   ValueId R = n.get_RHS() && C.val.count(n.get_RHS()) ? C.val[n.get_RHS()] : C.B.const_f64(0.0);
-  if (op == "+") { C.val[&n] = C.B.add_f64(L, R); }
+  if (op == "+") {
+    // String concatenation when either operand is a string; numeric add otherwise.
+    bool lStr = n.get_LHS() && C.isStr.count(n.get_LHS()) && C.isStr[n.get_LHS()];
+    bool rStr = n.get_RHS() && C.isStr.count(n.get_RHS()) && C.isStr[n.get_RHS()];
+    if (lStr || rStr) {
+      // Stub: real string concat wired in BIR-6. Emit empty-string placeholder.
+      C.val[&n]   = C.B.const_cstr("");
+      C.isStr[&n] = true;
+    } else {
+      C.val[&n] = C.B.add_f64(L, R);
+    }
+  }
   else if (op == "-") { C.val[&n] = C.B.sub_f64(L, R); }
   else if (op == "*") { C.val[&n] = C.B.mul_f64(L, R); }
   else if (op == "/") { C.val[&n] = C.B.fdiv_f64(L, R); }

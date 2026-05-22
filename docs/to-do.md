@@ -148,6 +148,10 @@ BUBAS-5b complete — see `done.md`.
 
 ---
 
+BUBAS-5c complete — see `done.md`.
+
+---
+
 **Phase BIR-5 — Arrays (DIM + subscript access):**
 
 - DIM: allocate a flat array of doubles (or strings) sized by the dimension list.

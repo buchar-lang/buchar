@@ -327,8 +327,7 @@ struct _Node_expression {
 	const char* expected; 
 };
 static const _Node_expression g_nodes_expression[] = {
-  { 2, 0, -1, 1, nullptr, 0, 15, "<numeric_expression>" },
-  { 2, 0, -1, -1, nullptr, 0, 14, "<string_expression>" },
+  { 2, 0, -1, -1, nullptr, 0, 1, "<or_expression>" },
 };
 
 int BubasParser::parse_expression() {
@@ -355,65 +354,6 @@ int BubasParser::parse_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_numeric_expression(); break;
-          case 14: mr = this->parse_string_expression(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "expression");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-struct _Node_numeric_expression {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_numeric_expression g_nodes_numeric_expression[] = {
-  { 2, 0, -1, -1, nullptr, 0, 1, "<or_expression>" },
-};
-
-int BubasParser::parse_numeric_expression() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "numeric_expression");
-  for (;;) {
-    const auto& N = g_nodes_numeric_expression[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "numeric_expression");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
           case 1: mr = this->parse_or_expression(); break;
           default: mr = 1; break;
         }
@@ -424,7 +364,7 @@ int BubasParser::parse_numeric_expression() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "numeric_expression");
+          this->rememberMismatch(-1, N.expected, "expression");
           return 0;
         } else {
           return -1;
@@ -562,6 +502,122 @@ int BubasParser::parse_or_expression() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "or_expression");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_numeric_expression {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_numeric_expression g_nodes_numeric_expression[] = {
+  { 2, 0, -1, -1, nullptr, 0, 13, "<expression>" },
+};
+
+int BubasParser::parse_numeric_expression() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "numeric_expression");
+  for (;;) {
+    const auto& N = g_nodes_numeric_expression[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "numeric_expression");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 13: mr = this->parse_expression(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "numeric_expression");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_string_expression {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_string_expression g_nodes_string_expression[] = {
+  { 2, 0, -1, -1, nullptr, 0, 13, "<expression>" },
+};
+
+int BubasParser::parse_string_expression() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "string_expression");
+  for (;;) {
+    const auto& N = g_nodes_string_expression[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "string_expression");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 13: mr = this->parse_expression(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "string_expression");
           return 0;
         } else {
           return -1;
@@ -1817,9 +1873,9 @@ struct _Node_power_expression {
 	const char* expected; 
 };
 static const _Node_power_expression g_nodes_power_expression[] = {
-  { 2, 0, 1, -1, nullptr, 0, 27, "<numeric_primary>" },
+  { 2, 0, 1, -1, nullptr, 0, 28, "<primary>" },
   { 1, 2014, 2, 3, g_code_power_expression_1, (int)(sizeof(g_code_power_expression_1)/sizeof(g_code_power_expression_1[0])), -1, "'^'" },
-  { 2, 0, 3, -1, g_code_power_expression_2, (int)(sizeof(g_code_power_expression_2)/sizeof(g_code_power_expression_2[0])), 27, "<numeric_primary>" },
+  { 2, 0, 3, -1, g_code_power_expression_2, (int)(sizeof(g_code_power_expression_2)/sizeof(g_code_power_expression_2[0])), 28, "<primary>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1847,7 +1903,7 @@ int BubasParser::parse_power_expression() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 27: mr = this->parse_numeric_primary(); break;
+          case 28: mr = this->parse_primary(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1867,7 +1923,33 @@ int BubasParser::parse_power_expression() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_numeric_primary_7[] = {
+static const ::bucle::ast::assembler::Instr g_code_primary_1[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "StringASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "text",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderAt, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_9[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -1893,7 +1975,7 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_primary_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_numeric_primary_8[] = {
+static const ::bucle::ast::assembler::Instr g_code_primary_10[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -1911,7 +1993,7 @@ static const ::bucle::ast::assembler::Instr g_code_numeric_primary_8[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-struct _Node_numeric_primary {
+struct _Node_primary {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
 	int next; 
@@ -1921,27 +2003,30 @@ struct _Node_numeric_primary {
 	int calleeTag; /*-1 if none*/ 
 	const char* expected; 
 };
-static const _Node_numeric_primary g_nodes_numeric_primary[] = {
+static const _Node_primary g_nodes_primary[] = {
   { 2, 0, -1, 1, nullptr, 0, 10, "<number>" },
-  { 2, 0, -1, 2, nullptr, 0, 22, "<numeric_function_call>" },
-  { 2, 0, -1, 3, nullptr, 0, 28, "<string_arg_numeric_function_call>" },
-  { 2, 0, -1, 4, nullptr, 0, 31, "<fn_call>" },
-  { 2, 0, 5, 7, nullptr, 0, 7, "<identifier>" },
-  { 2, 0, 6, 6, nullptr, 0, 32, "<subscript_continuation>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
-  { 1, 2015, -1, 8, g_code_numeric_primary_7, (int)(sizeof(g_code_numeric_primary_7)/sizeof(g_code_numeric_primary_7[0])), -1, "'PI'" },
-  { 1, 2016, -1, 9, g_code_numeric_primary_8, (int)(sizeof(g_code_numeric_primary_8)/sizeof(g_code_numeric_primary_8[0])), -1, "'RND'" },
-  { 1, 2017, 10, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 11, -1, nullptr, 0, 15, "<numeric_expression>" },
-  { 1, 2018, -1, -1, nullptr, 0, -1, "')'" },
+  { 1, 1005, 2, 3, g_code_primary_1, (int)(sizeof(g_code_primary_1)/sizeof(g_code_primary_1[0])), -1, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 29, "<subscript_or_slice_opt>" },
+  { 2, 0, -1, 4, nullptr, 0, 22, "<numeric_function_call>" },
+  { 2, 0, -1, 5, nullptr, 0, 30, "<string_arg_numeric_function_call>" },
+  { 2, 0, -1, 6, nullptr, 0, 33, "<string_function_call>" },
+  { 2, 0, -1, 7, nullptr, 0, 36, "<fn_call>" },
+  { 2, 0, 8, 9, nullptr, 0, 7, "<identifier>" },
+  { 2, 0, -1, -1, nullptr, 0, 29, "<subscript_or_slice_opt>" },
+  { 1, 2015, -1, 10, g_code_primary_9, (int)(sizeof(g_code_primary_9)/sizeof(g_code_primary_9[0])), -1, "'PI'" },
+  { 1, 2016, -1, 11, g_code_primary_10, (int)(sizeof(g_code_primary_10)/sizeof(g_code_primary_10[0])), -1, "'RND'" },
+  { 1, 2017, 12, -1, nullptr, 0, -1, "'('" },
+  { 2, 0, 13, -1, nullptr, 0, 13, "<expression>" },
+  { 1, 2018, 14, -1, nullptr, 0, -1, "')'" },
+  { 2, 0, -1, -1, nullptr, 0, 29, "<subscript_or_slice_opt>" },
 };
 
-int BubasParser::parse_numeric_primary() {
+int BubasParser::parse_primary() {
   int s = 0;
   if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "numeric_primary");
+  RuleScope _rs(this, "primary");
   for (;;) {
-    const auto& N = g_nodes_numeric_primary[s];
+    const auto& N = g_nodes_primary[s];
     switch (N.kind) {
       case 0: { // Epsilon
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
@@ -1953,7 +2038,7 @@ int BubasParser::parse_numeric_primary() {
           this->consume();
           s = N.next; if (s < 0) return 1; continue;
         } else {
-          this->rememberMismatch(N.termId, N.expected, "numeric_primary");
+          this->rememberMismatch(N.termId, N.expected, "primary");
           if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
         }
       }
@@ -1961,12 +2046,13 @@ int BubasParser::parse_numeric_primary() {
         int mr = 0;
         switch (N.calleeTag) {
           case 10: mr = this->parse_number(); break;
+          case 29: mr = this->parse_subscript_or_slice_opt(); break;
           case 22: mr = this->parse_numeric_function_call(); break;
-          case 28: mr = this->parse_string_arg_numeric_function_call(); break;
-          case 31: mr = this->parse_fn_call(); break;
+          case 30: mr = this->parse_string_arg_numeric_function_call(); break;
+          case 33: mr = this->parse_string_function_call(); break;
+          case 36: mr = this->parse_fn_call(); break;
           case 7: mr = this->parse_identifier(); break;
-          case 32: mr = this->parse_subscript_continuation(); break;
-          case 15: mr = this->parse_numeric_expression(); break;
+          case 13: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1976,7 +2062,71 @@ int BubasParser::parse_numeric_primary() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "numeric_primary");
+          this->rememberMismatch(-1, N.expected, "primary");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_subscript_or_slice_opt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_subscript_or_slice_opt g_nodes_subscript_or_slice_opt[] = {
+  { 1, 2017, 1, 3, nullptr, 0, -1, "'('" },
+  { 2, 0, 2, -1, nullptr, 0, 37, "<string_subscript_content>" },
+  { 1, 2018, -1, -1, nullptr, 0, -1, "')'" },
+  { 1, 2019, 4, 6, nullptr, 0, -1, "'['" },
+  { 2, 0, 5, -1, nullptr, 0, 37, "<string_subscript_content>" },
+  { 1, 2020, -1, -1, nullptr, 0, -1, "']'" },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+};
+
+int BubasParser::parse_subscript_or_slice_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "subscript_or_slice_opt");
+  for (;;) {
+    const auto& N = g_nodes_subscript_or_slice_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "subscript_or_slice_opt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 37: mr = this->parse_string_subscript_content(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "subscript_or_slice_opt");
           return 0;
         } else {
           return -1;
@@ -2031,7 +2181,7 @@ struct _Node_numeric_function_call {
 	const char* expected; 
 };
 static const _Node_numeric_function_call g_nodes_numeric_function_call[] = {
-  { 2, 0, 1, -1, nullptr, 0, 33, "<numeric_unary_function>" },
+  { 2, 0, 1, -1, nullptr, 0, 39, "<numeric_unary_function>" },
   { 2, 0, -1, -1, g_code_numeric_function_call_1, (int)(sizeof(g_code_numeric_function_call_1)/sizeof(g_code_numeric_function_call_1[0])), 24, "<unary_expression>" },
 };
 
@@ -2059,7 +2209,7 @@ int BubasParser::parse_numeric_function_call() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 33: mr = this->parse_numeric_unary_function(); break;
+          case 39: mr = this->parse_numeric_unary_function(); break;
           case 24: mr = this->parse_unary_expression(); break;
           default: mr = 1; break;
         }
@@ -2175,10 +2325,10 @@ struct _Node_string_arg_numeric_function_call {
 	const char* expected; 
 };
 static const _Node_string_arg_numeric_function_call g_nodes_string_arg_numeric_function_call[] = {
-  { 1, 2019, 1, 2, nullptr, 0, -1, "'VAL'" },
-  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_1, (int)(sizeof(g_code_string_arg_numeric_function_call_1)/sizeof(g_code_string_arg_numeric_function_call_1[0])), 35, "<string_primary>" },
-  { 1, 2020, 3, -1, nullptr, 0, -1, "'CODE'" },
-  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_3, (int)(sizeof(g_code_string_arg_numeric_function_call_3)/sizeof(g_code_string_arg_numeric_function_call_3[0])), 35, "<string_primary>" },
+  { 1, 2021, 1, 2, nullptr, 0, -1, "'VAL'" },
+  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_1, (int)(sizeof(g_code_string_arg_numeric_function_call_1)/sizeof(g_code_string_arg_numeric_function_call_1[0])), 28, "<primary>" },
+  { 1, 2022, 3, -1, nullptr, 0, -1, "'CODE'" },
+  { 2, 0, -1, -1, g_code_string_arg_numeric_function_call_3, (int)(sizeof(g_code_string_arg_numeric_function_call_3)/sizeof(g_code_string_arg_numeric_function_call_3[0])), 28, "<primary>" },
 };
 
 int BubasParser::parse_string_arg_numeric_function_call() {
@@ -2205,7 +2355,7 @@ int BubasParser::parse_string_arg_numeric_function_call() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_string_primary(); break;
+          case 28: mr = this->parse_primary(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2312,10 +2462,10 @@ struct _Node_fn_call {
 	const char* expected; 
 };
 static const _Node_fn_call g_nodes_fn_call[] = {
-  { 1, 2033, 1, -1, nullptr, 0, -1, "'fn'" },
+  { 1, 2035, 1, -1, nullptr, 0, -1, "'fn'" },
   { 2, 0, 2, -1, g_code_fn_call_1, (int)(sizeof(g_code_fn_call_1)/sizeof(g_code_fn_call_1[0])), 7, "<identifier>" },
   { 1, 2017, 3, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 4, -1, nullptr, 0, 36, "<fn_argument_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 40, "<fn_argument_list>" },
   { 1, 2018, -1, -1, g_code_fn_call_4, (int)(sizeof(g_code_fn_call_4)/sizeof(g_code_fn_call_4[0])), -1, "')'" },
 };
 
@@ -2344,7 +2494,7 @@ int BubasParser::parse_fn_call() {
         int mr = 0;
         switch (N.calleeTag) {
           case 7: mr = this->parse_identifier(); break;
-          case 36: mr = this->parse_fn_argument_list(); break;
+          case 40: mr = this->parse_fn_argument_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2444,7 +2594,7 @@ struct _Node_subscript_continuation {
 };
 static const _Node_subscript_continuation g_nodes_subscript_continuation[] = {
   { 1, 2017, 1, -1, g_code_subscript_continuation_0, (int)(sizeof(g_code_subscript_continuation_0)/sizeof(g_code_subscript_continuation_0[0])), -1, "'('" },
-  { 2, 0, 2, -1, nullptr, 0, 30, "<dim_argument_list>" },
+  { 2, 0, 2, -1, nullptr, 0, 35, "<dim_argument_list>" },
   { 1, 2018, -1, -1, g_code_subscript_continuation_2, (int)(sizeof(g_code_subscript_continuation_2)/sizeof(g_code_subscript_continuation_2[0])), -1, "')'" },
 };
 
@@ -2472,7 +2622,7 @@ int BubasParser::parse_subscript_continuation() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 30: mr = this->parse_dim_argument_list(); break;
+          case 35: mr = this->parse_dim_argument_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2605,9 +2755,9 @@ struct _Node_dim_argument_list {
 	const char* expected; 
 };
 static const _Node_dim_argument_list g_nodes_dim_argument_list[] = {
-  { 2, 0, 1, -1, g_code_dim_argument_list_0, (int)(sizeof(g_code_dim_argument_list_0)/sizeof(g_code_dim_argument_list_0[0])), 15, "<numeric_expression>" },
-  { 1, 2034, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_dim_argument_list_2, (int)(sizeof(g_code_dim_argument_list_2)/sizeof(g_code_dim_argument_list_2[0])), 15, "<numeric_expression>" },
+  { 2, 0, 1, -1, g_code_dim_argument_list_0, (int)(sizeof(g_code_dim_argument_list_0)/sizeof(g_code_dim_argument_list_0[0])), 13, "<expression>" },
+  { 1, 2036, 2, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 1, -1, g_code_dim_argument_list_2, (int)(sizeof(g_code_dim_argument_list_2)/sizeof(g_code_dim_argument_list_2[0])), 13, "<expression>" },
   { 0, 0, -1, -1, g_code_dim_argument_list_3, (int)(sizeof(g_code_dim_argument_list_3)/sizeof(g_code_dim_argument_list_3[0])), -1, nullptr },
 };
 
@@ -2635,7 +2785,7 @@ int BubasParser::parse_dim_argument_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_numeric_expression(); break;
+          case 13: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2978,18 +3128,18 @@ struct _Node_numeric_unary_function {
 	const char* expected; 
 };
 static const _Node_numeric_unary_function g_nodes_numeric_unary_function[] = {
-  { 1, 2021, -1, 1, g_code_numeric_unary_function_0, (int)(sizeof(g_code_numeric_unary_function_0)/sizeof(g_code_numeric_unary_function_0[0])), -1, "'ABS'" },
-  { 1, 2022, -1, 2, g_code_numeric_unary_function_1, (int)(sizeof(g_code_numeric_unary_function_1)/sizeof(g_code_numeric_unary_function_1[0])), -1, "'ACS'" },
-  { 1, 2023, -1, 3, g_code_numeric_unary_function_2, (int)(sizeof(g_code_numeric_unary_function_2)/sizeof(g_code_numeric_unary_function_2[0])), -1, "'ASN'" },
-  { 1, 2024, -1, 4, g_code_numeric_unary_function_3, (int)(sizeof(g_code_numeric_unary_function_3)/sizeof(g_code_numeric_unary_function_3[0])), -1, "'ATN'" },
-  { 1, 2025, -1, 5, g_code_numeric_unary_function_4, (int)(sizeof(g_code_numeric_unary_function_4)/sizeof(g_code_numeric_unary_function_4[0])), -1, "'COS'" },
-  { 1, 2026, -1, 6, g_code_numeric_unary_function_5, (int)(sizeof(g_code_numeric_unary_function_5)/sizeof(g_code_numeric_unary_function_5[0])), -1, "'EXP'" },
-  { 1, 2027, -1, 7, g_code_numeric_unary_function_6, (int)(sizeof(g_code_numeric_unary_function_6)/sizeof(g_code_numeric_unary_function_6[0])), -1, "'INT'" },
-  { 1, 2028, -1, 8, g_code_numeric_unary_function_7, (int)(sizeof(g_code_numeric_unary_function_7)/sizeof(g_code_numeric_unary_function_7[0])), -1, "'LN'" },
-  { 1, 2029, -1, 9, g_code_numeric_unary_function_8, (int)(sizeof(g_code_numeric_unary_function_8)/sizeof(g_code_numeric_unary_function_8[0])), -1, "'SGN'" },
-  { 1, 2030, -1, 10, g_code_numeric_unary_function_9, (int)(sizeof(g_code_numeric_unary_function_9)/sizeof(g_code_numeric_unary_function_9[0])), -1, "'SIN'" },
-  { 1, 2031, -1, 11, g_code_numeric_unary_function_10, (int)(sizeof(g_code_numeric_unary_function_10)/sizeof(g_code_numeric_unary_function_10[0])), -1, "'SQR'" },
-  { 1, 2032, -1, -1, g_code_numeric_unary_function_11, (int)(sizeof(g_code_numeric_unary_function_11)/sizeof(g_code_numeric_unary_function_11[0])), -1, "'TAN'" },
+  { 1, 2023, -1, 1, g_code_numeric_unary_function_0, (int)(sizeof(g_code_numeric_unary_function_0)/sizeof(g_code_numeric_unary_function_0[0])), -1, "'ABS'" },
+  { 1, 2024, -1, 2, g_code_numeric_unary_function_1, (int)(sizeof(g_code_numeric_unary_function_1)/sizeof(g_code_numeric_unary_function_1[0])), -1, "'ACS'" },
+  { 1, 2025, -1, 3, g_code_numeric_unary_function_2, (int)(sizeof(g_code_numeric_unary_function_2)/sizeof(g_code_numeric_unary_function_2[0])), -1, "'ASN'" },
+  { 1, 2026, -1, 4, g_code_numeric_unary_function_3, (int)(sizeof(g_code_numeric_unary_function_3)/sizeof(g_code_numeric_unary_function_3[0])), -1, "'ATN'" },
+  { 1, 2027, -1, 5, g_code_numeric_unary_function_4, (int)(sizeof(g_code_numeric_unary_function_4)/sizeof(g_code_numeric_unary_function_4[0])), -1, "'COS'" },
+  { 1, 2028, -1, 6, g_code_numeric_unary_function_5, (int)(sizeof(g_code_numeric_unary_function_5)/sizeof(g_code_numeric_unary_function_5[0])), -1, "'EXP'" },
+  { 1, 2029, -1, 7, g_code_numeric_unary_function_6, (int)(sizeof(g_code_numeric_unary_function_6)/sizeof(g_code_numeric_unary_function_6[0])), -1, "'INT'" },
+  { 1, 2030, -1, 8, g_code_numeric_unary_function_7, (int)(sizeof(g_code_numeric_unary_function_7)/sizeof(g_code_numeric_unary_function_7[0])), -1, "'LN'" },
+  { 1, 2031, -1, 9, g_code_numeric_unary_function_8, (int)(sizeof(g_code_numeric_unary_function_8)/sizeof(g_code_numeric_unary_function_8[0])), -1, "'SGN'" },
+  { 1, 2032, -1, 10, g_code_numeric_unary_function_9, (int)(sizeof(g_code_numeric_unary_function_9)/sizeof(g_code_numeric_unary_function_9[0])), -1, "'SIN'" },
+  { 1, 2033, -1, 11, g_code_numeric_unary_function_10, (int)(sizeof(g_code_numeric_unary_function_10)/sizeof(g_code_numeric_unary_function_10[0])), -1, "'SQR'" },
+  { 1, 2034, -1, -1, g_code_numeric_unary_function_11, (int)(sizeof(g_code_numeric_unary_function_11)/sizeof(g_code_numeric_unary_function_11[0])), -1, "'TAN'" },
 };
 
 int BubasParser::parse_numeric_unary_function() {
@@ -3166,9 +3316,9 @@ struct _Node_fn_argument_list {
 	const char* expected; 
 };
 static const _Node_fn_argument_list g_nodes_fn_argument_list[] = {
-  { 2, 0, 1, 4, g_code_fn_argument_list_0, (int)(sizeof(g_code_fn_argument_list_0)/sizeof(g_code_fn_argument_list_0[0])), 15, "<numeric_expression>" },
-  { 1, 2034, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_fn_argument_list_2, (int)(sizeof(g_code_fn_argument_list_2)/sizeof(g_code_fn_argument_list_2[0])), 15, "<numeric_expression>" },
+  { 2, 0, 1, 4, g_code_fn_argument_list_0, (int)(sizeof(g_code_fn_argument_list_0)/sizeof(g_code_fn_argument_list_0[0])), 13, "<expression>" },
+  { 1, 2036, 2, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 1, -1, g_code_fn_argument_list_2, (int)(sizeof(g_code_fn_argument_list_2)/sizeof(g_code_fn_argument_list_2[0])), 13, "<expression>" },
   { 0, 0, -1, -1, g_code_fn_argument_list_3, (int)(sizeof(g_code_fn_argument_list_3)/sizeof(g_code_fn_argument_list_3[0])), -1, nullptr },
   { 0, 0, -1, -1, g_code_fn_argument_list_4, (int)(sizeof(g_code_fn_argument_list_4)/sizeof(g_code_fn_argument_list_4[0])), -1, nullptr },
 };
@@ -3197,7 +3347,7 @@ int BubasParser::parse_fn_argument_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_numeric_expression(); break;
+          case 13: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
