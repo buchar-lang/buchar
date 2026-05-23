@@ -588,6 +588,23 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // ---- BIR-7: User-defined functions ----
+
+  if (op == "lower_bubas_def_fn") {
+    os << I << NS << "impl_lower_bubas_def_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField",   "NAME")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("paramsField", "PARAMETERS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",   "BODY")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_fn_call") {
+    os << I << NS << "impl_lower_bubas_fn_call(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

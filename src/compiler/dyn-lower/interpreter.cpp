@@ -614,6 +614,23 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // ---- BIR-7: User-defined functions ----
+
+  if (op == "lower_bubas_def_fn") {
+    ops::impl_lower_bubas_def_fn(C_, node,
+      args.value("nameField",   "NAME"),
+      args.value("paramsField", "PARAMETERS"),
+      args.value("bodyField",   "BODY"));
+    return true;
+  }
+
+  if (op == "lower_bubas_fn_call") {
+    ops::impl_lower_bubas_fn_call(C_, node,
+      args.value("calleeField",    "CALLEE"),
+      args.value("argumentsField", "ARGUMENTS"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

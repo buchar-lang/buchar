@@ -54,6 +54,10 @@ public:
   void visit(const ::bucle::langs::bubas::ast::DimStatementASTNode&)             override;
   void visit(const ::bucle::langs::bubas::ast::ArrayAccessASTNode&)              override;
 
+  // ---- BIR-7: User-defined functions ----
+  void visit(const ::bucle::langs::bubas::ast::FunctionDeclarationASTNode&)      override;
+  void visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode&)             override;
+
   // ---- Helpers ----
   void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
   void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);

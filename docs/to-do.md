@@ -156,11 +156,7 @@ BIR-5 complete — see `done.md`.
 
 BIR-6 complete — see `done.md`.
 
-**Phase BIR-7 — User-defined functions (DEF FN):**
-
-- Each DEF FN becomes a BIR function with its parameters as arguments.
-- FN call compiles to a direct function call.
-- String FN (TYPE child is `StringTypeASTNode`) returns `i8*`.
+BIR-7 complete — see `done.md`.
 
 **Phase BIR-8 — INPUT and runtime polish:**
 

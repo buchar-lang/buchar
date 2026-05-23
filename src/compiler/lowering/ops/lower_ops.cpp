@@ -2640,13 +2640,16 @@ void impl_lower_bubas_identifier(LoweringContext& C,
   node.getFieldStr(identField, name);
   if (name.empty()) return;
 
+  // Callee of a user-defined FN call: not a variable; handled by lower_bubas_fn_call.
+  std::string role;
+  node.getFieldStr(roleField, role);
+  if (role == "function_callee") return;
+
   if (C.arraySlots.count(name)) {
     C.val[&node] = kNoValue;
     return;
   }
 
-  std::string role;
-  node.getFieldStr(roleField, role);
   const bool isAssignTarget = (role == "assignment_target");
 
   // Detect string vs numeric: check the "type" child node's "kind" field.
@@ -2838,6 +2841,163 @@ void impl_lower_bubas_string_arg_numeric_fn(LoweringContext& C,
     C.val[&node] = C.B.const_f64(0.0);
   }
   C.isStr[&node] = false;
+}
+
+// ---- BUBAS user-defined functions (BIR-7) ----
+
+void impl_lower_bubas_def_fn(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& nameField,
+                             const std::string& paramsField,
+                             const std::string& bodyField) {
+  // Resolve the NAME child to get the function identifier and return type.
+  const auto* nameNd = child_field(node, nameField);
+  if (!nameNd) return;
+  std::string fnName;
+  nameNd->getFieldStr("identifier", fnName);
+  if (fnName.empty()) return;
+
+  // Determine return type from the TYPE child of the NAME node.
+  const auto* typeChild = child_field(*nameNd, "TYPE");
+  std::string typeKind;
+  const bool isStrFn = typeChild &&
+      typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+  auto* f64Ty = C.B.typeF64();
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* retTy = isStrFn ? ptrI8 : f64Ty;
+
+  const std::string birName = "bubas_fn_" + fnName;
+
+  // Idempotence: if a function with this name already has a body, skip.
+  for (auto& f : C.M.funcs)
+    if (f.name == birName && !f.blocks.empty()) return;
+
+  // Collect parameter names from the PARAMETERS chain (each ITEM is an IdentifierASTNode).
+  std::vector<std::string> paramNames;
+  {
+    const auto* cur = child_field(node, paramsField);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (cur && seen.insert(cur).second) {
+      const ::bucle::ast::BaseASTNode* item = nullptr;
+      const ::bucle::ast::BaseASTNode* next = nullptr;
+      (void)cur->getField("ITEM", item);
+      (void)cur->getField("NEXT", next);
+      if (item) {
+        std::string pn;
+        if (item->getFieldStr("identifier", pn) && !pn.empty())
+          paramNames.push_back(pn);
+      }
+      cur = next;
+    }
+  }
+
+  // Build the BIR function type: all parameters are f64 in BUBAS.
+  std::vector<Type*> paramTys(paramNames.size(), f64Ty);
+  auto* fnTy = C.B.typeFnV(retTy, paramTys);
+
+  // Save outer context BEFORE any createBlock/createFunction calls,
+  // because createBlock mutates C.B.BB.
+  auto*    savedFn         = C.currentFn;
+  auto*    savedBB         = C.B.BB;
+  auto*    savedAllocaBk   = C.allocaBlock;
+  auto     savedNamedSlots = C.namedSlots;
+  auto     savedStrSlots   = C.strSlots;
+
+  // Create (or re-use a forward-declared) function.
+  Function* fnPtr = nullptr;
+  for (auto& f : C.M.funcs)
+    if (f.name == birName) { fnPtr = &f; break; }
+  if (!fnPtr) fnPtr = &C.B.createFunction(birName, fnTy);
+  Function& F = *fnPtr;
+
+  BasicBlock& entry = C.B.createBlock(F, "entry");
+
+  // Enter the new function.
+  C.currentFn   = &F;
+  C.B.positionAtEnd(&entry);
+  C.allocaBlock = &entry;
+
+  // Emit parameter alloca slots; outer variable slots remain visible.
+  for (int i = 0; i < static_cast<int>(paramNames.size()); ++i) {
+    ValueId slot = C.B.alloca_ty(f64Ty);
+    ValueId argV = C.B.arg(i, f64Ty);
+    C.B.store_ty(f64Ty, slot, argV);
+    C.namedSlots[paramNames[i]] = slot;
+  }
+
+  // Lower the body expression.
+  const auto* bodyNd = child_field(node, bodyField);
+  if (bodyNd && C.lowerExprCallback) C.lowerExprCallback(bodyNd);
+
+  // Emit return.
+  ValueId retVal = (bodyNd && C.val.count(bodyNd)) ? C.val[bodyNd]
+                 : (isStrFn ? C.B.ptr_null(ptrI8) : C.B.const_f64(0.0));
+  if (!F.blocks.empty() && !F.blocks.back().insts.empty()) {
+    const auto op = F.blocks.back().insts.back().op;
+    if (op != Op::Ret) C.B.ret_val(retTy, retVal);
+  } else {
+    C.B.ret_val(retTy, retVal);
+  }
+
+  // Restore outer context.
+  C.currentFn   = savedFn;
+  C.B.BB        = savedBB;
+  C.allocaBlock = savedAllocaBk;
+  C.namedSlots  = std::move(savedNamedSlots);
+  C.strSlots    = std::move(savedStrSlots);
+}
+
+void impl_lower_bubas_fn_call(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& calleeField,
+                              const std::string& argumentsField) {
+  // Resolve callee name and return type.
+  const auto* calleeNd = child_field(node, calleeField);
+  if (!calleeNd) return;
+  std::string fnName;
+  calleeNd->getFieldStr("identifier", fnName);
+  if (fnName.empty()) return;
+
+  const auto* typeChild = child_field(*calleeNd, "TYPE");
+  std::string typeKind;
+  const bool isStrResult = typeChild &&
+      typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+  auto* f64Ty = C.B.typeF64();
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* retTy = isStrResult ? ptrI8 : f64Ty;
+
+  const std::string birName = "bubas_fn_" + fnName;
+
+  // Find or forward-declare the BIR function.
+  Function* fn = nullptr;
+  for (auto& f : C.M.funcs)
+    if (f.name == birName) { fn = &f; break; }
+  if (!fn) {
+    // Forward declaration: actual DEF FN will fill in the body later.
+    fn = &C.B.createFunction(birName, C.B.typeFnV(retTy, {}));
+  }
+
+  // Collect evaluated argument values from the ARGUMENTS chain.
+  // Argument expressions were evaluated post-order before this op runs.
+  std::vector<ValueId> argVals;
+  {
+    const auto* cur = child_field(node, argumentsField);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (cur && seen.insert(cur).second) {
+      const ::bucle::ast::BaseASTNode* item = nullptr;
+      const ::bucle::ast::BaseASTNode* next = nullptr;
+      (void)cur->getField("ITEM", item);
+      (void)cur->getField("NEXT", next);
+      if (item) {
+        ValueId v = C.val.count(item) ? C.val[item] : C.B.const_f64(0.0);
+        argVals.push_back(v);
+      }
+      cur = next;
+    }
+  }
+
+  C.val[&node]   = C.B.call_v(*fn, argVals, retTy);
+  C.isStr[&node] = isStrResult;
 }
 
 } // namespace bucle::lower::ops

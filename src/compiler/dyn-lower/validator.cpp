@@ -43,7 +43,9 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_bubas_identifier",
   "lower_bubas_binary_op",
   "lower_bubas_string_unary_fn",
-  "lower_bubas_string_arg_numeric_fn"
+  "lower_bubas_string_arg_numeric_fn",
+  // BUBAS user-defined function call (BIR-7)
+  "lower_bubas_fn_call"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -81,7 +83,9 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   // BUBAS array opcodes
   "lower_bubas_dim",
   // BUBAS string assignment opcode (BIR-6)
-  "lower_bubas_assign"
+  "lower_bubas_assign",
+  // BUBAS user-defined function declaration (BIR-7)
+  "lower_bubas_def_fn"
 };
 
 bool validate_instruction(const LoweringPackage& package,

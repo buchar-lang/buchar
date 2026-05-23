@@ -391,6 +391,25 @@ void impl_lower_bubas_string_arg_numeric_fn(LoweringContext& C,
                                             const std::string& nameField,
                                             const std::string& argField);
 
+// BUBAS DEF FN declaration: creates a BIR function with f64 params; body is the
+// return value.  Return type is f64 (numeric FN) or i8* (string FN, $ suffix).
+// nameField: NAME child (IdentifierASTNode with TYPE child).
+// paramsField: PARAMETERS child (SequenceItemASTNode chain of IdentifierASTNode).
+// bodyField: BODY child (expression).
+void impl_lower_bubas_def_fn(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& nameField,
+                             const std::string& paramsField,
+                             const std::string& bodyField);
+
+// BUBAS FN call: direct call to a user-defined function.
+// calleeField: CALLEE child (IdentifierASTNode; name + TYPE give function name/return type).
+// argumentsField: ARGUMENTS child (SequenceItemASTNode chain; items pre-evaluated post-order).
+void impl_lower_bubas_fn_call(LoweringContext& C,
+                              const ::bucle::ast::BaseASTNode& node,
+                              const std::string& calleeField,
+                              const std::string& argumentsField);
+
 } // namespace bucle::lower::ops
 
 #endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP

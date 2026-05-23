@@ -121,6 +121,9 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringASTNode& n
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::IdentifierASTNode& n) {
+  // Callee of a user-defined FN call: not a variable; handled by visit(FunctionCallASTNode).
+  if (n.get_role() == "function_callee") return;
+
   const std::string& id = n.get_identifier();
 
   if (C.arraySlots.count(id)) {
@@ -696,6 +699,130 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringSliceASTNo
   (void)n;
   C.val[&n]   = C.B.const_cstr("");
   C.isStr[&n] = true;
+}
+
+// ---- BIR-7: User-defined functions ----
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::FunctionDeclarationASTNode& n) {
+  using namespace ::bucle::bir;
+
+  const auto* nameNd = n.get_NAME();
+  if (!nameNd) return;
+  std::string fnName;
+  nameNd->getFieldStr("identifier", fnName);
+  if (fnName.empty()) return;
+
+  // Return type from TYPE child of NAME.
+  const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+  nameNd->getField("TYPE", typeChild);
+  std::string typeKind;
+  const bool isStrFn = typeChild && typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+  auto* f64Ty = C.B.typeF64();
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* retTy = isStrFn ? ptrI8 : f64Ty;
+
+  const std::string birName = "bubas_fn_" + fnName;
+
+  // Idempotent: skip if body already defined.
+  for (auto& f : C.M.funcs)
+    if (f.name == birName && !f.blocks.empty()) return;
+
+  // Save outer context BEFORE any createBlock/createFunction calls,
+  // because createBlock mutates C.B.BB and C.B.F.
+  auto*    savedFn         = C.currentFn;
+  auto*    savedBB         = C.B.BB;
+  auto*    savedAllocaBk   = C.allocaBlock;
+  auto     savedNamedSlots = C.namedSlots;
+  auto     savedStrSlots   = C.strSlots;
+
+  // Collect parameter names.
+  std::vector<std::string> paramNames;
+  forEachSequenceItem(n.get_PARAMETERS(), [&](const ::bucle::ast::BaseASTNode& item) {
+    std::string pn;
+    if (item.getFieldStr("identifier", pn) && !pn.empty())
+      paramNames.push_back(pn);
+  });
+
+  // Build BIR function type (all parameters are f64).
+  std::vector<Type*> paramTys(paramNames.size(), f64Ty);
+  auto* fnTy = C.B.typeFnV(retTy, paramTys);
+
+  // Find or create the function.
+  Function* fnPtr = nullptr;
+  for (auto& f : C.M.funcs)
+    if (f.name == birName) { fnPtr = &f; break; }
+  if (!fnPtr) fnPtr = &C.B.createFunction(birName, fnTy);
+  Function& F = *fnPtr;
+  BasicBlock& entry = C.B.createBlock(F, "entry");
+
+  // Enter the new function.
+  C.currentFn   = &F;
+  C.B.positionAtEnd(&entry);
+  C.allocaBlock = &entry;
+
+  // Emit parameter alloca slots; outer variable slots remain visible (copy was taken).
+  for (int i = 0; i < static_cast<int>(paramNames.size()); ++i) {
+    ValueId slot = C.B.alloca_ty(f64Ty);
+    ValueId argV = C.B.arg(i, f64Ty);
+    C.B.store_ty(f64Ty, slot, argV);
+    C.namedSlots[paramNames[i]] = slot;
+  }
+
+  // Lower the body expression post-order.
+  lowerExprTree(n.get_BODY());
+
+  ValueId retVal = (n.get_BODY() && C.val.count(n.get_BODY()))
+                 ? C.val[n.get_BODY()]
+                 : (isStrFn ? C.B.ptr_null(ptrI8) : C.B.const_f64(0.0));
+
+  if (!blockHasTerminator(C.B.BB))
+    C.B.ret_val(retTy, retVal);
+
+  // Restore outer context.
+  C.currentFn   = savedFn;
+  C.B.BB        = savedBB;
+  C.allocaBlock = savedAllocaBk;
+  C.namedSlots  = std::move(savedNamedSlots);
+  C.strSlots    = std::move(savedStrSlots);
+}
+
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::FunctionCallASTNode& n) {
+  using namespace ::bucle::bir;
+
+  const auto* calleeNd = n.get_CALLEE();
+  if (!calleeNd) return;
+  std::string fnName;
+  calleeNd->getFieldStr("identifier", fnName);
+  if (fnName.empty()) return;
+
+  // Return type from TYPE child of CALLEE.
+  const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+  calleeNd->getField("TYPE", typeChild);
+  std::string typeKind;
+  const bool isStrResult = typeChild && typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+  auto* retTy = isStrResult
+              ? static_cast<Type*>(C.B.typePtr(C.B.typeI8()))
+              : static_cast<Type*>(C.B.typeF64());
+
+  const std::string birName = "bubas_fn_" + fnName;
+
+  // Find or forward-declare the BIR function.
+  Function* fn = nullptr;
+  for (auto& f : C.M.funcs)
+    if (f.name == birName) { fn = &f; break; }
+  if (!fn) {
+    fn = &C.B.createFunction(birName, C.B.typeFnV(retTy, {}));
+  }
+
+  // Collect argument values (expressions already evaluated in post-order).
+  std::vector<ValueId> argVals;
+  forEachSequenceItem(n.get_ARGUMENTS(), [&](const ::bucle::ast::BaseASTNode& item) {
+    ValueId v = C.val.count(&item) ? C.val[&item] : C.B.const_f64(0.0);
+    argVals.push_back(v);
+  });
+
+  C.val[&n]   = C.B.call_v(*fn, argVals, retTy);
+  C.isStr[&n] = isStrResult;
 }
 
 } // namespace bucle::langs::bubas::lowering

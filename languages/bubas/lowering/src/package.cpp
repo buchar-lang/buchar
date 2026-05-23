@@ -87,6 +87,13 @@ namespace {
        ::nlohmann::json::parse(R"({"nameField":"name","argField":"ARG"})"));
   hook("StringArgNumericFunctionASTNode", "expr", "lower_bubas_string_arg_numeric_fn",
        ::nlohmann::json::parse(R"({"nameField":"name","argField":"ARG"})"));
+  // ---- BIR-7: User-defined functions ----
+  hook("FunctionDeclarationASTNode", "stmt", "lower_bubas_def_fn",
+       ::nlohmann::json::parse(
+         R"({"nameField":"NAME","paramsField":"PARAMETERS","bodyField":"BODY"})"));
+  hook("FunctionCallASTNode", "expr", "lower_bubas_fn_call",
+       ::nlohmann::json::parse(
+         R"({"calleeField":"CALLEE","argumentsField":"ARGUMENTS"})"));
 
   return package;
 }
