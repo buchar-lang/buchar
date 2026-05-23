@@ -1,4 +1,4 @@
-E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\two_main_entry_points\main.pas:3:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
+tests/pascalli/cases/errors/two_main_entry_points/main.pas:3:4: error: Unexpected token. Expected '.', got ';'. While matching rule: start.
 end;
 ---^
-Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\two_main_entry_points\main.pas
+Failed to parse: tests/pascalli/cases/errors/two_main_entry_points/main.pas

@@ -2594,7 +2594,7 @@ Added to `languages/pascalli/lowering/pascalli_lower.json`: `ArrayAccessASTNode`
 using `lower_array_access`.
 Added to `src/lower/validator.cpp`: `"lower_array_access"` in `kExprOpcodes`.
 
-New end-to-end test: `languages/pascalli/tests/sem/array_basic/` — declares
+New end-to-end test: `tests/pascalli/sem/array_basic/` — declares
 `array[1..3] of integer`, writes 10/20/30, reads and prints all three. Expected output:
 `10\n20\n30`. Golden bootstrapped and passes.
 
@@ -2646,7 +2646,7 @@ Validated: zero-warning release build; `run_sem.py` → OK (28 tests).
 
 ## Array type — Phase E-1t: AST parsing test harness
 
-Three smoke tests under `languages/pascalli/tests/cases/smoke/`:
+Three smoke tests under `tests/pascalli/cases/smoke/`:
 - `array_declaration` — `var a: array[1..10] of integer;` parses to `ArrayTypeSpecificationASTNode`
 - `array_access_read` — `x := a[3]` parses to `AssignmentStatementASTNode` with RHS=`ArrayAccessASTNode(role=array_element_rhs)`
 - `array_access_write` — `a[2] := 42` parses to `AssignmentStatementASTNode` with LHS=`ArrayAccessASTNode(role=array_assignment_lhs)`

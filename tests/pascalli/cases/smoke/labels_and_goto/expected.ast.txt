@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 
--- parsing: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\smoke\labels_and_goto\main.pas --
+-- parsing: tests/pascalli/cases/smoke/labels_and_goto/main.pas --
 -- Full AST --
 pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
 |- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=Labels, role=program_name)
@@ -20,7 +20,7 @@ pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
    +- statements: pascalli::SequenceItemASTNode(TOK_SEMI)
       |- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
       |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
-      |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=0.000000)
+      |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=0.000000, text=0)
       +- next: pascalli::SequenceItemASTNode(TOK_SEMI)
          |- item: pascalli::LabelEntryPointASTNode(TOK_COLON)
          |  |- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=L1, role=label_entry_point)
@@ -28,11 +28,11 @@ pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
          |     |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
          |     +- rhs: pascalli::BinaryOperatorASTNode(TOK_PLUS, oper=+)
          |        |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
-         |        +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+         |        +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000, text=1)
          +- next: pascalli::SequenceItemASTNode(TOK_END)
             +- item: pascalli::IfStatementASTNode(TOK_IF)
                |- condition: pascalli::BinaryOperatorASTNode(TOK_LT, oper=<)
                |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
-               |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+               |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000, text=1)
                +- then_branch: pascalli::GotoStatementASTNode(TOK_GOTO)
                   +- label: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=L1, role=goto_label)

@@ -1,8 +1,8 @@
-Syntax File Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\grammar
-Include Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\grammar\modules
-Sources Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\sources
-Bind Directory Full Path: E:\Pavel\Projects\Programs\buchar\out\build\clang-release-win\bin\Release
-Languages Directory Full Path: E:\Pavel\Projects\Programs\buchar\languages
+Syntax File Directory Full Path: %BUCLE_ROOT%\languages\pascalli\grammar
+Include Directory Full Path: %BUCLE_ROOT%\languages\pascalli\grammar\modules
+Sources Directory Full Path: %BUCLE_ROOT%\tests\pascalli\legacy\sources
+Bind Directory Full Path: %BUCLE_ROOT%\out\build\clang-release-win\bin\Release
+Languages Directory Full Path: %BUCLE_ROOT%\languages
 Testing file: pascalli_error.001.pas
 Testing file: pascalli_pass.001.pas
 Testing file: pascalli_pass.002.pas

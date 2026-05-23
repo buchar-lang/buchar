@@ -19,12 +19,12 @@ set "IRDir=%CD%"
 echo IRDir=%IRDir%
 cd %~p0
 
-cd %~p0..\..\..\..\..\..\languages\pascalli\tests\legacy\sources
+cd %~p0..\..\sources
 set "PASSrcDir=%CD%"
 echo PASSrcDir=%PASSrcDir%
 cd %~p0
 
-cd %~p0..\..\..\..\..\..\languages\pascalli\tests\legacy\scripts\windows
+cd %~p0
 set "PASScrptDir=%CD%"
 echo PASScrptDir=%PASScrptDir%
 cd %~p0

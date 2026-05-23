@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 rem set "MODE=clang-debug-win\bin\Debug"
 set "MODE=clang-release-win\bin\Release"
 
-set "SOURCESDIR=%BUCLE_ROOT%\languages\pascalli\tests\legacy\sources"
+set "SOURCESDIR=%BUCLE_ROOT%\tests\pascalli\legacy\sources"
 set "BINDIR=%BUCLE_ROOT%\out\build\%MODE%"
 
 pushd "%SOURCESDIR%"

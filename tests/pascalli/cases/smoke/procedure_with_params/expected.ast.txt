@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 
--- parsing: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\smoke\procedure_with_params\main.pas --
+-- parsing: tests/pascalli/cases/smoke/procedure_with_params/main.pas --
 -- Full AST --
 pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
 |- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ProcParams, role=program_name)
@@ -17,12 +17,12 @@ pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
 |        |- ident: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=Add, role=procedure_name)
 |        |- parameters: pascalli::ParamDeclarationBlockASTNode(TOK_LPAREN)
 |        |  +- parameters: pascalli::SequenceItemASTNode(TOK_SEMI)
-|        |     |- item: pascalli::ParamDeclarationItemASTNode(TOK_SEMI)
+|        |     |- item: pascalli::ParamDeclarationItemASTNode(TOK_SEMI, mode=)
 |        |     |  |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
 |        |     |  |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=x, role=parameter)
 |        |     |  +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
 |        |     +- next: pascalli::SequenceItemASTNode(TOK_RPAREN)
-|        |        +- item: pascalli::ParamDeclarationItemASTNode(TOK_RPAREN)
+|        |        +- item: pascalli::ParamDeclarationItemASTNode(TOK_RPAREN, mode=)
 |        |           |- identifiers: pascalli::SequenceItemASTNode(TOK_COLON)
 |        |           |  +- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=y, role=parameter)
 |        |           +- type: pascalli::TypeSpecificationItemASTNode(TOK_INTEGER, tname=integer)
@@ -39,11 +39,11 @@ pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
    +- statements: pascalli::SequenceItemASTNode(TOK_SEMI)
       |- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
       |  |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
-      |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000)
+      |  +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=1.000000, text=1)
       +- next: pascalli::SequenceItemASTNode(TOK_END)
          +- item: pascalli::ProcedureCallStatementASTNode(TOK_LPAREN)
             |- callee: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=Add, role=procedure_callee)
             +- arguments: pascalli::SequenceItemASTNode(TOK_COMMA)
                |- item: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_operand_rhs)
                +- next: pascalli::SequenceItemASTNode(TOK_RPAREN)
-                  +- item: pascalli::NumberASTNode(TK_NUMBER, value=5.000000)
+                  +- item: pascalli::NumberASTNode(TK_NUMBER, value=5.000000, text=5)

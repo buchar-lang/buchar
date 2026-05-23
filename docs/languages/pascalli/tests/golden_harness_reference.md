@@ -7,7 +7,28 @@
 * `tests/harness/python/sem_common.py`
 * `tests/pascalli/sem/`
 
-## Case Layout
+## Frontend Case Layout
+
+Frontend parser cases live under `tests/pascalli/cases/`.
+
+Smoke cases usually contain:
+
+* `main.pas`
+* `expected.tokens.txt`
+* `expected.ast.txt`
+
+Error cases contain:
+
+* `main.pas`
+* `expect.error`
+* optional `expected.diagnostics.txt`
+* optional `expected.got.txt`
+* optional `expected.loc.txt`
+
+These tests are for lexer/parser stability and are deliberately narrower than
+the semantic harness.
+
+## Full Pipeline Case Layout
 
 Each semantic harness case is a directory under `tests/pascalli/sem/` containing:
 

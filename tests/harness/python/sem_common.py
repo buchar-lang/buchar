@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 
 import difflib
-import os
 import pathlib
 import re
 import shutil
-import subprocess
-import sys
 
-ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+from harness_common import (
+    ROOT,
+    find_bucle,
+    norm_text,
+    read_text_file,
+    run_cmd,
+    strip_ansi,
+    unified_diff,
+    write_text_file,
+)
+
 WRITE_LINE_RE = re.compile(r"wrote [^\r\n]*\r?\n")
 
 # Marker files that modify harness behaviour for a case directory.
@@ -16,64 +23,10 @@ WRITE_LINE_RE = re.compile(r"wrote [^\r\n]*\r?\n")
 SKIP_MARKER = "harness.skip"  # exclude from discovery entirely (e.g. compile-error cases)
 
 
-def strip_ansi(text: str) -> str:
-    return ANSI_RE.sub("", text)
-
-
-def norm_text(text: str | None) -> str:
-    if text is None:
-        return ""
-    return strip_ansi(text).replace("\r\n", "\n").rstrip() + ("\n" if text else "")
-
-
-def find_repo_root(start: pathlib.Path) -> pathlib.Path:
-    path = start.resolve()
-    for cand in [path] + list(path.parents):
-        if (cand / "CMakeLists.txt").exists() or (cand / "languages").exists():
-            return cand
-    return path.parents[3] if len(path.parents) >= 3 else path
-
-
-HERE = pathlib.Path(__file__).resolve()
-ROOT = find_repo_root(HERE)
-IS_WIN = sys.platform.startswith("win")
-PATH_SEP = ";" if IS_WIN else ":"
 LANG = "pascalli"
 GRAMMAR = (ROOT / "languages" / LANG / "grammar" / f"{LANG}.bgsyn").resolve()
-LANGUAGES_DIR = (ROOT / "languages").resolve()
 CASES_ROOT = ROOT / "tests" / LANG / "sem"
 TMP_ROOT = ROOT / "local" / "tmp" / "sem_harness"
-
-
-def find_bucle() -> str:
-    env = (
-        os.environ.get("BUCLE")
-        or os.environ.get("BUCLE_EXE")
-        or os.environ.get("BUCHARDK")
-        or os.environ.get("BUCHARDK_EXE")
-    )
-    if env:
-        return env
-
-    exe_names = ["bucle.exe"] if IS_WIN else ["bucle"]
-    candidates = []
-    for exe in exe_names:
-        candidates += [
-            ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release" / exe,
-            ROOT / "out" / "build" / "clang-debug-win" / "bin" / "Debug" / exe,
-            ROOT / "build" / "Release" / exe,
-            ROOT / "build" / "Debug" / exe,
-            ROOT / "build" / exe,
-        ]
-    for cand in candidates:
-        if cand.exists():
-            return str(cand)
-
-    print(
-        "Error: bucle executable not found. Build to out/build/... or set BUCLE env var.",
-        file=sys.stderr,
-    )
-    sys.exit(2)
 
 
 BUCLE = find_bucle()
@@ -109,27 +62,6 @@ def discover_cases(base: pathlib.Path, pattern: str | None):
         yield case_dir
 
 
-def run_cmd(args, cwd: pathlib.Path, stdin_input: str | None = None):
-    env = os.environ.copy()
-    lang_path = str(LANGUAGES_DIR)
-    if "BUCHAR_LANG_PATH" in env:
-        if lang_path not in env["BUCHAR_LANG_PATH"]:
-            env["BUCHAR_LANG_PATH"] = env["BUCHAR_LANG_PATH"] + PATH_SEP + lang_path
-    else:
-        env["BUCHAR_LANG_PATH"] = lang_path
-
-    proc = subprocess.run(
-        args,
-        cwd=cwd,
-        env=env,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        input=stdin_input,
-        text=True,
-    )
-    return proc.returncode, norm_text(proc.stdout), norm_text(proc.stderr)
-
-
 def compile_cmd(mode: str,
                 src: pathlib.Path,
                 output_dir: pathlib.Path,
@@ -163,30 +95,6 @@ def sanitize_sem_stdout(text: str) -> str:
     cleaned = cleaned[idx:]
     cleaned = WRITE_LINE_RE.sub("", cleaned)
     return cleaned.rstrip() + ("\n" if cleaned else "")
-
-
-def read_text_file(path: pathlib.Path) -> str:
-    return path.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip() + "\n"
-
-
-def write_text_file(path: pathlib.Path, content: str):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    normalized = content.replace("\r\n", "\n").rstrip() + ("\n" if content else "")
-    path.write_text(normalized, encoding="utf-8")
-
-
-def unified_diff(tag: str, expected: str, actual: str):
-    if expected == actual:
-        return None
-    return "\n".join(
-        difflib.unified_diff(
-            expected.splitlines(),
-            actual.splitlines(),
-            fromfile=f"{tag} (expected)",
-            tofile=f"{tag} (got)",
-            lineterm="",
-        )
-    )
 
 
 def dump_mismatch(case_dir: pathlib.Path,

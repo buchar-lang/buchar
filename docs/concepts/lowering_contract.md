@@ -171,7 +171,7 @@ In the current Pascalli implementation, the lowering contract is already semanti
 * assignments
 * typed scalar output
 
-The semantic parity harness under `languages/pascalli/tests/sem` validates that dynamic and hardcoded semantic execution produce matching:
+The semantic parity harness under `tests/pascalli/sem` validates that dynamic and hardcoded semantic execution produce matching:
 
 * semantic dumps
 * BIR

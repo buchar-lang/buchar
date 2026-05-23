@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 
--- parsing: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\smoke\external_procedure_decl\main.pas --
+-- parsing: tests/pascalli/cases/smoke/external_procedure_decl/main.pas --
 -- Full AST --
 pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
 |- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ExternalProc, role=program_name)

@@ -1,4 +1,4 @@
-E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\missing_semicolon_after_var_item\main.pas:5:1: error: Unexpected token. Expected 'for', got 'end'. While matching rule: for_statement.
+tests/pascalli/cases/errors/missing_semicolon_after_var_item/main.pas:5:1: error: Syntax error (unexpected 'end' while matching compound_statement_end_forking)
 end.
 ^~~
-Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\missing_semicolon_after_var_item\main.pas
+Failed to parse: tests/pascalli/cases/errors/missing_semicolon_after_var_item/main.pas

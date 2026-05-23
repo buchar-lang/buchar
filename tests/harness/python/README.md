@@ -1,65 +1,75 @@
 # Pascalli Test Harness
 
 Place this folder at the repository root next to `CMakeLists.txt`.
-It provides a minimal, no-deps harness for Pascalli parser and semantic
-validation flows.
+It provides minimal, no-deps harnesses for two Pascalli test tiers:
+
+- frontend lexer/parser snapshots for fast grammar and AST-shape checks;
+- full semantic/compile parity checks for implemented language behavior.
 
 ## Quick start
 
 1. Build your CLI (`bucle`) in `out/build/...` or set the `BUCLE` env var
    to its full path.
-2. Bootstrap parser goldens from the dynamic mode:
+2. Run all Pascalli harness tiers:
 
-   ```bash
-   python tests/harness/python/update_golden.py --write-missing
+   ```powershell
+   python tests/harness/python/test.py pascalli all
    ```
 
-3. Run the parser/token/AST harness:
+3. Or run a focused tier:
 
-   ```bash
-   python tests/harness/python/run.py
+   ```powershell
+   python tests/harness/python/test.py pascalli frontend
+   python tests/harness/python/test.py pascalli sem
    ```
 
-## Parser cases
+## Frontend parser cases
 
 Parser-oriented cases live under:
 
-- `languages/pascalli/tests/cases/smoke`
-- `languages/pascalli/tests/cases/errors`
+- `tests/pascalli/cases/smoke`
+- `tests/pascalli/cases/errors`
+
+These tests are intentionally narrow. They check token output, AST snapshots,
+and parser error facts before semantic analysis or lowering are involved.
 
 Add a case folder with `main.pas`, then:
 
 ```bash
-python tests/harness/python/update_golden.py --write-missing path/to/your/case
-python tests/harness/python/run.py path/to/your/case
+python tests/harness/python/test.py pascalli frontend --update --write-missing --path path/to/your/case
+python tests/harness/python/test.py pascalli frontend --filter your_case
 ```
 
 If the case is supposed to fail, add an empty `expect.error` file and,
 optionally, `expected.diagnostics.txt`, `expected.got.txt`, and
 `expected.loc.txt`.
 
-## Semantic harness
+## Full pipeline semantic harness
 
 Semantic/compile consistency cases live under:
 
-- `languages/pascalli/tests/sem`
+- `tests/pascalli/sem`
+
+This is the authoritative behavior harness for implemented Pascalli features.
+It checks dynamic/hardcoded parity across semantic facts, BIR, LLVM IR, and
+executable stdout.
 
 Bootstrap semantic goldens from the dynamic compile path:
 
 ```bash
-python tests/harness/python/update_golden_sem.py --write-missing
+python tests/harness/python/test.py pascalli sem --update --write-missing
 ```
 
 Run semantic consistency checks for both dynamic and hardcoded modes:
 
 ```bash
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 Filter by folder name:
 
 ```bash
-python tests/harness/python/run_sem.py typed_writeln
+python tests/harness/python/test.py pascalli sem --filter typed_writeln
 ```
 
 The semantic harness verifies:
@@ -79,3 +89,14 @@ checks that hardcoded output stays identical.
 - Semantic goldens are generated from the dynamic compile path; the
   semantic runner also checks hardcoded parity.
 - Outputs are normalized for stable diffs.
+
+## Harness implementation
+
+- `test.py` is the unified CLI entry point.
+- `harness_dispatch.py` maps unified CLI options to the existing harness flows.
+- `harness_common.py` contains shared repository, executable, subprocess, file,
+  and diff helpers.
+- `pascalli_frontend.py` contains the Pascalli lexer/parser snapshot logic used
+  by `run.py` and `update_golden.py`.
+- `sem_common.py` contains the Pascalli semantic/full-pipeline helpers used by
+  `run_sem.py` and `update_golden_sem.py`.

@@ -59,7 +59,7 @@ def main():
         "path",
         nargs="?",
         default=str(CASES_ROOT),
-        help="semantic case dir or parent (default: languages/pascalli/tests/sem)",
+        help="semantic case dir or parent (default: tests/pascalli/sem)",
     )
     ap.add_argument(
         "--write-missing",

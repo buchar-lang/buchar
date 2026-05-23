@@ -1,4 +1,4 @@
-E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\case_uses_else_instead_of_otherwise\main.pas:7:3: error: Unexpected token. Expected 'for', got 'else'. While matching rule: for_statement.
+tests/pascalli/cases/errors/case_uses_else_instead_of_otherwise/main.pas:7:3: error: Unexpected token. Expected 'unit', got 'else'. While matching rule: unit_declaration.
   else
 --^~~~
-Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\case_uses_else_instead_of_otherwise\main.pas
+Failed to parse: tests/pascalli/cases/errors/case_uses_else_instead_of_otherwise/main.pas

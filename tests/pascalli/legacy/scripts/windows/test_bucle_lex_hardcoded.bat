@@ -8,7 +8,7 @@ set "SYNTAXFILE=pascalli.bgsyn"
 set "SYNTAXFILEDIR=%BUCLE_ROOT%\languages\pascalli\grammar"
 set "LANGUAGESDIR=%BUCLE_ROOT%\languages"
 set "INCLUDEDIR=%BUCLE_ROOT%\languages\pascalli\grammar\modules"
-set "SOURCESDIR=%BUCLE_ROOT%\languages\pascalli\tests\legacy\sources"
+set "SOURCESDIR=%BUCLE_ROOT%\tests\pascalli\legacy\sources"
 set "BINDIR=%BUCLE_ROOT%\out\build\%MODE%"
 
 pushd "%SYNTAXFILEDIR%"

@@ -2,6 +2,9 @@
 
 ## Sources of Truth
 
+* `tests/harness/python/test.py`
+* `tests/harness/python/run.py`
+* `tests/harness/python/update_golden.py`
 * `tests/harness/python/run_sem.py`
 * `tests/harness/python/sem_common.py`
 * `tests/harness/python/update_golden_sem.py`
@@ -10,16 +13,51 @@
 
 ## Primary Harness
 
+Pascalli has two useful test tiers:
+
+* frontend lexer/parser snapshot tests under `tests/pascalli/cases`;
+* full semantic/compile parity tests under `tests/pascalli/sem`.
+
+Use the frontend tier for fast grammar, token, AST-shape, and parser diagnostic
+checks. Use the semantic tier as the authoritative validation for implemented
+language behavior.
+
+## Frontend Harness
+
 Run:
 
 ```powershell
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli frontend
 ```
 
 Optional filter:
 
 ```powershell
-python tests/harness/python/run_sem.py <case-name-fragment>
+python tests/harness/python/test.py pascalli frontend --filter <case-name-fragment>
+```
+
+The frontend harness discovers `tests/pascalli/cases/**/main.pas`, runs lex and
+parse in dynamic and hardcoded modes, compares token and AST snapshots for smoke
+cases, and checks stable error facts for error cases.
+
+Update frontend goldens with:
+
+```powershell
+python tests/harness/python/test.py pascalli frontend --update --write-missing
+```
+
+## Full Pipeline Harness
+
+Run:
+
+```powershell
+python tests/harness/python/test.py pascalli sem
+```
+
+Optional filter:
+
+```powershell
+python tests/harness/python/test.py pascalli sem --filter <case-name-fragment>
 ```
 
 The harness discovers `tests/pascalli/sem/**/main.pas` except directories that

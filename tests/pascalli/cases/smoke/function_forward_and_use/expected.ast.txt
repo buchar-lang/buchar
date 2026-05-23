@@ -1,7 +1,7 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 
--- parsing: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\smoke\function_forward_and_use\main.pas --
+-- parsing: tests/pascalli/cases/smoke/function_forward_and_use/main.pas --
 -- Full AST --
 pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
 |- name: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=ForwardFunc, role=program_name)
@@ -23,4 +23,4 @@ pascalli::ProgramDeclarationASTNode(TOK_PROGRAM)
    +- statements: pascalli::SequenceItemASTNode(TOK_END)
       +- item: pascalli::AssignmentStatementASTNode(TOK_COLON_EQ)
          |- lhs: pascalli::IdentifierASTNode(TK_IDENTIFIER, identifier=a, role=variable_assignment_lhs)
-         +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=0.000000)
+         +- rhs: pascalli::NumberASTNode(TK_NUMBER, value=0.000000, text=0)

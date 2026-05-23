@@ -1,4 +1,4 @@
-E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\proc_call_missing_parentheses\main.pas:7:1: error: Unexpected token. Expected ')', got 'end'. While matching rule: after_ident_statement_forking.
+tests/pascalli/cases/errors/proc_call_missing_parentheses/main.pas:7:1: error: Unexpected token. Expected 'unit', got 'end'. While matching rule: unit_declaration.
 end.
 ^~~
-Failed to parse: E:\Pavel\Projects\Programs\buchar\languages\pascalli\tests\cases\errors\proc_call_missing_parentheses\main.pas
+Failed to parse: tests/pascalli/cases/errors/proc_call_missing_parentheses/main.pas
