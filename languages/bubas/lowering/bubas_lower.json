@@ -1,0 +1,280 @@
+{
+  "language": "bubas",
+  "contractVersion": 1,
+  "cppNamespace": "bucle::langs::bubas::lowering",
+  "generatedOutRoot": "out/generated/languages/bubas/lowering",
+
+  "hooks": {
+  },
+
+  "nodeHooks": {
+
+    "NumberASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "emit_f64_const",
+          "args": { "valueField": "value" }
+        }
+      ]
+    },
+
+    "StringASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_string_literal",
+          "args": { "valueField": "text" }
+        }
+      ]
+    },
+
+    "IdentifierASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_identifier",
+          "args": {
+            "identField": "identifier",
+            "roleField": "role"
+          }
+        }
+      ]
+    },
+
+    "UnaryOperatorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "emit_f64_unary",
+          "args": {
+            "operField": "oper",
+            "operandField": "OPERAND"
+          }
+        }
+      ]
+    },
+
+    "BinaryOperatorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_binary_op",
+          "args": {
+            "opField": "oper",
+            "lhsField": "LHS",
+            "rhsField": "RHS"
+          }
+        }
+      ]
+    },
+
+    "ArrayAccessASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_array_access",
+          "args": {
+            "varField": "ARRAY_VAR",
+            "indexField": "INDEX",
+            "roleField": "role"
+          }
+        }
+      ]
+    },
+
+    "StringUnaryFunctionASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_string_unary_fn",
+          "args": {
+            "nameField": "name",
+            "argField": "ARG"
+          }
+        }
+      ]
+    },
+
+    "StringArgNumericFunctionASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_string_arg_numeric_fn",
+          "args": {
+            "nameField": "name",
+            "argField": "ARG"
+          }
+        }
+      ]
+    },
+
+    "FunctionCallASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_fn_call",
+          "args": {
+            "calleeField": "CALLEE",
+            "argumentsField": "ARGUMENTS"
+          }
+        }
+      ]
+    },
+
+    "AssignmentASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_bubas_assign",
+          "args": {
+            "targetField": "TARGET",
+            "valueField": "VALUE"
+          }
+        }
+      ]
+    },
+
+    "StopStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_basic_stop",
+          "args": {}
+        }
+      ]
+    },
+
+    "PrintStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_basic_print",
+          "args": {
+            "sequenceField": "SEQUENCE",
+            "printNumFn": "bubas_print_number",
+            "printStrFn": "bubas_print_string",
+            "printNlFn": "bubas_print_newline",
+            "printTabFn": "bubas_print_tab"
+          }
+        }
+      ]
+    },
+
+    "ProgramBlockASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_program",
+          "args": { "linesField": "LINES" }
+        }
+      ]
+    },
+
+    "ProgramLineASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sequence_stmts",
+          "args": { "sequenceField": "STATEMENTS" }
+        }
+      ]
+    },
+
+    "IfStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_basic_if",
+          "args": {
+            "conditionField": "CONDITION",
+            "thenField": "THEN_BRANCH"
+          }
+        }
+      ]
+    },
+
+    "ForStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_for",
+          "args": {
+            "varField": "VARIABLE",
+            "fromField": "FROM",
+            "toField": "TO",
+            "stepField": "STEP"
+          }
+        }
+      ]
+    },
+
+    "NextStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_next",
+          "args": { "varField": "VARIABLE" }
+        }
+      ]
+    },
+
+    "GotoStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_goto",
+          "args": { "targetField": "TARGET" }
+        }
+      ]
+    },
+
+    "GosubStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_gosub",
+          "args": { "targetField": "TARGET" }
+        }
+      ]
+    },
+
+    "ReturnStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_sm_return",
+          "args": {}
+        }
+      ]
+    },
+
+    "DimStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_bubas_dim",
+          "args": {
+            "identField": "IDENT",
+            "dimsField": "DIMENSIONS"
+          }
+        }
+      ]
+    },
+
+    "FunctionDeclarationASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_bubas_def_fn",
+          "args": {
+            "nameField": "NAME",
+            "paramsField": "PARAMETERS",
+            "bodyField": "BODY"
+          }
+        }
+      ]
+    }
+
+  }
+}

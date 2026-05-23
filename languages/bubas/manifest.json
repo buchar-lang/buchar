@@ -92,6 +92,12 @@
     "outRoot": "out/generated/languages/bubas/sem"
   },
 
+  "lower": {
+    "enabled": true,
+    "main": "languages/bubas/lowering/bubas_lower.json",
+    "outRoot": "out/generated/languages/bubas/lowering"
+  },
+
   "init": {
     "enabled": true,
     "outRoot": "out/generated/languages/bubas/init",

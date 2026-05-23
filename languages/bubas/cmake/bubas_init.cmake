@@ -29,7 +29,6 @@ if(TARGET bucle_lang_bubas)
 
   set(_BUBAS_LOWER_SRCS
     languages/bubas/lowering/src/context.cpp
-    languages/bubas/lowering/src/bir_lowerer.cpp
     languages/bubas/lowering/src/lower_hooks.cpp
     languages/bubas/lowering/src/dynamic_lowerer.cpp
   )

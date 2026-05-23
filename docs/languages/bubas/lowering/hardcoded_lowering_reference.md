@@ -2,34 +2,29 @@
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/src/lowering_engine.cpp`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/bubas_lower.json` — canonical contract; drives code generation
+* `languages/bubas/lowering/src/lowering_engine.cpp` — generated `GeneratedLowerer` dispatch
 * `languages/bubas/lowering/src/context.cpp`
 * `languages/bubas/lowering/include/bucle/langs/bubas/lowering/context.hpp`
 
 ## Entry Point
 
-`generated_lower_entry` constructs a BUBAS `Context`, creates
-`BirLowererVisitor`, and calls `root.accept(visitor)`.
+`generated_lower_entry` in `lowering_engine.cpp` constructs a `LoweringContext`,
+creates a `GeneratedLowerer` (setting `lowerExprCallback` and `lowerStmtCallback`),
+and calls `lowerer.lowerStatement(&root)`.
 
-Unlike Pascalli's current generated dispatch engine, BUBAS hardcoded lowering is
-still a direct visitor path. The dynamic path uses the package/interpreter path.
-Parity depends on the handwritten visitor and shared op implementations remaining
-behaviorally equivalent.
+This matches the Pascalli pattern: both languages use a generated dispatch class
+driven from their respective `<lang>_lower.json` contract. `bir_lowerer.cpp`
+is a retained handwritten reference but is no longer called.
 
-## Visitor Responsibilities
+## GeneratedLowerer Responsibilities
 
-`BirLowererVisitor` implements:
+`GeneratedLowerer` implements:
 
-* post-order expression lowering;
-* statement lowering with terminator guards;
-* lazy numeric and string variable allocation;
-* state-machine program construction;
-* FOR/NEXT pre-scan and loop records;
-* GOTO/GOSUB/RETURN control transfer;
-* arrays and row-major subscript lowering;
-* string literals, string variables, concat, comparison, and string functions;
-* PRINT and STOP runtime calls.
+* post-order expression lowering via `lowerExprTree` + `collect_post_order`;
+* statement lowering with terminator guard in `lowerStatement`;
+* dispatch to 22 `exec_*` methods covering all BUBAS AST node types;
+* each `exec_*` delegates to a shared `impl_*` function from `lower_ops.hpp`.
 
 ## Runtime Helpers
 

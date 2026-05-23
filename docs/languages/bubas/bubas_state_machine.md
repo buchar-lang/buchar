@@ -193,10 +193,10 @@ Both pipelines go through identical paths:
 
 | Artifact | Hardcoded | Dynamic |
 | --- | --- | --- |
-| `lower_sm_program` | `BirLowererVisitor::visit(ProgramBlockASTNode)` | `impl_lower_sm_program` op |
-| `lower_sm_goto` | `BirLowererVisitor::visit(GotoStatementASTNode)` | `impl_lower_sm_goto` op |
-| `lower_sm_gosub` | `BirLowererVisitor::visit(GosubStatementASTNode)` | `impl_lower_sm_gosub` op |
-| `lower_sm_return` | `BirLowererVisitor::visit(ReturnStatementASTNode)` | `impl_lower_sm_return` op |
+| `lower_sm_program` | `GeneratedLowerer::exec_ProgramBlockASTNode` → `impl_lower_sm_program` | `impl_lower_sm_program` op |
+| `lower_sm_goto` | `GeneratedLowerer::exec_GotoStatementASTNode` → `impl_lower_sm_goto` | `impl_lower_sm_goto` op |
+| `lower_sm_gosub` | `GeneratedLowerer::exec_GosubStatementASTNode` → `impl_lower_sm_gosub` | `impl_lower_sm_gosub` op |
+| `lower_sm_return` | `GeneratedLowerer::exec_ReturnStatementASTNode` → `impl_lower_sm_return` | `impl_lower_sm_return` op |
 
 Both read from and write to the same `LoweringContext` fields (`pcSlot`, `gosubStk`,
 `gosubSp`, `smDispatch`, `smNextLine`, `allocaBlock`), so the generated BIR —

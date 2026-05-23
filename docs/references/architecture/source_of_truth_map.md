@@ -54,7 +54,7 @@ final source of truth.
 |---|---|---|
 | `pascalli` | `languages/pascalli/manifest.json` | full grammar, AST, semantic, lowering, init, tools, and submit wiring |
 | `buchar` | `languages/buchar/manifest.json` | grammar-driven lexer/parser generation and submit wiring |
-| `bubas` | `languages/bubas/manifest.json` | grammar, AST, disabled semantic package entry, init, tools, and submit wiring |
+| `bubas` | `languages/bubas/manifest.json` | grammar, AST, disabled semantic package entry, lowering (`bubas_lower.json` → generated `package.cpp` + `lowering_engine.cpp`), init, tools, and submit wiring |
 
 ## Source Mode Controls
 

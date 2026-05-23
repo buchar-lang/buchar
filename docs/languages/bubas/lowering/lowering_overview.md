@@ -6,9 +6,11 @@ flow statements update a program counter before branching back to dispatch.
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/src/package.cpp`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
-* `languages/bubas/lowering/src/lowering_engine.cpp`
+* `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract; 22 nodeHooks
+* `languages/bubas/manifest.json` — wires `bubas_lower.json` as `"lower"` section
+* `languages/bubas/lowering/src/package.cpp` — generated from `bubas_lower.json`; dynamic pipeline registry
+* `languages/bubas/lowering/src/lowering_engine.cpp` — generated from `bubas_lower.json`; hardcoded `GeneratedLowerer` dispatch
+* `languages/bubas/lowering/src/bir_lowerer.cpp` — handwritten visitor; kept for reference but no longer called
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/context.cpp`
 * `include/bucle/compiler/lowering/context.hpp`
@@ -16,13 +18,15 @@ flow statements update a program counter before branching back to dispatch.
 * `docs/done.md`
 * `docs/to-do.md`
 
-## Important Source Boundary
+## Source of Truth Model
 
-There is no stable `languages/bubas/lowering/bubas_lower.json` file. The stable
-lowering package is currently hand-materialized in `src/package.cpp`.
-
-Agents should not waste time searching for a BUBAS lowering JSON authority in the
-stable tree. Use `package.cpp`, `bir_lowerer.cpp`, shared lowering ops, and tests.
+`languages/bubas/lowering/bubas_lower.json` is the canonical lowering contract,
+following the same model as `languages/pascalli/lowering/pascalli_lower.json`.
+The generator (`bucle gen --language bubas --lower on`) reads it and produces
+both `package.cpp` (dynamic pipeline registry) and `lowering_engine.cpp`
+(hardcoded `GeneratedLowerer` dispatch class). Both files live under
+`languages/bubas/lowering/src/` and are promoted from `out/generated/` via
+`bucle submit --language bubas --what lowering`.
 
 ## Current Coverage
 
@@ -39,8 +43,8 @@ BUBAS lowering currently covers:
 * `DIM` and numeric array access;
 * `CHR$`, `STR$`, `CODE`, and `VAL`.
 
-Open items from `docs/to-do.md` include `DEF FN`, `INPUT`, math functions, `RND`,
-runtime error handling, and remaining runtime polish.
+Open items from `docs/to-do.md` include `INPUT`, math functions, `RND`,
+runtime error handling, and remaining runtime polish (`DEF FN` is complete as of BIR-7).
 
 ## Data Model
 

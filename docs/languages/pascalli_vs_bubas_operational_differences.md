@@ -28,9 +28,10 @@ available for BUBAS.
 Pascalli lowering is package-driven from `pascalli_lower.json`, with dynamic and
 generated hardcoded paths calling shared lowering ops.
 
-BUBAS lowering is centered on a state-machine dispatch model. The stable package
-is hand-materialized in `languages/bubas/lowering/src/package.cpp`; hardcoded
-mode still uses `BirLowererVisitor`, while dynamic mode interprets the package.
+BUBAS lowering is centered on a state-machine dispatch model. The canonical contract
+is `languages/bubas/lowering/bubas_lower.json`; the generator produces both
+`package.cpp` (dynamic pipeline registry) and `lowering_engine.cpp` (hardcoded
+`GeneratedLowerer` dispatch), following the same model as Pascalli.
 
 ## Runtime
 
