@@ -76,6 +76,16 @@ struct LoweringContext {
   std::unordered_map<std::string, ::bucle::bir::ValueId>        arraySlots;
   std::unordered_map<std::string, std::vector<long long>>       arrayDims;
 
+  // String variable slots: name → i8* (BubasString*) alloca.
+  // Parallel to namedSlots (f64); languages that have both numeric and string
+  // variables use strSlots for the string-typed ones.
+  std::unordered_map<std::string, ::bucle::bir::ValueId> strSlots;
+
+  // Per-node string flag: true when the node's BIR value is an i8* (string
+  // pointer) rather than f64.  Set by expression lowering ops so that print,
+  // concat, and comparison operators can dispatch to the right runtime call.
+  std::unordered_map<const ::bucle::ast::BaseASTNode*, bool> isStr;
+
   // FOR loop records populated during the state-machine pre-scan.
   struct ForLoopRecord {
     ::bucle::bir::ValueId limitSlot = ::bucle::bir::kNoValue;

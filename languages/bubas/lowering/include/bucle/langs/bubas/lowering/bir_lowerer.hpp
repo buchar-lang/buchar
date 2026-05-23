@@ -41,9 +41,12 @@ public:
   void visit(const ::bucle::langs::bubas::ast::ReturnStatementASTNode&)          override;
   void visit(const ::bucle::langs::bubas::ast::StopStatementASTNode&)            override;
 
-  // ---- BUBAS-5b stubs (real lowering in BIR-6) ----
+  // ---- BUBAS-5b type marker stubs (no BIR value) ----
   void visit(const ::bucle::langs::bubas::ast::StringTypeASTNode&)               override;
   void visit(const ::bucle::langs::bubas::ast::NumericTypeASTNode&)              override;
+
+  // ---- BIR-6: String operations ----
+  void visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode&)      override;
   void visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode&) override;
   void visit(const ::bucle::langs::bubas::ast::StringSliceASTNode&)              override;
 
@@ -55,7 +58,8 @@ public:
   void lowerExprTree(const ::bucle::ast::BaseASTNode* expr);
   void lowerStatement(const ::bucle::ast::BaseASTNode* stmt);
   ::bucle::bir::Function& ensureMain();
-  ::bucle::bir::ValueId   ensureVarSlot(const std::string& name);
+  ::bucle::bir::ValueId   ensureVarSlot   (const std::string& name);
+  ::bucle::bir::ValueId   ensureStrVarSlot(const std::string& name);
 
   void forEachSequenceItem(
       const ::bucle::ast::BaseASTNode* chain,

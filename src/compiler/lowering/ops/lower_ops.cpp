@@ -2482,9 +2482,8 @@ void impl_lower_basic_print(LoweringContext& C,
       // Expression item: evaluate and print
       if (C.lowerExprCallback) C.lowerExprCallback(exprChild);
       ValueId val = C.val.count(exprChild) ? C.val[exprChild] : kNoValue;
-      // Detect string by presence of "text" scalar field (StringASTNode has it)
-      std::string textVal;
-      if (exprChild->getField("text", textVal)) {
+      bool isStr = C.isStr.count(exprChild) && C.isStr[exprChild];
+      if (isStr) {
         if (val == kNoValue) val = C.B.const_cstr("");
         (void)C.B.call(*fnStr, {val}, voidTy);
       } else {
@@ -2616,6 +2615,229 @@ void impl_lower_bubas_array_access(LoweringContext& C,
   if (role != "assignment_target") {
     C.val[&node] = C.B.load_ty(C.B.typeF64(), elemPtr);
   }
+}
+
+// ---- BUBAS string ops (BIR-6) ----
+
+void impl_lower_bubas_string_literal(LoweringContext& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& valueField) {
+  std::string text;
+  node.getFieldStr(valueField, text);
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  Function* fn = ensure_fn(C, "bubas_string_from_cstr", ptrI8, {ptrI8, C.B.typeI64()});
+  ValueId cstr = C.B.const_cstr(text);
+  ValueId len  = C.B.const_i64(static_cast<long long>(text.size()));
+  C.val[&node]   = C.B.call(*fn, {cstr, len}, ptrI8);
+  C.isStr[&node] = true;
+}
+
+void impl_lower_bubas_identifier(LoweringContext& C,
+                                 const ::bucle::ast::BaseASTNode& node,
+                                 const std::string& identField,
+                                 const std::string& roleField) {
+  std::string name;
+  node.getFieldStr(identField, name);
+  if (name.empty()) return;
+
+  if (C.arraySlots.count(name)) {
+    C.val[&node] = kNoValue;
+    return;
+  }
+
+  std::string role;
+  node.getFieldStr(roleField, role);
+  const bool isAssignTarget = (role == "assignment_target");
+
+  // Detect string vs numeric: check the "type" child node's "kind" field.
+  // StringTypeASTNode.kind == "string"; NumericTypeASTNode.kind == "numeric".
+  const auto* typeChild = child_field(node, "type");
+  std::string typeKind;
+  const bool isStrVar = typeChild &&
+      typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+
+  if (isStrVar) {
+    // String variable: alloca i8* on first use, initialise to ptr_null.
+    ValueId slot = kNoValue;
+    auto it = C.strSlots.find(name);
+    if (it != C.strSlots.end()) {
+      slot = it->second;
+    } else {
+      auto* ptrI8   = C.B.typePtr(C.B.typeI8());
+      auto* savedBB = C.B.BB;
+      if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+      slot = C.B.alloca_ty(ptrI8);
+      C.B.store_ty(ptrI8, slot, C.B.ptr_null(ptrI8));
+      if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+      C.strSlots[name] = slot;
+    }
+    if (isAssignTarget) {
+      C.addr[&node]  = slot;
+      C.isStr[&node] = true;
+    } else {
+      C.val[&node]   = C.B.load_ty(C.B.typePtr(C.B.typeI8()), slot);
+      C.isStr[&node] = true;
+    }
+  } else {
+    // Numeric variable: alloca f64 on first use.
+    ValueId slot = kNoValue;
+    auto it = C.namedSlots.find(name);
+    if (it != C.namedSlots.end()) {
+      slot = it->second;
+    } else {
+      auto* savedBB = C.B.BB;
+      if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+      slot = C.B.alloca_ty(C.B.typeF64());
+      C.namedSlots[name] = slot;
+      if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+    }
+    if (isAssignTarget) {
+      C.addr[&node]  = slot;
+      C.isStr[&node] = false;
+    } else {
+      C.val[&node]   = C.B.load_ty(C.B.typeF64(), slot);
+      C.isStr[&node] = false;
+    }
+  }
+}
+
+void impl_lower_bubas_assign(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& targetField,
+                             const std::string& valueField) {
+  const auto* rhsNode = child_field(node, valueField);
+  const auto* lhsNode = child_field(node, targetField);
+  if (!lhsNode || !rhsNode) return;
+  if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+  ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
+  if (addrV == kNoValue) return;
+  ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
+  if (rhsV == kNoValue) return;
+  bool isStrTarget = C.isStr.count(lhsNode) && C.isStr[lhsNode];
+  if (isStrTarget) {
+    auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+    ValueId oldV = C.B.load_ty(ptrI8, addrV);
+    C.B.arc_release(oldV);
+    C.B.store_ty(ptrI8, addrV, rhsV);
+  } else {
+    C.B.store_ty(C.B.typeF64(), addrV, rhsV);
+  }
+}
+
+void impl_lower_bubas_binary_op(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& opField,
+                                const std::string& lhsField,
+                                const std::string& rhsField) {
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  if (lhsNode && C.lowerExprCallback) C.lowerExprCallback(lhsNode);
+  if (rhsNode && C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+  std::string op;
+  node.getFieldStr(opField, op);
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* f64Ty = C.B.typeF64();
+  bool lStr = lhsNode && C.isStr.count(lhsNode) && C.isStr[lhsNode];
+  bool rStr = rhsNode && C.isStr.count(rhsNode) && C.isStr[rhsNode];
+  if (lStr || rStr) {
+    ValueId L = (lhsNode && C.val.count(lhsNode)) ? C.val[lhsNode] : C.B.const_cstr("");
+    ValueId R = (rhsNode && C.val.count(rhsNode)) ? C.val[rhsNode] : C.B.const_cstr("");
+    if (op == "+") {
+      Function* fn = ensure_fn(C, "bubas_string_concat", ptrI8, {ptrI8, ptrI8});
+      C.val[&node]   = C.B.call(*fn, {L, R}, ptrI8);
+      C.isStr[&node] = true;
+    } else {
+      Function* fn   = ensure_fn(C, "bubas_string_cmp", f64Ty, {ptrI8, ptrI8});
+      ValueId cmpRes = C.B.call(*fn, {L, R}, f64Ty);
+      ValueId zero   = C.B.const_f64(0.0);
+      ValueId result;
+      if      (op == "=")  result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::EQ,  cmpRes, zero));
+      else if (op == "<>") result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::NE,  cmpRes, zero));
+      else if (op == "<")  result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLT, cmpRes, zero));
+      else if (op == "<=") result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLE, cmpRes, zero));
+      else if (op == ">")  result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGT, cmpRes, zero));
+      else if (op == ">=") result = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGE, cmpRes, zero));
+      else                 result = C.B.const_f64(0.0);
+      C.val[&node]   = result;
+      C.isStr[&node] = false;
+    }
+    return;
+  }
+  // Numeric path — delegates to the existing f64 binary logic.
+  ValueId L = (lhsNode && C.val.count(lhsNode)) ? C.val[lhsNode] : C.B.const_f64(0.0);
+  ValueId R = (rhsNode && C.val.count(rhsNode)) ? C.val[rhsNode] : C.B.const_f64(0.0);
+  if (op == "+") { C.val[&node] = C.B.add_f64(L, R); }
+  else if (op == "-") { C.val[&node] = C.B.sub_f64(L, R); }
+  else if (op == "*") { C.val[&node] = C.B.mul_f64(L, R); }
+  else if (op == "/") { C.val[&node] = C.B.fdiv_f64(L, R); }
+  else if (op == "^") {
+    Function* fn = ensure_fn(C, "bubas_pow", f64Ty, {f64Ty, f64Ty});
+    C.val[&node] = C.B.call(*fn, {L, R}, f64Ty);
+  }
+  else if (op == "=")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::EQ,  L, R)); }
+  else if (op == "<>") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::NE,  L, R)); }
+  else if (op == "<")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLT, L, R)); }
+  else if (op == "<=") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SLE, L, R)); }
+  else if (op == ">")  { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGT, L, R)); }
+  else if (op == ">=") { C.val[&node] = f64_from_bool(C, C.B.fcmp_f64(ICmpPred::SGE, L, R)); }
+  else if (op == "and") {
+    ValueId li = C.B.fcmp_f64(ICmpPred::NE, L, C.B.const_f64(0.0));
+    ValueId ri = C.B.fcmp_f64(ICmpPred::NE, R, C.B.const_f64(0.0));
+    C.val[&node] = f64_from_bool(C, C.B.and_i64(li, ri));
+  } else if (op == "or") {
+    ValueId li = C.B.fcmp_f64(ICmpPred::NE, L, C.B.const_f64(0.0));
+    ValueId ri = C.B.fcmp_f64(ICmpPred::NE, R, C.B.const_f64(0.0));
+    C.val[&node] = f64_from_bool(C, C.B.or_i64(li, ri));
+  } else {
+    C.val[&node] = C.B.const_f64(0.0);
+  }
+  C.isStr[&node] = false;
+}
+
+void impl_lower_bubas_string_unary_fn(LoweringContext& C,
+                                      const ::bucle::ast::BaseASTNode& node,
+                                      const std::string& nameField,
+                                      const std::string& argField) {
+  std::string name;
+  node.getFieldStr(nameField, name);
+  const auto* argNode = child_field(node, argField);
+  if (argNode && C.lowerExprCallback) C.lowerExprCallback(argNode);
+  ValueId argV = (argNode && C.val.count(argNode)) ? C.val[argNode] : C.B.const_f64(0.0);
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  if (name == "CHR") {
+    Function* fn = ensure_fn(C, "bubas_chr", ptrI8, {C.B.typeF64()});
+    C.val[&node] = C.B.call(*fn, {argV}, ptrI8);
+  } else if (name == "STR") {
+    Function* fn = ensure_fn(C, "bubas_str_fn", ptrI8, {C.B.typeF64()});
+    C.val[&node] = C.B.call(*fn, {argV}, ptrI8);
+  } else {
+    C.val[&node] = C.B.const_cstr("");
+  }
+  C.isStr[&node] = true;
+}
+
+void impl_lower_bubas_string_arg_numeric_fn(LoweringContext& C,
+                                            const ::bucle::ast::BaseASTNode& node,
+                                            const std::string& nameField,
+                                            const std::string& argField) {
+  std::string name;
+  node.getFieldStr(nameField, name);
+  const auto* argNode = child_field(node, argField);
+  if (argNode && C.lowerExprCallback) C.lowerExprCallback(argNode);
+  ValueId argV = (argNode && C.val.count(argNode)) ? C.val[argNode] : C.B.const_cstr("");
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* f64Ty = C.B.typeF64();
+  if (name == "CODE") {
+    Function* fn = ensure_fn(C, "bubas_code", f64Ty, {ptrI8});
+    C.val[&node] = C.B.call(*fn, {argV}, f64Ty);
+  } else if (name == "VAL") {
+    Function* fn = ensure_fn(C, "bubas_val", f64Ty, {ptrI8});
+    C.val[&node] = C.B.call(*fn, {argV}, f64Ty);
+  } else {
+    C.val[&node] = C.B.const_f64(0.0);
+  }
+  C.isStr[&node] = false;
 }
 
 } // namespace bucle::lower::ops

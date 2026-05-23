@@ -37,7 +37,13 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "emit_f64_binary",
   "load_f64_var",
   // BUBAS array opcodes (no sem type system required)
-  "lower_bubas_array_access"
+  "lower_bubas_array_access",
+  // BUBAS string opcodes (BIR-6)
+  "lower_bubas_string_literal",
+  "lower_bubas_identifier",
+  "lower_bubas_binary_op",
+  "lower_bubas_string_unary_fn",
+  "lower_bubas_string_arg_numeric_fn"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -73,7 +79,9 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_basic_print",
   "lower_basic_program",
   // BUBAS array opcodes
-  "lower_bubas_dim"
+  "lower_bubas_dim",
+  // BUBAS string assignment opcode (BIR-6)
+  "lower_bubas_assign"
 };
 
 bool validate_instruction(const LoweringPackage& package,

@@ -145,9 +145,23 @@ void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
 }
 
 void StringTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "kind",
+        {},
+        [](void*, std::string& out) -> bool { out = "string"; return true; },
+        {}, {}
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 void NumericTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "kind",
+        {},
+        [](void*, std::string& out) -> bool { out = "numeric"; return true; },
+        {}, {}
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 void RandomNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {

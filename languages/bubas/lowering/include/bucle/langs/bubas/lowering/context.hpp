@@ -9,8 +9,6 @@
 
 #include <bucle/compiler/dyn-lower/context.hpp>
 
-#include <unordered_map>
-
 namespace bucle::langs::bubas::lowering {
 
 // Runtime shim handles for the BUBAS print/newline/tab runtime functions.
@@ -20,15 +18,21 @@ struct Hooks {
   ::bucle::bir::Function* ensure_print_string(::bucle::bir::Builder& B);
   ::bucle::bir::Function* ensure_print_newline(::bucle::bir::Builder& B);
   ::bucle::bir::Function* ensure_print_tab    (::bucle::bir::Builder& B);
+
+  // String operation hooks (BIR-6).
+  ::bucle::bir::Function* ensure_string_from_cstr(::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_string_concat   (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_chr             (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_str_fn          (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_code            (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_val             (::bucle::bir::Builder& B);
+  ::bucle::bir::Function* ensure_string_cmp      (::bucle::bir::Builder& B);
 };
 
-// BUBAS lowering context: extends LoweringContext with print hooks and a
-// per-node string-type flag (true = expression produced an i8* string value).
+// BUBAS lowering context: extends LoweringContext with print hooks.
+// isStr and strSlots are inherited from LoweringContext (promoted in BIR-6).
 struct Context : public ::bucle::lower::LoweringContext {
   Hooks hooks;
-  // Per-node string flag: set by visit(StringASTNode) and cleared by numeric
-  // visitors so that PrintStatementASTNode can dispatch the right print call.
-  std::unordered_map<const ::bucle::ast::BaseASTNode*, bool> isStr;
 
   explicit Context(::bucle::bir::Module& m,
                    const ::bucle::sem::Context* sem = nullptr)

@@ -546,6 +546,48 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  if (op == "lower_bubas_string_literal") {
+    os << I << NS << "impl_lower_bubas_string_literal(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "text")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_identifier") {
+    os << I << NS << "impl_lower_bubas_identifier(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_assign") {
+    os << I << NS << "impl_lower_bubas_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_binary_op") {
+    os << I << NS << "impl_lower_bubas_binary_op(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("opField",  "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "LHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "RHS")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_string_unary_fn") {
+    os << I << NS << "impl_lower_bubas_string_unary_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_string_arg_numeric_fn") {
+    os << I << NS << "impl_lower_bubas_string_arg_numeric_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

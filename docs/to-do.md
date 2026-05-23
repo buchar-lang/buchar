@@ -154,12 +154,7 @@ BUBAS-5c complete — see `done.md`.
 
 BIR-5 complete — see `done.md`.
 
-**Phase BIR-6 — String operations:**
-
-- String variables backed by `i8*` (heap-allocated, ref-counted or arena).
-- Concatenation: `bubas_string_concat(a, b)`.
-- CHR, STR, VAL (string functions): runtime calls.
-- String comparison: `bubas_string_cmp`.
+BIR-6 complete — see `done.md`.
 
 **Phase BIR-7 — User-defined functions (DEF FN):**
 

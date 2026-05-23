@@ -90,6 +90,19 @@ ValueId BirLowererVisitor::ensureVarSlot(const std::string& name) {
   return slot;
 }
 
+ValueId BirLowererVisitor::ensureStrVarSlot(const std::string& name) {
+  auto it = C.strSlots.find(name);
+  if (it != C.strSlots.end()) return it->second;
+  auto* ptrI8   = C.B.typePtr(C.B.typeI8());
+  auto* savedBB = C.B.BB;
+  if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
+  ValueId slot = C.B.alloca_ty(ptrI8);
+  C.B.store_ty(ptrI8, slot, C.B.ptr_null(ptrI8));
+  if (C.allocaBlock) C.B.positionAtEnd(savedBB);
+  C.strSlots[name] = slot;
+  return slot;
+}
+
 // ---- Values ----
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::NumberASTNode& n) {
@@ -98,33 +111,44 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::NumberASTNode& n
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringASTNode& n) {
-  C.val[&n] = C.B.const_cstr(n.get_text());
-  C.isStr[&n] = true;
+  auto* ptrI8      = C.B.typePtr(C.B.typeI8());
+  auto* fromCstrFn = C.hooks.ensure_string_from_cstr(C.B);
+  const std::string& text = n.get_text();
+  ValueId cstr  = C.B.const_cstr(text);
+  ValueId len   = C.B.const_i64(static_cast<long long>(text.size()));
+  C.val[&n]     = C.B.call(*fromCstrFn, {cstr, len}, ptrI8);
+  C.isStr[&n]   = true;
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::IdentifierASTNode& n) {
   const std::string& id = n.get_identifier();
 
-  // If this identifier names an array (DIM was seen), skip scalar slot creation.
-  // The parent ArrayAccessASTNode visitor handles all array addressing.
   if (C.arraySlots.count(id)) {
     C.val[&n] = ::bucle::bir::kNoValue;
     return;
   }
 
-  // Determine string vs. numeric type from the TYPE child node.
-  const ::bucle::ast::BaseASTNode* typeChild = nullptr;
-  n.getField("TYPE", typeChild);
-  const bool isString = typeChild &&
-      dynamic_cast<const ::bucle::langs::bubas::ast::StringTypeASTNode*>(typeChild) != nullptr;
-
-  ValueId slot = ensureVarSlot(id);
-  if (n.get_role() == "assignment_target") {
-    C.addr[&n]  = slot;
+  const auto* typeChild = n.get_TYPE();
+  std::string typeKind;
+  bool isStrVar = typeChild && typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+  if (isStrVar) {
+    ValueId slot = ensureStrVarSlot(id);
+    if (n.get_role() == "assignment_target") {
+      C.addr[&n]  = slot;
+      C.isStr[&n] = true;
+    } else {
+      C.val[&n]   = C.B.load_ty(C.B.typePtr(C.B.typeI8()), slot);
+      C.isStr[&n] = true;
+    }
   } else {
-    // String load/store is wired in BIR-6; emit f64 load for numeric variables.
-    C.val[&n]   = C.B.load_ty(C.B.typeF64(), slot);
-    C.isStr[&n] = isString;
+    ValueId slot = ensureVarSlot(id);
+    if (n.get_role() == "assignment_target") {
+      C.addr[&n]  = slot;
+      C.isStr[&n] = false;
+    } else {
+      C.val[&n]   = C.B.load_ty(C.B.typeF64(), slot);
+      C.isStr[&n] = false;
+    }
   }
 }
 
@@ -145,30 +169,45 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::UnaryOperatorAST
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::BinaryOperatorASTNode& n) {
-  const auto& op  = n.get_oper();
-  ValueId L = n.get_LHS() && C.val.count(n.get_LHS()) ? C.val[n.get_LHS()] : C.B.const_f64(0.0);
-  ValueId R = n.get_RHS() && C.val.count(n.get_RHS()) ? C.val[n.get_RHS()] : C.B.const_f64(0.0);
-  if (op == "+") {
-    // String concatenation when either operand is a string; numeric add otherwise.
-    bool lStr = n.get_LHS() && C.isStr.count(n.get_LHS()) && C.isStr[n.get_LHS()];
-    bool rStr = n.get_RHS() && C.isStr.count(n.get_RHS()) && C.isStr[n.get_RHS()];
-    if (lStr || rStr) {
-      // Stub: real string concat wired in BIR-6. Emit empty-string placeholder.
-      C.val[&n]   = C.B.const_cstr("");
+  const auto& op = n.get_oper();
+  bool lStr = n.get_LHS() && C.isStr.count(n.get_LHS()) && C.isStr[n.get_LHS()];
+  bool rStr = n.get_RHS() && C.isStr.count(n.get_RHS()) && C.isStr[n.get_RHS()];
+  if (lStr || rStr) {
+    auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+    ValueId L = n.get_LHS() && C.val.count(n.get_LHS()) ? C.val[n.get_LHS()] : C.B.const_cstr("");
+    ValueId R = n.get_RHS() && C.val.count(n.get_RHS()) ? C.val[n.get_RHS()] : C.B.const_cstr("");
+    if (op == "+") {
+      auto* concatFn = C.hooks.ensure_string_concat(C.B);
+      C.val[&n]   = C.B.call(*concatFn, {L, R}, ptrI8);
       C.isStr[&n] = true;
     } else {
-      C.val[&n] = C.B.add_f64(L, R);
+      auto* cmpFn    = C.hooks.ensure_string_cmp(C.B);
+      ValueId cmpRes = C.B.call(*cmpFn, {L, R}, C.B.typeF64());
+      ValueId zero   = C.B.const_f64(0.0);
+      ValueId result;
+      if      (op == "=")  result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::EQ,  cmpRes, zero));
+      else if (op == "<>") result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::NE,  cmpRes, zero));
+      else if (op == "<")  result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::SLT, cmpRes, zero));
+      else if (op == "<=") result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::SLE, cmpRes, zero));
+      else if (op == ">")  result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::SGT, cmpRes, zero));
+      else if (op == ">=") result = f64FromBool(C, C.B.fcmp_f64(ICmpPred::SGE, cmpRes, zero));
+      else                 result = C.B.const_f64(0.0);
+      C.val[&n]   = result;
+      C.isStr[&n] = false;
     }
+    return;
   }
+  // Numeric path.
+  ValueId L = n.get_LHS() && C.val.count(n.get_LHS()) ? C.val[n.get_LHS()] : C.B.const_f64(0.0);
+  ValueId R = n.get_RHS() && C.val.count(n.get_RHS()) ? C.val[n.get_RHS()] : C.B.const_f64(0.0);
+  if (op == "+") { C.val[&n] = C.B.add_f64(L, R); }
   else if (op == "-") { C.val[&n] = C.B.sub_f64(L, R); }
   else if (op == "*") { C.val[&n] = C.B.mul_f64(L, R); }
   else if (op == "/") { C.val[&n] = C.B.fdiv_f64(L, R); }
   else if (op == "^") {
-    // Needs bubas_pow(double,double)->double in the runtime
-    auto* powFnT = C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
     Function* pwFn = nullptr;
     for (auto& f : C.M.funcs) if (f.name == "bubas_pow") { pwFn = &f; break; }
-    if (!pwFn) pwFn = &C.B.createFunction("bubas_pow", powFnT);
+    if (!pwFn) pwFn = &C.B.createFunction("bubas_pow", C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()}));
     C.val[&n] = C.B.call(*pwFn, {L, R}, C.B.typeF64());
   }
   else if (op == "=")  { C.val[&n] = f64FromBool(C, C.B.fcmp_f64(ICmpPred::EQ,  L, R)); }
@@ -198,9 +237,17 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::AssignmentASTNod
   lowerExprTree(n.get_TARGET());
   ValueId addr = C.addr.count(n.get_TARGET()) ? C.addr[n.get_TARGET()] : kNoValue;
   if (addr == kNoValue) return;
-  ValueId rhs  = n.get_VALUE() && C.val.count(n.get_VALUE()) ? C.val[n.get_VALUE()] : kNoValue;
+  ValueId rhs = n.get_VALUE() && C.val.count(n.get_VALUE()) ? C.val[n.get_VALUE()] : kNoValue;
   if (rhs == kNoValue) return;
-  C.B.store_ty(C.B.typeF64(), addr, rhs);
+  bool isStrTarget = C.isStr.count(n.get_TARGET()) && C.isStr[n.get_TARGET()];
+  if (isStrTarget) {
+    auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+    ValueId oldV = C.B.load_ty(ptrI8, addr);
+    C.B.arc_release(oldV);
+    C.B.store_ty(ptrI8, addr, rhs);
+  } else {
+    C.B.store_ty(C.B.typeF64(), addr, rhs);
+  }
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::PrintStatementASTNode& n) {
@@ -608,11 +655,40 @@ void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::NumericTypeASTNo
   // Type marker node; no BIR value produced.
 }
 
+void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringUnaryFunctionASTNode& n) {
+  lowerExprTree(n.get_ARG());
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  ValueId argV = n.get_ARG() && C.val.count(n.get_ARG()) ? C.val[n.get_ARG()] : C.B.const_f64(0.0);
+  const std::string& name = n.get_name();
+  if (name == "CHR") {
+    auto* fn = C.hooks.ensure_chr(C.B);
+    C.val[&n] = C.B.call(*fn, {argV}, ptrI8);
+  } else if (name == "STR") {
+    auto* fn = C.hooks.ensure_str_fn(C.B);
+    C.val[&n] = C.B.call(*fn, {argV}, ptrI8);
+  } else {
+    C.val[&n] = C.B.const_cstr("");
+  }
+  C.isStr[&n] = true;
+}
+
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringArgNumericFunctionASTNode& n) {
-  // VAL / CODE — string-argument numeric functions. Lowered in BIR-6.
-  (void)n;
-  C.val[&n]   = C.B.const_f64(0.0);
+  lowerExprTree(n.get_ARG());
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* f64Ty = C.B.typeF64();
+  ValueId argV = n.get_ARG() && C.val.count(n.get_ARG()) ? C.val[n.get_ARG()] : C.B.const_cstr("");
+  const std::string& name = n.get_name();
+  if (name == "CODE") {
+    auto* fn = C.hooks.ensure_code(C.B);
+    C.val[&n] = C.B.call(*fn, {argV}, f64Ty);
+  } else if (name == "VAL") {
+    auto* fn = C.hooks.ensure_val(C.B);
+    C.val[&n] = C.B.call(*fn, {argV}, f64Ty);
+  } else {
+    C.val[&n] = C.B.const_f64(0.0);
+  }
   C.isStr[&n] = false;
+  (void)ptrI8;
 }
 
 void BirLowererVisitor::visit(const ::bucle::langs::bubas::ast::StringSliceASTNode& n) {

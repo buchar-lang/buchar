@@ -352,6 +352,45 @@ void impl_lower_bubas_array_access(LoweringContext& C,
                                    const std::string& indexField,
                                    const std::string& roleField);
 
+// BUBAS string literal: calls bubas_string_from_cstr; sets C.isStr[node].
+void impl_lower_bubas_string_literal(LoweringContext& C,
+                                     const ::bucle::ast::BaseASTNode& node,
+                                     const std::string& valueField);
+
+// BUBAS identifier load: $-suffix detection; dispatches strSlots vs namedSlots;
+// sets C.isStr[node].  Initialises new string/numeric slots on first use.
+void impl_lower_bubas_identifier(LoweringContext& C,
+                                 const ::bucle::ast::BaseASTNode& node,
+                                 const std::string& identField,
+                                 const std::string& roleField);
+
+// BUBAS assignment: string path uses arc_release(old)+store(new); numeric uses
+// store_f64 via namedSlots.
+void impl_lower_bubas_assign(LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode& node,
+                             const std::string& targetField,
+                             const std::string& valueField);
+
+// BUBAS binary operator: string + → concat; string comparisons via bubas_string_cmp;
+// numeric operators fall through to the f64 path.
+void impl_lower_bubas_binary_op(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& opField,
+                                const std::string& lhsField,
+                                const std::string& rhsField);
+
+// BUBAS string unary function: CHR$/STR$ dispatch on name.
+void impl_lower_bubas_string_unary_fn(LoweringContext& C,
+                                      const ::bucle::ast::BaseASTNode& node,
+                                      const std::string& nameField,
+                                      const std::string& argField);
+
+// BUBAS string-arg numeric function: CODE/VAL dispatch on name.
+void impl_lower_bubas_string_arg_numeric_fn(LoweringContext& C,
+                                            const ::bucle::ast::BaseASTNode& node,
+                                            const std::string& nameField,
+                                            const std::string& argField);
+
 } // namespace bucle::lower::ops
 
 #endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP

@@ -36,17 +36,17 @@ namespace {
 
   hook("NumberASTNode",   "expr", "emit_f64_const",
        ::nlohmann::json::parse(R"({"valueField":"value"})"));
-  hook("StringASTNode",   "expr", "emit_raw_cstr",
-       ::nlohmann::json::parse(R"({"fieldName":"text"})"));
-  hook("IdentifierASTNode", "expr", "load_f64_var",
+  hook("StringASTNode",   "expr", "lower_bubas_string_literal",
+       ::nlohmann::json::parse(R"({"valueField":"text"})"));
+  hook("IdentifierASTNode", "expr", "lower_bubas_identifier",
        ::nlohmann::json::parse(
-         R"({"identField":"identifier","roleField":"role","addrRole":"assignment_target"})"));
+         R"({"identField":"identifier","roleField":"role"})"));
   hook("UnaryOperatorASTNode",  "expr", "emit_f64_unary",
        ::nlohmann::json::parse(R"({"operField":"oper","operandField":"OPERAND"})"));
-  hook("BinaryOperatorASTNode", "expr", "emit_f64_binary",
-       ::nlohmann::json::parse(R"({"operField":"oper","lhsField":"LHS","rhsField":"RHS"})"));
-  hook("AssignmentASTNode",     "stmt", "lower_f64_assign",
-       ::nlohmann::json::parse(R"({"lhsField":"TARGET","rhsField":"VALUE"})"));
+  hook("BinaryOperatorASTNode", "expr", "lower_bubas_binary_op",
+       ::nlohmann::json::parse(R"({"opField":"oper","lhsField":"LHS","rhsField":"RHS"})"));
+  hook("AssignmentASTNode",     "stmt", "lower_bubas_assign",
+       ::nlohmann::json::parse(R"({"targetField":"TARGET","valueField":"VALUE"})"));
   hook("StopStatementASTNode",  "stmt", "lower_basic_stop",
        ::nlohmann::json::object());
   hook("PrintStatementASTNode", "stmt", "lower_basic_print",
@@ -82,6 +82,11 @@ namespace {
   hook("ArrayAccessASTNode", "expr", "lower_bubas_array_access",
        ::nlohmann::json::parse(
          R"({"varField":"ARRAY_VAR","indexField":"INDEX","roleField":"role"})"));
+  // ---- BIR-6: String operations ----
+  hook("StringUnaryFunctionASTNode", "expr", "lower_bubas_string_unary_fn",
+       ::nlohmann::json::parse(R"({"nameField":"name","argField":"ARG"})"));
+  hook("StringArgNumericFunctionASTNode", "expr", "lower_bubas_string_arg_numeric_fn",
+       ::nlohmann::json::parse(R"({"nameField":"name","argField":"ARG"})"));
 
   return package;
 }

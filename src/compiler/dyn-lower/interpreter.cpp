@@ -572,6 +572,48 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_bubas_string_literal") {
+    ops::impl_lower_bubas_string_literal(C_, node,
+      args.value("valueField", "text"));
+    return true;
+  }
+
+  if (op == "lower_bubas_identifier") {
+    ops::impl_lower_bubas_identifier(C_, node,
+      args.value("identField", "identifier"),
+      args.value("roleField",  "role"));
+    return true;
+  }
+
+  if (op == "lower_bubas_assign") {
+    ops::impl_lower_bubas_assign(C_, node,
+      args.value("targetField", "TARGET"),
+      args.value("valueField",  "VALUE"));
+    return true;
+  }
+
+  if (op == "lower_bubas_binary_op") {
+    ops::impl_lower_bubas_binary_op(C_, node,
+      args.value("opField",  "oper"),
+      args.value("lhsField", "LHS"),
+      args.value("rhsField", "RHS"));
+    return true;
+  }
+
+  if (op == "lower_bubas_string_unary_fn") {
+    ops::impl_lower_bubas_string_unary_fn(C_, node,
+      args.value("nameField", "name"),
+      args.value("argField",  "ARG"));
+    return true;
+  }
+
+  if (op == "lower_bubas_string_arg_numeric_fn") {
+    ops::impl_lower_bubas_string_arg_numeric_fn(C_, node,
+      args.value("nameField", "name"),
+      args.value("argField",  "ARG"));
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }
