@@ -60,4 +60,4 @@ See [`pascalli.md`](./pascalli.md) for the full reference.
 
 * [`../readme.md`](../readme.md) — documentation index
 * [`../to-do.md`](../to-do.md) — tracked planned / ongoing / finished work
-* [`../references/ini_api.md`](../references/ini_api.md) — INI and lexer-spec support
+* [`../references/development/ini_api.md`](../references/development/ini_api.md) — INI and lexer-spec support

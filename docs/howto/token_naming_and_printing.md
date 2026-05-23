@@ -79,5 +79,5 @@ while(true){
 
 ## See also
 
-* Reference: [`../references/token_print_api.md`](../references/token_print_api.md)
+* Reference: [`../references/frontend/token_printing_api.md`](../references/frontend/token_printing_api.md)
 * CLI usage: `docs/cli/lex.md`

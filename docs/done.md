@@ -2981,7 +2981,7 @@ Final gate: zero-warning release build; `run_sem.py` → OK (23 tests, all modes
 ## Lowering JSON contract — Phase A (vocabulary + pascalli_lower.json)
 
 * Defined the full lowering instruction vocabulary in
-  `docs/references/lowering_instruction_vocabulary.md`:
+  `docs/references/lowering/lowering_instruction_vocabulary.md`:
   * two modes: `expr` (post-order, reads child `val`) and `stmt`
     (pre-order, drives children explicitly via `lower_expr`/`lower_stmt`)
   * `nodeHooks` flat map: one handler per AST node type name

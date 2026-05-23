@@ -1,0 +1,94 @@
+# Session Bootstrap Reference
+
+Use this page as a short orientation before changing BUCLE compiler
+infrastructure.
+
+## Pipeline
+
+```text
+source text
+-> AST
+-> sem::Context
+-> BIR
+-> LLVM IR
+-> object / executable
+```
+
+## Before Editing
+
+Read the reference page for the layer you are about to touch:
+
+* architecture and source modes for pipeline or build wiring
+* frontend references for grammar, parser, AST, or node registration
+* semantic references for passes, `sem::Context`, packages, and hooks
+* lowering references for AST-to-BIR package or hardcoded lowerer work
+* BIR references for module, function, type, value, builder, and printer work
+* LLVM references for BIR-to-LLVM, runtime, object, executable, and unit linkage
+
+For generated outputs, read
+[Regeneration Workflow](regeneration_workflow.md) before editing or submitting.
+
+## Source-of-Truth Rules
+
+Generated development outputs under `out/generated/` are not canonical. A fix
+proven there must be moved to the generator path or source input, then
+regenerated.
+
+Build artifacts under `out/build/` must not be edited.
+
+## Main Areas
+
+* `docs/cli/` - command behavior
+* `docs/concepts/` - design rationale
+* `docs/references/` - contracts and lookup references
+* `include/` - public headers
+* `src/` - BUCLE implementation
+* `languages/` - language trees
+* `tests/` - harnesses and regression tooling
+
+## Common First Files
+
+| Task | First Files |
+| --- | --- |
+| compile pipeline | `src/cli/cmd/compile_engine.cpp`, `docs/cli/compile.md` |
+| language provider | `include/bucle/compiler/frontend/lang/provider.hpp`, `languages/<lang>/interface/src/provider_adapter.cpp` |
+| semantic context | `include/bucle/compiler/sem/context.hpp`, `src/compiler/sem/interpreter.cpp` |
+| dynamic semantic packages | `include/bucle/compiler/sem/package.hpp`, `src/compiler/sem/validator.cpp` |
+| lowering package | `include/bucle/compiler/dyn-lower/package.hpp`, `src/compiler/dyn-lower/interpreter.cpp` |
+| BIR construction | `include/bucle/compiler/bir/`, `src/compiler/bir/` |
+| LLVM emission | `src/compiler/lowering/bir_to_llvm.cpp`, `src/compiler/backend/llvm/pipeline.cpp` |
+| generation | `src/tools/bucle/commands/gen_command.*`, `src/gen/` |
+
+## Preferred Validation
+
+Use the existing Windows CMake presets and the narrowest relevant CLI or test
+path first.
+
+Default development presets:
+
+* configure: `clang-cl-debug (buchar/dev)`
+* build: `build-clang-cl-debug-(buchar/dev)`
+
+For parity-sensitive semantic and lowering changes, validate both dynamic and
+hardcoded paths through `bucle`, not through language-specific cut CLIs.
+
+## Fast Validation Map
+
+| Change Type | Narrow Validation |
+| --- | --- |
+| docs only | Markdown local link check |
+| lexer/parser | `bucle lex` or `bucle parse` for the affected language |
+| semantic facts | `bucle compile --print-sem` and `python tests/harness/python/run_sem.py <case>` |
+| lowering | `bucle compile --print-bir --emit bir` and parity harness |
+| BIR-to-LLVM | `bucle compile --emit ll` |
+| object/linking | `bucle compile --emit obj` or `--emit exe` |
+| generated output | regenerate, submit targeted artifact if needed, rebuild, then run the narrow harness |
+
+See [Validation Commands](validation_commands.md) for concrete commands.
+
+## Parity Reminder
+
+Dynamic and hardcoded paths must produce identical operational results and
+identical generated artifacts for the covered pipeline stage. A fix that only
+works in one path is incomplete unless the task explicitly documents an
+unsupported current limitation.

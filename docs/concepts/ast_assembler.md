@@ -77,4 +77,4 @@ That keeps AST-building behavior aligned across frontend modes.
 
 * [`ast_engine.md`](./ast_engine.md)
 * [`ast_computer.md`](./ast_computer.md)
-* [`../references/ast_engine_overview.md`](../references/ast_engine_overview.md)
+* [`../references/frontend/ast_engine_overview.md`](../references/frontend/ast_engine_overview.md)

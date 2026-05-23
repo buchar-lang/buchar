@@ -52,12 +52,16 @@ source text
 
 ### References
 
-* [`references/ast_engine_overview.md`](./references/ast_engine_overview.md)
-* [`references/ast_generation_contract.md`](./references/ast_generation_contract.md)
-* [`references/semantic_instruction_vocabulary.md`](./references/semantic_instruction_vocabulary.md)
-* [`references/ast_computer_api.md`](./references/ast_computer_api.md)
-* [`references/ast_assembler_instruction_set.md`](./references/ast_assembler_instruction_set.md)
-* [`references/bucle_grammar.md`](./references/bucle_grammar.md)
+* [`references/readme.md`](./references/readme.md)
+* [`references/architecture/compiler_pipeline_overview.md`](./references/architecture/compiler_pipeline_overview.md)
+* [`references/frontend/ast_engine_overview.md`](./references/frontend/ast_engine_overview.md)
+* [`references/frontend/ast_generation_contract.md`](./references/frontend/ast_generation_contract.md)
+* [`references/frontend/ast_computer_api.md`](./references/frontend/ast_computer_api.md)
+* [`references/frontend/ast_assembler_instruction_set.md`](./references/frontend/ast_assembler_instruction_set.md)
+* [`references/frontend/bucle_grammar.md`](./references/frontend/bucle_grammar.md)
+* [`references/semantics/semantic_instruction_vocabulary.md`](./references/semantics/semantic_instruction_vocabulary.md)
+* [`references/bir/bir_overview.md`](./references/bir/bir_overview.md)
+* [`references/lowering/lowering_instruction_vocabulary.md`](./references/lowering/lowering_instruction_vocabulary.md)
 
 ### How-to guides
 

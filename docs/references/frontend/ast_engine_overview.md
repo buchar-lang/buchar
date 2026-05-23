@@ -46,7 +46,7 @@ Responsibilities:
 See:
 
 * [`ast_computer_api.md`](./ast_computer_api.md)
-* [`../concepts/ast_computer.md`](../concepts/ast_computer.md)
+* [`../../concepts/ast_computer.md`](../../concepts/ast_computer.md)
 
 ### AST assembler compiler
 

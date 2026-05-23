@@ -1,0 +1,84 @@
+# Source-of-Truth Map
+
+This document maps BUCLE compiler behavior and generated artifacts back to
+their canonical source files.
+
+Generated development outputs are useful for inspection, but they are not the
+final source of truth.
+
+## Source Files
+
+* `CMakeLists.txt`
+* `CMakePresets.json`
+* `docs/cli/`
+* `docs/concepts/`
+* `src/tools/bucle/`
+* `src/compiler/sem/`
+* `src/compiler/dyn-lower/`
+* `src/gen/`
+* `languages/*/manifest.json`
+* `tests/harness/python/`
+
+## Pipeline Ownership
+
+| Stage | Input | Output | Canonical source areas | Dynamic path | Hardcoded path |
+|---|---|---|---|---|---|
+| Language discovery | `BUCLE_ENABLED_LANGS`, manifests | built language providers | `CMakeLists.txt`, `languages/*/manifest.json`, `languages/*/interface/` | `bucle` loads manifests and providers | providers are linked into `bucle` and cut CLIs |
+| Lexer/parser generation | grammar and manifest generator config | generated lexer/parser C++ | `languages/<lang>/grammar/`, `src/gen/`, `src/tools/bucle/commands/gen_command.cpp` | runtime grammar parsing through `CodeParser` | generated or stable parser/lexer sources |
+| AST model | language AST JSON | AST classes and descriptors | `languages/<lang>/ast/*.json`, `src/gen/` | AST descriptors used by dynamic parsing and passes | generated or stable AST C++ |
+| Semantic analysis | AST and semantic contract | `bucle::sem::Context` | `languages/<lang>/sem/<lang>_sem.json`, `src/compiler/sem/`, language sem hooks | semantic JSON interpreter | native C++ passes, including generated sem C++ in Dev mode |
+| AST -> BIR lowering | AST and `sem::Context` | `bir::Module` | `languages/<lang>/lowering/`, `src/compiler/dyn-lower/`, `src/gen/emit_lower_package.cpp`, `src/lowering`-style shared infrastructure | lowering package interpreter / registered dynamic lowerer | registered AST -> BIR lowerer |
+| BIR -> LLVM lowering | `bir::Module` | LLVM IR / object / executable | `src/llvm/`, BIR runtime materialization code | shared backend | shared backend |
+| Parity validation | test cases | sem, BIR, LLVM IR, stdout comparisons | `tests/harness/python/run_sem.py`, `tests/harness/python/sem_common.py`, `tests/pascalli/sem/` | one side of comparison | one side of comparison |
+
+## Artifact Ownership
+
+| Artifact / behavior | Canonical source | Generated output | Validation path |
+|---|---|---|---|
+| Build presets | `CMakePresets.json` | `out/build/...` | configure/build with the relevant preset |
+| Build target graph | `CMakeLists.txt` | generated build files under `out/build/` | CMake configure and build |
+| Lexer/parser grammar | `languages/<lang>/grammar/` and manifest generator config | `out/generated/languages/<lang>/lexer`, `out/generated/languages/<lang>/parser` | `bucle gen --language <lang>` plus parse/compile smoke test |
+| Stable lexer/parser | `languages/<lang>/lexer`, `languages/<lang>/parser` | none | Stable source-mode build |
+| AST definitions | `languages/<lang>/ast/<lang>_ast.json` | `out/generated/languages/<lang>/ast` | AST generation plus parse/print path |
+| Semantic contract | `languages/<lang>/sem/<lang>_sem.json` | `out/generated/languages/<lang>/sem` | dynamic semantic interpreter and generated sem build |
+| Lowering contract | `languages/<lang>/lowering/<lang>_lower.json` | `out/generated/languages/<lang>/lowering` | dynamic lowering interpreter and generated lower build |
+| Semantic helper behavior | `src/compiler/sem/`, `include/bucle/compiler/sem/` | generated sem passes may call helpers | `run_sem.py` parity harness |
+| Lowering opcode behavior | `src/compiler/dyn-lower/`, `include/bucle/compiler/lowering/ops/`, `src/gen/emit_lower_package.cpp` | generated lowering C++ | dynamic/hardcoded compile comparison |
+| BIR data model | `include/bucle/compiler/bir/`, `src/bir/` | textual BIR dumps | `bucle compile --emit bir` |
+| LLVM backend | `src/llvm/`, LLVM integration code | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |
+| Submit behavior | `languages/<lang>/manifest.json`, `src/tools/bucle/commands/submit_command.*` | promoted files under `languages/<lang>/` | targeted `bucle submit --what <artifact>` |
+
+## Language Status Snapshot
+
+| Language | Manifest path | Current documented pipeline scope |
+|---|---|---|
+| `pascalli` | `languages/pascalli/manifest.json` | full grammar, AST, semantic, lowering, init, tools, and submit wiring |
+| `buchar` | `languages/buchar/manifest.json` | grammar-driven lexer/parser generation and submit wiring |
+| `bubas` | `languages/bubas/manifest.json` | grammar, AST, disabled semantic package entry, init, tools, and submit wiring |
+
+## Source Mode Controls
+
+`CMakeLists.txt` defines per-language source modes:
+
+* `BUCLE_ENABLED_LANGS`
+* `BUCLE_LANG_<LANG>_SOURCE`
+* `BUCLE_LANG_<LANG>_AST_SOURCE`
+* `BUCLE_LANG_<LANG>_SEM_SOURCE`
+
+The main source mode controls parser and lexer source selection:
+
+* `Dev` uses `out/generated/languages/<lang>/parser` and `out/generated/languages/<lang>/lexer`
+* `Stable` uses `languages/<lang>/parser` and `languages/<lang>/lexer`
+* `Off` skips the hardcoded frontend
+
+AST and SEM source modes independently select generated or stable AST and
+semantic sources. Lowering mode is read by the language frontend wiring and
+defaults to `Stable` when unset.
+
+## Generated Output Rule
+
+When generated output exposes the behavior to fix, trace it back to the
+canonical source before completing the change.
+
+Do not treat files under `out/generated/` as canonical. Do not edit files under
+`out/build/`.

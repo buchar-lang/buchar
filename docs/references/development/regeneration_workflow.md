@@ -1,0 +1,163 @@
+# Regeneration Workflow
+
+This page describes the safe workflow for generated language artifacts.
+
+Related references:
+
+* [Generated Outputs Policy](../architecture/generated_outputs_policy.md)
+* [Language Manifest Reference](../language-integration/language_manifest_reference.md)
+* [Source Mode Reference](../language-integration/source_mode_reference.md)
+* [Validation Commands](validation_commands.md)
+* `docs/cli/gen.md`
+* `docs/cli/submit.md`
+
+## Core Rule
+
+Generated files under `out/generated/` are development-side outputs. They may
+be inspected and used in Dev builds, but they are not canonical final source.
+
+If a generated file reveals the right fix:
+
+1. identify the generator or language input that produced it
+2. make the fix at that source-of-truth point
+3. regenerate
+4. submit only the relevant artifact if stable sources need updating
+5. rebuild and validate the affected path
+
+Do not finish a task with the only real change under `out/generated/`.
+
+## Generation Commands
+
+Use `bucle gen` from the configured build output.
+
+Common commands:
+
+```text
+bucle gen --language pascalli
+bucle gen ast --language pascalli
+bucle gen sem --language pascalli
+bucle gen lower --language pascalli
+bucle gen lexer --language pascalli
+bucle gen parser --language pascalli
+bucle gen init --language pascalli
+bucle gen tools --language pascalli
+```
+
+For grammar diagnostics without emitting files:
+
+```text
+bucle gen --language pascalli --print --dump-ir --dump-only
+```
+
+The manifest at `languages/<lang>/manifest.json` controls input and output
+paths.
+
+## Safe Submit Commands
+
+Use targeted submit commands:
+
+```text
+bucle submit --language <lang> --what ast
+bucle submit --language <lang> --what sem
+bucle submit --language <lang> --what lowering
+bucle submit --language <lang> --what lexer
+bucle submit --language <lang> --what parser
+bucle submit --language <lang> --what init
+bucle submit --language <lang> --what tools
+```
+
+For full promotion without deleting stable-only files:
+
+```text
+bucle submit --language <lang> --what all
+```
+
+Do not add `--clean` to `--what all`.
+
+## Unsafe Submit Patterns
+
+Avoid:
+
+```text
+bucle submit --language <lang> --what all --clean
+```
+
+The clean step can delete stable language-tree files that are not regenerated,
+including language-specific lowering infrastructure, interface files, grammar,
+manifest, and tools.
+
+Avoid `--backup` on Windows for large trees unless it has been tested for the
+specific path depth. Recursive backup paths may exceed Windows path limits.
+
+## Init Versus Init Scaffold
+
+`init` and `init-scaffold` have different safety profiles.
+
+| Artifact | Use |
+| --- | --- |
+| `init` | Submit-safe wiring such as provider adapter, control panel, CMake fragment, and dynamic lowerer registration. |
+| `init-scaffold` | Bootstrap-only stubs for a brand-new language. Do not submit over an existing language with real implementations. |
+
+For an existing language such as Pascalli, submitting `init-scaffold` can
+overwrite real semantic hooks and lowering infrastructure with empty stubs.
+
+## Change-Type Workflows
+
+### Grammar, Lexer, or Parser Change
+
+1. Edit grammar or generator source.
+2. Run the narrow generation command, usually `bucle gen lexer` or
+   `bucle gen parser`.
+3. Inspect generated output if needed.
+4. Submit `lexer` and/or `parser` if stable sources must change.
+5. Rebuild the relevant preset.
+6. Run a parse or compile smoke test.
+
+### AST Schema Change
+
+1. Edit `languages/<lang>/ast/<lang>_ast.json`.
+2. Run `bucle gen ast --language <lang>`.
+3. Submit `ast` if stable sources must change.
+4. Rebuild.
+5. Run parser/AST harnesses and any semantic/lowering cases affected by the
+   shape change.
+
+### Semantic Package Change
+
+1. Edit semantic package input under `languages/<lang>/sem/`.
+2. If op behavior changes, update semantic validator, interpreter, and C++
+   generation together.
+3. Run `bucle gen sem --language <lang>`.
+4. Submit `sem` if stable sources must change.
+5. Rebuild.
+6. Run `python tests/harness/python/run_sem.py` or a filtered case.
+
+### Lowering Package Change
+
+1. Edit lowering package input under `languages/<lang>/lowering/`.
+2. If an opcode changes, update all canonical lowering opcode sites together:
+   validator, interpreter, C++ emitter, shared lowering ops, and JSON mapping.
+3. Run `bucle gen lower --language <lang>`.
+4. Submit `lowering` if stable sources must change.
+5. Rebuild.
+6. Run parity harnesses.
+
+### Tooling or Provider Scaffold Change
+
+1. Edit generator templates or language manifest/tool metadata.
+2. Run `bucle gen init` or `bucle gen tools`.
+3. Submit `init` or `tools`, not `init-scaffold`, for existing languages.
+4. Rebuild `bucle` and the affected cut CLI.
+5. Smoke-test the affected command.
+
+## Source Mode Check
+
+After regeneration, confirm which source tree is compiled:
+
+| Preset | Expected Source Mode |
+| --- | --- |
+| `clang-cl-debug (buchar/dev)` | generated development outputs where configured |
+| `clang-cl-release (buchar/stable)` | stable language-tree outputs |
+
+If a change works in Dev mode but fails in Stable mode, the generated output may
+not have been submitted or the stable tree may contain stale artifacts.

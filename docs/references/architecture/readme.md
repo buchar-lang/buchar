@@ -1,0 +1,12 @@
+# Architecture References
+
+Architecture references describe the compiler pipeline, source-of-truth rules,
+generated-output policy, and dynamic/hardcoded parity requirements.
+
+## References
+
+* [`compiler_pipeline_overview.md`](./compiler_pipeline_overview.md)
+* [`dynamic_vs_hardcoded_modes.md`](./dynamic_vs_hardcoded_modes.md)
+* [`source_of_truth_map.md`](./source_of_truth_map.md)
+* [`generated_outputs_policy.md`](./generated_outputs_policy.md)
+* [`parity_and_validation.md`](./parity_and_validation.md)

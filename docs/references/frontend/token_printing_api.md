@@ -110,4 +110,4 @@ for(;;){
 
 * How‑to: [`../../howto/token_naming_and_printing.md`](../../howto/token_naming_and_printing.md)
 * CLI: [`../../cli/lex.md`](../../cli/lex.md)
-* INI schema: [`../ini_api.md`](../ini_api.md)
+* INI schema: [`../development/ini_api.md`](../development/ini_api.md)

@@ -1,0 +1,149 @@
+# Dynamic vs Hardcoded Modes
+
+This document describes the dynamic and hardcoded compilation paths in BUCLE.
+
+Both paths are implementation strategies for the same compiler pipeline. For
+parity-tested languages and features, they must produce equivalent semantic
+facts, BIR, LLVM IR, and executable behavior.
+
+## Source Files
+
+* `docs/cli/compile.md`
+* `src/tools/bucle/commands/compile_command.cpp`
+* `src/compiler/sem/execution.cpp`
+* `src/compiler/dyn-lower/execution.cpp`
+* `include/bucle/compiler/sem/execution.hpp`
+* `include/bucle/compiler/dyn-lower/execution.hpp`
+* `CMakeLists.txt`
+* `tests/harness/python/run_sem.py`
+* `tests/harness/python/sem_common.py`
+
+## CLI Ownership
+
+The fused `bucle` CLI is the entry point for both modes:
+
+```text
+bucle compile --mode dynamic   --language <lang> ...
+bucle compile --mode hardcoded --language <lang> ...
+```
+
+Language-specific cut CLIs such as `pascalli`, `buchar`, and `bubas` are
+hardcoded-front-end tools. They must not expose a dynamic mode flag.
+
+## Compile Pipeline
+
+The shared compile pipeline is:
+
+```text
+source
+-> AST
+-> semantic analysis
+-> BIR
+-> LLVM IR
+-> requested artifact
+```
+
+`bucle compile` can stop at BIR, LLVM IR, bitcode, object, or executable
+emission through `--emit`.
+
+## Dynamic Mode
+
+Dynamic mode uses runtime contracts where available.
+
+Frontend behavior:
+
+```text
+syntax grammar
+-> grammar IR
+-> dynamic CodeParser
+-> source
+-> AST
+```
+
+Semantic behavior:
+
+```text
+manifest.json -> sem.main
+-> SemanticPackage
+-> validation
+-> execution order resolution
+-> interpretSemanticPackage
+-> sem::Context
+```
+
+Lowering behavior:
+
+```text
+manifest.json -> lower.main
+-> LoweringPackage
+-> validation
+-> registered dynamic lowerer
+-> bir::Module
+```
+
+`src/compiler/sem/execution.cpp` also runs a bridge pre-pass for
+`resolve-uses` when available. It transfers owned semantic objects before raw
+pointer containers so imported unit facts remain valid for the JSON semantic
+interpreter.
+
+## Hardcoded Mode
+
+Hardcoded mode uses compiled providers and native C++ paths.
+
+Frontend behavior:
+
+```text
+compiled language provider
+-> generated or stable lexer/parser
+-> AST
+```
+
+Semantic behavior:
+
+```text
+PassManager
+-> configured language passes
+-> native C++ AST passes
+-> sem::Context
+```
+
+Lowering behavior:
+
+```text
+registered AST -> BIR lowerer
+-> lowerASTtoBIR
+-> bir::Module
+```
+
+The parser and lexer sources used by the hardcoded provider are controlled by
+`BUCLE_LANG_<LANG>_SOURCE`.
+
+## Source Mode Matrix
+
+| Mode variable | `Dev` | `Stable` | `Off` |
+|---|---|---|---|
+| `BUCLE_LANG_<LANG>_SOURCE` | parser/lexer from `out/generated/languages/<lang>` | parser/lexer from `languages/<lang>` | frontend skipped |
+| `BUCLE_LANG_<LANG>_AST_SOURCE` | AST C++ from `out/generated/languages/<lang>/ast` | AST C++ from `languages/<lang>/ast` | not supported |
+| `BUCLE_LANG_<LANG>_SEM_SOURCE` | semantic C++ from `out/generated/languages/<lang>/sem` | semantic C++ from `languages/<lang>/sem` | not supported |
+
+## Intentional Implementation Differences
+
+| Area | Dynamic path | Hardcoded path | Required result |
+|---|---|---|---|
+| Frontend | runtime grammar and `CodeParser` | compiled parser and lexer | same AST shape for supported grammar |
+| Semantics | JSON package interpreter plus bridge passes | native C++ pass manager | same `sem::Context` facts |
+| AST -> BIR lowering | dynamic lowering package through registered dynamic lowerer | registered native AST -> BIR lowerer | same BIR |
+| BIR -> LLVM | shared backend | shared backend | same LLVM IR and emitted behavior |
+
+## Mode Parity Rule
+
+For supported cases, dynamic and hardcoded mode must produce identical
+operational results and identical generated artifacts at every tested stage:
+
+* semantic dump
+* BIR
+* LLVM IR
+* object/executable behavior
+
+The parity harness captures expected output from dynamic mode but compares both
+modes to the same goldens and to each other.
