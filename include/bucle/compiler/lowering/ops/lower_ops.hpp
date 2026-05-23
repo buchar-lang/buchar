@@ -410,6 +410,26 @@ void impl_lower_bubas_fn_call(LoweringContext& C,
                               const std::string& calleeField,
                               const std::string& argumentsField);
 
+// ---- BIR-8: INPUT, numeric unary math functions, RND ----
+
+// BUBAS INPUT statement: reads a numeric or string variable from stdin.
+// Numeric: emits call to bubas_input_number(&slot).
+// String: ARC-releases old value, emits call to bubas_read_string(), stores result.
+void impl_lower_bubas_input(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& targetField);
+
+// BUBAS numeric unary math function (SIN, COS, EXP, LN, SQR, ABS, INT, ATN, ASN, ACS, TAN, SGN).
+// Maps BASIC name → libm external function or bubas_sgn for SGN.
+void impl_lower_bubas_numeric_unary_fn(LoweringContext& C,
+                                       const ::bucle::ast::BaseASTNode& node,
+                                       const std::string& nameField,
+                                       const std::string& argField);
+
+// BUBAS RND: emits call to bubas_rnd() → f64 in [0, 1).
+void impl_lower_bubas_rnd(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node);
+
 } // namespace bucle::lower::ops
 
 #endif // BUCLE_LOWERING_OPS_LOWER_OPS_HPP

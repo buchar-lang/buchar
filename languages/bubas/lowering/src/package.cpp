@@ -194,6 +194,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_bubas_input";
+      step.args = ::nlohmann::json::parse("{\"targetField\":\"TARGET\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["InputStatementASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "lower_basic_print";
       step.args = ::nlohmann::json::parse("{\"printNlFn\":\"bubas_print_newline\",\"printNumFn\":\"bubas_print_number\",\"printStrFn\":\"bubas_print_string\",\"printTabFn\":\"bubas_print_tab\",\"sequenceField\":\"SEQUENCE\"}");
       hook.steps.push_back(std::move(step));
@@ -211,6 +223,30 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["NextStatementASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_bubas_string_arg_numeric_fn";
+      step.args = ::nlohmann::json::parse("{\"argField\":\"ARG\",\"nameField\":\"name\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["StringArgNumericFunctionASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_bubas_numeric_unary_fn";
+      step.args = ::nlohmann::json::parse("{\"argField\":\"ARG\",\"nameField\":\"name\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["NumericUnaryFunctionASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -238,6 +274,18 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_bubas_rnd";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["RandomNumberASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
     hook.hook = "";
     {
@@ -259,18 +307,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["StringASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_bubas_string_arg_numeric_fn";
-      step.args = ::nlohmann::json::parse("{\"argField\":\"ARG\",\"nameField\":\"name\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["StringArgNumericFunctionASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

@@ -605,6 +605,26 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
+  // ---- BIR-8: INPUT, math functions, RND ----
+
+  if (op == "lower_bubas_input") {
+    os << I << NS << "impl_lower_bubas_input(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_numeric_unary_fn") {
+    os << I << NS << "impl_lower_bubas_numeric_unary_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_bubas_rnd") {
+    os << I << NS << "impl_lower_bubas_rnd(C_, node);\n";
+    return;
+  }
+
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
 

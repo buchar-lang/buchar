@@ -274,6 +274,36 @@
           }
         }
       ]
+    },
+
+    "InputStatementASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "lower_bubas_input",
+          "args": { "targetField": "TARGET" }
+        }
+      ]
+    },
+
+    "NumericUnaryFunctionASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_numeric_unary_fn",
+          "args": { "nameField": "name", "argField": "ARG" }
+        }
+      ]
+    },
+
+    "RandomNumberASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "lower_bubas_rnd",
+          "args": {}
+        }
+      ]
     }
 
   }

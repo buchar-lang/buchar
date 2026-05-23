@@ -158,18 +158,7 @@ BIR-6 complete — see `done.md`.
 
 BIR-7 complete — see `done.md`.
 
-**Phase BIR-8 — INPUT and runtime polish:**
-
-- INPUT: emit `bubas_input_number(var*)` / `bubas_input_string(var*)`.
-- Math functions: link to `libm` (`sin`, `cos`, `exp`, `log`, `sqrt`, `fabs`, `floor`).
-- RND: `bubas_rnd()` (seeded `drand48` or equivalent).
-- Error handling: BASIC error codes for NEXT without FOR, RETURN without GOSUB, etc.
-
-**After each BIR phase:**
-
-1. `python tests/bubas/harness/run_parse.py` — parser must remain 10/10.
-2. `python tests/bubas/harness/run_compile.py` — both pipelines must match for all covered programs.
-3. Add execution golden for the phase's test programs.
+BIR-8 complete — see `done.md`.
 
 ---
 

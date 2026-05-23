@@ -45,7 +45,10 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_bubas_string_unary_fn",
   "lower_bubas_string_arg_numeric_fn",
   // BUBAS user-defined function call (BIR-7)
-  "lower_bubas_fn_call"
+  "lower_bubas_fn_call",
+  // BUBAS math functions and RND (BIR-8)
+  "lower_bubas_numeric_unary_fn",
+  "lower_bubas_rnd"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -85,7 +88,9 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   // BUBAS string assignment opcode (BIR-6)
   "lower_bubas_assign",
   // BUBAS user-defined function declaration (BIR-7)
-  "lower_bubas_def_fn"
+  "lower_bubas_def_fn",
+  // BUBAS INPUT statement (BIR-8)
+  "lower_bubas_input"
 };
 
 bool validate_instruction(const LoweringPackage& package,

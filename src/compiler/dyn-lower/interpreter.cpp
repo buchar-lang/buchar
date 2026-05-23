@@ -631,6 +631,26 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // ---- BIR-8: INPUT, math functions, RND ----
+
+  if (op == "lower_bubas_input") {
+    ops::impl_lower_bubas_input(C_, node,
+      args.value("targetField", "TARGET"));
+    return true;
+  }
+
+  if (op == "lower_bubas_numeric_unary_fn") {
+    ops::impl_lower_bubas_numeric_unary_fn(C_, node,
+      args.value("nameField", "name"),
+      args.value("argField",  "ARG"));
+    return true;
+  }
+
+  if (op == "lower_bubas_rnd") {
+    ops::impl_lower_bubas_rnd(C_, node);
+    return true;
+  }
+
   err_ = "Unimplemented lowering opcode: " + op;
   return false;
 }

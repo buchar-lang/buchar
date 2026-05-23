@@ -1425,6 +1425,129 @@ static void defineBubasStringCmpBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateSIToFP(cmp, f64Ty));
 }
 
+// ---- BUBAS I/O + math runtime (BIR-8) ----
+
+// bubas_input_number() -> f64
+// Reads one f64 from stdin via scanf; returns the value.
+static void defineBubasInputNumberBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_input_number");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* f64Ty  = llvm::Type::getDoubleTy(C);
+  auto* scanfF = getOrCreateScanf(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* slot  = B.CreateAlloca(f64Ty, nullptr, "val");
+  auto* fmtG  = getOrCreateCString(M, C, ".fmt.bubas.in.f64", "%lf");
+  B.CreateCall(scanfF, {cStringPtr(B, fmtG), slot});
+  B.CreateRet(B.CreateLoad(f64Ty, slot));
+}
+
+// bubas_read_string() -> ptr (ARC BubasString*)
+// Reads one whitespace-delimited token from stdin; returns an ARC-managed string.
+static void defineBubasReadStringBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_read_string");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 256);
+  auto* bufG  = new llvm::GlobalVariable(
+      M, bufTy, false, llvm::GlobalValue::PrivateLinkage,
+      llvm::ConstantAggregateZero::get(bufTy), "_bubas_read_str_buf");
+  bufG->setAlignment(llvm::MaybeAlign(1));
+  auto* scanfF   = getOrCreateScanf(M, C);
+  auto* fromCstr = getOrCreateBubasStringFromCstr(M, C);
+  auto* strlenFT = llvm::FunctionType::get(i64Ty, {i8Ptr}, false);
+  auto* strlenF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strlen", strlenFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, bufG, {zero32, zero32});
+  auto* fmtG   = getOrCreateCString(M, C, ".fmt.bubas.in.str", " %255s");
+  B.CreateCall(scanfF, {cStringPtr(B, fmtG), bufPtr});
+  auto* len    = B.CreateCall(strlenF, {bufPtr}, "len");
+  B.CreateRet(B.CreateCall(fromCstr, {bufPtr, len}));
+}
+
+// bubas_sgn(f64 x) -> f64
+// Returns 1.0 if x > 0, -1.0 if x < 0, 0.0 if x == 0.
+static void defineBubasSgnBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_sgn");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* x = W->getArg(0);
+  auto* zero  = llvm::ConstantFP::get(f64Ty, 0.0);
+  auto* one   = llvm::ConstantFP::get(f64Ty, 1.0);
+  auto* mone  = llvm::ConstantFP::get(f64Ty, -1.0);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* gtZ = B.CreateFCmpOGT(x, zero, "gtZ");
+  auto* ltZ = B.CreateFCmpOLT(x, zero, "ltZ");
+  auto* r   = B.CreateSelect(gtZ, one, B.CreateSelect(ltZ, mone, zero));
+  B.CreateRet(r);
+}
+
+// bubas_rnd() -> f64
+// Returns a pseudo-random number in [0, 1) using C stdlib rand().
+static void defineBubasRndBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_rnd");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* randFT = llvm::FunctionType::get(i32Ty, {}, false);
+  auto* randF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("rand", randFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* r     = B.CreateCall(randF, {}, "r");
+  auto* rf    = B.CreateSIToFP(r, f64Ty, "rf");
+  // Scale: 1.0 / (RAND_MAX + 1) = 1.0 / 2147483648.0
+  auto* scale = llvm::ConstantFP::get(f64Ty, 1.0 / 2147483648.0);
+  B.CreateRet(B.CreateFMul(rf, scale));
+}
+
+// bubas_rng_init() -> void
+// Seeds the C stdlib RNG with a fixed seed for deterministic execution.
+static void defineBubasRngInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_rng_init");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i32Ty  = llvm::Type::getInt32Ty(C);
+  auto* srandFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i32Ty}, false);
+  auto* srandF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("srand", srandFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(srandF, {llvm::ConstantInt::get(i32Ty, 42)});
+  B.CreateRetVoid();
+}
+
+// bubas_error(i64 code) -> void [noreturn]
+// Prints "? Error N\n" and terminates the process with exit(1).
+static void defineBubasErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("bubas_error");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i32Ty  = llvm::Type::getInt32Ty(C);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* exitFT  = llvm::FunctionType::get(voidTy, {i32Ty}, false);
+  auto* exitF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("exit", exitFT).getCallee());
+  exitF->addFnAttr(llvm::Attribute::NoReturn);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.bubas.err", "? Error %lld\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
+  B.CreateCall(exitF, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
 } // namespace
 
 void materializeBuiltinRuntime(llvm::Module& module) {
@@ -1483,6 +1606,19 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineBubasCodeBodyIfNeeded(module);
   defineBubasValBodyIfNeeded(module);
   defineBubasStringCmpBodyIfNeeded(module);
+  // BUBAS I/O + math runtime (BIR-8) — lazy: only fills bodies that were declared.
+  defineBubasInputNumberBodyIfNeeded(module);
+  defineBubasReadStringBodyIfNeeded(module);   // may declare bubas_string_from_cstr for the first time
+  // Re-run the from_cstr→alloc→init→destructor chain so any declarations made by
+  // defineBubasReadStringBodyIfNeeded are filled (idempotent — no-ops if already filled above):
+  defineBubasStringFromCstrBodyIfNeeded(module);
+  defineBubasStringAllocBodyIfNeeded(module);
+  defineBubasStringsInitBodyIfNeeded(module);
+  defineBubasStringArcDestructorBodyIfNeeded(module);
+  defineBubasSgnBodyIfNeeded(module);
+  defineBubasRndBodyIfNeeded(module);
+  defineBubasRngInitBodyIfNeeded(module);
+  defineBubasErrorBodyIfNeeded(module);
   // ARC runtime (B0): lazy — bodies filled only if the function was declared above
   // (by PASCALLI string alloc, BUBAS string alloc, or both). Must run after ALL
   // language string functions so every declaration is visible.

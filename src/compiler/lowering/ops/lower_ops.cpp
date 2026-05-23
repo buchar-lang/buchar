@@ -2073,7 +2073,15 @@ void impl_lower_sm_next(LoweringContext& C,
   if (!varNd) return;
   std::string varName; varNd->getFieldStr("identifier", varName);
   auto it = C.forLoops.find(varName);
-  if (it == C.forLoops.end()) return;
+  if (it == C.forLoops.end()) {
+    // NEXT without matching FOR: compile-time detection — emit error and stop.
+    if (!block_has_terminator(C.B.BB)) {
+      Function* errFn = ensure_fn(C, "bubas_error", C.B.typeVoid(), {C.B.typeI64()});
+      (void)C.B.call(*errFn, {C.B.const_i64(1)}, C.B.typeVoid());
+      C.B.ret_i32(C.B.const_i64(1));
+    }
+    return;
+  }
   const auto& rec = it->second;
   auto vi = C.namedSlots.find(varName);
   if (vi == C.namedSlots.end()) return;
@@ -2142,6 +2150,11 @@ void impl_lower_sm_program(LoweringContext& C,
   C.gosubSp  = C.B.alloca_ty(C.B.typeI64());
   C.B.store_ty(C.B.typeI64(), C.pcSlot,  C.B.const_i64(lines[0].num));
   C.B.store_ty(C.B.typeI64(), C.gosubSp, C.B.const_i64(0));
+  // Seed the BUBAS RNG once at program entry (deterministic seed via bubas_rng_init).
+  {
+    Function* rngFn = ensure_fn(C, "bubas_rng_init", C.B.typeVoid(), {});
+    (void)C.B.call(*rngFn, {}, C.B.typeVoid());
+  }
 
   // Phase 3.5: FOR/NEXT pre-scan — builder still at entryBB, allocas go there directly.
   {
@@ -2273,8 +2286,23 @@ void impl_lower_sm_gosub(LoweringContext& C,
 void impl_lower_sm_return(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node) {
   (void)node;
-  if (C.pcSlot == kNoValue || C.smDispatch.empty() || block_has_terminator(C.B.BB)) return;
+  if (!C.currentFn || C.pcSlot == kNoValue || C.smDispatch.empty() || block_has_terminator(C.B.BB)) return;
+  // Runtime underflow guard: RETURN without a prior GOSUB.
+  ValueId sp0         = C.B.load_ty(C.B.typeI64(), C.gosubSp);
+  ValueId isUnderflow = C.B.icmp_i64(ICmpPred::EQ, sp0, C.B.const_i64(0));
+  auto*   preBB2      = C.B.BB;
+  auto&   errBB       = C.B.createBlock(*C.currentFn, C.freshLabel("return.underflow"));
+  auto&   popBB       = C.B.createBlock(*C.currentFn, C.freshLabel("return.pop"));
+  C.B.positionAtEnd(preBB2);
+  C.B.cond_br(isUnderflow, errBB.name, popBB.name);
+
+  C.B.positionAtEnd(&errBB);
+  Function* errFn = ensure_fn(C, "bubas_error", C.B.typeVoid(), {C.B.typeI64()});
+  (void)C.B.call(*errFn, {C.B.const_i64(7)}, C.B.typeVoid());
+  C.B.ret_i32(C.B.const_i64(1));
+
   // Pop gosub stack.
+  C.B.positionAtEnd(&popBB);
   ValueId sp     = C.B.load_ty(C.B.typeI64(), C.gosubSp);
   ValueId sp1    = C.B.sub_i64(sp, C.B.const_i64(1));
   C.B.store_ty(C.B.typeI64(), C.gosubSp, sp1);
@@ -2998,6 +3026,84 @@ void impl_lower_bubas_fn_call(LoweringContext& C,
 
   C.val[&node]   = C.B.call_v(*fn, argVals, retTy);
   C.isStr[&node] = isStrResult;
+}
+
+// ---- BIR-8: INPUT, numeric unary math functions, RND ----
+
+void impl_lower_bubas_input(LoweringContext& C,
+                            const ::bucle::ast::BaseASTNode& node,
+                            const std::string& targetField) {
+  if (!C.currentFn) return;
+  const auto* targetNd = child_field(node, targetField);
+  if (!targetNd) return;
+  std::string varName;
+  targetNd->getFieldStr("identifier", varName);
+  if (varName.empty()) return;
+  // Lower TARGET to trigger slot allocation (alloca-on-first-use).
+  if (C.lowerExprCallback) C.lowerExprCallback(targetNd);
+  const bool isStr = C.isStr.count(targetNd) && C.isStr[targetNd];
+  auto* ptrI8 = C.B.typePtr(C.B.typeI8());
+  auto* f64Ty = C.B.typeF64();
+  if (isStr) {
+    auto it = C.strSlots.find(varName);
+    if (it == C.strSlots.end()) return;
+    ValueId slot = it->second;
+    ValueId oldV = C.B.load_ty(ptrI8, slot);
+    C.B.arc_release(oldV);
+    Function* rdFn = ensure_fn(C, "bubas_read_string", ptrI8, {});
+    ValueId newV = C.B.call(*rdFn, {}, ptrI8);
+    C.B.store_ty(ptrI8, slot, newV);
+  } else {
+    auto it = C.namedSlots.find(varName);
+    if (it == C.namedSlots.end()) return;
+    ValueId slot = it->second;
+    // bubas_input_number() reads via scanf and returns the f64 value.
+    Function* inFn = ensure_fn(C, "bubas_input_number", f64Ty, {});
+    ValueId val = C.B.call(*inFn, {}, f64Ty);
+    C.B.store_ty(f64Ty, slot, val);
+  }
+}
+
+void impl_lower_bubas_numeric_unary_fn(LoweringContext& C,
+                                       const ::bucle::ast::BaseASTNode& node,
+                                       const std::string& nameField,
+                                       const std::string& argField) {
+  std::string name;
+  node.getFieldStr(nameField, name);
+  const auto* argNode = child_field(node, argField);
+  if (argNode && C.lowerExprCallback) C.lowerExprCallback(argNode);
+  ValueId argV = (argNode && C.val.count(argNode)) ? C.val[argNode] : C.B.const_f64(0.0);
+  auto* f64Ty = C.B.typeF64();
+  // Map BUBAS name → libm / runtime function name.
+  std::string rtName;
+  if      (name == "ABS") rtName = "fabs";
+  else if (name == "ACS") rtName = "acos";
+  else if (name == "ASN") rtName = "asin";
+  else if (name == "ATN") rtName = "atan";
+  else if (name == "COS") rtName = "cos";
+  else if (name == "EXP") rtName = "exp";
+  else if (name == "INT") rtName = "floor";
+  else if (name == "LN")  rtName = "log";
+  else if (name == "SIN") rtName = "sin";
+  else if (name == "SQR") rtName = "sqrt";
+  else if (name == "TAN") rtName = "tan";
+  else if (name == "SGN") rtName = "bubas_sgn";
+  if (rtName.empty()) {
+    C.val[&node]   = C.B.const_f64(0.0);
+    C.isStr[&node] = false;
+    return;
+  }
+  Function* fn   = ensure_fn(C, rtName, f64Ty, {f64Ty});
+  C.val[&node]   = C.B.call(*fn, {argV}, f64Ty);
+  C.isStr[&node] = false;
+}
+
+void impl_lower_bubas_rnd(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node) {
+  auto* f64Ty = C.B.typeF64();
+  Function* fn   = ensure_fn(C, "bubas_rnd", f64Ty, {});
+  C.val[&node]   = C.B.call(*fn, {}, f64Ty);
+  C.isStr[&node] = false;
 }
 
 } // namespace bucle::lower::ops
