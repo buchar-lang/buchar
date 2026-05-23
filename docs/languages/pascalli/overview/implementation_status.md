@@ -1,0 +1,64 @@
+# Pascalli Implementation Status
+
+Pascalli is implemented end-to-end across grammar, AST, semantic passes,
+lowering, runtime helper usage, and validation. It is not described as
+"finished" here because `docs/to-do.md` still tracks optional and infrastructure
+follow-up work.
+
+## Status Sources
+
+* `docs/done.md`
+* `docs/to-do.md`
+* `languages/pascalli/`
+* `tests/pascalli/`
+* `tests/harness/python/run_sem.py`
+
+## Completed Areas
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Grammar and generated parser/lexer | implemented | `languages/pascalli/grammar/`, `languages/pascalli/parser/`, `languages/pascalli/lexer/` |
+| AST contract and registration | implemented | `languages/pascalli/ast/pascalli_ast.json`, `languages/pascalli/ast/src/registry.cpp` |
+| Semantic package and generated passes | implemented | `languages/pascalli/sem/pascalli_sem.json`, `languages/pascalli/sem/src/passes.cpp` |
+| Semantic bridge/unit pass | implemented | `languages/pascalli/sem/src/module_resolution_pass.cpp`, L9/L9b entries in `docs/done.md` |
+| Dynamic semantic parity | implemented for covered cases | `tests/harness/python/run_sem.py`, L9b entry in `docs/done.md` |
+| AST-to-BIR lowering package | implemented | `languages/pascalli/lowering/pascalli_lower.json`, `languages/pascalli/lowering/src/package.cpp` |
+| Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/bir_lowerer.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
+| Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
+| Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/sem/uses_*` |
+
+## Feature Completion Highlights
+
+`docs/done.md` records Pascalli completion phases through:
+
+* L2 record types
+* L3 pointer types
+* L4 enumeration, char, and ordinal integer subtypes
+* L5 subrange types
+* L9 and L9b units, `uses`, interface/implementation, initialization/finalization,
+  multi-file EXE compilation, and dynamic/hardcoded parity
+
+The semantic harness currently contains broad feature coverage under
+`tests/pascalli/sem/`, including arrays, records, pointers, enums, sets,
+strings, subranges, units, procedures, functions, parameters, loops, branches,
+and I/O cases.
+
+## Remaining or Future Work
+
+| Topic | Status | Source |
+| --- | --- | --- |
+| nested procedures and static links | optional, last | `docs/to-do.md` L8 |
+| runtime ownership model | infrastructure decision pending | `docs/to-do.md` B1 |
+| promotion of reusable Pascalli helpers | BUCHAR-preparation task | `docs/to-do.md` BUCHAR preparation |
+
+## Validation Expectation
+
+For any semantic, lowering, BIR, LLVM, or runtime change that could affect
+Pascalli, run the focused case first, then:
+
+```text
+python tests/harness/python/run_sem.py
+```
+
+The harness compares dynamic and hardcoded semantic dumps, BIR, LLVM IR, and
+executable stdout for covered cases.

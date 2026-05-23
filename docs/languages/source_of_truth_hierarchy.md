@@ -1,0 +1,112 @@
+# Language Source of Truth Hierarchy
+
+This page ranks source locations for language-specific work. Use it to avoid
+mistaking generated artifacts or convenience wrappers for canonical inputs.
+
+## Global Status
+
+Highest-level implementation status comes from:
+
+1. `docs/done.md`
+2. `docs/to-do.md`
+3. `docs/languages/<language>/overview/implementation_status.md`
+4. current tests and harnesses
+
+Do not infer status from file presence alone.
+
+## Grammar
+
+Canonical:
+
+* `languages/<language>/grammar/<language>.bgsyn`
+* `languages/<language>/grammar/modules/*.bgsyn`
+
+Generated parser and lexer files are outputs of the generator. If a generated
+parser/lexer reveals a bug, fix the grammar or generator path and regenerate.
+
+## AST
+
+Canonical contract:
+
+* `languages/<language>/ast/<language>_ast.json`
+
+Stable AST files under `languages/<language>/ast/include` and
+`languages/<language>/ast/src` are the submitted generated API used by stable
+builds. Generated development outputs under `out/generated` are not the final
+source of truth.
+
+## Semantics
+
+Pascalli:
+
+* `languages/pascalli/sem/pascalli_sem.json`
+* `languages/pascalli/sem/src/package.cpp`
+* `languages/pascalli/sem/src/passes.cpp`
+* `languages/pascalli/sem/src/module_resolution_pass.cpp`
+* `languages/pascalli/sem/src/json_hooks.cpp`
+
+BUBAS:
+
+* `languages/bubas/sem/bubas_sem.json`
+* `languages/bubas/sem/src/passes.cpp`
+* `languages/bubas/sem/src/json_hooks.cpp`
+
+BUBAS currently has no implemented semantic pass body. Most current BUBAS
+meaning is enforced by AST shape, lowering, runtime, and tests.
+
+## Lowering
+
+Pascalli:
+
+* `languages/pascalli/lowering/pascalli_lower.json`
+* `languages/pascalli/lowering/src/package.cpp`
+* `languages/pascalli/lowering/src/lowering_engine.cpp`
+* `languages/pascalli/lowering/src/dynamic_lowerer.cpp`
+* `src/compiler/lowering/ops/lower_ops.cpp`
+
+BUBAS:
+
+* `languages/bubas/lowering/src/package.cpp`
+* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp`
+* `src/compiler/lowering/ops/lower_ops.cpp`
+
+There is no stable `languages/bubas/lowering/bubas_lower.json`. Do not search
+for it as an authority.
+
+## Runtime
+
+Shared LLVM-materialized runtime:
+
+* `src/compiler/backend/runtime/llvm_runtime.cpp`
+
+Language helper declarations:
+
+* `languages/pascalli/lowering/src/context.cpp`
+* `languages/bubas/lowering/src/context.cpp`
+
+BUBAS also has:
+
+* `languages/bubas/runtime/bubas_runtime.cpp`
+
+## Tests
+
+Pascalli semantic/compile parity:
+
+* `tests/pascalli/sem/`
+* `tests/harness/python/run_sem.py`
+* `tests/harness/python/update_golden_sem.py`
+
+BUBAS parse and compile:
+
+* `tests/bubas/programs/`
+* `tests/bubas/golden/`
+* `tests/bubas/compile_golden/`
+* `tests/bubas/harness/run_parse.py`
+* `tests/bubas/harness/run_compile.py`
+
+## Generated Outputs
+
+Generated development outputs under `out/generated/` can be inspected for
+diagnosis. They are not final fixes. If the issue is generated-code behavior,
+fix the generator or canonical language input, regenerate, and validate.

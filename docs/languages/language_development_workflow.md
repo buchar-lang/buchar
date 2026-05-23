@@ -1,0 +1,74 @@
+# Language Development Workflow
+
+This page gives agents a compact workflow for language-specific changes.
+
+## 1. Classify the Change
+
+Grammar or lexer/parser:
+
+* start with `grammar/` docs and `languages/<language>/grammar/`;
+* regenerate parser/lexer as needed;
+* validate parse harnesses.
+
+AST:
+
+* start with `ast/` docs and `<language>_ast.json`;
+* regenerate AST artifacts;
+* update grammar-to-AST mapping if grammar actions change.
+
+Semantics:
+
+* start with `semantics/` docs and semantic package/pass files;
+* preserve dynamic/hardcoded parity;
+* validate semantic or compile parity harnesses.
+
+Lowering:
+
+* start with `lowering/` docs and package/op files;
+* update dynamic interpreter, validator, and hardcoded emitter for new opcodes;
+* validate dynamic/hardcoded compile artifacts.
+
+Runtime:
+
+* start with `runtime/` docs and `llvm_runtime.cpp`;
+* check lowering declarations and backend materialization together;
+* validate executable output.
+
+Tests:
+
+* start with `tests/` docs and harness scripts;
+* update goldens only after confirming behavior is intentional.
+
+## 2. Locate the Authority
+
+Use `docs/languages/source_of_truth_hierarchy.md` before editing. If the first
+file found is under `out/generated`, treat it as diagnostic unless the task is
+explicitly about generated output inspection.
+
+## 3. Make the Narrow Change
+
+Keep the change inside the language layer unless the behavior is clearly shared
+BUCLE infrastructure. Promote to shared infrastructure only when the abstraction
+is real and both languages benefit.
+
+## 4. Regenerate When Required
+
+Generated artifacts must be regenerated after changes to grammar, AST, semantic
+contracts, lowering contracts, or generator code. Do not use `bucle submit
+--clean --what all`; it can delete canonical language files.
+
+## 5. Validate
+
+Use the narrowest relevant harness first:
+
+* Pascalli: `python tests/harness/python/run_sem.py <filter>`
+* BUBAS parse: `python tests/bubas/harness/run_parse.py <filter>`
+* BUBAS compile: `python tests/bubas/harness/run_compile.py <filter>`
+
+Broaden validation if the change touches shared infrastructure or runtime.
+
+## 6. Update References
+
+If behavior changes, update the relevant language reference page in the same
+topic area. These docs are part of the session acceleration layer for future
+human and AI work.
