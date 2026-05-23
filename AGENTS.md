@@ -16,16 +16,54 @@ Default behavior:
 - preserve the current Windows + VS Code + CMake workflow
 - do not improvise infrastructure when the repository already contains one
 
+## Session bootstrap: read docs before scanning
+
+At the start of a task, and again after context compaction, first route through the
+documentation reference layer before doing broad source scans.
+
+For general BUCLE infrastructure work, read:
+
+- `docs/references/development/session_bootstrap_reference.md`
+- `docs/references/development/common_entry_points.md`
+- `docs/references/architecture/source_of_truth_map.md`
+- `docs/references/architecture/dynamic_vs_hardcoded_modes.md`
+- `docs/references/architecture/parity_and_validation.md`
+
+For language-specific Pascalli or BUBAS work, read:
+
+- `docs/languages/agent_session_quickstart.md`
+- `docs/languages/source_of_truth_hierarchy.md`
+- `docs/languages/<language>/readme.md`
+- `docs/languages/<language>/overview/implementation_status.md`
+- `docs/languages/<language>/overview/source_map.md`
+
+Then read the narrow topic page for the task:
+
+- grammar: `docs/languages/<language>/grammar/grammar_reference.md`
+- AST: `docs/languages/<language>/ast/ast_node_reference.md`
+- semantics: `docs/languages/<language>/semantics/semantic_overview.md`
+- lowering: `docs/languages/<language>/lowering/lowering_overview.md`
+- runtime: `docs/languages/<language>/runtime/runtime_helpers.md`
+- tests: `docs/languages/<language>/tests/validation_reference.md`
+
+Only after that, inspect the canonical source files named by those pages.
+Avoid broad repository scans unless the reference pages do not answer the concrete
+question.
+
+If the documentation reveals a design choice rather than a mechanical fix, treat it
+as a decision gate and present options before editing code.
+
 ---
 
 ## Non-negotiable operating rules
 
 1. **Do not guess project philosophy.**
    Before changing architecture, CLI behavior, AST behavior, lexer/syntax/parser contracts, lowering rules, generation flow, or testing philosophy, inspect the project docs first:
-   - `docs/cli/`
-   - `docs/concepts/`
-   - `docs/references/`
-   - `docs/howto/`
+    - `docs/cli/`
+    - `docs/concepts/`
+    - `docs/references/`
+    - `docs/languages/`
+    - `docs/howto/`
 
 2. **Do not treat generated code as canonical.**
    Files under `out/generated/` are development-side generated outputs, not the final source of truth.
@@ -199,8 +237,9 @@ Core implementation areas:
 - `src/tools/bucle/`
 
 Language-specific code:
-- `languages/buchar/`
+- `languages/bubas/`
 - `languages/pascalli/`
+- other `languages/<lang>/` trees when enabled by the build
 
 ---
 
@@ -382,7 +421,7 @@ Do not place language-specific policy into generic infrastructure unless the abs
 Main tools:
 
 - `bucle`
-- per-language cut CLIs such as `buchar` and `pascalli`
+- per-language cut CLIs such as `buchar`, `pascalli` and `bubas`
 
 Do not casually rename, remove, or break existing commands:
 
