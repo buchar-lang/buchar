@@ -26,7 +26,8 @@ BUBAS source
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/package.cpp`
 * `languages/bubas/runtime/bubas_runtime.cpp`
-* `tests/bubas/harness/run_compile.py`
+* `tests/harness/python/test.py`
+* `tests/harness/python/bubas_compile.py`
 
 ## Provider and Frontend
 
@@ -74,4 +75,4 @@ string values, and other BASIC operations. Some helpers are represented in
 live in the shared backend runtime layer.
 
 Both dynamic and hardcoded BUBAS compile modes are validated by
-`tests/bubas/harness/run_compile.py`.
+`python tests/harness/python/test.py bubas compile`.

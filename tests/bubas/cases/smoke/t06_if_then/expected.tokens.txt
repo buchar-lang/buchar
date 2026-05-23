@@ -1,0 +1,57 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+
+   1:   1:  1  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   1:  4  Keyword     id=<id> (TOK_LET)  lexeme="let"
+   1:   1:  8  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   1: 10  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:   1: 12  Number      id=<id> (TK_NUMBER)  lexeme="5"
+   1:   1: 13  NewLine     id=<id> (TK_NEWLINE)
+   1:   2:  1  Number      id=<id> (TK_NUMBER)  lexeme="20"
+   1:   2:  4  Keyword     id=<id> (TOK_IF)  lexeme="if"
+   1:   2:  7  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   2:  9  Terminal    id=<id> (TOK_GT)  lexeme=">"
+   1:   2: 11  Number      id=<id> (TK_NUMBER)  lexeme="3"
+   1:   2: 13  Keyword     id=<id> (TOK_THEN)  lexeme="then"
+   1:   2: 18  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   2: 24  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   2: 25  NewLine     id=<id> (TK_NEWLINE)
+   1:   3:  1  Number      id=<id> (TK_NUMBER)  lexeme="30"
+   1:   3:  4  Keyword     id=<id> (TOK_IF)  lexeme="if"
+   1:   3:  7  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   3:  9  Terminal    id=<id> (TOK_ASSIGN)  lexeme="="
+   1:   3: 11  Number      id=<id> (TK_NUMBER)  lexeme="5"
+   1:   3: 13  Keyword     id=<id> (TOK_THEN)  lexeme="then"
+   1:   3: 18  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   3: 24  String      id=<id> (TK_STRING)  lexeme="five"
+   1:   3: 30  Terminal    id=<id> (TOK_COLON)  lexeme=":"
+   1:   3: 32  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   3: 38  String      id=<id> (TK_STRING)  lexeme="yes"
+   1:   3: 43  NewLine     id=<id> (TK_NEWLINE)
+   1:   4:  1  Number      id=<id> (TK_NUMBER)  lexeme="40"
+   1:   4:  4  Keyword     id=<id> (TOK_IF)  lexeme="if"
+   1:   4:  7  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   4:  9  Terminal    id=<id> (TOK_GT)  lexeme=">"
+   1:   4: 11  Number      id=<id> (TK_NUMBER)  lexeme="0"
+   1:   4: 13  Keyword     id=<id> (TOK_AND)  lexeme="and"
+   1:   4: 17  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   4: 19  Terminal    id=<id> (TOK_LT)  lexeme="<"
+   1:   4: 21  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   4: 24  Keyword     id=<id> (TOK_THEN)  lexeme="then"
+   1:   4: 29  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   4: 35  String      id=<id> (TK_STRING)  lexeme="in range"
+   1:   4: 45  NewLine     id=<id> (TK_NEWLINE)
+   1:   5:  1  Number      id=<id> (TK_NUMBER)  lexeme="50"
+   1:   5:  4  Keyword     id=<id> (TOK_IF)  lexeme="if"
+   1:   5:  7  Keyword     id=<id> (TOK_NOT)  lexeme="not"
+   1:   5: 11  Identifier  id=<id> (TK_IDENTIFIER)  lexeme="x"
+   1:   5: 13  Terminal    id=<id> (TOK_GT)  lexeme=">"
+   1:   5: 15  Number      id=<id> (TK_NUMBER)  lexeme="10"
+   1:   5: 18  Keyword     id=<id> (TOK_THEN)  lexeme="then"
+   1:   5: 23  Keyword     id=<id> (TOK_PRINT)  lexeme="print"
+   1:   5: 29  String      id=<id> (TK_STRING)  lexeme="not big"
+   1:   5: 38  NewLine     id=<id> (TK_NEWLINE)
+   1:   6:  1  Number      id=<id> (TK_NUMBER)  lexeme="60"
+   1:   6:  4  Keyword     id=<id> (TOK_STOP)  lexeme="stop"
+   1:   6:  8  NewLine     id=<id> (TK_NEWLINE)
+   1:   6:  8  EOF         id=<id> (TK_EOF)

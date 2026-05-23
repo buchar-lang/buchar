@@ -1,10 +1,17 @@
-# Pascalli Test Harness
+# Language Test Harness
 
 Place this folder at the repository root next to `CMakeLists.txt`.
-It provides minimal, no-deps harnesses for two Pascalli test tiers:
+It provides minimal, no-deps harnesses for Pascalli and BUBAS.
+
+Pascalli tiers:
 
 - frontend lexer/parser snapshots for fast grammar and AST-shape checks;
 - full semantic/compile parity checks for implemented language behavior.
+
+BUBAS tiers:
+
+- frontend lexer/parser snapshots for fast grammar and AST-shape checks;
+- full compile parity checks for implemented language behavior.
 
 ## Quick start
 
@@ -16,11 +23,19 @@ It provides minimal, no-deps harnesses for two Pascalli test tiers:
    python tests/harness/python/test.py pascalli all
    ```
 
+   Or run all BUBAS harness tiers:
+
+   ```powershell
+   python tests/harness/python/test.py bubas all
+   ```
+
 3. Or run a focused tier:
 
    ```powershell
    python tests/harness/python/test.py pascalli frontend
    python tests/harness/python/test.py pascalli sem
+   python tests/harness/python/test.py bubas frontend
+   python tests/harness/python/test.py bubas compile
    ```
 
 ## Frontend parser cases
@@ -82,6 +97,37 @@ The semantic harness verifies:
 Dynamic output is the canonical golden snapshot, and the runner also
 checks that hardcoded output stays identical.
 
+## BUBAS frontend cases
+
+BUBAS frontend cases live under:
+
+- `tests/bubas/cases/smoke`
+
+Update and run:
+
+```bash
+python tests/harness/python/test.py bubas frontend --update --force
+python tests/harness/python/test.py bubas frontend
+```
+
+## BUBAS compile harness
+
+BUBAS compile parity cases live under:
+
+- `tests/bubas/compile`
+
+Run:
+
+```bash
+python tests/harness/python/test.py bubas compile
+```
+
+Update stdout goldens:
+
+```bash
+python tests/harness/python/test.py bubas compile --update
+```
+
 ## Notes
 
 - Parser goldens are generated from the dynamic parser; the runner also
@@ -100,3 +146,5 @@ checks that hardcoded output stays identical.
   by `run.py` and `update_golden.py`.
 - `sem_common.py` contains the Pascalli semantic/full-pipeline helpers used by
   `run_sem.py` and `update_golden_sem.py`.
+- `bubas_frontend.py` contains the BUBAS lexer/parser snapshot logic.
+- `bubas_compile.py` contains the BUBAS compile parity logic.

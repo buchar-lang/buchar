@@ -1,0 +1,16 @@
+10 dim fruits$(3)
+20 let fruits$(1) = "apple"
+30 let fruits$(2) = "banana"
+40 let fruits$(3) = "cherry"
+50 print fruits$(1)
+60 print fruits$(2)
+70 print fruits$(3)
+80 let elem$ = fruits$(1)
+90 print elem$(1 to 3)
+100 let elem$ = fruits$(2)
+110 print elem$(1 to 3)
+120 print elem$(4 to 6)
+130 let elem$ = fruits$(3)
+140 print elem$(to 4)
+150 print elem$(4 to)
+160 stop

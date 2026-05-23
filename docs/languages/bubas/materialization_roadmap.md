@@ -127,12 +127,11 @@ Fill:
 
 Validation sources:
 
-* `tests/bubas/harness/run_parse.py`
-* `tests/bubas/harness/update_golden.py`
-* `tests/bubas/harness/run_compile.py`
-* `tests/bubas/programs/`
-* `tests/bubas/golden/`
-* `tests/bubas/compile_golden/`
+* `tests/harness/python/test.py`
+* `tests/harness/python/bubas_frontend.py`
+* `tests/harness/python/bubas_compile.py`
+* `tests/bubas/cases/`
+* `tests/bubas/compile/`
 
 ## Completion Criteria
 

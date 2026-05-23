@@ -61,6 +61,6 @@ BUBAS is substantial but not complete. The user-facing project status is roughly
 The test tree also shows skipped BUBAS cases for string arrays and string
 slicing:
 
-* `tests/bubas/programs/t13_string_array.skip`
-* `tests/bubas/programs/t14_string_slice.skip`
-* `tests/bubas/programs/t15_string_array_slice.skip`
+* `tests/bubas/compile/t13_string_array/harness.skip`
+* `tests/bubas/compile/t14_string_slice/harness.skip`
+* `tests/bubas/compile/t15_string_array_slice/harness.skip`

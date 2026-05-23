@@ -11,8 +11,9 @@ and BIR-8 work.
 * `docs/to-do.md`
 * `languages/bubas/`
 * `tests/bubas/`
-* `tests/bubas/harness/run_parse.py`
-* `tests/bubas/harness/run_compile.py`
+* `tests/harness/python/test.py`
+* `tests/harness/python/bubas_frontend.py`
+* `tests/harness/python/bubas_compile.py`
 
 ## Completed Areas
 
@@ -20,7 +21,7 @@ and BIR-8 work.
 | --- | --- | --- |
 | grammar and AST | implemented | BUBAS-1/2/3 in `docs/done.md`, `languages/bubas/grammar/`, `languages/bubas/ast/bubas_ast.json` |
 | generated frontend and tool wiring | implemented | BUBAS-4 in `docs/done.md`, `languages/bubas/tools/bubas/` |
-| parser harness | implemented | BUBAS-5 in `docs/done.md`, `tests/bubas/harness/run_parse.py` |
+| parser harness | implemented | BUBAS-5 in `docs/done.md`, `tests/harness/python/test.py bubas frontend` |
 | dynamic lowering bootstrap | implemented | BUBAS-6 BIR-infra in `docs/done.md` |
 | simple statements | implemented | BUBAS-6 BIR-1 in `docs/done.md` |
 | `IF THEN` | implemented | BUBAS-6 BIR-2 in `docs/done.md` |
@@ -31,7 +32,9 @@ and BIR-8 work.
 
 ## Current Test Coverage
 
-`tests/bubas/programs/` contains `t01` through `t15`.
+`tests/bubas/cases/smoke/` contains frontend snapshots for `t01` through
+`t15`. `tests/bubas/compile/` contains compile parity cases for the same program
+set, with markers for unsupported or special runtime behavior.
 
 Compile goldens currently exist for:
 
@@ -48,10 +51,11 @@ Compile goldens currently exist for:
 
 Known skipped or special cases:
 
-* `t02_goto.compile_only` marks an infinite-loop compile-only case.
-* `t13_string_array.skip`
-* `t14_string_slice.skip`
-* `t15_string_array_slice.skip`
+* `tests/bubas/compile/t02_goto/compile_only` marks an infinite-loop compile-only case.
+* `tests/bubas/compile/t08_def_fn/harness.skip`
+* `tests/bubas/compile/t13_string_array/harness.skip`
+* `tests/bubas/compile/t14_string_slice/harness.skip`
+* `tests/bubas/compile/t15_string_array_slice/harness.skip`
 
 ## Remaining Work
 
@@ -62,7 +66,8 @@ Known skipped or special cases:
 | math library runtime polish | remaining BIR-8 | `docs/to-do.md` |
 | `RND` | remaining BIR-8 | `docs/to-do.md` |
 | BASIC runtime errors | remaining BIR-8 | `docs/to-do.md` |
-| string arrays and slices | skipped tests | `tests/bubas/programs/t13_*`, `t14_*`, `t15_*` |
+| string arrays and slices | skipped tests | `tests/bubas/compile/t13_*`, `t14_*`, `t15_*` |
+| `DEF FN` runtime behavior | skipped compile test | `tests/bubas/compile/t08_def_fn/` |
 
 ## Validation Expectation
 
@@ -73,5 +78,11 @@ python tests/bubas/harness/run_parse.py
 python tests/bubas/harness/run_compile.py
 ```
 
+Preferred unified form:
+
+```text
+python tests/harness/python/test.py bubas all
+```
+
 The compile harness compares dynamic and hardcoded modes and checks stdout
-against goldens when present.
+against per-case goldens.

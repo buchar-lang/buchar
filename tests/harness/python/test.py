@@ -10,8 +10,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description="Unified entry point for repository Python test harnesses."
     )
-    parser.add_argument("language", choices=["pascalli"], help="language test family")
-    parser.add_argument("suite", choices=["frontend", "sem", "all"], help="test suite")
+    parser.add_argument("language", choices=["pascalli", "bubas"], help="language test family")
+    parser.add_argument("suite", choices=["frontend", "sem", "compile", "all"], help="test suite")
     parser.add_argument("--update", action="store_true", help="update golden files instead of checking them")
     parser.add_argument("--write-missing", action="store_true", help="write missing golden files during update")
     parser.add_argument("--force", action="store_true", help="overwrite golden files during update")

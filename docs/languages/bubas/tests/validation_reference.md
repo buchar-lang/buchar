@@ -2,60 +2,94 @@
 
 ## Sources of Truth
 
-* `tests/bubas/harness/run_parse.py`
-* `tests/bubas/harness/run_compile.py`
-* `tests/bubas/programs/`
-* `tests/bubas/golden/`
-* `tests/bubas/compile_golden/`
+* `tests/harness/python/test.py`
+* `tests/harness/python/run_bubas_frontend.py`
+* `tests/harness/python/run_bubas_compile.py`
+* `tests/harness/python/bubas_frontend.py`
+* `tests/harness/python/bubas_compile.py`
+* `tests/bubas/cases/`
+* `tests/bubas/compile/`
 
-## Parse Harness
+## Primary Harness
+
+BUBAS has two test tiers matching the Pascalli harness model:
+
+* frontend lexer/parser snapshot tests under `tests/bubas/cases`;
+* full compile parity tests under `tests/bubas/compile`.
+
+Use the frontend tier for fast grammar, token, AST-shape, and parser stability
+checks. Use the compile tier as the authoritative behavior harness for currently
+implemented BUBAS features.
+
+## Frontend Harness
 
 Run:
 
 ```powershell
-python tests/bubas/harness/run_parse.py
+python tests/harness/python/test.py bubas frontend
 ```
 
-Optional filters are filename fragments:
+Optional filter:
 
 ```powershell
-python tests/bubas/harness/run_parse.py t01 t09
+python tests/harness/python/test.py bubas frontend --filter t09
 ```
 
-The parse harness runs `bubas parse --print-ast`, strips common output headers,
-and compares the AST dump against `tests/bubas/golden/<program>.txt`.
+The frontend harness discovers `tests/bubas/cases/**/main.bas`, runs lex and
+parse in dynamic and hardcoded modes, compares token snapshots, and compares AST
+snapshots.
+
+Update frontend goldens with:
+
+```powershell
+python tests/harness/python/test.py bubas frontend --update --force
+```
 
 ## Compile Harness
 
 Run:
 
 ```powershell
-python tests/bubas/harness/run_compile.py
+python tests/harness/python/test.py bubas compile
 ```
 
 Optional filter:
 
 ```powershell
-python tests/bubas/harness/run_compile.py t10
+python tests/harness/python/test.py bubas compile --filter t10
 ```
 
-The compile harness compiles every non-skipped `.bas` program in both hardcoded
-and dynamic mode through `bucle compile --language bubas --emit exe`.
+The compile harness discovers `tests/bubas/compile/**/main.bas` except
+directories that contain `harness.skip`.
+
+For every active case, it compiles both modes:
+
+* `bucle compile --mode dynamic --language bubas --emit exe`
+* `bucle compile --mode hardcoded --language bubas --emit exe`
 
 It verifies:
 
 * both modes compile;
 * executable stdout matches between modes;
-* stdout matches `tests/bubas/compile_golden/<program>.txt` when a golden exists.
+* stdout matches `expected.stdout.txt` for normal runtime cases.
+
+Cases containing `compile_only` require successful compilation in both modes but
+do not run the executable. This is used for intentional infinite-loop programs.
+
+Update compile stdout goldens with:
+
+```powershell
+python tests/harness/python/test.py bubas compile --update
+```
 
 Temporary outputs are written under `local/tmp/bubas_compile_harness`.
 
-## Dynamic Mode Syntax
+## Compatibility Wrappers
 
-Dynamic compile mode passes:
+The old commands still work, but they delegate to the unified harness:
 
-```text
---syntax languages/bubas/grammar/bubas.bgsyn
+```powershell
+python tests/bubas/harness/run_parse.py
+python tests/bubas/harness/update_golden.py --force
+python tests/bubas/harness/run_compile.py
 ```
-
-This keeps dynamic parsing aligned with the grammar source.

@@ -6,8 +6,8 @@
 * `languages/bubas/sem/src/passes.cpp`
 * `languages/bubas/sem/src/json_hooks.cpp`
 * `languages/bubas/interface/src/bubas_control_panel.cpp`
-* `tests/harness/python/run_sem.py`
-* `tests/harness/python/run_compile.py`
+* `tests/harness/python/test.py`
+* `tests/harness/python/bubas_compile.py`
 
 ## Current State
 

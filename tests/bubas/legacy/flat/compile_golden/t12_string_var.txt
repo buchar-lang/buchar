@@ -1,0 +1,9 @@
+hello
+world
+greeting: hello
+A
+42
+65
+3.14
+Hi
+104

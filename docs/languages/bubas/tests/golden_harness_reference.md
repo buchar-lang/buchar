@@ -2,59 +2,64 @@
 
 ## Sources of Truth
 
-* `tests/bubas/programs/`
-* `tests/bubas/golden/`
-* `tests/bubas/compile_golden/`
-* `tests/bubas/harness/run_parse.py`
-* `tests/bubas/harness/run_compile.py`
-* `tests/bubas/harness/update_golden.py`
+* `tests/bubas/cases/`
+* `tests/bubas/compile/`
+* `tests/harness/python/bubas_frontend.py`
+* `tests/harness/python/bubas_compile.py`
+* `tests/harness/python/test.py`
 
-## Program Set
+## Frontend Case Layout
 
-The BUBAS test programs are `tests/bubas/programs/t01_*.bas` through
-`t15_*.bas`. Parse goldens exist under `tests/bubas/golden`.
+Frontend parser cases live under `tests/bubas/cases/smoke/<case>/`.
 
-Compile goldens currently exist for:
+Each case contains:
 
-* `t01_let_print`
-* `t03_gosub_return`
-* `t04_for_next`
-* `t05_for_step`
-* `t06_if_then`
-* `t07_input_dim`
-* `t09_string_ops`
-* `t10_expressions`
-* `t11_numeric_array_2d`
-* `t12_string_var`
+* `main.bas`
+* `expected.tokens.txt`
+* `expected.ast.txt`
 
-## Markers
+These tests are for lexer/parser stability and are deliberately narrower than
+the compile harness.
 
-Marker files live beside `.bas` files:
+## Compile Case Layout
 
-* `<name>.skip` excludes a program from the compile harness.
-* `<name>.compile_only` compiles in both modes but does not require execution to
-  terminate.
+Compile parity cases live under `tests/bubas/compile/<case>/`.
 
-Current markers:
+Normal runtime cases contain:
 
-* `t02_goto.compile_only` - infinite loop case.
-* `t13_string_array.skip`
-* `t14_string_slice.skip`
-* `t15_string_array_slice.skip`
+* `main.bas`
+* `expected.stdout.txt`
+
+Special marker files:
+
+* `compile_only` means compile both modes but do not run the executable.
+* `harness.skip` excludes the case from compile validation.
+* `stdin.txt` provides executable stdin when a future case needs it.
+
+## Current Special Cases
+
+* `t02_goto` has `compile_only` because it represents an intentional infinite
+  loop.
+* `t08_def_fn` has `harness.skip` in the compile tier because `DEF FN` lowering
+  is still tracked as remaining work.
+* `t13_string_array`, `t14_string_slice`, and `t15_string_array_slice` have
+  `harness.skip` in the compile tier because those features are not complete.
+
+The skipped cases still have frontend snapshots under `tests/bubas/cases`.
 
 ## Updating Goldens
 
-Parse goldens:
+Frontend goldens:
 
 ```powershell
-python tests/bubas/harness/update_golden.py --write-missing
+python tests/harness/python/test.py bubas frontend --update --force
 ```
 
-Compile goldens:
+Compile stdout goldens:
 
 ```powershell
-python tests/bubas/harness/run_compile.py --write-golden
+python tests/harness/python/test.py bubas compile --update
 ```
 
 Only update goldens after confirming the behavior change is intentional and both
-dynamic and hardcoded compile outputs agree.
+dynamic and hardcoded outputs agree.

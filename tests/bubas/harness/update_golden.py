@@ -1,81 +1,44 @@
 #!/usr/bin/env python3
-"""Bootstrap or refresh golden AST files for the BUBAS parse harness.
 
-Usage:
-  python update_golden.py                   # overwrite all goldens
-  python update_golden.py --write-missing   # only write missing goldens
-  python update_golden.py t01 t09           # filter by name fragment
-"""
-
-import pathlib
-import re
+import argparse
 import subprocess
 import sys
-
-HEADER_RE = re.compile(r"^--\s+(parsing.*|Full AST|Flattened AST)\s*--\s*$")
-
-HERE   = pathlib.Path(__file__).resolve().parent
-ROOT   = next(p for p in [HERE] + list(HERE.parents) if (p / "CMakeLists.txt").exists())
-PROGS  = HERE.parent / "programs"
-GOLDEN = HERE.parent / "golden"
-IS_WIN = sys.platform.startswith("win")
+from pathlib import Path
 
 
-def find_bubas() -> str:
-    import os
-    env = os.environ.get("BUBAS") or os.environ.get("BUBAS_EXE")
-    if env:
-        return env
-    exe = "bubas.exe" if IS_WIN else "bubas"
-    for cand in [
-        ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release" / exe,
-        ROOT / "out" / "build" / "clang-debug-win"   / "bin" / "Debug"   / exe,
-        ROOT / "build" / "Release" / exe,
-        ROOT / "build" / exe,
-    ]:
-        if cand.exists():
-            return str(cand)
-    print("Error: bubas executable not found. Build first or set BUBAS env var.",
-          file=sys.stderr)
-    sys.exit(2)
+ROOT = Path(__file__).resolve().parents[3]
+RUNNER = ROOT / "tests" / "harness" / "python" / "test.py"
 
 
-def run_parse(bubas: str, bas_file: pathlib.Path) -> str:
-    result = subprocess.run(
-        [bubas, "parse", "--print-ast", str(bas_file)],
-        capture_output=True, text=True
-    )
-    raw = (result.stdout or "") + (result.stderr or "")
-    # Strip banner/header lines so goldens don't embed absolute paths.
-    lines = [l for l in raw.splitlines() if not HEADER_RE.match(l.rstrip())]
-    return "\n".join(lines).strip() + "\n"
+def run_update(path_or_filter: str | None, write_missing: bool, force: bool) -> int:
+    cmd = [sys.executable, str(RUNNER), "bubas", "frontend", "--update"]
+    if path_or_filter:
+        candidate = ROOT / "tests" / "bubas" / "cases" / "smoke" / path_or_filter
+        cmd += ["--path", str(candidate if candidate.exists() else path_or_filter)]
+    if write_missing:
+        cmd.append("--write-missing")
+    if force:
+        cmd.append("--force")
+    return subprocess.run(cmd, cwd=ROOT).returncode
 
 
-def main():
-    args = sys.argv[1:]
-    write_missing = "--write-missing" in args
-    fragments = [a for a in args if not a.startswith("--")]
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Compatibility wrapper for BUBAS frontend golden updates.")
+    parser.add_argument("patterns", nargs="*")
+    parser.add_argument("--write-missing", action="store_true")
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args()
 
-    bubas = find_bubas()
-    GOLDEN.mkdir(parents=True, exist_ok=True)
+    force = args.force or not args.write_missing
+    if not args.patterns:
+        return run_update(None, args.write_missing, force)
 
-    bas_files = sorted(PROGS.glob("*.bas"))
-    if fragments:
-        bas_files = [f for f in bas_files if any(frag in f.name for frag in fragments)]
-
-    written = skipped = 0
-    for bas in bas_files:
-        golden_path = GOLDEN / (bas.stem + ".txt")
-        if write_missing and golden_path.exists():
-            skipped += 1
-            continue
-        output = run_parse(bubas, bas)
-        golden_path.write_text(output, encoding="utf-8")
-        print(f"  wrote {golden_path.name}")
-        written += 1
-
-    print(f"Done — {written} written, {skipped} skipped.")
+    ok = True
+    for pattern in args.patterns:
+        completed = run_update(pattern, args.write_missing, force)
+        ok = completed == 0 and ok
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

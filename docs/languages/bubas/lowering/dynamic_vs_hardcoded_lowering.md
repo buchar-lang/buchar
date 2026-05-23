@@ -6,7 +6,8 @@
 * `languages/bubas/lowering/src/bir_lowerer.cpp`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
-* `tests/bubas/harness/run_compile.py`
+* `tests/harness/python/test.py`
+* `tests/harness/python/bubas_compile.py`
 * `docs/languages/bubas/bubas_state_machine.md`
 
 ## Current Parity Model
@@ -33,7 +34,7 @@ For every new BUBAS lowering feature:
 
 ## Validation Standard
 
-Use `tests/bubas/harness/run_compile.py`. It is the relevant gate because BUBAS
+Use `python tests/harness/python/test.py bubas compile`. It is the relevant gate because BUBAS
 semantic output is intentionally sparse and the important equivalence is at BIR,
 LLVM IR, object/executable, and stdout levels.
 
