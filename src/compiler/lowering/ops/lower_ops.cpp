@@ -2359,7 +2359,13 @@ void impl_emit_f64_const(LoweringContext& C,
 static ValueId f64_from_bool(LoweringContext& C, ValueId cond) {
   if (!C.currentFn) return C.B.const_f64(0.0);
   auto* preBB  = C.B.BB;
+  // Hoist the alloca to the function entry block so LLVM mem2reg can promote it.
+  // Without this, each re-entry of a loop-body block allocates fresh stack space,
+  // causing unbounded stack growth and eventual stack overflow at runtime.
+  auto* savedBB = C.B.BB;
+  if (C.allocaBlock) C.B.positionAtEnd(C.allocaBlock);
   ValueId slot = C.B.alloca_ty(C.B.typeF64());
+  if (C.allocaBlock) C.B.positionAtEnd(savedBB);
   C.B.store_ty(C.B.typeF64(), slot, C.B.const_f64(0.0));
   auto& trueBlk  = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.true"));
   auto& mergeBlk = C.B.createBlock(*C.currentFn, C.freshLabel("boolconv.merge"));
