@@ -1,4 +1,4 @@
-# BUCLE Grammar Language (BNF) — Reference (v0.4)
+# BUCLE Grammar Language (BGL) — Reference (v0.4)
 
 A compact, declarative grammar notation used by **SyntaxParser** to build an NFA-like rule graph (**TNode**/**TRule**) and to hook tiny **AST Assembler** snippets that construct the final AST via the **ASTComputer**.
 

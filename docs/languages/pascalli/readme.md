@@ -14,6 +14,7 @@ lowering, BIR-to-LLVM, runtime helpers, units, and parity validation.
 * [Generated and Handmade Files](overview/generated_and_handmade_files.md)
 * [Grammar Overview](grammar/grammar_overview.md)
 * [Grammar Reference](grammar/grammar_reference.md)
+* [Grammar Rules Reference](grammar/grammar_rules_reference.md)
 * [Includes and Modules](grammar/includes_and_modules.md)
 * [Lexical Conventions](grammar/lexical_conventions.md)
 * [Syntax to AST Mapping](grammar/syntax_to_ast_mapping.md)
