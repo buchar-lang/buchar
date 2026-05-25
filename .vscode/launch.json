@@ -169,12 +169,15 @@
       "preLaunchTask": "CMake: build"
     },
     {
-      "name": "Run lexer_demo",
+      "name": "Run bubas compile",
       "type": "cppvsdbg",
       "request": "launch",
       "program": "${command:cmake.launchTargetPath}",
       "args": [
-        "${workspaceFolder}/src/tests/fixtures/lexer/syntax/grammar_buchar.001.input.syn"
+        "compile",
+        "--output-dir", "out/ir",
+        "--emit", "exe",
+        "${workspaceFolder}/examples/bubas/04_compute_pi_nmax/main.bas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
