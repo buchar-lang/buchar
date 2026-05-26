@@ -6,13 +6,15 @@
 
 #include <bucle/compiler/dyn-lower/validator.hpp>
 
+#include <mutex>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace bucle::lower {
 namespace {
 
-// Current canonical lowering opcode sets (updated for T-1 shared impl architecture).
-// Any opcode not in these sets is rejected by validateLoweringPackage.
+// Core opcode allowlists — language-agnostic ops only.
+// Language-specific ops are registered via registerLanguageOpcodes.
 // Keep in sync with: lower_ops.hpp/cpp (impl functions) and
 //                    emit_lower_package.cpp (emit_lower_step_body).
 
@@ -30,25 +32,6 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_address_of",
   "lower_nil",
   "lower_set_literal",
-  "emit_raw_cstr",
-  // f64-typed opcodes (no sem required)
-  "emit_f64_const",
-  "emit_f64_unary",
-  "emit_f64_binary",
-  "load_f64_var",
-  // BUBAS array opcodes (no sem type system required)
-  "lower_bubas_array_access",
-  // BUBAS string opcodes (BIR-6)
-  "lower_bubas_string_literal",
-  "lower_bubas_identifier",
-  "lower_bubas_binary_op",
-  "lower_bubas_string_unary_fn",
-  "lower_bubas_string_arg_numeric_fn",
-  // BUBAS user-defined function call (BIR-7)
-  "lower_bubas_fn_call",
-  // BUBAS math functions and RND (BIR-8)
-  "lower_bubas_numeric_unary_fn",
-  "lower_bubas_rnd"
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {
@@ -69,38 +52,46 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_routine_decl",
   "lower_new_stmt",
   "lower_dispose_stmt",
-  // FOR / NEXT opcodes
-  "lower_sm_for",
-  "lower_sm_next",
-  // GOTO-style state-machine opcodes
-  "lower_sm_program",
-  "lower_sm_goto",
-  "lower_sm_gosub",
-  "lower_sm_return",
-  // f64-typed / BASIC opcodes (no sem required)
-  "lower_basic_if",
-  "lower_f64_assign",
-  "lower_basic_stop",
-  "lower_basic_print",
-  "lower_basic_program",
-  // BUBAS array opcodes
-  "lower_bubas_dim",
-  // BUBAS string assignment opcode (BIR-6)
-  "lower_bubas_assign",
-  // BUBAS user-defined function declaration (BIR-7)
-  "lower_bubas_def_fn",
-  // BUBAS INPUT statement (BIR-8)
-  "lower_bubas_input"
 };
+
+// Language-specific opcode registry — keyed by LoweringPackage::language.
+struct LangOpcodeSet {
+  std::unordered_set<std::string> exprOpcodes;
+  std::unordered_set<std::string> stmtOpcodes;
+};
+
+using LangOpcodeMap = std::unordered_map<std::string, LangOpcodeSet>;
+
+LangOpcodeMap& getLangOpcodeMap() {
+  static LangOpcodeMap* m = new LangOpcodeMap();
+  return *m;
+}
+
+std::mutex& getLangOpcodeMutex() {
+  static std::mutex* mu = new std::mutex();
+  return *mu;
+}
 
 bool validate_instruction(const LoweringPackage& package,
                           const LoweringInstruction& step,
                           const std::string& mode,
                           std::string* err) {
-  const auto& opcodes = (mode == "expr") ? kExprOpcodes : kStmtOpcodes;
-  if (opcodes.find(step.op) == opcodes.end()) {
-    if (err) *err = "Unsupported lowering opcode '" + step.op + "' for mode '" + mode + "'.";
-    return false;
+  const auto& coreOpcodes = (mode == "expr") ? kExprOpcodes : kStmtOpcodes;
+  if (coreOpcodes.find(step.op) == coreOpcodes.end()) {
+    bool found = false;
+    {
+      std::lock_guard<std::mutex> lock(getLangOpcodeMutex());
+      auto it = getLangOpcodeMap().find(package.language);
+      if (it != getLangOpcodeMap().end()) {
+        const auto& langSet = (mode == "expr") ? it->second.exprOpcodes
+                                               : it->second.stmtOpcodes;
+        found = langSet.count(step.op) > 0;
+      }
+    }
+    if (!found) {
+      if (err) *err = "Unsupported lowering opcode '" + step.op + "' for mode '" + mode + "'.";
+      return false;
+    }
   }
   if (step.op == "invoke_hook") {
     if (!step.args.is_object() || !step.args.contains("hook")) {
@@ -160,6 +151,15 @@ bool validateLoweringPackage(const LoweringPackage& package, std::string* err) {
   }
   if (err) err->clear();
   return true;
+}
+
+void registerLanguageOpcodes(const std::string& lang,
+                             std::unordered_set<std::string> exprOpcodes,
+                             std::unordered_set<std::string> stmtOpcodes) {
+  std::lock_guard<std::mutex> lock(getLangOpcodeMutex());
+  auto& entry = getLangOpcodeMap()[lang];
+  entry.exprOpcodes = std::move(exprOpcodes);
+  entry.stmtOpcodes = std::move(stmtOpcodes);
 }
 
 } // namespace bucle::lower

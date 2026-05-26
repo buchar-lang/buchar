@@ -106,59 +106,6 @@ upstream (frontend, AST, BIR, semantics) is clean.
 
 ---
 
-#### SEP-1 — Validator Decoupling
-
-**What:** Replace the monolithic opcode allowlists in `validator.cpp` with a
-registration API. Each language registers its supplemental opcodes when its
-lowering package initialises. The validator accepts the core set ∪ the registered
-set for the package's language. No behaviour changes; only ownership of the
-allowlist entries moves.
-
-**Bootstrap after context compaction:**
-```
-Read:    docs/references/architecture/source_of_truth_map.md
-         docs/languages/bubas/lowering/lowering_overview.md
-Inspect: src/compiler/dyn-lower/validator.cpp (lines 19–94 = allowlists to shrink)
-         include/bucle/compiler/dyn-lower/validator.hpp
-         languages/bubas/lowering/src/dynamic_lowerer.cpp (registration call site)
-```
-
-**Files changed:**
-- `include/bucle/compiler/dyn-lower/validator.hpp`
-  Add: `void registerLanguageOpcodes(const std::string& lang,
-       std::unordered_set<std::string> exprOpcodes,
-       std::unordered_set<std::string> stmtOpcodes);`
-- `src/compiler/dyn-lower/validator.cpp`
-  Implement registration (global registry keyed by lang string).
-  Shrink `kExprOpcodes` / `kStmtOpcodes` to generic + PASCALLI-named ops only
-  (remove all 24 BUBAS/BASIC entries).
-  In `validateLoweringPackage`: merge registered opcodes for the package language
-  before the opcode lookup.
-- `languages/bubas/lowering/src/dynamic_lowerer.cpp`
-  Add call to `registerLanguageOpcodes("bubas", {…expr…}, {…stmt…})` on
-  lowering package initialisation.
-
-**New files:** none
-
-**Parity impact:** None. The validator only checks package legality before
-compilation begins; neither pipeline path is affected at runtime.
-
-**Validation:**
-```
-cmake --build out\build\clang-release-win -- -j 1
-python tests/harness/python/run_sem.py
-```
-Also verify BUBAS compile tests still pass.
-
-**Documentation updates at completion:**
-- `docs/references/architecture/source_of_truth_map.md`
-  Update Lowering opcode behaviour row: validator ownership is now split
-  (core set in `validator.cpp`; BUBAS set registered by BUBAS dynamic lowerer).
-- `docs/languages/bubas/lowering/lowering_overview.md`
-  Add note: BUBAS ops are registered via `registerLanguageOpcodes` at startup.
-
----
-
 #### SEP-2 — Runtime Segregation
 
 **What:** Move all PASCALLI and BUBAS runtime-definer functions out of

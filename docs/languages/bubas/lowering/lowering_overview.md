@@ -46,6 +46,15 @@ BUBAS lowering currently covers:
 Open items from `docs/to-do.md` include `INPUT`, math functions, `RND`,
 runtime error handling, and remaining runtime polish (`DEF FN` is complete as of BIR-7).
 
+## Opcode Registration
+
+BUBAS lowering opcodes are not in the core `validator.cpp` allowlists.
+`languages/bubas/lowering/src/dynamic_lowerer.cpp` calls
+`registerLanguageOpcodes("bubas", exprSet, stmtSet)` at static-init time so that
+`validateLoweringPackage` accepts them when the package's `language` field is
+`"bubas"`. Any new BUBAS op must be added to both this registration call and the
+`bubas_lower.json` contract.
+
 ## Data Model
 
 BUBAS does not currently depend on a rich semantic context. Its lowering uses

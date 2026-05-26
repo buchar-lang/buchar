@@ -43,7 +43,7 @@ final source of truth.
 | Semantic contract | `languages/<lang>/sem/<lang>_sem.json` | `out/generated/languages/<lang>/sem` | dynamic semantic interpreter and generated sem build |
 | Lowering contract | `languages/<lang>/lowering/<lang>_lower.json` | `out/generated/languages/<lang>/lowering` | dynamic lowering interpreter and generated lower build |
 | Semantic helper behavior | `src/compiler/sem/`, `include/bucle/compiler/sem/` | generated sem passes may call helpers | `run_sem.py` parity harness |
-| Lowering opcode behavior | `src/compiler/dyn-lower/`, `include/bucle/compiler/lowering/ops/`, `src/gen/emit_lower_package.cpp` | generated lowering C++ | dynamic/hardcoded compile comparison |
+| Lowering opcode behavior | `src/compiler/dyn-lower/`, `include/bucle/compiler/lowering/ops/`, `src/gen/emit_lower_package.cpp` | generated lowering C++ | dynamic/hardcoded compile comparison. Core allowlists in `validator.cpp` contain only language-agnostic ops; language-specific ops are registered via `registerLanguageOpcodes` in each language's `dynamic_lowerer.cpp`. BUBAS ops are registered by `languages/bubas/lowering/src/dynamic_lowerer.cpp`. |
 | BIR data model | `include/bucle/compiler/bir/`, `src/bir/` | textual BIR dumps | `bucle compile --emit bir` |
 | LLVM backend | `src/llvm/`, LLVM integration code | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |
 | Submit behavior | `languages/<lang>/manifest.json`, `src/tools/bucle/commands/submit_command.*` | promoted files under `languages/<lang>/` | targeted `bucle submit --what <artifact>` |
