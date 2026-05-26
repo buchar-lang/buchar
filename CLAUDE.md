@@ -179,6 +179,86 @@ Unit object files are linked together with a program object file. Runtime helper
 **P6 — Every new test case must pass the full dynamic==hardcoded harness from day one.**
 Design features so both pipelines produce identical output before committing test goldens. The harness (`run_sem.py`) verifies dynamic==hardcoded for every discovered case and there is no permanent mechanism to bypass that check — only `harness.skip` exists for compile-error cases that cannot produce output at all. Goldens must be captured from the dynamic pipeline output (which is authoritative when parity holds) and must include all artifacts: sem, bir, ll, stdout.
 
+### Language authoring contract
+
+These rules govern how semantic passes and lowering ops are designed for any
+language implemented on BUCLE. They exist to prevent the recurrence of the
+core / language contamination audited in May 2026 (see `docs/to-do.md` SEP
+phase). Apply them whenever a new language feature introduces a new op, a new
+runtime helper, or new lowering context state.
+
+**LA1 — Language-specific code belongs in `languages/<lang>/`, never in BUCLE core.**
+Never add a function, data structure, field, or declaration to BUCLE core
+infrastructure (`include/bucle/`, `src/compiler/`, `src/gen/`) that names,
+assumes, or encodes behaviour specific to one language. Violations include:
+naming a runtime function with a language prefix inside a core file, adding a
+field to `LoweringContext` for one language's use, or hardcoding a language's
+type representation or runtime function name inside a generic op.
+
+**LA2 — Classify every new lowering op as Tier A, B, or C before implementing it.**
+
+- **Tier A — Truly generic:** logic and all runtime calls are language-agnostic.
+  No function names hardcoded. Belongs in `bucle_lower_ops`.
+  Examples: `lower_if`, `lower_while`, `lower_assign`, `emit_const_i1`.
+
+- **Tier B — Parameterised generic:** logic is shared; one or more runtime
+  function names differ per language. Names are passed as parameters sourced
+  from the language's `lower.json` contract — the same mechanism as
+  `lower_call_stmt`'s `writeFns`/`readFns`. Belongs in `bucle_lower_ops`.
+  Examples: `emit_const_cstr` (string-from-literal fn), `emit_unary_op`
+  (builtin fn map), `lower_program` (runtime init fn list).
+
+- **Tier C — Language-specific:** the logic itself is language-specific, not
+  just the function names. Belongs in `languages/<lang>/lowering/`.
+  Examples: BUBAS state-machine ops, BUBAS f64-typed variable ops.
+
+When unsure whether an op is Tier B or Tier C, prefer Tier B with parameters.
+Never add a Tier C op to core. If a Tier C op might be useful to a second
+language in the future, design it as Tier B from the start.
+
+**LA3 — Language-specific lowering context state belongs in a language subclass.**
+`bucle::lower::LoweringContext` is the generic execution context. Language-specific
+execution state (named variable slots, string type discriminators, state-machine
+program counters, etc.) belongs in a subclass under
+`languages/<lang>/lowering/include/`. Both the language's dynamic lowerer and
+its generated hardcoded engine construct the subclass. The generic interpreter
+dispatches language-specific ops through a registered supplemental dispatcher
+that downcasts to the language subclass.
+Never promote a language-specific field into `LoweringContext`.
+
+**LA4 — Language-specific runtime helpers belong in the language's runtime file.**
+All LLVM-materialising functions for language-specific runtime calls belong in
+`languages/<lang>/lowering/src/<lang>_runtime.cpp`. Register them via
+`registerLanguageRuntime("<lang>", callback)` so `materializeBuiltinRuntime`
+dispatches to them. Never add `define<Lang>*BodyIfNeeded` calls to
+`llvm_runtime.cpp`.
+
+The core runtime retains only: CRT wrappers (`getOrCreatePrintf` etc.), generic
+write/read helpers (`write_i64`, `write_f64`, `write_bool`, `write_char`,
+`write_newline`, `read_i64`, `read_f64`, `read_line`), and the ARC infrastructure
+(`defineBucleArc*`).
+
+**LA5 — Language-specific ops obey a three-site rule, extended for language tiers.**
+For Tier C (language-specific) ops, the three canonical definition sites are:
+
+1. Language's supplemental validator registration (`registerLanguageOpcodes`) — declares the op legal.
+2. Language's supplemental interpreter dispatcher (`registerLangOpcodeDispatcher`) — executes the op in dynamic mode.
+3. Language's emitter supplement in `emit_lower_package.cpp` — emits the hardcoded C++ call in the generated engine.
+
+Also update the node → op mapping in `languages/<lang>/lowering/<lang>_lower.json`,
+then regenerate and submit. All four changes are a single atomic commit.
+
+For Tier B (parameterised) ops: no new C++ definition sites. Update only the
+language's `lower.json` contract with the required function-name parameters, then
+regenerate and submit.
+
+**LA6 — Both pipeline paths must produce identical output for language-specific ops.**
+The same P6 parity requirement applies to language-specific (Tier C) ops.
+The dynamic interpreter's registered dispatcher must produce identical BIR and
+executable output to the hardcoded generated engine. No permanent harness skips
+for correctly implemented ops. Validate with `python tests/harness/python/run_sem.py`
+before considering a feature complete.
+
 ---
 
 ## Canonical source-of-truth rules
