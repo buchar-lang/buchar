@@ -6,6 +6,8 @@
 
 #include <bucle/langs/bubas/lowering/lowering_engine.hpp>
 #include <bucle/compiler/lowering/ops/lower_ops.hpp>
+#include <bucle/langs/bubas/lowering/context.hpp>
+#include <bucle/langs/bubas/lowering/bubas_lower_ops.hpp>
 
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
@@ -70,7 +72,7 @@ static bool node_type_matches(
 
 class GeneratedLowerer {
 public:
-  explicit GeneratedLowerer(::bucle::lower::LoweringContext& C) : C_(C) {
+  explicit GeneratedLowerer(::bucle::langs::bubas::lowering::Context& C) : C_(C) {
     C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};
     C_.lowerStmtCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerStatement(n);};
   }
@@ -124,83 +126,83 @@ public:
   }
 
   void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_assign(C_, node, "TARGET", "VALUE");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_assign(C_, node, "TARGET", "VALUE");
   }
 
   void exec_UnaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_f64_unary(C_, node, "oper", "OPERAND");
+    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_unary(C_, node, "oper", "OPERAND");
   }
 
   void exec_NumberASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_f64_const(C_, node, "value");
+    ::bucle::langs::bubas::lowering::ops::impl_emit_f64_const(C_, node, "value");
   }
 
   void exec_ArrayAccessASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_array_access(C_, node, "ARRAY_VAR", "INDEX", "role");
   }
 
   void exec_ReturnStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_return(C_, node);
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_return(C_, node);
   }
 
   void exec_GosubStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_gosub(C_, node, "TARGET");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_gosub(C_, node, "TARGET");
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_binary_op(C_, node, "oper", "LHS", "RHS");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_binary_op(C_, node, "oper", "LHS", "RHS");
   }
 
   void exec_DimStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_dim(C_, node, "IDENT", "DIMENSIONS");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_dim(C_, node, "IDENT", "DIMENSIONS");
   }
 
   void exec_FunctionCallASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_fn_call(C_, node, "CALLEE", "ARGUMENTS");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_fn_call(C_, node, "CALLEE", "ARGUMENTS");
   }
 
   void exec_ForStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_for(C_, node, "VARIABLE", "FROM", "TO", "STEP");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_for(C_, node, "VARIABLE", "FROM", "TO", "STEP");
   }
 
   void exec_IfStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_basic_if(C_, node, "CONDITION", "THEN_BRANCH");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_if(C_, node, "CONDITION", "THEN_BRANCH");
   }
 
   void exec_FunctionDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_def_fn(C_, node, "NAME", "PARAMETERS", "BODY");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_def_fn(C_, node, "NAME", "PARAMETERS", "BODY");
   }
 
   void exec_GotoStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_goto(C_, node, "TARGET");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_goto(C_, node, "TARGET");
   }
 
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_identifier(C_, node, "identifier", "role");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_identifier(C_, node, "identifier", "role");
   }
 
   void exec_InputStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_input(C_, node, "TARGET");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_input(C_, node, "TARGET");
   }
 
   void exec_PrintStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_basic_print(C_, node, "SEQUENCE", "bubas_print_number", "bubas_print_string", "bubas_print_newline", "bubas_print_tab");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_print(C_, node, "SEQUENCE", "bubas_print_number", "bubas_print_string", "bubas_print_newline", "bubas_print_tab");
   }
 
   void exec_NextStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_next(C_, node, "VARIABLE");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_next(C_, node, "VARIABLE");
   }
 
   void exec_StringArgNumericFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_string_arg_numeric_fn(C_, node, "name", "ARG");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_arg_numeric_fn(C_, node, "name", "ARG");
   }
 
   void exec_NumericUnaryFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_numeric_unary_fn(C_, node, "name", "ARG");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_numeric_unary_fn(C_, node, "name", "ARG");
   }
 
   void exec_ProgramBlockASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_sm_program(C_, node, "LINES");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_sm_program(C_, node, "LINES");
   }
 
   void exec_ProgramLineASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -208,23 +210,23 @@ public:
   }
 
   void exec_RandomNumberASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_rnd(C_, node);
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_rnd(C_, node);
   }
 
   void exec_StopStatementASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_basic_stop(C_, node);
+    ::bucle::langs::bubas::lowering::ops::impl_lower_basic_stop(C_, node);
   }
 
   void exec_StringASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_string_literal(C_, node, "text");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_literal(C_, node, "text");
   }
 
   void exec_StringUnaryFunctionASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_bubas_string_unary_fn(C_, node, "name", "ARG");
+    ::bucle::langs::bubas::lowering::ops::impl_lower_bubas_string_unary_fn(C_, node, "name", "ARG");
   }
 
 private:
-  ::bucle::lower::LoweringContext& C_;
+  ::bucle::langs::bubas::lowering::Context& C_;
 };
 
 } // namespace
@@ -233,7 +235,7 @@ void generated_lower_entry(
     const ::bucle::ast::BaseASTNode& root,
     ::bucle::bir::Module& mod,
     const ::bucle::sem::Context* sem) {
-  ::bucle::lower::LoweringContext C(mod, sem);
+  ::bucle::langs::bubas::lowering::Context C(mod, sem);
   GeneratedLowerer lowerer(C);
   lowerer.lowerStatement(&root);
 }

@@ -21,13 +21,33 @@
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 
+#include <functional>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 using namespace bucle::bir;
 
 namespace bucle::lower {
+
+namespace {
+
+using LangDispatcherFn = std::function<bool(const std::string&,
+                                             LoweringContext&,
+                                             const ::bucle::ast::BaseASTNode&,
+                                             const LoweringInstruction&)>;
+
+std::unordered_map<std::string, LangDispatcherFn>& lang_dispatchers() {
+  static std::unordered_map<std::string, LangDispatcherFn> s;
+  return s;
+}
+
+} // namespace
+
+void registerLangOpcodeDispatcher(const std::string& lang, LangDispatcherFn dispatcher) {
+  lang_dispatchers()[lang] = std::move(dispatcher);
+}
 namespace {
 
 // ---- Dispatch-level helpers (not shared with the hardcoded path) ----
@@ -449,206 +469,12 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
-  if (op == "emit_raw_cstr") {
-    ops::impl_emit_raw_cstr(C_, node, args.value("fieldName", "text"));
-    return true;
-  }
-
-  // ---- f64-typed / BASIC opcodes ----
-
-  if (op == "emit_f64_const") {
-    ops::impl_emit_f64_const(C_, node, args.value("valueField", "value"));
-    return true;
-  }
-
-  if (op == "emit_f64_unary") {
-    ops::impl_emit_f64_unary(C_, node,
-      args.value("operField",    "oper"),
-      args.value("operandField", "OPERAND"));
-    return true;
-  }
-
-  if (op == "emit_f64_binary") {
-    ops::impl_emit_f64_binary(C_, node,
-      args.value("operField", "oper"),
-      args.value("lhsField",  "LHS"),
-      args.value("rhsField",  "RHS"));
-    return true;
-  }
-
-  if (op == "load_f64_var") {
-    ops::impl_load_f64_var(C_, node,
-      args.value("identField", "identifier"),
-      args.value("roleField",  "role"),
-      args.value("addrRole",   "assignment_target"));
-    return true;
-  }
-
-  // ---- FOR / NEXT opcodes ----
-
-  if (op == "lower_sm_for") {
-    ops::impl_lower_sm_for(C_, node,
-      args.value("varField",  "VARIABLE"),
-      args.value("fromField", "FROM"),
-      args.value("toField",   "TO"),
-      args.value("stepField", "STEP"));
-    return true;
-  }
-
-  if (op == "lower_sm_next") {
-    ops::impl_lower_sm_next(C_, node, args.value("varField", "VARIABLE"));
-    return true;
-  }
-
-  // ---- GOTO-style state-machine opcodes ----
-
-  if (op == "lower_sm_program") {
-    ops::impl_lower_sm_program(C_, node, args.value("linesField", "LINES"));
-    return true;
-  }
-
-  if (op == "lower_sm_goto") {
-    ops::impl_lower_sm_goto(C_, node, args.value("targetField", "TARGET"));
-    return true;
-  }
-
-  if (op == "lower_sm_gosub") {
-    ops::impl_lower_sm_gosub(C_, node, args.value("targetField", "TARGET"));
-    return true;
-  }
-
-  if (op == "lower_sm_return") {
-    ops::impl_lower_sm_return(C_, node);
-    return true;
-  }
-
-  if (op == "lower_basic_if") {
-    ops::impl_lower_basic_if(C_, node,
-      args.value("conditionField", "CONDITION"),
-      args.value("thenField",      "THEN_BRANCH"));
-    return true;
-  }
-
-  if (op == "lower_f64_assign") {
-    ops::impl_lower_f64_assign(C_, node,
-      args.value("lhsField", "TARGET"),
-      args.value("rhsField", "VALUE"));
-    return true;
-  }
-
-  if (op == "lower_basic_stop") {
-    ops::impl_lower_basic_stop(C_, node);
-    return true;
-  }
-
-  if (op == "lower_basic_print") {
-    ops::impl_lower_basic_print(C_, node,
-      args.value("sequenceField", "SEQUENCE"),
-      args.value("printNumFn",    "bubas_print_number"),
-      args.value("printStrFn",    "bubas_print_string"),
-      args.value("printNlFn",     "bubas_print_newline"),
-      args.value("printTabFn",    "bubas_print_tab"));
-    return true;
-  }
-
-  if (op == "lower_basic_program") {
-    ops::impl_lower_basic_program(C_, node,
-      args.value("linesField", "LINES"));
-    return true;
-  }
-
-  if (op == "lower_bubas_dim") {
-    ops::impl_lower_bubas_dim(C_, node,
-      args.value("identField", "IDENT"),
-      args.value("dimsField",  "DIMENSIONS"));
-    return true;
-  }
-
-  if (op == "lower_bubas_array_access") {
-    ops::impl_lower_bubas_array_access(C_, node,
-      args.value("varField",   "ARRAY_VAR"),
-      args.value("indexField", "INDEX"),
-      args.value("roleField",  "role"));
-    return true;
-  }
-
-  if (op == "lower_bubas_string_literal") {
-    ops::impl_lower_bubas_string_literal(C_, node,
-      args.value("valueField", "text"));
-    return true;
-  }
-
-  if (op == "lower_bubas_identifier") {
-    ops::impl_lower_bubas_identifier(C_, node,
-      args.value("identField", "identifier"),
-      args.value("roleField",  "role"));
-    return true;
-  }
-
-  if (op == "lower_bubas_assign") {
-    ops::impl_lower_bubas_assign(C_, node,
-      args.value("targetField", "TARGET"),
-      args.value("valueField",  "VALUE"));
-    return true;
-  }
-
-  if (op == "lower_bubas_binary_op") {
-    ops::impl_lower_bubas_binary_op(C_, node,
-      args.value("opField",  "oper"),
-      args.value("lhsField", "LHS"),
-      args.value("rhsField", "RHS"));
-    return true;
-  }
-
-  if (op == "lower_bubas_string_unary_fn") {
-    ops::impl_lower_bubas_string_unary_fn(C_, node,
-      args.value("nameField", "name"),
-      args.value("argField",  "ARG"));
-    return true;
-  }
-
-  if (op == "lower_bubas_string_arg_numeric_fn") {
-    ops::impl_lower_bubas_string_arg_numeric_fn(C_, node,
-      args.value("nameField", "name"),
-      args.value("argField",  "ARG"));
-    return true;
-  }
-
-  // ---- BIR-7: User-defined functions ----
-
-  if (op == "lower_bubas_def_fn") {
-    ops::impl_lower_bubas_def_fn(C_, node,
-      args.value("nameField",   "NAME"),
-      args.value("paramsField", "PARAMETERS"),
-      args.value("bodyField",   "BODY"));
-    return true;
-  }
-
-  if (op == "lower_bubas_fn_call") {
-    ops::impl_lower_bubas_fn_call(C_, node,
-      args.value("calleeField",    "CALLEE"),
-      args.value("argumentsField", "ARGUMENTS"));
-    return true;
-  }
-
-  // ---- BIR-8: INPUT, math functions, RND ----
-
-  if (op == "lower_bubas_input") {
-    ops::impl_lower_bubas_input(C_, node,
-      args.value("targetField", "TARGET"));
-    return true;
-  }
-
-  if (op == "lower_bubas_numeric_unary_fn") {
-    ops::impl_lower_bubas_numeric_unary_fn(C_, node,
-      args.value("nameField", "name"),
-      args.value("argField",  "ARG"));
-    return true;
-  }
-
-  if (op == "lower_bubas_rnd") {
-    ops::impl_lower_bubas_rnd(C_, node);
-    return true;
+  // Try the language-specific dispatcher registered via registerLangOpcodeDispatcher.
+  {
+    const auto& dispatchers = lang_dispatchers();
+    auto it = dispatchers.find(pkg_.language);
+    if (it != dispatchers.end() && it->second(op, C_, node, step))
+      return true;
   }
 
   err_ = "Unimplemented lowering opcode: " + op;

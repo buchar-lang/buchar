@@ -31,6 +31,7 @@ if(TARGET bucle_lang_bubas)
     languages/bubas/lowering/src/context.cpp
     languages/bubas/lowering/src/lower_hooks.cpp
     languages/bubas/lowering/src/dynamic_lowerer.cpp
+    languages/bubas/lowering/src/bubas_lower_ops.cpp
     languages/bubas/lowering/src/bubas_runtime.cpp
   )
   set(_BUBAS_LOWER_INCLUDES "")

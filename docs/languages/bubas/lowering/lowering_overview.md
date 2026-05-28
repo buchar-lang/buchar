@@ -9,9 +9,11 @@ flow statements update a program counter before branching back to dispatch.
 * `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract; 22 nodeHooks
 * `languages/bubas/manifest.json` — wires `bubas_lower.json` as `"lower"` section
 * `languages/bubas/lowering/src/package.cpp` — generated from `bubas_lower.json`; dynamic pipeline registry
-* `languages/bubas/lowering/src/lowering_engine.cpp` — generated from `bubas_lower.json`; hardcoded `GeneratedLowerer` dispatch
+* `languages/bubas/lowering/src/lowering_engine.cpp` — generated from `bubas_lower.json`; hardcoded `GeneratedLowerer` dispatch; constructs `bubas::lowering::Context`
 * `languages/bubas/lowering/src/bir_lowerer.cpp` — handwritten visitor; kept for reference but no longer called
-* `languages/bubas/lowering/src/dynamic_lowerer.cpp`
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp` — registers dynamic lowerer, language opcodes, and the BUBAS opcode dispatcher
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp` — all 29 BUBAS Tier C op implementations (SEP-3a)
+* `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` — BUBAS Tier C op declarations
 * `languages/bubas/lowering/src/context.cpp`
 * `include/bucle/compiler/lowering/context.hpp`
 * `docs/languages/bubas/bubas_state_machine.md`
@@ -55,9 +57,28 @@ BUBAS lowering opcodes are not in the core `validator.cpp` allowlists.
 `"bubas"`. Any new BUBAS op must be added to both this registration call and the
 `bubas_lower.json` contract.
 
+## Op Dispatch (SEP-3a)
+
+BUBAS Tier C op implementations live in `bubas_lower_ops.cpp` (namespace
+`bucle::langs::bubas::lowering::ops`). Both pipeline paths call these functions
+through different entry points:
+
+* **Dynamic path**: `dynamic_lowerer.cpp` registers a `bubas_dispatcher` function
+  via `registerLangOpcodeDispatcher("bubas", ...)`. The generic
+  `LoweringInterpreter::execStep` falls through to this dispatcher after exhausting
+  Tier A generic ops. The dispatcher performs a `static_cast<Context&>` from the
+  base `LoweringContext&` — safe because the BUBAS dynamic lowerer always
+  constructs `bubas::lowering::Context` before invoking the interpreter.
+
+* **Hardcoded path**: `lowering_engine.cpp`'s `GeneratedLowerer` constructs and
+  holds a `bubas::lowering::Context&`. Its exec methods call BUBAS ops directly
+  via `::bucle::langs::bubas::lowering::ops::impl_*`. The generic Tier A op
+  `impl_lower_sequence_stmts` is called via `::bucle::lower::ops::`.
+
 ## Data Model
 
-BUBAS does not currently depend on a rich semantic context. Its lowering uses
-shared `LoweringContext` fields for named numeric slots, string slots, arrays,
-string flags, state-machine program counter, GOSUB stack, FOR loop records, and
-the entry-block alloca insertion point.
+BUBAS lowering uses `bubas::lowering::Context` (extends `LoweringContext`) for
+all state. The BUBAS-specific execution fields (`namedSlots`, `strSlots`,
+`arraySlots`, `arrayDims`, `isStr`, `forLoops`, `allocaBlock`, `pcSlot`,
+`gosubStk`, `gosubSp`, `smDispatch`, `smNextLine`) currently live in the base
+`LoweringContext`; they will move to the subclass in SEP-3c.

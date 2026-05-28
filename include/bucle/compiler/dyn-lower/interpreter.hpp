@@ -11,9 +11,27 @@
 #include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 
+#include <functional>
 #include <string>
 
 namespace bucle::lower {
+
+// Register a language-specific opcode dispatcher.
+// When the generic interpreter fails to match an opcode, it calls the
+// dispatcher registered for the package's language (if any).  The dispatcher
+// receives the opcode string, the shared LoweringContext, the current AST node,
+// and the full LoweringInstruction (including args).  It must return true if it
+// handled the opcode, false if it did not recognise it.
+//
+// Languages that use a context subclass should perform a static_cast to their
+// subtype inside the dispatcher — this is safe as long as the language's dynamic
+// lowerer always constructs the correct subtype before invoking the interpreter.
+void registerLangOpcodeDispatcher(
+    const std::string& lang,
+    std::function<bool(const std::string& op,
+                       LoweringContext&,
+                       const ::bucle::ast::BaseASTNode&,
+                       const LoweringInstruction&)> dispatcher);
 
 // Generic lowering interpreter.
 // Drives AST -> BIR lowering via a LoweringPackage's nodeHooks and the

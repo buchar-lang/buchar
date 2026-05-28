@@ -147,12 +147,225 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
 
 using Json = nlohmann::json;
 
+// ---- BUBAS-specific lowering step body emitter ----
+// Called by emit_lower_step_body when package.language == "bubas".
+// Returns true if the opcode was handled, false if it is not a BUBAS Tier C op.
+static bool emit_lower_step_body_bubas(std::ostringstream& os,
+                                        const ::bucle::lower::LoweringInstruction& step) {
+  const std::string& op = step.op;
+  const Json& A = step.args;
+  const std::string I   = "    ";
+  const std::string BNS = "::bucle::langs::bubas::lowering::ops::";
+
+  if (op == "emit_raw_cstr") {
+    os << I << BNS << "impl_emit_raw_cstr(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("fieldName", "text")) << ");\n";
+    return true;
+  }
+
+  if (op == "emit_f64_const") {
+    os << I << BNS << "impl_emit_f64_const(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "value")) << ");\n";
+    return true;
+  }
+
+  if (op == "emit_f64_unary") {
+    os << I << BNS << "impl_emit_f64_unary(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField",    "oper"))    << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
+    return true;
+  }
+
+  if (op == "emit_f64_binary") {
+    os << I << BNS << "impl_emit_f64_binary(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField", "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
+    return true;
+  }
+
+  if (op == "load_f64_var") {
+    os << I << BNS << "impl_load_f64_var(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier"))      << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role"))             << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("addrRole",   "assignment_target")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_for") {
+    os << I << BNS << "impl_lower_sm_for(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField",  "VARIABLE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fromField", "FROM"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("toField",   "TO"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stepField", "STEP"))     << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_next") {
+    os << I << BNS << "impl_lower_sm_next(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField", "VARIABLE")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_program") {
+    os << I << BNS << "impl_lower_sm_program(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_goto") {
+    os << I << BNS << "impl_lower_sm_goto(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_gosub") {
+    os << I << BNS << "impl_lower_sm_gosub(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_sm_return") {
+    os << I << BNS << "impl_lower_sm_return(C_, node);\n";
+    return true;
+  }
+
+  if (op == "lower_basic_if") {
+    os << I << BNS << "impl_lower_basic_if(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("thenField",      "THEN_BRANCH")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_f64_assign") {
+    os << I << BNS << "impl_lower_f64_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "VALUE"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_basic_stop") {
+    os << I << BNS << "impl_lower_basic_stop(C_, node);\n";
+    return true;
+  }
+
+  if (op == "lower_basic_print") {
+    os << I << BNS << "impl_lower_basic_print(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("sequenceField", "SEQUENCE"))            << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printNumFn",    "bubas_print_number"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printStrFn",    "bubas_print_string"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printNlFn",     "bubas_print_newline")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("printTabFn",    "bubas_print_tab"))     << ");\n";
+    return true;
+  }
+
+  if (op == "lower_basic_program") {
+    os << I << BNS << "impl_lower_basic_program(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_dim") {
+    os << I << BNS << "impl_lower_bubas_dim(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "IDENT"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("dimsField",  "DIMENSIONS"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_array_access") {
+    os << I << BNS << "impl_lower_bubas_array_access(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField",   "ARRAY_VAR")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("indexField", "INDEX"))      << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role"))       << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_string_literal") {
+    os << I << BNS << "impl_lower_bubas_string_literal(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "text")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_identifier") {
+    os << I << BNS << "impl_lower_bubas_identifier(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role"))        << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_assign") {
+    os << I << BNS << "impl_lower_bubas_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_binary_op") {
+    os << I << BNS << "impl_lower_bubas_binary_op(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("opField",  "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "LHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "RHS"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_string_unary_fn") {
+    os << I << BNS << "impl_lower_bubas_string_unary_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_string_arg_numeric_fn") {
+    os << I << BNS << "impl_lower_bubas_string_arg_numeric_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_def_fn") {
+    os << I << BNS << "impl_lower_bubas_def_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField",   "NAME"))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("paramsField", "PARAMETERS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",   "BODY"))       << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_fn_call") {
+    os << I << BNS << "impl_lower_bubas_fn_call(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE"))    << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_input") {
+    os << I << BNS << "impl_lower_bubas_input(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_numeric_unary_fn") {
+    os << I << BNS << "impl_lower_bubas_numeric_unary_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG"))  << ");\n";
+    return true;
+  }
+
+  if (op == "lower_bubas_rnd") {
+    os << I << BNS << "impl_lower_bubas_rnd(C_, node);\n";
+    return true;
+  }
+
+  return false;
+}
+
 // ---- Lowering step body emitter ----
 // Emits a single call to the corresponding shared impl_* function.
 // Field names / literal values from the JSON contract are baked in as
 // compile-time string literals; the impl function contains all the logic.
+// language: the package language key, used to route language-specific opcodes.
 void emit_lower_step_body(std::ostringstream& os,
-                           const ::bucle::lower::LoweringInstruction& step) {
+                           const ::bucle::lower::LoweringInstruction& step,
+                           const std::string& language) {
   const std::string& op = step.op;
   const Json& A = step.args;
   const std::string I  = "    ";                    // indent inside exec_ method
@@ -417,213 +630,9 @@ void emit_lower_step_body(std::ostringstream& os,
     return;
   }
 
-  if (op == "emit_raw_cstr") {
-    os << I << NS << "impl_emit_raw_cstr(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("fieldName", "text")) << ");\n";
+  // Language-specific opcodes — delegate to per-language helper.
+  if (language == "bubas" && emit_lower_step_body_bubas(os, step))
     return;
-  }
-
-  // ---- f64-typed / BASIC opcodes ----
-
-  if (op == "emit_f64_const") {
-    os << I << NS << "impl_emit_f64_const(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField", "value")) << ");\n";
-    return;
-  }
-
-  if (op == "emit_f64_unary") {
-    os << I << NS << "impl_emit_f64_unary(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("operField",    "oper"))    << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
-    return;
-  }
-
-  if (op == "emit_f64_binary") {
-    os << I << NS << "impl_emit_f64_binary(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("operField", "oper")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
-    return;
-  }
-
-  if (op == "load_f64_var") {
-    os << I << NS << "impl_load_f64_var(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier"))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role"))            << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("addrRole",   "assignment_target")) << ");\n";
-    return;
-  }
-
-  // ---- FOR / NEXT opcodes ----
-
-  if (op == "lower_sm_for") {
-    os << I << NS << "impl_lower_sm_for(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("varField",  "VARIABLE")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("fromField", "FROM"))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("toField",   "TO"))       << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("stepField", "STEP"))     << ");\n";
-    return;
-  }
-
-  if (op == "lower_sm_next") {
-    os << I << NS << "impl_lower_sm_next(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("varField", "VARIABLE")) << ");\n";
-    return;
-  }
-
-  // ---- GOTO-style state-machine opcodes ----
-
-  if (op == "lower_sm_program") {
-    os << I << NS << "impl_lower_sm_program(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_sm_goto") {
-    os << I << NS << "impl_lower_sm_goto(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_sm_gosub") {
-    os << I << NS << "impl_lower_sm_gosub(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_sm_return") {
-    os << I << NS << "impl_lower_sm_return(C_, node);\n";
-    return;
-  }
-
-  if (op == "lower_basic_if") {
-    os << I << NS << "impl_lower_basic_if(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("thenField",      "THEN_BRANCH")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_f64_assign") {
-    os << I << NS << "impl_lower_f64_assign(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "TARGET")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "VALUE"))  << ");\n";
-    return;
-  }
-
-  if (op == "lower_basic_stop") {
-    os << I << NS << "impl_lower_basic_stop(C_, node);\n";
-    return;
-  }
-
-  if (op == "lower_basic_print") {
-    os << I << NS << "impl_lower_basic_print(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("sequenceField", "SEQUENCE"))           << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("printNumFn",    "bubas_print_number")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("printStrFn",    "bubas_print_string")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("printNlFn",     "bubas_print_newline")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("printTabFn",    "bubas_print_tab"))    << ");\n";
-    return;
-  }
-
-  if (op == "lower_basic_program") {
-    os << I << NS << "impl_lower_basic_program(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("linesField", "LINES")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_dim") {
-    os << I << NS << "impl_lower_bubas_dim(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("identField", "IDENT")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("dimsField",  "DIMENSIONS")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_array_access") {
-    os << I << NS << "impl_lower_bubas_array_access(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("varField",   "ARRAY_VAR")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("indexField", "INDEX")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_string_literal") {
-    os << I << NS << "impl_lower_bubas_string_literal(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField", "text")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_identifier") {
-    os << I << NS << "impl_lower_bubas_identifier(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("identField", "identifier")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("roleField",  "role")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_assign") {
-    os << I << NS << "impl_lower_bubas_assign(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_binary_op") {
-    os << I << NS << "impl_lower_bubas_binary_op(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("opField",  "oper")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "LHS")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "RHS")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_string_unary_fn") {
-    os << I << NS << "impl_lower_bubas_string_unary_fn(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_string_arg_numeric_fn") {
-    os << I << NS << "impl_lower_bubas_string_arg_numeric_fn(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
-    return;
-  }
-
-  // ---- BIR-7: User-defined functions ----
-
-  if (op == "lower_bubas_def_fn") {
-    os << I << NS << "impl_lower_bubas_def_fn(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("nameField",   "NAME")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("paramsField", "PARAMETERS")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("bodyField",   "BODY")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_fn_call") {
-    os << I << NS << "impl_lower_bubas_fn_call(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
-    return;
-  }
-
-  // ---- BIR-8: INPUT, math functions, RND ----
-
-  if (op == "lower_bubas_input") {
-    os << I << NS << "impl_lower_bubas_input(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_numeric_unary_fn") {
-    os << I << NS << "impl_lower_bubas_numeric_unary_fn(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("nameField", "name")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("argField",  "ARG")) << ");\n";
-    return;
-  }
-
-  if (op == "lower_bubas_rnd") {
-    os << I << NS << "impl_lower_bubas_rnd(C_, node);\n";
-    return;
-  }
 
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
@@ -661,8 +670,19 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
+  // Determine language-specific context type and extra includes.
+  const bool isBubas = (pkg.language == "bubas");
+  const std::string contextType = isBubas
+      ? "::bucle::langs::bubas::lowering::Context"
+      : "::bucle::lower::LoweringContext";
+
   os << "#include <bucle/langs/" << pkg.language << "/lowering/lowering_engine.hpp>\n";
-  os << "#include <bucle/compiler/lowering/ops/lower_ops.hpp>\n\n";
+  os << "#include <bucle/compiler/lowering/ops/lower_ops.hpp>\n";
+  if (isBubas) {
+    os << "#include <bucle/langs/bubas/lowering/context.hpp>\n";
+    os << "#include <bucle/langs/bubas/lowering/bubas_lower_ops.hpp>\n";
+  }
+  os << "\n";
   os << "#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>\n";
   os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/instruction.hpp>\n";
@@ -684,7 +704,8 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   os << ::bucle::gen::tpl::LOWER_ENGINE_STATIC_HELPERS;
 
   // ---- GeneratedLowerer class ----
-  os << ::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN,
+         {{"CONTEXT_TYPE", contextType}});
 
   // dispatchExpr — routes to exec methods for expr hooks
   os << "  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {\n";
@@ -708,11 +729,12 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   for (const auto& [nodeName, hook] : pkg.nodeHooks) {
     os << "  void exec_" << nodeName << "(const ::bucle::ast::BaseASTNode& node) {\n";
     for (const auto& step : hook.steps)
-      emit_lower_step_body(os, step);
+      emit_lower_step_body(os, step, pkg.language);
     os << "  }\n\n";
   }
 
-  os << ::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_END;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_END,
+         {{"CONTEXT_TYPE", contextType}});
   os << "} // namespace " << pkg.cppNamespace << "\n";
   return os.str();
 }
