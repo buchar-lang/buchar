@@ -6,8 +6,8 @@ source_filename = "bucle-module"
 %BucleArcHeader = type { i64, i32, i32 }
 
 @.str.lit.1 = private unnamed_addr constant [3 x i8] c"ok\00", align 1
-@.fmt.cstr = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @.str.nl = private unnamed_addr constant [2 x i8] c"\0A\00", align 1
+@.fmt.cstr = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @kPascalStringTypeId = internal global i32 0
 @.str.pascal_typename = private unnamed_addr constant [7 x i8] c"string\00", align 1
 @kPascalStringDesc = internal constant %BucleArcTypeDesc { ptr @.str.pascal_typename, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }

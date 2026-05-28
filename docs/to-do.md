@@ -44,8 +44,9 @@ implemented via `llvm_runtime.cpp`) or is externalized as a separately compiled
 and linked library. Decision must account for PASCALLI distribution and the
 longer-term BUCHAR deployment model.
 
-Note: SEP-2 (below) retains LLVM-materialized model but properly organises it.
-B1 should be re-evaluated after SEP-2 is complete.
+Note: SEP-2 is complete — runtime is now organised with language runtimes
+registered via `registerLanguageRuntime`. B1 can now be evaluated with that
+clean foundation.
 
 ---
 
@@ -103,83 +104,6 @@ upstream (frontend, AST, BIR, semantics) is clean.
   `emit_raw_cstr`, `emit_f64_const/unary/binary`, `load_f64_var`, `lower_f64_assign`,
   `lower_bubas_dim/array_access/string_literal/identifier/assign/binary_op/
   string_unary_fn/string_arg_numeric_fn/def_fn/fn_call/input/numeric_unary_fn/rnd`
-
----
-
-#### SEP-2 — Runtime Segregation
-
-**What:** Move all PASCALLI and BUBAS runtime-definer functions out of
-`llvm_runtime.cpp` into language-owned files. `materializeBuiltinRuntime`
-becomes a dispatcher that calls language-registered callbacks after completing
-the generic CRT + ARC setup. The core runtime shrinks by ~1 170 LOC.
-
-Core runtime retains (unchanged): CRT wrappers (`getOrCreatePrintf` etc.),
-generic write/read helpers (`write_i64`, `write_f64`, `write_bool`, `write_char`,
-`write_newline`, `read_i64`, `read_f64`, `read_line`), ARC infrastructure
-(`defineBucleArc*`, `getBucleArcHeaderStructTy`, `getBucleArcTypeDescStructTy`).
-
-**Bootstrap after context compaction:**
-```
-Read:    docs/references/architecture/source_of_truth_map.md
-Inspect: src/compiler/backend/runtime/llvm_runtime.cpp
-           lines 58–1047  → PASCALLI definers + PASCALLI helpers to move
-           lines 1049–1621 → BUBAS definers to move
-           lines 1622–1635 → materializeBuiltinRuntime() call site to refactor
-         include/bucle/compiler/backend/runtime/llvm_runtime.hpp
-         CMakeLists.txt lines ~330–336 (bucle_runtime target)
-```
-
-**Files changed:**
-- `include/bucle/compiler/backend/runtime/llvm_runtime.hpp`
-  Add: `void registerLanguageRuntime(const std::string& langKey,
-       std::function<void(llvm::Module&)> materializer);`
-- `src/compiler/backend/runtime/llvm_runtime.cpp`
-  Implement registration (global registry). In `materializeBuiltinRuntime`:
-  remove direct PASCALLI and BUBAS definer calls; add iteration over all
-  registered callbacks after the ARC setup block. Retain all generic helpers.
-  Remove: `getPascalStringStructTy`, `getOrCreatePascalString*`,
-  `definePascal*BodyIfNeeded` (×20), `defineWriteCStrBodyIfNeeded`,
-  `getBubasStringStructTy`, `getOrCreateBubasString*`,
-  `defineBubas*BodyIfNeeded` (×23).
-- `CMakeLists.txt`
-  Add new `.cpp` sources to PASCALLI and BUBAS lowering targets.
-
-**New files:**
-- `languages/pascalli/lowering/src/pascalli_runtime.cpp`
-  Contains: all `definePascal*BodyIfNeeded` functions, `getPascalStringStructTy`,
-  `getOrCreatePascalStringAlloc/TypeId/Desc`.
-  Rename: `defineWriteCStrBodyIfNeeded` → `definePascalWriteStringBodyIfNeeded`
-  (name was deceptively generic; body hardcodes PascalString struct layout).
-  Register: `registerLanguageRuntime("pascalli", [](llvm::Module& M){ … });`
-- `languages/bubas/lowering/src/bubas_runtime.cpp`
-  Contains: all `defineBubas*BodyIfNeeded` functions, `getBubasStringStructTy`,
-  `getOrCreateBubasString*`.
-  Register: `registerLanguageRuntime("bubas", [](llvm::Module& M){ … });`
-
-**Rename call site for `write_cstr`:** any lowering op that emits a call to
-`write_cstr` must be updated to use the new name `write_pascal_string`. Check
-`src/compiler/lowering/ops/lower_ops.cpp` and `languages/pascalli/lowering/`.
-
-**Parity impact:** None. `materializeBuiltinRuntime` produces identical LLVM IR;
-only the internal call chain changes. Both pipeline paths call the same function.
-
-**Validation:**
-```
-cmake --build out\build\clang-release-win -- -j 1
-python tests/harness/python/run_sem.py
-bucle compile --emit ll <any pascalli test> (spot-check runtime materialisation)
-```
-
-**Documentation updates at completion:**
-- `docs/languages/pascalli/runtime/runtime_helpers.md`
-  Update file locations: PASCALLI runtime now in
-  `languages/pascalli/lowering/src/pascalli_runtime.cpp`.
-- `docs/languages/bubas/runtime/runtime_helpers.md`
-  Update file locations: BUBAS runtime now in
-  `languages/bubas/lowering/src/bubas_runtime.cpp`.
-- `docs/references/architecture/source_of_truth_map.md`
-  Update LLVM backend row: language runtimes now language-owned; registration
-  via `registerLanguageRuntime`; core retains only generic CRT + ARC.
 
 ---
 

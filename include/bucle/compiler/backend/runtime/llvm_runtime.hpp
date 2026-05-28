@@ -9,9 +9,19 @@
 
 namespace llvm { class Module; }
 
+#include <functional>
+#include <string>
+
 namespace bucle::runtime {
 
 void materializeBuiltinRuntime(llvm::Module& module);
+
+// Register a language-specific runtime materializer.  The callback is called
+// by materializeBuiltinRuntime after the generic write/read helpers and before
+// the ARC runtime, so declared ARC function stubs are visible.
+// Called once at static-init time by each language's *_runtime.cpp.
+void registerLanguageRuntime(const std::string& langKey,
+                             std::function<void(llvm::Module&)> materializer);
 
 } // namespace bucle::runtime
 

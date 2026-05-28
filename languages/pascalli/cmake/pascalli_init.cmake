@@ -32,6 +32,7 @@ if(TARGET bucle_lang_pascalli)
     languages/pascalli/lowering/src/bir_lowerer.cpp
     languages/pascalli/lowering/src/lower_hooks.cpp
     languages/pascalli/lowering/src/dynamic_lowerer.cpp
+    languages/pascalli/lowering/src/pascalli_runtime.cpp
   )
   set(_PASCALLI_LOWER_INCLUDES "")
   if(EXISTS "${_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp")
