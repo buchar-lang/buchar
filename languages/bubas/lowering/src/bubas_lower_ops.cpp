@@ -66,7 +66,7 @@ static Function* ensure_fn(::bucle::lower::LoweringContext& C, const std::string
 // Converts an i1 BIR value to a f64 0.0/1.0 via a conditional branch.
 // Hoist alloca to entry block so LLVM mem2reg can promote it — same pattern
 // as impl_load_f64_var; prevents unbounded stack growth in loop bodies.
-static ValueId f64_from_bool(::bucle::lower::LoweringContext& C, ValueId cond) {
+static ValueId f64_from_bool(Context& C, ValueId cond) {
   if (!C.currentFn) return C.B.const_f64(0.0);
   auto* preBB   = C.B.BB;
   auto* savedBB = C.B.BB;
@@ -85,7 +85,7 @@ static ValueId f64_from_bool(::bucle::lower::LoweringContext& C, ValueId cond) {
   return C.B.load_ty(C.B.typeF64(), slot);
 }
 
-static void for_vacuity_branch(::bucle::lower::LoweringContext& C,
+static void for_vacuity_branch(Context& C,
                                ValueId fromVal, ValueId toVal, ValueId stepVal,
                                long long postLine) {
   ValueId spos  = C.B.fcmp_f64(ICmpPred::SGT, stepVal, C.B.const_f64(0.0));
@@ -259,7 +259,7 @@ void impl_lower_sm_program(Context& C,
           auto pit = pending.find(vn);
           if (pit == pending.end()) continue;
           long long postLine = (i + 1 < lines.size()) ? lines[i+1].num : -1LL;
-          ::bucle::lower::LoweringContext::ForLoopRecord rec;
+          Context::ForLoopRecord rec;
           rec.limitSlot = C.B.alloca_ty(C.B.typeF64());
           rec.stepSlot  = C.B.alloca_ty(C.B.typeF64());
           rec.bodyLine  = pit->second.bodyLine;

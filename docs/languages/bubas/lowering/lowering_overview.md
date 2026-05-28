@@ -80,5 +80,6 @@ through different entry points:
 BUBAS lowering uses `bubas::lowering::Context` (extends `LoweringContext`) for
 all state. The BUBAS-specific execution fields (`namedSlots`, `strSlots`,
 `arraySlots`, `arrayDims`, `isStr`, `forLoops`, `allocaBlock`, `pcSlot`,
-`gosubStk`, `gosubSp`, `smDispatch`, `smNextLine`) currently live in the base
-`LoweringContext`; they will move to the subclass in SEP-3c.
+`gosubStk`, `gosubSp`, `smDispatch`, `smNextLine`) live in
+`bubas::lowering::Context` (SEP-3c). `LoweringContext` is now fully generic:
+it holds only language-agnostic BIR-building state.

@@ -198,7 +198,7 @@ Both pipelines go through identical paths:
 | `lower_sm_gosub` | `GeneratedLowerer::exec_GosubStatementASTNode` → `impl_lower_sm_gosub` | `impl_lower_sm_gosub` op |
 | `lower_sm_return` | `GeneratedLowerer::exec_ReturnStatementASTNode` → `impl_lower_sm_return` | `impl_lower_sm_return` op |
 
-Both read from and write to the same `LoweringContext` fields (`pcSlot`, `gosubStk`,
+Both read from and write to the same `bubas::lowering::Context` fields (`pcSlot`, `gosubStk`,
 `gosubSp`, `smDispatch`, `smNextLine`, `allocaBlock`), so the generated BIR —
 and therefore the LLVM IR, object code, and executable — is identical.
 

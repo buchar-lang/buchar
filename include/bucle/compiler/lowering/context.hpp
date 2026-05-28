@@ -31,7 +31,8 @@ struct LoopContext {
 // Used by both the dynamic interpreter (dyn-lower/) and the hardcoded generated
 // lowering path.  All generic BIR-building state lives here so that shared
 // parametric opcode handlers can receive this type without depending on the
-// interpreter.
+// interpreter.  Language-specific execution state lives in language-owned
+// context subclasses (e.g. bubas::lowering::Context).
 struct LoweringContext {
   ::bucle::bir::Module&  M;
   ::bucle::bir::Builder  B;
@@ -66,46 +67,6 @@ struct LoweringContext {
 
   // Label name → basic block (for goto support; cleared on subroutine entry).
   std::unordered_map<std::string, ::bucle::bir::BasicBlock*> labelBlocks;
-
-  // Named variable slots: used by languages without semantic analysis (e.g. BUBAS).
-  // Keyed by identifier name; value is the alloca ValueId.
-  std::unordered_map<std::string, ::bucle::bir::ValueId> namedSlots;
-
-  // Array storage: base pointer and compile-time dimension sizes per array name.
-  // Used by languages without semantic analysis (e.g. BUBAS DIM / subscript).
-  std::unordered_map<std::string, ::bucle::bir::ValueId>        arraySlots;
-  std::unordered_map<std::string, std::vector<long long>>       arrayDims;
-
-  // String variable slots: name → i8* (BubasString*) alloca.
-  // Parallel to namedSlots (f64); languages that have both numeric and string
-  // variables use strSlots for the string-typed ones.
-  std::unordered_map<std::string, ::bucle::bir::ValueId> strSlots;
-
-  // Per-node string flag: true when the node's BIR value is an i8* (string
-  // pointer) rather than f64.  Set by expression lowering ops so that print,
-  // concat, and comparison operators can dispatch to the right runtime call.
-  std::unordered_map<const ::bucle::ast::BaseASTNode*, bool> isStr;
-
-  // FOR loop records populated during the state-machine pre-scan.
-  struct ForLoopRecord {
-    ::bucle::bir::ValueId limitSlot = ::bucle::bir::kNoValue;
-    ::bucle::bir::ValueId stepSlot  = ::bucle::bir::kNoValue;
-    long long             bodyLine  = -1LL; // first line of loop body
-    long long             postLine  = -1LL; // first line after matching NEXT
-  };
-  std::unordered_map<std::string, ForLoopRecord> forLoops;
-
-  // Block where named-variable allocas should be emitted (set to entry block).
-  // When non-null, ensureVarSlot / impl_load_f64_var redirects alloca emission
-  // there instead of the current block, ensuring LLVM dominator validity.
-  ::bucle::bir::BasicBlock* allocaBlock = nullptr;
-
-  // GOTO-style state-machine dispatch (set up by lower_sm_program).
-  ::bucle::bir::ValueId pcSlot   = ::bucle::bir::kNoValue; // alloca for program counter (i64)
-  ::bucle::bir::ValueId gosubStk = ::bucle::bir::kNoValue; // alloca for GOSUB stack (i64 array)
-  ::bucle::bir::ValueId gosubSp  = ::bucle::bir::kNoValue; // alloca for stack pointer (i64)
-  std::string smDispatch;          // name of the sm_dispatch block
-  long long   smNextLine = -1LL;   // next line number; set per-line for GOSUB return address
 
   // Traversal callbacks set by the dynamic interpreter; nullptr in the hardcoded path.
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;

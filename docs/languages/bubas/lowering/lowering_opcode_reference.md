@@ -45,7 +45,7 @@ The implementation belongs in `src/compiler/lowering/ops/lower_ops.cpp`.
 
 ## BUBAS-Specific Context Fields
 
-BUBAS opcodes use these shared `LoweringContext` fields heavily:
+BUBAS opcodes use these `bubas::lowering::Context` fields (SEP-3c; no longer in `LoweringContext`):
 
 * `namedSlots`
 * `strSlots`

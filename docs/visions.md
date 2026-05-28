@@ -43,11 +43,13 @@ BUCHAR programs are the primary client of the Symbolic VM. Any BUCLE language ca
 
 *Partially realised.* A unified machine that runs two kinds of passes over the AST: **semantic passes** (name resolution, type inference) and **lowering passes** (AST → BIR translation). Both pass kinds share the same engine, the same traversal model, and the same declarative description format (currently JSON). The dual-backend pattern — an interpreter for development-time flexibility, a cppgen backend for compiled-in performance — is implemented for both pass kinds.
 
+The **language authoring contract** governing how languages plug into this machine is now established and codified (rules LA1–LA6). It enforces a three-tier op classification — Tier A (truly generic, shared as-is), Tier B (shared logic, language-supplied function names via JSON), Tier C (language-specific logic, owned by the language library) — and requires that language-specific execution state live in language-owned context subclasses, never in the shared `LoweringContext`. These rules exist so that the cost of adding a language is proportional to what is *new* about it.
+
 What remains is the evolution from JSON-driven rules to a purpose-built declarative language, **BIR ML**, with proper syntax, explicit traversal primitives, and typed local bindings. That language has been sketched; its grammar and implementation are deferred until extensive JSON use has revealed the sharp edges. Designing a language for observed pain points produces a better language than designing one for anticipated pain points.
 
 ### Machine 4 — LLVM Lowering
 
-*Exists.* BIR → LLVM IR → native executable. This machine knows nothing about source-level concepts. Language policy does not belong here.
+*Exists.* BIR → LLVM IR → native executable. This machine knows nothing about source-level concepts. Language policy does not belong here. Language-specific runtime helpers are registered by each language at static-init time; the core materialisation step dispatches to them. This keeps the runtime as partitioned as the rest of the pipeline: the core owns generic I/O and ARC infrastructure; languages own their own runtime bodies.
 
 ---
 
@@ -81,9 +83,11 @@ BUCLE is built to support multiple languages. Every language in the system share
 
 **PASCALLI** is the proving ground — a procedural Pascal-dialect whose implementation deliberately prepares reusable infrastructure for BUCHAR. Work done for PASCALLI should, where reasonable, be extractable into BUCLE infrastructure. Language-specific policy stays in the language tree; genuinely shared helpers are promoted to BUCLE core.
 
+**BUBAS** is the second implemented language — a ZX Spectrum-flavoured BASIC that exercises the state-machine lowering pattern, dynamically-typed numeric and string variables, and GOSUB/FOR-NEXT control flow. BUBAS proved that the Tier C language-library model works in practice: all 29 BUBAS-specific lowering ops and the full runtime live in the BUBAS language tree with no BUCLE core contamination. It serves as the reference for how a fundamentally different execution model can coexist cleanly with PASCALLI on the same pipeline infrastructure.
+
 **BUCHAR** is the primary destination — a high-performance language for mathematical and scientific computing, with symbolic algebra, precise numeric types, direct hardware access where needed, and no runtime overhead except what the source program explicitly requests. BUCHAR is where the Symbolic VM earns its existence, where BIR ML's instruction set must be rich enough to express algebraic pattern matching, and where the wide-language infrastructure must be fast enough to compile production numerical code.
 
-Any language added beyond these two inherits the full BUCLE stack for free, including the Intermediate VM machinery and the LLVM backend. The incremental cost is: grammar + AST contract + semantic rules + lowering rules. No new C++ infrastructure.
+Any language added beyond PASCALLI and BUCHAR inherits the full BUCLE stack for free, including the Intermediate VM machinery and the LLVM backend. The incremental cost is: grammar + AST contract + semantic rules + lowering rules. No new C++ infrastructure.
 
 ---
 
@@ -93,4 +97,4 @@ A language implemented in C++ must be maintained in C++. A language described in
 
 This principle is not about avoiding C++. BUCLE is written in C++. The principle is: **no language-defining concept should be expressed only in a C++ function body.** Grammar belongs in grammar files. Semantic rules belong in rule files. Lowering belongs in lowering descriptions. C++ that implements concepts belonging to these layers is a temporary scaffold, and its presence should be accompanied by a plan to generate it from the correct source of truth.
 
-Pascalli's semantic passes and lowering are fully described in JSON and generated as compiled-in C++. That is the target state for every language in the system.
+Pascalli's semantic passes and lowering are fully described in JSON and generated as compiled-in C++. BUBAS's lowering is fully described in JSON and generated the same way; its Tier C ops are implemented in C++ but are owned by the BUBAS language tree, not BUCLE core. That separation — generated generic machinery, language-owned specialisation — is the target state for every language in the system.

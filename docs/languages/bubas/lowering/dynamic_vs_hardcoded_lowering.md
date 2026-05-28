@@ -24,7 +24,8 @@ but is no longer called by either pipeline path.
 
 Both paths must produce identical BIR and downstream artifacts. This is especially
 important for state-machine fields such as `pcSlot`, `gosubStk`, `gosubSp`,
-`smDispatch`, `smNextLine`, `allocaBlock`, and `forLoops`.
+`smDispatch`, `smNextLine`, `allocaBlock`, and `forLoops` — all owned by
+`bubas::lowering::Context` (SEP-3c).
 
 ## Required Update Points
 
