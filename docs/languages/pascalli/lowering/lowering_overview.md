@@ -55,6 +55,28 @@ Legacy handwritten lowering:
 * New parity-sensitive work should update the package/op path, not only the
   legacy visitor.
 
+## Tier B Parameterisation (SEP-3b)
+
+All PASCALLI-specific runtime function names are now provided through the JSON
+contract rather than hardcoded in core. The following args fields were added to
+`pascalli_lower.json` node hooks:
+
+| Node hook | New args field | Function(s) supplied |
+| --- | --- | --- |
+| `StringASTNode` | `stringFromLiteralFn` | `pascal_string_from_literal` |
+| `BinaryOperatorASTNode` | `stringEqFn` | `pascal_string_eq` |
+| `FunctionCallASTNode` | `builtinFns` | 12 entries: Abs, AbsReal, Trunc, Round, Sqrt, Ord, Length, Concat, Copy, Pos, Insert, Delete |
+| `AssignmentStatementASTNode` | `setFillRangeFn` | `pascal_set_fill_range` |
+| `ProcedureCallStatementASTNode` | `builtinFns` | Insert, Delete |
+| `ProgramDeclarationASTNode` | `runtimeInitFns` | `["pascal_strings_init"]` |
+| `UnitDeclarationASTNode` | `runtimeInitFns` | `["pascal_strings_init"]` |
+| `SetLiteralASTNode` | `setFillRangeFn` | `pascal_set_fill_range` |
+
+The `builtinFns` pattern uses `(name, fn-name)` pairs matching the key names
+expected by `emit_std_function` in `lower_ops.cpp` (same style as `writeFns`/`readFns`).
+The `runtimeInitFns` pattern is a list of zero-argument void functions called at
+program/unit init time; languages with no runtime init omit the field (defaults to empty).
+
 ## Semantic Inputs
 
 Pascalli lowering depends on semantic facts for symbol slots, expression types,

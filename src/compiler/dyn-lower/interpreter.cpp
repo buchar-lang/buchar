@@ -233,12 +233,13 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   if (op == "emit_const_cstr") {
     const auto& val_op = args.value("value", nlohmann::json::object());
     const std::string kind = val_op.value("kind", "");
+    const std::string fromLiteralFn = args.value("stringFromLiteralFn", "");
     std::string text;
     if (kind == "scalar_field") {
       if (!resolve_string_operand(node, val_op, text, err_)) return false;
-      ops::impl_emit_const_cstr(C_, node, val_op.value("name", ""), "");
+      ops::impl_emit_const_cstr(C_, node, val_op.value("name", ""), "", fromLiteralFn);
     } else if (kind == "literal") {
-      ops::impl_emit_const_cstr(C_, node, "", val_op.value("value", ""));
+      ops::impl_emit_const_cstr(C_, node, "", val_op.value("value", ""), fromLiteralFn);
     }
     return true;
   }
@@ -282,23 +283,30 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
 
   if (op == "emit_binary_op") {
     ops::impl_emit_binary_op(C_, node,
-      args.value("operField", "oper"),
-      args.value("lhsField",  "LHS"),
-      args.value("rhsField",  "RHS"));
+      args.value("operField",    "oper"),
+      args.value("lhsField",     "LHS"),
+      args.value("rhsField",     "RHS"),
+      args.value("stringEqFn",   ""));
     return true;
   }
 
   if (op == "emit_call") {
+    std::vector<std::pair<std::string, std::string>> builtinFns;
+    if (args.contains("builtinFns"))
+      for (const auto& [k, v] : args["builtinFns"].items())
+        builtinFns.push_back({k, v.get<std::string>()});
     ops::impl_emit_call(C_, node,
       args.value("calleeField",    "CALLEE"),
-      args.value("argumentsField", "ARGUMENTS"));
+      args.value("argumentsField", "ARGUMENTS"),
+      builtinFns);
     return true;
   }
 
   if (op == "lower_assign") {
     ops::impl_lower_assign(C_, node,
-      args.value("lhsField", "LHS"),
-      args.value("rhsField", "RHS"));
+      args.value("lhsField",       "LHS"),
+      args.value("rhsField",       "RHS"),
+      args.value("setFillRangeFn", ""));
     return true;
   }
 
@@ -317,12 +325,17 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     if (args.contains("readFns"))
       for (const auto& [tn, fn] : args["readFns"].items())
         readFns.push_back({tn, fn.get<std::string>()});
+    std::vector<std::pair<std::string, std::string>> builtinFns;
+    if (args.contains("builtinFns"))
+      for (const auto& [k, v] : args["builtinFns"].items())
+        builtinFns.push_back({k, v.get<std::string>()});
     ops::impl_lower_call_stmt(C_, node,
       args.value("calleeField",    "CALLEE"),
       args.value("argumentsField", "ARGUMENTS"),
       writeFns,
       args.value("newlineFn", ""),
-      readFns);
+      readFns,
+      builtinFns);
     return true;
   }
 
@@ -392,18 +405,28 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   }
 
   if (op == "lower_program") {
+    std::vector<std::string> runtimeInitFns;
+    if (args.contains("runtimeInitFns"))
+      for (const auto& fn : args["runtimeInitFns"])
+        runtimeInitFns.push_back(fn.get<std::string>());
     ops::impl_lower_program(C_, node,
       args.value("declarationsField", "DECLARATIONS"),
-      args.value("mainField",         "MAIN"));
+      args.value("mainField",         "MAIN"),
+      runtimeInitFns);
     return true;
   }
 
   if (op == "lower_unit") {
+    std::vector<std::string> runtimeInitFns;
+    if (args.contains("runtimeInitFns"))
+      for (const auto& fn : args["runtimeInitFns"])
+        runtimeInitFns.push_back(fn.get<std::string>());
     ops::impl_lower_unit(C_, node,
       args.value("nameField",  "NAME"),
       args.value("implField",  "IMPLEMENTATION"),
       args.value("initField",  "INITIALIZATION"),
-      args.value("finalField", "FINALIZATION"));
+      args.value("finalField", "FINALIZATION"),
+      runtimeInitFns);
     return true;
   }
 
@@ -465,7 +488,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
 
   if (op == "lower_set_literal") {
     ops::impl_lower_set_literal(C_, node,
-      args.value("elementsField", "ELEMENTS"));
+      args.value("elementsField",  "ELEMENTS"),
+      args.value("setFillRangeFn", ""));
     return true;
   }
 

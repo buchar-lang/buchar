@@ -374,12 +374,15 @@ void emit_lower_step_body(std::ostringstream& os,
   if (op == "emit_const_cstr") {
     const auto& val_op = A.contains("value") ? A["value"] : Json::object();
     const std::string kind = val_op.value("kind", "");
+    const std::string fromLiteralFn = A.value("stringFromLiteralFn", "");
     if (kind == "scalar_field")
       os << I << NS << "impl_emit_const_cstr(C_, node, "
-         << ::bucle::gen::cxx_string_literal(val_op.value("name", "text")) << ", \"\");\n";
+         << ::bucle::gen::cxx_string_literal(val_op.value("name", "text")) << ", \"\", "
+         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << ");\n";
     else
       os << I << NS << "impl_emit_const_cstr(C_, node, \"\", "
-         << ::bucle::gen::cxx_string_literal(val_op.value("value", "")) << ");\n";
+         << ::bucle::gen::cxx_string_literal(val_op.value("value", "")) << ", "
+         << ::bucle::gen::cxx_string_literal(fromLiteralFn) << ");\n";
     return;
   }
 
@@ -432,23 +435,35 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "emit_binary_op") {
     os << I << NS << "impl_emit_binary_op(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("operField", "oper")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("lhsField",  "LHS"))  << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("rhsField",  "RHS"))  << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("operField",  "oper")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",   "LHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",   "RHS"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn", ""))     << ");\n";
     return;
   }
 
   if (op == "emit_call") {
+    const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
     os << I << NS << "impl_emit_call(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
+    os << I << "    {";
+    bool firstBF = true;
+    for (const auto& [k, v] : builtinFns.items()) {
+      if (!firstBF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstBF = false;
+    }
+    os << "});\n";
     return;
   }
 
   if (op == "lower_assign") {
     os << I << NS << "impl_lower_assign(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("lhsField", "LHS")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("rhsField", "RHS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""))    << ");\n";
     return;
   }
 
@@ -459,8 +474,9 @@ void emit_lower_step_body(std::ostringstream& os,
   }
 
   if (op == "lower_call_stmt") {
-    const Json& writeFns = A.contains("writeFns") ? A["writeFns"] : Json::object();
-    const Json& readFns  = A.contains("readFns")  ? A["readFns"]  : Json::object();
+    const Json& writeFns   = A.contains("writeFns")   ? A["writeFns"]   : Json::object();
+    const Json& readFns    = A.contains("readFns")    ? A["readFns"]    : Json::object();
+    const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
     os << I << NS << "impl_lower_call_stmt(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGUMENTS")) << ",\n";
@@ -480,6 +496,14 @@ void emit_lower_step_body(std::ostringstream& os,
       os << "{" << ::bucle::gen::cxx_string_literal(tn) << ", "
          << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
       firstRF = false;
+    }
+    os << "},\n" << I << "    {";
+    bool firstBF = true;
+    for (const auto& [k, v] : builtinFns.items()) {
+      if (!firstBF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstBF = false;
     }
     os << "});\n";
     return;
@@ -553,18 +577,36 @@ void emit_lower_step_body(std::ostringstream& os,
   }
 
   if (op == "lower_program") {
+    const Json& initFns = A.contains("runtimeInitFns") ? A["runtimeInitFns"] : Json::array();
     os << I << NS << "impl_lower_program(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("declarationsField", "DECLARATIONS")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("mainField",         "MAIN")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("mainField",         "MAIN")) << ",\n";
+    os << I << "    {";
+    bool firstIF = true;
+    for (const auto& fn : initFns) {
+      if (!firstIF) os << ", ";
+      os << ::bucle::gen::cxx_string_literal(fn.get<std::string>());
+      firstIF = false;
+    }
+    os << "});\n";
     return;
   }
 
   if (op == "lower_unit") {
+    const Json& initFns = A.contains("runtimeInitFns") ? A["runtimeInitFns"] : Json::array();
     os << I << NS << "impl_lower_unit(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("nameField",  "NAME"))           << ", "
        << ::bucle::gen::cxx_string_literal(A.value("implField",  "IMPLEMENTATION")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("initField",  "INITIALIZATION")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("finalField", "FINALIZATION"))   << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("finalField", "FINALIZATION"))   << ",\n";
+    os << I << "    {";
+    bool firstIF = true;
+    for (const auto& fn : initFns) {
+      if (!firstIF) os << ", ";
+      os << ::bucle::gen::cxx_string_literal(fn.get<std::string>());
+      firstIF = false;
+    }
+    os << "});\n";
     return;
   }
 
@@ -626,7 +668,8 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "lower_set_literal") {
     os << I << NS << "impl_lower_set_literal(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("elementsField", "ELEMENTS")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("elementsField",  "ELEMENTS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""))         << ");\n";
     return;
   }
 

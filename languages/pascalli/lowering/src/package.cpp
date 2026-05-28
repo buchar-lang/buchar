@@ -87,7 +87,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\"}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Abs\":\"pascal_abs_i64\",\"AbsReal\":\"pascal_abs_f64\",\"Concat\":\"pascal_string_concat\",\"Copy\":\"pascal_string_copy\",\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\",\"Length\":\"pascal_string_length\",\"Ord\":\"pascal_ord_bool\",\"Pos\":\"pascal_string_pos\",\"Round\":\"pascal_round\",\"Sqrt\":\"pascal_sqrt\",\"Trunc\":\"pascal_trunc\"},\"calleeField\":\"CALLEE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["FunctionCallASTNode"] = std::move(hook);
@@ -99,7 +99,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_assign";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\"}");
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"rhsField\":\"RHS\",\"setFillRangeFn\":\"pascal_set_fill_range\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AssignmentStatementASTNode"] = std::move(hook);
@@ -111,7 +111,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_binary_op";
-      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"rhsField\":\"RHS\"}");
+      step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"oper\",\"rhsField\":\"RHS\",\"stringEqFn\":\"pascal_string_eq\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["BinaryOperatorASTNode"] = std::move(hook);
@@ -231,7 +231,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_program";
-      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\"}");
+      step.args = ::nlohmann::json::parse("{\"declarationsField\":\"DECLARATIONS\",\"mainField\":\"MAIN\",\"runtimeInitFns\":[\"pascal_strings_init\"]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProgramDeclarationASTNode"] = std::move(hook);
@@ -339,7 +339,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_call_stmt";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"byte\":\"write_i64\",\"cardinal\":\"write_i64\",\"char\":\"write_char_i64\",\"integer\":\"write_i64\",\"longword\":\"write_i64\",\"real\":\"write_f64\",\"shortint\":\"write_i64\",\"string\":\"write_cstr\",\"subrange\":\"write_i64\",\"word\":\"write_i64\"}}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGUMENTS\",\"builtinFns\":{\"Delete\":\"pascal_string_delete\",\"Insert\":\"pascal_string_insert\"},\"calleeField\":\"CALLEE\",\"newlineFn\":\"write_newline\",\"readFns\":{\"integer\":\"read_i64\",\"real\":\"read_f64\",\"string\":\"read_line\"},\"writeFns\":{\"boolean\":\"write_bool\",\"byte\":\"write_i64\",\"cardinal\":\"write_i64\",\"char\":\"write_char_i64\",\"integer\":\"write_i64\",\"longword\":\"write_i64\",\"real\":\"write_f64\",\"shortint\":\"write_i64\",\"string\":\"write_cstr\",\"subrange\":\"write_i64\",\"word\":\"write_i64\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProcedureCallStatementASTNode"] = std::move(hook);
@@ -363,7 +363,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_set_literal";
-      step.args = ::nlohmann::json::parse("{\"elementsField\":\"ELEMENTS\"}");
+      step.args = ::nlohmann::json::parse("{\"elementsField\":\"ELEMENTS\",\"setFillRangeFn\":\"pascal_set_fill_range\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["SetLiteralASTNode"] = std::move(hook);
@@ -375,7 +375,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_const_cstr";
-      step.args = ::nlohmann::json::parse("{\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
+      step.args = ::nlohmann::json::parse("{\"stringFromLiteralFn\":\"pascal_string_from_literal\",\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["StringASTNode"] = std::move(hook);
@@ -387,7 +387,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_unit";
-      step.args = ::nlohmann::json::parse("{\"finalField\":\"FINALIZATION\",\"implField\":\"IMPLEMENTATION\",\"initField\":\"INITIALIZATION\",\"nameField\":\"NAME\"}");
+      step.args = ::nlohmann::json::parse("{\"finalField\":\"FINALIZATION\",\"implField\":\"IMPLEMENTATION\",\"initField\":\"INITIALIZATION\",\"nameField\":\"NAME\",\"runtimeInitFns\":[\"pascal_strings_init\"]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["UnitDeclarationASTNode"] = std::move(hook);

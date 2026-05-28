@@ -102,7 +102,8 @@
         {
           "op": "emit_const_cstr",
           "args": {
-            "value": { "kind": "scalar_field", "name": "text" }
+            "value": { "kind": "scalar_field", "name": "text" },
+            "stringFromLiteralFn": "pascal_string_from_literal"
           }
         }
       ]
@@ -151,21 +152,52 @@
     "BinaryOperatorASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_binary_op", "args": { "operField": "oper", "lhsField": "LHS", "rhsField": "RHS" } }
+        {
+          "op": "emit_binary_op",
+          "args": {
+            "operField": "oper", "lhsField": "LHS", "rhsField": "RHS",
+            "stringEqFn": "pascal_string_eq"
+          }
+        }
       ]
     },
 
     "FunctionCallASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_call", "args": { "calleeField": "CALLEE", "argumentsField": "ARGUMENTS" } }
+        {
+          "op": "emit_call",
+          "args": {
+            "calleeField": "CALLEE", "argumentsField": "ARGUMENTS",
+            "builtinFns": {
+              "Abs":    "pascal_abs_i64",
+              "AbsReal": "pascal_abs_f64",
+              "Trunc":  "pascal_trunc",
+              "Round":  "pascal_round",
+              "Sqrt":   "pascal_sqrt",
+              "Ord":    "pascal_ord_bool",
+              "Length": "pascal_string_length",
+              "Concat": "pascal_string_concat",
+              "Copy":   "pascal_string_copy",
+              "Pos":    "pascal_string_pos",
+              "Insert": "pascal_string_insert",
+              "Delete": "pascal_string_delete"
+            }
+          }
+        }
       ]
     },
 
     "AssignmentStatementASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_assign", "args": { "lhsField": "LHS", "rhsField": "RHS" } }
+        {
+          "op": "lower_assign",
+          "args": {
+            "lhsField": "LHS", "rhsField": "RHS",
+            "setFillRangeFn": "pascal_set_fill_range"
+          }
+        }
       ]
     },
 
@@ -202,6 +234,10 @@
               "integer": "read_i64",
               "real":    "read_f64",
               "string":  "read_line"
+            },
+            "builtinFns": {
+              "Insert": "pascal_string_insert",
+              "Delete": "pascal_string_delete"
             }
           }
         }
@@ -281,21 +317,43 @@
     "ProgramDeclarationASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_program", "args": { "declarationsField": "DECLARATIONS", "mainField": "MAIN" } }
+        {
+          "op": "lower_program",
+          "args": {
+            "declarationsField": "DECLARATIONS",
+            "mainField": "MAIN",
+            "runtimeInitFns": ["pascal_strings_init"]
+          }
+        }
       ]
     },
 
     "UnitDeclarationASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_unit", "args": { "nameField": "NAME", "implField": "IMPLEMENTATION", "initField": "INITIALIZATION", "finalField": "FINALIZATION" } }
+        {
+          "op": "lower_unit",
+          "args": {
+            "nameField": "NAME",
+            "implField": "IMPLEMENTATION",
+            "initField": "INITIALIZATION",
+            "finalField": "FINALIZATION",
+            "runtimeInitFns": ["pascal_strings_init"]
+          }
+        }
       ]
     },
 
     "SetLiteralASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "lower_set_literal", "args": { "elementsField": "ELEMENTS" } }
+        {
+          "op": "lower_set_literal",
+          "args": {
+            "elementsField": "ELEMENTS",
+            "setFillRangeFn": "pascal_set_fill_range"
+          }
+        }
       ]
     },
 

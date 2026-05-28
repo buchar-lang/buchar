@@ -170,8 +170,8 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     const long long W = ::bucle::sem::helpers::setWordCount(ty);
     C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
   } else if (ty && ty->kind == ::bucle::sem::TypeKind::String) {
-    // String slot holds a PascalString* (heap pointer). Initialize to null so
-    // the copy-on-assign free(old) is null-safe on the first assignment.
+    // String slot holds an ARC-managed heap pointer (i8*); initialised to null
+    // for null-safe copy-on-assign.
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());
     ValueId slot = C.B.alloca_ty(strPtrTy);
     C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));
@@ -432,15 +432,19 @@ static void lower_subroutine_body(
 void impl_emit_const_cstr(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& fieldName,
-                          const std::string& literalValue) {
+                          const std::string& literalValue,
+                          const std::string& stringFromLiteralFn) {
   std::string text;
   if (!fieldName.empty())
     node.getFieldStr(fieldName, text);
   else
     text = literalValue;
-  // Wrap the compile-time char data in a heap PascalString (L1a representation).
+  if (stringFromLiteralFn.empty()) {
+    C.val[&node] = C.B.const_cstr(text);
+    return;
+  }
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-  Function* fn = ensure_fn(C, "pascal_string_from_literal", strPtrTy,
+  Function* fn = ensure_fn(C, stringFromLiteralFn, strPtrTy,
                             {strPtrTy, C.B.typeI64()});
   ValueId cstrV = C.B.const_cstr(text);
   ValueId lenV  = C.B.const_i64(static_cast<long long>(text.size()));
@@ -643,7 +647,8 @@ void impl_emit_binary_op(LoweringContext& C,
                          const ::bucle::ast::BaseASTNode& node,
                          const std::string& operField,
                          const std::string& lhsField,
-                         const std::string& rhsField) {
+                         const std::string& rhsField,
+                         const std::string& stringEqFn) {
   std::string oper;
   node.getFieldStr(operField, oper);
   oper = canon_op(oper);
@@ -755,9 +760,9 @@ void impl_emit_binary_op(LoweringContext& C,
     if (oper == ">=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGE,L,R);  return; }
   } else {
     // String equality: use content comparison, not pointer comparison.
-    if (lTy && lTy->kind == ::bucle::sem::TypeKind::String) {
+    if (!stringEqFn.empty() && lTy && lTy->kind == ::bucle::sem::TypeKind::String) {
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* eqFn = ensure_fn(C, "pascal_string_eq", C.B.typeI64(), {strPtrTy, strPtrTy});
+      Function* eqFn = ensure_fn(C, stringEqFn, C.B.typeI64(), {strPtrTy, strPtrTy});
       ValueId eqI64  = C.B.call_v(*eqFn, std::vector<ValueId>{L, R}, C.B.typeI64());
       if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
       if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
@@ -775,7 +780,14 @@ void impl_emit_binary_op(LoweringContext& C,
 static void emit_std_function(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               ::bucle::sem::BuiltinKind builtin,
-                              const std::string& argumentsField) {
+                              const std::string& argumentsField,
+                              const std::vector<std::pair<std::string, std::string>>& builtinFns) {
+  const auto getFn = [&](const std::string& key) -> std::string {
+    for (const auto& [k, v] : builtinFns)
+      if (k == key) return v;
+    return {};
+  };
+
   const auto* argsHead = child_field(node, argumentsField);
   const auto items = collect_sequence_items(argsHead);
   if (items.empty()) return;
@@ -790,11 +802,15 @@ static void emit_std_function(LoweringContext& C,
   switch (builtin) {
     case Bk::Abs: {
       if (isReal) {
-        Function* fn = ensure_fn(C, "pascal_abs_f64", C.B.typeF64(), {C.B.typeF64()});
-        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeF64());
+        const std::string fn = getFn("AbsReal");
+        if (fn.empty()) break;
+        Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+        C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       } else {
-        Function* fn = ensure_fn(C, "pascal_abs_i64", C.B.typeI64(), {C.B.typeI64()});
-        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+        const std::string fn = getFn("Abs");
+        if (fn.empty()) break;
+        Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeI64()});
+        C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       }
       break;
     }
@@ -802,18 +818,24 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = isReal ? C.B.mul_f64(argV, argV) : C.B.mul_i64(argV, argV);
       break;
     case Bk::Trunc: {
-      Function* fn = ensure_fn(C, "pascal_trunc", C.B.typeI64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      const std::string fn = getFn("Trunc");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
     case Bk::Round: {
-      Function* fn = ensure_fn(C, "pascal_round", C.B.typeI64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      const std::string fn = getFn("Round");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
     case Bk::Sqrt: {
-      Function* fn = ensure_fn(C, "pascal_sqrt", C.B.typeF64(), {C.B.typeF64()});
-      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeF64());
+      const std::string fn = getFn("Sqrt");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
       break;
     }
     case Bk::Pred:
@@ -824,8 +846,10 @@ static void emit_std_function(LoweringContext& C,
       break;
     case Bk::Ord: {
       if (isBool) {
-        Function* fn = ensure_fn(C, "pascal_ord_bool", C.B.typeI64(), {C.B.typeI1()});
-        C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+        const std::string fn = getFn("Ord");
+        if (fn.empty()) break;
+        Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {C.B.typeI1()});
+        C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       } else {
         C.val[&node] = argV;
       }
@@ -836,19 +860,23 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = argV;
       break;
     case Bk::Length: {
+      const std::string fn = getFn("Length");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_length", C.B.typeI64(), {strPtrTy});
-      C.val[&node] = C.B.call(*fn, {argV}, C.B.typeI64());
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
       break;
     }
     case Bk::Concat: {
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
+      const std::string fn = getFn("Concat");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_concat", strPtrTy, {strPtrTy, strPtrTy});
+      Function* fnPtr = ensure_fn(C, fn, strPtrTy, {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
-      C.val[&node] = C.B.call_v(*fn, args2, strPtrTy);
+      C.val[&node] = C.B.call_v(*fnPtr, args2, strPtrTy);
       break;
     }
     case Bk::Copy: {
@@ -856,21 +884,25 @@ static void emit_std_function(LoweringContext& C,
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId a2 = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (a1 == kNoValue || a2 == kNoValue) break;
+      const std::string fn = getFn("Copy");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_copy", strPtrTy,
-                                {strPtrTy, C.B.typeI64(), C.B.typeI64()});
+      Function* fnPtr = ensure_fn(C, fn, strPtrTy,
+                                   {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, a1, a2};
-      C.val[&node] = C.B.call_v(*fn, args3, strPtrTy);
+      C.val[&node] = C.B.call_v(*fnPtr, args3, strPtrTy);
       break;
     }
     case Bk::Pos: {
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
+      const std::string fn = getFn("Pos");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_pos", C.B.typeI64(), {strPtrTy, strPtrTy});
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy, strPtrTy});
       std::vector<ValueId> args2 = {argV, a1};
-      C.val[&node] = C.B.call_v(*fn, args2, C.B.typeI64());
+      C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeI64());
       break;
     }
     case Bk::Insert: {
@@ -879,11 +911,13 @@ static void emit_std_function(LoweringContext& C,
       ValueId s   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId pos = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (s == kNoValue || pos == kNoValue) break;
+      const std::string fn = getFn("Insert");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_insert", C.B.typeVoid(),
-                                {strPtrTy, strPtrTy, C.B.typeI64()});
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(),
+                                   {strPtrTy, strPtrTy, C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, s, pos};
-      (void)C.B.call_v(*fn, args3, C.B.typeVoid());
+      (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
       break;
     }
     case Bk::Delete: {
@@ -892,11 +926,13 @@ static void emit_std_function(LoweringContext& C,
       ValueId pos   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId count = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (pos == kNoValue || count == kNoValue) break;
+      const std::string fn = getFn("Delete");
+      if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-      Function* fn = ensure_fn(C, "pascal_string_delete", C.B.typeVoid(),
-                                {strPtrTy, C.B.typeI64(), C.B.typeI64()});
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(),
+                                   {strPtrTy, C.B.typeI64(), C.B.typeI64()});
       std::vector<ValueId> args3 = {argV, pos, count};
-      (void)C.B.call_v(*fn, args3, C.B.typeVoid());
+      (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
       break;
     }
     default: break;
@@ -906,14 +942,15 @@ static void emit_std_function(LoweringContext& C,
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
-                    const std::string& argumentsField) {
+                    const std::string& argumentsField,
+                    const std::vector<std::pair<std::string, std::string>>& builtinFns) {
   // Builtin function calls (abs, sqr, trunc, round, sqrt, pred, succ, ord).
   // Arguments are already evaluated post-order before this function is invoked.
   if (C.S) {
     auto rcIt = C.S->resolvedCall.find(&node);
     if (rcIt != C.S->resolvedCall.end() &&
         rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
-      emit_std_function(C, node, rcIt->second.builtin, argumentsField);
+      emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns);
       return;
     }
   }
@@ -1079,7 +1116,8 @@ void impl_lower_field_access(LoweringContext& C,
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
-                       const std::string& rhsField) {
+                       const std::string& rhsField,
+                       const std::string& setFillRangeFn) {
   const auto* rhsNode = child_field(node, rhsField);
   const auto* lhsNode = child_field(node, lhsField);
   if (!lhsNode || !rhsNode) return;
@@ -1161,8 +1199,9 @@ void impl_lower_assign(LoweringContext& C,
           (void)elem->getField("HIGH", rangeHigh);
           ValueId loV = (rangeLow  && C.val.count(rangeLow))  ? C.val[rangeLow]  : C.B.const_i64(0);
           ValueId hiV = (rangeHigh && C.val.count(rangeHigh)) ? C.val[rangeHigh] : C.B.const_i64(0);
+          if (setFillRangeFn.empty()) continue;
           Type* pFn = C.B.typePtr(C.B.typeI64());
-          Function* rfn = ensure_fn(C, "pascal_set_fill_range", C.B.typeVoid(),
+          Function* rfn = ensure_fn(C, setFillRangeFn, C.B.typeVoid(),
                                     {pFn, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
           (void)C.B.call(*rfn, {litResult, loV, hiV, C.B.const_i64(0)}, C.B.typeVoid());
         } else {
@@ -1224,7 +1263,8 @@ void impl_lower_call_stmt(LoweringContext& C,
                           const std::string& argumentsField,
                           const std::vector<std::pair<std::string, std::string>>& writeFns,
                           const std::string& newlineFn,
-                          const std::vector<std::pair<std::string, std::string>>& readFns) {
+                          const std::vector<std::pair<std::string, std::string>>& readFns,
+                          const std::vector<std::pair<std::string, std::string>>& builtinFns) {
   const auto* argsHead = child_field(node, argumentsField);
 
   // Detect builtin kind before evaluating arguments so that read/readln can
@@ -1277,7 +1317,7 @@ void impl_lower_call_stmt(LoweringContext& C,
       builtin == ::bucle::sem::BuiltinKind::Delete) {
     for (const auto* argNode : collect_sequence_items(argsHead))
       if (C.lowerExprCallback) C.lowerExprCallback(argNode);
-    emit_std_function(C, node, builtin, argumentsField);
+    emit_std_function(C, node, builtin, argumentsField, builtinFns);
     return;
   }
 
@@ -1632,7 +1672,8 @@ void impl_lower_label_entry(LoweringContext& C,
 void impl_lower_program(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& declarationsField,
-                        const std::string& mainField) {
+                        const std::string& mainField,
+                        const std::vector<std::string>& runtimeInitFns) {
   Function* mainFn = nullptr;
   for (auto& f : C.M.funcs) if (f.name == "main") { mainFn = &f; break; }
   if (!mainFn) {
@@ -1642,11 +1683,9 @@ void impl_lower_program(LoweringContext& C,
     C.B.positionAtEnd(&entry);
     C.currentFn = mainFn;
   }
-  // L1b-2: register ARC-managed types before any declarations or user code.
-  // pascal_strings_init is idempotent so the lazy guard in pascal_string_alloc
-  // is a no-op after this explicit call.
-  {
-    Function* initFn = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
+  // Call each language runtime init function before any declarations or user code.
+  for (const auto& fnName : runtimeInitFns) {
+    Function* initFn = ensure_fn(C, fnName, C.B.typeVoid(), {});
     (void)C.B.call(*initFn, {}, C.B.typeVoid());
   }
   // Call each used unit's init function in DFS dependency order (only if the
@@ -1707,7 +1746,8 @@ void impl_lower_unit(LoweringContext& C,
                      const std::string& nameField,
                      const std::string& implField,
                      const std::string& initField,
-                     const std::string& finalField) {
+                     const std::string& finalField,
+                     const std::vector<std::string>& runtimeInitFns) {
   C.M.isUnit = true;
 
   const auto* nameNode = child_field(node, nameField);
@@ -1777,8 +1817,10 @@ void impl_lower_unit(LoweringContext& C,
     C.B.positionAtEnd(&entry);
     C.currentFn = &fn;
     if (emitStringsInit) {
-      Function* sf = ensure_fn(C, "pascal_strings_init", C.B.typeVoid(), {});
-      (void)C.B.call(*sf, {}, C.B.typeVoid());
+      for (const auto& fnName : runtimeInitFns) {
+        Function* sf = ensure_fn(C, fnName, C.B.typeVoid(), {});
+        (void)C.B.call(*sf, {}, C.B.typeVoid());
+      }
     }
     if (C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
     if (!block_has_terminator(C.B.BB)) C.B.ret_void();
@@ -1924,7 +1966,8 @@ void impl_lower_new_stmt(LoweringContext& C,
 
 void impl_lower_set_literal(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
-                             const std::string& elementsField) {
+                             const std::string& elementsField,
+                             const std::string& setFillRangeFn) {
   const auto* setTy = resolved_type(C, &node);
   if (!setTy || setTy->kind != ::bucle::sem::TypeKind::Set) return;
 
@@ -1954,8 +1997,9 @@ void impl_lower_set_literal(LoweringContext& C,
       elem->getField("HIGH", highNode);
       ValueId loV = (lowNode  && C.val.count(lowNode))  ? C.val[lowNode]  : C.B.const_i64(0);
       ValueId hiV = (highNode && C.val.count(highNode)) ? C.val[highNode] : C.B.const_i64(0);
+      if (setFillRangeFn.empty()) continue;
       Type* ptrTy = C.B.typePtr(C.B.typeI64());
-      Function* fn = ensure_fn(C, "pascal_set_fill_range", C.B.typeVoid(),
+      Function* fn = ensure_fn(C, setFillRangeFn, C.B.typeVoid(),
                                {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
       (void)C.B.call(*fn, {result, loV, hiV, C.B.const_i64(0)}, C.B.typeVoid());
     } else {

@@ -30,10 +30,13 @@ namespace bucle::lower::ops {
 
 // fieldName non-empty: reads node.getFieldStr(fieldName) to obtain the string.
 // fieldName empty: uses literalValue directly.
+// stringFromLiteralFn: if non-empty, wraps the C string via this runtime function;
+//   if empty, emits a raw const_cstr pointer (for languages without heap string allocation).
 void impl_emit_const_cstr(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& fieldName,
-                          const std::string& literalValue);
+                          const std::string& literalValue,
+                          const std::string& stringFromLiteralFn);
 
 // fieldName non-empty: reads node.getFieldStr(fieldName), treats "true"/"1" as true.
 // fieldName empty: uses literalValue directly.
@@ -59,16 +62,24 @@ void impl_emit_unary_op(LoweringContext& C,
                         const std::string& operField,
                         const std::string& operandField);
 
+// stringEqFn: runtime function for string content-equality (e.g. "pascal_string_eq").
+//   If empty, string equality operators are skipped (treated as unhandled).
 void impl_emit_binary_op(LoweringContext& C,
                          const ::bucle::ast::BaseASTNode& node,
                          const std::string& operField,
                          const std::string& lhsField,
-                         const std::string& rhsField);
+                         const std::string& rhsField,
+                         const std::string& stringEqFn);
 
+// builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
+//   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",
+//         "Copy", "Pos", "Insert", "Delete".
+//   Missing keys cause the corresponding builtin to be silently skipped.
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,
                     const std::string& calleeField,
-                    const std::string& argumentsField);
+                    const std::string& argumentsField,
+                    const std::vector<std::pair<std::string, std::string>>& builtinFns);
 
 void impl_lower_array_access(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
@@ -103,32 +114,39 @@ void impl_lower_nil(LoweringContext& C,
 
 // Allocates a [W x i64] word array, zeros it, and sets bits for each element.
 // elementsField: AST field holding the ELEMENTS sequence (ITEM/NEXT chain).
-// Plain elements set one bit; SetElementRangeASTNode elements call pascal_set_fill_range.
+// setFillRangeFn: runtime function for range elements; if empty, ranges are skipped.
 // Children are assumed already evaluated post-order; C.val is read, not lowerExprCallback.
 void impl_lower_set_literal(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
-                             const std::string& elementsField);
+                             const std::string& elementsField,
+                             const std::string& setFillRangeFn);
 
 // ---- Statement opcodes ----
 
+// setFillRangeFn: runtime function for set-range filling (e.g. "pascal_set_fill_range").
+//   If empty, range elements in inline set-literal fallbacks are skipped.
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
-                       const std::string& rhsField);
+                       const std::string& rhsField,
+                       const std::string& setFillRangeFn);
 
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,
                                const std::string& sequenceField);
 
-// writeFns: (type-name, write-fn-name) pairs for builtin write/writeln dispatch.
-// readFns:  (type-name, read-fn-name)  pairs for builtin read/readln dispatch.
+// writeFns:   (type-name, write-fn-name) pairs for builtin write/writeln dispatch.
+// readFns:    (type-name, read-fn-name)  pairs for builtin read/readln dispatch.
+// builtinFns: (name, fn-name) pairs for string-mutation procedure builtins
+//   (keys "Insert", "Delete"); passed to the shared emit_std_function dispatcher.
 void impl_lower_call_stmt(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& calleeField,
                           const std::string& argumentsField,
                           const std::vector<std::pair<std::string, std::string>>& writeFns,
                           const std::string& newlineFn,
-                          const std::vector<std::pair<std::string, std::string>>& readFns = {});
+                          const std::vector<std::pair<std::string, std::string>>& readFns = {},
+                          const std::vector<std::pair<std::string, std::string>>& builtinFns = {});
 
 void impl_alloca_decl_idents(LoweringContext& C,
                              const ::bucle::ast::BaseASTNode& node,
@@ -190,20 +208,25 @@ void impl_lower_label_entry(LoweringContext& C,
                             const std::string& labelField,
                             const std::string& statementField);
 
+// runtimeInitFns: list of zero-argument void runtime functions called at program entry
+//   before declarations (e.g. ["pascal_strings_init"]).  Empty list = no runtime init.
 void impl_lower_program(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,
                         const std::string& declarationsField,
-                        const std::string& mainField);
+                        const std::string& mainField,
+                        const std::vector<std::string>& runtimeInitFns);
 
 // implField:  field holding ImplementationSectionASTNode (IMPLEMENTATION).
 // initField:  field holding CompoundStatementASTNode for initialization, or empty.
 // finalField: field holding CompoundStatementASTNode for finalization, or empty.
+// runtimeInitFns: zero-argument void functions called at the start of the unit init section.
 void impl_lower_unit(LoweringContext& C,
                      const ::bucle::ast::BaseASTNode& node,
                      const std::string& nameField,
                      const std::string& implField,
                      const std::string& initField,
-                     const std::string& finalField);
+                     const std::string& finalField,
+                     const std::vector<std::string>& runtimeInitFns);
 
 // routineKind: "Procedure" or "Function".
 // returnTypeField: field name for the return type node; empty for procedures.
