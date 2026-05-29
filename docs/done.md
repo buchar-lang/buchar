@@ -1,5 +1,23 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## FMT-4 — Cut CLI integration (`pascalli fmt`, `bubas fmt`)
+
+**Goal:** Wire `fmt` as a first-class command in the `pascalli` and `bubas` cut CLI binaries, using compiled-in language defaults and no `--language` flag.
+
+**What was built:**
+
+- `languages/pascalli/tools/pascalli/commands/fmt_command.hpp/.cpp`: `FmtCmd` with `o.language = "pascalli"` hardcoded; starts from `getLanguageFormatterDefaults("pascalli")`; all style override flags preserved.
+- `languages/bubas/tools/bubas/commands/fmt_command.hpp/.cpp`: same pattern with `"bubas"`.
+- `languages/pascalli/tools/pascalli/cli/main.cpp`: `reg.add("fmt", &make_fmt_command)`.
+- `languages/bubas/tools/bubas/cli/main.cpp`: `reg.add("fmt", &make_fmt_command)`.
+- `CMakeLists.txt`: `target_sources(pascalli PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)` and `target_sources(bubas PRIVATE $<TARGET_OBJECTS:bubas_fmt>)` — forces static-init formatter registration into each cut binary.
+- `docs/cli/pascalli.md`: added `fmt` command listing and full `pascalli fmt` reference section.
+- `docs/cli/bubas.md`: created with `lex`, `parse`, `compile`, and `fmt` command reference.
+
+**Validated:** Release build passes; `pascalli fmt --help` and `bubas fmt --help` display correct options; `pascalli fmt` / `bubas fmt` produce output identical to `bucle fmt --language pascalli/bubas`.
+
+---
+
 ## FMT-3 — BUBAS formatter
 
 **Goal:** Author `bubas_fmt.json` covering all 25 BUBAS AST nodes, generate and submit the stable formatter, wire it into the build.

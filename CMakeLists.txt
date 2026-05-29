@@ -670,6 +670,14 @@ bucle_add_cut_cli("buchar")
 bucle_add_cut_cli("pascalli")
 bucle_add_cut_cli("bubas")
 
+# Include language formatter object files in cut CLIs (forces static-init registration to run)
+if(TARGET pascalli AND TARGET pascalli_fmt)
+  target_sources(pascalli PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)
+endif()
+if(TARGET bubas AND TARGET bubas_fmt)
+  target_sources(bubas PRIVATE $<TARGET_OBJECTS:bubas_fmt>)
+endif()
+
 # =============================
 # Swiss-army CLI: bucle (bucle development kit)
 # =============================

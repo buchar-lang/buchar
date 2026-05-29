@@ -13,6 +13,7 @@ pascalli <command> --help
 * `lex` — tokenize `.pas` files with the built-in Pascalli lexer
 * `parse` — parse `.pas` files and print the AST
 * `compile` — compile `.pas` files through the full BUCLE pipeline
+* `fmt` — format `.pas` files using the built-in Pascalli formatter
 
 ---
 
@@ -196,6 +197,73 @@ pascalli compile --emit exe -O 2 -o bin src/main.pas
 
 # Print semantic tables before lowering
 pascalli compile --print-sem --emit ll src/main.pas
+```
+
+---
+
+## `pascalli fmt`
+
+Format one or more Pascalli source files using the compiled-in Pascalli formatter.
+Language defaults (`trailingNewline: false`, `indentWidth: 2`) are applied automatically;
+no `--language` flag is required or accepted.
+
+### Usage
+
+```bash
+pascalli fmt [options] <files>...
+```
+
+### Options
+
+* `-i, --in-place`
+  Rewrite each file in place via a safe `.fmt.tmp` write-and-rename.
+
+* `--check`
+  Exit `1` if any file would change; do not write.
+
+* `--print-diff`
+  Print a unified diff for each file that would change.
+
+* `--indent-width <n>`
+  Override indent width (spaces per level). Default: from compiled language defaults.
+
+* `--use-tabs`
+  Indent with tabs instead of spaces.
+
+* `--keyword-case <lower|upper|preserve>`
+  Override keyword casing. Default: from compiled language defaults.
+
+* `--max-line-width <n>`
+  Soft line length limit (`0` = unlimited). Default: from compiled language defaults.
+
+* `--verbosity <0|1|2>`
+  Diagnostic verbosity. Default: `0`.
+
+* `-h, --help`
+  Show help.
+
+### Exit codes
+
+* `0` — all files formatted (or already formatted in `--check` mode)
+* `1` — `--check` mode: at least one file would change
+* `2` — option error
+* `3` — parse failure on at least one file
+* `4` — formatter internal error
+
+### Examples
+
+```bash
+# Print formatted output to stdout
+pascalli fmt src/main.pas
+
+# Rewrite in place
+pascalli fmt --in-place src/main.pas
+
+# Check without writing (CI use)
+pascalli fmt --check src/*.pas
+
+# Override indent width
+pascalli fmt --indent-width 4 src/main.pas
 ```
 
 ---

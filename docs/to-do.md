@@ -60,7 +60,7 @@ clean foundation.
 
 ### Source formatter — `bucle fmt`, `pascalli fmt`, `bubas fmt`
 
-FMT-1 (core infrastructure), FMT-2 (Pascalli formatter), and FMT-3 (BUBAS formatter) are complete — see `done.md`.
+FMT-1 (core infrastructure), FMT-2 (Pascalli formatter), FMT-3 (BUBAS formatter), and FMT-4 (cut CLI integration) are complete — see `done.md`.
 
 **Confirmed design decisions (for reference when implementing FMT-4+):**
 
@@ -74,36 +74,6 @@ FMT-1 (core infrastructure), FMT-2 (Pascalli formatter), and FMT-3 (BUBAS format
 - Style defaults: manifest `fmt.defaults` section, compiled as `get<Lang>FmtDefaults()` and registered
   via `registerLanguageFormatterDefaults` — the `bucle fmt` command applies these before CLI overrides.
 - No language-specific C++ required; formatter fully specified in `<lang>_fmt.json`.
-
----
-
-#### FMT-4 — Cut CLI integration (`pascalli.exe`, `bubas.exe`)
-
-The `Generated<Lang>Formatter` and `get<Lang>FmtDefaults()` are already compiled into the
-cut CLI binaries after FMT-2/FMT-3 via CMake target linking. This phase adds only the CLI
-entry point wiring — no new formatting logic.
-
-New files:
-
-- `languages/pascalli/tools/pascalli/commands/fmt_command.cpp` — calls `getPascalliFmtDefaults()`,
-  applies CLI overrides, calls `run_fmt(o)`; mirrors `compile_command.cpp` in structure; under 70 lines
-- `languages/bubas/tools/bubas/commands/fmt_command.cpp` — same pattern for BUBAS
-
-Files changed:
-
-- `languages/pascalli/tools/pascalli/cli/main.cpp` — add `reg.add("fmt", &make_fmt_command)`
-- `languages/bubas/tools/bubas/cli/main.cpp` — add `reg.add("fmt", &make_fmt_command)`
-- `CMakeLists.txt` — link `pascalli_fmt` into the `pascalli` executable;
-  link `bubas_fmt` into the `bubas` executable
-- `docs/cli/pascalli.md` — add `fmt` command entry
-- `docs/cli/bubas.md` (create or update) — add `fmt` command entry
-
-Validation:
-
-1. `pascalli fmt --help` and `bubas fmt --help` display correct options with language-specific defaults
-2. `pascalli fmt examples/hello.pas` produces identical output to `bucle fmt --language pascalli examples/hello.pas`
-3. `bubas fmt examples/hello.bas` produces identical output to `bucle fmt --language bubas examples/hello.bas`
-4. Both cut CLI binaries remain fully standalone — no JSON files opened at runtime
 
 ---
 
