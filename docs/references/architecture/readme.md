@@ -10,3 +10,4 @@ generated-output policy, and dynamic/hardcoded parity requirements.
 * [`source_of_truth_map.md`](./source_of_truth_map.md)
 * [`generated_outputs_policy.md`](./generated_outputs_policy.md)
 * [`parity_and_validation.md`](./parity_and_validation.md)
+* [`fmt_system_reference.md`](./fmt_system_reference.md) — formatter opcode vocabulary, design rules, defaults mechanism, and guide for adding a formatter to a new language

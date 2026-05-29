@@ -1,91 +1,42 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
-## FMT-4 — Cut CLI integration (`pascalli fmt`, `bubas fmt`)
+## FMT-1 through FMT-4 — Source formatter
 
-**Goal:** Wire `fmt` as a first-class command in the `pascalli` and `bubas` cut CLI binaries, using compiled-in language defaults and no `--language` flag.
+Four phases delivered the end-to-end source formatter for BUCLE. Architecture and opcode
+reference: [`docs/references/architecture/fmt_system_reference.md`](../references/architecture/fmt_system_reference.md).
 
-**What was built:**
+**FMT-1 — Core infrastructure and generator:**
 
-- `languages/pascalli/tools/pascalli/commands/fmt_command.hpp/.cpp`: `FmtCmd` with `o.language = "pascalli"` hardcoded; starts from `getLanguageFormatterDefaults("pascalli")`; all style override flags preserved.
-- `languages/bubas/tools/bubas/commands/fmt_command.hpp/.cpp`: same pattern with `"bubas"`.
-- `languages/pascalli/tools/pascalli/cli/main.cpp`: `reg.add("fmt", &make_fmt_command)`.
-- `languages/bubas/tools/bubas/cli/main.cpp`: `reg.add("fmt", &make_fmt_command)`.
-- `CMakeLists.txt`: `target_sources(pascalli PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)` and `target_sources(bubas PRIVATE $<TARGET_OBJECTS:bubas_fmt>)` — forces static-init formatter registration into each cut binary.
-- `docs/cli/pascalli.md`: added `fmt` command listing and full `pascalli fmt` reference section.
-- `docs/cli/bubas.md`: created with `lex`, `parse`, `compile`, and `fmt` command reference.
-
-**Validated:** Release build passes; `pascalli fmt --help` and `bubas fmt --help` display correct options; `pascalli fmt` / `bubas fmt` produce output identical to `bucle fmt --language pascalli/bubas`.
-
----
-
-## FMT-3 — BUBAS formatter
-
-**Goal:** Author `bubas_fmt.json` covering all 25 BUBAS AST nodes, generate and submit the stable formatter, wire it into the build.
-
-**What was built:**
-
-- `languages/bubas/fmt/bubas_fmt.json`: 25-node hook table, operator precedence table, compiled-in defaults (`keywordCase: "upper"`).
-- `languages/bubas/fmt/include/bucle/langs/bubas/fmt/`: `bubas_formatter.hpp`, `bubas_fmt_defaults.hpp` — generated and submitted.
-- `languages/bubas/fmt/src/`: `bubas_formatter.cpp`, `bubas_fmt_defaults.cpp`, `bubas_fmt_init.cpp` — generated and submitted.
-- `languages/bubas/manifest.json`: added `fmt` section and `"fmt"` artifact to `submit.artifacts`.
-- `CMakeLists.txt`: `bubas_fmt` OBJECT library; `target_sources(bucle ... $<TARGET_OBJECTS:bubas_fmt>)`.
-- `tests/bubas/fmt/`: four test cases with goldens; `run_fmt.py` harness — 4 passed.
-
-**Infrastructure fixes applied during FMT-3:**
-
-- `FmtOpcode`: added `VisitInlineSequence` (visit sequence inline without newlines) — 16th opcode.
-- `fmt_validator.cpp`: validates `VisitInlineSequence`.
-- `emit_fmt_package.cpp`: emits `VisitInlineSequence` code generation; generator now emits `registerLanguageFormatterDefaults` call in init file (fully qualified namespace).
-- `fmt_registry.hpp/cpp`: added `DefaultsFn` type, `registerLanguageFormatterDefaults`, `getLanguageFormatterDefaults`.
-- `fmt_command.cpp`: starts from language-compiled defaults (`getLanguageFormatterDefaults`) before applying CLI overrides — fixes uppercase keywords for BUBAS.
-- `bubas_ast.json`: added `text` field to `LineNumberASTNode`; `symbol` field to `PrintSeparatorItemASTNode`.
-- `bubas_statements.bgsyn`: `SETA text @;` in `<line_number>` rule; `SETA symbol @;` in print separator rules.
-- Pascalli fmt goldens updated: `trailingNewline: false` from compiled defaults now applied correctly.
-- Both `pascalli_fmt_init.cpp` and `bubas_fmt_init.cpp` regenerated and submitted with defaults registration.
-
-**Validated:** `python tests/bubas/fmt/run_fmt.py` → 4 passed; `python tests/pascalli/fmt/run_fmt.py` → 3 passed (no regressions).
-
----
-
-## FMT-1 — BUCLE core formatter infrastructure and generator
-
-**Goal:** Establish the `bucle_fmt` library, the `emit_fmt_package` generator, and the `bucle fmt` CLI command that form the language-agnostic foundation for all future formatters.
-
-**What was built:**
-
-- `include/bucle/fmt/`: `FmtOpcode` enum (15 opcodes), `FmtInstruction`, `FmtOptions`, `FmtContext`, `FmtResult`, `CommentMap`, `FmtPackage`, `FmtNodeHook`, `FmtRegistry` — fully language-agnostic.
-- `src/fmt/`: implementations of all the above; `bucle_fmt` static library.
-- `include/bucle/gen/emit_fmt_package.hpp` + `src/gen/emit_fmt_package.cpp`: reads `<lang>_fmt.json`, emits `Generated<Lang>Formatter` (header + source), `get<Lang>FmtDefaults()`, and the static registrar init file; generates proper `include/` and `src/` subdirectory structure.
-- `src/cli/cmd/fmt_engine.cpp/.hpp` + `src/tools/bucle/commands/fmt_command.cpp/.hpp`: `bucle fmt` subcommand with `--in-place`, `--check`, `--print-diff`, `--indent-width`, `--use-tabs`, `--keyword-case`.
-- `gen_command.cpp`: `--fmt on/off` flag and FMT generation block.
-- `CMakeLists.txt`: `bucle_fmt` library; `emit_fmt_package` in `bucle_cppgen`; `cmd_fmt` OBJECT library in `bucle`.
+- `include/bucle/fmt/` + `src/fmt/`: `bucle_fmt` library — `FmtOpcode` (15 opcodes), `FmtInstruction`, `FmtOptions`, `FmtContext`, `FmtResult`, `FmtRegistry`.
+- `src/gen/emit_fmt_package.cpp`: generator — reads `<lang>_fmt.json`, emits `Generated<Lang>Formatter`, `get<Lang>FmtDefaults()`, and the static init registrar.
+- `src/cli/cmd/fmt_engine.cpp` + `src/tools/bucle/commands/fmt_command.cpp`: `bucle fmt` subcommand.
 - `docs/cli/fmt.md`: command reference.
 
-**Validated:** `bucle fmt --help` runs; `bucle fmt --language pascalli file.pas` exits with "no formatter registered" (correct before FMT-2).
+**FMT-2 — Pascalli formatter:**
 
----
+- `languages/pascalli/fmt/pascalli_fmt.json`: 42-node hook table, operator precedence table (15 operators), compiled-in defaults (`trailingNewline: false`).
+- Generated stable files + `pascalli_fmt` OBJECT library + `bucle` linkage. 3 golden test pairs.
+- Infrastructure additions: `VisitChildGuarded`, `EmitTokenIfChild` opcodes; generator terminator-mode and output-path fixes.
 
-## FMT-2 — PASCALLI formatter
+**FMT-3 — BUBAS formatter:**
 
-**Goal:** Author `pascalli_fmt.json` covering all 42 Pascalli AST nodes, generate and submit the stable formatter, wire it into the build.
+- `languages/bubas/fmt/bubas_fmt.json`: 25-node hook table, operator precedence, compiled-in defaults (`keywordCase: "upper"`).
+- Generated stable files + `bubas_fmt` OBJECT library + `bucle` linkage. 4 golden test pairs.
+- Infrastructure additions: `VisitInlineSequence` opcode (16th); `registerLanguageFormatterDefaults` / `getLanguageFormatterDefaults` registry; `fmt_command.cpp` starts from language defaults before CLI overrides.
+- `bubas_ast.json`: `text` on `LineNumberASTNode`, `symbol` on `PrintSeparatorItemASTNode`; grammar updated.
 
-**What was built:**
+**FMT-4 — Cut CLI integration:**
 
-- `languages/pascalli/fmt/pascalli_fmt.json`: 42-node hook table, operator precedence table (15 operators), compiled-in defaults.
-- `languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/`: `pascalli_formatter.hpp`, `pascalli_fmt_defaults.hpp` — generated and submitted.
-- `languages/pascalli/fmt/src/`: `pascalli_formatter.cpp`, `pascalli_fmt_defaults.cpp`, `pascalli_fmt_init.cpp` — generated and submitted.
-- `languages/pascalli/manifest.json`: added `fmt` section and `"fmt"` artifact to `submit.artifacts`.
-- `CMakeLists.txt`: `pascalli_fmt` OBJECT library (ensures static-init link); `target_sources(bucle ... $<TARGET_OBJECTS:pascalli_fmt>)`.
-- `tests/pascalli/fmt/`: three test cases (`hello.pas`, `var_decl.pas`, `control_flow.pas`) with goldens; `run_fmt.py` harness.
+- `pascalli fmt` and `bubas fmt` commands in cut CLIs, language hardcoded, no `--language` flag.
+- `CMakeLists.txt`: `target_sources(pascalli/bubas PRIVATE $<TARGET_OBJECTS:*_fmt>)`.
+- `docs/cli/pascalli.md`: `fmt` section added. `docs/cli/bubas.md`: created.
 
-**Infrastructure fixes applied during FMT-2:**
+**Validated:**
 
-- `FmtOpcode`: added `VisitChildGuarded` (conditional child with keyword prefix) and `EmitTokenIfChild` (conditional token).
-- `emit_fmt_package.cpp`: terminator mode now adds `emit_newline()` after separator; `visit_child_guarded` uses `push_indent` before second `emit_newline`; output paths use proper `include/` + `src/` subdirs; `_local` stripping of language namespace prefix in type-name dispatch; `out.put('\n')` instead of `out << '\n'` to avoid ADL conflict; added `#include <ostream>` to generated source.
-- `fmt_validator.cpp`: accepts empty separator in `visit_sequence`; validates two new opcodes.
-- `pascalli_fmt.json` design rule: `push_indent` always precedes `emit_newline` in all block/sequence nodes.
-
-**Validated:** `python tests/pascalli/fmt/run_fmt.py` → 3 passed, 0 failed; `run_sem.py` → OK (no regressions); `--in-place` rewrites via safe temp-file rename; `--check` exits 1 when file would change.
+- `python tests/pascalli/fmt/run_fmt.py` → 3 passed.
+- `python tests/bubas/fmt/run_fmt.py` → 4 passed.
+- `pascalli fmt` / `bubas fmt` output identical to `bucle fmt --language pascalli/bubas`.
+- `run_sem.py` → OK throughout (no regressions).
 
 ---
 

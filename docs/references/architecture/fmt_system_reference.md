@@ -1,0 +1,105 @@
+# Source Formatter System Reference
+
+The BUCLE source formatter is a language-agnostic infrastructure that produces formatted
+source text from a parsed AST. Each language provides a `<lang>_fmt.json` file describing
+how every AST node type should be rendered; the generator (`emit_fmt_package`) compiles
+that description into a `Generated<Lang>Formatter` C++ class.
+
+---
+
+## Component map
+
+| Component | Location | Role |
+|---|---|---|
+| `bucle_fmt` library | `src/fmt/` | Core engine: opcodes, validator, context, registry |
+| `emit_fmt_package` | `src/gen/emit_fmt_package.cpp` | Generator: `<lang>_fmt.json` → C++ formatter class |
+| `bucle fmt` command | `src/tools/bucle/commands/fmt_command.cpp` | `bucle fmt --language <lang>` entry point |
+| `<lang> fmt` command | `languages/<lang>/tools/<lang>/commands/fmt_command.cpp` | Cut CLI entry point (language hardcoded) |
+| `<lang>_fmt.json` | `languages/<lang>/fmt/` | Canonical description — source of truth |
+| Generated formatter | `languages/<lang>/fmt/src/<lang>_formatter.cpp` | Compiled-in implementation |
+| Defaults | `languages/<lang>/fmt/src/<lang>_fmt_defaults.cpp` | `get<Lang>FmtDefaults()` |
+| Init file | `languages/<lang>/fmt/src/<lang>_fmt_init.cpp` | Static registration at startup |
+
+---
+
+## Opcode vocabulary (16 opcodes)
+
+| Opcode | arg0 | arg1 | Behaviour |
+|---|---|---|---|
+| `emit_keyword` | keyword text | — | Emit the literal text, case-transformed by `style.keyword_case` |
+| `emit_token` | token text | — | Emit the literal text verbatim |
+| `emit_space` | — | — | Emit a single space |
+| `emit_newline` | — | — | Emit a newline, then indent at current depth |
+| `push_indent` | — | — | Increase indent depth by one level |
+| `pop_indent` | — | — | Decrease indent depth by one level |
+| `visit_child` | field name | — | Recurse into the named child node |
+| `visit_child_expr` | field name | — | Recurse into the named child, using operator-precedence context |
+| `visit_child_guarded` | field name | keyword prefix | If the field is present: emit keyword prefix + recurse |
+| `visit_sequence` | field name | separator | Walk a `SequenceItemASTNode` chain; emit newline + separator between items |
+| `visit_inline_sequence` | field name | separator token | Walk a `SequenceItemASTNode` chain; emit separator between items, **no newlines** |
+| `emit_identifier` | field name | — | Emit the scalar value of the named field as an identifier |
+| `emit_scalar` | field name | — | Emit the raw scalar value of the named field |
+| `emit_string` | field name | — | Emit the scalar value of the named field as a quoted string |
+| `emit_comments_before` | — | — | Emit any comments attached before this node |
+| `emit_token_if_child` | field name | token text | If the field is present: emit the token text |
+
+---
+
+## Design rules
+
+**R1 — `push_indent` must precede `emit_newline` in block/sequence nodes.**
+The indent is emitted by `emit_newline` at the depth active when it fires. A `push_indent`
+that comes after the first `emit_newline` in a block produces under-indented output for the
+first line of the block body.
+
+**R2 — Use `visit_inline_sequence` for comma-separated argument lists and similar inline constructs.**
+`visit_sequence` emits a newline between every item; `visit_inline_sequence` emits only the
+separator token. Use `visit_inline_sequence` whenever the BASIC/Pascal syntax does not permit
+or benefit from newlines between list items (function arguments, array indices, DIM dimensions,
+FOR/PRINT inline sequences).
+
+**R3 — No `--language` flag on cut CLI `fmt` commands.**
+`pascalli fmt` and `bubas fmt` have the language hardcoded. The `bucle fmt --language <lang>`
+path is the multi-language entry point. Cut CLI `fmt` commands must never expose `--mode`
+or `--language` flags.
+
+---
+
+## Style defaults mechanism
+
+Each language declares compiled-in defaults in `manifest.json` under the `fmt.defaults` key.
+`emit_fmt_package` compiles these into `get<Lang>FmtDefaults()` (returns `FmtOptions`) and
+registers the function via `registerLanguageFormatterDefaults` at static-init time.
+
+Both `bucle fmt` and `<lang> fmt` start from `getLanguageFormatterDefaults(lang)` before
+applying CLI overrides. This ensures that language-specific defaults (e.g. `keywordCase:
+upper` for BUBAS, `trailingNewline: false` for Pascalli) are honoured without requiring the
+user to pass explicit flags.
+
+---
+
+## Adding a formatter for a new language
+
+1. Create `languages/<lang>/fmt/<lang>_fmt.json` with a `hooks` array (one entry per AST node
+   type) and a `defaults` object.
+2. Run `bucle gen --language <lang> --fmt on` to generate the formatter C++ files.
+3. Run `bucle submit --language <lang> --what fmt` to copy generated files into the stable tree.
+4. Add the `fmt` OBJECT library to `CMakeLists.txt` (copy the `pascalli_fmt` block, substitute
+   the language name).
+5. Add `target_sources(bucle PRIVATE $<TARGET_OBJECTS:<lang>_fmt>)` and
+   `target_sources(<lang> PRIVATE $<TARGET_OBJECTS:<lang>_fmt>)` in `CMakeLists.txt`.
+6. Add `fmt_command.hpp/cpp` under `languages/<lang>/tools/<lang>/commands/` and register
+   `"fmt"` in the cut CLI `main.cpp`.
+7. Create `tests/<lang>/fmt/` with a `run_fmt.py` harness and at least one golden pair.
+
+See `languages/bubas/fmt/bubas_fmt.json` and `languages/pascalli/fmt/pascalli_fmt.json` for
+worked examples covering all 16 opcodes.
+
+---
+
+## See also
+
+* [`fmt.md`](../../cli/fmt.md) — `bucle fmt` CLI reference
+* [`pascalli.md`](../../cli/pascalli.md) — `pascalli fmt` CLI reference
+* [`bubas.md`](../../cli/bubas.md) — `bubas fmt` CLI reference
+* [`language_manifest_reference.md`](../language-integration/language_manifest_reference.md) — `fmt` section of `manifest.json`

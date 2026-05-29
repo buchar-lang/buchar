@@ -60,28 +60,13 @@ clean foundation.
 
 ### Source formatter — `bucle fmt`, `pascalli fmt`, `bubas fmt`
 
-FMT-1 (core infrastructure), FMT-2 (Pascalli formatter), FMT-3 (BUBAS formatter), and FMT-4 (cut CLI integration) are complete — see `done.md`.
-
-**Confirmed design decisions (for reference when implementing FMT-4+):**
-
-- Construction: AST-based printer, fully generated from `<lang>_fmt.json` by `bucle gen`.
-- Opcode vocabulary (16): `emit_keyword`, `emit_token`, `emit_space`, `emit_newline`, `push_indent`,
-  `pop_indent`, `visit_child`, `visit_child_expr`, `visit_sequence`, `visit_inline_sequence`,
-  `emit_comments_before`, `emit_identifier`, `emit_scalar`, `emit_string`, `visit_child_guarded`,
-  `emit_token_if_child`.
-- **Design rule:** `push_indent` must precede `emit_newline` in any block/sequence node.
-- **Design rule:** use `visit_inline_sequence` for comma-separated inline argument lists (no newlines).
-- Style defaults: manifest `fmt.defaults` section, compiled as `get<Lang>FmtDefaults()` and registered
-  via `registerLanguageFormatterDefaults` — the `bucle fmt` command applies these before CLI overrides.
-- No language-specific C++ required; formatter fully specified in `<lang>_fmt.json`.
-
----
+FMT-1 through FMT-4 are complete — see `done.md`. Architecture and opcode reference:
+[`docs/references/architecture/fmt_system_reference.md`](../references/architecture/fmt_system_reference.md).
 
 #### FMT-5 — Grammar annotation support for `fmt.json` skeleton generation (deferred)
 
-Defer until FMT-2 and FMT-3 have been authored and are in production use. The vocabulary of
-formatting decisions must be known from real `fmt.json` experience before the annotation
-language can be designed from evidence rather than speculation.
+The prerequisite (real `fmt.json` authoring experience for two languages) is now satisfied
+by FMT-2 (Pascalli) and FMT-3 (BUBAS). Implementation may proceed when prioritized.
 
 When ready:
 
