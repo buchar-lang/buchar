@@ -1,0 +1,70 @@
+// =============================================
+// File: include/bucle/fmt/fmt_context.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_FMT_CONTEXT_HPP
+#define BUCLE_FMT_CONTEXT_HPP
+
+#include <iosfwd>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+
+#include <bucle/fmt/fmt_options.hpp>
+#include <bucle/fmt/comment_map.hpp>
+
+namespace bucle::fmt {
+
+// Stateful formatting context threaded through all format_node calls.
+// Manages indentation, comment splicing, and output emission.
+// One FmtContext is created per format invocation and passed by reference into the
+// GeneratedFormatter dispatch chain.
+class FmtContext {
+public:
+    FmtContext(const FmtOptions&                             opts,
+               const CommentMap&                             comments,
+               const std::unordered_map<std::string, int>&  prec_table,
+               std::ostream&                                 out);
+
+    // --- Indentation ---
+    void push_indent();
+    void pop_indent();
+
+    // --- Emission primitives ---
+    void emit_newline();                       // '\n' followed by current indentation
+    void emit_space();                         // single space
+    void emit_keyword(std::string_view kw);    // normalized by keyword_case option
+    void emit_token(std::string_view tok);     // punctuation verbatim
+    void emit_identifier(std::string_view id); // string scalar; keyword_case applied if it matches a keyword
+
+    // Splice all comments from the map whose source line is < target_line and
+    // have not yet been emitted.  Each comment is emitted on its own line at the
+    // current indentation level.
+    void emit_comments_before(unsigned target_line);
+
+    // --- Operator precedence ---
+    // Returns 0 if the operator is not in the precedence table.
+    int operator_precedence(std::string_view oper) const;
+
+    const FmtOptions& options() const { return opts_; }
+
+private:
+    const FmtOptions&                            opts_;
+    const CommentMap&                            comments_;
+    const std::unordered_map<std::string, int>&  prec_table_;
+    std::ostream&                                out_;
+
+    int         indent_depth_    = 0;
+    std::size_t comment_cursor_  = 0;   // index of next unprocessed entry in comments_
+    bool        at_line_start_   = true;
+
+    std::string make_indent_str() const;
+    std::string apply_keyword_case(std::string_view kw) const;
+    void        write_raw(std::string_view s);
+};
+
+} // namespace bucle::fmt
+
+#endif // BUCLE_FMT_CONTEXT_HPP

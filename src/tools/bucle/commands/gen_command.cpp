@@ -35,6 +35,9 @@
 #include <bucle/gen/emit_lower_package.hpp>
 #include <bucle/gen/emit_init_wiring.hpp>
 #include <bucle/gen/emit_tools.hpp>
+#include <bucle/gen/emit_fmt_package.hpp>
+#include <bucle/fmt/fmt_package.hpp>
+#include <bucle/fmt/fmt_validator.hpp>
 #include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/compiler/dyn-lower/validator.hpp>
 #include <bucle/gen/parser_ir.hpp>
@@ -86,7 +89,7 @@ public:
     // Back-compat: optional subcommand ["lexer"|"parser"]
     std::string sub;
     std::vector<std::string> rest = args;
-    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem" || rest[0] == "lower" || rest[0] == "init" || rest[0] == "tools")) {
+    if (!rest.empty() && (rest[0] == "lexer" || rest[0] == "parser" || rest[0] == "ast" || rest[0] == "sem" || rest[0] == "lower" || rest[0] == "init" || rest[0] == "tools" || rest[0] == "fmt")) {
       sub = rest[0];
       rest.erase(rest.begin());
     }
@@ -101,6 +104,7 @@ public:
       ("parser",   "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("init",     "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("tools",    "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
+      ("fmt",      "Override manifest: ON|OFF",              cxxopts::value<std::string>()->default_value(""))
       ("L,languages-dir", "Root directory containing language folders", cxxopts::value<std::string>())
       // Optional diagnostics identical to old parser generator (manifest holds defaults)
       ("print",            "Print compiled syntax rules",               cxxopts::value<bool>()->default_value("false"))
@@ -192,13 +196,15 @@ public:
     bool wantParser = B(JG(Jenabled, "parser"), true);
     bool wantInit   = B(JG(J("init"),   "enabled"), false);
     bool wantTools  = B(JG(J("tools"),  "enabled"), false);
+    bool wantFmt    = B(JG(J("fmt"),    "enabled"), false);
 
     // Subcommand defaults (if used)
     if (sub == "ast")    { wantAst = true;    wantSem = false; wantLower = false; wantLexer = false; wantParser = false; wantInit = false; }
     if (sub == "sem")    { wantSem = true;    wantAst = false; wantLower = false; wantLexer = false; wantParser = false; wantInit = false; }
     if (sub == "lower")  { wantLower = true;  wantAst = false; wantSem = false;   wantLexer = false; wantParser = false; wantInit = false; }
-    if (sub == "init")   { wantInit = true;   wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; wantTools = false; }
-    if (sub == "tools")  { wantTools = true;  wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; wantInit = false; }
+    if (sub == "init")   { wantInit = true;   wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; wantTools = false; wantFmt = false; }
+    if (sub == "tools")  { wantTools = true;  wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; wantInit = false;  wantFmt = false; }
+    if (sub == "fmt")    { wantFmt = true;    wantAst = false; wantSem = false;   wantLower = false; wantLexer = false; wantParser = false; wantInit = false;  wantTools = false; }
     if (sub == "lexer")  { wantLexer = true;  wantParser = false; }
     if (sub == "parser") { wantLexer = false; wantParser = true;  }
 
@@ -210,6 +216,7 @@ public:
     const std::string ovPar   = res["parser"].as<std::string>();
     const std::string ovInit  = res["init"].as<std::string>();
     const std::string ovTools = res["tools"].as<std::string>();
+    const std::string ovFmt   = res["fmt"].as<std::string>();
     if (!ovAst.empty())   { bool v; if (!to_bool_onoff(ovAst,   v)) { std::cerr << "--ast expects ON|OFF\n";   return 2; } wantAst=v; }
     if (!ovSem.empty())   { bool v; if (!to_bool_onoff(ovSem,   v)) { std::cerr << "--sem expects ON|OFF\n";   return 2; } wantSem=v; }
     if (!ovLower.empty()) { bool v; if (!to_bool_onoff(ovLower, v)) { std::cerr << "--lower expects ON|OFF\n"; return 2; } wantLower=v; }
@@ -217,6 +224,7 @@ public:
     if (!ovPar.empty())   { bool v; if (!to_bool_onoff(ovPar,   v)) { std::cerr << "--parser expects ON|OFF\n";return 2; } wantParser=v; }
     if (!ovInit.empty())  { bool v; if (!to_bool_onoff(ovInit,  v)) { std::cerr << "--init expects ON|OFF\n";   return 2; } wantInit=v; }
     if (!ovTools.empty()) { bool v; if (!to_bool_onoff(ovTools, v)) { std::cerr << "--tools expects ON|OFF\n"; return 2; } wantTools=v; }
+    if (!ovFmt.empty())   { bool v; if (!to_bool_onoff(ovFmt,   v)) { std::cerr << "--fmt expects ON|OFF\n";   return 2; } wantFmt=v; }
 
     const bool print_rules = res["print"].as<bool>();
     const bool print_code  = res["printcode"].as<bool>();
@@ -453,6 +461,72 @@ public:
         std::cout << "  " << out << "\n";
       if (toolsResult.outputs.empty())
         std::cout << "  (none — templates not yet wired)\n";
+    }
+
+    // ----------------- FMT GENERATION (if enabled / selected) -----------------
+    if (wantFmt) {
+      const auto& Jfmt = J("fmt");
+      if (!Jfmt.is_object()) {
+        std::cerr << "manifest.json: 'fmt' section required for formatter generation.\n";
+        return 2;
+      }
+      const std::string fmtMain = S(JG(Jfmt, "main"));
+      if (fmtMain.empty()) {
+        std::cerr << "manifest.json: fmt.main is required when fmt generation is enabled.\n";
+        return 2;
+      }
+
+      ::bucle::fmt::FmtPackage fmtPackage;
+      std::string fmtErr;
+      if (!::bucle::fmt::loadFmtPackageFromFile(fmtMain, fmtPackage, &fmtErr)) {
+        std::cerr << "fmt package load error: " << fmtErr << "\n";
+        return 3;
+      }
+
+      // Apply manifest fmt.defaults into the package (overrides fmt.json defaults).
+      const auto& Jdefaults = JG(Jfmt, "defaults");
+      if (Jdefaults.is_object()) {
+        if (Jdefaults.contains("indentWidth")   && Jdefaults.at("indentWidth").is_number_integer())
+          fmtPackage.defaults.indent_width = Jdefaults.at("indentWidth").get<int>();
+        if (Jdefaults.contains("useTabs")       && Jdefaults.at("useTabs").is_boolean())
+          fmtPackage.defaults.use_tabs = Jdefaults.at("useTabs").get<bool>();
+        if (Jdefaults.contains("maxLineWidth")  && Jdefaults.at("maxLineWidth").is_number_integer())
+          fmtPackage.defaults.max_line_width = Jdefaults.at("maxLineWidth").get<int>();
+        if (Jdefaults.contains("trailingNewline") && Jdefaults.at("trailingNewline").is_boolean())
+          fmtPackage.defaults.trailing_newline = Jdefaults.at("trailingNewline").get<bool>();
+        if (Jdefaults.contains("keywordCase")   && Jdefaults.at("keywordCase").is_string()) {
+          const std::string kc = Jdefaults.at("keywordCase").get<std::string>();
+          if      (kc == "lower")    fmtPackage.defaults.keyword_case = ::bucle::fmt::KeywordCase::Lower;
+          else if (kc == "upper")    fmtPackage.defaults.keyword_case = ::bucle::fmt::KeywordCase::Upper;
+          else if (kc == "preserve") fmtPackage.defaults.keyword_case = ::bucle::fmt::KeywordCase::Preserve;
+        }
+      }
+
+      // Fill in namespace and outRoot from manifest if not set in fmt.json.
+      if (fmtPackage.cppNamespace.empty())
+        fmtPackage.cppNamespace = "bucle::langs::" + lang + "::fmt";
+      if (fmtPackage.generatedOutRoot.empty())
+        fmtPackage.generatedOutRoot = S(JG(Jfmt, "outRoot"),
+                                        ("out/generated/languages/" + lang + "/fmt").c_str());
+
+      if (!::bucle::fmt::validateFmtPackage(fmtPackage, &fmtErr)) {
+        std::cerr << "fmt package validation error: " << fmtErr << "\n";
+        return 3;
+      }
+
+      ::bucle::cppgen::fmtgen::FmtEmitOptions fmtOpt;
+      fmtOpt.outRoot = fmtPackage.generatedOutRoot;
+      fmtOpt.acronym = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
+
+      ::bucle::cppgen::fmtgen::FmtEmitResult fmtResult;
+      if (!::bucle::cppgen::fmtgen::emit_fmt_from_package(fmtPackage, fmtOpt, &fmtResult, &fmtErr)) {
+        std::cerr << "fmt codegen error: " << fmtErr << "\n";
+        return 3;
+      }
+
+      std::cout << "Generated FMT artifacts:\n";
+      for (const auto& out : fmtResult.outputs)
+        std::cout << "  " << out << "\n";
     }
 
     // ----------------- LEXER GENERATION (if enabled) -----------------

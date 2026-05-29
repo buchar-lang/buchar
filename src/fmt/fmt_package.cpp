@@ -1,0 +1,135 @@
+// =============================================
+// File: src/fmt/fmt_package.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/fmt/fmt_package.hpp>
+
+#include <fstream>
+#include <sstream>
+#include <string>
+
+#include <bucle/fmt/fmt_opcode.hpp>
+
+#include <nlohmann/json.hpp>
+
+namespace bucle::fmt {
+
+namespace {
+
+static bool parse_keyword_case(const std::string& s, KeywordCase& out) {
+    if (s == "lower")    { out = KeywordCase::Lower;    return true; }
+    if (s == "upper")    { out = KeywordCase::Upper;    return true; }
+    if (s == "preserve") { out = KeywordCase::Preserve; return true; }
+    return false;
+}
+
+static bool load_instruction(const nlohmann::json& j,
+                              FmtInstruction& instr,
+                              std::string* err) {
+    if (!j.is_object() || !j.contains("op") || !j.at("op").is_string()) {
+        if (err) *err = "each instruction must be a JSON object with an \"op\" string field";
+        return false;
+    }
+    const std::string opName = j.at("op").get<std::string>();
+    if (!parse_fmt_opcode(opName, instr.opcode)) {
+        if (err) *err = "unknown fmt opcode: " + opName;
+        return false;
+    }
+    auto S = [&](const char* key, std::string& out) {
+        if (j.contains(key) && j.at(key).is_string())
+            out = j.at(key).get<std::string>();
+    };
+    S("value",     instr.arg0);
+    S("field",     instr.arg0);
+    S("separator", instr.arg1);
+    S("role",      instr.arg2);
+    return true;
+}
+
+} // namespace
+
+bool loadFmtPackageFromFile(const std::string& path,
+                             FmtPackage& out,
+                             std::string* err) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        if (err) *err = "cannot open fmt package file: " + path;
+        return false;
+    }
+
+    nlohmann::json j;
+    try {
+        in >> j;
+    } catch (const std::exception& e) {
+        if (err) *err = std::string("JSON parse error in ") + path + ": " + e.what();
+        return false;
+    }
+
+    auto S = [&](const char* key, const std::string& def = "") -> std::string {
+        return (j.contains(key) && j.at(key).is_string())
+               ? j.at(key).get<std::string>() : def;
+    };
+
+    out.language           = S("language");
+    out.cppNamespace       = S("cppNamespace");
+    out.generatedOutRoot   = S("outRoot");
+    out.contractVersion    = (j.contains("contractVersion") && j.at("contractVersion").is_number_integer())
+                             ? j.at("contractVersion").get<int>() : 1;
+
+    // operatorPrecedence table
+    if (j.contains("operatorPrecedence") && j.at("operatorPrecedence").is_object()) {
+        for (auto& [op, rank] : j.at("operatorPrecedence").items()) {
+            if (rank.is_number_integer())
+                out.operatorPrecedence[op] = rank.get<int>();
+        }
+    }
+
+    // defaults (style options compiled into binary via get<Lang>FmtDefaults())
+    if (j.contains("defaults") && j.at("defaults").is_object()) {
+        const auto& d = j.at("defaults");
+        if (d.contains("indentWidth")  && d.at("indentWidth").is_number_integer())
+            out.defaults.indent_width = d.at("indentWidth").get<int>();
+        if (d.contains("useTabs")      && d.at("useTabs").is_boolean())
+            out.defaults.use_tabs = d.at("useTabs").get<bool>();
+        if (d.contains("keywordCase")  && d.at("keywordCase").is_string()) {
+            std::string kc = d.at("keywordCase").get<std::string>();
+            KeywordCase kce;
+            if (parse_keyword_case(kc, kce))
+                out.defaults.keyword_case = kce;
+        }
+        if (d.contains("maxLineWidth") && d.at("maxLineWidth").is_number_integer())
+            out.defaults.max_line_width = d.at("maxLineWidth").get<int>();
+        if (d.contains("trailingNewline") && d.at("trailingNewline").is_boolean())
+            out.defaults.trailing_newline = d.at("trailingNewline").get<bool>();
+    }
+
+    // node hooks
+    if (j.contains("nodes") && j.at("nodes").is_object()) {
+        for (auto& [nodeType, hookJ] : j.at("nodes").items()) {
+            if (!hookJ.is_object()) continue;
+
+            FmtNodeHook hook;
+            hook.node_type = nodeType;
+
+            if (hookJ.contains("print") && hookJ.at("print").is_array()) {
+                for (const auto& instrJ : hookJ.at("print")) {
+                    FmtInstruction instr;
+                    std::string instrErr;
+                    if (!load_instruction(instrJ, instr, &instrErr)) {
+                        if (err) *err = "node '" + nodeType + "': " + instrErr;
+                        return false;
+                    }
+                    hook.instructions.push_back(std::move(instr));
+                }
+            }
+
+            out.hooks[nodeType] = std::move(hook);
+        }
+    }
+
+    return true;
+}
+
+} // namespace bucle::fmt

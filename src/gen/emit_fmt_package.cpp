@@ -1,0 +1,528 @@
+// =============================================
+// File: src/gen/emit_fmt_package.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/gen/emit_fmt_package.hpp>
+
+#include "embedded_templates.hpp"
+#include <bucle/gen/gen_common.hpp>
+#include <bucle/gen/tpl_render.hpp>
+#include <bucle/fmt/fmt_opcode.hpp>
+#include <bucle/util/fs_utils.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+namespace bucle::cppgen::fmtgen {
+
+namespace {
+
+// ── file writing ──────────────────────────────────────────────────────────────
+
+bool write_file(const fs::path& path, const std::string& body, std::string* err) {
+    std::string fsErr;
+    if (!::bucle::cli::fsutil::ensure_parent_dir(path, &fsErr)) {
+        if (err) *err = fsErr;
+        return false;
+    }
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        if (err) *err = "cannot open output file: " + path.string();
+        return false;
+    }
+    out << body;
+    if (!out) {
+        if (err) *err = "failed to write: " + path.string();
+        return false;
+    }
+    return true;
+}
+
+// ── name helpers ─────────────────────────────────────────────────────────────
+
+static std::string to_pascal(const std::string& lang) {
+    // "pascalli" -> "Pascalli"
+    if (lang.empty()) return lang;
+    std::string s = lang;
+    s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0])));
+    return s;
+}
+
+static std::string to_upper(const std::string& s) {
+    std::string u = s;
+    for (auto& c : u) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return u;
+}
+
+static std::string to_lower(const std::string& s) {
+    std::string l = s;
+    for (auto& c : l) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return l;
+}
+
+// Field names in FieldDescriptor are stored lowercase; the fmt.json uses UPPERCASE.
+// Lower the field name so the generated get_child_ptr/get_scalar calls match.
+static std::string field_lower(const std::string& f) { return to_lower(f); }
+
+// ── keyword_case enum string ──────────────────────────────────────────────────
+
+static const char* keyword_case_enum(const ::bucle::fmt::KeywordCase kc) {
+    switch (kc) {
+        case ::bucle::fmt::KeywordCase::Lower:    return "::bucle::fmt::KeywordCase::Lower";
+        case ::bucle::fmt::KeywordCase::Upper:    return "::bucle::fmt::KeywordCase::Upper";
+        case ::bucle::fmt::KeywordCase::Preserve: return "::bucle::fmt::KeywordCase::Preserve";
+    }
+    return "::bucle::fmt::KeywordCase::Lower";
+}
+
+// ── emit one instruction as a C++ statement ───────────────────────────────────
+
+static void emit_instruction(std::ostream& os,
+                              const ::bucle::fmt::FmtInstruction& instr,
+                              const std::string& indent) {
+    using Op = ::bucle::fmt::FmtOpcode;
+
+    switch (instr.opcode) {
+        case Op::EmitCommentsBefore:
+            os << indent << "ctx.emit_comments_before(node.hasToken() ? node.getToken().loc.line : 0u);\n";
+            break;
+
+        case Op::EmitKeyword:
+            os << indent << "ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg0) << ");\n";
+            break;
+
+        case Op::EmitToken:
+            os << indent << "ctx.emit_token(" << ::bucle::gen::cxx_string_literal(instr.arg0) << ");\n";
+            break;
+
+        case Op::EmitSpace:
+            os << indent << "ctx.emit_space();\n";
+            break;
+
+        case Op::EmitNewline:
+            os << indent << "ctx.emit_newline();\n";
+            break;
+
+        case Op::PushIndent:
+            os << indent << "ctx.push_indent();\n";
+            break;
+
+        case Op::PopIndent:
+            os << indent << "ctx.pop_indent();\n";
+            break;
+
+        case Op::VisitChild:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c) format_node(*c, ctx);\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitChildExpr:
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c) format_child_expr(node, *c, ctx);\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::VisitSequence: {
+            const bool is_terminator = (instr.arg2 == "terminator");
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    bool first = true;\n";
+            os << indent << "    while (seq) {\n";
+            os << indent << "        const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, \"item\");\n";
+            os << indent << "        if (item) {\n";
+            if (!is_terminator) {
+                // separator: put the separator BETWEEN items
+                os << indent << "            if (!first) { ctx.emit_token("
+                   << ::bucle::gen::cxx_string_literal(instr.arg1) << "); ctx.emit_newline(); }\n";
+                os << indent << "            format_node(*item, ctx);\n";
+                os << indent << "            first = false;\n";
+            } else {
+                // terminator: put the separator AFTER each item
+                os << indent << "            format_node(*item, ctx);\n";
+                os << indent << "            ctx.emit_token("
+                   << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+                os << indent << "            (void)first; first = false;\n";
+            }
+            os << indent << "        }\n";
+            os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+        }
+
+        case Op::EmitIdentifier:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    ctx.emit_identifier(_s);\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitScalar:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    ctx.emit_token(_s);\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitString:
+            os << indent << "{\n";
+            os << indent << "    std::string _s;\n";
+            os << indent << "    get_scalar(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ", _s);\n";
+            os << indent << "    ctx.emit_token(\"'\");\n";
+            os << indent << "    ctx.emit_token(_s);\n";
+            os << indent << "    ctx.emit_token(\"'\");\n";
+            os << indent << "}\n";
+            break;
+    }
+}
+
+// ── emit formatter.cpp ────────────────────────────────────────────────────────
+
+static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
+                                          const FmtEmitOptions& opt,
+                                          const std::string& relPath) {
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string CLASS  = "Generated" + pascal + "Formatter";
+    const std::string hdrInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
+
+    std::ostringstream os;
+
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+
+    os << "#include <" << hdrInc << ">\n\n";
+    os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
+    os << "#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>\n";
+    os << "#include <bucle/fmt/fmt_context.hpp>\n";
+    os << "#include <string>\n\n";
+
+    os << ::bucle::gen::ns_open(pkg.cppNamespace);
+    os << "\n";
+
+    // Static file-scope helpers used by format_node and format_child_expr.
+    os << "namespace {\n\n";
+    os << "static const ::bucle::ast::BaseASTNode*\n";
+    os << "get_child_ptr(const ::bucle::ast::BaseASTNode& node, const char* field) {\n";
+    os << "    for (const auto& f : node.getFieldDescriptors()) {\n";
+    os << "        if (f.name == field && f.getterAny) {\n";
+    os << "            void* p = nullptr;\n";
+    os << "            f.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&node), p);\n";
+    os << "            return static_cast<const ::bucle::ast::BaseASTNode*>(p);\n";
+    os << "        }\n";
+    os << "    }\n";
+    os << "    return nullptr;\n";
+    os << "}\n\n";
+
+    os << "static void\n";
+    os << "get_scalar(const ::bucle::ast::BaseASTNode& node, const char* field, std::string& out) {\n";
+    os << "    for (const auto& f : node.getFieldDescriptors()) {\n";
+    os << "        if (f.name == field && f.getterStr) {\n";
+    os << "            f.getterStr(const_cast<::bucle::ast::BaseASTNode*>(&node), out);\n";
+    os << "            return;\n";
+    os << "        }\n";
+    os << "    }\n";
+    os << "}\n\n";
+
+    os << "} // namespace\n\n";
+
+    // Forward-declare format_node so format_child_expr can call it.
+    os << "static bool format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx);\n\n";
+
+    // format_child_expr: visit a child expression, wrapping in parens when needed.
+    os << "static void\n";
+    os << "format_child_expr(const ::bucle::ast::BaseASTNode& parent,\n";
+    os << "                   const ::bucle::ast::BaseASTNode& child,\n";
+    os << "                   ::bucle::fmt::FmtContext& ctx) {\n";
+    os << "    std::string parent_oper, child_oper;\n";
+    os << "    get_scalar(parent, \"oper\", parent_oper);\n";
+    os << "    get_scalar(child,  \"oper\", child_oper);\n";
+    os << "    bool needs_parens = false;\n";
+    os << "    if (!child_oper.empty() && !parent_oper.empty()) {\n";
+    os << "        int pp = ctx.operator_precedence(parent_oper);\n";
+    os << "        int cp = ctx.operator_precedence(child_oper);\n";
+    os << "        needs_parens = (cp > 0 && cp < pp);\n";
+    os << "    }\n";
+    os << "    if (needs_parens) ctx.emit_token(\"(\");\n";
+    os << "    format_node(child, ctx);\n";
+    os << "    if (needs_parens) ctx.emit_token(\")\");\n";
+    os << "}\n\n";
+
+    // Per-node dispatch function.
+    os << "static bool\n";
+    os << "format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx) {\n";
+    os << "    std::string type_name;\n";
+    os << "    if (!::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), type_name))\n";
+    os << "        return false;\n\n";
+
+    for (const auto& [nodeType, hook] : pkg.hooks) {
+        os << "    if (type_name == " << ::bucle::gen::cxx_string_literal(nodeType) << ") {\n";
+        for (const auto& instr : hook.instructions)
+            emit_instruction(os, instr, "        ");
+        os << "        return true;\n";
+        os << "    }\n\n";
+    }
+
+    os << "    return false;\n";
+    os << "}\n\n";
+
+    // Public format() entry point.
+    os << "bool " << CLASS << "::format(\n";
+    os << "    const ::bucle::ast::BaseASTNode& root,\n";
+    os << "    const ::bucle::fmt::CommentMap& comments,\n";
+    os << "    const ::bucle::fmt::FmtOptions& opts,\n";
+    os << "    std::ostream& out,\n";
+    os << "    ::bucle::fmt::FmtResult& result)\n";
+    os << "{\n";
+    os << "    ::bucle::fmt::FmtContext ctx(opts, comments, prec_table_, out);\n";
+    os << "    if (!format_node(root, ctx)) {\n";
+    os << "        result.error(\"" << CLASS << ": unrecognised root node\");\n";
+    os << "        return false;\n";
+    os << "    }\n";
+    os << "    if (opts.trailing_newline) out << '\\n';\n";
+    os << "    return true;\n";
+    os << "}\n\n";
+
+    os << ::bucle::gen::ns_close(pkg.cppNamespace);
+    return os.str();
+}
+
+// ── emit formatter.hpp ────────────────────────────────────────────────────────
+
+static std::string emit_formatter_header(const ::bucle::fmt::FmtPackage& pkg,
+                                          const FmtEmitOptions& opt,
+                                          const std::string& relPath) {
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string CLASS  = "Generated" + pascal + "Formatter";
+    const std::string GUARD  = ::bucle::gen::make_guard(relPath);
+
+    std::ostringstream os;
+
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", GUARD}});
+
+    os << "#include <bucle/fmt/comment_map.hpp>\n";
+    os << "#include <bucle/fmt/fmt_options.hpp>\n";
+    os << "#include <bucle/fmt/fmt_result.hpp>\n";
+    os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
+    os << "#include <iosfwd>\n";
+    os << "#include <string>\n";
+    os << "#include <unordered_map>\n\n";
+
+    os << ::bucle::gen::ns_open(pkg.cppNamespace);
+    os << "\n";
+
+    os << "class " << CLASS << " {\n";
+    os << "public:\n";
+    os << "    " << CLASS << "();\n\n";
+    os << "    bool format(const ::bucle::ast::BaseASTNode& root,\n";
+    os << "                const ::bucle::fmt::CommentMap& comments,\n";
+    os << "                const ::bucle::fmt::FmtOptions& opts,\n";
+    os << "                std::ostream& out,\n";
+    os << "                ::bucle::fmt::FmtResult& result);\n\n";
+    os << "private:\n";
+    os << "    std::unordered_map<std::string, int> prec_table_;\n";
+    os << "};\n\n";
+
+    os << ::bucle::gen::ns_close(pkg.cppNamespace);
+    os << "\n";
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", GUARD}});
+    return os.str();
+}
+
+// ── emit defaults.hpp ─────────────────────────────────────────────────────────
+
+static std::string emit_defaults_header(const ::bucle::fmt::FmtPackage& pkg,
+                                         const FmtEmitOptions& opt,
+                                         const std::string& relPath) {
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string GUARD  = ::bucle::gen::make_guard(relPath);
+
+    std::ostringstream os;
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", GUARD}});
+    os << "#include <bucle/fmt/fmt_options.hpp>\n\n";
+
+    os << ::bucle::gen::ns_open(pkg.cppNamespace);
+    os << "\n";
+    os << "// Returns the compiled-in default FmtOptions for " << pkg.language << ".\n";
+    os << "// Sourced from manifest fmt.defaults at code-generation time.\n";
+    os << "::bucle::fmt::FmtOptions get" << pascal << "FmtDefaults();\n\n";
+    os << ::bucle::gen::ns_close(pkg.cppNamespace);
+    os << "\n";
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", GUARD}});
+    return os.str();
+}
+
+// ── emit defaults.cpp ─────────────────────────────────────────────────────────
+
+static std::string emit_defaults_source(const ::bucle::fmt::FmtPackage& pkg,
+                                         const FmtEmitOptions& opt,
+                                         const std::string& relPath) {
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string hdrInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_fmt_defaults.hpp";
+    const auto& d = pkg.defaults;
+
+    std::ostringstream os;
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+    os << "#include <" << hdrInc << ">\n\n";
+
+    os << ::bucle::gen::ns_open(pkg.cppNamespace);
+    os << "\n";
+    os << "::bucle::fmt::FmtOptions get" << pascal << "FmtDefaults() {\n";
+    os << "    ::bucle::fmt::FmtOptions opts;\n";
+    os << "    opts.indent_width     = " << d.indent_width << ";\n";
+    os << "    opts.use_tabs         = " << (d.use_tabs ? "true" : "false") << ";\n";
+    os << "    opts.keyword_case     = " << keyword_case_enum(d.keyword_case) << ";\n";
+    os << "    opts.max_line_width   = " << d.max_line_width << ";\n";
+    os << "    opts.trailing_newline = " << (d.trailing_newline ? "true" : "false") << ";\n";
+    os << "    return opts;\n";
+    os << "}\n\n";
+    os << ::bucle::gen::ns_close(pkg.cppNamespace);
+    return os.str();
+}
+
+// ── emit init.cpp ─────────────────────────────────────────────────────────────
+
+static std::string emit_fmt_init_source(const ::bucle::fmt::FmtPackage& pkg,
+                                         const FmtEmitOptions& opt,
+                                         const std::string& relPath) {
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string CLASS  = "Generated" + pascal + "Formatter";
+    const std::string fmtInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
+    const std::string fmtReg = "bucle/fmt/fmt_registry.hpp";
+
+    std::ostringstream os;
+    os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+           {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+    os << "#include <" << fmtInc << ">\n";
+    os << "#include <" << fmtReg << ">\n\n";
+    os << "namespace {\n";
+    os << "struct " << pascal << "FmtRegistrar {\n";
+    os << "    " << pascal << "FmtRegistrar() {\n";
+    os << "        static " << pkg.cppNamespace << "::" << CLASS << " s_fmt;\n";
+    os << "        ::bucle::fmt::registerLanguageFormatter(\n";
+    os << "            " << ::bucle::gen::cxx_string_literal(pkg.language) << ",\n";
+    os << "            [](const ::bucle::ast::BaseASTNode& root,\n";
+    os << "               const ::bucle::fmt::CommentMap& cm,\n";
+    os << "               const ::bucle::fmt::FmtOptions& opts,\n";
+    os << "               std::ostream& out,\n";
+    os << "               ::bucle::fmt::FmtResult& result) {\n";
+    os << "                return s_fmt.format(root, cm, opts, out, result);\n";
+    os << "            });\n";
+    os << "    }\n";
+    os << "} s_" << to_lower(pascal) << "_fmt_registrar;\n";
+    os << "} // namespace\n";
+    return os.str();
+}
+
+// ── emit formatter ctor (prec table init) ─────────────────────────────────────
+
+static std::string emit_formatter_ctor(const ::bucle::fmt::FmtPackage& pkg,
+                                        const FmtEmitOptions& opt,
+                                        const std::string& relPath) {
+    // The constructor is emitted into the same .cpp file; this helper generates
+    // only the constructor body string, called from emit_formatter_source.
+    // (Kept separate for readability; inlined into source in the actual flow below.)
+    const std::string pascal = to_pascal(pkg.language);
+    const std::string CLASS  = "Generated" + pascal + "Formatter";
+    std::ostringstream os;
+    os << CLASS << "::" << CLASS << "() {\n";
+    for (const auto& [op, rank] : pkg.operatorPrecedence) {
+        os << "    prec_table_[" << ::bucle::gen::cxx_string_literal(op)
+           << "] = " << rank << ";\n";
+    }
+    os << "}\n\n";
+    return os.str();
+}
+
+} // namespace
+
+// ── public entry point ────────────────────────────────────────────────────────
+
+bool emit_fmt_from_package(const ::bucle::fmt::FmtPackage& package,
+                            const FmtEmitOptions& opt,
+                            FmtEmitResult* result,
+                            std::string* err) {
+    const std::string& lang   = package.language;
+    const std::string  pascal = to_pascal(lang);
+    const std::string& root   = opt.outRoot;
+
+    // Output paths
+    const std::string hppRel = "languages\\" + lang + "\\fmt\\include\\bucle\\langs\\"
+                                + lang + "\\fmt\\" + lang + "_formatter.hpp";
+    const std::string cppRel = "languages\\" + lang + "\\fmt\\src\\" + lang + "_formatter.cpp";
+    const std::string dHppRel= "languages\\" + lang + "\\fmt\\include\\bucle\\langs\\"
+                                + lang + "\\fmt\\" + lang + "_fmt_defaults.hpp";
+    const std::string dCppRel= "languages\\" + lang + "\\fmt\\src\\" + lang + "_fmt_defaults.cpp";
+    const std::string initRel= "languages\\" + lang + "\\fmt\\src\\" + lang + "_fmt_init.cpp";
+
+    const fs::path hppPath  = fs::path(root) / (lang + "_formatter.hpp");
+    const fs::path cppPath  = fs::path(root) / (lang + "_formatter.cpp");
+    const fs::path dHppPath = fs::path(root) / (lang + "_fmt_defaults.hpp");
+    const fs::path dCppPath = fs::path(root) / (lang + "_fmt_defaults.cpp");
+    const fs::path initPath = fs::path(root) / (lang + "_fmt_init.cpp");
+
+    // 1. formatter.hpp
+    const std::string fmtHdr = emit_formatter_header(package, opt, hppRel);
+    if (!write_file(hppPath, fmtHdr, err)) return false;
+    if (result) result->outputs.push_back(hppPath.string());
+
+    // 2. formatter.cpp (source + ctor with prec table)
+    std::string fmtSrc = emit_formatter_source(package, opt, cppRel);
+    // Inject the constructor immediately after the ns_open (before format_node).
+    // The constructor body initialises prec_table_; we append it after the helpers block.
+    // For simplicity we append the ctor at the end of the namespace body before ns_close.
+    // Replace the last ns_close with ctor + ns_close.
+    {
+        const std::string ctorBody = emit_formatter_ctor(package, opt, cppRel);
+        // Find the last occurrence of the ns_close marker.
+        const std::string nsCloseMarker = "} // namespace " + package.cppNamespace;
+        auto pos = fmtSrc.rfind(nsCloseMarker);
+        if (pos != std::string::npos)
+            fmtSrc.insert(pos, ctorBody);
+    }
+    if (!write_file(cppPath, fmtSrc, err)) return false;
+    if (result) result->outputs.push_back(cppPath.string());
+
+    // 3. fmt_defaults.hpp
+    const std::string dHdr = emit_defaults_header(package, opt, dHppRel);
+    if (!write_file(dHppPath, dHdr, err)) return false;
+    if (result) result->outputs.push_back(dHppPath.string());
+
+    // 4. fmt_defaults.cpp
+    const std::string dSrc = emit_defaults_source(package, opt, dCppRel);
+    if (!write_file(dCppPath, dSrc, err)) return false;
+    if (result) result->outputs.push_back(dCppPath.string());
+
+    // 5. fmt_init.cpp
+    const std::string initSrc = emit_fmt_init_source(package, opt, initRel);
+    if (!write_file(initPath, initSrc, err)) return false;
+    if (result) result->outputs.push_back(initPath.string());
+
+    return true;
+}
+
+} // namespace bucle::cppgen::fmtgen

@@ -203,11 +203,26 @@ add_custom_command(
 )
 add_custom_target(bucle_gen_templates DEPENDS "${_EMBEDDED_TEMPLATES_HPP}")
 
+# ---- fmt core library ----
+add_library(bucle_fmt STATIC
+  ${BUCLE_SRC_DIR}/fmt/fmt_opcode.cpp
+  ${BUCLE_SRC_DIR}/fmt/fmt_context.cpp
+  ${BUCLE_SRC_DIR}/fmt/comment_map.cpp
+  ${BUCLE_SRC_DIR}/fmt/fmt_package.cpp
+  ${BUCLE_SRC_DIR}/fmt/fmt_validator.cpp
+  ${BUCLE_SRC_DIR}/fmt/fmt_registry.cpp
+)
+target_include_directories(bucle_fmt PUBLIC ${BUCLE_INCLUDE_DIR})
+target_include_directories(bucle_fmt PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
+target_link_libraries(bucle_fmt PUBLIC bucle::lexer bucle::ast_core bucle_utils)
+add_library(bucle::fmt ALIAS bucle_fmt)
+
 # ---- gen (cppgen tooling) ----
 add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/gen/tpl_render.cpp
   ${BUCLE_SRC_DIR}/gen/gen_common.cpp
   ${BUCLE_SRC_DIR}/gen/emit_lower_package.cpp
+  ${BUCLE_SRC_DIR}/gen/emit_fmt_package.cpp
   ${BUCLE_SRC_DIR}/gen/emit_ast_nodes.cpp
   ${BUCLE_SRC_DIR}/gen/emit_lexer_spec.cpp
   ${BUCLE_SRC_DIR}/gen/emit_code_parser.cpp
@@ -223,7 +238,7 @@ add_library(bucle_cppgen STATIC
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_cppgen PUBLIC ${PROJECT_SOURCE_DIR}/third_party)
 target_include_directories(bucle_cppgen PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/gen")
-target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils bucle_lower)
+target_link_libraries(bucle_cppgen PUBLIC bucle::lexer bucle::syntax bucle_utils bucle_lower bucle::fmt)
 add_dependencies(bucle_cppgen bucle_gen_templates)
 
 # ---- parser (dynamic CodeParser runtime) ----
@@ -271,6 +286,7 @@ add_library(bucle_cli_cmd_engines
   src/cli/cmd/lex_engine.cpp
   src/cli/cmd/parse_engine.cpp
   src/cli/cmd/compile_engine.cpp
+  src/cli/cmd/fmt_engine.cpp
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_cli_cmd_engines
@@ -287,6 +303,7 @@ target_link_libraries(bucle_cli_cmd_engines
     bucle_lowering
     bucle_runtime
     bucle_llvmutil
+    bucle::fmt
 )
 
 # ---- lowering ops (shared opcode implementations; used by interpreter + hardcoded path) ----
@@ -735,6 +752,18 @@ if(BUCLE_BUILD_TOOLS)
     ${llvm_libs_bucle}
   )
 
+  # fmt command (always available; uses bucle_fmt + bucle_cli_cmd_engines)
+  add_library(cmd_fmt OBJECT
+    ${BUCLE_SRC_DIR}/tools/bucle/commands/fmt_command.cpp
+    ${BUCLE_SRC_DIR}/tools/bucle/commands/fmt_command.hpp
+  )
+  target_include_directories(cmd_fmt PRIVATE ${BUCLE_INCLUDE_DIR})
+  target_link_libraries(cmd_fmt PRIVATE
+    cxxopts
+    bucle::fmt
+    bucle_cli_cmd_engines
+  )
+
 
   add_executable(bucle
     ${BUCLE_SRC_DIR}/tools/bucle/cli/main.cpp
@@ -744,6 +773,7 @@ if(BUCLE_BUILD_TOOLS)
     $<$<BOOL:${_ENABLE_PARSE}>:$<TARGET_OBJECTS:cmd_parse>>
     $<$<BOOL:${_ENABLE_SUBMIT}>:$<TARGET_OBJECTS:cmd_submit>>
     $<TARGET_OBJECTS:cmd_compile>
+    $<TARGET_OBJECTS:cmd_fmt>
   )
   target_include_directories(bucle PRIVATE ${BUCLE_INCLUDE_DIR})
   # Ensure the provider registrar object is linked into bucle

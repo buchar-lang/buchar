@@ -1,0 +1,51 @@
+// =============================================
+// File: include/bucle/fmt/fmt_package.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#ifndef BUCLE_FMT_PACKAGE_HPP
+#define BUCLE_FMT_PACKAGE_HPP
+
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include <bucle/fmt/fmt_opcode.hpp>
+#include <bucle/fmt/fmt_options.hpp>
+
+namespace bucle::fmt {
+
+// Per-node formatting hook: a sequence of print instructions for one AST node type.
+struct FmtNodeHook {
+    std::string                  node_type;
+    std::vector<FmtInstruction>  instructions;
+};
+
+// The complete formatter description for one language, loaded from <lang>_fmt.json.
+struct FmtPackage {
+    std::string language;
+    std::string cppNamespace;
+    std::string generatedOutRoot;
+    int         contractVersion = 1;
+
+    // AST node type name → hook (all 42 Pascalli or 25 BUBAS nodes must be present)
+    std::unordered_map<std::string, FmtNodeHook> hooks;
+
+    // Operator string → precedence rank; higher = tighter binding.
+    // Used by VisitChildExpr to decide whether to wrap sub-expressions in parens.
+    std::unordered_map<std::string, int> operatorPrecedence;
+
+    // Compiled-in style defaults; read from manifest fmt.defaults at gen time.
+    FmtOptions defaults;
+};
+
+// Load a FmtPackage from a JSON file.
+// Returns false and fills *err on failure.
+bool loadFmtPackageFromFile(const std::string& path,
+                             FmtPackage& out,
+                             std::string* err = nullptr);
+
+} // namespace bucle::fmt
+
+#endif // BUCLE_FMT_PACKAGE_HPP

@@ -1,0 +1,104 @@
+// =============================================
+// File: src/fmt/fmt_context.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
+
+#include <bucle/fmt/fmt_context.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <ostream>
+#include <string>
+
+namespace bucle::fmt {
+
+FmtContext::FmtContext(const FmtOptions&                            opts,
+                       const CommentMap&                            comments,
+                       const std::unordered_map<std::string, int>& prec_table,
+                       std::ostream&                                out)
+    : opts_(opts)
+    , comments_(comments)
+    , prec_table_(prec_table)
+    , out_(out)
+{}
+
+void FmtContext::push_indent() {
+    ++indent_depth_;
+}
+
+void FmtContext::pop_indent() {
+    if (indent_depth_ > 0)
+        --indent_depth_;
+}
+
+void FmtContext::emit_newline() {
+    out_ << '\n';
+    out_ << make_indent_str();
+    at_line_start_ = true;
+}
+
+void FmtContext::emit_space() {
+    out_ << ' ';
+    at_line_start_ = false;
+}
+
+void FmtContext::emit_keyword(std::string_view kw) {
+    out_ << apply_keyword_case(kw);
+    at_line_start_ = false;
+}
+
+void FmtContext::emit_token(std::string_view tok) {
+    out_ << tok;
+    at_line_start_ = false;
+}
+
+void FmtContext::emit_identifier(std::string_view id) {
+    out_ << apply_keyword_case(id);
+    at_line_start_ = false;
+}
+
+void FmtContext::emit_comments_before(unsigned target_line) {
+    while (comment_cursor_ < comments_.size()) {
+        const auto& c = comments_[comment_cursor_];
+        if (c.line >= target_line)
+            break;
+        // Emit the comment on its own line at current indentation.
+        if (!at_line_start_) {
+            out_ << '\n';
+            out_ << make_indent_str();
+        }
+        out_ << c.raw << '\n';
+        out_ << make_indent_str();
+        at_line_start_ = true;
+        ++comment_cursor_;
+    }
+}
+
+int FmtContext::operator_precedence(std::string_view oper) const {
+    auto it = prec_table_.find(std::string(oper));
+    return (it != prec_table_.end()) ? it->second : 0;
+}
+
+std::string FmtContext::make_indent_str() const {
+    if (opts_.use_tabs)
+        return std::string(static_cast<std::size_t>(indent_depth_), '\t');
+    return std::string(static_cast<std::size_t>(indent_depth_ * opts_.indent_width), ' ');
+}
+
+std::string FmtContext::apply_keyword_case(std::string_view kw) const {
+    std::string s(kw);
+    switch (opts_.keyword_case) {
+        case KeywordCase::Lower:
+            for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            break;
+        case KeywordCase::Upper:
+            for (auto& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            break;
+        case KeywordCase::Preserve:
+            break;
+    }
+    return s;
+}
+
+} // namespace bucle::fmt

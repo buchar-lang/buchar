@@ -13,6 +13,7 @@
 #include "../commands/parse_command.hpp"
 #include "../commands/submit_command.hpp"
 #include "../commands/compile_command.hpp"
+#include "../commands/fmt_command.hpp"
 
 #include <iostream>
 #include <vector>
@@ -21,11 +22,12 @@
 using namespace bucle::cli;
 
 static void register_all(Registry& reg) {
-  reg.add("lex",   &make_lex_command);
-  reg.add("gen",   &make_gen_command);
-  reg.add("parse", &make_parse_command);
-  reg.add("submit", &make_submit_command);
-  reg.add("compile", &make_compile_command); 
+  reg.add("lex",     &make_lex_command);
+  reg.add("gen",     &make_gen_command);
+  reg.add("parse",   &make_parse_command);
+  reg.add("submit",  &make_submit_command);
+  reg.add("compile", &make_compile_command);
+  reg.add("fmt",     &make_fmt_command);
 }
 
 static void print_usage(const Registry& reg) {
