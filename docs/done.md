@@ -1,5 +1,47 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## FMT-1 — BUCLE core formatter infrastructure and generator
+
+**Goal:** Establish the `bucle_fmt` library, the `emit_fmt_package` generator, and the `bucle fmt` CLI command that form the language-agnostic foundation for all future formatters.
+
+**What was built:**
+
+- `include/bucle/fmt/`: `FmtOpcode` enum (15 opcodes), `FmtInstruction`, `FmtOptions`, `FmtContext`, `FmtResult`, `CommentMap`, `FmtPackage`, `FmtNodeHook`, `FmtRegistry` — fully language-agnostic.
+- `src/fmt/`: implementations of all the above; `bucle_fmt` static library.
+- `include/bucle/gen/emit_fmt_package.hpp` + `src/gen/emit_fmt_package.cpp`: reads `<lang>_fmt.json`, emits `Generated<Lang>Formatter` (header + source), `get<Lang>FmtDefaults()`, and the static registrar init file; generates proper `include/` and `src/` subdirectory structure.
+- `src/cli/cmd/fmt_engine.cpp/.hpp` + `src/tools/bucle/commands/fmt_command.cpp/.hpp`: `bucle fmt` subcommand with `--in-place`, `--check`, `--print-diff`, `--indent-width`, `--use-tabs`, `--keyword-case`.
+- `gen_command.cpp`: `--fmt on/off` flag and FMT generation block.
+- `CMakeLists.txt`: `bucle_fmt` library; `emit_fmt_package` in `bucle_cppgen`; `cmd_fmt` OBJECT library in `bucle`.
+- `docs/cli/fmt.md`: command reference.
+
+**Validated:** `bucle fmt --help` runs; `bucle fmt --language pascalli file.pas` exits with "no formatter registered" (correct before FMT-2).
+
+---
+
+## FMT-2 — PASCALLI formatter
+
+**Goal:** Author `pascalli_fmt.json` covering all 42 Pascalli AST nodes, generate and submit the stable formatter, wire it into the build.
+
+**What was built:**
+
+- `languages/pascalli/fmt/pascalli_fmt.json`: 42-node hook table, operator precedence table (15 operators), compiled-in defaults.
+- `languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/`: `pascalli_formatter.hpp`, `pascalli_fmt_defaults.hpp` — generated and submitted.
+- `languages/pascalli/fmt/src/`: `pascalli_formatter.cpp`, `pascalli_fmt_defaults.cpp`, `pascalli_fmt_init.cpp` — generated and submitted.
+- `languages/pascalli/manifest.json`: added `fmt` section and `"fmt"` artifact to `submit.artifacts`.
+- `CMakeLists.txt`: `pascalli_fmt` OBJECT library (ensures static-init link); `target_sources(bucle ... $<TARGET_OBJECTS:pascalli_fmt>)`.
+- `tests/pascalli/fmt/`: three test cases (`hello.pas`, `var_decl.pas`, `control_flow.pas`) with goldens; `run_fmt.py` harness.
+
+**Infrastructure fixes applied during FMT-2:**
+
+- `FmtOpcode`: added `VisitChildGuarded` (conditional child with keyword prefix) and `EmitTokenIfChild` (conditional token).
+- `emit_fmt_package.cpp`: terminator mode now adds `emit_newline()` after separator; `visit_child_guarded` uses `push_indent` before second `emit_newline`; output paths use proper `include/` + `src/` subdirs; `_local` stripping of language namespace prefix in type-name dispatch; `out.put('\n')` instead of `out << '\n'` to avoid ADL conflict; added `#include <ostream>` to generated source.
+- `fmt_validator.cpp`: accepts empty separator in `visit_sequence`; validates two new opcodes.
+- `pascalli_fmt.json` design rule: `push_indent` always precedes `emit_newline` in all block/sequence nodes.
+
+**Validated:** `python tests/pascalli/fmt/run_fmt.py` → 3 passed, 0 failed; `run_sem.py` → OK (no regressions); `--in-place` rewrites via safe temp-file rename; `--check` exits 1 when file would change.
+
+---
+
 ## SEP-3c — LoweringContext Cleanup (commit pending)
 
 **Goal:** Remove the 12 BUBAS-specific fields promoted into `LoweringContext` and

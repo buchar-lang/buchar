@@ -1,0 +1,594 @@
+{
+  "language": "pascalli",
+  "contractVersion": 1,
+  "outRoot": "out/generated/languages/pascalli/fmt",
+
+  "operatorPrecedence": {
+    "or":  10, "xor": 10,
+    "and": 20,
+    "not": 30,
+    "=":   40, "<>": 40, "<": 40, ">": 40, "<=": 40, ">=": 40, "in": 40,
+    "+":   50, "-":  50,
+    "*":   60, "/":  60, "div": 60, "mod": 60,
+    "shl": 70, "shr": 70
+  },
+
+  "defaults": {
+    "indentWidth":    2,
+    "useTabs":        false,
+    "keywordCase":    "lower",
+    "maxLineWidth":   100,
+    "trailingNewline": false
+  },
+
+  "nodes": {
+
+    "IdentifierASTNode": {
+      "print": [
+        { "op": "emit_identifier", "field": "identifier" }
+      ]
+    },
+
+    "NumberASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "text" }
+      ]
+    },
+
+    "StringASTNode": {
+      "print": [
+        { "op": "emit_string", "field": "text" }
+      ]
+    },
+
+    "BooleanASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "value" }
+      ]
+    },
+
+    "NilLiteralASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "nil" }
+      ]
+    },
+
+    "ArrayAccessASTNode": {
+      "print": [
+        { "op": "visit_child",      "field": "ARRAY_VAR" },
+        { "op": "emit_token",       "value": "[" },
+        { "op": "visit_child_expr", "field": "INDEX" },
+        { "op": "emit_token",       "value": "]" }
+      ]
+    },
+
+    "FieldAccessASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "RECORD_VAR" },
+        { "op": "emit_token",  "value": "." },
+        { "op": "visit_child", "field": "FIELD_NAME" }
+      ]
+    },
+
+    "DereferenceASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "POINTER" },
+        { "op": "emit_token",  "value": "^" }
+      ]
+    },
+
+    "AddressOfASTNode": {
+      "print": [
+        { "op": "emit_token",  "value": "@" },
+        { "op": "visit_child", "field": "VARIABLE" }
+      ]
+    },
+
+    "UnaryOperatorASTNode": {
+      "print": [
+        { "op": "emit_scalar",      "field": "oper" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "OPERAND" }
+      ]
+    },
+
+    "BinaryOperatorASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "emit_space" },
+        { "op": "emit_scalar",      "field": "oper" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "RHS" }
+      ]
+    },
+
+    "IfStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",       "value": "if" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",   "field": "CONDITION" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",       "value": "then" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",        "field": "THEN_BRANCH" },
+        { "op": "pop_indent" },
+        { "op": "visit_child_guarded","field": "ELSE_BRANCH", "separator": "else" }
+      ]
+    },
+
+    "CaseStatementItemASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "SELECTORS", "separator": ", ", "role": "separator" },
+        { "op": "emit_token",     "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child",    "field": "STATEMENT" },
+        { "op": "emit_token",     "value": ";" }
+      ]
+    },
+
+    "CaseStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",       "value": "case" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",   "field": "VALUE" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",       "value": "of" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence",     "field": "CASE_ITEMS", "separator": "", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "visit_child_guarded","field": "OTHERWISE", "separator": "otherwise" },
+        { "op": "emit_newline" },
+        { "op": "emit_keyword",       "value": "end" }
+      ]
+    },
+
+    "ConstDeclarationItemASTNode": {
+      "print": [
+        { "op": "visit_child",      "field": "IDENT" },
+        { "op": "emit_space" },
+        { "op": "emit_token",       "value": "=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+
+    "ConstDeclarationBlockASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "const" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "CONSTANTS", "separator": ";", "role": "terminator" },
+        { "op": "pop_indent" }
+      ]
+    },
+
+    "ProgramDeclarationASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "program" },
+        { "op": "emit_space" },
+        { "op": "visit_child",    "field": "NAME" },
+        { "op": "emit_token",     "value": ";" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",    "field": "USES" },
+        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",    "field": "MAIN" },
+        { "op": "emit_token",     "value": "." }
+      ]
+    },
+
+    "SequenceItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "ITEM" }
+      ]
+    },
+
+    "UsesClauseASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "uses" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "UNITS", "separator": ",", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_token",     "value": ";" },
+        { "op": "emit_newline" },
+        { "op": "emit_newline" }
+      ]
+    },
+
+    "UnitDeclarationASTNode": {
+      "print": [
+        { "op": "emit_keyword",       "value": "unit" },
+        { "op": "emit_space" },
+        { "op": "visit_child",        "field": "NAME" },
+        { "op": "emit_token",         "value": ";" },
+        { "op": "emit_newline" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",        "field": "USES" },
+        { "op": "emit_keyword",       "value": "interface" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",        "field": "INTERFACE" },
+        { "op": "emit_newline" },
+        { "op": "emit_keyword",       "value": "implementation" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",        "field": "IMPLEMENTATION" },
+        { "op": "visit_child_guarded","field": "INITIALIZATION", "separator": "initialization" },
+        { "op": "visit_child_guarded","field": "FINALIZATION",   "separator": "finalization" },
+        { "op": "emit_newline" },
+        { "op": "emit_keyword",       "value": "end" },
+        { "op": "emit_token",         "value": "." }
+      ]
+    },
+
+    "InterfaceSectionASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" }
+      ]
+    },
+
+    "ImplementationSectionASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "DECLARATIONS", "separator": "\n", "role": "separator" }
+      ]
+    },
+
+    "LabelDeclarationBlockASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "label" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "LABELS", "separator": ",", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_token",     "value": ";" }
+      ]
+    },
+
+    "LabelEntryPointASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "LABEL" },
+        { "op": "emit_token",  "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "STATEMENT" }
+      ]
+    },
+
+    "WhileStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "while" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "CONDITION" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",     "value": "do" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",      "field": "BODY" },
+        { "op": "pop_indent" }
+      ]
+    },
+
+    "RepeatStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "repeat" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence",   "field": "BODY", "separator": ";", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_keyword",     "value": "until" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "CONDITION" }
+      ]
+    },
+
+    "LoopControlStatementASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "type" }
+      ]
+    },
+
+    "ForStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "for" },
+        { "op": "emit_space" },
+        { "op": "visit_child",      "field": "VARIABLE" },
+        { "op": "emit_space" },
+        { "op": "emit_token",       "value": ":=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "INITIALIZATION" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",     "value": "to" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "CONDITION" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",     "value": "do" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_child",      "field": "BODY" },
+        { "op": "pop_indent" }
+      ]
+    },
+
+    "ParamDeclarationItemASTNode": {
+      "print": [
+        { "op": "emit_scalar",    "field": "mode" },
+        { "op": "emit_space" },
+        { "op": "visit_sequence", "field": "IDENTIFIERS", "separator": ",", "role": "separator" },
+        { "op": "emit_space" },
+        { "op": "emit_token",     "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child",    "field": "TYPE" }
+      ]
+    },
+
+    "ParamDeclarationBlockASTNode": {
+      "print": [
+        { "op": "emit_token",     "value": "(" },
+        { "op": "visit_sequence", "field": "PARAMETERS", "separator": ";", "role": "separator" },
+        { "op": "emit_token",     "value": ")" }
+      ]
+    },
+
+    "ProcedureDeclarationASTNode": {
+      "print": [
+        { "op": "emit_keyword",        "value": "procedure" },
+        { "op": "emit_space" },
+        { "op": "visit_child",         "field": "IDENT" },
+        { "op": "visit_child",         "field": "PARAMETERS" },
+        { "op": "emit_token",          "value": ";" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
+      ]
+    },
+
+    "FunctionDeclarationASTNode": {
+      "print": [
+        { "op": "emit_keyword",        "value": "function" },
+        { "op": "emit_space" },
+        { "op": "visit_child",         "field": "IDENT" },
+        { "op": "visit_child",         "field": "PARAMETERS" },
+        { "op": "emit_space" },
+        { "op": "emit_token",          "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child",         "field": "RETURNTYPE" },
+        { "op": "emit_token",          "value": ";" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence",      "field": "IMPLEMENTATION", "separator": "\n", "role": "separator" },
+        { "op": "emit_token_if_child", "field": "IMPLEMENTATION", "separator": ";" }
+      ]
+    },
+
+    "ProcedureCallStatementASTNode": {
+      "print": [
+        { "op": "visit_child",    "field": "CALLEE" },
+        { "op": "emit_token",     "value": "(" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "ARGUMENTS", "separator": ",", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token",     "value": ")" }
+      ]
+    },
+
+    "FunctionCallASTNode": {
+      "print": [
+        { "op": "visit_child",    "field": "CALLEE" },
+        { "op": "emit_token",     "value": "(" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "ARGUMENTS", "separator": ",", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_token",     "value": ")" }
+      ]
+    },
+
+    "CompoundStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "begin" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "STATEMENTS", "separator": ";", "role": "separator" },
+        { "op": "pop_indent" },
+        { "op": "emit_newline" },
+        { "op": "emit_keyword",   "value": "end" }
+      ]
+    },
+
+    "AssignmentStatementASTNode": {
+      "print": [
+        { "op": "visit_child",      "field": "LHS" },
+        { "op": "emit_space" },
+        { "op": "emit_token",       "value": ":=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "RHS" }
+      ]
+    },
+
+    "GotoStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "goto" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "LABEL" }
+      ]
+    },
+
+    "NewStmtASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "new" },
+        { "op": "emit_token",   "value": "(" },
+        { "op": "visit_child",  "field": "POINTER_VAR" },
+        { "op": "emit_token",   "value": ")" }
+      ]
+    },
+
+    "DisposeStmtASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "dispose" },
+        { "op": "emit_token",   "value": "(" },
+        { "op": "visit_child",  "field": "POINTER_VAR" },
+        { "op": "emit_token",   "value": ")" }
+      ]
+    },
+
+    "TypeSpecificationItemASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "tname" }
+      ]
+    },
+
+    "ArrayTypeSpecificationASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "array" },
+        { "op": "emit_space" },
+        { "op": "emit_token",       "value": "[" },
+        { "op": "visit_child_expr", "field": "LOW" },
+        { "op": "emit_token",       "value": ".." },
+        { "op": "visit_child_expr", "field": "HIGH" },
+        { "op": "emit_token",       "value": "]" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",     "value": "of" },
+        { "op": "emit_space" },
+        { "op": "visit_child",      "field": "ELEMENT_TYPE" }
+      ]
+    },
+
+    "TypeAliasDeclarationItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "IDENT" },
+        { "op": "emit_space" },
+        { "op": "emit_token",  "value": "=" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "TYPE" }
+      ]
+    },
+
+    "TypeAliasDeclarationBlockASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "type" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "ALIASES", "separator": ";", "role": "terminator" },
+        { "op": "pop_indent" }
+      ]
+    },
+
+    "RecordTypeSpecificationASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "record" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "FIELDS", "separator": ";", "role": "terminator" },
+        { "op": "pop_indent" },
+        { "op": "emit_keyword",   "value": "end" }
+      ]
+    },
+
+    "FieldDeclarationItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "IDENT" },
+        { "op": "emit_space" },
+        { "op": "emit_token",  "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child", "field": "TYPE" }
+      ]
+    },
+
+    "PointerTypeASTNode": {
+      "print": [
+        { "op": "emit_token",  "value": "^" },
+        { "op": "visit_child", "field": "ELEMENT_TYPE" }
+      ]
+    },
+
+    "EnumTypeASTNode": {
+      "print": [
+        { "op": "emit_token",     "value": "(" },
+        { "op": "visit_sequence", "field": "VALUES", "separator": ",", "role": "separator" },
+        { "op": "emit_token",     "value": ")" }
+      ]
+    },
+
+    "EnumValueASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "IDENT" }
+      ]
+    },
+
+    "SubrangeTypeASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LOW" },
+        { "op": "emit_token",       "value": ".." },
+        { "op": "visit_child_expr", "field": "HIGH" }
+      ]
+    },
+
+    "ProcedureTypeSpecASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "procedure" },
+        { "op": "visit_child",  "field": "PARAMETERS" }
+      ]
+    },
+
+    "FunctionTypeSpecASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "function" },
+        { "op": "visit_child",  "field": "PARAMETERS" },
+        { "op": "emit_space" },
+        { "op": "emit_token",   "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "RETURN_TYPE" }
+      ]
+    },
+
+    "SetTypeSpecASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "set" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword", "value": "of" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "ELEMENT_TYPE" }
+      ]
+    },
+
+    "SetLiteralASTNode": {
+      "print": [
+        { "op": "emit_token",     "value": "[" },
+        { "op": "visit_sequence", "field": "ELEMENTS", "separator": ",", "role": "separator" },
+        { "op": "emit_token",     "value": "]" }
+      ]
+    },
+
+    "SetElementRangeASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LOW" },
+        { "op": "emit_token",       "value": ".." },
+        { "op": "visit_child_expr", "field": "HIGH" }
+      ]
+    },
+
+    "VarDeclarationItemASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "IDENTIFIERS", "separator": ",", "role": "separator" },
+        { "op": "emit_space" },
+        { "op": "emit_token",     "value": ":" },
+        { "op": "emit_space" },
+        { "op": "visit_child",    "field": "TYPE" }
+      ]
+    },
+
+    "VarDeclarationBlockASTNode": {
+      "print": [
+        { "op": "emit_keyword",   "value": "var" },
+        { "op": "push_indent" },
+        { "op": "emit_newline" },
+        { "op": "visit_sequence", "field": "VARIABLES", "separator": ";", "role": "terminator" },
+        { "op": "pop_indent" }
+      ]
+    }
+
+  }
+}

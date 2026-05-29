@@ -116,6 +116,19 @@
     ]
   },
 
+  "fmt": {
+    "enabled": true,
+    "main": "languages/pascalli/fmt/pascalli_fmt.json",
+    "outRoot": "out/generated/languages/pascalli/fmt",
+    "defaults": {
+      "indentWidth": 2,
+      "useTabs": false,
+      "keywordCase": "lower",
+      "maxLineWidth": 100,
+      "trailingNewline": false
+    }
+  },
+
   "scaffold": {
     "enabled": true,
     "lowerContextComment": "Add language-specific runtime shim handles (see lower_hooks.cpp)."
@@ -138,7 +151,8 @@
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
       "init-scaffold": { "from": "init/scaffold", "to": "." },
-      "tools":         { "from": "tools",         "to": "tools" }
+      "tools":         { "from": "tools",         "to": "tools" },
+      "fmt":           { "from": "fmt",           "to": "fmt"   }
     },
     "backup": false,
     "clean": false

@@ -152,10 +152,13 @@ static void emit_instruction(std::ostream& os,
                 os << indent << "            format_node(*item, ctx);\n";
                 os << indent << "            first = false;\n";
             } else {
-                // terminator: put the separator AFTER each item
+                // terminator: put the separator AFTER each item, then newline
                 os << indent << "            format_node(*item, ctx);\n";
-                os << indent << "            ctx.emit_token("
-                   << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+                if (!instr.arg1.empty()) {
+                    os << indent << "            ctx.emit_token("
+                       << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+                }
+                os << indent << "            ctx.emit_newline();\n";
                 os << indent << "            (void)first; first = false;\n";
             }
             os << indent << "        }\n";
@@ -193,6 +196,31 @@ static void emit_instruction(std::ostream& os,
             os << indent << "    ctx.emit_token(\"'\");\n";
             os << indent << "}\n";
             break;
+
+        case Op::VisitChildGuarded:
+            // If child non-null: newline (at outer depth), keyword, push_indent, newline (at inner depth), visit, pop_indent.
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* c = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    if (c) {\n";
+            os << indent << "        ctx.emit_newline();\n";
+            os << indent << "        ctx.emit_keyword(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "        ctx.push_indent();\n";
+            os << indent << "        ctx.emit_newline();\n";
+            os << indent << "        format_node(*c, ctx);\n";
+            os << indent << "        ctx.pop_indent();\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
+        case Op::EmitTokenIfChild:
+            // If child is non-null: emit the token.
+            os << indent << "{\n";
+            os << indent << "    if (get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << "))\n";
+            os << indent << "        ctx.emit_token(" << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            os << indent << "}\n";
+            break;
     }
 }
 
@@ -214,6 +242,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
     os << "#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>\n";
     os << "#include <bucle/fmt/fmt_context.hpp>\n";
+    os << "#include <ostream>\n";
     os << "#include <string>\n\n";
 
     os << ::bucle::gen::ns_open(pkg.cppNamespace);
@@ -272,10 +301,13 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "format_node(const ::bucle::ast::BaseASTNode& node, ::bucle::fmt::FmtContext& ctx) {\n";
     os << "    std::string type_name;\n";
     os << "    if (!::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), type_name))\n";
-    os << "        return false;\n\n";
+    os << "        return false;\n";
+    // Strip language namespace prefix (e.g. "pascalli::") so comparisons use the bare class name.
+    os << "    const auto _sep = type_name.rfind(\"::\");\n";
+    os << "    const std::string& _local = (_sep != std::string::npos) ? type_name.substr(_sep + 2) : type_name;\n\n";
 
     for (const auto& [nodeType, hook] : pkg.hooks) {
-        os << "    if (type_name == " << ::bucle::gen::cxx_string_literal(nodeType) << ") {\n";
+        os << "    if (_local == " << ::bucle::gen::cxx_string_literal(nodeType) << ") {\n";
         for (const auto& instr : hook.instructions)
             emit_instruction(os, instr, "        ");
         os << "        return true;\n";
@@ -298,7 +330,7 @@ static std::string emit_formatter_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "        result.error(\"" << CLASS << ": unrecognised root node\");\n";
     os << "        return false;\n";
     os << "    }\n";
-    os << "    if (opts.trailing_newline) out << '\\n';\n";
+    os << "    if (opts.trailing_newline) out.put('\\n');\n";
     os << "    return true;\n";
     os << "}\n\n";
 
@@ -479,11 +511,11 @@ bool emit_fmt_from_package(const ::bucle::fmt::FmtPackage& package,
     const std::string dCppRel= "languages\\" + lang + "\\fmt\\src\\" + lang + "_fmt_defaults.cpp";
     const std::string initRel= "languages\\" + lang + "\\fmt\\src\\" + lang + "_fmt_init.cpp";
 
-    const fs::path hppPath  = fs::path(root) / (lang + "_formatter.hpp");
-    const fs::path cppPath  = fs::path(root) / (lang + "_formatter.cpp");
-    const fs::path dHppPath = fs::path(root) / (lang + "_fmt_defaults.hpp");
-    const fs::path dCppPath = fs::path(root) / (lang + "_fmt_defaults.cpp");
-    const fs::path initPath = fs::path(root) / (lang + "_fmt_init.cpp");
+    const fs::path hppPath  = fs::path(root) / "include" / "bucle" / "langs" / lang / "fmt" / (lang + "_formatter.hpp");
+    const fs::path cppPath  = fs::path(root) / "src" / (lang + "_formatter.cpp");
+    const fs::path dHppPath = fs::path(root) / "include" / "bucle" / "langs" / lang / "fmt" / (lang + "_fmt_defaults.hpp");
+    const fs::path dCppPath = fs::path(root) / "src" / (lang + "_fmt_defaults.cpp");
+    const fs::path initPath = fs::path(root) / "src" / (lang + "_fmt_init.cpp");
 
     // 1. formatter.hpp
     const std::string fmtHdr = emit_formatter_header(package, opt, hppRel);
@@ -492,15 +524,13 @@ bool emit_fmt_from_package(const ::bucle::fmt::FmtPackage& package,
 
     // 2. formatter.cpp (source + ctor with prec table)
     std::string fmtSrc = emit_formatter_source(package, opt, cppRel);
-    // Inject the constructor immediately after the ns_open (before format_node).
-    // The constructor body initialises prec_table_; we append it after the helpers block.
-    // For simplicity we append the ctor at the end of the namespace body before ns_close.
-    // Replace the last ns_close with ctor + ns_close.
+    // Inject the constructor before the ns_close marker.
+    // ns_close() generates "} } } } " (one "} " per namespace component), so
+    // we search for that exact string using rfind to locate the closing block.
     {
-        const std::string ctorBody = emit_formatter_ctor(package, opt, cppRel);
-        // Find the last occurrence of the ns_close marker.
-        const std::string nsCloseMarker = "} // namespace " + package.cppNamespace;
-        auto pos = fmtSrc.rfind(nsCloseMarker);
+        const std::string ctorBody     = emit_formatter_ctor(package, opt, cppRel);
+        const std::string nsCloseStr   = ::bucle::gen::ns_close(package.cppNamespace);
+        auto pos = fmtSrc.rfind(nsCloseStr);
         if (pos != std::string::npos)
             fmtSrc.insert(pos, ctorBody);
     }

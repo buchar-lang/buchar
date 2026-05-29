@@ -57,10 +57,23 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                 case FmtOpcode::VisitSequence:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");
-                    if (instr.arg1.empty())
-                        return ctx("arg1 (separator) must not be empty");
+                    // arg1 (separator) may be empty — treated as no separator token, just newline
                     if (instr.arg2 != "separator" && instr.arg2 != "terminator")
                         return ctx("arg2 (role) must be \"separator\" or \"terminator\"");
+                    break;
+
+                case FmtOpcode::VisitChildGuarded:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (keyword) must not be empty");
+                    break;
+
+                case FmtOpcode::EmitTokenIfChild:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    if (instr.arg1.empty())
+                        return ctx("arg1 (token) must not be empty");
                     break;
 
                 // no-arg opcodes

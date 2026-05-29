@@ -560,6 +560,25 @@ endif()
 # ---- Pascalli provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)
 
+# ---- Pascalli formatter (OBJECT library so static init always links) ----
+set(_PASCALLI_FMT_DIR "${BUCLE_LANG_DIR}/pascalli/fmt")
+if(EXISTS "${_PASCALLI_FMT_DIR}/src/pascalli_formatter.cpp")
+  add_library(pascalli_fmt OBJECT
+    ${_PASCALLI_FMT_DIR}/src/pascalli_formatter.cpp
+    ${_PASCALLI_FMT_DIR}/src/pascalli_fmt_defaults.cpp
+    ${_PASCALLI_FMT_DIR}/src/pascalli_fmt_init.cpp
+  )
+  target_include_directories(pascalli_fmt PUBLIC
+    ${_PASCALLI_FMT_DIR}/include
+    ${BUCLE_LANG_DIR}/pascalli/ast/include
+    ${BUCLE_LANG_PASCALLI_AST_ROOT}/ast/include
+    ${BUCLE_INCLUDE_DIR}
+    ${PROJECT_SOURCE_DIR}/third_party
+  )
+  target_link_libraries(pascalli_fmt PUBLIC bucle::fmt bucle::ast_core)
+  set_target_properties(pascalli_fmt PROPERTIES FOLDER "languages/pascalli")
+endif()
+
 # ---- BUBAS provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/bubas/cmake/bubas_init.cmake" OPTIONAL)
 
@@ -814,6 +833,10 @@ if(BUCLE_BUILD_TOOLS)
       target_link_libraries(bucle PRIVATE bucle::lang_${_L})
     endif()
   endforeach()
+  # Include language formatter object files in bucle (forces static-init to run)
+  if(TARGET pascalli_fmt)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)
+  endif()
 endif()
 
 
