@@ -84,12 +84,14 @@ public:
 
 class PrintSeparatorItemASTNode : public ::bucle::ast::ReflectableASTNode<PrintSeparatorItemASTNode> {
     std::string separator;
+    std::string symbol;
 public:
-    PrintSeparatorItemASTNode() : separator("") {}
-    explicit PrintSeparatorItemASTNode(const std::string& separator);
+    PrintSeparatorItemASTNode() : separator(""), symbol("") {}
+    PrintSeparatorItemASTNode(const std::string& separator, const std::string& symbol);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_separator() const noexcept { return separator; }
+    const std::string& get_symbol() const noexcept { return symbol; }
 
     BUBAS_ACCEPT()
 };

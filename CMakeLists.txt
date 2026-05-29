@@ -582,6 +582,25 @@ endif()
 # ---- BUBAS provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/bubas/cmake/bubas_init.cmake" OPTIONAL)
 
+# ---- BUBAS formatter (OBJECT library so static init always links) ----
+set(_BUBAS_FMT_DIR "${BUCLE_LANG_DIR}/bubas/fmt")
+if(EXISTS "${_BUBAS_FMT_DIR}/src/bubas_formatter.cpp")
+  add_library(bubas_fmt OBJECT
+    ${_BUBAS_FMT_DIR}/src/bubas_formatter.cpp
+    ${_BUBAS_FMT_DIR}/src/bubas_fmt_defaults.cpp
+    ${_BUBAS_FMT_DIR}/src/bubas_fmt_init.cpp
+  )
+  target_include_directories(bubas_fmt PUBLIC
+    ${_BUBAS_FMT_DIR}/include
+    ${BUCLE_LANG_DIR}/bubas/ast/include
+    ${BUCLE_LANG_BUBAS_AST_ROOT}/ast/include
+    ${BUCLE_INCLUDE_DIR}
+    ${PROJECT_SOURCE_DIR}/third_party
+  )
+  target_link_libraries(bubas_fmt PUBLIC bucle::fmt bucle::ast_core)
+  set_target_properties(bubas_fmt PROPERTIES FOLDER "languages/bubas")
+endif()
+
 # =============================
 # Per-language "cut" CLIs (B1)
 # =============================
@@ -836,6 +855,9 @@ if(BUCLE_BUILD_TOOLS)
   # Include language formatter object files in bucle (forces static-init to run)
   if(TARGET pascalli_fmt)
     target_sources(bucle PRIVATE $<TARGET_OBJECTS:pascalli_fmt>)
+  endif()
+  if(TARGET bubas_fmt)
+    target_sources(bucle PRIVATE $<TARGET_OBJECTS:bubas_fmt>)
   endif()
 endif()
 

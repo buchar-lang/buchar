@@ -62,6 +62,12 @@ bool validateFmtPackage(const FmtPackage& pkg, std::string* err) {
                         return ctx("arg2 (role) must be \"separator\" or \"terminator\"");
                     break;
 
+                case FmtOpcode::VisitInlineSequence:
+                    if (instr.arg0.empty())
+                        return ctx("arg0 (field) must not be empty");
+                    // arg1 (separator) may be empty — items then touch directly
+                    break;
+
                 case FmtOpcode::VisitChildGuarded:
                     if (instr.arg0.empty())
                         return ctx("arg0 (field) must not be empty");

@@ -1,0 +1,300 @@
+{
+  "language": "bubas",
+  "contractVersion": 1,
+  "outRoot": "out/generated/languages/bubas/fmt",
+
+  "operatorPrecedence": {
+    "or":  10,
+    "and": 20,
+    "not": 30,
+    "=":   40, "<>": 40, "<": 40, ">": 40, "<=": 40, ">=": 40,
+    "+":   50, "-":  50,
+    "*":   60, "/":  60,
+    "^":   70
+  },
+
+  "defaults": {
+    "indentWidth":     2,
+    "useTabs":         false,
+    "keywordCase":     "upper",
+    "maxLineWidth":    100,
+    "trailingNewline": false
+  },
+
+  "nodes": {
+
+    "ProgramBlockASTNode": {
+      "print": [
+        { "op": "visit_sequence", "field": "LINES", "separator": "", "role": "separator" }
+      ]
+    },
+
+    "ProgramLineASTNode": {
+      "print": [
+        { "op": "visit_child",           "field": "LINE_NUMBER" },
+        { "op": "emit_space" },
+        { "op": "visit_inline_sequence", "field": "STATEMENTS", "separator": " : " }
+      ]
+    },
+
+    "LineNumberASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "text" }
+      ]
+    },
+
+    "SequenceItemASTNode": {
+      "print": [
+        { "op": "visit_child", "field": "ITEM" }
+      ]
+    },
+
+    "IdentifierASTNode": {
+      "print": [
+        { "op": "emit_identifier", "field": "identifier" },
+        { "op": "visit_child",     "field": "TYPE" }
+      ]
+    },
+
+    "StringTypeASTNode": {
+      "print": [
+        { "op": "emit_token", "value": "$" }
+      ]
+    },
+
+    "NumericTypeASTNode": {
+      "print": []
+    },
+
+    "NumberASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "text" }
+      ]
+    },
+
+    "StringASTNode": {
+      "print": [
+        { "op": "emit_token",  "value": "\"" },
+        { "op": "emit_scalar", "field": "text" },
+        { "op": "emit_token",  "value": "\"" }
+      ]
+    },
+
+    "RandomNumberASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "RND" }
+      ]
+    },
+
+    "UnaryOperatorASTNode": {
+      "print": [
+        { "op": "emit_scalar",      "field": "oper" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "OPERAND" }
+      ]
+    },
+
+    "BinaryOperatorASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "LHS" },
+        { "op": "emit_space" },
+        { "op": "emit_scalar",      "field": "oper" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "RHS" }
+      ]
+    },
+
+    "NumericUnaryFunctionASTNode": {
+      "print": [
+        { "op": "emit_identifier",  "field": "name" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "ARG" }
+      ]
+    },
+
+    "StringArgNumericFunctionASTNode": {
+      "print": [
+        { "op": "emit_identifier",  "field": "name" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "ARG" }
+      ]
+    },
+
+    "StringUnaryFunctionASTNode": {
+      "print": [
+        { "op": "emit_identifier", "field": "name" },
+        { "op": "emit_token",      "value": "$(" },
+        { "op": "visit_child_expr","field": "ARG" },
+        { "op": "emit_token",      "value": ")" }
+      ]
+    },
+
+    "FunctionCallASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "FN" },
+        { "op": "emit_space" },
+        { "op": "visit_child",           "field": "CALLEE" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "ARGUMENTS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
+      ]
+    },
+
+    "ArrayAccessASTNode": {
+      "print": [
+        { "op": "visit_child",           "field": "ARRAY_VAR" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "INDEX", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
+      ]
+    },
+
+    "StringSliceASTNode": {
+      "print": [
+        { "op": "visit_child",      "field": "STRING" },
+        { "op": "emit_token",       "value": "(" },
+        { "op": "visit_child_expr", "field": "FROM" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",     "value": "TO" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "TO_BOUND" },
+        { "op": "emit_token",       "value": ")" }
+      ]
+    },
+
+    "AssignmentASTNode": {
+      "print": [
+        { "op": "emit_keyword",     "value": "LET" },
+        { "op": "emit_space" },
+        { "op": "visit_child",      "field": "TARGET" },
+        { "op": "emit_space" },
+        { "op": "emit_token",       "value": "=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr", "field": "VALUE" }
+      ]
+    },
+
+    "PrintStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "PRINT" },
+        { "op": "emit_token_if_child",   "field": "SEQUENCE", "separator": " " },
+        { "op": "visit_inline_sequence", "field": "SEQUENCE", "separator": "" }
+      ]
+    },
+
+    "PrintExpressionItemASTNode": {
+      "print": [
+        { "op": "visit_child_expr", "field": "EXPRESSION" }
+      ]
+    },
+
+    "PrintSeparatorItemASTNode": {
+      "print": [
+        { "op": "emit_scalar", "field": "symbol" }
+      ]
+    },
+
+    "InputStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "INPUT" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "TARGET" }
+      ]
+    },
+
+    "IfStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "IF" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",      "field": "CONDITION" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",          "value": "THEN" },
+        { "op": "emit_space" },
+        { "op": "visit_inline_sequence", "field": "THEN_BRANCH", "separator": " : " }
+      ]
+    },
+
+    "ForStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",       "value": "FOR" },
+        { "op": "emit_space" },
+        { "op": "visit_child",        "field": "VARIABLE" },
+        { "op": "emit_space" },
+        { "op": "emit_token",         "value": "=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",   "field": "FROM" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",       "value": "TO" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",   "field": "TO" },
+        { "op": "emit_token_if_child","field": "STEP", "separator": " STEP " },
+        { "op": "visit_child_expr",   "field": "STEP" }
+      ]
+    },
+
+    "NextStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "NEXT" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "VARIABLE" }
+      ]
+    },
+
+    "GotoStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "GOTO" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "TARGET" }
+      ]
+    },
+
+    "GosubStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "GOSUB" },
+        { "op": "emit_space" },
+        { "op": "visit_child",  "field": "TARGET" }
+      ]
+    },
+
+    "ReturnStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "RETURN" }
+      ]
+    },
+
+    "FunctionDeclarationASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "DEF" },
+        { "op": "emit_space" },
+        { "op": "emit_keyword",          "value": "FN" },
+        { "op": "emit_space" },
+        { "op": "visit_child",           "field": "NAME" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "PARAMETERS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" },
+        { "op": "emit_space" },
+        { "op": "emit_token",            "value": "=" },
+        { "op": "emit_space" },
+        { "op": "visit_child_expr",      "field": "BODY" }
+      ]
+    },
+
+    "DimStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword",          "value": "DIM" },
+        { "op": "emit_space" },
+        { "op": "visit_child",           "field": "IDENT" },
+        { "op": "emit_token",            "value": "(" },
+        { "op": "visit_inline_sequence", "field": "DIMENSIONS", "separator": ", " },
+        { "op": "emit_token",            "value": ")" }
+      ]
+    },
+
+    "StopStatementASTNode": {
+      "print": [
+        { "op": "emit_keyword", "value": "STOP" }
+      ]
+    }
+
+  }
+}

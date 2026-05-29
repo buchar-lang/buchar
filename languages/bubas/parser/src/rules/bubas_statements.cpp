@@ -339,6 +339,14 @@ static const ::bucle::ast::assembler::Instr g_code_line_number_0[] = {
   { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "text",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderAt, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
@@ -2348,6 +2356,14 @@ static const ::bucle::ast::assembler::Instr g_code_print_element_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "semicolon", true }
 },
 {
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "symbol",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderAt, "", true }
+},
+{
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RA,
   ::bucle::ast::assembler::Reg::RA,
@@ -2372,6 +2388,14 @@ static const ::bucle::ast::assembler::Instr g_code_print_element_2[] = {
   "",
   "separator",
   { ::bucle::ast::assembler::ValueKind::Literal, "comma", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "symbol",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderAt, "", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,

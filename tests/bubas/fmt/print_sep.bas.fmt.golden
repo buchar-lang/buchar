@@ -1,0 +1,6 @@
+10 PRINT "a";"b"
+20 PRINT "x","y"
+30 GOSUB 100
+40 STOP
+100 PRINT "sub"
+110 RETURN

@@ -145,23 +145,9 @@ void StringASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
 }
 
 void StringTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "kind",
-        {},
-        [](void*, std::string& out) -> bool { out = "string"; return true; },
-        {}, {}
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 void NumericTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "kind",
-        {},
-        [](void*, std::string& out) -> bool { out = "numeric"; return true; },
-        {}, {}
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 }
 
 void RandomNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
@@ -226,8 +212,8 @@ void ArrayAccessASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
-LineNumberASTNode::LineNumberASTNode(double value)
-    : value(value) {}
+LineNumberASTNode::LineNumberASTNode(double value, const std::string& text)
+    : value(value), text(text) {}
 
 void LineNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -244,6 +230,25 @@ void LineNumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<LineNumberASTNode*>(obj)->value;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "text",
+        [](void* obj, const std::string& txt) {
+            static_cast<LineNumberASTNode*>(obj)->text = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<LineNumberASTNode*>(obj)->text;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<LineNumberASTNode*>(obj)->text = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<LineNumberASTNode*>(obj)->text;
             return true;
         }
     });

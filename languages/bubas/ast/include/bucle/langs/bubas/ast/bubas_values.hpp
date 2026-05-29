@@ -105,12 +105,14 @@ public:
 
 class LineNumberASTNode : public ::bucle::ast::ReflectableASTNode<LineNumberASTNode> {
     double value;
+    std::string text;
 public:
-    LineNumberASTNode() : value(0.0) {}
-    explicit LineNumberASTNode(double value);
+    LineNumberASTNode() : value(0.0), text("") {}
+    LineNumberASTNode(double value, const std::string& text);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     double get_value() const noexcept { return value; }
+    const std::string& get_text() const noexcept { return text; }
 
     BUBAS_ACCEPT()
 };

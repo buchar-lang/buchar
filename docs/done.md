@@ -1,5 +1,34 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## FMT-3 — BUBAS formatter
+
+**Goal:** Author `bubas_fmt.json` covering all 25 BUBAS AST nodes, generate and submit the stable formatter, wire it into the build.
+
+**What was built:**
+
+- `languages/bubas/fmt/bubas_fmt.json`: 25-node hook table, operator precedence table, compiled-in defaults (`keywordCase: "upper"`).
+- `languages/bubas/fmt/include/bucle/langs/bubas/fmt/`: `bubas_formatter.hpp`, `bubas_fmt_defaults.hpp` — generated and submitted.
+- `languages/bubas/fmt/src/`: `bubas_formatter.cpp`, `bubas_fmt_defaults.cpp`, `bubas_fmt_init.cpp` — generated and submitted.
+- `languages/bubas/manifest.json`: added `fmt` section and `"fmt"` artifact to `submit.artifacts`.
+- `CMakeLists.txt`: `bubas_fmt` OBJECT library; `target_sources(bucle ... $<TARGET_OBJECTS:bubas_fmt>)`.
+- `tests/bubas/fmt/`: four test cases with goldens; `run_fmt.py` harness — 4 passed.
+
+**Infrastructure fixes applied during FMT-3:**
+
+- `FmtOpcode`: added `VisitInlineSequence` (visit sequence inline without newlines) — 16th opcode.
+- `fmt_validator.cpp`: validates `VisitInlineSequence`.
+- `emit_fmt_package.cpp`: emits `VisitInlineSequence` code generation; generator now emits `registerLanguageFormatterDefaults` call in init file (fully qualified namespace).
+- `fmt_registry.hpp/cpp`: added `DefaultsFn` type, `registerLanguageFormatterDefaults`, `getLanguageFormatterDefaults`.
+- `fmt_command.cpp`: starts from language-compiled defaults (`getLanguageFormatterDefaults`) before applying CLI overrides — fixes uppercase keywords for BUBAS.
+- `bubas_ast.json`: added `text` field to `LineNumberASTNode`; `symbol` field to `PrintSeparatorItemASTNode`.
+- `bubas_statements.bgsyn`: `SETA text @;` in `<line_number>` rule; `SETA symbol @;` in print separator rules.
+- Pascalli fmt goldens updated: `trailingNewline: false` from compiled defaults now applied correctly.
+- Both `pascalli_fmt_init.cpp` and `bubas_fmt_init.cpp` regenerated and submitted with defaults registration.
+
+**Validated:** `python tests/bubas/fmt/run_fmt.py` → 4 passed; `python tests/pascalli/fmt/run_fmt.py` → 3 passed (no regressions).
+
+---
+
 ## FMT-1 — BUCLE core formatter infrastructure and generator
 
 **Goal:** Establish the `bucle_fmt` library, the `emit_fmt_package` generator, and the `bucle fmt` CLI command that form the language-agnostic foundation for all future formatters.

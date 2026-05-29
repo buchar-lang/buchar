@@ -163,8 +163,8 @@ void PrintExpressionItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::
 
 }
 
-PrintSeparatorItemASTNode::PrintSeparatorItemASTNode(const std::string& separator)
-    : separator(separator) {}
+PrintSeparatorItemASTNode::PrintSeparatorItemASTNode(const std::string& separator, const std::string& symbol)
+    : separator(separator), symbol(symbol) {}
 
 void PrintSeparatorItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -181,6 +181,25 @@ void PrintSeparatorItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::F
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<PrintSeparatorItemASTNode*>(obj)->separator;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "symbol",
+        [](void* obj, const std::string& txt) {
+            static_cast<PrintSeparatorItemASTNode*>(obj)->symbol = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<PrintSeparatorItemASTNode*>(obj)->symbol;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<PrintSeparatorItemASTNode*>(obj)->symbol = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<PrintSeparatorItemASTNode*>(obj)->symbol;
             return true;
         }
     });

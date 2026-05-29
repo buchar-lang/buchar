@@ -60,72 +60,20 @@ clean foundation.
 
 ### Source formatter — `bucle fmt`, `pascalli fmt`, `bubas fmt`
 
-FMT-1 (core infrastructure) and FMT-2 (Pascalli formatter) are complete — see `done.md`.
+FMT-1 (core infrastructure), FMT-2 (Pascalli formatter), and FMT-3 (BUBAS formatter) are complete — see `done.md`.
 
-**Confirmed design decisions (for reference when implementing FMT-3+):**
+**Confirmed design decisions (for reference when implementing FMT-4+):**
 
 - Construction: AST-based printer, fully generated from `<lang>_fmt.json` by `bucle gen`.
-- Opcode vocabulary (15): `emit_keyword`, `emit_token`, `emit_space`, `emit_newline`, `push_indent`,
-  `pop_indent`, `visit_child`, `visit_child_expr`, `visit_sequence`, `emit_comments_before`,
-  `emit_identifier`, `emit_scalar`, `emit_string`, `visit_child_guarded`, `emit_token_if_child`.
-- **Design rule:** `push_indent` must precede `emit_newline` in any block/sequence node so the
-  first item gets correct indentation.
-- Style defaults: manifest `fmt.defaults` section, compiled as `get<Lang>FmtDefaults()`.
+- Opcode vocabulary (16): `emit_keyword`, `emit_token`, `emit_space`, `emit_newline`, `push_indent`,
+  `pop_indent`, `visit_child`, `visit_child_expr`, `visit_sequence`, `visit_inline_sequence`,
+  `emit_comments_before`, `emit_identifier`, `emit_scalar`, `emit_string`, `visit_child_guarded`,
+  `emit_token_if_child`.
+- **Design rule:** `push_indent` must precede `emit_newline` in any block/sequence node.
+- **Design rule:** use `visit_inline_sequence` for comma-separated inline argument lists (no newlines).
+- Style defaults: manifest `fmt.defaults` section, compiled as `get<Lang>FmtDefaults()` and registered
+  via `registerLanguageFormatterDefaults` — the `bucle fmt` command applies these before CLI overrides.
 - No language-specific C++ required; formatter fully specified in `<lang>_fmt.json`.
-
----
-
-#### FMT-3 — BUBAS formatter
-
-Identical structure to FMT-2. BASIC-specific differences in defaults and `bubas_fmt.json` rules:
-
-- `keywordCase: "upper"` (PRINT, LET, IF, THEN, FOR, NEXT, GOTO, GOSUB, RETURN, REM, DIM,
-  INPUT, STOP, DEF, END)
-- Additional default option `lineNumberPadding: "right-align"` — right-aligns line numbers within
-  a fixed column width determined by the maximum line number value in the file; alternative is
-  `"none"` (emit as-is)
-- Statement sequence separator `:` formatted with one space on each side
-- No `beginOnOwnLine` option (BUBAS has no `begin`/`end` blocks)
-
-New canonical files:
-
-- `languages/bubas/fmt/bubas_fmt.json`
-- `languages/bubas/manifest.json` (modified) — add `fmt` section with BUBAS defaults;
-  add `fmt` entry to `submit.artifacts`
-
-Generate and submit workflow:
-
-```text
-bucle gen --language bubas --fmt on
-bucle submit --language bubas --what fmt
-```
-
-`bubas_fmt.json` must cover all 25 nodes from `bubas_ast.json`:
-
-- Values (9): `IdentifierASTNode`, `NumberASTNode`, `StringASTNode`, `StringTypeASTNode`,
-  `NumericTypeASTNode`, `RandomNumberASTNode`, `ArrayAccessASTNode`, `LineNumberASTNode`,
-  `SequenceItemASTNode`
-- Arithmetics (5): `UnaryOperatorASTNode`, `BinaryOperatorASTNode`, `NumericUnaryFunctionASTNode`,
-  `FunctionCallASTNode`, `StringArgNumericFunctionASTNode`
-- Strings (2): `StringUnaryFunctionASTNode`, `StringSliceASTNode`
-- Statements (16): `ProgramBlockASTNode`, `ProgramLineASTNode`, `AssignmentASTNode`,
-  `PrintStatementASTNode`, `PrintExpressionItemASTNode`, `PrintSeparatorItemASTNode`,
-  `InputStatementASTNode`, `IfStatementASTNode`, `ForStatementASTNode`, `NextStatementASTNode`,
-  `GotoStatementASTNode`, `GosubStatementASTNode`, `ReturnStatementASTNode`,
-  `FunctionDeclarationASTNode`, `DimStatementASTNode`, `StopStatementASTNode`
-
-Files changed:
-
-- `CMakeLists.txt` — new `bubas_fmt` static library; link into `bucle`
-
-Test harness:
-
-- `tests/bubas/fmt/` — golden pairs
-- `tests/bubas/fmt/run_fmt.py`
-- Test cases: all statement types, FOR/NEXT loops, GOSUB/RETURN, DIM, PRINT with `;`/`,`
-  separators, string functions, line number padding variants, REM comments
-
-Validation: same pattern as FMT-2.
 
 ---
 

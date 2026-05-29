@@ -106,6 +106,7 @@
     # : {
             CREATE RA LineNumberASTNode;
             SETA value #;
+            SETA text @;
             PUSH RA
         }
     ;
@@ -185,12 +186,14 @@
     ';' : {
             CREATE RA PrintSeparatorItemASTNode;
             SETA separator 'semicolon';
+            SETA symbol @;
             PUSH RA
         }
     ,
     ',' : {
             CREATE RA PrintSeparatorItemASTNode;
             SETA separator 'comma';
+            SETA symbol @;
             PUSH RA
         }
     ;

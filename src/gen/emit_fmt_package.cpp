@@ -168,6 +168,27 @@ static void emit_instruction(std::ostream& os,
             break;
         }
 
+        case Op::VisitInlineSequence:
+            // Like visit_sequence but emits only the separator token between items — no emit_newline().
+            os << indent << "{\n";
+            os << indent << "    const ::bucle::ast::BaseASTNode* seq = get_child_ptr(node, "
+               << ::bucle::gen::cxx_string_literal(field_lower(instr.arg0)) << ");\n";
+            os << indent << "    bool first = true;\n";
+            os << indent << "    while (seq) {\n";
+            os << indent << "        const ::bucle::ast::BaseASTNode* item = get_child_ptr(*seq, \"item\");\n";
+            os << indent << "        if (item) {\n";
+            if (!instr.arg1.empty()) {
+                os << indent << "            if (!first) ctx.emit_token("
+                   << ::bucle::gen::cxx_string_literal(instr.arg1) << ");\n";
+            }
+            os << indent << "            format_node(*item, ctx);\n";
+            os << indent << "            first = false;\n";
+            os << indent << "        }\n";
+            os << indent << "        seq = get_child_ptr(*seq, \"next\");\n";
+            os << indent << "    }\n";
+            os << indent << "}\n";
+            break;
+
         case Op::EmitIdentifier:
             os << indent << "{\n";
             os << indent << "    std::string _s;\n";
@@ -441,16 +462,18 @@ static std::string emit_defaults_source(const ::bucle::fmt::FmtPackage& pkg,
 static std::string emit_fmt_init_source(const ::bucle::fmt::FmtPackage& pkg,
                                          const FmtEmitOptions& opt,
                                          const std::string& relPath) {
-    const std::string pascal = to_pascal(pkg.language);
-    const std::string CLASS  = "Generated" + pascal + "Formatter";
-    const std::string fmtInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
-    const std::string fmtReg = "bucle/fmt/fmt_registry.hpp";
+    const std::string pascal   = to_pascal(pkg.language);
+    const std::string CLASS    = "Generated" + pascal + "Formatter";
+    const std::string fmtInc   = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_formatter.hpp";
+    const std::string dfltsInc = "bucle/langs/" + pkg.language + "/fmt/" + pkg.language + "_fmt_defaults.hpp";
+    const std::string fmtReg   = "bucle/fmt/fmt_registry.hpp";
 
     std::ostringstream os;
     os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
            {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
-    os << "#include <" << fmtInc << ">\n";
-    os << "#include <" << fmtReg << ">\n\n";
+    os << "#include <" << fmtInc   << ">\n";
+    os << "#include <" << dfltsInc << ">\n";
+    os << "#include <" << fmtReg   << ">\n\n";
     os << "namespace {\n";
     os << "struct " << pascal << "FmtRegistrar {\n";
     os << "    " << pascal << "FmtRegistrar() {\n";
@@ -464,6 +487,9 @@ static std::string emit_fmt_init_source(const ::bucle::fmt::FmtPackage& pkg,
     os << "               ::bucle::fmt::FmtResult& result) {\n";
     os << "                return s_fmt.format(root, cm, opts, out, result);\n";
     os << "            });\n";
+    os << "        ::bucle::fmt::registerLanguageFormatterDefaults(\n";
+    os << "            " << ::bucle::gen::cxx_string_literal(pkg.language) << ",\n";
+    os << "            ::" << pkg.cppNamespace << "::get" << pascal << "FmtDefaults);\n";
     os << "    }\n";
     os << "} s_" << to_lower(pascal) << "_fmt_registrar;\n";
     os << "} // namespace\n";

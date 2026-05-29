@@ -9,6 +9,7 @@
 #include <bucle/cli/subcommand.hpp>
 #include <bucle/cli/cmd/fmt_engine.hpp>
 #include <bucle/fmt/fmt_options.hpp>
+#include <bucle/fmt/fmt_registry.hpp>
 
 #include <cxxopts.hpp>
 #include <iostream>
@@ -73,8 +74,11 @@ public:
         if (res.count("files"))
             o.files = res["files"].as<std::vector<std::string>>();
 
-        // Style: start from library defaults; apply any CLI overrides.
-        o.style = {};  // default-constructed FmtOptions
+        // Style: start from compiled-in language defaults; apply CLI overrides on top.
+        {
+            const auto* defFn = ::bucle::fmt::getLanguageFormatterDefaults(o.language);
+            o.style = defFn ? (*defFn)() : ::bucle::fmt::FmtOptions{};
+        }
 
         const int indent = res["indent-width"].as<int>();
         if (indent >= 0) o.style.indent_width = indent;

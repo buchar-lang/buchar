@@ -54,7 +54,8 @@
         {
           "name": "LineNumberASTNode",
           "fields": [
-            { "name": "value", "kind": "scalar", "type": "double" }
+            { "name": "value", "kind": "scalar", "type": "double" },
+            { "name": "text",  "kind": "scalar", "type": "string" }
           ]
         },
         {
@@ -171,7 +172,8 @@
         {
           "name": "PrintSeparatorItemASTNode",
           "fields": [
-            { "name": "separator", "kind": "scalar", "type": "string" }
+            { "name": "separator", "kind": "scalar", "type": "string" },
+            { "name": "symbol",    "kind": "scalar", "type": "string" }
           ]
         },
         {

@@ -126,6 +126,13 @@
     "outRoot": "out/generated/languages/bubas/tools"
   },
 
+  "fmt": {
+    "enabled": true,
+    "main": "languages/bubas/fmt/bubas_fmt.json",
+    "outRoot": "out/generated/languages/bubas/fmt",
+    "defaults": { "indentWidth": 2, "useTabs": false, "keywordCase": "upper", "maxLineWidth": 100, "trailingNewline": false }
+  },
+
   "submit": {
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
@@ -137,7 +144,8 @@
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
       "init-scaffold": { "from": "init/scaffold", "to": "." },
-      "tools":         { "from": "tools",         "to": "tools" }
+      "tools":         { "from": "tools",         "to": "tools" },
+      "fmt":           { "from": "fmt",           "to": "fmt"  }
     },
     "backup": false,
     "clean": false

@@ -5,6 +5,7 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 #include <bucle/langs/pascalli/fmt/pascalli_formatter.hpp>
+#include <bucle/langs/pascalli/fmt/pascalli_fmt_defaults.hpp>
 #include <bucle/fmt/fmt_registry.hpp>
 
 namespace {
@@ -20,6 +21,9 @@ struct PascalliFmtRegistrar {
                ::bucle::fmt::FmtResult& result) {
                 return s_fmt.format(root, cm, opts, out, result);
             });
+        ::bucle::fmt::registerLanguageFormatterDefaults(
+            "pascalli",
+            ::bucle::langs::pascalli::fmt::getPascalliFmtDefaults);
     }
 } s_pascalli_fmt_registrar;
 } // namespace

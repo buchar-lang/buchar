@@ -29,13 +29,25 @@ using FormatterFn = std::function<bool(
     std::ostream&                    out,
     FmtResult&                       result)>;
 
+// Signature of a language defaults function.
+// Returns compiled-in style defaults for the language (e.g. keywordCase Upper for BUBAS).
+using DefaultsFn = std::function<FmtOptions()>;
+
 // Register a formatter for the given language key.
 // Called at static-init time by the generated <lang>_fmt_init.cpp.
 void registerLanguageFormatter(std::string_view lang_key, FormatterFn fn);
 
+// Register compiled-in style defaults for the given language key.
+// Called at static-init time by the generated <lang>_fmt_init.cpp.
+void registerLanguageFormatterDefaults(std::string_view lang_key, DefaultsFn fn);
+
 // Look up the formatter for a language key.
 // Returns nullptr if no formatter has been registered for lang_key.
 const FormatterFn* getLanguageFormatter(std::string_view lang_key);
+
+// Look up the compiled-in defaults for a language key.
+// Returns nullptr if no defaults have been registered for lang_key.
+const DefaultsFn* getLanguageFormatterDefaults(std::string_view lang_key);
 
 } // namespace bucle::fmt
 
