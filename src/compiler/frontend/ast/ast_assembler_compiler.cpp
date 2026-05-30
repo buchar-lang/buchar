@@ -94,6 +94,7 @@ static inline Reg parse_reg_letter(char c, CompileError* err) {
         case 'A': return Reg::RA;
         case 'B': return Reg::RB;
         case 'C': return Reg::RC;
+        case 'D': return Reg::RD;
     }
     if (err) err->message = std::string("Bad register suffix '") + c + "'";
     return Reg::RA;
@@ -106,6 +107,7 @@ static inline bool parse_full_reg(const std::string& s, Reg& out) {
             case 'A': out = Reg::RA; return true;
             case 'B': out = Reg::RB; return true;
             case 'C': out = Reg::RC; return true;
+            case 'D': out = Reg::RD; return true;
             default: return false;
         }
     }
@@ -489,9 +491,10 @@ bool compileScript(const std::string& script,
                     case Reg::RA: mask |= 1; break;
                     case Reg::RB: mask |= 2; break;
                     case Reg::RC: mask |= 4; break;
+                    case Reg::RD: mask |= 8; break;
                 }
-                if (++count > 3) {
-                    set_err(err, pre, pos, "LOGREG: too many arguments (at most RA RB RC).");
+                if (++count > 4) {
+                    set_err(err, pre, pos, "LOGREG: too many arguments (at most RA RB RC RD).");
                     return false;
                 }
             }

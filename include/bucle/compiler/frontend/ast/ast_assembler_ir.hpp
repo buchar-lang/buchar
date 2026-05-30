@@ -13,7 +13,7 @@
 namespace bucle::ast::assembler {
 
 // Destination / source register
-enum class Reg { RA, RB, RC };
+enum class Reg { RA, RB, RC, RD };
 
 // Value kind for SET arguments and token ops
 enum class ValueKind {

@@ -14,6 +14,7 @@ static inline bucle::ast::Register mapReg(Reg r) {
         case Reg::RA: return bucle::ast::Register::RA;
         case Reg::RB: return bucle::ast::Register::RB;
         case Reg::RC: return bucle::ast::Register::RC;
+        case Reg::RD: return bucle::ast::Register::RD;
     }
     return bucle::ast::Register::RA;
 }
@@ -136,10 +137,11 @@ bool executeIR(const Instr* ops, std::size_t count,
                 break;  
             
             case Op::LogReg: {
-                int m = ins.ivalue;            // bitmask: RA=1, RB=2, RC=4
+                int m = ins.ivalue;            // bitmask: RA=1, RB=2, RC=4, RD=8
                 if (m & 1) machine.logReg(bucle::ast::Register::RA);
                 if (m & 2) machine.logReg(bucle::ast::Register::RB);
                 if (m & 4) machine.logReg(bucle::ast::Register::RC);
+                if (m & 8) machine.logReg(bucle::ast::Register::RD);
                 break;
             }
             case Op::LogRegAll: {

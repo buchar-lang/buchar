@@ -32,10 +32,11 @@ void ASTComputer::setLogLevel(LogLevel lvl) noexcept {
 }
 
 const char* ASTComputer::regName(Register r) const noexcept {
-    switch (r) { 
-        case Register::RA: return "RA"; 
-        case Register::RB: return "RB"; 
-        case Register::RC: return "RC"; 
+    switch (r) {
+        case Register::RA: return "RA";
+        case Register::RB: return "RB";
+        case Register::RC: return "RC";
+        case Register::RD: return "RD";
     }
     return "?";
 }
@@ -101,8 +102,9 @@ BaseASTNode*& ASTComputer::regRef(Register reg) {
         case Register::RA: return ra_;
         case Register::RB: return rb_;
         case Register::RC: return rc_;
-        default: throw std::runtime_error("ASTComputer::regRef> Invalid register");
+        case Register::RD: return rd_;
     }
+    throw std::runtime_error("ASTComputer::regRef> Invalid register");
 }
 
 void ASTComputer::bindTokenSupplier(TokenSupplier s) {
@@ -511,6 +513,7 @@ void ASTComputer::logRegAll(LogLevel lvl) const {
     logReg(Register::RA, lvl);
     logReg(Register::RB, lvl);
     logReg(Register::RC, lvl);
+    logReg(Register::RD, lvl);
 }
 
 // ----------------------------------------------------------------------
@@ -552,15 +555,16 @@ BaseASTNode* ASTComputer::getRegister(Register reg) const {
         case Register::RA: return ra_;
         case Register::RB: return rb_;
         case Register::RC: return rc_;
-        default: return nullptr;
+        case Register::RD: return rd_;
     }
+    return nullptr;
 }
 
 //----------------------------------------------------------------------
 // Clear all registers, stack, and arena.
 void ASTComputer::clear() noexcept {
     log(LogLevel::Ops, "CLEAR all");
-    ra_ = rb_ = rc_ = nullptr;
+    ra_ = rb_ = rc_ = rd_ = nullptr;
     stack_.clear();      // non-owning handles
     arena_.clear();      // destroys all nodes
 }
@@ -586,6 +590,7 @@ bool ASTComputer::empty(Register reg) const noexcept {
         case Register::RA: return ra_ == nullptr;
         case Register::RB: return rb_ == nullptr;
         case Register::RC: return rc_ == nullptr;
+        case Register::RD: return rd_ == nullptr;
     }
     return true; // unreachable in practice
 }

@@ -23,8 +23,8 @@
 
 namespace bucle::ast {
 
-/// Which of the three registers
-enum class Register { RA, RB, RC };
+/// Which of the four registers
+enum class Register { RA, RB, RC, RD };
 
 /// Holds the 3 registers and the stack of AST nodes,
 /// and exposes the primitive operations.
@@ -155,6 +155,7 @@ private:
     BaseASTNode* ra_ = nullptr;
     BaseASTNode* rb_ = nullptr;
     BaseASTNode* rc_ = nullptr;
+    BaseASTNode* rd_ = nullptr;
 
     // ---- Token plumbing ----
     TokenSupplier   tokenSupplier_{};
