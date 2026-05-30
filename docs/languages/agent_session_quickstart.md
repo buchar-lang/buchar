@@ -16,6 +16,7 @@ For any Pascalli or BUBAS task, read in this order:
    * semantics: `semantics/semantic_overview.md`
    * lowering: `lowering/lowering_overview.md`
    * runtime: `runtime/runtime_helpers.md`
+   * formatter: `docs/references/architecture/fmt_system_reference.md`
    * validation: `tests/validation_reference.md`
 5. The canonical source files named in that topic page.
 
@@ -53,10 +54,16 @@ If the task compares both languages, read
 
 ## Validation Routing
 
-Pascalli:
+Pascalli semantic/compile parity:
 
 ```powershell
 python tests/harness/python/run_sem.py
+```
+
+Pascalli fmt:
+
+```powershell
+python tests/pascalli/fmt/run_fmt.py
 ```
 
 BUBAS parse:
@@ -69,6 +76,12 @@ BUBAS compile parity:
 
 ```powershell
 python tests/bubas/harness/run_compile.py
+```
+
+BUBAS fmt:
+
+```powershell
+python tests/bubas/fmt/run_fmt.py
 ```
 
 Use narrower filters when working on one test case.

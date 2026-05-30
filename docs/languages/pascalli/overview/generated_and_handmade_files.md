@@ -13,6 +13,7 @@ language-specific files.
 | AST schema | `languages/pascalli/ast/pascalli_ast.json` |
 | semantic package | `languages/pascalli/sem/pascalli_sem.json` |
 | lowering package | `languages/pascalli/lowering/pascalli_lower.json` |
+| formatter description | `languages/pascalli/fmt/pascalli_fmt.json` |
 
 ## Generated Canonical Files
 
@@ -28,6 +29,7 @@ and may be submitted to `languages/pascalli/`.
 | lowering package/engine C++ | `out/generated/languages/pascalli/lowering/` | `languages/pascalli/lowering/` |
 | init wiring | `out/generated/languages/pascalli/init/` | `languages/pascalli/` |
 | tool scaffold | `out/generated/languages/pascalli/tools/` | `languages/pascalli/tools/` |
+| formatter C++ | `out/generated/languages/pascalli/fmt/` | `languages/pascalli/fmt/` |
 
 ## Handmade Semantic Files
 
@@ -60,6 +62,8 @@ bucle gen sem --language pascalli
 bucle submit --language pascalli --what sem
 bucle gen lower --language pascalli
 bucle submit --language pascalli --what lowering
+bucle gen --language pascalli --fmt on
+bucle submit --language pascalli --what fmt
 ```
 
 Do not use `--clean` with `--what all`.

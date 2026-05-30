@@ -12,10 +12,8 @@ language-specific files.
 | grammar modules | `languages/bubas/grammar/modules/*.bgsyn` |
 | AST schema | `languages/bubas/ast/bubas_ast.json` |
 | semantic package | `languages/bubas/sem/bubas_sem.json` |
-
-The BUBAS manifest currently marks semantic generation as disabled and does not
-declare a `lower` block, while stable semantic and lowering files exist in the
-language tree. Materialization must document this current split precisely.
+| lowering package | `languages/bubas/lowering/bubas_lower.json` |
+| formatter description | `languages/bubas/fmt/bubas_fmt.json` |
 
 ## Generated Canonical Files
 
@@ -30,9 +28,7 @@ when the relevant manifest sections are enabled, and may be submitted to
 | AST | `out/generated/languages/bubas/ast/` | `languages/bubas/ast/` |
 | init wiring | `out/generated/languages/bubas/init/` | `languages/bubas/` |
 | tool scaffold | `out/generated/languages/bubas/tools/` | `languages/bubas/tools/` |
-
-Submit mappings also include `sem` and `lowering`; verify generated availability
-before submitting those artifacts for BUBAS.
+| formatter C++ | `out/generated/languages/bubas/fmt/` | `languages/bubas/fmt/` |
 
 ## Handmade Semantic Files
 
@@ -70,6 +66,8 @@ bucle gen parser --language bubas
 bucle submit --language bubas --what parser
 bucle gen ast --language bubas
 bucle submit --language bubas --what ast
+bucle gen --language bubas --fmt on
+bucle submit --language bubas --what fmt
 ```
 
 Do not use `--clean` with `--what all`.

@@ -34,6 +34,13 @@ Runtime:
 * check lowering declarations and backend materialization together;
 * validate executable output.
 
+Formatter:
+
+* start with `docs/references/architecture/fmt_system_reference.md` and `languages/<language>/fmt/<language>_fmt.json`;
+* regenerate formatter files after changes to `<language>_fmt.json` (`bucle gen --language <lang> --fmt on`);
+* submit with `bucle submit --language <lang> --what fmt`;
+* validate with the language fmt harness (`tests/<language>/fmt/run_fmt.py`).
+
 Tests:
 
 * start with `tests/` docs and harness scripts;

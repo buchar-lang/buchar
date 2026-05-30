@@ -127,11 +127,28 @@ Fill:
 
 Validation sources:
 
-* `tests/harness/python/test.py`
-* `tests/harness/python/bubas_frontend.py`
-* `tests/harness/python/bubas_compile.py`
-* `tests/bubas/cases/`
-* `tests/bubas/compile/`
+* `tests/bubas/harness/run_parse.py`
+* `tests/bubas/harness/run_compile.py`
+* `tests/bubas/cases/smoke/` (parse case inputs and AST/token goldens)
+* `tests/bubas/compile/` (compile case inputs and stdout goldens)
+
+## Phase 6: Formatter Documentation
+
+Fill:
+
+* `fmt/` — language-specific formatter documentation (if created)
+
+Source files:
+
+* `languages/bubas/fmt/bubas_fmt.json`
+* `languages/bubas/fmt/include/`, `languages/bubas/fmt/src/`
+* `tests/bubas/fmt/`
+* `docs/references/architecture/fmt_system_reference.md` (cross-language reference, already complete)
+
+Note: The formatter system reference at `docs/references/architecture/fmt_system_reference.md`
+already documents the opcode vocabulary, design rules, and defaults mechanism. Per-language
+docs in `docs/languages/bubas/fmt/` are optional; create them only if language-specific
+authoring guidance is needed beyond the cross-language reference.
 
 ## Completion Criteria
 

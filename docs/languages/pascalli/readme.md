@@ -37,6 +37,7 @@ lowering, BIR-to-LLVM, runtime helpers, units, and parity validation.
 * [Runtime Helpers](runtime/runtime_helpers.md)
 * [Builtin Procedures and Functions](runtime/builtin_procedures_and_functions.md)
 * [Units and Linkage](runtime/units_and_linkage.md)
+* [Formatter Architecture](../../references/architecture/fmt_system_reference.md)
 * [Validation Reference](tests/validation_reference.md)
 * [Golden Harness Reference](tests/golden_harness_reference.md)
 * [Known Limitations](tests/known_limitations.md)

@@ -19,8 +19,9 @@ This page is the first source-of-truth index for BUBAS-specific work.
 | semantic C++ | `languages/bubas/sem/include/`, `languages/bubas/sem/src/` | stable semantic stubs/hooks/passes |
 | lowering C++ | `languages/bubas/lowering/include/`, `languages/bubas/lowering/src/` | hardcoded lowerer, dynamic adapter, context, package |
 | runtime | `languages/bubas/runtime/` | BUBAS runtime source files |
+| formatter | `languages/bubas/fmt/` | `bubas_fmt.json` (canonical), generated formatter C++, defaults, fmt init |
 | interface | `languages/bubas/interface/` | provider adapter, control panel, lowering entrypoint |
-| tools | `languages/bubas/tools/bubas/` | BUBAS cut CLI |
+| tools | `languages/bubas/tools/bubas/` | BUBAS cut CLI (`lex`, `parse`, `compile`, `fmt`) |
 | CMake fragment | `languages/bubas/cmake/bubas_init.cmake` | language-specific build wiring |
 | tests | `tests/bubas/` | parse and compile validation |
 

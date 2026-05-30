@@ -26,6 +26,7 @@ follow-up work.
 | Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/bir_lowerer.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
 | Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/sem/uses_*` |
+| Source formatter | implemented | FMT-1/FMT-2/FMT-4 in `docs/done.md`, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |
 
 ## Feature Completion Highlights
 

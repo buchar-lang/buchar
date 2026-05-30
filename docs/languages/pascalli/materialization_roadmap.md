@@ -123,6 +123,24 @@ Validation sources:
 * `tests/harness/python/update_golden_sem.py`
 * `tests/pascalli/sem/`
 
+## Phase 6: Formatter Documentation
+
+Fill:
+
+* `fmt/` — language-specific formatter documentation (if created)
+
+Source files:
+
+* `languages/pascalli/fmt/pascalli_fmt.json`
+* `languages/pascalli/fmt/include/`, `languages/pascalli/fmt/src/`
+* `tests/pascalli/fmt/`
+* `docs/references/architecture/fmt_system_reference.md` (cross-language reference, already complete)
+
+Note: The formatter system reference at `docs/references/architecture/fmt_system_reference.md`
+already documents the opcode vocabulary, design rules, and defaults mechanism. Per-language
+docs in `docs/languages/pascalli/fmt/` are optional; create them only if language-specific
+authoring guidance is needed beyond the cross-language reference.
+
 ## Completion Criteria
 
 Each materialized page must:

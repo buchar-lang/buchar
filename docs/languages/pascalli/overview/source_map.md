@@ -19,8 +19,9 @@ This page is the first source-of-truth index for Pascalli-specific work.
 | semantic C++ | `languages/pascalli/sem/include/`, `languages/pascalli/sem/src/` | semantic passes, hooks, module resolution, generated package |
 | lowering package | `languages/pascalli/lowering/pascalli_lower.json` | dynamic lowering rules and generated lowering source input |
 | lowering C++ | `languages/pascalli/lowering/include/`, `languages/pascalli/lowering/src/` | hardcoded lowerer, dynamic adapter, context, package |
+| formatter | `languages/pascalli/fmt/` | `pascalli_fmt.json` (canonical), generated formatter C++, defaults, fmt init |
 | interface | `languages/pascalli/interface/` | provider adapter, control panel, lowering entrypoint |
-| tools | `languages/pascalli/tools/pascalli/` | Pascalli cut CLI |
+| tools | `languages/pascalli/tools/pascalli/` | Pascalli cut CLI (`lex`, `parse`, `compile`, `fmt`) |
 | CMake fragment | `languages/pascalli/cmake/pascalli_init.cmake` | language-specific build wiring |
 | tests | `tests/pascalli/`, `tests/harness/python/` | semantic, compile, and parity validation |
 

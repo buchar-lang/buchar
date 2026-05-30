@@ -7,11 +7,12 @@ BUCLE infrastructure, but their current implementation shapes are different.
 
 Pascalli is the most complete proving-ground language. It exercises grammar,
 AST, semantic passes, dynamic and hardcoded lowering, BIR, LLVM, runtime helpers,
-units, and parity validation.
+units, source formatting, and parity validation.
 
-BUBAS is substantial but not complete. `docs/to-do.md` still lists `DEF FN`,
-`INPUT`, math functions, `RND`, and runtime error handling. Some string slice and
-array/string compile tests remain skipped.
+BUBAS is substantial. All core statement types are implemented end-to-end,
+including `DEF FN`, `INPUT`, math library functions, `RND`, and runtime error
+guards. Source formatting is also implemented. String slice and array/string
+compile tests (`t13`, `t14`, `t15`) remain skipped; see `docs/to-do.md`.
 
 ## Semantic Layer
 
@@ -56,6 +57,26 @@ BUBAS primary validation:
 ```powershell
 python tests/bubas/harness/run_parse.py
 python tests/bubas/harness/run_compile.py
+```
+
+## Formatter
+
+Both languages have a compiled-in source formatter driven by `<lang>_fmt.json`.
+
+Pascalli defaults: 2-space indentation, keywords lowercase, no trailing newline.
+
+BUBAS defaults: no indentation (BASIC does not use blocks), keywords uppercase.
+BUBAS uses `visit_inline_sequence` for argument lists and DIM/FOR/PRINT inline
+items; newlines are never inserted inside a program line.
+
+Cut CLI: `pascalli fmt <files>` and `bubas fmt <files>` (no `--language` flag).
+Multi-language: `bucle fmt --language pascalli <files>` / `bucle fmt --language bubas <files>`.
+
+Harnesses:
+
+```powershell
+python tests/pascalli/fmt/run_fmt.py
+python tests/bubas/fmt/run_fmt.py
 ```
 
 ## Common Mistakes

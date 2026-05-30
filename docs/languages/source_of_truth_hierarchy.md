@@ -66,13 +66,26 @@ Pascalli:
 
 BUBAS:
 
+* `languages/bubas/lowering/bubas_lower.json`
 * `languages/bubas/lowering/src/package.cpp`
 * `languages/bubas/lowering/src/bir_lowerer.cpp`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 
-There is no stable `languages/bubas/lowering/bubas_lower.json`. Do not search
-for it as an authority.
+## Formatter
+
+Pascalli:
+
+* `languages/pascalli/fmt/pascalli_fmt.json`
+* `languages/pascalli/fmt/include/`, `languages/pascalli/fmt/src/` (generated canonical)
+
+BUBAS:
+
+* `languages/bubas/fmt/bubas_fmt.json`
+* `languages/bubas/fmt/include/`, `languages/bubas/fmt/src/` (generated canonical)
+
+For the generator contract and opcode vocabulary, see
+`docs/references/architecture/fmt_system_reference.md`.
 
 ## Runtime
 
@@ -99,11 +112,20 @@ Pascalli semantic/compile parity:
 
 BUBAS parse and compile:
 
-* `tests/bubas/programs/`
-* `tests/bubas/golden/`
-* `tests/bubas/compile_golden/`
+* `tests/bubas/cases/smoke/` (parse case inputs and AST/token goldens)
+* `tests/bubas/compile/` (compile case inputs and stdout goldens)
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
+
+BUBAS fmt:
+
+* `tests/bubas/fmt/`
+* `tests/bubas/fmt/run_fmt.py`
+
+Pascalli fmt:
+
+* `tests/pascalli/fmt/`
+* `tests/pascalli/fmt/run_fmt.py`
 
 ## Generated Outputs
 
