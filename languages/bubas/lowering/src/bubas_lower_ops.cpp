@@ -6,6 +6,8 @@
 
 #include <bucle/langs/bubas/lowering/bubas_lower_ops.hpp>
 
+#include <bucle/langs/bubas/ast/bubas_values.hpp>
+
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
@@ -729,9 +731,9 @@ void impl_lower_bubas_identifier(Context& C,
   const bool isAssignTarget = (role == "assignment_target");
 
   const auto* typeChild = child_field(node, "type");
-  std::string typeKind;
   const bool isStrVar = typeChild &&
-      typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+      typeChild->nodeTypeId() ==
+          ::bucle::langs::bubas::ast::StringTypeASTNode::staticTypeId();
 
   if (isStrVar) {
     ValueId slot = kNoValue;
@@ -930,9 +932,9 @@ void impl_lower_bubas_def_fn(Context& C,
   if (fnName.empty()) return;
 
   const auto* typeChild = child_field(*nameNd, "TYPE");
-  std::string typeKind;
   const bool isStrFn = typeChild &&
-      typeChild->getFieldStr("kind", typeKind) && typeKind == "string";
+      typeChild->nodeTypeId() ==
+          ::bucle::langs::bubas::ast::StringTypeASTNode::staticTypeId();
   auto* f64Ty = C.B.typeF64();
   auto* ptrI8 = C.B.typePtr(C.B.typeI8());
   auto* retTy = isStrFn ? ptrI8 : f64Ty;
