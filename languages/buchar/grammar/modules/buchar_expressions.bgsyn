@@ -1,0 +1,270 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_expressions.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Expression grammar
+//
+// BGSYN terminal meta-variables in action blocks:
+//   $  — last matched identifier (TK_IDENTIFIER) text
+//   #  — last matched terminal text (numbers, keywords, operators)
+//   @  — last matched string literal (TK_STRING) text
+//
+// Precedence (low to high):
+//   <expr>          — comparison  (== != < > <= >=)
+//   <or_expr>       — logical or
+//   <and_expr>      — logical and
+//   <additive_expr> — + -
+//   <term_expr>     — * / %
+//   <power_expr>    — ^ (left-associative)
+//   <unary_expr>    — unary - + not
+//   <primary_expr>  — literals, identifier (+optional call), (expr), sym_op
+//
+// <sym_op> is part of <primary_expr>. Symbolic operators bind as tightly as
+// any other atom. To pass a compound expression, parenthesise it.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Call argument list body ───────────────────────────────────────────────────
+// Entered after '(' is consumed and a CallASTNode is on the stack.
+// Wires CallASTNode.ARGS to the head of an ArgItemASTNode chain, then leaves
+// only the CallASTNode on the stack when done.
+
+<arg_list_body> =
+    // Non-empty: wire first arg to ARGS; remaining args extend the chain.
+    <expr> : {
+            POP RA;                    // RA = first expr
+            CREATE RB ArgItemASTNode;
+            SETNODEB VALUE RA;
+            POP RC;                    // RC = CallASTNode
+            SETNODEC ARGS RB;          // CallASTNode.ARGS = first arg
+            PUSH RC;                   // [CallASTNode]
+            PUSH RB;                   // [CallASTNode, arg1]
+            DUP                        // [CallASTNode, arg1, tail=arg1]
+        }
+    [ ',' <expr> : {
+            CREATE RA ArgItemASTNode;
+            POP RB; SETNODEA VALUE RB; // new_arg.VALUE = expr
+            POP RC;                    // RC = current tail
+            SETNODEC NEXT RA;          // tail.NEXT = new_arg
+            PUSH RA                    // [CallASTNode, first_arg, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // drop first_arg (already wired via ARGS)
+            // CallASTNode is now the only item on stack
+        }
+    ,
+    // Empty argument list: CallASTNode on stack, ARGS stays null
+    empty : {
+        }
+    ;
+
+// ── Identifier followed by optional function call ─────────────────────────────
+
+<after_ident_primary> =
+    '(' : {
+            POP RA;                    // RA = callee IdentifierASTNode
+            CREATE RB CallASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                    // [CallASTNode]
+        }
+    <arg_list_body> ')'
+    ,
+    // Plain identifier reference — IdentifierASTNode already on stack
+    empty : {
+        }
+    ;
+
+// ── Primary expressions ───────────────────────────────────────────────────────
+
+<primary_expr> =
+    // Number literal
+    # : {
+            CREATE RA NumberLiteralASTNode;
+            SETA text #;
+            SETA value #;
+            PUSH RA
+        }
+    ,
+    // String literal (@ matches TK_STRING)
+    @ : {
+            CREATE RA StringLiteralASTNode;
+            SETA text @;
+            PUSH RA
+        }
+    ,
+    // Boolean literals
+    'true' : {
+            CREATE RA BoolLiteralASTNode;
+            SETA text 'true';
+            PUSH RA
+        }
+    ,
+    'false' : {
+            CREATE RA BoolLiteralASTNode;
+            SETA text 'false';
+            PUSH RA
+        }
+    ,
+    // Symbolic operators: @d, @simplify, @eval, etc.
+    // Must appear before '$' so @-prefixed tokens are not misrouted.
+    <sym_op>
+    ,
+    // Identifier, optionally followed by a function call
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    <after_ident_primary>
+    ,
+    // Parenthesised expression
+    '(' <expr> ')'
+    ;
+
+// ── Unary: - + not ───────────────────────────────────────────────────────────
+
+<unary_expr> =
+    '-' : { PUSHTOKEN }
+    <unary_expr> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '-';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    '+' : { PUSHTOKEN }
+    <unary_expr> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '+';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    'not' : { PUSHTOKEN }
+    <unary_expr> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op 'not';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <primary_expr>
+    ;
+
+// ── Power: ^ (left-associative) ───────────────────────────────────────────────
+
+<power_expr> =
+    <unary_expr>
+    [ '^' : { CREATE RA BinaryOpASTNode; SETA op '^'; PUSH RA }
+      <unary_expr> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ── Multiplicative: * / % ────────────────────────────────────────────────────
+
+<mul_op> =
+    '*' : { CREATE RA BinaryOpASTNode; SETA op '*'; PUSH RA }
+    ,
+    '/' : { CREATE RA BinaryOpASTNode; SETA op '/'; PUSH RA }
+    ,
+    '%' : { CREATE RA BinaryOpASTNode; SETA op '%'; PUSH RA }
+    ;
+
+<term_expr> =
+    <power_expr>
+    [ <mul_op> <power_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ── Additive: + - ────────────────────────────────────────────────────────────
+
+<add_op> =
+    '+' : { CREATE RA BinaryOpASTNode; SETA op '+'; PUSH RA }
+    ,
+    '-' : { CREATE RA BinaryOpASTNode; SETA op '-'; PUSH RA }
+    ;
+
+<additive_expr> =
+    <term_expr>
+    [ <add_op> <term_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ── Logical: and, or ─────────────────────────────────────────────────────────
+
+<and_expr> =
+    <additive_expr>
+    [ 'and' : { CREATE RA BinaryOpASTNode; SETA op 'and'; PUSH RA }
+      <additive_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+<or_expr> =
+    <and_expr>
+    [ 'or' : { CREATE RA BinaryOpASTNode; SETA op 'or'; PUSH RA }
+      <and_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ── Comparison: == != < > <= >= ───────────────────────────────────────────────
+
+<cmp_op> =
+    '==' : { CREATE RA BinaryOpASTNode; SETA op '=='; PUSH RA }
+    ,
+    '!=' : { CREATE RA BinaryOpASTNode; SETA op '!='; PUSH RA }
+    ,
+    '<'  : { CREATE RA BinaryOpASTNode; SETA op '<';  PUSH RA }
+    ,
+    '>'  : { CREATE RA BinaryOpASTNode; SETA op '>';  PUSH RA }
+    ,
+    '<=' : { CREATE RA BinaryOpASTNode; SETA op '<='; PUSH RA }
+    ,
+    '>=' : { CREATE RA BinaryOpASTNode; SETA op '>='; PUSH RA }
+    ;
+
+// Full expression — comparison is the lowest precedence binary operator.
+// Single optional [<cmp_op> ...] (not *) because chained comparisons are
+// uncommon and semantically unusual in scientific code.
+<expr> =
+    <or_expr>
+    [ <cmp_op> <or_expr> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]
+    ;

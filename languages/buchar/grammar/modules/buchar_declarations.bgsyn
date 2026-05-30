@@ -1,0 +1,325 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_declarations.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Declarations
+//
+// ACTION BLOCK TIMING — CRITICAL RULE:
+// The $ resolver in BGSYN action blocks returns currentIdentifier(), which is
+// the lexeme of the CURRENT token only when that token is TK_IDENTIFIER.
+// If a subsequent terminal (like ':' or ';') is matched before the action runs,
+// the current token is that terminal and $ falls back to currentLexeme() = ":".
+//
+// RULE: Always place `SETA field $` in an action block attached to the `$`
+// terminal itself (not after a later terminal).
+//
+// For declarations where the name must persist across a fork (let/var/def),
+// we use an <ident> subrule that creates and pushes an IdentifierASTNode.
+// The fork alternatives pop this node and wire it as the NAME child.
+// This mirrors PASCALLI's established <identifier> / NAME-as-child pattern.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── <ident> helper — captures the current identifier into a pushed node ────────
+
+<ident> =
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;               // action runs when $ is current token ✓
+            PUSH RA
+        }
+    ;
+
+// ── uses declaration ─────────────────────────────────────────────────────────
+// Action immediately after '$' so currentIdentifier() returns the module name.
+
+<uses_decl> =
+    'uses' $ : {
+            CREATE RA UsesDeclarationASTNode;
+            SETA module_name $;        // current token IS the identifier ✓
+            PUSH RA
+        }
+    ';'
+    ;
+
+// ── basedim / dim declarations ────────────────────────────────────────────────
+
+<basedim_decl> =
+    'basedim' $ : {
+            CREATE RA BasedimDeclASTNode;
+            SETA name $;               // current token IS the identifier ✓
+            PUSH RA
+        }
+    ';'
+    ;
+
+<dim_decl> =
+    'dim' $ : {
+            CREATE RA DimDeclASTNode;
+            SETA name $;               // current token IS the identifier ✓
+            PUSH RA
+        }
+    '=' <dim_expr> ';' : {
+            POP RA;                    // RA = dimension expression
+            POP RB;                    // RB = DimDeclASTNode
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── Formal parameter list for symbolic declarations ───────────────────────────
+// Action immediately after $ so name is captured while identifier is current.
+
+<formal_list> =
+    $ : {
+            CREATE RA FormalParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA;
+            DUP                        // [first_param, tail=first_param]
+        }
+    ':' <type_expr> : {
+            POP RA;                    // RA = type
+            POP RB;                    // RB = tail (= first_param)
+            POP RC;                    // RC = head (= first_param, same object)
+            SETNODEB TYPE RA;
+            PUSH RC;                   // [head]
+            PUSH RB                    // [head, tail]
+        }
+    [ ',' $ : {
+            CREATE RA FormalParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA                    // [head, tail, new_param]
+        }
+      ':' <type_expr> : {
+            POP RA;                    // RA = type
+            POP RB;                    // RB = new_param
+            POP RC;                    // RC = current tail  (head stays below)
+            SETNODEB TYPE RA;
+            SETNODEC NEXT RB;          // tail.NEXT = new_param
+            PUSH RB                    // [head, new_tail]
+        }
+    ]*
+    : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
+
+// ── let declaration fork ──────────────────────────────────────────────────────
+// Entered after 'let' <ident>. Stack: [..., IdentifierASTNode(name)].
+// Each alternative pops the IdentifierASTNode and wires it as NAME child.
+// First token of each alternative is distinct: '('  ':='  ':'
+
+<let_decl_fork> =
+    // Symbolic form: let name(formals) [: result_type] = body;
+    '(' : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB LetSymbolicDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <formal_list> ')' : {
+            POP RA;                    // RA = formals head
+            POP RB;                    // RB = LetSymbolicDeclASTNode
+            SETNODEB FORMALS RA;
+            PUSH RB
+        }
+    <let_sym_result_type_opt>
+    '=' <expr> ';' : {
+            POP RA;                    // RA = body expression
+            POP RB;                    // RB = LetSymbolicDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ,
+    // Type-inferred immutable value: let name := expr;
+    ':=' : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <expr> ';' : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = LetValueDeclASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    // Typed immutable value: let name: type = expr;
+    ':' : {
+            POP RA;                    // RA = IdentifierASTNode (the name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <type_expr> '=' <expr> ';' : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = type
+            POP RC;                    // RC = LetValueDeclASTNode
+            SETNODEC TYPE RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+// Optional result type annotation for symbolic declarations.
+
+<let_sym_result_type_opt> =
+    ':' <type_expr> : {
+            POP RA;                    // RA = result type
+            POP RB;                    // RB = LetSymbolicDeclASTNode
+            SETNODEB RESULT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── let declaration ───────────────────────────────────────────────────────────
+
+<let_decl> =
+    'let' <ident> <let_decl_fork>
+    ;
+
+// ── var declaration fork ──────────────────────────────────────────────────────
+
+<var_decl_fork> =
+    ':=' : {
+            POP RA;                    // RA = IdentifierASTNode
+            CREATE RB VarValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <expr> ';' : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    ':' : {
+            POP RA;                    // RA = IdentifierASTNode
+            CREATE RB VarValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    <type_expr> '=' <expr> ';' : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEC TYPE RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+// ── var declaration ───────────────────────────────────────────────────────────
+
+<var_decl> =
+    'var' <ident> <var_decl_fork>
+    ;
+
+// ── def parameter list ────────────────────────────────────────────────────────
+
+<def_param_list> =
+    $ : {
+            CREATE RA DefParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA;
+            DUP
+        }
+    ':' <type_expr> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB TYPE RA;
+            PUSH RC;
+            PUSH RB
+        }
+    [ ',' $ : {
+            CREATE RA DefParamASTNode;
+            SETA name $;               // current token IS identifier ✓
+            PUSH RA
+        }
+      ':' <type_expr> : {
+            POP RA;
+            POP RB;
+            POP RC;
+            SETNODEB TYPE RA;
+            SETNODEC NEXT RB;
+            PUSH RB                    // [head, new_tail]
+        }
+    ]*
+    : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<def_param_list_or_empty> =
+    <def_param_list>
+    ,
+    empty : {
+        }
+    ;
+
+// ── Statement block (for def function bodies) ─────────────────────────────────
+
+<block_body> =
+    <stmt_list> '.'
+    ;
+
+// ── def return type annotation (optional) ────────────────────────────────────
+
+<def_return_type_opt> =
+    '->' <type_expr> : {
+            POP RA;                    // RA = return type
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB RETURN_TYPE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+// ── def (function) declaration ────────────────────────────────────────────────
+
+<def_decl> =
+    'def' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (function name)
+            CREATE RB DefFunctionDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '(' <def_param_list_or_empty> ')' : {
+            POP RA;                    // RA = params head (may be null)
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB PARAMS RA;
+            PUSH RB
+        }
+    <def_return_type_opt>
+    ':' <block_body> : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// ── Top-level declaration dispatch ────────────────────────────────────────────
+
+<top_decl> =
+    <uses_decl>
+    , <basedim_decl>
+    , <dim_decl>
+    , <let_decl>
+    , <var_decl>
+    , <def_decl>
+    ;

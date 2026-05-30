@@ -1,17 +1,30 @@
 // =============================================
 // File: languages\buchar\ast\src\registry.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 #include <bucle/langs/buchar/ast/registry.hpp>
-#include <bucle/langs/buchar/ast/buchar_arithmetic.hpp>
+#include <bucle/langs/buchar/ast/buchar_program.hpp>
+#include <bucle/langs/buchar/ast/buchar_literals.hpp>
+#include <bucle/langs/buchar/ast/buchar_expressions.hpp>
+#include <bucle/langs/buchar/ast/buchar_types.hpp>
+#include <bucle/langs/buchar/ast/buchar_dimensions.hpp>
+#include <bucle/langs/buchar/ast/buchar_declarations.hpp>
+#include <bucle/langs/buchar/ast/buchar_symbolic.hpp>
+#include <bucle/langs/buchar/ast/buchar_statements.hpp>
 
 namespace bucle::langs::buchar::ast {
 
-// New entry point (preferred by provider adapters)
 void register_buchar_nodes(::bucle::ast::LangRegistrar* reg) {
-    registerArithmeticNodes(reg);
+    registerProgramNodes(reg);
+    registerLiteralNodes(reg);
+    registerExpressionNodes(reg);
+    registerTypeNodes(reg);
+    registerDimensionNodes(reg);
+    registerDeclarationNodes(reg);
+    registerSymbolicNodes(reg);
+    registerStatementNodes(reg);
 }
 
 } // namespace bucle::langs::buchar::ast

@@ -1,10 +1,50 @@
 // =============================================
 // File: languages\buchar\grammar\buchar.bgsyn
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
-#include "modules/arithmetics.bgsyn"
+#include "modules/buchar_dimensions.bgsyn"
+#include "modules/buchar_types.bgsyn"
+#include "modules/buchar_expressions.bgsyn"
+#include "modules/buchar_symbolic.bgsyn"
+#include "modules/buchar_statements.bgsyn"
+#include "modules/buchar_declarations.bgsyn"
 
-<start> = 
-	<expression> '.'.
+// ─────────────────────────────────────────────────────────────────────────────
+// Program structure
+//
+// A BUCHAR program is a sequence of one or more top-level declarations.
+// No program header or trailing terminator is required. The parser consumes
+// until EOF (no more top-level declarations match).
+//
+// Top-level declarations begin with one of these keywords:
+//   uses  basedim  dim  let  var  def
+// These are all distinct, so <top_decl> is LL(1) unambiguous.
+// ─────────────────────────────────────────────────────────────────────────────
+
+<program_body> =
+    <top_decl> : {
+            CREATE RA SequenceItemASTNode;
+            POP RB; SETNODEA ITEM RB;
+            PUSH RA;
+            DUP                        // [head, tail=head]
+        }
+    [ <top_decl> : {
+            POP RA;                    // RA = new declaration node
+            POP RB;                    // RB = current tail SequenceItemASTNode
+            CREATE RC SequenceItemASTNode;
+            SETNODEC ITEM RA;
+            SETNODEB NEXT RC;
+            PUSH RC                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            CREATE RB ProgramASTNode;
+            SETNODEB DECLS RA;
+            PUSH RB
+        }
+    ;
+
+<start> = <program_body> ;

@@ -1,0 +1,83 @@
+// =============================================
+// File: languages\buchar\ast\include\bucle\langs\buchar\ast\buchar_expressions.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_EXPRESSIONS_HPP
+#define LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_EXPRESSIONS_HPP
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
+#include <bucle/langs/buchar/ast/accept_hook.hpp>
+
+namespace bucle::langs::buchar::ast {
+
+class UnaryOpASTNode : public ::bucle::ast::ReflectableASTNode<UnaryOpASTNode> {
+    std::string op;
+    std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND;
+public:
+    UnaryOpASTNode() : op(""), OPERAND(nullptr) {}
+    UnaryOpASTNode(const std::string& op, std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_op() const noexcept { return op; }
+    const ::bucle::ast::BaseASTNode* get_OPERAND() const noexcept { return OPERAND.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class BinaryOpASTNode : public ::bucle::ast::ReflectableASTNode<BinaryOpASTNode> {
+    std::string op;
+    std::unique_ptr<::bucle::ast::BaseASTNode> LHS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RHS;
+public:
+    BinaryOpASTNode() : op(""), LHS(nullptr), RHS(nullptr) {}
+    BinaryOpASTNode(const std::string& op, std::unique_ptr<::bucle::ast::BaseASTNode> LHS, std::unique_ptr<::bucle::ast::BaseASTNode> RHS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_op() const noexcept { return op; }
+    const ::bucle::ast::BaseASTNode* get_LHS() const noexcept { return LHS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RHS() const noexcept { return RHS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class CallASTNode : public ::bucle::ast::ReflectableASTNode<CallASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    CallASTNode() : CALLEE(nullptr), ARGS(nullptr) {}
+    CallASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CALLEE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_CALLEE() const noexcept { return CALLEE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ArgItemASTNode : public ::bucle::ast::ReflectableASTNode<ArgItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    ArgItemASTNode() : VALUE(nullptr), NEXT(nullptr) {}
+    ArgItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+void registerExpressionNodes(::bucle::ast::LangRegistrar* reg);
+
+} // namespace bucle::langs::buchar::ast
+
+#endif // LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_EXPRESSIONS_HPP

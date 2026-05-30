@@ -1,0 +1,61 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_dimensions.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dimension expressions
+//
+// A dimension expression is an algebraic expression over named dimensions with
+// integer/rational exponents. Used inside quantity[...] type annotations and
+// in `dim name = dim_expr;` declarations.
+//
+// Precedence (low to high):
+//   dim_expr  : multiplication / division  (left-assoc)
+//   dim_power : exponentiation by integer literal  (atom^n)
+//   dim_atom  : named dimension or parenthesised expression
+// ─────────────────────────────────────────────────────────────────────────────
+
+<dim_atom> =
+    // Named dimension (base or derived): meter, kilogram, newton, ...
+    $ : {
+            CREATE RA DimNameASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    ,
+    // Parenthesised dimension expression
+    '(' <dim_expr> ')'
+    ;
+
+<dim_power> =
+    <dim_atom>
+    [ '^' # : {
+            POP RA;                        // RA = base DimNameASTNode (or parens result)
+            CREATE RB DimPowerASTNode;
+            SETB exponent #;
+            SETNODEB BASE RA;
+            PUSH RB
+        }
+    ]
+    ;
+
+<dim_mul_op> =
+    '*' : { CREATE RA DimBinaryOpASTNode; SETA op '*'; PUSH RA }
+    ,
+    '/' : { CREATE RA DimBinaryOpASTNode; SETA op '/'; PUSH RA }
+    ;
+
+<dim_expr> =
+    <dim_power>
+    [ <dim_mul_op> <dim_power> : {
+            POP RA;                        // RA = rhs
+            POP RB;                        // RB = op node (DimBinaryOpASTNode)
+            POP RC;                        // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;

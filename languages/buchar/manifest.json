@@ -10,6 +10,12 @@
     ]
   },
 
+  "ast": {
+    "enabled": true,
+    "main": "languages/buchar/ast/buchar_ast.json",
+    "outRoot": "out/generated/languages/buchar/ast"
+  },
+
   "generator": {
     "clean": true,
 
@@ -26,7 +32,7 @@
       "func": "makeBucharLexerSpec",
       "header_guard": "BUCLE_LANGS_BUCHAR_LEXER_HPP",
       "enum_prefix": "TK_",
-      "ids_base": 1000,
+      "ids_base": 2000,
       "identifiersCaseSensitive": true,
       "emit_banner": true,
       "out": {
@@ -37,13 +43,13 @@
       "spec": {
         "identifiersCaseSensitive": true,
         "skipCommentsToWhitespace": true,
-        "handleDirectives": true,
+        "handleDirectives": false,
         "includePaths": ["."],
         "delimiters": [
-          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
-          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false },
-          { "id": "TK_BLOCKTEXT",  "name": "TK_BLOCKCOMMENT", "open": "/*",  "close": "*/",  "isComment": true,     "allowNesting": true  },
-          { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "//",  "close": "\\n", "isComment": true,     "includeDelims": false }
+          { "id": "TK_STRING",    "name": "TK_STRING",      "open": "\"", "close": "\"", "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_STRING",    "name": "TK_STRING",      "open": "'",  "close": "'",  "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_BLOCKTEXT", "name": "TK_BLOCKCOMMENT","open": "/*", "close": "*/", "isComment": true,     "allowNesting": true  },
+          { "id": "TK_BLOCKTEXT", "name": "TK_LINECOMMENT", "open": "#",  "close": "\\n","isComment": true,     "includeDelims": false }
         ]
       }
     },
@@ -85,10 +91,11 @@
     "sourceRoot": "${generator.outRoot}",
     "destRoot": "languages/${language}",
     "artifacts": {
+      "ast":    { "from": "ast",    "to": "ast"    },
       "lexer":  { "from": "lexer",  "to": "lexer"  },
       "parser": { "from": "parser", "to": "parser" }
     },
     "backup": false,
-    "clean": true
+    "clean": false
   }
 }

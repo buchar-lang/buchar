@@ -33,11 +33,31 @@ The **strict contract between machines** is what keeps the system debuggable. Ea
 
 ### Machine 2 — Symbolic VM
 
-*Future.* A term-rewriting engine that operates on AST shapes and produces equivalent AST shapes. It runs *before* semantic analysis, because symbolic transformations operate on mathematical structure that does not survive type resolution. The pattern `Add(Mul(2, x), Mul(3, x))` wants to become `Mul(5, x)` before any arithmetic is committed to numeric registers.
+*Partially realised for BUCHAR.* A term-rewriting engine that eliminates symbolic
+operator nodes (`@d`, `@simplify`, `@int`, etc.) by computing their results at
+compile time and replacing them with equivalent non-symbolic AST subtrees. Its
+output is a clean AST that the Intermediate VM's lowering pipeline processes
+without knowing symbolic operators ever existed.
 
-The Symbolic VM has a simple contract: accept a raw AST, run a user-defined set of pattern/replacement rules to a fixpoint, return an equivalent AST. Its rule format is separate from the Intermediate VM's description language, because it solves a fundamentally different problem: declarative term rewriting rather than imperative code generation.
+For BUCHAR's initial implementation the Symbolic VM runs **inside Machine 3**,
+as a dedicated stage between the semantic passes and BIR lowering:
 
-BUCHAR programs are the primary client of the Symbolic VM. Any BUCLE language can optionally wire it in.
+```text
+semantic passes (name resolution, type inference, dimension checking)
+    → Symbolic VM stage
+        [resolves @... nodes; needs sem::Context to identify symbolic expressions
+         and verify dimension correctness of symbolic results]
+    → clean AST → BIR lowering
+```
+
+The Symbolic VM reads `sem::Context` because it needs to know which identifiers
+are symbolic expression declarations and what their formal variables are. This
+is why it cannot run before semantic analysis — it is semantically dependent.
+
+A purely pre-semantic Symbolic VM (operating on raw AST before name resolution)
+remains a long-term possibility for languages that require algebraic manipulation
+of unannotated mathematical structure. That capability is not designed yet and
+is not required for BUCHAR.
 
 ### Machine 3 — Intermediate VM
 

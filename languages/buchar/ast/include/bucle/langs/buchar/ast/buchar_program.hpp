@@ -1,0 +1,63 @@
+// =============================================
+// File: languages\buchar\ast\include\bucle\langs\buchar\ast\buchar_program.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_PROGRAM_HPP
+#define LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_PROGRAM_HPP
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
+#include <bucle/langs/buchar/ast/accept_hook.hpp>
+
+namespace bucle::langs::buchar::ast {
+
+class ProgramASTNode : public ::bucle::ast::ReflectableASTNode<ProgramASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> DECLS;
+public:
+    ProgramASTNode() : DECLS(nullptr) {}
+    explicit ProgramASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DECLS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_DECLS() const noexcept { return DECLS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class UsesDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<UsesDeclarationASTNode> {
+    std::string module_name;
+public:
+    UsesDeclarationASTNode() : module_name("") {}
+    explicit UsesDeclarationASTNode(const std::string& module_name);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_module_name() const noexcept { return module_name; }
+
+    BUCHAR_ACCEPT()
+};
+
+class SequenceItemASTNode : public ::bucle::ast::ReflectableASTNode<SequenceItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ITEM;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    SequenceItemASTNode() : ITEM(nullptr), NEXT(nullptr) {}
+    SequenceItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ITEM, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ITEM() const noexcept { return ITEM.get(); }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+void registerProgramNodes(::bucle::ast::LangRegistrar* reg);
+
+} // namespace bucle::langs::buchar::ast
+
+#endif // LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_PROGRAM_HPP

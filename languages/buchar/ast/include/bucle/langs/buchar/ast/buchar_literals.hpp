@@ -1,0 +1,75 @@
+// =============================================
+// File: languages\buchar\ast\include\bucle\langs\buchar\ast\buchar_literals.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_LITERALS_HPP
+#define LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_LITERALS_HPP
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
+#include <bucle/langs/buchar/ast/accept_hook.hpp>
+
+namespace bucle::langs::buchar::ast {
+
+class NumberLiteralASTNode : public ::bucle::ast::ReflectableASTNode<NumberLiteralASTNode> {
+    double value;
+    std::string text;
+public:
+    NumberLiteralASTNode() : value(0.0), text("") {}
+    NumberLiteralASTNode(double value, const std::string& text);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    double get_value() const noexcept { return value; }
+    const std::string& get_text() const noexcept { return text; }
+
+    BUCHAR_ACCEPT()
+};
+
+class StringLiteralASTNode : public ::bucle::ast::ReflectableASTNode<StringLiteralASTNode> {
+    std::string text;
+public:
+    StringLiteralASTNode() : text("") {}
+    explicit StringLiteralASTNode(const std::string& text);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_text() const noexcept { return text; }
+
+    BUCHAR_ACCEPT()
+};
+
+class BoolLiteralASTNode : public ::bucle::ast::ReflectableASTNode<BoolLiteralASTNode> {
+    std::string text;
+public:
+    BoolLiteralASTNode() : text("") {}
+    explicit BoolLiteralASTNode(const std::string& text);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_text() const noexcept { return text; }
+
+    BUCHAR_ACCEPT()
+};
+
+class IdentifierASTNode : public ::bucle::ast::ReflectableASTNode<IdentifierASTNode> {
+    std::string name;
+public:
+    IdentifierASTNode() : name("") {}
+    explicit IdentifierASTNode(const std::string& name);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+
+    BUCHAR_ACCEPT()
+};
+
+void registerLiteralNodes(::bucle::ast::LangRegistrar* reg);
+
+} // namespace bucle::langs::buchar::ast
+
+#endif // LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_LITERALS_HPP

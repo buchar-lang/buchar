@@ -1,0 +1,151 @@
+// =============================================
+// File: languages\buchar\ast\include\bucle\langs\buchar\ast\buchar_declarations.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_DECLARATIONS_HPP
+#define LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_DECLARATIONS_HPP
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/lang_scoped.hpp>
+#include <bucle/langs/buchar/ast/accept_hook.hpp>
+
+namespace bucle::langs::buchar::ast {
+
+class LetValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<LetValueDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+public:
+    LetValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr) {}
+    LetValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class LetSymbolicDeclASTNode : public ::bucle::ast::ReflectableASTNode<LetSymbolicDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RESULT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    LetSymbolicDeclASTNode() : NAME(nullptr), FORMALS(nullptr), RESULT_TYPE(nullptr), BODY(nullptr) {}
+    LetSymbolicDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> FORMALS, std::unique_ptr<::bucle::ast::BaseASTNode> RESULT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_FORMALS() const noexcept { return FORMALS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RESULT_TYPE() const noexcept { return RESULT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class VarValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<VarValueDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+public:
+    VarValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr) {}
+    VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DefFunctionDeclASTNode : public ::bucle::ast::ReflectableASTNode<DefFunctionDeclASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    DefFunctionDeclASTNode() : NAME(nullptr), PARAMS(nullptr), RETURN_TYPE(nullptr), BODY(nullptr) {}
+    DefFunctionDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const ::bucle::ast::BaseASTNode* get_PARAMS() const noexcept { return PARAMS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RETURN_TYPE() const noexcept { return RETURN_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class FormalParamASTNode : public ::bucle::ast::ReflectableASTNode<FormalParamASTNode> {
+    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    FormalParamASTNode() : name(""), TYPE(nullptr), NEXT(nullptr) {}
+    FormalParamASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DefParamASTNode : public ::bucle::ast::ReflectableASTNode<DefParamASTNode> {
+    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    DefParamASTNode() : name(""), TYPE(nullptr), NEXT(nullptr) {}
+    DefParamASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class BasedimDeclASTNode : public ::bucle::ast::ReflectableASTNode<BasedimDeclASTNode> {
+    std::string name;
+public:
+    BasedimDeclASTNode() : name("") {}
+    explicit BasedimDeclASTNode(const std::string& name);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+
+    BUCHAR_ACCEPT()
+};
+
+class DimDeclASTNode : public ::bucle::ast::ReflectableASTNode<DimDeclASTNode> {
+    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;
+public:
+    DimDeclASTNode() : name(""), DIM_EXPR(nullptr) {}
+    DimDeclASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_DIM_EXPR() const noexcept { return DIM_EXPR.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg);
+
+} // namespace bucle::langs::buchar::ast
+
+#endif // LANGUAGES_BUCHAR_AST_INCLUDE_BUCLE_LANGS_BUCHAR_AST_BUCHAR_DECLARATIONS_HPP

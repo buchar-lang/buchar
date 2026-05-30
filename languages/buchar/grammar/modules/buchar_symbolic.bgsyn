@@ -1,0 +1,264 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_symbolic.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Symbolic operators
+//
+// All @... operators are compile-time-only constructs eliminated by the Symbolic
+// VM before BIR lowering. No @... node survives to BIR.
+//
+// Symbolic operators appear at the primary expression level. Their argument is a
+// <primary_expr>. To pass a compound expression as argument, parenthesise it:
+//   @simplify (a + b * c)
+//
+// ACTION BLOCK ORDERING NOTE:
+//   BGSYN action blocks run BEFORE the matched terminal is consumed (consume()
+//   follows runIR). For string fields that must be captured from the $ register
+//   (identifier text), the action block must immediately follow the $ terminal
+//   in the grammar sequence, before any other identifier is consumed (which
+//   would overwrite $).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── @d — partial derivative ──────────────────────────────────────────────────
+// @d[var] primary_expr     — first derivative w.r.t. var
+// @d[var:n] primary_expr   — nth derivative; n is a number literal
+
+<sym_diff_op> =
+    '@d' '[' $ : {
+            CREATE RA SymDiffASTNode;
+            SETA var_name $;           // capture variable name while $ is fresh
+            PUSH RA
+        }
+    [ ':' # : {
+            POP RA;                    // RA = SymDiffASTNode
+            SETA order #;             // # = order number text, e.g. "2"
+            PUSH RA
+        }
+    ]
+    ']' <primary_expr> : {
+            POP RA;                    // RA = argument expression
+            POP RB;                    // RB = SymDiffASTNode
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── @simplify / @expand / @factor / @canonical ───────────────────────────────
+
+<sym_simplify_op> =
+    '@simplify' <primary_expr> : {
+            POP RA;
+            CREATE RB SymSimplifyASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_expand_op> =
+    '@expand' <primary_expr> : {
+            POP RA;
+            CREATE RB SymExpandASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_factor_op> =
+    '@factor' <primary_expr> : {
+            POP RA;
+            CREATE RB SymFactorASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_canonical_op> =
+    '@canonical' <primary_expr> : {
+            POP RA;
+            CREATE RB SymCanonicalASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── @text / @latex / @units / @dimension ─────────────────────────────────────
+
+<sym_text_op> =
+    '@text' <primary_expr> : {
+            POP RA;
+            CREATE RB SymTextASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_latex_op> =
+    '@latex' <primary_expr> : {
+            POP RA;
+            CREATE RB SymLatexASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_units_op> =
+    '@units' <primary_expr> : {
+            POP RA;
+            CREATE RB SymUnitsASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+<sym_dimension_op> =
+    '@dimension' <primary_expr> : {
+            POP RA;
+            CREATE RB SymDimensionASTNode;
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── @int — integration ───────────────────────────────────────────────────────
+// Indefinite:  @int[x] primary_expr
+// Definite:    @int[x = a .. b] primary_expr
+
+<sym_int_op> =
+    '@int' '[' $ : {
+            CREATE RA SymIntegrateASTNode;
+            SETA var_name $;           // capture variable name while $ is fresh
+            SETA is_definite 'false';
+            PUSH RA
+        }
+    [ '=' <expr> '..' <expr> : {
+            POP RA;                    // RA = upper bound
+            POP RB;                    // RB = lower bound
+            POP RC;                    // RC = SymIntegrateASTNode
+            SETNODEC LOWER RB;
+            SETNODEC UPPER RA;
+            SETC is_definite 'true';
+            PUSH RC
+        }
+    ]
+    ']' <primary_expr> : {
+            POP RA;                    // RA = integrand expression
+            POP RB;                    // RB = SymIntegrateASTNode
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── @substitute[x=a, y=b] — explicit substitution ────────────────────────────
+// Binding list: "x = a, y = b, ..."
+// Name must be saved immediately after $ so the subsequent <expr> doesn't overwrite $.
+
+<sym_bindings_list> =
+    // First binding item — captures name before '=' <expr> overwrites $
+    $ : {
+            CREATE RA SymBindingItemASTNode;
+            SETA name $;               // capture binding name immediately
+            PUSH RA;                   // [first_item]
+            DUP                        // [first_item, tail=first_item]
+        }
+    '=' <expr> : {
+            POP RA;                    // RA = value expr
+            POP RB;                    // RB = tail (= first_item for first iteration)
+            POP RC;                    // RC = head (= first_item for first iteration)
+            SETNODEB VALUE RA;
+            PUSH RC;                   // [head]
+            PUSH RB                    // [head, tail]
+        }
+    // Subsequent binding items — head stays on stack, only tail is popped
+    [ ',' $ : {
+            CREATE RA SymBindingItemASTNode;
+            SETA name $;               // capture name immediately
+            PUSH RA                    // [head, tail, new_item]
+        }
+      '=' <expr> : {
+            POP RA;                    // RA = value expr
+            POP RB;                    // RB = new_item
+            POP RC;                    // RC = current tail  (head stays below)
+            SETNODEB VALUE RA;
+            SETNODEC NEXT RB;          // link tail -> new_item
+            PUSH RB                    // [head, new_tail]  (head untouched below)
+        }
+    ]*
+    : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
+
+<sym_substitute_op> =
+    '@substitute' '[' <sym_bindings_list> ']' <primary_expr> : {
+            POP RA;                    // RA = expression
+            POP RB;                    // RB = bindings head
+            CREATE RC SymSubstituteASTNode;
+            SETNODEC BINDINGS RB;
+            SETNODEC EXPR RA;
+            PUSH RC
+        }
+    ;
+
+// ── @series[x = p, order = n] — Taylor expansion ─────────────────────────────
+// 'order' becomes a keyword here; acceptable as @series is rarely used as an ident.
+
+<sym_series_op> =
+    '@series' '[' $ : {
+            CREATE RA SymSeriesASTNode;
+            SETA var_name $;           // capture expansion variable name
+            PUSH RA
+        }
+    '=' <expr> : {
+            POP RA;                    // RA = expansion point
+            POP RB;                    // RB = SymSeriesASTNode
+            SETNODEB POINT RA;
+            PUSH RB
+        }
+    ',' 'order' '=' # : {
+            POP RA;                    // RA = SymSeriesASTNode
+            SETA order #;             // # = order number text
+            PUSH RA
+        }
+    ']' <primary_expr> : {
+            POP RA;                    // RA = expression to expand
+            POP RB;                    // RB = SymSeriesASTNode
+            SETNODEB EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── @eval[bindings] expr — named evaluation / partial application ─────────────
+
+<sym_eval_op> =
+    '@eval' '[' <sym_bindings_list> ']' <primary_expr> : {
+            POP RA;                    // RA = expression
+            POP RB;                    // RB = bindings head
+            CREATE RC SymEvalASTNode;
+            SETNODEC BINDINGS RB;
+            SETNODEC EXPR RA;
+            PUSH RC
+        }
+    ;
+
+// ── Unified symbolic operator dispatch ───────────────────────────────────────
+
+<sym_op> =
+    <sym_diff_op>
+    , <sym_simplify_op>
+    , <sym_expand_op>
+    , <sym_factor_op>
+    , <sym_canonical_op>
+    , <sym_text_op>
+    , <sym_latex_op>
+    , <sym_units_op>
+    , <sym_dimension_op>
+    , <sym_int_op>
+    , <sym_substitute_op>
+    , <sym_series_op>
+    , <sym_eval_op>
+    ;

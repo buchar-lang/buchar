@@ -1,0 +1,152 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_statements.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Statement grammar
+//
+// Implemented for BUCHAR-0 to the extent needed for def function bodies.
+// Control flow statements are included; full semantic validation deferred to
+// BUCHAR-1.
+//
+// Statement terminator:  ';'  (optional on the last statement before '.')
+// Block closer:          '.'  (consumed by the parent rule, not by <stmt_list>)
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Assignment: name = expr; ─────────────────────────────────────────────────
+
+<assignment_stmt> =
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    '=' <expr> ';' : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = IdentifierASTNode (target)
+            CREATE RC AssignmentASTNode;
+            SETNODEC TARGET RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ;
+
+// ── return statement ─────────────────────────────────────────────────────────
+
+<return_stmt> =
+    'return' <expr> ';' : {
+            POP RA;
+            CREATE RB ReturnASTNode;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ;
+
+// ── if statement ─────────────────────────────────────────────────────────────
+// if cond:
+//     body
+// . else:
+//     body
+// .
+// The '.' closes the then-block (consumed here). The optional else clause
+// starts with 'else' immediately after that '.'.
+
+<if_stmt> =
+    'if' <expr> ':' <stmt_list> '.' : {
+            POP RA;                    // RA = then body (StmtItemASTNode head)
+            POP RB;                    // RB = condition expression
+            CREATE RC IfASTNode;
+            SETNODEC COND RB;
+            SETNODEC THEN_BODY RA;
+            PUSH RC
+        }
+    [ 'else' ':' <stmt_list> '.' : {
+            POP RA;                    // RA = else body
+            POP RB;                    // RB = IfASTNode
+            SETNODEB ELSE_BODY RA;
+            PUSH RB
+        }
+    ]
+    ;
+
+// ── while statement ──────────────────────────────────────────────────────────
+
+<while_stmt> =
+    'while' <expr> ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = condition
+            CREATE RC WhileASTNode;
+            SETNODEC COND RB;
+            SETNODEC BODY RA;
+            PUSH RC
+        }
+    ;
+
+// ── for statement ────────────────────────────────────────────────────────────
+
+<for_stmt> =
+    'for' $ : {
+            CREATE RA ForASTNode;
+            SETA var_name $;
+            PUSH RA
+        }
+    'in' <expr> ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = range expression
+            POP RC;                    // RC = ForASTNode
+            SETNODEC RANGE RB;
+            SETNODEC BODY RA;
+            PUSH RC
+        }
+    ;
+
+// ── unsafe block ─────────────────────────────────────────────────────────────
+
+<unsafe_stmt> =
+    'unsafe' ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            CREATE RB UnsafeASTNode;
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// ── Statement dispatch ────────────────────────────────────────────────────────
+// Note: assignment and expression statements both start with '$' (identifier).
+// For BUCHAR-0, assignment is the only $ - starting statement.
+
+<stmt> =
+    <return_stmt>
+    , <if_stmt>
+    , <while_stmt>
+    , <for_stmt>
+    , <unsafe_stmt>
+    , <assignment_stmt>
+    ;
+
+// ── Statement list: one or more statements ────────────────────────────────────
+// The terminating '.' is consumed by the CALLER (def body, if/while/for body).
+
+<stmt_list> =
+    <stmt> : {
+            CREATE RA StmtItemASTNode;
+            POP RB; SETNODEA STMT RB;
+            PUSH RA;
+            DUP                        // [head, tail=head]
+        }
+    [ <stmt> : {
+            POP RA;                    // RA = new statement
+            POP RB;                    // RB = current tail
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RA;
+            SETNODEB NEXT RC;
+            PUSH RC                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;

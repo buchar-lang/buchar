@@ -1,0 +1,95 @@
+// =============================================
+// File: languages\buchar\grammar\modules\buchar_types.bgsyn
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Type expressions
+//
+// Used in declarations and formal parameters:
+//   bool, int, int8, int16, int32, int64, uint8, uint16, uint32, uint64,
+//   float, string, quantity[dim_expr]
+// ─────────────────────────────────────────────────────────────────────────────
+
+<type_expr> =
+    'bool' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'bool';
+            PUSH RA
+        }
+    ,
+    'int' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int';
+            PUSH RA
+        }
+    ,
+    'int8' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int8';
+            PUSH RA
+        }
+    ,
+    'int16' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int16';
+            PUSH RA
+        }
+    ,
+    'int32' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int32';
+            PUSH RA
+        }
+    ,
+    'int64' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'int64';
+            PUSH RA
+        }
+    ,
+    'uint8' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint8';
+            PUSH RA
+        }
+    ,
+    'uint16' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint16';
+            PUSH RA
+        }
+    ,
+    'uint32' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint32';
+            PUSH RA
+        }
+    ,
+    'uint64' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'uint64';
+            PUSH RA
+        }
+    ,
+    'float' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'float';
+            PUSH RA
+        }
+    ,
+    'string' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'string';
+            PUSH RA
+        }
+    ,
+    // quantity[dim_expr] — dimension-annotated scalar
+    'quantity' '[' <dim_expr> ']' : {
+            POP RA;                        // RA = dimension expression
+            CREATE RB QuantityTypeASTNode;
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;

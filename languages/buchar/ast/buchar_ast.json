@@ -1,0 +1,388 @@
+{
+  "language": "buchar",
+  "cppNamespace": "bucle::langs::buchar::ast",
+  "visitorNamespace": "bucle::langs::buchar::lowering",
+  "visitorName": "IBucharVisitor",
+  "acceptHookHeader": "bucle/langs/buchar/ast/accept_hook.hpp",
+  "acceptHookMacro": "BUCHAR_ACCEPT",
+  "batches": [
+    {
+      "name": "buchar_program",
+      "registerFunction": "registerProgramNodes",
+      "nodes": [
+        {
+          "name": "ProgramASTNode",
+          "fields": [
+            { "name": "DECLS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "UsesDeclarationASTNode",
+          "fields": [
+            { "name": "module_name", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "SequenceItemASTNode",
+          "fields": [
+            { "name": "ITEM", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_literals",
+      "registerFunction": "registerLiteralNodes",
+      "nodes": [
+        {
+          "name": "NumberLiteralASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "double" },
+            { "name": "text",  "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "StringLiteralASTNode",
+          "fields": [
+            { "name": "text", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "BoolLiteralASTNode",
+          "fields": [
+            { "name": "text", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "IdentifierASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_expressions",
+      "registerFunction": "registerExpressionNodes",
+      "nodes": [
+        {
+          "name": "UnaryOpASTNode",
+          "fields": [
+            { "name": "op",      "kind": "scalar", "type": "string" },
+            { "name": "OPERAND", "kind": "child" }
+          ]
+        },
+        {
+          "name": "BinaryOpASTNode",
+          "fields": [
+            { "name": "op",  "kind": "scalar", "type": "string" },
+            { "name": "LHS", "kind": "child" },
+            { "name": "RHS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "CallASTNode",
+          "fields": [
+            { "name": "CALLEE", "kind": "child" },
+            { "name": "ARGS",   "kind": "child" }
+          ]
+        },
+        {
+          "name": "ArgItemASTNode",
+          "fields": [
+            { "name": "VALUE", "kind": "child" },
+            { "name": "NEXT",  "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_types",
+      "registerFunction": "registerTypeNodes",
+      "nodes": [
+        {
+          "name": "PrimitiveTypeASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "QuantityTypeASTNode",
+          "fields": [
+            { "name": "DIM_EXPR", "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_dimensions",
+      "registerFunction": "registerDimensionNodes",
+      "nodes": [
+        {
+          "name": "DimNameASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "DimBinaryOpASTNode",
+          "fields": [
+            { "name": "op",  "kind": "scalar", "type": "string" },
+            { "name": "LHS", "kind": "child" },
+            { "name": "RHS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "DimPowerASTNode",
+          "fields": [
+            { "name": "exponent", "kind": "scalar", "type": "string" },
+            { "name": "BASE",     "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_declarations",
+      "registerFunction": "registerDeclarationNodes",
+      "nodes": [
+        {
+          "name": "LetValueDeclASTNode",
+          "fields": [
+            { "name": "NAME",  "kind": "child" },
+            { "name": "TYPE",  "kind": "child" },
+            { "name": "VALUE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "LetSymbolicDeclASTNode",
+          "fields": [
+            { "name": "NAME",        "kind": "child" },
+            { "name": "FORMALS",     "kind": "child" },
+            { "name": "RESULT_TYPE", "kind": "child" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "VarValueDeclASTNode",
+          "fields": [
+            { "name": "NAME",  "kind": "child" },
+            { "name": "TYPE",  "kind": "child" },
+            { "name": "VALUE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "DefFunctionDeclASTNode",
+          "fields": [
+            { "name": "NAME",        "kind": "child" },
+            { "name": "PARAMS",      "kind": "child" },
+            { "name": "RETURN_TYPE", "kind": "child" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "FormalParamASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" },
+            { "name": "TYPE", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        },
+        {
+          "name": "DefParamASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" },
+            { "name": "TYPE", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        },
+        {
+          "name": "BasedimDeclASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "DimDeclASTNode",
+          "fields": [
+            { "name": "name",    "kind": "scalar", "type": "string" },
+            { "name": "DIM_EXPR","kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_symbolic",
+      "registerFunction": "registerSymbolicNodes",
+      "nodes": [
+        {
+          "name": "SymDiffASTNode",
+          "fields": [
+            { "name": "var_name", "kind": "scalar", "type": "string" },
+            { "name": "order",    "kind": "scalar", "type": "string" },
+            { "name": "EXPR",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymSimplifyASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymExpandASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymFactorASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymCanonicalASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymIntegrateASTNode",
+          "fields": [
+            { "name": "var_name",   "kind": "scalar", "type": "string" },
+            { "name": "is_definite","kind": "scalar", "type": "string" },
+            { "name": "LOWER",      "kind": "child" },
+            { "name": "UPPER",      "kind": "child" },
+            { "name": "EXPR",       "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymSubstituteASTNode",
+          "fields": [
+            { "name": "BINDINGS", "kind": "child" },
+            { "name": "EXPR",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymSeriesASTNode",
+          "fields": [
+            { "name": "var_name", "kind": "scalar", "type": "string" },
+            { "name": "order",    "kind": "scalar", "type": "string" },
+            { "name": "POINT",    "kind": "child" },
+            { "name": "EXPR",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymTextASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymLatexASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymUnitsASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymDimensionASTNode",
+          "fields": [
+            { "name": "EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymEvalASTNode",
+          "fields": [
+            { "name": "BINDINGS", "kind": "child" },
+            { "name": "EXPR",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "SymBindingItemASTNode",
+          "fields": [
+            { "name": "name",  "kind": "scalar", "type": "string" },
+            { "name": "VALUE", "kind": "child" },
+            { "name": "NEXT",  "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_statements",
+      "registerFunction": "registerStatementNodes",
+      "nodes": [
+        {
+          "name": "AssignmentASTNode",
+          "fields": [
+            { "name": "TARGET", "kind": "child" },
+            { "name": "VALUE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "IfASTNode",
+          "fields": [
+            { "name": "COND",      "kind": "child" },
+            { "name": "THEN_BODY", "kind": "child" },
+            { "name": "ELSE_BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "WhileASTNode",
+          "fields": [
+            { "name": "COND", "kind": "child" },
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ForASTNode",
+          "fields": [
+            { "name": "var_name", "kind": "scalar", "type": "string" },
+            { "name": "RANGE",    "kind": "child" },
+            { "name": "BODY",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "WithASTNode",
+          "fields": [
+            { "name": "name",  "kind": "scalar", "type": "string" },
+            { "name": "VALUE", "kind": "child" },
+            { "name": "BODY",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "UnsafeASTNode",
+          "fields": [
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ReturnASTNode",
+          "fields": [
+            { "name": "VALUE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "StmtItemASTNode",
+          "fields": [
+            { "name": "STMT", "kind": "child" },
+            { "name": "NEXT", "kind": "child" }
+          ]
+        },
+        {
+          "name": "RangeExprASTNode",
+          "fields": [
+            { "name": "LOWER", "kind": "child" },
+            { "name": "UPPER", "kind": "child" }
+          ]
+        }
+      ]
+    }
+  ]
+}
