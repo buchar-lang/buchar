@@ -1319,6 +1319,14 @@ static const ::bucle::ast::assembler::Instr g_code_sym_bindings_list_6[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
   ::bucle::ast::assembler::Op::SetNode,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
@@ -1332,6 +1340,14 @@ static const ::bucle::ast::assembler::Instr g_code_sym_bindings_list_6[] = {
   ::bucle::ast::assembler::Reg::RB,
   "",
   "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {

@@ -139,10 +139,12 @@
     [ <stmt> : {
             POP RA;                    // RA = new statement
             POP RB;                    // RB = current tail
-            CREATE RC StmtItemASTNode;
-            SETNODEC STMT RA;
-            SETNODEB NEXT RC;
-            PUSH RC                    // [head, new_tail]
+            POP RC;                    // RC = head
+            CREATE RD StmtItemASTNode;
+            SETNODED STMT RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [head]
+            PUSH RD                    // [head, new_tail]
         }
     ]* : {
             POP RB;                    // drop tail

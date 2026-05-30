@@ -38,10 +38,12 @@
             // append: stack before action: [block, head, tail, item]
             POP RA;                                   // RA = item
             POP RB;                                   // RB = tail
-            CREATE RC SequenceItemASTNode;            // RC = newTail
-            SETNODEC ITEM RA;                         // newTail.ITEM = item
-            SETNODEB NEXT RC;                         // tail.NEXT = newTail
-            PUSH RC;                                  // [block, head, newTail]
+            POP RC;                                   // RC = head
+            CREATE RD SequenceItemASTNode;            // RD = newTail
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                                  // [block, head]
+            PUSH RD;                                  // [block, head, newTail]
         } ]
     : {
         // finalize: drop tail, attach head to block

@@ -119,10 +119,12 @@
     [ ',' <expression> : {
                 POP RA;                            // RA = new index expression
                 POP RB;                            // RB = current seq tail
-                CREATE RC SequenceItemASTNode;
-                SETNODEC ITEM RA;
-                SETNODEB NEXT RC;                  // link old tail → new item
-                PUSH RC                            // new tail
+                POP RC;                            // RC = seq_head
+                CREATE RD SequenceItemASTNode;
+                SETNODED ITEM RA;
+                SETNODEB NEXT RD;                  // link old tail → new item
+                PUSH RC;                           // [array_node, seq_head]
+                PUSH RD                            // [array_node, seq_head, new_tail]
             }
     ]* : {
                 POP RA;                            // RA = seq_tail  (drop)

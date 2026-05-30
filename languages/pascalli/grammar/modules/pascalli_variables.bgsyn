@@ -21,10 +21,12 @@
         POP RA;                                 // RA = ident
         SETA role 'variable_declaration';
         POP RB;                                 // RB = tail
-        CREATE RC SequenceItemASTNode;          // RC = newTail
-        SETNODEC ITEM RA;                       // newTail.ITEM = ident
-        SETNODEB NEXT RC;                       // tail.NEXT = newTail
-        PUSH RC;                                // [head, newTail]
+        POP RC;                                 // RC = head
+        CREATE RD SequenceItemASTNode;          // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                // [head]
+        PUSH RD;                                // [head, newTail]
     } ]
     : {
         POP RB;                                 // drop tail, leave head
@@ -63,10 +65,12 @@
         // append: [block, head, tail, item]
         POP RA;
         POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = item
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                  // [block, head, newTail]
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [block, head]
+        PUSH RD                                  // [block, head, newTail]
     } ]
     : {
         // finalize: drop tail, attach head to block.VARIABLES

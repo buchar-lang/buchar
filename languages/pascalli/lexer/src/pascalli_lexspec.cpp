@@ -18,6 +18,7 @@ namespace bucle::langs::pascalli::lexer {
   spec.identifiersCaseSensitive = true;
   spec.skipCommentsToWhitespace = true;
   spec.handleDirectives = true;
+  spec.emitNewline = false;
   spec.includePaths.push_back(".");
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_IMPLEMENTATION; d.name="TOK_IMPLEMENTATION"; d.spelling="implementation";

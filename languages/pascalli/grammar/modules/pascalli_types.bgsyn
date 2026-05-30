@@ -176,11 +176,13 @@
         }
     [ <field_declaration_item> : {
             POP RA;
-            POP RB;
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC;
+            POP RB;                              // RB = tail
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD;                             // [head, newTail]
         } ]
     'end' : {
             POP RB;                              // drop tail
@@ -212,14 +214,16 @@
             POP RA;                              // RA = next enum value identifier
             SETA role 'enum_value_declaration';
             POP RB;                              // RB = current tail seq item
-            CREATE RC EnumValueASTNode;          // RC = new value node
-            SETNODEC IDENT RA;                   // RC.IDENT = RA
-            PUSH RC;                             // save new value
-            CREATE RC SequenceItemASTNode;       // RC = new seq item
+            POP RC;                              // RC = head
+            CREATE RD EnumValueASTNode;          // RD = new value node
+            SETNODED IDENT RA;
+            PUSH RD;                             // save new value
+            CREATE RD SequenceItemASTNode;       // RD = new seq item
             POP RA;                              // RA = new value node
-            SETNODEC ITEM RA;                    // RC.ITEM = new value
-            SETNODEB NEXT RC;                    // tail.NEXT = new seq item
-            PUSH RC                              // [EnumTypeASTNode, head, new_tail]
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;                    // tail.NEXT = new seq item
+            PUSH RC;                             // [EnumTypeASTNode, head]
+            PUSH RD                              // [EnumTypeASTNode, head, new_tail]
         } ]
     ')' : {
             POP RB;                              // drop tail
@@ -275,11 +279,13 @@
         }
     [ <type_alias_item> : {
             POP RA;
-            POP RB;
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC;
+            POP RB;                              // RB = tail
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD;                             // [head, newTail]
         } ]
     : {
         POP RB;                                  // drop tail

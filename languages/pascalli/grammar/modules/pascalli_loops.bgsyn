@@ -44,12 +44,14 @@
     }
     [ ';' <statement> : {
         // append: [head, tail, stmt]
-        POP RA;                                  
+        POP RA;
         POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = stmt
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                  // [head, newTail]
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [head]
+        PUSH RD                                  // [head, newTail]
     } ] : {
         // finalize: drop tail, leave head
         POP RB;                                  // drop tail, [head]

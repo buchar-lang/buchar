@@ -105,6 +105,7 @@ static inline const char* reg_name(::bucle::ast::assembler::Reg r) {
         case Reg::RA: return "RA";
         case Reg::RB: return "RB";
         case Reg::RC: return "RC";
+        case Reg::RD: return "RD";
     }
     return "RA";
 }

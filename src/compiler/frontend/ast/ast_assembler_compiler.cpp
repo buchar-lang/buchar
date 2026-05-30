@@ -262,8 +262,8 @@ bool compileScript(const std::string& script,
         if (starts_with(opU, "SET") && opU.size() == 4) {
             // "SETA" / "SETB" / "SETC"
             char rc = opU[3];
-            if (rc != 'A' && rc != 'B' && rc != 'C') {
-                set_err(err, pre, pos, "Bad SET op; expected SETA/SETB/SETC");
+            if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
+                set_err(err, pre, pos, "Bad SET op; expected SETA/SETB/SETC/SETD");
                 return false;
             }
             auto p = args.find_first_of(" \t\r\n");
@@ -289,8 +289,8 @@ bool compileScript(const std::string& script,
         // ------------- SETNODEA/SETNODEB/SETNODEC  Field R? ------------------
         if (starts_with(opU, "SETNODE") && opU.size() == 8) {
             char rc = opU[7];
-            if (rc != 'A' && rc != 'B' && rc != 'C') {
-                set_err(err, pre, pos, "Bad SETNODE op; expected SETNODEA/SETNODEB/SETNODEC");
+            if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
+                set_err(err, pre, pos, "Bad SETNODE op; expected SETNODEA/SETNODEB/SETNODEC/SETNODED");
                 return false;
             }
             auto p = args.find_first_of(" \t\r\n");
@@ -344,8 +344,8 @@ bool compileScript(const std::string& script,
         // ---------------- POPTOKENA/B/C [ADOPT|COPY] --------------------------
         if (starts_with(opU, "POPTOKEN") && opU.size() == 9) {
             char rc = opU[8];
-            if (rc != 'A' && rc != 'B' && rc != 'C') {
-                set_err(err, pre, pos, "Bad POPTOKEN op; expected POPTOKENA/POPTOKENB/POPTOKENC");
+            if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
+                set_err(err, pre, pos, "Bad POPTOKEN op; expected POPTOKENA/POPTOKENB/POPTOKENC/POPTOKEND");
                 return false;
             }
             std::string mode = upper(args);

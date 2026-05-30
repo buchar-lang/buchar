@@ -171,7 +171,7 @@
             PUSH RC;                   // [head]
             PUSH RB                    // [head, tail]
         }
-    // Subsequent binding items — head stays on stack, only tail is popped
+    // Subsequent binding items
     [ ',' $ : {
             CREATE RA SymBindingItemASTNode;
             SETA name $;               // capture name immediately
@@ -180,10 +180,12 @@
       '=' <expr> : {
             POP RA;                    // RA = value expr
             POP RB;                    // RB = new_item
-            POP RC;                    // RC = current tail  (head stays below)
+            POP RC;                    // RC = current tail
+            POP RD;                    // RD = head
             SETNODEB VALUE RA;
             SETNODEC NEXT RB;          // link tail -> new_item
-            PUSH RB                    // [head, new_tail]  (head untouched below)
+            PUSH RD;                   // [head]
+            PUSH RB                    // [head, new_tail]
         }
     ]*
     : {

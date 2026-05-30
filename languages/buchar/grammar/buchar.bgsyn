@@ -32,11 +32,13 @@
         }
     [ <top_decl> : {
             POP RA;                    // RA = new declaration node
-            POP RB;                    // RB = current tail SequenceItemASTNode
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC                    // [head, new_tail]
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [head]
+            PUSH RD                    // [head, new_tail]
         }
     ]* : {
             POP RB;                    // drop tail

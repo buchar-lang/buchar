@@ -106,8 +106,16 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
   ::bucle::ast::assembler::Reg::RA,
   "SequenceItemASTNode",
   "",
@@ -115,7 +123,7 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_3[] = {
 },
 {
   ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RD,
   ::bucle::ast::assembler::Reg::RA,
   "",
   "ITEM",
@@ -124,7 +132,7 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_3[] = {
 {
   ::bucle::ast::assembler::Op::SetNode,
   ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RD,
   "",
   "NEXT",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
@@ -132,6 +140,14 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_3[] = {
 {
   ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
   ::bucle::ast::assembler::Reg::RA,
   "",
   "",

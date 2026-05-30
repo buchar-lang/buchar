@@ -18,11 +18,13 @@
         }
     [ <program_line> : {
             POP RA;                              // RA = new ProgramLineASTNode
-            POP RB;                              // RB = tail SequenceItemASTNode
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC                              // new tail
+            POP RB;                              // RB = tail
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD                              // [head, new_tail]
         }
     ]* : {
             POP RB;                              // drop tail → [head]
@@ -58,10 +60,12 @@
     [ ':' <statement> : {
             POP RA;                              // RA = next statement
             POP RB;                              // RB = tail
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD                              // [head, new_tail]
         }
     ]* : {
             POP RB;                              // drop tail → [head]
@@ -164,11 +168,13 @@
         }
     [ <print_element> : {
             POP RA;
-            POP RB;
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC
+            POP RB;                              // RB = tail
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD                              // [head, new_tail]
         }
     ]* : {
             POP RB;                              // drop tail → [head]
@@ -344,11 +350,13 @@
         }
     [ ',' <identifier> : {
             POP RA;
-            POP RB;
-            CREATE RC SequenceItemASTNode;
-            SETNODEC ITEM RA;
-            SETNODEB NEXT RC;
-            PUSH RC
+            POP RB;                              // RB = tail
+            POP RC;                              // RC = head
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                             // [head]
+            PUSH RD                              // [head, new_tail]
         }
     ]* : {
             POP RB;                              // drop tail → [head]

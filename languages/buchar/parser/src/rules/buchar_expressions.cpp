@@ -68,14 +68,6 @@ static const ::bucle::ast::assembler::Instr g_code_arg_list_body_0[] = {
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Dup,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
 static const ::bucle::ast::assembler::Instr g_code_arg_list_body_2[] = {
@@ -129,14 +121,6 @@ static const ::bucle::ast::assembler::Instr g_code_arg_list_body_2[] = {
 }
 };
 static const ::bucle::ast::assembler::Instr g_code_arg_list_body_3[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,

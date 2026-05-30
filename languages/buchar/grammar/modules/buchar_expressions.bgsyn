@@ -40,19 +40,17 @@
             POP RC;                    // RC = CallASTNode
             SETNODEC ARGS RB;          // CallASTNode.ARGS = first arg
             PUSH RC;                   // [CallASTNode]
-            PUSH RB;                   // [CallASTNode, arg1]
-            DUP                        // [CallASTNode, arg1, tail=arg1]
+            PUSH RB                    // [CallASTNode, arg1(tail)]  — no DUP needed
         }
     [ ',' <expr> : {
             CREATE RA ArgItemASTNode;
             POP RB; SETNODEA VALUE RB; // new_arg.VALUE = expr
             POP RC;                    // RC = current tail
             SETNODEC NEXT RA;          // tail.NEXT = new_arg
-            PUSH RA                    // [CallASTNode, first_arg, new_tail]
+            PUSH RA                    // [CallASTNode, new_tail]
         }
     ]* : {
-            POP RB;                    // drop tail
-            POP RA;                    // drop first_arg (already wired via ARGS)
+            POP RA;                    // drop last tail (head already wired via ARGS)
             // CallASTNode is now the only item on stack
         }
     ,

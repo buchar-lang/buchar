@@ -50,10 +50,12 @@
         // append: [head, tail, ident]
         POP RA;
         POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = ident
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                   // [head, newTail]
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [head]
+        PUSH RD                                  // [head, newTail]
     } ]
     : {
         POP RB;                                   // drop tail, leave head
@@ -97,12 +99,14 @@
     }
     [ <case_statement_item> : {
         // append: [case_stmt, head, tail, item]
-        POP RA;                                  
+        POP RA;
         POP RB;                                  // RB = tail
-        CREATE RC SequenceItemASTNode;           // RC = newTail
-        SETNODEC ITEM RA;                        // newTail.ITEM = item
-        SETNODEB NEXT RC;                        // tail.NEXT = newTail
-        PUSH RC                                  // [case_stmt, head, newTail]
+        POP RC;                                  // RC = head
+        CREATE RD SequenceItemASTNode;           // RD = newTail
+        SETNODED ITEM RA;
+        SETNODEB NEXT RD;
+        PUSH RC;                                 // [case_stmt, head]
+        PUSH RD                                  // [case_stmt, head, newTail]
     } ] : {
         // finalize: drop tail, attach head to case_stmt.CASE_ITEMS
         POP RB;                                  // drop tail, [case_stmt, head]

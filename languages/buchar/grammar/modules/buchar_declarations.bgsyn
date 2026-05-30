@@ -95,9 +95,11 @@
       ':' <type_expr> : {
             POP RA;                    // RA = type
             POP RB;                    // RB = new_param
-            POP RC;                    // RC = current tail  (head stays below)
+            POP RC;                    // RC = current tail
+            POP RD;                    // RD = head
             SETNODEB TYPE RA;
             SETNODEC NEXT RB;          // tail.NEXT = new_param
+            PUSH RD;                   // [head]
             PUSH RB                    // [head, new_tail]
         }
     ]*
@@ -247,11 +249,13 @@
             PUSH RA
         }
       ':' <type_expr> : {
-            POP RA;
-            POP RB;
-            POP RC;
+            POP RA;                    // RA = type
+            POP RB;                    // RB = new_param
+            POP RC;                    // RC = current tail
+            POP RD;                    // RD = head
             SETNODEB TYPE RA;
             SETNODEC NEXT RB;
+            PUSH RD;                   // [head]
             PUSH RB                    // [head, new_tail]
         }
     ]*
