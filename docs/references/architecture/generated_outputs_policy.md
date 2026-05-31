@@ -40,9 +40,77 @@ Generated output is not acceptable as the only location of a final fix.
 | AST classes/descriptors | `languages/<lang>/ast/<lang>_ast.json`, AST emitters under `src/gen/` |
 | semantic generated C++ | `languages/<lang>/sem/<lang>_sem.json`, semantic emitters under `src/gen/`, shared sem helpers |
 | lowering generated C++ | `languages/<lang>/lowering/<lang>_lower.json`, `src/gen/emit_lower_package.cpp`, lowering ops |
+| formatter generated C++ | `languages/<lang>/fmt/<lang>_fmt.json`, manifest `fmt.defaults`, formatter emitters under `src/gen/` |
+| init wiring and bootstrap scaffold | manifest `init` and `scaffold` blocks, init emitters under `src/gen/` |
+| cut CLI tools | manifest `tools` block, tool emitters under `src/gen/` |
 | template scaffold text | `.tpl` files under `src/gen/templates/` |
 | CLI generation behavior | `src/tools/bucle/commands/gen_command.*` |
 | submit behavior | language manifest `submit` block and `submit_command.*` |
+
+## Generator Contract
+
+`bucle gen` reads the resolved language manifest and writes development-side
+outputs only. It does not compile generated files or promote them into the
+stable language tree.
+
+The command supports these generated artifact families:
+
+* `ast`
+* `sem`
+* `lower`
+* `init`
+* `tools`
+* `fmt`
+* `lexer`
+* `parser`
+
+By default, manifest `enabled` flags select the outputs. The corresponding CLI
+`--<artifact> ON|OFF` options override those flags.
+
+The optional positional selectors `ast`, `sem`, `lower`, `init`, `tools`, and
+`fmt` narrow generation to that artifact before CLI overrides are applied.
+The legacy `lexer` and `parser` selectors only toggle the lexer/parser pair;
+they do not disable other manifest-enabled artifact families.
+
+Lexer/parser generation and grammar diagnostics compile `grammar.main`.
+Parser generation and parser-IR dump options also build parser IR before
+emission. AST, semantic, lowering, init, tools, and formatter generation do
+not require grammar compilation unless lexer/parser generation or diagnostics
+are selected at the same time.
+
+## Output Roots
+
+Lexer and parser outputs use `generator.outRoot`, which defaults to:
+
+```text
+out/generated/languages/<lang>
+```
+
+Other artifact families use their own output roots with defaults under the
+same language root:
+
+| Artifact | Manifest block | Default output root |
+|---|---|---|
+| AST | `ast` | `out/generated/languages/<lang>/ast` |
+| semantic passes | `sem` | `out/generated/languages/<lang>/sem` |
+| lowering engine | `lower` | `out/generated/languages/<lang>/lowering` |
+| init wiring | `init` | `out/generated/languages/<lang>/init` |
+| cut CLI tools | `tools` | `out/generated/languages/<lang>/tools` |
+| formatter | formatter package, then `fmt` fallback | `out/generated/languages/<lang>/fmt` |
+
+Formatter generation loads `fmt.main`, applies manifest `fmt.defaults`, fills
+the generated namespace and output root when absent from the formatter
+package, validates the package, and then emits C++.
+
+## Generator Cleanup
+
+Generation cleanup is opt-in and narrowly scoped. `generator.clean`,
+`generator.lexer.clean`, or `generator.parser.clean` can reset the generated
+`lexer/` or `parser/` directory before those artifacts are emitted.
+
+The generator command does not reset AST, semantic, lowering, init, tools, or
+formatter output roots. Cleanup during generation is separate from
+`bucle submit --clean`.
 
 ## Regeneration Rule
 
@@ -67,6 +135,7 @@ bucle submit --language <lang> --what sem
 bucle submit --language <lang> --what lowering
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
+bucle submit --language <lang> --what fmt
 bucle submit --language <lang> --what all
 ```
 
@@ -83,10 +152,22 @@ exceed path-length limits.
 
 Language manifests describe generated roots and submit mappings:
 
+* `grammar.main`
+* `grammar.includePaths`
 * `generator.outRoot`
+* `generator.enabled.lexer`
+* `generator.enabled.parser`
+* `generator.clean`
+* `generator.lexer.clean`
+* `generator.parser.clean`
 * `ast.outRoot`
 * `sem.outRoot`
 * `lower.outRoot`
+* `init.outRoot`
+* `tools.outRoot`
+* `fmt.main`
+* `fmt.outRoot`
+* `fmt.defaults`
 * `submit.sourceRoot`
 * `submit.destRoot`
 * `submit.artifacts`
@@ -101,6 +182,7 @@ The artifact names are manifest-defined. Common names include:
 * `init`
 * `init-scaffold`
 * `tools`
+* `fmt`
 
 ## Dev and Stable Mode
 

@@ -3,7 +3,8 @@
 ## Sources of Truth
 
 * `languages/bubas/grammar/modules/`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
+* `languages/bubas/lowering/src/bubas_runtime.cpp`
 * `languages/bubas/lowering/src/package.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
@@ -20,6 +21,7 @@
 | `RETURN` | Pops stack into `pc` and dispatches. |
 | `FOR` / `NEXT` | Uses precomputed loop records and runtime line dispatch. |
 | `DIM` | Allocates numeric array storage and records dimensions. |
+| `INPUT` | Reads a numeric or string value into the target slot. |
 
 ## Expression Builtins
 
@@ -32,15 +34,8 @@
 | `VAL` | Calls `bubas_val`. |
 | string `+` | Calls `bubas_string_concat`. |
 | string comparisons | Call `bubas_string_cmp`, then compare result. |
+| `DEF FN` and user calls | Lower to generated BIR functions and calls. |
+| numeric unary functions | Lower through `lower_bubas_numeric_unary_fn`. |
+| `RND` | Calls the BUBAS random-number helper. |
 
-## Not Yet Implemented
-
-From `docs/to-do.md`, BUBAS still needs:
-
-* `DEF FN` lowering;
-* `INPUT`;
-* math functions such as `sin`, `cos`, `exp`, `log`, `sqrt`, `fabs`, `floor`;
-* `RND`;
-* BASIC runtime error handling.
-
-Do not document those as implemented until source and tests prove it.
+Remaining compile-test work is string arrays and slices.

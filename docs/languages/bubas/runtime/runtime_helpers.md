@@ -3,14 +3,17 @@
 ## Sources of Truth
 
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
+* `languages/bubas/lowering/src/bubas_runtime.cpp`
 * `languages/bubas/runtime/bubas_runtime.cpp`
 * `languages/bubas/lowering/src/context.cpp`
 * `languages/bubas/lowering/src/package.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 
-BUBAS runtime helpers are declared during BIR lowering and usually materialized
-inside LLVM IR by `materializeBuiltinRuntime`. `languages/bubas/runtime` also
-contains C implementations used by the language runtime target.
+BUBAS runtime helpers are declared during BIR lowering and materialized inside
+LLVM IR by the callback registered in
+`languages/bubas/lowering/src/bubas_runtime.cpp`.
+`languages/bubas/runtime/bubas_runtime.cpp` is a separate C runtime source for
+external-linking scenarios.
 
 ## Print and Numeric Helpers
 

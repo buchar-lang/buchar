@@ -105,7 +105,7 @@ Fill:
 
 Source files:
 
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `languages/bubas/lowering/src/lowering_engine.cpp`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/lower_hooks.cpp`

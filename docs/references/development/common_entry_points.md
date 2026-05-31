@@ -7,6 +7,7 @@ Related references:
 
 * [Session Bootstrap Reference](session_bootstrap_reference.md)
 * [Source of Truth Map](../architecture/source_of_truth_map.md)
+* [Semantic and Lowering Wiring](../architecture/semantic_and_lowering_wiring.md)
 * [Source Mode Reference](../language-integration/source_mode_reference.md)
 * [Validation Commands](validation_commands.md)
 
@@ -77,6 +78,7 @@ When adding a pass or fact, preserve dynamic and hardcoded parity by design.
 | Shared lowering ops | `include/bucle/compiler/lowering/ops/lower_ops.hpp`, `src/compiler/lowering/ops/lower_ops.cpp` | Shared behavior used by dynamic and generated paths. |
 | Hardcoded lowering generation | `src/gen/emit_lower_package.cpp` | Emits generated C++ lowering calls. |
 | Pascalli lowering policy | `languages/pascalli/lowering/` | Current full language example. |
+| BUBAS Tier C lowering policy | `languages/bubas/lowering/` | Language-owned context, op implementations, validator registration, dispatcher, and runtime materializer. |
 
 Adding a lowering opcode is an atomic multi-file change. See
 [Lowering Dynamic/Hardcoded Parity](../lowering/lowering_dynamic_hardcoded_parity.md).

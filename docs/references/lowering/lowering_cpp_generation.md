@@ -59,11 +59,22 @@ It mirrors the interpreter structure:
 * traversal callbacks stored on `LoweringContext`
 * one `exec_<NodeType>` method per node hook
 
-Each generated `exec_` method calls shared lowering opcode implementations:
+Each generated `exec_` method calls shared lowering opcode implementations for
+Tier A and Tier B ops:
 
 ```text
 ::bucle::lower::ops::impl_*
 ```
+
+For Tier C ops, `emit_lower_package.cpp` has a language supplement that emits a
+direct call into the language-owned op library. BUBAS uses:
+
+```text
+::bucle::langs::bubas::lowering::ops::impl_*
+```
+
+The generated BUBAS engine is typed on
+`::bucle::langs::bubas::lowering::Context`.
 
 ## Entry Point
 
@@ -88,7 +99,8 @@ languages/pascalli/interface/src/lowering_entrypoint.cpp
 
 Generated lowering must remain behaviorally equivalent to dynamic lowering.
 
-When adding or changing a lowering opcode, update all relevant sites together:
+When adding or changing a Tier A shared lowering opcode, update all relevant
+sites together:
 
 * `src/compiler/dyn-lower/validator.cpp`
 * `src/compiler/dyn-lower/interpreter.cpp`
@@ -99,3 +111,7 @@ When adding or changing a lowering opcode, update all relevant sites together:
 
 An opcode missing from the emitter produces generated C++ without the intended
 operation.
+
+For Tier C ops, update the language op implementation, dynamic validator
+allowlist, dynamic dispatcher, language JSON mapping, and the language emitter
+supplement together.

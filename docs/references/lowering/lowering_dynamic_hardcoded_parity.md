@@ -12,6 +12,9 @@ equivalent.
 * `include/bucle/compiler/lowering/ops/lower_ops.hpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 * `languages/pascalli/lowering/pascalli_lower.json`
+* `languages/bubas/lowering/bubas_lower.json`
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `tests/harness/python/run_sem.py`
 
 ## Parity Principle
@@ -23,22 +26,30 @@ The two paths differ in dispatch machinery:
 
 | Path | Dispatch | Operation implementation |
 |---|---|---|
-| dynamic | `LoweringInterpreter` reads `LoweringPackage` at runtime | shared `impl_*` functions |
-| hardcoded/generated | generated `GeneratedLowerer` C++ | shared `impl_*` functions |
+| dynamic | `LoweringInterpreter` reads `LoweringPackage` at runtime | shared `impl_*` functions, then optional language dispatcher |
+| hardcoded/generated | generated `GeneratedLowerer` C++ | shared `impl_*` functions or emitted language-owned calls |
 
-## Shared Operation Layer
+## Operation Ownership
 
-Both paths call:
+Tier A and Tier B ops call:
 
 ```text
 bucle::lower::ops::impl_*
 ```
 
-This is the single source of truth for opcode behavior.
+Tier C ops call language-owned implementations such as:
+
+```text
+bucle::langs::bubas::lowering::ops::impl_*
+```
+
+Tier C dynamic dispatch is registered with `registerLanguageOpcodes` and
+`registerLangOpcodeDispatcher`. Generated hardcoded dispatch is emitted by the
+language supplement in `emit_lower_package.cpp`.
 
 ## Atomic Opcode Update Rule
 
-Every new lowering opcode must be added to these definition sites together:
+For Tier A shared ops, update these definition sites together:
 
 | Site | Purpose |
 |---|---|
@@ -50,6 +61,22 @@ Every new lowering opcode must be added to these definition sites together:
 | `languages/<lang>/lowering/<lang>_lower.json` | node-to-op mapping |
 
 Missing any of these is a parity defect.
+
+For Tier B parameterized shared ops, put language runtime names in JSON args
+instead of hardcoding them in core.
+
+For Tier C language-specific ops, update these sites together:
+
+| Site | Purpose |
+|---|---|
+| `languages/<lang>/lowering/<lang>_lower.json` | node-to-op mapping |
+| language op header/source | declaration and implementation |
+| language `dynamic_lowerer.cpp` | validator allowlist and dynamic dispatcher |
+| `src/gen/emit_lower_package.cpp` language supplement | generated hardcoded call |
+
+See
+[`Semantic and Lowering Wiring`](../architecture/semantic_and_lowering_wiring.md)
+for the complete registrar and CMake map.
 
 ## Dynamic Package Selection
 

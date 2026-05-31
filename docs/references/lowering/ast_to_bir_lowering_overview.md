@@ -37,9 +37,9 @@ execution-oriented BIR:
 
 Semantic policy should already be resolved before this stage.
 
-## Shared Lowering Context
+## Lowering Context
 
-Both dynamic and generated/hardcoded lowering use:
+Shared Tier A and Tier B lowering uses:
 
 ```cpp
 bucle::lower::LoweringContext
@@ -57,6 +57,10 @@ It contains:
 * symbol-to-function map
 * label blocks
 * traversal callbacks for dynamic/generated recursive lowering
+
+Language-specific state belongs in a subclass under the language tree. BUBAS
+uses `bucle::langs::bubas::lowering::Context` for named slots, arrays, strings,
+loop records, and state-machine registers.
 
 ## Execution Front Door
 
@@ -91,6 +95,7 @@ runLoweringPipeline
 -> LoweringInterpreter
 -> LoweringPackage nodeHooks
 -> shared impl_* lowering ops
+-> optional language Tier C dispatcher
 -> bir::Module
 ```
 
@@ -116,7 +121,7 @@ runLoweringPipeline
 -> registered language entrypoint
 -> generated_lower_entry
 -> GeneratedLowerer
--> shared impl_* lowering ops
+-> shared impl_* lowering ops or emitted language Tier C calls
 -> bir::Module
 ```
 
@@ -134,8 +139,13 @@ The dynamic interpreter and generated lowerer both call functions under:
 namespace bucle::lower::ops
 ```
 
-This shared operation layer is the main parity mechanism for AST -> BIR
-lowering.
+This shared operation layer is the main parity mechanism for Tier A and Tier B
+ops. Tier C ops remain parity-safe by calling the same language-owned
+implementation from the dynamic dispatcher and generated hardcoded engine.
+
+See
+[`Semantic and Lowering Wiring`](../architecture/semantic_and_lowering_wiring.md)
+for the PASCALLI and BUBAS maps.
 
 ## BIR Output
 

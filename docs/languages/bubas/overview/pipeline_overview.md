@@ -22,9 +22,12 @@ BUBAS source
 * `languages/bubas/grammar/bubas.bgsyn`
 * `languages/bubas/grammar/modules/*.bgsyn`
 * `languages/bubas/sem/bubas_sem.json`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/bubas_lower.json`
+* `languages/bubas/lowering/src/lowering_engine.cpp`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/package.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
+* `languages/bubas/lowering/src/bubas_runtime.cpp`
 * `languages/bubas/runtime/bubas_runtime.cpp`
 * `tests/harness/python/test.py`
 * `tests/harness/python/bubas_compile.py`
@@ -52,8 +55,9 @@ context logic rather than by a rich `sem::Context`.
 
 ## Lowering Stage
 
-Lowering is the central BUBAS implementation layer. The hardcoded lowerer and
-dynamic prebuilt package must remain equivalent.
+Lowering is the central BUBAS implementation layer. Dynamic interpretation and
+the generated hardcoded engine must remain equivalent. Both call Tier C
+implementations in `languages/bubas/lowering/src/bubas_lower_ops.cpp`.
 
 The state-machine lowering model creates:
 
@@ -70,9 +74,10 @@ See [State-Machine Dispatch](../bubas_state_machine.md).
 ## Runtime and Backend
 
 BUBAS lowering calls runtime helpers for printing, power, strings, ARC-managed
-string values, and other BASIC operations. Some helpers are represented in
-`languages/bubas/runtime/bubas_runtime.cpp`; LLVM-materialized runtime bodies
-live in the shared backend runtime layer.
+string values, and other BASIC operations. The linked LLVM runtime materializer
+is `languages/bubas/lowering/src/bubas_runtime.cpp`. The separate
+`languages/bubas/runtime/bubas_runtime.cpp` file is a C runtime source for
+external-linking scenarios.
 
 Both dynamic and hardcoded BUBAS compile modes are validated by
 `python tests/harness/python/test.py bubas compile`.

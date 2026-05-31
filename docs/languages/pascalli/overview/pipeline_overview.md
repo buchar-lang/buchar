@@ -23,8 +23,9 @@ Pascalli source
 * `languages/pascalli/sem/pascalli_sem.json`
 * `languages/pascalli/sem/src/module_resolution_pass.cpp`
 * `languages/pascalli/lowering/pascalli_lower.json`
-* `languages/pascalli/lowering/src/bir_lowerer.cpp`
+* `languages/pascalli/lowering/src/lowering_engine.cpp`
 * `languages/pascalli/lowering/src/dynamic_lowerer.cpp`
+* `languages/pascalli/lowering/src/pascalli_runtime.cpp`
 * `src/cli/cmd/compile_engine.cpp`
 
 ## Provider and Frontend

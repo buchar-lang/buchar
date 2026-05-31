@@ -83,8 +83,8 @@ python tests/bubas/fmt/run_fmt.py
 
 Do not use Pascalli semantic assumptions for BUBAS.
 
-Do not look for `languages/bubas/lowering/bubas_lower.json`; it does not exist in
-the stable tree.
+Do not add BUBAS Tier C opcodes or state-machine context fields to shared core.
+They belong under `languages/bubas/lowering/`.
 
 Do not implement final fixes only in `out/generated`.
 

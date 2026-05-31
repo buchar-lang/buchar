@@ -23,7 +23,7 @@ follow-up work.
 | Semantic bridge/unit pass | implemented | `languages/pascalli/sem/src/module_resolution_pass.cpp`, L9/L9b entries in `docs/done.md` |
 | Dynamic semantic parity | implemented for covered cases | `tests/harness/python/run_sem.py`, L9b entry in `docs/done.md` |
 | AST-to-BIR lowering package | implemented | `languages/pascalli/lowering/pascalli_lower.json`, `languages/pascalli/lowering/src/package.cpp` |
-| Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/bir_lowerer.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
+| Hardcoded lowerer | implemented | `languages/pascalli/lowering/src/lowering_engine.cpp`, `languages/pascalli/interface/src/lowering_entrypoint.cpp` |
 | Runtime helper use | implemented for current features | `src/compiler/backend/runtime/llvm_runtime.cpp`, `languages/pascalli/lowering/` |
 | Units and linkage | implemented | L9b entry in `docs/done.md`, `tests/pascalli/sem/uses_*` |
 | Source formatter | implemented | FMT-1/FMT-2/FMT-4 in `docs/done.md`, `languages/pascalli/fmt/`, `tests/pascalli/fmt/` |

@@ -6,11 +6,10 @@ flow statements update a program counter before branching back to dispatch.
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract; 22 nodeHooks
+* `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract; 25 node hooks
 * `languages/bubas/manifest.json` — wires `bubas_lower.json` as `"lower"` section
 * `languages/bubas/lowering/src/package.cpp` — generated from `bubas_lower.json`; dynamic pipeline registry
 * `languages/bubas/lowering/src/lowering_engine.cpp` — generated from `bubas_lower.json`; hardcoded `GeneratedLowerer` dispatch; constructs `bubas::lowering::Context`
-* `languages/bubas/lowering/src/bir_lowerer.cpp` — handwritten visitor; kept for reference but no longer called
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp` — registers dynamic lowerer, language opcodes, and the BUBAS opcode dispatcher
 * `languages/bubas/lowering/src/bubas_lower_ops.cpp` — all 29 BUBAS Tier C op implementations (SEP-3a)
 * `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` — BUBAS Tier C op declarations
@@ -45,8 +44,7 @@ BUBAS lowering currently covers:
 * `DIM` and numeric array access;
 * `CHR$`, `STR$`, `CODE`, and `VAL`.
 
-Open items from `docs/to-do.md` include `INPUT`, math functions, `RND`,
-runtime error handling, and remaining runtime polish (`DEF FN` is complete as of BIR-7).
+Open compile-test items from `docs/to-do.md` are string arrays and slices.
 
 ## Opcode Registration
 
@@ -83,3 +81,6 @@ all state. The BUBAS-specific execution fields (`namedSlots`, `strSlots`,
 `gosubStk`, `gosubSp`, `smDispatch`, `smNextLine`) live in
 `bubas::lowering::Context` (SEP-3c). `LoweringContext` is now fully generic:
 it holds only language-agnostic BIR-building state.
+
+For the complete registrar, CMake, and generated-file map, see
+[`Semantic and Lowering Wiring`](../../../references/architecture/semantic_and_lowering_wiring.md).

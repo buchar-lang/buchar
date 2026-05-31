@@ -2,11 +2,12 @@
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/bubas_lower.json` — canonical contract; single source for both pipelines
-* `languages/bubas/lowering/src/package.cpp` — generated; dynamic pipeline registry
-* `languages/bubas/lowering/src/lowering_engine.cpp` — generated; hardcoded `GeneratedLowerer` dispatch
-* `languages/bubas/lowering/src/dynamic_lowerer.cpp` — registers the dynamic lowerer
-* `src/compiler/lowering/ops/lower_ops.cpp` — shared `impl_*` op implementations
+* `languages/bubas/lowering/bubas_lower.json` - canonical contract for both pipelines
+* `languages/bubas/lowering/src/package.cpp` - generated dynamic package registry
+* `languages/bubas/lowering/src/lowering_engine.cpp` - generated hardcoded dispatch
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp` - dynamic adapter, validator allowlists, and dispatcher
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp` - Tier C op implementations
+* `src/compiler/lowering/ops/lower_ops.cpp` - shared Tier A/Tier B ops
 * `tests/bubas/harness/run_compile.py`
 * `docs/languages/bubas/bubas_state_machine.md`
 
@@ -14,35 +15,39 @@
 
 Both pipelines are driven from the same `bubas_lower.json` source of truth:
 
-* **hardcoded mode** — `generated_lower_entry()` in `lowering_engine.cpp` drives
-  a `GeneratedLowerer` dispatch class that calls `impl_*` ops from `lower_ops.hpp`;
-* **dynamic mode** — `LoweringInterpreter` interprets the prebuilt package from
-  `package.cpp` and calls the same shared `impl_*` ops.
+* hardcoded mode calls `generated_lower_entry()` in `lowering_engine.cpp`; its
+  generated dispatch class calls BUBAS Tier C ops directly and shared ops where
+  applicable;
+* dynamic mode interprets the prebuilt package from `package.cpp`; after generic
+  dispatch, `LoweringInterpreter` falls through to the registered BUBAS Tier C
+  dispatcher.
 
-`BirLowererVisitor` in `bir_lowerer.cpp` is a retained reference implementation
-but is no longer called by either pipeline path.
-
-Both paths must produce identical BIR and downstream artifacts. This is especially
-important for state-machine fields such as `pcSlot`, `gosubStk`, `gosubSp`,
-`smDispatch`, `smNextLine`, `allocaBlock`, and `forLoops` — all owned by
-`bubas::lowering::Context` (SEP-3c).
+Both paths construct `bubas::lowering::Context`. State-machine fields such as
+`pcSlot`, `gosubStk`, `gosubSp`, `smDispatch`, `smNextLine`, `allocaBlock`, and
+`forLoops` remain language-owned.
 
 ## Required Update Points
 
 For every new BUBAS lowering feature:
 
-1. add the nodeHook to `languages/bubas/lowering/bubas_lower.json`;
-2. run `bucle gen --language bubas --lower on` and `bucle submit --language bubas --what lowering`;
-3. add or update shared `impl_*` op code in `lower_ops.hpp/.cpp`;
-4. update `validator.cpp`, `interpreter.cpp`, and `emit_lower_package.cpp` (P3 rule);
-5. add or update compile parity tests.
+1. Add the node hook to `languages/bubas/lowering/bubas_lower.json`.
+2. Add or update the Tier C declaration and implementation in
+   `bubas_lower_ops.hpp/.cpp`.
+3. Update the validator allowlist and dynamic dispatcher in
+   `languages/bubas/lowering/src/dynamic_lowerer.cpp`.
+4. Update the BUBAS emitter supplement in `src/gen/emit_lower_package.cpp`.
+5. Run `bucle gen lower --language bubas` and
+   `bucle submit --language bubas --what lowering`.
+6. Add or update compile parity tests.
 
 ## Validation Standard
 
-Use `python tests/bubas/harness/run_compile.py`. It is the relevant gate because BUBAS
-semantic output is intentionally sparse and the important equivalence is at BIR,
-LLVM IR, object/executable, and stdout levels.
+Use:
 
-Known future feature phases from `docs/to-do.md` are `INPUT`, math functions,
-`RND`, and runtime error handling. Each must preserve dynamic and hardcoded
-equivalence from the first implementation step.
+```powershell
+python tests/harness/python/test.py bubas compile
+```
+
+The remaining compile-test work from `docs/to-do.md` is string arrays and
+slices. New work must preserve dynamic and hardcoded equivalence from the first
+implementation step.

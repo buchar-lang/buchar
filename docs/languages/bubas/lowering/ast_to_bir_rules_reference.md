@@ -2,8 +2,10 @@
 
 ## Sources of Truth
 
+* `languages/bubas/lowering/bubas_lower.json`
 * `languages/bubas/lowering/src/package.cpp`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/src/lowering_engine.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 
 ## Node Mapping
@@ -30,6 +32,11 @@
 | `ArrayAccessASTNode` | expr | `lower_bubas_array_access` | `ARRAY_VAR`, `INDEX`, `role` |
 | `StringUnaryFunctionASTNode` | expr | `lower_bubas_string_unary_fn` | `name`, `ARG` |
 | `StringArgNumericFunctionASTNode` | expr | `lower_bubas_string_arg_numeric_fn` | `name`, `ARG` |
+| `FunctionDeclarationASTNode` | stmt | `lower_bubas_def_fn` | `NAME`, `PARAMETERS`, `BODY` |
+| `FunctionCallASTNode` | expr | `lower_bubas_fn_call` | `CALLEE`, `ARGUMENTS` |
+| `InputStatementASTNode` | stmt | `lower_bubas_input` | `TARGET` |
+| `NumericUnaryFunctionASTNode` | expr | `lower_bubas_numeric_unary_fn` | `name`, `ARG` |
+| `RandomNumberASTNode` | expr | `lower_bubas_rnd` | none |
 
 ## State-Machine Program Shape
 
@@ -52,5 +59,5 @@ shape and dominator rationale.
 
 Numeric values are lowered as `f64`. Boolean-style results are represented as
 `f64` values `0.0` and `1.0` after comparison conversion. String values are
-runtime-managed `i8*` handles to BUBAS string objects. `LoweringContext::isStr`
+runtime-managed `i8*` handles to BUBAS string objects. `bubas::lowering::Context::isStr`
 tracks whether each expression node produced a string value.

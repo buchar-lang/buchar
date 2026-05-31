@@ -11,6 +11,7 @@ AST -> BIR lowering interpreter.
 * `include/bucle/compiler/lowering/ops/lower_ops.hpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 * `languages/pascalli/lowering/src/dynamic_lowerer.cpp`
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 
 ## Role
 
@@ -19,7 +20,7 @@ AST -> BIR lowering interpreter.
 It is generic and contains no language-specific lowering policy. Language
 frontends instantiate it with:
 
-* `LoweringContext`
+* `LoweringContext` or a language-owned subclass
 * `LoweringPackage`
 
 ## Construction
@@ -125,6 +126,10 @@ lower_assign      -> impl_lower_assign
 lower_if          -> impl_lower_if
 ```
 
+After generic dispatch is exhausted, the interpreter tries the dispatcher
+registered for `package.language` through `registerLangOpcodeDispatcher`.
+BUBAS uses this path for Tier C state-machine and BASIC-specific ops.
+
 ## Shared Context Effects
 
 Lowering ops mutate `LoweringContext`, especially:
@@ -142,5 +147,6 @@ Lowering ops mutate `LoweringContext`, especially:
 | `symToFn` | symbol to BIR function mapping |
 | `labelBlocks` | label to block mapping |
 
-For languages without semantic analysis, the context also has name-based
-variable and array maps used by BUBAS-style lowering.
+Generic `LoweringContext` does not carry language-specific slots or
+state-machine fields. BUBAS stores those fields in
+`bucle::langs::bubas::lowering::Context`.

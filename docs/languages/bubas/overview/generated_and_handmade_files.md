@@ -3,6 +3,9 @@
 This page distinguishes generated canonical artifacts from handmade
 language-specific files.
 
+For the complete command-by-command output tree and registrar flow, see
+[`Semantic and Lowering Wiring`](../../../references/architecture/semantic_and_lowering_wiring.md).
+
 ## Generator Inputs
 
 | Input | Path |
@@ -26,9 +29,74 @@ when the relevant manifest sections are enabled, and may be submitted to
 | lexer | `out/generated/languages/bubas/lexer/` | `languages/bubas/lexer/` |
 | parser | `out/generated/languages/bubas/parser/` | `languages/bubas/parser/` |
 | AST | `out/generated/languages/bubas/ast/` | `languages/bubas/ast/` |
+| semantic package/pass C++ | `out/generated/languages/bubas/sem/` when explicitly generated | `languages/bubas/sem/` |
+| lowering package/engine C++ | `out/generated/languages/bubas/lowering/` | `languages/bubas/lowering/` |
 | init wiring | `out/generated/languages/bubas/init/` | `languages/bubas/` |
 | tool scaffold | `out/generated/languages/bubas/tools/` | `languages/bubas/tools/` |
 | formatter C++ | `out/generated/languages/bubas/fmt/` | `languages/bubas/fmt/` |
+
+## Generated Command Map
+
+`bucle gen lexer --language bubas`:
+
+```text
+lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp
+lexer/src/bubas_lexspec.cpp
+```
+
+`bucle gen parser --language bubas`:
+
+```text
+parser/include/bucle/langs/bubas/parser/bubas_parser.hpp
+parser/src/bubas_parser.cpp
+parser/src/bubas_parser_common.hpp
+parser/src/rules/bubas.cpp
+parser/src/rules/bubas_arithmetics.cpp
+parser/src/rules/bubas_statements.cpp
+parser/src/rules/bubas_strings.cpp
+```
+
+`bucle gen ast --language bubas`:
+
+```text
+ast/include/bucle/langs/bubas/ast/accept_hook.hpp
+ast/include/bucle/langs/bubas/ast/registry.hpp
+ast/include/bucle/langs/bubas/ast/bubas_<batch>.hpp
+ast/include/bucle/langs/bubas/lowering/visitor_api.hpp
+ast/src/registry.cpp
+ast/src/bubas_<batch>.cpp
+```
+
+The AST batches are `arithmetics`, `statements`, `strings`, and `values`.
+
+`bucle gen sem --language bubas` can explicitly emit:
+
+```text
+sem/include/bucle/langs/bubas/sem/package.hpp
+sem/include/bucle/langs/bubas/sem/passes.hpp
+sem/src/package.cpp
+sem/src/passes.cpp
+```
+
+The manifest disables this by default because the current stable BUBAS semantic
+layer is handwritten and intentionally minimal.
+
+`bucle gen lower --language bubas`:
+
+```text
+lowering/include/bucle/langs/bubas/lowering/package.hpp
+lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp
+lowering/src/package.cpp
+lowering/src/lowering_engine.cpp
+```
+
+`bucle gen init --language bubas` emits the submit-safe interface and CMake
+files plus bootstrap scaffold files listed in
+[`Semantic and Lowering Wiring`](../../../references/architecture/semantic_and_lowering_wiring.md).
+
+`bucle gen tools --language bubas` emits the ten cut-CLI files under
+`tools/bubas/`. `bucle gen fmt --language bubas` emits the two formatter headers
+and three formatter sources under `fmt/`.
 
 ## Handmade Semantic Files
 
@@ -45,15 +113,15 @@ when the relevant manifest sections are enabled, and may be submitted to
 
 | File | Role |
 | --- | --- |
-| `languages/bubas/lowering/src/bir_lowerer.cpp` | hardcoded AST-to-BIR lowerer |
-| `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bir_lowerer.hpp` | hardcoded lowerer declaration |
 | `languages/bubas/lowering/src/context.cpp` | BUBAS lowering context and runtime helper handles |
 | `languages/bubas/lowering/include/bucle/langs/bubas/lowering/context.hpp` | BUBAS-specific lowering context |
+| `languages/bubas/lowering/src/bubas_lower_ops.cpp` | Tier C lowering op implementations |
+| `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` | Tier C lowering op declarations |
 | `languages/bubas/lowering/src/lower_hooks.cpp` | lowering hook surface |
-| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | dynamic lowering adapter registration |
-| `languages/bubas/lowering/src/package.cpp` | stable prebuilt lowering package |
+| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | dynamic adapter, Tier C validator allowlists, and Tier C dispatcher |
+| `languages/bubas/lowering/src/bubas_runtime.cpp` | linked LLVM runtime materializer registration |
 | `languages/bubas/interface/src/lowering_entrypoint.cpp` | hardcoded lowering entrypoint |
-| `languages/bubas/runtime/bubas_runtime.cpp` | BUBAS runtime implementation |
+| `languages/bubas/runtime/bubas_runtime.cpp` | separate C runtime source; not the linked LLVM materializer |
 
 ## Safe Regeneration
 
@@ -66,6 +134,8 @@ bucle gen parser --language bubas
 bucle submit --language bubas --what parser
 bucle gen ast --language bubas
 bucle submit --language bubas --what ast
+bucle gen lower --language bubas
+bucle submit --language bubas --what lowering
 bucle gen --language bubas --fmt on
 bucle submit --language bubas --what fmt
 ```

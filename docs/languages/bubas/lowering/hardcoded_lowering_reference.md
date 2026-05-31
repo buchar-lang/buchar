@@ -9,13 +9,13 @@
 
 ## Entry Point
 
-`generated_lower_entry` in `lowering_engine.cpp` constructs a `LoweringContext`,
+`generated_lower_entry` in `lowering_engine.cpp` constructs a
+`bubas::lowering::Context`,
 creates a `GeneratedLowerer` (setting `lowerExprCallback` and `lowerStmtCallback`),
 and calls `lowerer.lowerStatement(&root)`.
 
-This matches the Pascalli pattern: both languages use a generated dispatch class
-driven from their respective `<lang>_lower.json` contract. `bir_lowerer.cpp`
-is a retained handwritten reference but is no longer called.
+This matches the Pascalli package/engine pattern, but BUBAS uses a language
+context subclass and language-owned Tier C ops.
 
 ## GeneratedLowerer Responsibilities
 
@@ -23,8 +23,9 @@ is a retained handwritten reference but is no longer called.
 
 * post-order expression lowering via `lowerExprTree` + `collect_post_order`;
 * statement lowering with terminator guard in `lowerStatement`;
-* dispatch to 22 `exec_*` methods covering all BUBAS AST node types;
-* each `exec_*` delegates to a shared `impl_*` function from `lower_ops.hpp`.
+* dispatch to 25 `exec_*` methods covering the BUBAS lowering package hooks;
+* Tier C dispatch into `bubas_lower_ops.cpp`;
+* shared dispatch for generic ops such as `lower_sequence_stmts`.
 
 ## Runtime Helpers
 

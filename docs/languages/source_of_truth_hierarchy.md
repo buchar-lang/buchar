@@ -62,15 +62,17 @@ Pascalli:
 * `languages/pascalli/lowering/src/package.cpp`
 * `languages/pascalli/lowering/src/lowering_engine.cpp`
 * `languages/pascalli/lowering/src/dynamic_lowerer.cpp`
+* `languages/pascalli/lowering/src/pascalli_runtime.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 
 BUBAS:
 
 * `languages/bubas/lowering/bubas_lower.json`
 * `languages/bubas/lowering/src/package.cpp`
-* `languages/bubas/lowering/src/bir_lowerer.cpp`
+* `languages/bubas/lowering/src/lowering_engine.cpp`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
-* `src/compiler/lowering/ops/lower_ops.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
+* `languages/bubas/lowering/src/bubas_runtime.cpp`
 
 ## Formatter
 
@@ -89,16 +91,16 @@ For the generator contract and opcode vocabulary, see
 
 ## Runtime
 
-Shared LLVM-materialized runtime:
+Shared LLVM-materialized runtime infrastructure:
 
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
 
-Language helper declarations:
+Language runtime materializers:
 
-* `languages/pascalli/lowering/src/context.cpp`
-* `languages/bubas/lowering/src/context.cpp`
+* `languages/pascalli/lowering/src/pascalli_runtime.cpp`
+* `languages/bubas/lowering/src/bubas_runtime.cpp`
 
-BUBAS also has:
+BUBAS also has a separate C runtime source:
 
 * `languages/bubas/runtime/bubas_runtime.cpp`
 

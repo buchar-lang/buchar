@@ -14,6 +14,7 @@ task recipes in `docs/howto/`.
 * [`architecture/dynamic_vs_hardcoded_modes.md`](./architecture/dynamic_vs_hardcoded_modes.md)
 * [`architecture/source_of_truth_map.md`](./architecture/source_of_truth_map.md)
 * [`architecture/generated_outputs_policy.md`](./architecture/generated_outputs_policy.md)
+* [`architecture/semantic_and_lowering_wiring.md`](./architecture/semantic_and_lowering_wiring.md)
 * [`architecture/parity_and_validation.md`](./architecture/parity_and_validation.md)
 
 ## Frontend
