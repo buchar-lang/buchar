@@ -3,6 +3,12 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::buchar::sem",
   "generatedOutRoot": "out/generated/languages/buchar/sem",
+
+  "extensions": {
+    "hookHeader": "bucle/langs/buchar/sem/json_hooks.hpp",
+    "hookRegistrar": "registerBucharSemExtensions"
+  },
+
   "namePolicy": {
     "caseSensitive": true,
     "canonicalization": "ascii"

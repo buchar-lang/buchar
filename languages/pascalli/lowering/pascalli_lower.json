@@ -4,6 +4,12 @@
   "cppNamespace": "bucle::langs::pascalli::lowering",
   "generatedOutRoot": "out/generated/languages/pascalli/lowering",
 
+  "extensions": {
+    "runtimeRegistrar": "registerPascalliRuntime"
+  },
+
+  "tierCOpcodes": [],
+
   "hooks": {
   },
 

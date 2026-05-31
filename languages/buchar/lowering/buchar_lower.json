@@ -4,6 +4,22 @@
   "cppNamespace": "bucle::langs::buchar::lowering",
   "generatedOutRoot": "out/generated/languages/buchar/lowering",
 
+  "extensions": {
+    "contextType": "::bucle::langs::buchar::lowering::Context",
+    "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",
+    "opcodeRegistrar": "registerBucharLoweringExtensions",
+    "runtimeRegistrar": "registerBucharRuntime"
+  },
+
+  "tierCOpcodes": [
+    { "name": "buchar_lower_program",       "kind": "stmt" },
+    { "name": "buchar_lower_value_decl",    "kind": "stmt" },
+    { "name": "buchar_lower_def_fn",        "kind": "stmt" },
+    { "name": "buchar_lower_return",        "kind": "stmt" },
+    { "name": "buchar_lower_stmt_sequence", "kind": "stmt" },
+    { "name": "buchar_lower_seq_item_decl", "kind": "stmt" }
+  ],
+
   "hooks": {},
 
   "nodeHooks": {

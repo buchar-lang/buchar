@@ -12,6 +12,7 @@
 #include "../commands/gen_command.hpp"
 #include "../commands/parse_command.hpp"
 #include "../commands/submit_command.hpp"
+#include "../commands/bootstrap_command.hpp"
 #include "../commands/compile_command.hpp"
 #include "../commands/fmt_command.hpp"
 
@@ -25,7 +26,8 @@ static void register_all(Registry& reg) {
   reg.add("lex",     &make_lex_command);
   reg.add("gen",     &make_gen_command);
   reg.add("parse",   &make_parse_command);
-  reg.add("submit",  &make_submit_command);
+  reg.add("submit",    &make_submit_command);
+  reg.add("bootstrap", &make_bootstrap_command);
   reg.add("compile", &make_compile_command);
   reg.add("fmt",     &make_fmt_command);
 }

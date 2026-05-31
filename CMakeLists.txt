@@ -745,6 +745,8 @@ if(BUCLE_BUILD_TOOLS)
       add_library(cmd_submit OBJECT
         ${BUCLE_SRC_DIR}/tools/bucle/commands/submit_command.cpp
         ${BUCLE_SRC_DIR}/tools/bucle/commands/submit_command.hpp
+        ${BUCLE_SRC_DIR}/tools/bucle/commands/bootstrap_command.cpp
+        ${BUCLE_SRC_DIR}/tools/bucle/commands/bootstrap_command.hpp
       )
       target_compile_definitions(cmd_submit PRIVATE BUCLE_CLI_SUBMIT=1)
       target_include_directories(cmd_submit PRIVATE

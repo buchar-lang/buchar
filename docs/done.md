@@ -1,5 +1,101 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## GEN-2 — Make submission safe and indexed (commit pending)
+
+**Scope:** Replaced the recursive directory-tree-copy approach in `bucle submit` with
+file-by-file indexed promotion.  Added `bucle bootstrap` for one-time scaffold setup.
+
+**What was built:**
+
+- `src/tools/bucle/commands/gen_command.cpp` — appends a `generated_files.json` index
+  to the gen output root after every run; scans all non-`bootstrapOnly` artifact output
+  directories; stores `{ artifact, src, dst }` per file
+- `src/tools/bucle/commands/submit_command.cpp` — full rewrite: reads
+  `generated_files.json`; filters by `--what`; checks every dst against
+  `manifest.integration.handwrittenSources` and aborts on collision; `--clean` deletes
+  only indexed files; `--clean --what all` is a hard error
+- `src/tools/bucle/commands/bootstrap_command.cpp/.hpp` — new `bucle bootstrap`
+  subcommand: copies `bootstrapOnly` artifacts, skipping existing files unless `--force`
+- `src/tools/bucle/cli/main.cpp` — registers `bootstrap` command
+- `CMakeLists.txt` — adds bootstrap_command.cpp/.hpp to cmd_submit OBJECT library
+- `languages/pascalli/manifest.json` — `"bootstrapOnly": true` on `init-scaffold`
+- `languages/bubas/manifest.json` — `"bootstrapOnly": true` on `init-scaffold`
+- `languages/buchar/manifest.json` — `"bootstrapOnly": true` on `init-scaffold`
+
+**Validated:**
+
+- Release build clean (CMake reconfigure + build)
+- `bucle submit --language pascalli --what lowering` → 4 files promoted correctly
+- `bucle submit --language pascalli --what init` → exits 4 with collision error
+  (cmake/pascalli_init.cmake is handwritten)
+- `bucle submit --language pascalli --what all --clean` → exits 2 hard error
+- `run_sem.py` OK; BUBAS compile harness OK; BUCHAR compile harness OK
+
+**Remaining risk / deferred to later GEN phases:**
+
+- `bucle submit --what all` still triggers the `init` collision check and aborts when
+  it sees the handwritten cmake.  This is the correct safety behavior until GEN-5
+  generates the correct cmake from manifest data.
+- The `backup` option was removed from the new submit (it relied on the old tree-copy
+  model).  Can be restored in a later phase if needed.
+- `init-scaffold` is excluded from the index; `bucle bootstrap` is the replacement,
+  but `bucle gen init` must still be run first to produce the scaffold source.
+
+---
+
+## GEN-1 — Define ownership contracts in JSON (commit pending)
+
+**Scope:** Added `"integration"` blocks to the three canonical `manifest.json` files,
+`"extensions"` blocks to all three `*_sem.json` files, and `"extensions"` +
+`"tierCOpcodes"` blocks to all three `*_lower.json` files. Added
+`validate_integration_contract()` to `gen_command.cpp`; called at the start of every
+`bucle gen` run before any generation work.
+
+**What was built:**
+
+- `languages/pascalli/manifest.json` — `integration.handwrittenSources` (19 files) +
+  `generatedSources` (8 files)
+- `languages/bubas/manifest.json` — `integration.handwrittenSources` (19 files) +
+  `generatedSources` (4 files)
+- `languages/buchar/manifest.json` — `integration.handwrittenSources` (14 files) +
+  `generatedSources` (8 files)
+- `languages/pascalli/sem/pascalli_sem.json` — `extensions` (hookHeader, hookRegistrar)
+- `languages/bubas/sem/bubas_sem.json` — `extensions` (hookHeader, hookRegistrar)
+- `languages/buchar/sem/buchar_sem.json` — `extensions` (hookHeader, hookRegistrar)
+- `languages/pascalli/lowering/pascalli_lower.json` — `extensions` (runtimeRegistrar) +
+  `tierCOpcodes: []` (PASCALLI uses only Tier A/B ops)
+- `languages/bubas/lowering/bubas_lower.json` — `extensions` (contextType, opcodeHeader,
+  opcodeRegistrar, runtimeRegistrar) + `tierCOpcodes` (29 entries)
+- `languages/buchar/lowering/buchar_lower.json` — `extensions` (contextType, opcodeHeader,
+  opcodeRegistrar, runtimeRegistrar) + `tierCOpcodes` (6 stmt entries)
+- `src/tools/bucle/commands/gen_command.cpp` — `validate_integration_contract()`;
+  checks overlap between handwritten/generated lists; checks every handwritten file
+  exists on disk; called before any generation step
+- `docs/references/architecture/source_of_truth_map.md` — new "Integration Contract
+  Fields" section documenting all three contract blocks and their validation rules
+
+**Validated:**
+
+- Release build clean
+- `bucle gen --language pascalli/bubas/buchar` (all outputs disabled): pass
+- Injection test: adding a non-existent file to `handwrittenSources` produces
+  `GEN: integration contract error [...]: declared handwritten file does not exist: ...`
+  and exits 2; restoration passes cleanly
+- `python tests/harness/python/run_sem.py`: OK (PASCALLI parity, no regressions)
+
+**Remaining risk / deferred to later GEN phases:**
+
+- GEN-1 validation is graceful-absent: if `integration` block is missing, gen proceeds
+  without error; GEN-4 will make absence fatal
+- `hookHeader`/`opcodeHeader` existence is not yet cross-validated against
+  `handwrittenSources`; deferred to GEN-4
+- `hookRegistrar`, `opcodeRegistrar`, `runtimeRegistrar` name existence is not
+  validated (these functions are created in GEN-5/6/7)
+- The overlap check and existence check do not yet cover cmake/init files emitted by
+  `emit_init_wiring.cpp`; GEN-2/GEN-3 will extend the index
+
+---
+
 ## BUCHAR-1 — Core language: types, declarations, control flow (commit pending)
 
 **Scope:** `bool`, `int`/`int*`/`uint*`, `float`. `string` deferred. No dimensions,

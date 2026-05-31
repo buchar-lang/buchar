@@ -3,6 +3,11 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::pascalli::sem",
   "generatedOutRoot": "out/generated/languages/pascalli/sem",
+
+  "extensions": {
+    "hookHeader": "bucle/langs/pascalli/sem/json_hooks.hpp",
+    "hookRegistrar": "registerPascalliSemExtensions"
+  },
   "namePolicy": {
     "caseSensitive": true,
     "canonicalization": "ascii"

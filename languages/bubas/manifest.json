@@ -133,6 +133,36 @@
     "defaults": { "indentWidth": 2, "useTabs": false, "keywordCase": "upper", "maxLineWidth": 100, "trailingNewline": false }
   },
 
+  "integration": {
+    "handwrittenSources": [
+      "sem/src/json_hooks.cpp",
+      "sem/src/passes.cpp",
+      "sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
+      "sem/include/bucle/langs/bubas/sem/passes.hpp",
+      "lowering/src/lower_hooks.cpp",
+      "lowering/src/context.cpp",
+      "lowering/src/bubas_runtime.cpp",
+      "lowering/src/dynamic_lowerer.cpp",
+      "lowering/src/bubas_lower_ops.cpp",
+      "lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/postorder.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/default_visitor.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/visitor_api.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/context.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
+      "interface/src/bubas_control_panel.cpp",
+      "interface/src/provider_adapter.cpp",
+      "interface/src/lowering_entrypoint.cpp",
+      "cmake/bubas_init.cmake"
+    ],
+    "generatedSources": [
+      "lowering/src/lowering_engine.cpp",
+      "lowering/src/package.cpp",
+      "lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/package.hpp"
+    ]
+  },
+
   "submit": {
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
@@ -143,7 +173,7 @@
       "lexer":    { "from": "lexer",    "to": "lexer"    },
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
-      "init-scaffold": { "from": "init/scaffold", "to": "." },
+      "init-scaffold": { "from": "init/scaffold", "to": ".", "bootstrapOnly": true },
       "tools":         { "from": "tools",         "to": "tools" },
       "fmt":           { "from": "fmt",           "to": "fmt"  }
     },

@@ -17,6 +17,7 @@
 #include <cctype>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <bucle/util/json_wrapper.hpp>   // nlohmann::json wrapper
 #include <bucle/util/manifest_utils.hpp>
@@ -78,6 +79,49 @@ static bool to_bool_onoff(const std::string& s, bool& out) {
   if (v=="on" || v=="1" || v=="true" ) { out = true;  return true; }
   if (v=="off"|| v=="0" || v=="false") { out = false; return true; }
   return false;
+}
+
+// ---- GEN-1: integration contract validation ----
+// Validates the optional "integration" block in manifest.json.
+// Returns true if the block is absent (graceful) or all checks pass.
+// Returns false with a message in `err` on the first violation.
+static bool validate_integration_contract(
+    const std::string& lang,
+    const nlohmann::json& manifest,
+    std::string& err)
+{
+  if (!manifest.contains("integration")) return true;
+
+  const auto& integ = manifest.at("integration");
+
+  std::vector<std::string> hw_paths, gen_paths;
+  if (integ.contains("handwrittenSources"))
+    for (const auto& f : integ.at("handwrittenSources"))
+      if (f.is_string()) hw_paths.push_back(f.get<std::string>());
+  if (integ.contains("generatedSources"))
+    for (const auto& f : integ.at("generatedSources"))
+      if (f.is_string()) gen_paths.push_back(f.get<std::string>());
+
+  std::unordered_set<std::string> gen_set(gen_paths.begin(), gen_paths.end());
+  const fs::path lang_root = fs::path("languages") / lang;
+
+  // Check 1: no path in both lists
+  for (const auto& f : hw_paths) {
+    if (gen_set.count(f)) {
+      err = "'" + f + "' appears in both handwrittenSources and generatedSources";
+      return false;
+    }
+  }
+
+  // Check 2: every declared handwritten file must exist on disk
+  for (const auto& f : hw_paths) {
+    if (!fs::exists(lang_root / f)) {
+      err = "declared handwritten file does not exist: " + (lang_root / f).string();
+      return false;
+    }
+  }
+
+  return true;
 }
 
 class GenCmd final : public Subcommand {
@@ -148,6 +192,15 @@ public:
 
     // Read manifest pieces (with defaults)
     const auto& M = *j;
+
+    // Validate integration ownership contract (GEN-1)
+    {
+      std::string verr;
+      if (!validate_integration_contract(lang, M, verr)) {
+        std::cerr << "GEN: integration contract error [" << lang << "]: " << verr << "\n";
+        return 2;
+      }
+    }
 
     auto J = [&](const char* key) -> const nlohmann::json& {
       static nlohmann::json empty;
@@ -730,8 +783,89 @@ public:
       if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
 
-    if (!wantAst && !wantSem && !wantLower && !wantLexer && !wantParser && !wantInit && !wantTools) {
+    const bool anyGenStep = wantAst || wantSem || wantLower || wantLexer
+                          || wantParser || wantInit || wantTools || wantFmt;
+    if (!anyGenStep) {
       std::cout << "Nothing to generate (all modes disabled).\n";
+    }
+
+    // ---- GEN-2: Emit generated_files.json ----
+    // Scans every non-bootstrapOnly artifact output directory and records the
+    // (src, dst) pair for every generated file.  'bucle submit' reads this index
+    // to promote exactly the files that were generated, without touching handwritten
+    // sources declared in manifest.integration.handwrittenSources.
+    if (anyGenStep && M.contains("submit") && M.at("submit").is_object()
+        && M.at("submit").contains("artifacts") && M.at("submit").at("artifacts").is_object())
+    {
+      const auto& Jsubmit = M.at("submit");
+
+      // Resolve source / destination roots, substituting ${language}.
+      auto expand_lang = [&](std::string s) {
+        std::string tok = "${language}";
+        for (std::size_t p; (p = s.find(tok)) != std::string::npos;)
+          s.replace(p, tok.size(), lang);
+        return s;
+      };
+      const fs::path gen_root(expand_lang(
+          S(JG(Jsubmit, "sourceRoot"), ("out/generated/languages/" + lang).c_str())));
+      const fs::path dst_root(expand_lang(
+          S(JG(Jsubmit, "destRoot"), ("languages/" + lang).c_str())));
+
+      nlohmann::json index;
+      index["language"] = lang;
+      nlohmann::json file_list = nlohmann::json::array();
+
+      for (auto it = Jsubmit.at("artifacts").begin();
+                it != Jsubmit.at("artifacts").end(); ++it)
+      {
+        const std::string art_key = it.key();
+        const auto& art_val = it.value();
+        if (!art_val.is_object()) continue;
+
+        // Skip bootstrap-only artifacts — they are not part of regular gen output.
+        if (art_val.contains("bootstrapOnly") && art_val.at("bootstrapOnly").is_boolean()
+            && art_val.at("bootstrapOnly").get<bool>())
+          continue;
+
+        const std::string art_from = art_val.contains("from") && art_val.at("from").is_string()
+                                     ? art_val.at("from").get<std::string>() : art_key;
+        const std::string art_to   = art_val.contains("to")   && art_val.at("to").is_string()
+                                     ? art_val.at("to").get<std::string>()   : art_key;
+
+        const fs::path src_dir = gen_root / art_from;
+        const fs::path dst_dir = (art_to == "." || art_to.empty())
+                                  ? dst_root
+                                  : dst_root / art_to;
+
+        if (!fs::exists(src_dir) || !fs::is_directory(src_dir)) continue;
+
+        std::error_code ec;
+        for (const auto& entry : fs::recursive_directory_iterator(src_dir, ec)) {
+          if (!entry.is_regular_file()) continue;
+          const fs::path rel = fs::relative(entry.path(), src_dir);
+          nlohmann::json fentry;
+          fentry["artifact"] = art_key;
+          fentry["src"] = (src_dir / rel).generic_string();
+          fentry["dst"] = (dst_dir / rel).generic_string();
+          file_list.push_back(std::move(fentry));
+        }
+      }
+
+      index["generated"] = std::move(file_list);
+
+      const fs::path index_path = gen_root / "generated_files.json";
+      std::string idx_err;
+      if (!ensure_parent_dir(index_path, &idx_err)) {
+        std::cerr << "Warning: cannot create directory for generated_files.json: " << idx_err << "\n";
+      } else {
+        std::ofstream idx_out(index_path, std::ios::binary | std::ios::trunc);
+        if (idx_out) {
+          idx_out << index.dump(2) << '\n';
+          std::cout << "Generated index: " << index_path.string() << '\n';
+        } else {
+          std::cerr << "Warning: cannot write " << index_path.string() << "\n";
+        }
+      }
     }
 
     return 0;

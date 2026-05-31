@@ -125,6 +125,35 @@
     "outRoot": "out/generated/languages/buchar/tools"
   },
 
+  "integration": {
+    "handwrittenSources": [
+      "sem/src/json_hooks.cpp",
+      "sem/include/bucle/langs/buchar/sem/json_hooks.hpp",
+      "lowering/src/lower_hooks.cpp",
+      "lowering/src/buchar_runtime.cpp",
+      "lowering/src/context.cpp",
+      "lowering/src/lower_ops.cpp",
+      "lowering/src/dynamic_lowerer.cpp",
+      "lowering/include/bucle/langs/buchar/lowering/context.hpp",
+      "lowering/include/bucle/langs/buchar/lowering/lower_ops.hpp",
+      "lowering/include/bucle/langs/buchar/lowering/lower_hooks.hpp",
+      "interface/src/buchar_control_panel.cpp",
+      "interface/src/provider_adapter.cpp",
+      "interface/src/lowering_entrypoint.cpp",
+      "cmake/buchar_init.cmake"
+    ],
+    "generatedSources": [
+      "sem/src/package.cpp",
+      "sem/src/passes.cpp",
+      "sem/include/bucle/langs/buchar/sem/package.hpp",
+      "sem/include/bucle/langs/buchar/sem/passes.hpp",
+      "lowering/src/lowering_engine.cpp",
+      "lowering/src/package.cpp",
+      "lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp",
+      "lowering/include/bucle/langs/buchar/lowering/package.hpp"
+    ]
+  },
+
   "submit": {
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
@@ -135,7 +164,7 @@
       "lexer":         { "from": "lexer",         "to": "lexer"    },
       "parser":        { "from": "parser",        "to": "parser"   },
       "init":          { "from": "init",          "to": "."        },
-      "init-scaffold": { "from": "init/scaffold", "to": "."        },
+      "init-scaffold": { "from": "init/scaffold", "to": ".", "bootstrapOnly": true },
       "tools":         { "from": "tools",         "to": "tools"    }
     },
     "backup": false,

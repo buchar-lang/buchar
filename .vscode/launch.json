@@ -114,19 +114,20 @@
       "program": "${command:cmake.launchTargetPath}",
       "args": [
         "compile",
-        "--language", "pascalli",
-        //"--language", "buchar",
+        //"--language", "pascalli",
+        "--language", "buchar",
         "--mode", "dynamic",
         //"--mode", "hardcoded",
-        "--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
-        //"--syntax", "${workspaceFolder}/languages/buchar/grammar/buchar.bgsyn",
+        //"--syntax", "${workspaceFolder}/languages/pascalli/grammar/pascalli.bgsyn",
+        "--syntax", "${workspaceFolder}/languages/buchar/grammar/buchar.bgsyn",
         "--languages-dir", "${workspaceFolder}/languages",
         "--print-ast",
         "--print-flattened=false",
         "--print-bir",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
+        "${workspaceFolder}/tests/buchar/sem/t01_hello_int/main.bu"
+        //"${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
         //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
         //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],
@@ -178,6 +179,22 @@
         "--output-dir", "out/ir",
         "--emit", "exe",
         "${workspaceFolder}/examples/bubas/04_compute_pi_nmax/main.bas"
+      ],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "preLaunchTask": "CMake: build"
+    },
+    {
+      "name": "Run buchar compile",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${command:cmake.launchTargetPath}",
+      "args": [
+        "compile",
+        "--output-dir", "out/ir",
+        "--emit", "exe",
+        "${workspaceFolder}/tests/buchar/sem/t01_hello_int/main.bu"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

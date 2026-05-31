@@ -48,6 +48,57 @@ final source of truth.
 | LLVM backend | `src/llvm/`, LLVM integration code | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |
 | Submit behavior | `languages/<lang>/manifest.json`, `src/tools/bucle/commands/submit_command.*` | promoted files under `languages/<lang>/` | targeted `bucle submit --what <artifact>` |
 
+## Integration Contract Fields
+
+Each language declares file ownership through three canonical JSON contracts.
+The `bucle gen` command validates the `integration` block at the start of every
+run and rejects violations as fatal errors.
+
+### manifest.json — `"integration"` block
+
+```json
+"integration": {
+  "handwrittenSources": ["<lang-relative path to every .cpp/.hpp that must never be generated>"],
+  "generatedSources":   ["<lang-relative path to every file that bucle gen produces>"]
+}
+```
+
+Validation rules:
+- No path may appear in both lists.
+- Every path in `handwrittenSources` must exist on disk under `languages/<lang>/`.
+
+### `*_sem.json` — `"extensions"` block
+
+```json
+"extensions": {
+  "hookHeader":    "<include path for the sem hook declaration header>",
+  "hookRegistrar": "<C++ function name that registers all sem hooks>"
+}
+```
+
+`hookHeader` is an include-style path (e.g. `bucle/langs/pascalli/sem/json_hooks.hpp`).
+The corresponding file must appear in `manifest.json integration.handwrittenSources`.
+`hookRegistrar` names the explicit registrar function created during GEN-5/6/7 migration.
+
+### `*_lower.json` — `"extensions"` and `"tierCOpcodes"` blocks
+
+```json
+"extensions": {
+  "contextType":      "<fully qualified LoweringContext subclass, if any>",
+  "opcodeHeader":     "<include path for Tier C op declaration header, if any>",
+  "opcodeRegistrar":  "<C++ function that registers dynamic opcodes and dispatcher>",
+  "runtimeRegistrar": "<C++ function that calls registerLanguageRuntime>"
+},
+"tierCOpcodes": [
+  { "name": "<opcode id from lower.json nodeHooks>", "kind": "expr|stmt" }
+]
+```
+
+`tierCOpcodes` lists every Tier C (language-specific) lowering opcode.
+Languages with only Tier A/B ops declare `"tierCOpcodes": []`.
+GEN-4 will enforce that every entry here has coverage in the dynamic dispatcher,
+the hardcoded engine supplement, and the JSON `nodeHooks`.
+
 ## Language Status Snapshot
 
 | Language | Manifest path | Current documented pipeline scope |

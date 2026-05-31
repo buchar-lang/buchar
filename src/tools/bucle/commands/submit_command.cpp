@@ -1,8 +1,8 @@
 // =============================================
 // File: src\tools\bucle\commands\submit_command.cpp
 // =============================================
-// This file is part of the Buchar and Bucle Project (c) 1995-2025 North Bohemian Computing Factory
-// Bucle's Unified Chassis for Language Engineering
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCLE's Unified Chassis for Language Engineering
 
 #include "submit_command.hpp"
 #include "../cli/args.hpp"
@@ -10,7 +10,7 @@
 
 #include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/fs_utils.hpp>
-#include <bucle/util/json_wrapper.hpp> // nlohmann::json wrapper
+#include <bucle/util/json_wrapper.hpp>
 
 #include <cxxopts.hpp>
 #include <filesystem>
@@ -18,12 +18,8 @@
 #include <fstream>
 #include <string>
 #include <vector>
-#include <chrono>
-#include <iomanip>
-#include <sstream>
+#include <unordered_set>
 #include <optional>
-#include <map>
-#include <unordered_map>
 
 namespace fs = std::filesystem;
 
@@ -31,62 +27,68 @@ namespace bucle::cli {
 
 using bucle::cli::fsutil::file_exists;
 using bucle::cli::fsutil::dir_exists;
-using bucle::cli::fsutil::rm_tree_quiet;
-using bucle::cli::fsutil::copy_tree_overwrite;
-using bucle::cli::fsutil::timestamp_yyyymmdd_hhmmss;
-using bucle::cli::fsutil::expand_vars;
+using bucle::cli::fsutil::ensure_parent_dir;
 
-// ----------------- small helpers -----------------
+// ---- helpers ----
 
 static int print_usage_and_exit(const cxxopts::Options& opts, int code = 0) {
   std::cout << opts.help() << "\n";
   return code;
 }
 
-static std::string yesno_lower(std::string s) {
+static std::string lower_str(std::string s) {
   for (auto& c : s) c = static_cast<char>(::tolower(static_cast<unsigned char>(c)));
   return s;
 }
 
-static std::optional<bool> parse_yes_no(const std::string& s) {
-  auto v = yesno_lower(s);
-  if (v == "yes" || v == "y" || v == "true"  || v == "1") return true;
-  if (v == "no"  || v == "n" || v == "false" || v == "0") return false;
-  return std::nullopt;
+// Build the set of handwritten destination paths (repo-relative) from the
+// manifest integration block.  Used for collision detection.
+static std::unordered_set<std::string> load_handwritten_set(
+    const std::string& lang, const nlohmann::json& manifest)
+{
+  std::unordered_set<std::string> result;
+  if (!manifest.contains("integration")) return result;
+  const auto& integ = manifest.at("integration");
+  if (!integ.contains("handwrittenSources")) return result;
+  for (const auto& f : integ.at("handwrittenSources")) {
+    if (f.is_string()) {
+      // Convert language-relative path to repo-relative.
+      result.insert((fs::path("languages") / lang / f.get<std::string>()).generic_string());
+    }
+  }
+  return result;
 }
 
-// ----------------- command -----------------
+// ---- SubmitCmd ----
 
 class SubmitCmd final : public Subcommand {
 public:
   const char* name() const override { return "submit"; }
-  const char* help() const override { return "Submit (promote) generated frontend artifacts from out/ to languages/."; }
+  const char* help() const override {
+    return "Submit (promote) generated artifacts from the generated_files.json index "
+           "into the stable language tree.";
+  }
 
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("bucle submit",
-                          "Submit development frontend artifacts from out/generated/languages/<lang>/... "
-                          "into languages/<lang>/... (overridable by manifest or CLI).");
+        "Promote generated files from out/generated/languages/<lang>/ into\n"
+        "languages/<lang>/ using the generated_files.json index emitted by\n"
+        "'bucle gen'.  Only files listed in the index are touched; handwritten\n"
+        "sources declared in manifest.integration.handwrittenSources are never\n"
+        "overwritten.");
 
     opts.add_options()
-        ("l,language", "Language id, e.g. 'bucle'. If omitted, try to read from manifest.",
+        ("l,language", "Language id",
             cxxopts::value<std::string>()->default_value(""))
-        ("m,manifest", "Path to language manifest.json. Defaults to languages/<lang>/manifest.json.",
+        ("m,manifest", "Path to manifest.json (default: languages/<lang>/manifest.json)",
             cxxopts::value<std::string>()->default_value(""))
-        ("from", "Override source root. Default: out/generated/languages/<lang> or manifest.submit.sourceRoot.",
-            cxxopts::value<std::string>()->default_value(""))
-        ("to", "Override destination root. Default: languages/<lang> or manifest.submit.destRoot.",
-            cxxopts::value<std::string>()->default_value(""))
-        ("w,what", "Which artifacts to submit: all or a manifest artifact name such as ast|lexer|parser. Default: all.",
+        ("w,what", "Artifact to submit: all | <artifact-name> (default: all)",
             cxxopts::value<std::string>()->default_value("all"))
-        // booleans: presence => true; allow explicit --backup=false, --clean=false
-        ("backup", "Make a backup of destination subtree before overwriting",
-            cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
-        ("clean", "Completely erase selected destination artifact subtrees before copying.",
+        ("clean",  "Delete each indexed destination file before copying",
             cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("h,help", "Show help");
 
     auto ap = make_argv("bucle submit", args);
-
     cxxopts::ParseResult res;
     try {
       res = opts.parse(ap.argc, ap.argv.data());
@@ -96,196 +98,173 @@ public:
     }
     if (res.count("help")) return print_usage_and_exit(opts, 0);
 
-    // ---- Gather CLI values
     std::string lang   = res["language"].as<std::string>();
     std::string manIn  = res["manifest"].as<std::string>();
-    std::string fromOv = res["from"].as<std::string>();
-    std::string toOv   = res["to"].as<std::string>();
-    std::string what   = yesno_lower(res["what"].as<std::string>());
+    std::string what   = lower_str(res["what"].as<std::string>());
+    bool do_clean      = res["clean"].as<bool>();
 
-    // ---- Resolve manifest path + load JSON
-    // If lang missing but manifest provided, we try to read lang from manifest.
-    fs::path manifest_path;
-    if (!manIn.empty()) {
-      manifest_path = manIn;
-    }
-
-    // If manifest not provided, infer from lang (required for inference).
-    if (manifest_path.empty() && lang.empty()) {
-      std::cerr << "Either --language or --manifest must be provided.\n";
+    // Hard error: --clean --what all is still explicitly rejected to prevent
+    // accidental bulk deletion.
+    if (do_clean && what == "all") {
+      std::cerr << "SUBMIT: --clean --what all is not allowed.\n"
+                << "  Use a specific artifact name with --clean, "
+                << "or omit --clean for a safe copy-only run.\n";
       return 2;
     }
-    if (manifest_path.empty()) {
-      manifest_path = fs::path("languages") / lang / "manifest.json";
-    }
+
+    // ---- Load manifest ----
+    fs::path manifest_path = manIn.empty()
+        ? (fs::path("languages") / lang / "manifest.json")
+        : fs::path(manIn);
 
     if (!file_exists(manifest_path)) {
       std::cerr << "Manifest not found: " << manifest_path.string() << "\n";
       return 2;
     }
 
-    nlohmann::json j;
+    nlohmann::json manifest;
     try {
-      std::ifstream is(manifest_path);
-      is >> j;
+      std::ifstream is(manifest_path, std::ios::binary);
+      is >> manifest;
     } catch (const std::exception& e) {
       std::cerr << "Failed to parse manifest: " << e.what() << "\n";
       return 2;
     }
 
-    // If lang still empty, try to read from manifest.language
     if (lang.empty()) {
-      if (j.contains("language") && j["language"].is_string()) {
-        lang = j["language"].get<std::string>();
-      } else {
-        std::cerr << "Missing --lang and manifest.language.\n";
+      if (manifest.contains("language") && manifest.at("language").is_string())
+        lang = manifest.at("language").get<std::string>();
+      else {
+        std::cerr << "Missing --language and manifest.language is absent.\n";
         return 2;
       }
     }
 
-    // Vars for ${...} expansion
-    std::unordered_map<std::string, std::string> vars = {
-      {"language", lang}
-    };
-    // Wire generator.outRoot into vars if present
-    std::string genOutRoot;
-    if (j.contains("generator") && j["generator"].contains("outRoot") && j["generator"]["outRoot"].is_string()) {
-      genOutRoot = j["generator"]["outRoot"].get<std::string>();
-      genOutRoot = expand_vars(genOutRoot, {{"outRoot", genOutRoot}, {"language", lang}});
-      vars["generator.outRoot"] = genOutRoot; // in case someone uses ${generator.outRoot}
-      vars["outRoot"] = genOutRoot;           // maintain your existing convention
+    // ---- Load generated_files.json ----
+    const fs::path index_path =
+        fs::path("out") / "generated" / "languages" / lang / "generated_files.json";
+
+    if (!file_exists(index_path)) {
+      std::cerr << "SUBMIT: index not found: " << index_path.string() << "\n"
+                << "  Run 'bucle gen --language " << lang << "' first.\n";
+      return 3;
     }
 
-    // Read submit defaults from manifest if present
-    std::string srcRoot, dstRoot;
-    std::map<std::string, std::pair<std::string, std::string>> artifacts;
-    artifacts["lexer"]  = {"lexer", "lexer"};
-    artifacts["parser"] = {"parser", "parser"};
+    nlohmann::json index;
+    try {
+      std::ifstream is(index_path, std::ios::binary);
+      is >> index;
+    } catch (const std::exception& e) {
+      std::cerr << "Failed to parse generated_files.json: " << e.what() << "\n";
+      return 3;
+    }
 
-    if (j.contains("submit") && j["submit"].is_object()) {
-      const auto& s = j["submit"];
-      if (s.contains("sourceRoot") && s["sourceRoot"].is_string())
-        srcRoot = expand_vars(s["sourceRoot"].get<std::string>(), vars);
-      if (s.contains("destRoot") && s["destRoot"].is_string())
-        dstRoot = expand_vars(s["destRoot"].get<std::string>(), vars);
+    if (!index.contains("generated") || !index.at("generated").is_array()) {
+      std::cerr << "SUBMIT: malformed generated_files.json (missing 'generated' array).\n";
+      return 3;
+    }
 
-      if (s.contains("artifacts") && s["artifacts"].is_object()) {
-        artifacts.clear();
-        for (auto it = s["artifacts"].begin(); it != s["artifacts"].end(); ++it) {
-          if (!it.value().is_object()) continue;
-          std::string from = it.key();
-          std::string to = it.key();
-          if (it.value().contains("from") && it.value()["from"].is_string()) from = it.value()["from"].get<std::string>();
-          if (it.value().contains("to")   && it.value()["to"].is_string())   to   = it.value()["to"].get<std::string>();
-          artifacts[it.key()] = {from, to};
+    // ---- Validate --what against known artifact names ----
+    if (what != "all") {
+      bool found = false;
+      for (const auto& entry : index.at("generated")) {
+        if (entry.contains("artifact") && entry.at("artifact").is_string()
+            && entry.at("artifact").get<std::string>() == what) {
+          found = true; break;
         }
       }
-    }
-
-    if (what != "all" && artifacts.find(what) == artifacts.end()) {
-      std::cerr << "Invalid --what value: " << what << " (expected all";
-      for (const auto& kv : artifacts) {
-        std::cerr << "|" << kv.first;
-      }
-      std::cerr << ")\n";
-      return 2;
-    }
-
-    // Fill defaults when submit section is absent/partial
-    if (srcRoot.empty()) {
-      srcRoot = !genOutRoot.empty()
-                  ? genOutRoot
-                  : (fs::path("out") / "generated" / "languages" / lang).string();
-    }
-    if (dstRoot.empty()) {
-      dstRoot = (fs::path("languages") / lang).string();
-    }
-
-    // Apply CLI overrides
-    if (!fromOv.empty()) srcRoot = fromOv;
-    if (!toOv.empty())   dstRoot = toOv;
-
-    // --- backup / clean precedence resolution ---
-    // 1) hard defaults
-    bool do_backup = false; // default: no
-    bool do_clean  = false; // default: no (use --clean to enable)
-
-    // 2) manifest overrides defaults (if present)
-    if (j.contains("submit") && j["submit"].is_object()) {
-    const auto& s = j["submit"];
-    if (s.contains("backup") && s["backup"].is_boolean())
-        do_backup = s["backup"].get<bool>();
-    if (s.contains("clean") && s["clean"].is_boolean())
-        do_clean = s["clean"].get<bool>();
-    }
-
-    // 3) CLI overrides manifest *only if the user actually passed the flag*
-    if (res.count("backup") > 0) do_backup = res["backup"].as<bool>();
-    if (res.count("clean")  > 0) do_clean  = res["clean"].as<bool>();
-
-    // Build final plan
-    struct ArtifactPlan { std::string name; fs::path src; fs::path dst; };
-    std::vector<ArtifactPlan> plan;
-
-    if (what == "all") {
-      for (const auto& kv : artifacts) {
-        ArtifactPlan p{ kv.first, fs::path(srcRoot) / kv.second.first, fs::path(dstRoot) / kv.second.second };
-        plan.push_back(std::move(p));
-      }
-    } else {
-      const auto it = artifacts.find(what);
-      ArtifactPlan p{ it->first, fs::path(srcRoot) / it->second.first, fs::path(dstRoot) / it->second.second };
-      plan.push_back(std::move(p));
-    }
-
-    // Validate sources exist
-    for (const auto& p : plan) {
-      if (!dir_exists(p.src)) {
-        std::cerr << "Source directory does not exist: " << p.src.string() << "\n";
-        return 3;
+      if (!found) {
+        std::cerr << "SUBMIT: artifact '" << what << "' not found in generated_files.json.\n"
+                  << "  Available: run 'bucle gen --language " << lang
+                  << "' and check the index.\n";
+        return 2;
       }
     }
 
-    // Optional backup
-    if (do_backup) {
-      const fs::path backup_root = fs::path(dstRoot) / ".backup" / timestamp_yyyymmdd_hhmmss();
-      std::cout << "[submit] Creating backup at: " << backup_root.string() << "\n";
-      for (const auto& p : plan) {
-        if (dir_exists(p.dst)) {
-          const fs::path bdst = backup_root / p.name;
-          std::cout << "  - backup " << p.dst.string() << " -> " << bdst.string() << "\n";
-          try {
-            copy_tree_overwrite(p.dst, bdst);
-          } catch (const std::exception& e) {
-            std::cerr << "Backup failed: " << e.what() << "\n";
-            return 4;
+    // ---- Build filtered list ----
+    struct FileOp { std::string src; std::string dst; };
+    std::vector<FileOp> ops;
+
+    for (const auto& entry : index.at("generated")) {
+      if (!entry.contains("artifact") || !entry.contains("src") || !entry.contains("dst"))
+        continue;
+      if (!entry.at("artifact").is_string() || !entry.at("src").is_string()
+          || !entry.at("dst").is_string())
+        continue;
+
+      if (what != "all" && entry.at("artifact").get<std::string>() != what) continue;
+
+      ops.push_back({ entry.at("src").get<std::string>(),
+                      entry.at("dst").get<std::string>() });
+    }
+
+    if (ops.empty()) {
+      std::cout << "[submit] Nothing to submit for --what " << what << ".\n";
+      return 0;
+    }
+
+    // ---- Collision check against handwritten sources ----
+    const auto hw_set = load_handwritten_set(lang, manifest);
+    for (const auto& op : ops) {
+      const std::string dst_generic = fs::path(op.dst).generic_string();
+      if (hw_set.count(dst_generic)) {
+        std::cerr << "SUBMIT: collision — destination is declared handwritten:\n"
+                  << "  dst:  " << op.dst << "\n"
+                  << "  This file must not be overwritten by 'bucle submit'.\n"
+                  << "  Either fix the generator to not produce this path, or\n"
+                  << "  remove it from manifest.integration.handwrittenSources.\n";
+        return 4;
+      }
+    }
+
+    // ---- Optional clean: delete indexed destination files only ----
+    if (do_clean) {
+      std::cout << "[submit] Cleaning indexed destination files:\n";
+      for (const auto& op : ops) {
+        const fs::path dst(op.dst);
+        if (fs::exists(dst)) {
+          std::error_code ec;
+          fs::remove(dst, ec);
+          if (ec) {
+            std::cerr << "  Warning: cannot remove " << op.dst << ": " << ec.message() << "\n";
+          } else {
+            std::cout << "  - removed " << op.dst << "\n";
           }
         }
       }
     }
 
-    // Clean destination subtrees (only the declared subfolders)
-    if (do_clean) {
-      std::cout << "[submit] Cleaning destination subfolders:\n";
-      for (const auto& p : plan) {
-        std::cout << "  - erase " << p.dst.string() << "\n";
-        rm_tree_quiet(p.dst);
-      }
-    }
+    // ---- Copy files one by one ----
+    std::cout << "[submit] Submitting " << ops.size() << " file(s) (--what " << what << "):\n";
+    int copied = 0;
+    for (const auto& op : ops) {
+      const fs::path src(op.src);
+      const fs::path dst(op.dst);
 
-    // Copy artifacts
-    std::cout << "[submit] Submitting artifacts:\n";
-    for (const auto& p : plan) {
-      std::cout << "  - " << p.name << ": " << p.src.string() << " -> " << p.dst.string() << "\n";
-      try {
-        copy_tree_overwrite(p.src, p.dst);
-      } catch (const std::exception& e) {
-        std::cerr << "Copy failed: " << e.what() << "\n";
+      if (!fs::exists(src)) {
+        std::cerr << "  Warning: source not found, skipping: " << op.src << "\n";
+        continue;
+      }
+
+      std::string pe;
+      if (!ensure_parent_dir(dst, &pe)) {
+        std::cerr << "  Error: cannot create parent dir for " << op.dst << ": " << pe << "\n";
         return 5;
       }
+
+      std::error_code ec;
+      fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+      if (ec) {
+        std::cerr << "  Error: copy failed " << op.src << " -> " << op.dst
+                  << ": " << ec.message() << "\n";
+        return 5;
+      }
+
+      std::cout << "  " << op.src << "\n    -> " << op.dst << "\n";
+      ++copied;
     }
 
-    std::cout << "[submit] Done.\n";
+    std::cout << "[submit] Done. " << copied << " file(s) promoted.\n";
     return 0;
   }
 };

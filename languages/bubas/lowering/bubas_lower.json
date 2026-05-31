@@ -4,6 +4,45 @@
   "cppNamespace": "bucle::langs::bubas::lowering",
   "generatedOutRoot": "out/generated/languages/bubas/lowering",
 
+  "extensions": {
+    "contextType": "::bucle::langs::bubas::lowering::Context",
+    "opcodeHeader": "bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
+    "opcodeRegistrar": "registerBubasLoweringExtensions",
+    "runtimeRegistrar": "registerBubasRuntime"
+  },
+
+  "tierCOpcodes": [
+    { "name": "emit_raw_cstr",                    "kind": "expr" },
+    { "name": "emit_f64_const",                   "kind": "expr" },
+    { "name": "emit_f64_unary",                   "kind": "expr" },
+    { "name": "emit_f64_binary",                  "kind": "expr" },
+    { "name": "load_f64_var",                     "kind": "expr" },
+    { "name": "lower_bubas_array_access",         "kind": "expr" },
+    { "name": "lower_bubas_string_literal",       "kind": "expr" },
+    { "name": "lower_bubas_identifier",           "kind": "expr" },
+    { "name": "lower_bubas_binary_op",            "kind": "expr" },
+    { "name": "lower_bubas_string_unary_fn",      "kind": "expr" },
+    { "name": "lower_bubas_string_arg_numeric_fn","kind": "expr" },
+    { "name": "lower_bubas_fn_call",              "kind": "expr" },
+    { "name": "lower_bubas_numeric_unary_fn",     "kind": "expr" },
+    { "name": "lower_bubas_rnd",                  "kind": "expr" },
+    { "name": "lower_sm_for",                     "kind": "stmt" },
+    { "name": "lower_sm_next",                    "kind": "stmt" },
+    { "name": "lower_sm_program",                 "kind": "stmt" },
+    { "name": "lower_sm_goto",                    "kind": "stmt" },
+    { "name": "lower_sm_gosub",                   "kind": "stmt" },
+    { "name": "lower_sm_return",                  "kind": "stmt" },
+    { "name": "lower_basic_if",                   "kind": "stmt" },
+    { "name": "lower_f64_assign",                 "kind": "stmt" },
+    { "name": "lower_basic_stop",                 "kind": "stmt" },
+    { "name": "lower_basic_print",                "kind": "stmt" },
+    { "name": "lower_basic_program",              "kind": "stmt" },
+    { "name": "lower_bubas_dim",                  "kind": "stmt" },
+    { "name": "lower_bubas_assign",               "kind": "stmt" },
+    { "name": "lower_bubas_def_fn",               "kind": "stmt" },
+    { "name": "lower_bubas_input",                "kind": "stmt" }
+  ],
+
   "hooks": {
   },
 
