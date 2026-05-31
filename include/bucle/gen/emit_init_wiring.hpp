@@ -27,6 +27,8 @@ struct InitEmitOptions {
   // scaffold section (manifest.scaffold)
   bool scaffoldEnabled = false;    // emit scaffold stub files (B2-2 through B2-5)
   std::string lowerContextComment; // hint comment for the Hooks struct in context.hpp stub
+  // GEN-3: full manifest JSON for cmake and registry wrapper generation
+  nlohmann::json manifest;         // the complete manifest.json object (optional; enables manifest-driven cmake)
 };
 
 struct InitEmitResult {

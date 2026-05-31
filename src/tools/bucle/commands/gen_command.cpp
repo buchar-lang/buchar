@@ -465,6 +465,7 @@ public:
                              ("out/generated/languages/" + lang + "/init").c_str());
       initOpt.acronym   = S(J("acronym"), "BUCLE's Unified Chassis for Language Engineering");
       initOpt.language  = lang;
+      initOpt.manifest  = M;
       initOpt.passAliases = JG(Jinit, "passAliases");
       initOpt.defaultPlan = STRVEC(JG(Jinit, "defaultPassPlan"));
       initOpt.lexerFunc   = S(JG(Jlexer, "func"), ("make" + lang + "LexerSpec").c_str());
