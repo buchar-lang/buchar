@@ -14,8 +14,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -678,7 +680,9 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
-  os << I << "// Unhandled sem opcode: " << op << "\n";
+  std::cerr << "GEN: unhandled sem opcode '" << op << "'"
+            << " — add handling to emit_sem_passes.cpp\n";
+  std::exit(2);
 }
 
 // --- Shared helper block emitter ---

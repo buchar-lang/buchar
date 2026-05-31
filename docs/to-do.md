@@ -175,25 +175,7 @@ GEN-3 complete — see `done.md`.
 
 ---
 
-#### GEN-4 — Harden emitters: errors instead of silent stubs
-
-Scope: replace `// Unhandled` silent no-ops in semantic and lowering emitters with
-generator-time hard errors; enforce the three-site rule mechanically.
-
-- `src/gen/emit_sem_passes.cpp`: any sem opcode present in `*_sem.json` but absent
-  from the emitter causes `bucle gen` to exit non-zero with a named diagnostic
-- `src/gen/emit_lower_package.cpp`: same for lowering opcodes; also enforce for every
-  Tier C op declared in `"tierCOpcodes"` that all four sites are present:
-  1. JSON declaration in `*_lower.json`
-  2. handwritten header declares the implementation function
-  3. generated dynamic registry wires the dispatcher
-  4. generated hardcoded engine calls the implementation
-- Add a regeneration-idempotence check to the test harness: `bucle gen + bucle submit`
-  followed by `git diff --exit-code` must be clean for all three languages; a second
-  cycle must also be clean
-
-Validation: `bucle gen --language pascalli` fails on the three missing set-semantics
-opcodes (expected; this is the GEN-5 trigger). BUBAS and BUCHAR gen pass clean.
+GEN-4 complete — see `done.md`.
 
 ---
 

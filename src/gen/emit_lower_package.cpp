@@ -14,8 +14,10 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -746,7 +748,10 @@ void emit_lower_step_body(std::ostringstream& os,
   if (language == "buchar" && emit_lower_step_body_buchar(os, step))
     return;
 
-  os << I << "// Unhandled lowering opcode: " << op << "\n";
+  std::cerr << "GEN: unhandled lowering opcode '" << op
+            << "' (language: " << language << ")"
+            << " — add handling to emit_lower_package.cpp\n";
+  std::exit(2);
 }
 
 // ---- Engine header emitter ----
@@ -857,12 +862,47 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
   return os.str();
 }
 
+// ---- GEN-4: Tier C contract validation (site 2 — opcodeHeader existence) ----
+// Verifies that when tierCOpcodes are declared in lower.json, the opcodeHeader
+// referenced in extensions actually exists on disk.  Exits non-zero if not.
+static void validate_tier_c_contract(const ::bucle::lower::LoweringPackage& pkg) {
+  if (!pkg.raw.contains("tierCOpcodes") || !pkg.raw.at("tierCOpcodes").is_array()
+      || pkg.raw.at("tierCOpcodes").empty())
+    return;  // no Tier C ops declared — nothing to check
+
+  if (!pkg.raw.contains("extensions") || !pkg.raw.at("extensions").is_object())
+    return;  // no extensions block — cannot check
+
+  const auto& ext = pkg.raw.at("extensions");
+  if (!ext.contains("opcodeHeader") || !ext.at("opcodeHeader").is_string())
+    return;  // no opcodeHeader declared — cannot check
+
+  const std::string hdr = ext.at("opcodeHeader").get<std::string>();
+  // opcodeHeader is an include-style path, e.g.
+  // "bucle/langs/bubas/lowering/bubas_lower_ops.hpp"
+  // The file lives under languages/<lang>/lowering/include/<hdr>.
+  const fs::path hdrPath = fs::path("languages") / pkg.language
+                           / "lowering" / "include" / hdr;
+  if (!fs::exists(hdrPath)) {
+    std::cerr << "GEN: Tier C contract violation (site 2) for language '"
+              << pkg.language << "':\n"
+              << "  extensions.opcodeHeader not found on disk: "
+              << hdrPath.string() << "\n"
+              << "  Declared in " << pkg.language
+              << "_lower.json under extensions.opcodeHeader.\n"
+              << "  Complete the GEN-6/7 migration to create this header.\n";
+    std::exit(2);
+  }
+}
+
 } // namespace
 
 bool emit_lower_from_package(const ::bucle::lower::LoweringPackage& package,
                               const LowerEmitOptions& opt,
                               LowerEmitResult* result,
                               std::string* err) {
+  validate_tier_c_contract(package);  // GEN-4: exits non-zero on violation
+
   const fs::path outRoot(opt.outRoot);
   const fs::path includeDir =
       outRoot / "include" / "bucle" / "langs" / package.language / "lowering";
