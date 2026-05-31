@@ -659,6 +659,10 @@
                   "value": true
                 }
               }
+            },
+            {
+              "op": "hook_call",
+              "args": { "fn": "hook_forward_decl_mark" }
             }
           ],
           "control": "break_node_rules"
@@ -695,6 +699,10 @@
                   "value": true
                 }
               }
+            },
+            {
+              "op": "hook_call",
+              "args": { "fn": "hook_forward_decl_mark" }
             }
           ],
           "control": "break_node_rules"
@@ -2007,14 +2015,8 @@
           },
           "steps": [
             {
-              "op": "build_routine_type",
-              "args": {
-                "routineKind": "Procedure",
-                "parametersField": "PARAMETERS",
-                "paramBlockItemsField": "PARAMETERS",
-                "paramItemIdentifiersField": "IDENTIFIERS",
-                "identField": "IDENT"
-              }
+              "op": "hook_call",
+              "args": { "fn": "hook_procedure_decl_type" }
             },
             {
               "op": "set_value_category",
@@ -2045,15 +2047,8 @@
           },
           "steps": [
             {
-              "op": "build_routine_type",
-              "args": {
-                "routineKind": "Function",
-                "parametersField": "PARAMETERS",
-                "paramBlockItemsField": "PARAMETERS",
-                "paramItemIdentifiersField": "IDENTIFIERS",
-                "identField": "IDENT",
-                "returnTypeField": "RETURNTYPE"
-              }
+              "op": "hook_call",
+              "args": { "fn": "hook_function_decl_type" }
             },
             {
               "op": "set_value_category",

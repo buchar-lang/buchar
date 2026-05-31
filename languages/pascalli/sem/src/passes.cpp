@@ -27,7 +27,6 @@ namespace {
 
 // ---- Dispatch-level helpers — used by match conditions and walk functions.
 // Step body helpers (cfield, seq_items, extract_ident, etc.) have moved to sem_ops.cpp.
-// Set-type and binary-operator hooks have moved to json_hooks.cpp.
 
 static bool nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {
   std::string typeName;
@@ -52,26 +51,6 @@ static bool ident_role_eq(
   std::string r;
   n.getField("role", r);
   return r == role;
-}
-
-// First ITEM node from the head of a sequence (ITEM/NEXT linked list), or nullptr.
-static const ::bucle::ast::BaseASTNode*
-first_seq_item(const ::bucle::ast::BaseASTNode* head) {
-  if (!head) return nullptr;
-  const ::bucle::ast::BaseASTNode* item = nullptr;
-  head->getField("ITEM", item);
-  return item;
-}
-
-// True when a procedure or function declaration carries a "forward" implementation.
-static bool decl_is_forward(const ::bucle::ast::BaseASTNode& node) {
-  const ::bucle::ast::BaseASTNode* implNode = nullptr;
-  if (!node.getField("IMPLEMENTATION", implNode) || !implNode) return false;
-  const ::bucle::ast::BaseASTNode* item = nullptr;
-  if (!implNode->getField("ITEM", item) || !item) return false;
-  std::string text;
-  item->getFieldStr("text", text);
-  return text == "forward";
 }
 
 static void collect_children(
@@ -150,29 +129,13 @@ static bool pascalli_collect_decls_process(
   // rule: declare_procedure_symbol
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "IDENT", ::bucle::sem::SymbolKind::Procedure, encl, true);
-      if (decl_is_forward(node)) {
-        const ::bucle::ast::BaseASTNode* identNode = nullptr;
-        node.getField("IDENT", identNode);
-        if (identNode) {
-          auto symIt = sem.resolvedSymbol.find(identNode);
-          if (symIt != sem.resolvedSymbol.end() && symIt->second)
-            const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
-        }
-      }
+      hook_forward_decl_mark(_s);
       return true;
   }
   // rule: declare_function_symbol
   if (nmatch(node, "FunctionDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "IDENT", ::bucle::sem::SymbolKind::Function, encl, true);
-      if (decl_is_forward(node)) {
-        const ::bucle::ast::BaseASTNode* identNode = nullptr;
-        node.getField("IDENT", identNode);
-        if (identNode) {
-          auto symIt = sem.resolvedSymbol.find(identNode);
-          if (symIt != sem.resolvedSymbol.end() && symIt->second)
-            const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
-        }
-      }
+      hook_forward_decl_mark(_s);
       return true;
   }
   // rule: declare_parameters
@@ -327,104 +290,6 @@ static bool pascalli_resolve_types_process(
       ::bucle::sem::ops::impl_sem_resolve_subrange_type_spec(_s, "LOW", "HIGH");
       return true;
   }
-  // rule: set_type_specification
-  // Use field-presence detection as a reliable fallback independent of factory
-  // name lookup (which can fail when the factory hasn't registered the new type
-  // yet — e.g. when the AST registration .cpp is stale from an older build).
-  // SetTypeSpecASTNode is the only spec node with "element_type" that is not
-  // ArrayTypeSpecificationASTNode or PointerTypeASTNode (those are checked first
-  // with their own nmatch rules, but we guard here as well).
-  {
-    const ::bucle::ast::BaseASTNode* _elemChild = nullptr;
-    node.getField("ELEMENT_TYPE", _elemChild);
-    const bool _isSetSpec = _elemChild
-        && !nmatch(node, "ArrayTypeSpecificationASTNode")
-        && !nmatch(node, "PointerTypeASTNode");
-    if (_isSetSpec) {
-      const ::bucle::sem::Type* _elemTy = nullptr;
-      auto _eIt = sem.resolvedType.find(_elemChild);
-      if (_eIt != sem.resolvedType.end()) _elemTy = _eIt->second;
-      if (!_elemTy) _elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
-      long long _setLow = 0, _setHigh = 255;
-      switch (_elemTy->kind) {
-        case ::bucle::sem::TypeKind::Char:     _setLow = 0; _setHigh = 255; break;
-        case ::bucle::sem::TypeKind::Boolean:  _setLow = 0; _setHigh = 1;   break;
-        case ::bucle::sem::TypeKind::Byte:     _setLow = 0; _setHigh = 255; break;
-        case ::bucle::sem::TypeKind::Enum:     _setLow = 0; _setHigh = static_cast<long long>(_elemTy->enumValues.size()) - 1; break;
-        case ::bucle::sem::TypeKind::Subrange: _setLow = _elemTy->subrangeLow; _setHigh = _elemTy->subrangeHigh; break;
-        default: break;
-      }
-      sem.resolvedType[&node] = ::bucle::sem::helpers::ensureSetType(sem, _elemTy, _setLow, _setHigh);
-      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      return true;
-    }
-  }
-  if (nmatch(node, "SetTypeSpecASTNode")) {
-      const ::bucle::ast::BaseASTNode* setElemNode = nullptr;
-      node.getField("ELEMENT_TYPE", setElemNode);
-      const ::bucle::sem::Type* setElemTy = nullptr;
-      if (setElemNode) {
-        auto setElemIt = sem.resolvedType.find(setElemNode);
-        if (setElemIt != sem.resolvedType.end()) setElemTy = setElemIt->second;
-      }
-      if (!setElemTy) setElemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
-      long long setLow = 0, setHigh = 255;
-      switch (setElemTy->kind) {
-        case ::bucle::sem::TypeKind::Char:     setLow = 0; setHigh = 255; break;
-        case ::bucle::sem::TypeKind::Boolean:  setLow = 0; setHigh = 1;   break;
-        case ::bucle::sem::TypeKind::Byte:     setLow = 0; setHigh = 255; break;
-        case ::bucle::sem::TypeKind::Enum:     setLow = 0; setHigh = static_cast<long long>(setElemTy->enumValues.size()) - 1; break;
-        case ::bucle::sem::TypeKind::Subrange: setLow = setElemTy->subrangeLow; setHigh = setElemTy->subrangeHigh; break;
-        default: setLow = 0; setHigh = 255; break;
-      }
-      sem.resolvedType[&node] = ::bucle::sem::helpers::ensureSetType(sem, setElemTy, setLow, setHigh);
-      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      return true;
-  }
-  // rule: set_element_range_type — type = type of the low-bound expression
-  if (nmatch(node, "SetElementRangeASTNode")) {
-      const ::bucle::ast::BaseASTNode* lowNode = nullptr;
-      node.getField("LOW", lowNode);
-      if (lowNode) {
-        auto it = sem.resolvedType.find(lowNode);
-        if (it != sem.resolvedType.end() && it->second)
-          sem.resolvedType[&node] = it->second;
-      }
-      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      return true;
-  }
-  // rule: set_literal_type — infer set type from first element; empty '[]' → error
-  if (nmatch(node, "SetLiteralASTNode")) {
-      const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
-      node.getField("ELEMENTS", elemsHead);
-      const auto* firstElem = first_seq_item(elemsHead);
-      const ::bucle::sem::Type* setTy = nullptr;
-      if (!firstElem) {
-        setTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
-      } else {
-        const ::bucle::sem::Type* elemTy = nullptr;
-        auto it = sem.resolvedType.find(firstElem);
-        if (it != sem.resolvedType.end()) elemTy = it->second;
-        if (!elemTy || elemTy->kind == ::bucle::sem::TypeKind::Error)
-          elemTy = ::bucle::sem::helpers::ensureBuiltinType(sem, "error");
-        long long low = 0, high = 255;
-        if (elemTy->kind == ::bucle::sem::TypeKind::Subrange) {
-          low = elemTy->subrangeLow; high = elemTy->subrangeHigh;
-        } else if (elemTy->kind == ::bucle::sem::TypeKind::Enum) {
-          high = static_cast<long long>(elemTy->enumValues.size()) - 1;
-        } else if (elemTy->kind == ::bucle::sem::TypeKind::Boolean) {
-          high = 1;
-        } else if (elemTy->kind == ::bucle::sem::TypeKind::Byte) {
-          high = 255;
-        }
-        setTy = (elemTy->kind == ::bucle::sem::TypeKind::Error)
-                ? elemTy
-                : ::bucle::sem::helpers::ensureSetType(sem, elemTy, low, high);
-      }
-      sem.resolvedType[&node] = setTy;
-      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
-      return true;
-  }
   // rule: field_access_type
   if (nmatch(node, "FieldAccessASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");
@@ -432,6 +297,24 @@ static bool pascalli_resolve_types_process(
   // rule: pointer_type_specification
   if (nmatch(node, "PointerTypeASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_pointer_type_spec(_s, "ELEMENT_TYPE");
+  }
+  // rule: set_type_specification
+  if (nmatch(node, "SetTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_set_type_spec(_s, "ELEMENT_TYPE");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
+  }
+  // rule: set_element_range_type
+  if (nmatch(node, "SetElementRangeASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_set_element_range_type(_s, "LOW");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
+  }
+  // rule: set_literal_type
+  if (nmatch(node, "SetLiteralASTNode")) {
+      ::bucle::sem::ops::impl_sem_resolve_set_literal_type(_s, "ELEMENTS");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      return true;
   }
   // rule: procedure_type_specification
   if (nmatch(node, "ProcedureTypeSpecASTNode")) {
@@ -510,53 +393,12 @@ static bool pascalli_resolve_types_process(
   }
   // rule: procedure_decl_type
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
-      // Forward-declaration match check: save the forward type before build_routine_type
-      // overwrites it, then compare afterwards. Types are structurally interned, so
-      // pointer equality is sufficient to detect mismatches.
-      const ::bucle::sem::Type* forwardType = nullptr;
-      const ::bucle::ast::BaseASTNode* identNodeP = nullptr;
-      node.getField("IDENT", identNodeP);
-      if (!decl_is_forward(node) && identNodeP) {
-        auto symIt = sem.resolvedSymbol.find(identNodeP);
-        if (symIt != sem.resolvedSymbol.end() && symIt->second
-            && symIt->second->isForward && symIt->second->declaredType)
-          forwardType = symIt->second->declaredType;
-      }
-      ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Procedure", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "IDENT", "");
-      if (forwardType && identNodeP) {
-        auto symIt = sem.resolvedSymbol.find(identNodeP);
-        if (symIt != sem.resolvedSymbol.end() && symIt->second) {
-          auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
-          if (sym->declaredType != forwardType)
-            ::bucle::sem::helpers::addDiagnostic(sem, identNodeP,
-                "forward declaration of '" + sym->name + "' does not match definition");
-          sym->isForward = false;
-        }
-      }
+      hook_procedure_decl_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: function_decl_type
   if (nmatch(node, "FunctionDeclarationASTNode")) {
-      const ::bucle::sem::Type* forwardType = nullptr;
-      const ::bucle::ast::BaseASTNode* identNodeF = nullptr;
-      node.getField("IDENT", identNodeF);
-      if (!decl_is_forward(node) && identNodeF) {
-        auto symIt = sem.resolvedSymbol.find(identNodeF);
-        if (symIt != sem.resolvedSymbol.end() && symIt->second
-            && symIt->second->isForward && symIt->second->declaredType)
-          forwardType = symIt->second->declaredType;
-      }
-      ::bucle::sem::ops::impl_sem_build_routine_type(_s, "Function", "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "IDENT", "RETURNTYPE");
-      if (forwardType && identNodeF) {
-        auto symIt = sem.resolvedSymbol.find(identNodeF);
-        if (symIt != sem.resolvedSymbol.end() && symIt->second) {
-          auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
-          if (sym->declaredType != forwardType)
-            ::bucle::sem::helpers::addDiagnostic(sem, identNodeF,
-                "forward declaration of '" + sym->name + "' does not match definition");
-          sym->isForward = false;
-        }
-      }
+      hook_function_decl_type(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: unary_operator_type

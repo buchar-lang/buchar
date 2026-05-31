@@ -24,6 +24,19 @@ void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s);
 // no set rule matches.
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s);
 
+// Marks a procedure or function declaration as a forward declaration by setting
+// Symbol::isForward on the declared symbol. Called after declare_symbol in the
+// collect_decls pass; no-op when the declaration is not a forward declaration.
+void hook_forward_decl_mark(::bucle::sem::SemOpState& _s);
+
+// Resolves the type of a procedure declaration, including forward-declaration
+// validation. Combines the pre-type-save, impl_sem_build_routine_type call, and
+// post-match-check that cannot be expressed as separate sequential JSON steps.
+void hook_procedure_decl_type(::bucle::sem::SemOpState& _s);
+
+// Same as hook_procedure_decl_type but for function declarations (adds return type).
+void hook_function_decl_type(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

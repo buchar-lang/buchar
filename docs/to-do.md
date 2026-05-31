@@ -179,51 +179,7 @@ GEN-4 complete — see `done.md`.
 
 ---
 
-#### GEN-5 — Migrate PASCALLI to the new contract
-
-Scope: close all PASCALLI audit defects; make PASCALLI sem regeneration safe and
-reproducible.
-
-- **Step 0 — Extraction audit (prerequisite before any emitter work):** audit the
-  stable PASCALLI generated files for handwritten patches and extract them to their
-  permanent homes before touching the emitter:
-  - `languages/pascalli/sem/src/passes.cpp` lines 153 and 513 — forward-declaration
-    marking and late-validation logic: move into `json_hooks.cpp` (creating the
-    dedicated hook function and exposing it through the sem extension header); add a
-    temporary direct call from `passes.cpp` to the hook function; verify
-    `run_sem.py` still passes; this extraction makes the logic portable before the
-    JSON hook wiring replaces it
-  - `languages/pascalli/sem/src/passes.cpp` line 330 — set-semantics implementations
-    (`resolve_set_type_spec`, `resolve_set_element_range_type`,
-    `resolve_set_literal_type`): these belong in the generated `passes.cpp`, not in
-    an extensions file — the shared emitter simply does not generate them yet; mark
-    each block with a `// GEN-5: to be generated` comment; do not move them; they
-    will be replaced by correctly generated code after the emitter gap is closed
-    (next bullet)
-  - Rebuild and verify `run_sem.py` passes in full before proceeding
-
-- **Forward-declaration semantics (audit finding P4):** extract the forward-declaration
-  marking and validation logic from the handwritten section of `passes.cpp` into a
-  `hook_call` rule in `pascalli_sem.json` and a registered C++ hook in `json_hooks.cpp`;
-  wire it through both dynamic interpreter and hardcoded emitter paths so the generated
-  `passes.cpp` alone is sufficient
-- **Set-semantics emitter gaps (audit finding P3):** implement the missing
-  `resolve_set_type_spec`, `resolve_set_element_range_type`, and
-  `resolve_set_literal_type` codegen branches in `emit_sem_passes.cpp` so that both
-  pipelines are equivalent and sem submission is safe
-- **Runtime materialization (audit finding P5):** declare `pascalli_runtime.cpp` in
-  `manifest.json "handwrittenSources"`; reference its registrar from
-  `pascalli_lower.json "extensions.runtimeRegistrar"`; generate the CMake line from
-  the manifest instead of maintaining it by hand
-- **Submit-script defaults (audit finding P2):** update
-  `src/scripts/windows/generators/submit_pascalli.bat` to default `WHAT=lowering`,
-  `BACKUP=OFF`, `CLEAN=OFF`; require explicit override for broader operations
-- **Documentation fix (audit finding P7):** correct `docs/cli/gen.md:311` —
-  `--what lower` → `--what lowering`
-- Regenerate, submit, build Dev + Stable, run `run_sem.py` to full parity
-
-Validation: `run_sem.py` passes; Dev and Stable builds produce identical sem output;
-a second gen + submit cycle leaves `git diff` clean.
+GEN-5 complete — see `done.md`.
 
 ---
 

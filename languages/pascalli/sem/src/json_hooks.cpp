@@ -13,6 +13,7 @@
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
@@ -163,6 +164,50 @@ static bool try_set_operator_typing_impl(const ::bucle::ast::BaseASTNode& node,
   return false;
 }
 
+// True when a procedure or function declaration carries a "forward" implementation.
+// This is the same helper that was previously in passes.cpp; moved here so the
+// forward-declaration hook functions can use it without passes.cpp depending on it.
+static bool decl_is_forward(const ::bucle::ast::BaseASTNode& node) {
+  const ::bucle::ast::BaseASTNode* implNode = nullptr;
+  if (!node.getField("IMPLEMENTATION", implNode) || !implNode) return false;
+  const ::bucle::ast::BaseASTNode* item = nullptr;
+  if (!implNode->getField("ITEM", item) || !item) return false;
+  std::string text;
+  item->getFieldStr("text", text);
+  return text == "forward";
+}
+
+// Shared forward-declaration validation logic for procedure and function declarations.
+// Saves the current forward type before the routine type is built, then validates
+// and clears the isForward flag.  Called from the two public hook functions.
+static void forward_decl_validate_and_build(
+    ::bucle::sem::SemOpState& _s,
+    const std::string& routineKind,
+    const std::string& returnTypeField)
+{
+  const ::bucle::sem::Type* forwardType = nullptr;
+  const ::bucle::ast::BaseASTNode* identNode = nullptr;
+  _s.currentNode->getField("IDENT", identNode);
+  if (!decl_is_forward(*_s.currentNode) && identNode) {
+    auto symIt = _s.sem.resolvedSymbol.find(identNode);
+    if (symIt != _s.sem.resolvedSymbol.end() && symIt->second
+        && symIt->second->isForward && symIt->second->declaredType)
+      forwardType = symIt->second->declaredType;
+  }
+  ::bucle::sem::ops::impl_sem_build_routine_type(
+      _s, routineKind, "PARAMETERS", "PARAMETERS", "IDENTIFIERS", "IDENT", returnTypeField);
+  if (forwardType && identNode) {
+    auto symIt = _s.sem.resolvedSymbol.find(identNode);
+    if (symIt != _s.sem.resolvedSymbol.end() && symIt->second) {
+      auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+      if (sym->declaredType != forwardType)
+        ::bucle::sem::helpers::addDiagnostic(_s.sem, identNode,
+            "forward declaration of '" + sym->name + "' does not match definition");
+      sym->isForward = false;
+    }
+  }
+}
+
 } // namespace
 
 void hook_resolve_set_type_for_decl(::bucle::sem::SemOpState& _s) {
@@ -175,6 +220,24 @@ void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
         _s, "oper", "LHS", "RHS", "binaryOperatorTyping");
 }
 
+void hook_forward_decl_mark(::bucle::sem::SemOpState& _s) {
+  if (!decl_is_forward(*_s.currentNode)) return;
+  const ::bucle::ast::BaseASTNode* identNode = nullptr;
+  _s.currentNode->getField("IDENT", identNode);
+  if (!identNode) return;
+  auto symIt = _s.sem.resolvedSymbol.find(identNode);
+  if (symIt != _s.sem.resolvedSymbol.end() && symIt->second)
+    const_cast<::bucle::sem::Symbol*>(symIt->second)->isForward = true;
+}
+
+void hook_procedure_decl_type(::bucle::sem::SemOpState& _s) {
+  forward_decl_validate_and_build(_s, "Procedure", "");
+}
+
+void hook_function_decl_type(::bucle::sem::SemOpState& _s) {
+  forward_decl_validate_and_build(_s, "Function", "RETURNTYPE");
+}
+
 namespace {
 struct PascalliSemHookRegistrar {
   PascalliSemHookRegistrar() {
@@ -184,6 +247,15 @@ struct PascalliSemHookRegistrar {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_resolve_binary_operator_type",
         &::bucle::langs::pascalli::sem::hook_resolve_binary_operator_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_forward_decl_mark",
+        &::bucle::langs::pascalli::sem::hook_forward_decl_mark);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_procedure_decl_type",
+        &::bucle::langs::pascalli::sem::hook_procedure_decl_type);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_function_decl_type",
+        &::bucle::langs::pascalli::sem::hook_function_decl_type);
   }
 } g_pascalli_sem_hook_registrar;
 } // namespace

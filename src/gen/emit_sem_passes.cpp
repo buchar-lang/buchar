@@ -680,6 +680,24 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "resolve_set_type_spec") {
+    os << I << NS << "impl_sem_resolve_set_type_spec(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("elementTypeField", "ELEMENT_TYPE")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_set_element_range_type") {
+    os << I << NS << "impl_sem_resolve_set_element_range_type(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("lowField", "LOW")) << ");\n";
+    return;
+  }
+
+  if (op == "resolve_set_literal_type") {
+    os << I << NS << "impl_sem_resolve_set_literal_type(_s, "
+       << ::bucle::gen::cxx_string_literal(args.value("elementsField", "ELEMENTS")) << ");\n";
+    return;
+  }
+
   std::cerr << "GEN: unhandled sem opcode '" << op << "'"
             << " — add handling to emit_sem_passes.cpp\n";
   std::exit(2);

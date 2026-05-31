@@ -308,7 +308,7 @@ Promotion uses `bucle submit`:
 ```bash
 bucle submit --language pascalli --what ast
 bucle submit --language pascalli --what sem
-bucle submit --language pascalli --what lower
+bucle submit --language pascalli --what lowering
 bucle submit --language pascalli --what lexer
 bucle submit --language pascalli --what parser
 bucle submit --language pascalli --what init          # submit-safe init wiring
