@@ -41,7 +41,10 @@ collect_sequence_items(const ::bucle::ast::BaseASTNode* head) {
   while (cur && seen.insert(cur).second) {
     const ::bucle::ast::BaseASTNode* item = nullptr;
     const ::bucle::ast::BaseASTNode* next = nullptr;
-    (void)cur->getField("ITEM", item);
+    (void)cur->getField("ITEM",  item);
+    // Fallback: some languages (e.g. BUCHAR) use VALUE/NEXT (ArgItemASTNode)
+    // instead of ITEM/NEXT (SequenceItemASTNode) for argument lists.
+    if (!item) (void)cur->getField("VALUE", item);
     (void)cur->getField("NEXT", next);
     if (item) items.push_back(item);
     cur = next;
@@ -752,8 +755,8 @@ void impl_emit_binary_op(LoweringContext& C,
   }
   if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
   if (fpCmp) {
-    if (oper == "=")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
-    if (oper == "<>") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
+    if (oper == "="  || oper == "==") { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
+    if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
     if (oper == "<")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLT,L,R);  return; }
     if (oper == "<=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SLE,L,R);  return; }
     if (oper == ">")  { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGT,L,R);  return; }
@@ -767,8 +770,8 @@ void impl_emit_binary_op(LoweringContext& C,
       if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
       if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
     }
-    if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
-    if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
+    if (oper == "="  || oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
+    if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
     if (oper == "<")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SLT,L,R);  return; }
     if (oper == "<=") { C.val[&node] = C.B.icmp_i64(ICmpPred::SLE,L,R);  return; }
     if (oper == ">")  { C.val[&node] = C.B.icmp_i64(ICmpPred::SGT,L,R);  return; }
@@ -935,6 +938,20 @@ static void emit_std_function(LoweringContext& C,
       (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
       break;
     }
+    case Bk::Print: {
+      // print(v): a generic print builtin used by BUCHAR and future languages.
+      // The runtime function name and arg type come from builtinFns ("Print" key).
+      // Arg type is inferred from the sem type of the first argument.
+      const std::string fn = getFn("Print");
+      if (fn.empty()) break;
+      ::bucle::bir::Type* argBirTy =
+          isReal ? C.B.typeF64()
+        : isBool ? C.B.typeI1()
+        : C.B.typeI64();
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {argBirTy});
+      (void)C.B.call_v(*fnPtr, {argV}, C.B.typeVoid());
+      break;
+    }
     default: break;
   }
 }
@@ -944,19 +961,32 @@ void impl_emit_call(LoweringContext& C,
                     const std::string& calleeField,
                     const std::string& argumentsField,
                     const std::vector<std::pair<std::string, std::string>>& builtinFns) {
-  // Builtin function calls (abs, sqr, trunc, round, sqrt, pred, succ, ord).
+  // Builtin function calls dispatched by BuiltinKind or by canonical name.
   // Arguments are already evaluated post-order before this function is invoked.
   if (C.S) {
     auto rcIt = C.S->resolvedCall.find(&node);
-    if (rcIt != C.S->resolvedCall.end() &&
-        rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
-      emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns);
-      return;
+    if (rcIt != C.S->resolvedCall.end()) {
+      if (rcIt->second.builtin != ::bucle::sem::BuiltinKind::None) {
+        emit_std_function(C, node, rcIt->second.builtin, argumentsField, builtinFns);
+        return;
+      }
     }
   }
 
   const auto* calleeNode = child_field(node, calleeField);
   const auto* sym = resolved_symbol(C, calleeNode);
+  if (!sym && calleeNode) {
+    // Callee was excluded from name-binding (e.g. role="func_callee") so
+    // resolvedSymbol is unset.  Fall back to matching by name in symToFn.
+    std::string calleeName;
+    if (!calleeNode->getField("name",       calleeName)) calleeName.clear();
+    if (calleeName.empty()) calleeNode->getField("identifier", calleeName);
+    if (!calleeName.empty()) {
+      for (const auto& [s, fn] : C.symToFn) {
+        if (s && s->name == calleeName) { sym = s; break; }
+      }
+    }
+  }
   if (!sym) return;
 
   // Indirect call through a function variable or parameter in expression context.

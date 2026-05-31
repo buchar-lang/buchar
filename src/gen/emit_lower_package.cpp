@@ -358,6 +358,73 @@ static bool emit_lower_step_body_bubas(std::ostringstream& os,
   return false;
 }
 
+// ---- BUCHAR-specific lowering step body emitter ----
+// Called by emit_lower_step_body when package.language == "buchar".
+// Returns true if the opcode was handled, false if it is not a BUCHAR Tier C op.
+static bool emit_lower_step_body_buchar(std::ostringstream& os,
+                                         const ::bucle::lower::LoweringInstruction& step) {
+  const std::string& op = step.op;
+  const Json& A = step.args;
+  const std::string I   = "    ";
+  const std::string BNS = "::bucle::langs::buchar::lowering::ops::";
+
+  if (op == "buchar_lower_program") {
+    // Build runtimeInitFns vector literal
+    std::string runtimeFns = "{}";
+    if (A.contains("runtimeInitFns") && A["runtimeInitFns"].is_array()) {
+      std::ostringstream rv;
+      rv << "{";
+      for (const auto& v : A["runtimeInitFns"])
+        if (v.is_string()) rv << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << ",";
+      rv << "}";
+      runtimeFns = rv.str();
+    }
+    os << I << BNS << "impl_buchar_lower_program(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("declsField", "DECLS")) << ", "
+       << runtimeFns << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_value_decl") {
+    os << I << BNS << "impl_buchar_lower_value_decl(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField",  "NAME"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("typeField",  "TYPE"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_def_fn") {
+    os << I << BNS << "impl_buchar_lower_def_fn(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("nameField",       "NAME"))        << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("paramsField",     "PARAMS"))      << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("returnTypeField", "RETURN_TYPE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",       "BODY"))        << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_return") {
+    os << I << BNS << "impl_buchar_lower_return(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_stmt_sequence") {
+    os << I << BNS << "impl_buchar_lower_stmt_sequence(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("stmtField", "STMT")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("nextField", "NEXT")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_seq_item_decl") {
+    os << I << BNS << "impl_buchar_lower_seq_item_decl(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("itemField", "ITEM")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("nextField", "NEXT")) << ");\n";
+    return true;
+  }
+
+  return false;
+}
+
 // ---- Lowering step body emitter ----
 // Emits a single call to the corresponding shared impl_* function.
 // Field names / literal values from the JSON contract are baked in as
@@ -676,6 +743,8 @@ void emit_lower_step_body(std::ostringstream& os,
   // Language-specific opcodes — delegate to per-language helper.
   if (language == "bubas" && emit_lower_step_body_bubas(os, step))
     return;
+  if (language == "buchar" && emit_lower_step_body_buchar(os, step))
+    return;
 
   os << I << "// Unhandled lowering opcode: " << op << "\n";
 }
@@ -714,16 +783,22 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
   // Determine language-specific context type and extra includes.
-  const bool isBubas = (pkg.language == "bubas");
-  const std::string contextType = isBubas
-      ? "::bucle::langs::bubas::lowering::Context"
-      : "::bucle::lower::LoweringContext";
+  const bool isBubas  = (pkg.language == "bubas");
+  const bool isBuchar = (pkg.language == "buchar");
+  const std::string contextType =
+      isBubas  ? "::bucle::langs::bubas::lowering::Context"
+    : isBuchar ? "::bucle::langs::buchar::lowering::Context"
+               : "::bucle::lower::LoweringContext";
 
   os << "#include <bucle/langs/" << pkg.language << "/lowering/lowering_engine.hpp>\n";
   os << "#include <bucle/compiler/lowering/ops/lower_ops.hpp>\n";
   if (isBubas) {
     os << "#include <bucle/langs/bubas/lowering/context.hpp>\n";
     os << "#include <bucle/langs/bubas/lowering/bubas_lower_ops.hpp>\n";
+  }
+  if (isBuchar) {
+    os << "#include <bucle/langs/buchar/lowering/context.hpp>\n";
+    os << "#include <bucle/langs/buchar/lowering/lower_ops.hpp>\n";
   }
   os << "\n";
   os << "#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>\n";

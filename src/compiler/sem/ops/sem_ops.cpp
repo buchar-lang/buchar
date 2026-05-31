@@ -34,6 +34,7 @@ child_field_node(const ::bucle::ast::BaseASTNode& node, const std::string& field
 
 static bool extract_identifier_like_text(const ::bucle::ast::BaseASTNode& node, std::string& out) {
   if (node.getField("identifier", out)) return true;
+  if (node.getField("name",       out)) return true;  // BUCHAR IdentifierASTNode uses "name"
   if (node.getField("tname",      out)) return true;
   if (node.getField("text",       out)) return true;
   return false;

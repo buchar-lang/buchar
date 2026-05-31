@@ -1,0 +1,195 @@
+{
+  "language": "buchar",
+  "contractVersion": 1,
+  "cppNamespace": "bucle::langs::buchar::lowering",
+  "generatedOutRoot": "out/generated/languages/buchar/lowering",
+
+  "hooks": {},
+
+  "nodeHooks": {
+
+    "NumberLiteralASTNode": {
+      "mode": "expr",
+      "steps": [{ "op": "emit_number_const", "args": { "valueField": "value" } }]
+    },
+
+    "BoolLiteralASTNode": {
+      "mode": "expr",
+      "steps": [{ "op": "emit_const_i1", "args": { "fieldName": "text", "literalValue": "" } }]
+    },
+
+    "IdentifierASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "load_symbol_value", "args": {
+            "roleField": "role",
+            "addrRole": "assignment_target",
+            "inputFns": []
+          }
+        }
+      ]
+    },
+
+    "UnaryOpASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "emit_unary_op", "args": {
+            "operField": "op",
+            "operandField": "OPERAND"
+          }
+        }
+      ]
+    },
+
+    "BinaryOpASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "emit_binary_op", "args": {
+            "operField": "op",
+            "lhsField": "LHS",
+            "rhsField": "RHS",
+            "stringEqFn": ""
+          }
+        }
+      ]
+    },
+
+    "CallASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "emit_call", "args": {
+            "calleeField": "CALLEE",
+            "argumentsField": "ARGS",
+            "builtinFns": {
+              "Print":  "buchar_print_i64",
+              "Sqrt":   "sqrt",
+              "Sin":    "sin",
+              "Cos":    "cos",
+              "Tan":    "tan",
+              "Exp":    "exp",
+              "Ln":     "log",
+              "Log10":  "log10",
+              "Abs":    "fabs",
+              "Min":    "fmin",
+              "Max":    "fmax"
+            }
+          }
+        }
+      ]
+    },
+
+    "ProgramASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_program", "args": {
+            "declsField": "DECLS",
+            "runtimeInitFns": []
+          }
+        }
+      ]
+    },
+
+    "LetValueDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_value_decl", "args": {
+            "nameField": "NAME",
+            "typeField":  "TYPE",
+            "valueField": "VALUE",
+            "mutable": false
+          }
+        }
+      ]
+    },
+
+    "VarValueDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_value_decl", "args": {
+            "nameField": "NAME",
+            "typeField":  "TYPE",
+            "valueField": "VALUE",
+            "mutable": true
+          }
+        }
+      ]
+    },
+
+    "DefFunctionDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_def_fn", "args": {
+            "nameField":       "NAME",
+            "paramsField":     "PARAMS",
+            "returnTypeField": "RETURN_TYPE",
+            "bodyField":       "BODY"
+          }
+        }
+      ]
+    },
+
+    "AssignmentASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_assign", "args": {
+            "lhsField": "TARGET",
+            "rhsField": "VALUE",
+            "setFillRangeFn": ""
+          }
+        }
+      ]
+    },
+
+    "IfASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_if", "args": {
+            "conditionField": "COND",
+            "thenField":      "THEN_BODY",
+            "elseField":      "ELSE_BODY"
+          }
+        }
+      ]
+    },
+
+    "WhileASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_while", "args": {
+            "conditionField": "COND",
+            "bodyField":      "BODY"
+          }
+        }
+      ]
+    },
+
+    "ReturnASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_return", "args": { "valueField": "VALUE" } }
+      ]
+    },
+
+    "StmtItemASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_stmt_sequence", "args": {
+            "stmtField": "STMT",
+            "nextField": "NEXT"
+          }
+        }
+      ]
+    },
+
+    "SequenceItemASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_seq_item_decl", "args": {
+            "itemField": "ITEM",
+            "nextField": "NEXT"
+          }
+        }
+      ]
+    }
+  }
+}

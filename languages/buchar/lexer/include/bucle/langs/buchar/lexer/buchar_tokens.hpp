@@ -29,7 +29,7 @@ namespace bucle::langs::buchar::lexer {
     TK_STRING = 2016,
     TK_AT_LATEX = 2042,
     TK_AT_UNITS = 2043,
-    TK_RETURN = 2053,
+    TK_RETURN = 2052,
     TK_UNSAFE = 2060,
     TK_INT16 = 2008,
     TK_INT32 = 2009,
@@ -81,7 +81,7 @@ namespace bucle::langs::buchar::lexer {
     TK_GT = 2032,
     TK_COLON = 2036,
     TK_ASSIGN = 2046,
-    TK_SEMI = 2052,
+    TK_SEMI = 2053,
     TK_DOT = 2055,
     TK_BLOCKTEXT = ::bucle::lex::TK_BLOCKTEXT
   };

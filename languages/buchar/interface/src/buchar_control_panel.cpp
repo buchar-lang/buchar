@@ -1,0 +1,41 @@
+// =============================================
+// File: languages\buchar\interface\src\buchar_control_panel.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/compiler/frontend/lang/language_init.hpp>
+#include <bucle/compiler/lowering/ast_to_bir.hpp>
+#include <bucle/langs/buchar/sem/passes.hpp>
+#include <bucle/compiler/sem/passes/pass_plan.hpp>
+#include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
+
+// Defined in lowering_entrypoint.cpp (external linkage required for function pointer).
+void buchar_lower_ast_to_bir_entrypoint(
+    const ::bucle::ast::BaseASTNode& root,
+    ::bucle::bir::Module&            mod,
+    const ::bucle::lowering::ASTLoweringOptions& opts);
+
+namespace {
+static void register_buchar_language() {
+  ::bucle::passes::register_basic_ast_passes();
+  ::bucle::langs::buchar::sem::register_buchar_semantic_passes();
+
+  ::bucle::lowering::registerAstToBirLowerer(
+      "buchar", &buchar_lower_ast_to_bir_entrypoint);
+
+  ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",     "BucharBuildScopesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",    "BucharCollectDeclsAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-names",    "BucharResolveNamesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-builtins", "BucharResolveBuiltinsAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-types",    "BucharResolveTypesAST");
+
+  ::bucle::passes::registerDefaultAstPassPlan("buchar", {
+      "build-scopes", "collect-decls", "resolve-names",
+      "resolve-builtins", "resolve-types"
+  });
+}
+
+} // namespace
+
+BUCLE_REGISTER_LANGUAGE_INIT("buchar", register_buchar_language)

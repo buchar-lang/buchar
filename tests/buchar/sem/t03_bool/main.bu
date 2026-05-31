@@ -1,0 +1,6 @@
+let x: int = 5;
+let y: int = 10;
+let flag: bool = x < y;
+let same: bool = x == y;
+print(x);
+print(y);

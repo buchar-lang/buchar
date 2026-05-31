@@ -35,7 +35,10 @@ enum class BuiltinKind {
   Pos,
   // Mutable string procedures (L1a)
   Insert,
-  Delete
+  Delete,
+  // Generic print — used by BUCHAR and future languages as a language-neutral
+  // output builtin.  The runtime function name is supplied via builtinFns args.
+  Print
 };
 
 struct CallBinding {

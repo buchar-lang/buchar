@@ -1,0 +1,200 @@
+// =============================================
+// File: languages\buchar\lowering\src\lowering_engine.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/lowering/lowering_engine.hpp>
+#include <bucle/compiler/lowering/ops/lower_ops.hpp>
+#include <bucle/langs/buchar/lowering/context.hpp>
+#include <bucle/langs/buchar/lowering/lower_ops.hpp>
+
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/dyn-lower/context.hpp>
+#include <bucle/compiler/sem/builtin.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+
+#include <functional>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+namespace bucle::langs::buchar::lowering {
+namespace {
+
+static void collect_post_order_impl(
+    const ::bucle::ast::BaseASTNode* node,
+    std::vector<const ::bucle::ast::BaseASTNode*>& result,
+    std::unordered_set<const ::bucle::ast::BaseASTNode*>& seen) {
+  if (!node || !seen.insert(node).second) return;
+  for (const auto& fd : node->getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role==::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role!=::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node),raw)||!raw) continue;
+    collect_post_order_impl(static_cast<const ::bucle::ast::BaseASTNode*>(raw),result,seen);
+  }
+  result.push_back(node);
+}
+
+static std::vector<const ::bucle::ast::BaseASTNode*>
+collect_post_order(const ::bucle::ast::BaseASTNode& root) {
+  std::vector<const ::bucle::ast::BaseASTNode*> result;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  collect_post_order_impl(&root,result,seen);
+  return result;
+}
+
+static bool block_has_terminator(const ::bucle::bir::BasicBlock* BB) {
+  if (!BB || BB->insts.empty()) return false;
+  const auto op = BB->insts.back().op;
+  return op==::bucle::bir::Op::Ret||op==::bucle::bir::Op::Br||op==::bucle::bir::Op::CondBr;
+}
+
+static bool node_type_matches(
+    const ::bucle::ast::BaseASTNode& node, const std::string& key) {
+  std::string actual;
+  if (!::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(),actual)) return false;
+  if (actual==key) return true;
+  const std::string suffix="::"+key;
+  if (actual.size()>suffix.size())
+    return actual.compare(actual.size()-suffix.size(),suffix.size(),suffix)==0;
+  return false;
+}
+
+class GeneratedLowerer {
+public:
+  explicit GeneratedLowerer(::bucle::langs::buchar::lowering::Context& C) : C_(C) {
+    C_.lowerExprCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerExprTree(n);};
+    C_.lowerStmtCallback=[this](const ::bucle::ast::BaseASTNode* n){lowerStatement(n);};
+  }
+  ~GeneratedLowerer() {
+    C_.lowerExprCallback=nullptr; C_.lowerStmtCallback=nullptr;
+  }
+
+  void lowerExprTree(const ::bucle::ast::BaseASTNode* root) {
+    if (!root) return;
+    auto nodes=collect_post_order(*root);
+    for (const auto* n:nodes) dispatchExpr(*n);
+  }
+
+  void lowerStatement(const ::bucle::ast::BaseASTNode* stmt) {
+    if (!stmt) return;
+    if (block_has_terminator(C_.B.BB)) {
+      if (!node_type_matches(*stmt,"LabelEntryPointASTNode")) return;
+    }
+    dispatchStmt(*stmt);
+  }
+
+  void dispatchExpr(const ::bucle::ast::BaseASTNode& node) {
+    if (node_type_matches(node,"BinaryOpASTNode")) { exec_BinaryOpASTNode(node); return; }
+    if (node_type_matches(node,"BoolLiteralASTNode")) { exec_BoolLiteralASTNode(node); return; }
+    if (node_type_matches(node,"CallASTNode")) { exec_CallASTNode(node); return; }
+    if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
+    if (node_type_matches(node,"NumberLiteralASTNode")) { exec_NumberLiteralASTNode(node); return; }
+    if (node_type_matches(node,"UnaryOpASTNode")) { exec_UnaryOpASTNode(node); return; }
+  }
+
+  void dispatchStmt(const ::bucle::ast::BaseASTNode& node) {
+    if (node_type_matches(node,"DefFunctionDeclASTNode")) { exec_DefFunctionDeclASTNode(node); return; }
+    if (node_type_matches(node,"AssignmentASTNode")) { exec_AssignmentASTNode(node); return; }
+    if (node_type_matches(node,"IfASTNode")) { exec_IfASTNode(node); return; }
+    if (node_type_matches(node,"LetValueDeclASTNode")) { exec_LetValueDeclASTNode(node); return; }
+    if (node_type_matches(node,"ReturnASTNode")) { exec_ReturnASTNode(node); return; }
+    if (node_type_matches(node,"ProgramASTNode")) { exec_ProgramASTNode(node); return; }
+    if (node_type_matches(node,"SequenceItemASTNode")) { exec_SequenceItemASTNode(node); return; }
+    if (node_type_matches(node,"StmtItemASTNode")) { exec_StmtItemASTNode(node); return; }
+    if (node_type_matches(node,"VarValueDeclASTNode")) { exec_VarValueDeclASTNode(node); return; }
+    if (node_type_matches(node,"WhileASTNode")) { exec_WhileASTNode(node); return; }
+  }
+
+  void exec_DefFunctionDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_def_fn(C_, node, "NAME", "PARAMS", "RETURN_TYPE", "BODY");
+  }
+
+  void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_assign(C_, node, "TARGET", "VALUE", "");
+  }
+
+  void exec_BinaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "");
+  }
+
+  void exec_BoolLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_const_i1(C_, node, "", false);
+  }
+
+  void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGS",
+        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
+  }
+
+  void exec_IfASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_if(C_, node, "COND", "THEN_BODY", "ELSE_BODY");
+  }
+
+  void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_load_symbol_value(C_, node, "role", "assignment_target",
+        {});
+  }
+
+  void exec_LetValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
+  }
+
+  void exec_ReturnASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_return(C_, node, "VALUE");
+  }
+
+  void exec_NumberLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_number_const(C_, node, "value");
+  }
+
+  void exec_ProgramASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_program(C_, node, "DECLS", {});
+  }
+
+  void exec_SequenceItemASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_seq_item_decl(C_, node, "ITEM", "NEXT");
+  }
+
+  void exec_StmtItemASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_stmt_sequence(C_, node, "STMT", "NEXT");
+  }
+
+  void exec_UnaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_unary_op(C_, node, "op", "OPERAND");
+  }
+
+  void exec_VarValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_value_decl(C_, node, "NAME", "TYPE", "VALUE");
+  }
+
+  void exec_WhileASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_lower_while(C_, node, "COND", "BODY");
+  }
+
+private:
+  ::bucle::langs::buchar::lowering::Context& C_;
+};
+
+} // namespace
+
+void generated_lower_entry(
+    const ::bucle::ast::BaseASTNode& root,
+    ::bucle::bir::Module& mod,
+    const ::bucle::sem::Context* sem) {
+  ::bucle::langs::buchar::lowering::Context C(mod, sem);
+  GeneratedLowerer lowerer(C);
+  lowerer.lowerStatement(&root);
+}
+
+} // namespace bucle::langs::buchar::lowering

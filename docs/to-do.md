@@ -14,52 +14,9 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 Language contract: `docs/languages/buchar/language_contract.md`
 Design rationale: `docs/languages/buchar/design_visions_and_plans.md`
 
-#### BUCHAR-0 — Grammar, AST contract, and project wiring
+BUCHAR-0 complete — see `done.md`.
 
-Prerequisites (design documents, no code):
-- Syntax charter: token classes, keyword list, statement/block grammar (from
-  contract Section 2). Must be signed off before grammar file is written.
-- Base type table (contract Section 4): all primitive types confirmed.
-- Dimension system spec (contract Section 6): `basedim`/`dim`/`quantity` node
-  shapes; internal exponent-vector representation.
-- Symbolic AST node shapes (contract Section 7): `SymbolicExprDecl`,
-  `SymbolicOperatorNode` subtypes, `SymbolicCallNode`.
-- Symbolic VM interface (contract Section 8): input/output contract for the S2
-  pre-lowering stage; what it reads from `sem::Context`.
-- `@eval` partial application rule (contract Section 7, @eval): full/partial
-  result type determination.
-- Module system grammar (contract Section 9): `uses` syntax, search rules.
-
-Implementation:
-- `languages/buchar/grammar/` — `.bgsyn` grammar file
-- `languages/buchar/ast/buchar_ast.json` — AST node definitions
-- `languages/buchar/manifest.json` — language manifest
-- CMake wiring: add BUCHAR to `BUCLE_ENABLED_LANGS`
-- `bucle gen --language buchar` must configure and build cleanly
-
-Validation: `bucle lex` and `bucle parse` run on the reference program
-(contract Section 12) without errors.
-
----
-
-#### BUCHAR-1 — Core language: types, declarations, control flow
-
-Scope: runtime-only BUCHAR programs with no physical dimensions and no symbolic
-expressions. First programs compile and produce correct output.
-
-- Primitive types: `bool`, `int`/`int8`…`int64`, `uint8`…`uint64`, `float`,
-  `string` (ARC-backed)
-- `let`, `var`, `:=` declarations (value forms only; no `(...)` symbolic form)
-- `def` functions with typed parameters and return type
-- Assignment, arithmetic, comparison, boolean operators
-- `if`/`while`/`for` control flow
-- `uses` with a stub standard library
-- `return` statement
-
-Validation: hello-world equivalent compiles and runs. Parity harness
-(`run_sem.py` extended for BUCHAR) passes.
-
----
+BUCHAR-1 complete — see `done.md`.
 
 #### BUCHAR-2 — Physical dimension system
 

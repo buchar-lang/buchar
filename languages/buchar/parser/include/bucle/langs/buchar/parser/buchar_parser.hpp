@@ -116,15 +116,16 @@ private:
   int parse_sym_substitute_op();
   int parse_sym_series_op();
   int parse_sym_eval_op();
-  int parse_assignment_stmt();
   int parse_return_stmt();
   int parse_if_stmt();
   int parse_stmt_list();
   int parse_while_stmt();
   int parse_for_stmt();
   int parse_unsafe_stmt();
-  int parse_stmt();
+  int parse_ident_led_fork();
+  int parse_ident_led_stmt();
   int parse_ident();
+  int parse_stmt();
   int parse_uses_decl();
   int parse_basedim_decl();
   int parse_dim_decl();

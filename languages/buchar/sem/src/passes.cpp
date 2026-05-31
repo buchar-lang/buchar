@@ -1,0 +1,416 @@
+// =============================================
+// File: languages\buchar\sem\src\passes.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/sem/passes.hpp>
+#include <bucle/langs/buchar/sem/json_hooks.hpp>
+
+#include <bucle/compiler/sem/ops/sem_ops.hpp>
+#include <bucle/compiler/sem/passes/ast_pass.hpp>
+#include <bucle/compiler/sem/passes/registry.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+
+#include <cmath>
+#include <memory>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+namespace bucle::langs::buchar::sem {
+namespace {
+
+// ---- Dispatch-level helpers — used by match conditions and walk functions.
+// Step body helpers (cfield, seq_items, extract_ident, etc.) have moved to sem_ops.cpp.
+
+static bool nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {
+  std::string typeName;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
+  if (typeName == expected) return true;
+  const std::string needle = std::string("::") + expected;
+  return typeName.size() >= needle.size() &&
+         typeName.compare(typeName.size() - needle.size(),
+                          needle.size(), needle) == 0;
+}
+
+static const ::bucle::sem::Scope* own_scope(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return nullptr;
+  auto it = sem.owningScope.find(n);
+  return it != sem.owningScope.end() ? it->second : nullptr;
+}
+
+static bool ident_role_eq(
+    const ::bucle::ast::BaseASTNode& n, const char* role) {
+  std::string r;
+  n.getField("role", r);
+  return r == role;
+}
+
+static void collect_children(
+    const ::bucle::ast::BaseASTNode& n,
+    std::vector<const ::bucle::ast::BaseASTNode*>& out) {
+  for (const auto& fd : n.getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&n), raw) || !raw)
+      continue;
+    out.push_back(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
+  }
+}
+
+static bool buchar_build_scopes_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: program_global_scope
+  if (nmatch(node, "ProgramASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Global, nullptr);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: def_function_scope
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Routine, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: if_block_scope
+  if (nmatch(node, "IfASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: while_block_scope
+  if (nmatch(node, "WhileASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: for_block_scope
+  if (nmatch(node, "ForASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  return true;
+}
+
+static bool buchar_build_scopes_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_build_scopes_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_build_scopes_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
+static bool buchar_collect_decls_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: declare_let_value
+  if (nmatch(node, "LetValueDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true);
+      return true;
+  }
+  // rule: declare_var_value
+  if (nmatch(node, "VarValueDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true);
+      return true;
+  }
+  // rule: declare_def_function
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Function, encl, true);
+      return true;
+  }
+  // rule: declare_def_params
+  if (nmatch(node, "DefParamASTNode")) {
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Parameter, own_scope(sem, &node), true);
+      return true;
+  }
+  return true;
+}
+
+static bool buchar_collect_decls_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_collect_decls_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_collect_decls_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
+static bool buchar_resolve_names_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: bind_identifier_uses
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "func_callee")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+      ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
+  }
+  return true;
+}
+
+static bool buchar_resolve_names_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_resolve_names_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_resolve_names_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
+static bool buchar_resolve_builtins_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: bind_builtin_call
+  if (nmatch(node, "CallASTNode")) {
+      ::bucle::sem::ops::impl_sem_bind_builtin(_s, "CALLEE", true);
+  }
+  return true;
+}
+
+static bool buchar_resolve_builtins_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_resolve_builtins_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_resolve_builtins_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
+static bool buchar_resolve_types_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: let_value_decl_type
+  if (nmatch(node, "LetValueDeclASTNode")) {
+      hook_buchar_propagate_name_type(_s);
+  }
+  // rule: var_value_decl_type
+  if (nmatch(node, "VarValueDeclASTNode")) {
+      hook_buchar_propagate_name_type(_s);
+  }
+  // rule: def_param_type
+  if (nmatch(node, "DefParamASTNode")) {
+      hook_buchar_propagate_name_type(_s);
+  }
+  // rule: def_function_type
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      hook_buchar_resolve_def_fn_type(_s);
+  }
+  // rule: integer_promotion_warn
+  if (nmatch(node, "BinaryOpASTNode")) {
+      hook_buchar_integer_promotion_warn(_s);
+  }
+  // rule: primitive_type_node
+  if (nmatch(node, "PrimitiveTypeASTNode")) {
+      ::bucle::sem::ops::impl_sem_set_type_from_scalar_field(_s, "name");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: number_literal
+  if (nmatch(node, "NumberLiteralASTNode")) {
+      ::bucle::sem::ops::impl_sem_infer_number_type_and_const(_s, "value");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: bool_literal
+  if (nmatch(node, "BoolLiteralASTNode")) {
+      ::bucle::sem::ops::impl_sem_set_type(_s, "bool");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      ::bucle::sem::ops::impl_sem_set_const_literal(_s, ::bucle::sem::ConstValue::Kind::Bool, "text");
+  }
+  // rule: identifier_type_from_symbol
+  if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
+      ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s);
+  }
+  // rule: unary_operator_type
+  if (nmatch(node, "UnaryOpASTNode")) {
+      ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(_s, "op", "OPERAND", "unaryOperatorTyping");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: binary_operator_type
+  if (nmatch(node, "BinaryOpASTNode")) {
+      ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "op", "LHS", "RHS", "binaryOperatorTyping");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: call_type
+  if (nmatch(node, "CallASTNode")) {
+      ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
+      ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS");
+  }
+  return true;
+}
+
+static bool buchar_resolve_types_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_resolve_types_walk(*c, sem, childScope)) return false;
+  if (!buchar_resolve_types_process(node, sem, encl)) return false;
+  return true;
+}
+
+class BucharBuildScopesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharBuildScopesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_build_scopes_walk(root, sem, nullptr);
+  }
+};
+
+class BucharCollectDeclsAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharCollectDeclsAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_collect_decls_walk(root, sem, nullptr);
+  }
+};
+
+class BucharResolveNamesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharResolveNamesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_resolve_names_walk(root, sem, nullptr);
+  }
+};
+
+class BucharResolveBuiltinsAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharResolveBuiltinsAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_resolve_builtins_walk(root, sem, nullptr);
+  }
+};
+
+class BucharResolveTypesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharResolveTypesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_resolve_types_walk(root, sem, nullptr);
+  }
+};
+
+} // namespace
+
+void register_buchar_semantic_passes() {
+  ::bucle::passes::registerAstPassFactory(
+    "BucharBuildScopesAST",
+    []() { return std::make_unique<BucharBuildScopesAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharCollectDeclsAST",
+    []() { return std::make_unique<BucharCollectDeclsAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharResolveNamesAST",
+    []() { return std::make_unique<BucharResolveNamesAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharResolveBuiltinsAST",
+    []() { return std::make_unique<BucharResolveBuiltinsAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharResolveTypesAST",
+    []() { return std::make_unique<BucharResolveTypesAST>(); });
+}
+
+} // namespace bucle::langs::buchar::sem

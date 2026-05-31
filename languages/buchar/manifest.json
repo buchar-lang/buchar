@@ -1,6 +1,6 @@
 {
   "language": "buchar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "acronym": "BUCHAR's Universal Computational Hammer for Analysis and Research",
 
   "grammar": {
@@ -14,6 +14,18 @@
     "enabled": true,
     "main": "languages/buchar/ast/buchar_ast.json",
     "outRoot": "out/generated/languages/buchar/ast"
+  },
+
+  "sem": {
+    "enabled": true,
+    "main": "languages/buchar/sem/buchar_sem.json",
+    "outRoot": "out/generated/languages/buchar/sem"
+  },
+
+  "lower": {
+    "enabled": true,
+    "main": "languages/buchar/lowering/buchar_lower.json",
+    "outRoot": "out/generated/languages/buchar/lowering"
   },
 
   "generator": {
@@ -87,13 +99,44 @@
     }
   },
 
+  "init": {
+    "enabled": true,
+    "outRoot": "out/generated/languages/buchar/init",
+    "passAliases": {
+      "build-scopes":     "BuildScopes",
+      "collect-decls":    "CollectDecls",
+      "resolve-names":    "ResolveNames",
+      "resolve-builtins": "ResolveBuiltins",
+      "resolve-types":    "ResolveTypes"
+    },
+    "defaultPassPlan": [
+      "build-scopes", "collect-decls", "resolve-names", "resolve-builtins", "resolve-types"
+    ]
+  },
+
+  "scaffold": {
+    "enabled": true,
+    "lowerContextComment": "Add BUCHAR-specific runtime shim handles (see lower_hooks.cpp)."
+  },
+
+  "tools": {
+    "enabled": true,
+    "binaryName": "buchar",
+    "outRoot": "out/generated/languages/buchar/tools"
+  },
+
   "submit": {
-    "sourceRoot": "${generator.outRoot}",
+    "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
     "artifacts": {
-      "ast":    { "from": "ast",    "to": "ast"    },
-      "lexer":  { "from": "lexer",  "to": "lexer"  },
-      "parser": { "from": "parser", "to": "parser" }
+      "ast":           { "from": "ast",           "to": "ast"      },
+      "sem":           { "from": "sem",           "to": "sem"      },
+      "lowering":      { "from": "lowering",      "to": "lowering" },
+      "lexer":         { "from": "lexer",         "to": "lexer"    },
+      "parser":        { "from": "parser",        "to": "parser"   },
+      "init":          { "from": "init",          "to": "."        },
+      "init-scaffold": { "from": "init/scaffold", "to": "."        },
+      "tools":         { "from": "tools",         "to": "tools"    }
     },
     "backup": false,
     "clean": false

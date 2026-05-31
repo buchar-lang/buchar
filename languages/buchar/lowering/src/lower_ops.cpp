@@ -1,0 +1,346 @@
+// =============================================
+// File: languages\buchar\lowering\src\lower_ops.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/lowering/lower_ops.hpp>
+
+#include <bucle/compiler/bir/builder.hpp>
+#include <bucle/compiler/bir/instruction.hpp>
+#include <bucle/compiler/bir/module.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+
+#include <string>
+#include <unordered_set>
+
+using namespace bucle::bir;
+
+namespace bucle::langs::buchar::lowering::ops {
+
+namespace {
+
+static const ::bucle::ast::BaseASTNode* child_field(
+    const ::bucle::ast::BaseASTNode& n, const std::string& f) {
+  const ::bucle::ast::BaseASTNode* c = nullptr;
+  n.getField(f, c);
+  return c;
+}
+
+static bool has_terminator(const BasicBlock* BB) {
+  if (!BB || BB->insts.empty()) return false;
+  const auto op = BB->insts.back().op;
+  return op == Op::Ret || op == Op::Br || op == Op::CondBr;
+}
+
+static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
+  if (!t) return C.B.typeF64();
+  if (t->name == "bool")  return C.B.typeI1();
+  if (t->name == "float") return C.B.typeF64();
+  // All integer types (D4=C: arithmetic promotes to int/i64).
+  // Storage uses the declared width where the BIR has it; otherwise i64.
+  if (t->name == "int8"  || t->name == "uint8")  return C.B.typeI8();
+  if (t->name == "int32" || t->name == "uint32") return C.B.typeI32();
+  // int, int16, int64, uint16, uint64 and unknown integer types → i64
+  return C.B.typeI64();
+}
+
+static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
+                                              const std::string& name) {
+  for (auto& f : M.funcs)
+    if (f.name == name) return const_cast<::bucle::bir::Function*>(&f);
+  return nullptr;
+}
+
+// Check whether a node is an expression (routes to lowerExprCallback).
+static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
+  std::string typeName;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
+  return typeName.find("CallASTNode")          != std::string::npos ||
+         typeName.find("BinaryOpASTNode")      != std::string::npos ||
+         typeName.find("UnaryOpASTNode")       != std::string::npos ||
+         typeName.find("NumberLiteralASTNode") != std::string::npos ||
+         typeName.find("BoolLiteralASTNode")   != std::string::npos ||
+         typeName.find("IdentifierASTNode")    != std::string::npos;
+}
+
+// Lower a single item: expressions via lowerExprCallback, stmts/decls via lowerStmtCallback.
+static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
+  if (!item) return;
+  if (is_expr_node(*item)) {
+    if (C.lowerExprCallback) C.lowerExprCallback(item);
+  } else {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(item);
+  }
+}
+
+} // namespace
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_program
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_program(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& declsField,
+    const std::vector<std::string>& runtimeInitFns) {
+
+  ::bucle::bir::Type*     retTy  = C.B.typeI64();
+  ::bucle::bir::Type*     fnType = C.B.typeFn(retTy, {});
+  ::bucle::bir::Function& mainFn = C.B.createFunction("main", fnType);
+  C.currentFn = &mainFn;
+  ::bucle::bir::BasicBlock& entry = C.B.createBlock(mainFn, "entry");
+  C.B.positionAtEnd(&entry);
+
+  for (const auto& fnName : runtimeInitFns) {
+    if (auto* f = find_function(C.M, fnName))
+      C.B.call_v(*f, {}, C.B.typeVoid());
+  }
+
+  // Walk DECLS (SequenceItemASTNode ITEM/NEXT chain).
+  // Declarations (let/var/def) use lowerStmtCallback; expression statements
+  // (top-level calls like print(x)) use lowerExprCallback.
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const auto* cur = child_field(node, declsField);
+  while (cur && seen.insert(cur).second) {
+    lower_item(C, child_field(*cur, "ITEM"));
+    cur = child_field(*cur, "NEXT");
+  }
+
+  if (!has_terminator(C.B.BB))
+    C.B.ret_val(retTy, C.B.const_i64(0));
+
+  C.currentFn = nullptr;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_value_decl
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_value_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& nameField,
+    const std::string& typeField,
+    const std::string& valueField) {
+
+  if (!C.S || !C.currentFn || !C.B.BB) return;
+
+  const auto* nameNode = child_field(node, nameField);
+  if (!nameNode) return;
+
+  auto symIt = C.S->resolvedSymbol.find(nameNode);
+  if (symIt == C.S->resolvedSymbol.end() || !symIt->second) return;
+  const auto* sym = symIt->second;
+
+  const auto* typeNode = child_field(node, typeField);
+  const ::bucle::sem::Type* semType = nullptr;
+  if (typeNode) {
+    auto tit = C.S->resolvedType.find(typeNode);
+    if (tit != C.S->resolvedType.end()) semType = tit->second;
+  }
+  if (!semType && sym->declaredType) semType = sym->declaredType;
+  ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+
+  // Alloca in entry block
+  auto* savedBB = C.B.BB;
+  C.B.positionAtEnd(&C.currentFn->blocks.front());
+  ValueId slot = C.B.alloca_ty(birType);
+  C.slots[sym] = slot;
+  C.B.positionAtEnd(savedBB);
+
+  // Lower VALUE and store
+  const auto* valNode = child_field(node, valueField);
+  if (valNode) {
+    if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+    auto it = C.val.find(valNode);
+    if (it != C.val.end() && it->second != kNoValue)
+      C.B.store_ty(birType, slot, it->second);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_def_fn
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_def_fn(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& nameField,
+    const std::string& paramsField,
+    const std::string& returnTypeField,
+    const std::string& bodyField) {
+
+  if (!C.S) return;
+  const auto* nameNode = child_field(node, nameField);
+  if (!nameNode) return;
+  auto symIt = C.S->resolvedSymbol.find(nameNode);
+  if (symIt == C.S->resolvedSymbol.end() || !symIt->second) return;
+  const auto* fnSym = symIt->second;
+
+  // Return type
+  const auto* retTypeNode = child_field(node, returnTypeField);
+  const ::bucle::sem::Type* retSemType = nullptr;
+  if (retTypeNode) {
+    auto tit = C.S->resolvedType.find(retTypeNode);
+    if (tit != C.S->resolvedType.end()) retSemType = tit->second;
+  }
+  ::bucle::bir::Type* retBirType =
+      (retSemType && retSemType->name != "void") ? sem_to_bir(C, retSemType)
+                                                 : C.B.typeVoid();
+
+  // Collect params
+  struct ParamInfo { std::string name; const ::bucle::sem::Symbol* sym; ::bucle::bir::Type* birType; };
+  std::vector<ParamInfo> params;
+  {
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* p = child_field(node, paramsField);
+    while (p && seen.insert(p).second) {
+      const auto* pNameNode = child_field(*p, "NAME");
+      const ::bucle::sem::Symbol* pSym = nullptr;
+      if (pNameNode) {
+        auto pit = C.S->resolvedSymbol.find(pNameNode);
+        if (pit != C.S->resolvedSymbol.end()) pSym = pit->second;
+      }
+      const auto* pTypeNode = child_field(*p, "TYPE");
+      const ::bucle::sem::Type* pt = nullptr;
+      if (pTypeNode) {
+        auto tit = C.S->resolvedType.find(pTypeNode);
+        if (tit != C.S->resolvedType.end()) pt = tit->second;
+      }
+      if (!pt && pSym) pt = pSym->declaredType;
+      params.push_back({pSym ? pSym->name : "", pSym, sem_to_bir(C, pt)});
+      p = child_field(*p, "NEXT");
+    }
+  }
+
+  std::vector<::bucle::bir::Type*> paramBirTypes;
+  for (const auto& pi : params) paramBirTypes.push_back(pi.birType);
+
+  // Get or create BIR function
+  ::bucle::bir::Function* fn = find_function(C.M, fnSym->name);
+  if (!fn) {
+    auto* ft = C.B.typeFnV(retBirType, paramBirTypes);
+    fn = &C.B.createFunction(fnSym->name, ft);
+  }
+  C.symToFn[fnSym] = fn;
+  if (!fn->blocks.empty()) return; // forward decl already defined
+
+  // Save outer state
+  auto* savedFn    = C.currentFn;
+  auto* savedBB    = C.B.BB;
+  auto  savedRS    = C.resultSlot;
+  auto* savedRT    = C.resultType;
+  auto  savedSlots = C.slots;
+
+  C.currentFn = fn;
+  ::bucle::bir::BasicBlock& fnEntry = C.B.createBlock(*fn, "entry");
+  C.B.positionAtEnd(&fnEntry);
+
+  // Return slot
+  C.resultType = retSemType;
+  if (retBirType != C.B.typeVoid()) {
+    C.resultSlot = C.B.alloca_ty(retBirType);
+  } else {
+    C.resultSlot = kNoValue;
+  }
+
+  // Alloca params; store incoming args
+  for (int i = 0; i < static_cast<int>(params.size()); ++i) {
+    auto* pt = params[i].birType;
+    ValueId pSlot = C.B.alloca_ty(pt);
+    ValueId argV  = C.B.arg(i, pt);
+    C.B.store_ty(pt, pSlot, argV);
+    if (params[i].sym) C.slots[params[i].sym] = pSlot;
+  }
+
+  // Lower body
+  const auto* body = child_field(node, bodyField);
+  if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
+
+  // Default return
+  if (!has_terminator(C.B.BB)) {
+    if (C.resultSlot != kNoValue && retBirType != C.B.typeVoid())
+      C.B.ret_val(retBirType, C.B.load_ty(retBirType, C.resultSlot));
+    else
+      C.B.ret_void();
+  }
+
+  // Restore outer state
+  C.currentFn  = savedFn;
+  C.B.positionAtEnd(savedBB);
+  C.resultSlot = savedRS;
+  C.resultType = savedRT;
+  C.slots      = std::move(savedSlots);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_return
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_return(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField) {
+
+  const auto* valNode = child_field(node, valueField);
+  if (!valNode) { C.B.ret_void(); return; }
+
+  if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+  auto it = C.val.find(valNode);
+  if (it == C.val.end() || it->second == kNoValue) { C.B.ret_void(); return; }
+
+  if (C.resultSlot != kNoValue && C.resultType) {
+    auto* birType = sem_to_bir(C, C.resultType);
+    C.B.store_ty(birType, C.resultSlot, it->second);
+    C.B.ret_val(birType, C.B.load_ty(birType, C.resultSlot));
+  } else {
+    // Return whatever type the value has — use i64 as default
+    C.B.ret_val(C.B.typeI64(), it->second);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_stmt_sequence  (StmtItemASTNode STMT/NEXT chain)
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_stmt_sequence(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& stmtField,
+    const std::string& nextField) {
+
+  // Lower STMT child of this node
+  const auto* stmt = child_field(node, stmtField);
+  if (stmt && C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+
+  // Walk NEXT chain
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const auto* next = child_field(node, nextField);
+  while (next && seen.insert(next).second) {
+    const auto* s = child_field(*next, stmtField);
+    if (s && C.lowerStmtCallback) C.lowerStmtCallback(s);
+    next = child_field(*next, nextField);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_seq_item_decl  (SequenceItemASTNode ITEM/NEXT chain)
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_seq_item_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& itemField,
+    const std::string& nextField) {
+
+  lower_item(C, child_field(node, itemField));
+
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const auto* next = child_field(node, nextField);
+  while (next && seen.insert(next).second) {
+    lower_item(C, child_field(*next, itemField));
+    next = child_field(*next, nextField);
+  }
+}
+
+} // namespace bucle::langs::buchar::lowering::ops

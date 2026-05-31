@@ -538,24 +538,8 @@ if(BUCLE_FRONTENDS_BUILT)
   endif()
 endif()
 
-# ---- Buchar provider adapter as OBJECTs ----
-if(TARGET bucle_lang_buchar)
-  add_library(bucle_lang_buchar_provider_adapter OBJECT
-    languages/buchar/interface/src/provider_adapter.cpp
-  )
-  target_include_directories(bucle_lang_buchar_provider_adapter PUBLIC
-    ${BUCLE_INCLUDE_DIR}
-    ${BUCLE_LANG_DIR}/buchar/interface/include
-    ${BUCLE_LANG_BUCHAR_AST_ROOT}/ast/include
-    ${BUCLE_LANG_DIR}/buchar/ast/include
-    ${BUCLE_LANG_BUCHAR_PARSER_INC}      
-    ${BUCLE_LANG_BUCHAR_LEXER_INC}       
-    ${PROJECT_SOURCE_DIR}/third_party     
-  )
-  # No target_link_libraries() needed here; object files don’t link by themselves.
-  set_target_properties(bucle_lang_buchar_provider_adapter PROPERTIES
-    FOLDER "languages/buchar")
-endif()
+# ---- BUCHAR provider adapter — generated cmake fragment ----
+include("${BUCLE_LANG_DIR}/buchar/cmake/buchar_init.cmake" OPTIONAL)
 
 # ---- Pascalli provider adapter — generated cmake fragment ----
 include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)

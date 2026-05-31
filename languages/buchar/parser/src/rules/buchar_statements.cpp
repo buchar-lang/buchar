@@ -12,143 +12,6 @@
 
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
-static const ::bucle::ast::assembler::Instr g_code_assignment_stmt_0[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "IdentifierASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "name",
-  { ::bucle::ast::assembler::ValueKind::PlaceholderDollar, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_assignment_stmt_3[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RC,
-  ::bucle::ast::assembler::Reg::RA,
-  "AssignmentASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RC,
-  ::bucle::ast::assembler::Reg::RB,
-  "",
-  "TARGET",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RC,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "VALUE",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RC,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-struct _Node_assignment_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_assignment_stmt g_nodes_assignment_stmt[] = {
-  { 1, 1004, 1, -1, g_code_assignment_stmt_0, (int)(sizeof(g_code_assignment_stmt_0)/sizeof(g_code_assignment_stmt_0[0])), -1, nullptr },
-  { 1, 2046, 2, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 3, -1, nullptr, 0, 12, "<expr>" },
-  { 1, 2052, -1, -1, g_code_assignment_stmt_3, (int)(sizeof(g_code_assignment_stmt_3)/sizeof(g_code_assignment_stmt_3[0])), -1, "';'" },
-};
-
-int BucharParser::parse_assignment_stmt() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "assignment_stmt");
-  for (;;) {
-    const auto& N = g_nodes_assignment_stmt[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "assignment_stmt");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 12: mr = this->parse_expr(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "assignment_stmt");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
 static const ::bucle::ast::assembler::Instr g_code_return_stmt_2[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -194,9 +57,9 @@ struct _Node_return_stmt {
 	const char* expected; 
 };
 static const _Node_return_stmt g_nodes_return_stmt[] = {
-  { 1, 2053, 1, -1, nullptr, 0, -1, "'return'" },
+  { 1, 2052, 1, -1, nullptr, 0, -1, "'return'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<expr>" },
-  { 1, 2052, -1, -1, g_code_return_stmt_2, (int)(sizeof(g_code_return_stmt_2)/sizeof(g_code_return_stmt_2[0])), -1, "';'" },
+  { 1, 2053, -1, -1, g_code_return_stmt_2, (int)(sizeof(g_code_return_stmt_2)/sizeof(g_code_return_stmt_2[0])), -1, "';'" },
 };
 
 int BucharParser::parse_return_stmt() {
@@ -540,8 +403,8 @@ struct _Node_stmt_list {
 	const char* expected; 
 };
 static const _Node_stmt_list g_nodes_stmt_list[] = {
-  { 2, 0, 1, -1, g_code_stmt_list_0, (int)(sizeof(g_code_stmt_list_0)/sizeof(g_code_stmt_list_0[0])), 51, "<stmt>" },
-  { 2, 0, 1, 2, g_code_stmt_list_1, (int)(sizeof(g_code_stmt_list_1)/sizeof(g_code_stmt_list_1[0])), 51, "<stmt>" },
+  { 2, 0, 1, -1, g_code_stmt_list_0, (int)(sizeof(g_code_stmt_list_0)/sizeof(g_code_stmt_list_0[0])), 52, "<stmt>" },
+  { 2, 0, 1, 2, g_code_stmt_list_1, (int)(sizeof(g_code_stmt_list_1)/sizeof(g_code_stmt_list_1[0])), 52, "<stmt>" },
   { 0, 0, -1, -1, g_code_stmt_list_2, (int)(sizeof(g_code_stmt_list_2)/sizeof(g_code_stmt_list_2[0])), -1, nullptr },
 };
 
@@ -569,7 +432,7 @@ int BucharParser::parse_stmt_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 51: mr = this->parse_stmt(); break;
+          case 52: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -938,6 +801,223 @@ int BucharParser::parse_unsafe_stmt() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_ident_led_fork_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "AssignmentASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "TARGET",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "VALUE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_ident_led_fork_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "func_callee", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "CallASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "CALLEE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_ident_led_fork {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_ident_led_fork g_nodes_ident_led_fork[] = {
+  { 1, 2046, 1, 3, nullptr, 0, -1, "'='" },
+  { 2, 0, 2, -1, nullptr, 0, 12, "<expr>" },
+  { 1, 2053, -1, -1, g_code_ident_led_fork_2, (int)(sizeof(g_code_ident_led_fork_2)/sizeof(g_code_ident_led_fork_2[0])), -1, "';'" },
+  { 1, 2000, 4, -1, g_code_ident_led_fork_3, (int)(sizeof(g_code_ident_led_fork_3)/sizeof(g_code_ident_led_fork_3[0])), -1, "'('" },
+  { 2, 0, 5, -1, nullptr, 0, 7, "<arg_list_body>" },
+  { 1, 2001, 6, -1, nullptr, 0, -1, "')'" },
+  { 1, 2053, -1, -1, nullptr, 0, -1, "';'" },
+};
+
+int BucharParser::parse_ident_led_fork() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "ident_led_fork");
+  for (;;) {
+    const auto& N = g_nodes_ident_led_fork[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "ident_led_fork");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 12: mr = this->parse_expr(); break;
+          case 7: mr = this->parse_arg_list_body(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "ident_led_fork");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_ident_led_stmt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
+  { 2, 0, 1, -1, nullptr, 0, 21, "<ident>" },
+  { 2, 0, -1, -1, nullptr, 0, 48, "<ident_led_fork>" },
+};
+
+int BucharParser::parse_ident_led_stmt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "ident_led_stmt");
+  for (;;) {
+    const auto& N = g_nodes_ident_led_stmt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "ident_led_stmt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 21: mr = this->parse_ident(); break;
+          case 48: mr = this->parse_ident_led_fork(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "ident_led_stmt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 struct _Node_stmt {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -949,12 +1029,12 @@ struct _Node_stmt {
 	const char* expected; 
 };
 static const _Node_stmt g_nodes_stmt[] = {
-  { 2, 0, -1, 1, nullptr, 0, 48, "<return_stmt>" },
+  { 2, 0, -1, 1, nullptr, 0, 47, "<return_stmt>" },
   { 2, 0, -1, 2, nullptr, 0, 18, "<if_stmt>" },
   { 2, 0, -1, 3, nullptr, 0, 37, "<while_stmt>" },
   { 2, 0, -1, 4, nullptr, 0, 50, "<for_stmt>" },
   { 2, 0, -1, 5, nullptr, 0, 13, "<unsafe_stmt>" },
-  { 2, 0, -1, -1, nullptr, 0, 46, "<assignment_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 51, "<ident_led_stmt>" },
 };
 
 int BucharParser::parse_stmt() {
@@ -981,12 +1061,12 @@ int BucharParser::parse_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 48: mr = this->parse_return_stmt(); break;
+          case 47: mr = this->parse_return_stmt(); break;
           case 18: mr = this->parse_if_stmt(); break;
           case 37: mr = this->parse_while_stmt(); break;
           case 50: mr = this->parse_for_stmt(); break;
           case 13: mr = this->parse_unsafe_stmt(); break;
-          case 46: mr = this->parse_assignment_stmt(); break;
+          case 51: mr = this->parse_ident_led_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

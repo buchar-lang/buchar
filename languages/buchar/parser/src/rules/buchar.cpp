@@ -231,8 +231,8 @@ struct _Node_program_body {
 	const char* expected; 
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 58, "<top_decl>" },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 58, "<top_decl>" },
+  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 59, "<top_decl>" },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 59, "<top_decl>" },
   { 0, 0, -1, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
 };
 
@@ -260,7 +260,7 @@ int BucharParser::parse_program_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 58: mr = this->parse_top_decl(); break;
+          case 59: mr = this->parse_top_decl(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

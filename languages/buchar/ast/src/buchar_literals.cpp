@@ -108,8 +108,8 @@ void BoolLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
-IdentifierASTNode::IdentifierASTNode(const std::string& name)
-    : name(name) {}
+IdentifierASTNode::IdentifierASTNode(const std::string& name, const std::string& role)
+    : name(name), role(role) {}
 
 void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -126,6 +126,25 @@ void IdentifierASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<IdentifierASTNode*>(obj)->name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "role",
+        [](void* obj, const std::string& txt) {
+            static_cast<IdentifierASTNode*>(obj)->role = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<IdentifierASTNode*>(obj)->role;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<IdentifierASTNode*>(obj)->role = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<IdentifierASTNode*>(obj)->role;
             return true;
         }
     });

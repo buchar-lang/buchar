@@ -58,12 +58,14 @@ public:
 
 class IdentifierASTNode : public ::bucle::ast::ReflectableASTNode<IdentifierASTNode> {
     std::string name;
+    std::string role;
 public:
-    IdentifierASTNode() : name("") {}
-    explicit IdentifierASTNode(const std::string& name);
+    IdentifierASTNode() : name(""), role("") {}
+    IdentifierASTNode(const std::string& name, const std::string& role);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_name() const noexcept { return name; }
+    const std::string& get_role() const noexcept { return role; }
 
     BUCHAR_ACCEPT()
 };

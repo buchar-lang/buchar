@@ -335,28 +335,26 @@ void FormalParamASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
-DefParamASTNode::DefParamASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
-    : name(name), TYPE(std::move(TYPE)), NEXT(std::move(NEXT)) {}
+DefParamASTNode::DefParamASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
+    : NAME(std::move(NAME)), TYPE(std::move(TYPE)), NEXT(std::move(NEXT)) {}
 
 void DefParamASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "name",
-        [](void* obj, const std::string& txt) {
-            static_cast<DefParamASTNode*>(obj)->name = txt;
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DefParamASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<DefParamASTNode*>(obj)->name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<DefParamASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<DefParamASTNode*>(obj)->name;
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DefParamASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
         "TYPE",

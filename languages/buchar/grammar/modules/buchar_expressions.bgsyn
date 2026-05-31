@@ -64,6 +64,7 @@
 <after_ident_primary> =
     '(' : {
             POP RA;                    // RA = callee IdentifierASTNode
+            SETA role 'func_callee';   // mark as callee so load_symbol_value skips it
             CREATE RB CallASTNode;
             SETNODEB CALLEE RA;
             PUSH RB                    // [CallASTNode]

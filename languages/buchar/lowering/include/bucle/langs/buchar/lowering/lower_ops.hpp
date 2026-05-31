@@ -1,0 +1,76 @@
+// =============================================
+// File: languages\buchar\lowering\include\bucle\langs\buchar\lowering\lower_ops.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP
+#define LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP
+
+#include <bucle/langs/buchar/lowering/context.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <string>
+#include <vector>
+
+namespace bucle::langs::buchar::lowering::ops {
+
+// Lower the top-level program:
+//   - Emits a main() function that returns i64 0.
+//   - Calls runtimeInitFns (zero-arg void) at entry.
+//   - Iterates declsField (SequenceItemASTNode ITEM/NEXT chain) and lowers each
+//     top-level declaration as a statement inside main().
+void impl_buchar_lower_program(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& declsField,
+    const std::vector<std::string>& runtimeInitFns);
+
+// Lower a let or var value declaration:
+//   - Resolves the BIR type from the TYPE child's sem type.
+//   - Allocates a named slot (alloca) in the entry block.
+//   - If VALUE child is present, lowers it and stores the result.
+void impl_buchar_lower_value_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& nameField,
+    const std::string& typeField,
+    const std::string& valueField);
+
+// Lower a def function declaration:
+//   - Creates a BIR function with parameter types and return type.
+//   - Allocates alloca slots for parameters.
+//   - Lowers the body statement list.
+//   - Emits a default return if body has no explicit return.
+void impl_buchar_lower_def_fn(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& nameField,
+    const std::string& paramsField,
+    const std::string& returnTypeField,
+    const std::string& bodyField);
+
+// Lower a return statement: evaluates VALUE and emits a BIR return instruction.
+void impl_buchar_lower_return(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& valueField);
+
+// Lower a StmtItemASTNode sequence (STMT/NEXT chain):
+//   Iterates the NEXT chain, lowering each STMT child as a statement.
+void impl_buchar_lower_stmt_sequence(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& stmtField,
+    const std::string& nextField);
+
+// Lower a SequenceItemASTNode (ITEM/NEXT chain) as declarations:
+//   Used for the top-level DECLS sequence in ProgramASTNode.
+void impl_buchar_lower_seq_item_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& itemField,
+    const std::string& nextField);
+
+} // namespace bucle::langs::buchar::lowering::ops
+
+#endif // LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP

@@ -229,24 +229,27 @@
 // ── def parameter list ────────────────────────────────────────────────────────
 
 <def_param_list> =
-    $ : {
-            CREATE RA DefParamASTNode;
-            SETA name $;               // current token IS identifier ✓
-            PUSH RA;
-            DUP
+    // First parameter: <ident> pushes IdentifierASTNode; action captures it before ':' runs
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETNODEB NAME RA;
+            PUSH RB;
+            DUP                        // [first, tail=first]
         }
     ':' <type_expr> : {
-            POP RA;
-            POP RB;
-            POP RC;
+            POP RA;                    // RA = type
+            POP RB;                    // RB = tail (=first)
+            POP RC;                    // RC = head (=first)
             SETNODEB TYPE RA;
             PUSH RC;
             PUSH RB
         }
-    [ ',' $ : {
-            CREATE RA DefParamASTNode;
-            SETA name $;               // current token IS identifier ✓
-            PUSH RA
+    [ ',' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETNODEB NAME RA;
+            PUSH RB                    // [head, tail, new_param]
         }
       ':' <type_expr> : {
             POP RA;                    // RA = type
@@ -318,6 +321,9 @@
     ;
 
 // ── Top-level declaration dispatch ────────────────────────────────────────────
+// BUCHAR is Python-inspired: arbitrary statements are allowed at the top level.
+// Declaration alternatives are tried first (all start with distinct keywords).
+// <stmt> is the fallback for expression statements (print(x)), control flow, etc.
 
 <top_decl> =
     <uses_decl>
@@ -326,4 +332,5 @@
     , <let_decl>
     , <var_decl>
     , <def_decl>
+    , <stmt>
     ;

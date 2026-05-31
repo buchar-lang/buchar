@@ -1,5 +1,166 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR-1 — Core language: types, declarations, control flow (commit pending)
+
+**Scope:** `bool`, `int`/`int*`/`uint*`, `float`. `string` deferred. No dimensions,
+no symbolic expressions. First BUCHAR programs compile and produce correct output
+through both dynamic and hardcoded pipelines.
+
+**Settled decisions:**
+
+- D1: Built-in `print(expr)` (Python-style). D2: `string` deferred to BUCHAR-1b.
+- D3: Type names as flat strings. D4: Integer arithmetic promotes to `int` (i64).
+- D5: `uses` silently ignored. D6: `tests/buchar/harness/run_compile.py` harness.
+
+**What was built:**
+
+- `languages/buchar/sem/buchar_sem.json` — 5 passes (build_scopes, collect_decls,
+  resolve_names, resolve_builtins, resolve_types), builtin types, operator typing
+  tables, `print` builtin mapped via `BuiltinKind::Print`.
+- `sem/src/json_hooks.cpp` — `hook_buchar_propagate_name_type`,
+  `hook_buchar_resolve_def_fn_type`, `hook_buchar_integer_promotion_warn`; all
+  registered with `registerSemStateHook` for dynamic path.
+- `languages/buchar/lowering/buchar_lower.json` — node hooks for all BUCHAR-1 AST
+  nodes (literals, expressions, types, declarations, control flow, statements).
+- `lowering/src/context.cpp` — BUCHAR context subclass.
+- `lowering/src/lower_ops.cpp/.hpp` — 6 BUCHAR Tier C ops (`buchar_lower_program`,
+  `buchar_lower_value_decl`, `buchar_lower_def_fn`, `buchar_lower_return`,
+  `buchar_lower_stmt_sequence`, `buchar_lower_seq_item_decl`).
+- `lowering/src/dynamic_lowerer.cpp` — `buchar_dynamic_lower` registered; Tier C
+  opcodes and dispatcher registered.
+- `lowering/src/buchar_runtime.cpp` — `buchar_print_i64/f64/bool` LLVM materializers
+  registered via `registerLanguageRuntime("buchar", ...)`.
+- `lowering/src/lower_hooks.cpp`, `lowering_engine.cpp` (generated + supplement added
+  to `src/gen/emit_lower_package.cpp`).
+- `languages/buchar/cmake/buchar_init.cmake` — CMake wiring; replaces the old
+  hand-written provider adapter block in `CMakeLists.txt`.
+- Interface: `buchar_control_panel.cpp`, `lowering_entrypoint.cpp` — pass aliases,
+  lowerer registration.
+- `tools/buchar/commands/compile_command.cpp/.hpp` — `buchar compile` subcommand.
+- `tests/buchar/sem/t01..t06/` — 6 test cases (hello_int, arithmetic, bool, if,
+  while, def_fn) with expected output.
+- `tests/buchar/harness/run_compile.py` — hardcoded == dynamic parity harness.
+
+**Infrastructure fixes (core, shared):**
+
+- `src/compiler/sem/builtin.hpp` — `BuiltinKind::Print` added.
+- `src/compiler/sem/helpers.cpp` — `builtinKindFromPackage` maps `"Print"`.
+- `src/compiler/sem/ops/sem_ops.cpp` — `extract_identifier_like_text` now also
+  checks field `"name"` (BUCHAR IdentifierASTNode convention).
+- `src/compiler/lowering/ops/lower_ops.cpp` — `collect_sequence_items` falls back
+  to VALUE child (BUCHAR ArgItemASTNode); `impl_emit_binary_op` handles `"=="` /
+  `"!="` operators; `emit_std_function` handles `BuiltinKind::Print`; `impl_emit_call`
+  falls back to `symToFn` name-lookup when resolvedSymbol is absent.
+- `src/gen/emit_lower_package.cpp` — BUCHAR Tier C supplement added alongside the
+  existing BUBAS supplement; BUCHAR context type and includes emitted.
+- `buchar_ast.json` — `IdentifierASTNode` gained `role` field; `DefParamASTNode.name`
+  changed from scalar to `NAME: child`.
+- Grammar — callee IdentifierASTNode gets `SETA role 'func_callee'`; `<top_decl>`
+  accepts `<stmt>` as final alternative (script-style top-level statements).
+
+**Validated:**
+
+- `tests/buchar/harness/run_compile.py` → 6/6 OK (hardcoded and dynamic parity).
+- `python tests/harness/python/run_sem.py` → OK (PASCALLI parity, no regressions).
+- `python tests/bubas/harness/run_compile.py` → OK (BUBAS, no regressions).
+
+---
+
+## BUBAS/LOWER — isStrVar fix and parse golden refresh (commit pending)
+
+**Goal:** Fix two pre-existing BUBAS compile failures introduced during the BUBAS/5b
+phase where `StringTypeASTNode` and `NumericTypeASTNode` were added with empty field
+lists, rendering the `getFieldStr("kind", ...)` type-check always false.
+
+**What was built:**
+
+- `languages/bubas/lowering/src/bubas_lower_ops.cpp`: Added
+  `#include <bucle/langs/bubas/ast/bubas_values.hpp>`. Replaced two
+  `typeChild->getFieldStr("kind", typeKind) && typeKind == "string"` checks with
+  `typeChild->nodeTypeId() == StringTypeASTNode::staticTypeId()` — a direct
+  runtime-type comparison that does not depend on any scalar field.
+  Affected functions: `impl_lower_bubas_identifier` (used by t12_string_var
+  and t16_input) and `impl_lower_bubas_def_fn` (string-returning DEF FN).
+- `tests/bubas/cases/smoke/t*/expected.{ast,tokens}.txt` (30 files): Refreshed
+  all 15 parse golden pairs. The FMT-3 commit added `text` to `LineNumberASTNode`
+  in the AST JSON; the `kind` field on `NumericTypeASTNode` was removed at the same
+  time. Both changes missed a golden refresh.
+
+**Validated:**
+
+- `python tests/bubas/harness/run_parse.py` → OK (all 15 cases).
+- `python tests/bubas/harness/run_compile.py` → OK (all 18 cases, t12 and t16 fixed).
+- `python tests/harness/python/run_sem.py` → OK (no PASCALLI regressions).
+
+---
+
+## BUCHAR-0 — Grammar, AST contract, and project wiring (commit pending)
+
+**Goal:** Replace the arithmetic-expression prototype in `languages/buchar/` with the
+full BUCHAR grammar and AST defined by the language contract, wire the generator, and
+validate that `bucle lex` and `bucle parse` run cleanly on the Section 12 reference
+program.
+
+**What was built:**
+
+- `languages/buchar/grammar/buchar.bgsyn`: Top-level `<program_body>` / `<start>`.
+  No trailing `.` required; program is a sequence of top-level declarations.
+- `languages/buchar/grammar/modules/` (6 new files):
+  `buchar_dimensions.bgsyn` — dimension expressions (`*`, `/`, `^`);
+  `buchar_types.bgsyn` — all primitive types + `quantity[dim_expr]`;
+  `buchar_expressions.bgsyn` — 6-level precedence expression grammar, function calls,
+  argument lists;
+  `buchar_symbolic.bgsyn` — all 13 `@`-operator forms (`@d`, `@simplify`, `@eval`,
+  `@int`, `@substitute`, `@series`, `@text`, `@latex`, `@units`, `@dimension`,
+  `@expand`, `@factor`, `@canonical`);
+  `buchar_declarations.bgsyn` — `uses`, `basedim`, `dim`, `let`/`var`/`def` with
+  correct `$`-capture timing (`<ident>` subrule + `NAME: child` pattern);
+  `buchar_statements.bgsyn` — control flow stubs for BUCHAR-1.
+- `languages/buchar/ast/buchar_ast.json`: 8 batches, 45 AST nodes:
+  `buchar_program`, `buchar_literals`, `buchar_expressions`, `buchar_types`,
+  `buchar_dimensions`, `buchar_declarations`, `buchar_symbolic`, `buchar_statements`.
+- `languages/buchar/manifest.json`: Added `ast` section (`buchar_ast.json`);
+  changed line-comment delimiter from `//` to `#`; added `ast` to submit artifacts.
+- Deleted arithmetic prototype: `grammar/modules/arithmetics.bgsyn`,
+  `ast/src/buchar_arithmetic.cpp`, `ast/include/.../buchar_arithmetic.hpp`.
+- `bucle gen --language buchar` + `bucle submit --language buchar --what all`:
+  generated lexer (92 token IDs including `@d`, `@simplify` as single terminals),
+  parser (7 rule TUs), AST (8 batch pairs + `accept_hook.hpp` + `visitor_api.hpp`).
+- `local/playground/ref_prog.bu`: reference program from contract Section 12.
+
+**Key design decisions documented:**
+
+- `@operator` as single non-keyword terminals via `tryTerminal()` maximal munch.
+- `$` resolver timing: action blocks must immediately follow `$` before any further
+  terminal is consumed; `<ident>` subrule + `NAME: child` is the correct pattern for
+  declaration names that must survive a fork.
+- 3-register limit identified; addressed by the BGSYN RD extension (below).
+
+**Also in this commit:**
+
+- `src/compiler/frontend/ast/ast_assembler_compiler.cpp`: Guards for `SETD`,
+  `SETNODED`, `POPTOKEND` extended to include `'D'`; LOGREG mask gains `RD=8`.
+- `src/gen/emit_parser_rules.cpp`: `reg_name()` gained `Reg::RD` case — the missing
+  case silently mapped `Reg::RD → "RA"` in all generated parser rule TUs.
+- `languages/*/grammar/modules/*.bgsyn` (17 files across BUCHAR/BUBAS/PASCALLI):
+  Converted linked-list append loops from the "head stays on stack" 3-register
+  workaround to the explicit 4-register form (`POP RC` / `CREATE RD` /
+  `PUSH RC; PUSH RD`). `buchar_expressions.bgsyn` `<arg_list_body>`: DUP removed;
+  finalize simplified to single POP (head was already wired to `ARGS`, no tracking needed).
+- Regenerated and resubmitted parser rule TUs for BUCHAR, BUBAS, and PASCALLI.
+
+**Validated:**
+
+- Release build clean (all targets).
+- `bucle lex local/playground/ref_prog.bu` → all tokens correct; `@d` id=2035,
+  `@simplify` id=2037 emitted as single terminals.
+- `bucle parse local/playground/ref_prog.bu` → correct full AST: `energy`, `force`,
+  `kappa` as `LetSymbolicDeclASTNode`; `SymDiffASTNode(var_name=x, order=2)`;
+  `SymSimplifyASTNode`; `VarValueDeclASTNode` with `CallASTNode` values.
+- `python tests/harness/python/run_sem.py` → OK (no regressions).
+
+---
+
 ## FMT-1 through FMT-4 — Source formatter
 
 Four phases delivered the end-to-end source formatter for BUCLE. Architecture and opcode
@@ -356,6 +517,7 @@ FN calls compile to a direct `call_v` instruction. String FN support is wired
 FN test case exists yet.
 
 Key design decisions:
+
 - Context save/restore (5 fields: `currentFn`, `B.BB`, `allocaBlock`, `namedSlots`,
   `strSlots`) isolates the FN body from the surrounding state-machine body.
 - **Context save must precede any `createBlock` call** — `createBlock` mutates `C.B.BB`;
@@ -372,6 +534,7 @@ P3 compliance: 2 new ops (`lower_bubas_def_fn` stmt, `lower_bubas_fn_call` expr)
 added to all three definition sites simultaneously.
 
 **Files changed (canonical):**
+
 - `include/bucle/compiler/lowering/ops/lower_ops.hpp` — 2 new declarations
 - `src/compiler/lowering/ops/lower_ops.cpp` — `impl_lower_bubas_def_fn`, `impl_lower_bubas_fn_call`; `impl_lower_bubas_identifier` guard; context-save-before-createBlock fix
 - `src/compiler/dyn-lower/validator.cpp` — `lower_bubas_def_fn`, `lower_bubas_fn_call` whitelisted
@@ -384,6 +547,7 @@ added to all three definition sites simultaneously.
 **Generated files regenerated:** No (BIR-7 uses only canonical sources)
 
 **Validated:**
+
 - Release build clean: `cmake --build out/build/clang-release-win -- -j 1`
 - `tests/bubas/compile/t08_def_fn` passes both hardcoded and dynamic pipelines: `16\n5\n27`
 - Full BUBAS compile harness: 12/12 OK
@@ -419,6 +583,7 @@ extract `data` field (field 1) from `BubasString*` via struct GEP.
 P3 compliance: 6 new opcodes in all three definition sites simultaneously.
 
 **Files changed (canonical):**
+
 - `include/bucle/compiler/lowering/context.hpp` — `strSlots`, `isStr` fields
 - `src/compiler/backend/runtime/llvm_runtime.cpp` — 10 new materializers + ordering fix
 - `src/compiler/lowering/ops/lower_ops.hpp` / `.cpp` — 6 new `impl_lower_bubas_*` functions; fix `impl_lower_basic_print`
@@ -435,11 +600,13 @@ P3 compliance: 6 new opcodes in all three definition sites simultaneously.
 - `tests/bubas/compile_golden/t09_string_ops.txt` + `t12_string_var.txt` — added
 
 **Validated:**
+
 - release build clean (all targets)
 - `run_compile.py` t01–t12 OK both pipelines (t08 no golden — pre-existing)
 - `run_sem.py` (PASCALLI) all OK — ARC ordering change didn't regress PASCALLI
 
 **Remaining risk:**
+
 - Self-assignment (`a$ = a$`) incurs spurious arc_release; deferred to BIR-8.
 - Temporaries (string literals used for print only) leak at rc=1 on exit; deferred to BIR-8.
 - String slices (`t13/t14/t15`) still `.skip` — deferred to separate BIR-6b or BIR-7.
@@ -456,6 +623,7 @@ Row-major numeric arrays for BUBAS: `DIM a(n)` and `DIM b(m,n)`, `LET a(i) = v`,
 `PRINT a(i)`, and arithmetic on array elements. Both hardcoded and dynamic pipelines.
 
 Design:
+
 - Arrays are stored as flat f64 `alloca_array` in the entry block; base pointer in
   `LoweringContext::arraySlots[name]`; compile-time dim sizes in `::arrayDims[name]`.
   Both maps live on the shared `LoweringContext` so the dynamic path inherits them.
@@ -467,6 +635,7 @@ Design:
   (ARRAY_VAR is a name reference, not a scalar load).
 
 P3 rule compliance — two new ops in all three definition sites:
+
 - `lower_bubas_dim` (stmt): `validator.cpp`, `interpreter.cpp`, `emit_lower_package.cpp`
 - `lower_bubas_array_access` (expr): same three files
 
@@ -506,6 +675,7 @@ Merged the separate `<numeric_expression>` / `<string_expression>` grammar branc
 single unified `<expression>` hierarchy, eliminating all LL(1) string/numeric ambiguities.
 
 Key design points:
+
 - `<expression>` = `<or_expression>` (single path, no try-numeric-then-string dispatcher).
 - `<numeric_expression>` and `<string_expression>` become one-line aliases for backward
   compatibility with all statement rules — zero changes in `bubas_statements.bgsyn`.
@@ -565,6 +735,7 @@ type switch in the parser, and extends the string expression grammar to support 
 Spectrum slice/subscript operator. No new BIR lowering (deferred to BIR-6).
 
 Key design decisions:
+
 - `$` is now a standalone lexer token (`TK_DOLLAR`), auto-derived from grammar quoted literal
   `'$'`. Allows spaces between identifier and type suffix (`A $` = string variable).
 - `<type_switch>` grammar rule: `'$'` → `StringTypeASTNode`, `empty` → `NumericTypeASTNode`.
@@ -988,6 +1159,7 @@ Five sub-phases delivered end-to-end: grammar + AST (L9-1), BUCLE semantic model
 (L9-2), `ModuleResolutionPass` (L9-3), lowering (L9-4), test cases + CLI docs (L9-5).
 
 Key implementation facts:
+
 - `UsesClauseASTNode` added to `ProgramDeclarationASTNode.USES`; `TK_USES` keyword in lexer.
 - `ScopeKind::Unit`, `Context.unitScopes`, `Context.sourceFilePath` added to BUCLE sem core.
 - `bindIdentifier` scans `unitScopes` after the normal parent-chain lookup fails.
@@ -1164,6 +1336,7 @@ slot value, emits `C.B.arc_release`. Parameters (not Variable kind) and the func
 result (symbol kind == Function, not in `C.slots`) are excluded automatically.
 
 **`lower_subroutine_body`** — two changes:
+
 - On entry: `savedSlots = move(C.slots); C.slots.clear()` — isolates the current
   function's slots so the helper only sees this function's locals, not outer-scope
   or sibling-function variables accumulated in previous calls.
@@ -1229,6 +1402,7 @@ internal; forward-declares `pascal_string_arc_destructor` so the descriptor can 
 address). Forward declaration of `getBucleArcTypeDescStructTy` placed before these helpers.
 
 **New materializers**:
+
 - `pascal_string_arc_destructor(ptr payload) -> void`: loads the `data` field from the
   PascalString payload and calls `free(data)`. The ARC runtime frees the header+struct
   block itself after calling this.
@@ -1237,6 +1411,7 @@ address). Forward declaration of `getBucleArcTypeDescStructTy` placed before the
   `pascal_string_alloc` so programs without explicit startup wiring still work.
 
 **Rewritten materializers**:
+
 - `pascal_string_alloc(cap)`: replaces `malloc(24)` with `bucle_arc_alloc(kPascalStringTypeId)`
   for the struct allocation; adds lazy call to `pascal_strings_init()` before the alloc so
   the type_id is always valid. Data buffer allocation (`malloc(cap+1)`) unchanged.
@@ -1290,6 +1465,7 @@ Two new struct types and four new global helpers:
 `getOrCreateArcCount` (`i32`, internal, init=1; 0 is reserved as "unregistered").
 
 Seven materializers:
+
 - `bucle_arc_register_type(ptr desc) -> i32` — stores desc in registry[count], returns count, increments.
 - `bucle_arc_alloc(i32 type_id) -> ptr` — loads payloadSize from desc, `malloc(16+size)`, writes header (refcount=1, type_id, flags=0), returns `hdr+16`.
 - `bucle_arc_retain(ptr) -> ptr` — null-safe; GEP back 16 bytes, load/add/store on refcount. Atomicity note in comment: swap load/add/store for `atomicrmw` to enable threads.
@@ -1995,21 +2171,25 @@ Note: enum `writeln(d)` prints ordinal via kind-fallback to `write_i64`.
 ## Pascalli language completeness — L4 partial: E4-3 (lowering)
 
 `src/compiler/backend/runtime/llvm_runtime.cpp`:
+
 - New `defineWriteCharI64BodyIfNeeded`: takes `i64`, truncates to `i32` via
   `CreateTrunc`, calls `printf("%c", x32)`. Wired into `materializeBuiltinRuntime`.
   Only `char` gets this treatment; all sub-integer numeric types reuse `write_i64`.
 
 `src/compiler/lowering/ops/lower_ops.cpp`:
+
 - `case Bk::Chr: C.val[&node] = argV;` added to `emit_std_function`.
   `chr(n)` is an identity operation at the BIR level since `char` maps to `i64`.
 
 `languages/pascalli/lowering/pascalli_lower.json`:
+
 - `writeFns` extended: `"char" → "write_char_i64"`;
   `"byte"/"shortint"/"word"/"longword"/"cardinal" → "write_i64"`.
 
 Lowering artifact regenerated and submitted.
 
 Validated IR for `char_smoke.pas`:
+
 - `c := chr(65)` → `store i64 65` (identity) ✓
 - `writeln(c)` → `call void @write_char_i64(i64 %val)` ✓
 - `write_char_i64` body: `trunc i64 → i32` + `printf("%c", x32)` ✓
@@ -2040,6 +2220,7 @@ Validated IR for `char_smoke.pas`:
   declaration node is picked up by the E4-0 fallback in `impl_load_symbol_value`.
 
 `pascalli_sem.json` additions:
+
 - `builtinTypes`: `"char"`, `"byte"`, `"shortint"`, `"word"`, `"longword"`.
 - `builtins`: `"chr"` → `"Chr"`; `builtinReturnTypes`: `"Chr"` → `"char"`.
 - `declarationRoles`: `"enum_value_declaration"`.
@@ -2094,6 +2275,7 @@ Six new `TypeKind` values added to `include/bucle/compiler/sem/type.hpp`:
 `Type::enumValues` field added (valid iff `kind == TypeKind::Enum`).
 
 `src/compiler/sem/helpers.cpp`:
+
 - `builtin_type_kind()`: 6 new name→kind entries; `"cardinal"` maps to `TypeKind::Longword`.
 - `type_matches_name()`: new `"ordinal"` wildcard — matches all 7 ordinal TypeKinds
   (Integer, Byte, Shortint, Word, Longword, Char, Enum). Enables a single set of
@@ -2103,6 +2285,7 @@ Six new `TypeKind` values added to `include/bucle/compiler/sem/type.hpp`:
 `src/compiler/sem/printer.cpp`: 6 new `TypeKind` cases.
 
 `src/compiler/lowering/ops/lower_ops.cpp`:
+
 - `bir_type()`: 6 new cases (`Enum`/`Char`/`Byte`/`Shortint`/`Word`/`Longword` → `typeI64()`).
 - `impl_load_symbol_value` fix: when `constValue[&useNode]` is not found for a
   `SymbolKind::Constant` symbol, fall back to `constValue[sym->declNode]`. This was a
@@ -2169,6 +2352,7 @@ integer-comparison path — `icmp_i64` emits LLVM `icmp eq/ne`, which LLVM 23 ac
 opaque pointer operands without any changes.
 
 Validated IR (ptr_smoke.pas):
+
 - `call ptr @malloc(i64 8)` + `store ptr` into slot — `new(p)` ✓
 - `load ptr` from slot + `store i64 42` through pointer — `p^ := 42` ✓
 - `load ptr` + `load i64` through pointer + `store i64` to target — `x := p^` ✓
@@ -2213,6 +2397,7 @@ Validated: `run_sem.py` → OK (44 tests, no regressions).
 ## Pascalli language completeness — L3 partial: P3-1 (grammar + AST nodes)
 
 Six new AST node types added to `languages/pascalli/ast/pascalli_ast.json`:
+
 - `PointerTypeASTNode` (ELEMENT_TYPE) — `pascalli_types` batch
 - `DereferenceASTNode` (POINTER, role scalar) — `pascalli_values` batch
 - `AddressOfASTNode` (VARIABLE) — `pascalli_values` batch
@@ -2309,6 +2494,7 @@ the identical LLVM type pointer, so the alloca element type and the `Op::GEPStru
 source type always agree and the LLVM IR verifier accepts the GEP.
 
 `src/compiler/lowering/ops/lower_ops.cpp`:
+
 - `bir_type()`: new `TypeKind::Record` case builds a BIR `TypeKind::Struct` from the
   sem record's `fieldTypes` vector (recursive — nested records work automatically).
 - `impl_load_symbol_value`: `record_base` role added to the skip condition alongside
@@ -2363,6 +2549,7 @@ emitter, JSON):
   `LValue` for `field_assignment_lhs`, `RValue` otherwise.
 
 `pascalli_sem.json` changes:
+
 - `declarationRoles`: added `"field_name_declaration"` and `"field_name"`.
 - `resolve_names` `bind_identifier_uses` `none` list: added both roles, preventing
   scope binding of field declaration identifiers and field access name identifiers.
@@ -2372,6 +2559,7 @@ emitter, JSON):
 switch exhaustive.
 
 Files changed:
+
 - `include/bucle/compiler/sem/ops/sem_ops.hpp`
 - `src/compiler/sem/ops/sem_ops.cpp`
 - `src/compiler/sem/interpreter.cpp`
@@ -2395,6 +2583,7 @@ Validated: zero-warning release build; `run_sem.py` → OK (40 tests, unchanged)
 New keyword `TK_RECORD` introduced; `TK_DOT` already existed (2004).
 
 Grammar additions (canonical sources in `languages/pascalli/grammar/modules/`):
+
 - `pascalli_types.bgsyn`: `<field_declaration_item>` rule parses
   `<identifier> ':' <type_specification> ';'` into `FieldDeclarationItemASTNode(IDENT, TYPE)`
   with role `field_name_declaration` on the IDENT. `<record_type_spec>` rule parses
@@ -2411,6 +2600,7 @@ Grammar additions (canonical sources in `languages/pascalli/grammar/modules/`):
   chain, then completes an `AssignmentStatementASTNode`.
 
 AST additions (`languages/pascalli/ast/pascalli_ast.json`):
+
 - `pascalli_types` batch: `RecordTypeSpecificationASTNode (FIELDS)`,
   `FieldDeclarationItemASTNode (IDENT, TYPE)`
 - `pascalli_values` batch: `FieldAccessASTNode (RECORD_VAR, FIELD_NAME, role)`
@@ -2609,6 +2799,7 @@ with type alias → `100`; `run_sem.py` → OK; new goldens:
 **L1-e — Standard scalar builtins: abs, sqr, trunc, round, sqrt, pred, succ, ord**
 
 New semantic infrastructure:
+
 - `builtin.hpp`: 8 new `BuiltinKind` values (`Abs`, `Sqr`, `Trunc`, `Round`,
   `Sqrt`, `Pred`, `Succ`, `Ord`).
 - `helpers.cpp` (`builtinKindFromPackage`): 8 new name→kind mappings.
@@ -2625,6 +2816,7 @@ New semantic infrastructure:
 - Sem passes regenerated and submitted.
 
 New lowering:
+
 - `lower_ops.cpp` (`impl_emit_call`): checks `resolvedCall.builtin` before the
   user-function `symToFn` lookup; dispatches to `emit_std_function` which:
   - `abs` (integer): select-based `pascal_abs_i64(i64): i64`
@@ -2664,6 +2856,7 @@ AST (`pascalli_ast.json`): two new nodes (`TypeAliasDeclarationItemASTNode` with
 IDENT+TYPE children, `TypeAliasDeclarationBlockASTNode` with ALIASES child).
 
 Semantic:
+
 - New `impl_sem_declare_type_alias` opcode: reads alias name from IDENT child,
   base type name from TYPE child's `tname` field; resolves base type via
   `ensureBuiltinType`; also handles alias-of-alias via `lookupSymbol` fallback;
@@ -2693,6 +2886,7 @@ Validated: zero-warning build; `run_sem.py` → OK (40 tests, up from 39).
 `emit_std_function` (`lower_ops.cpp`): multi-argument dispatch via
 `collect_sequence_items`; `call_v` used for 2- and 3-argument calls.
 4 new runtime functions in `llvm_runtime.cpp`:
+
 - `pascal_strlen(i8*) → i64`: delegates to C `strlen`.
 - `pascal_concat(i8*, i8*) → i8*`: `strcpy` + `strcat` into a 2 KB static buffer.
 - `pascal_copy(i8*, i64, i64) → i8*`: `strncpy(buf, s+(from-1), count)` with
@@ -2787,6 +2981,7 @@ Three of the L1 immediate-gap items completed.
 **L1-c — Semantic guard: callee must be a procedure**
 
 New opcode `validate_callee_is_procedure` wired through all layers:
+
 - `sem_ops.hpp` / `sem_ops.cpp`: resolves the CALLEE child's symbol;
   accepts `Procedure`, `Function`, `Builtin`; emits
   `'X' is not a procedure` with positioned caret and sets the call
@@ -2904,6 +3099,7 @@ file to a `constexpr const char*` constant in namespace `bucle::gen::tpl`, write
 `embedded_templates.hpp` to the CMake binary dir. Added `find_package(Python3)` +
 `add_custom_command` + `bucle_gen_templates` custom target in `CMakeLists.txt`; wired
 as a build-time dependency of `bucle_cppgen`. Extracted four `.tpl` files:
+
 - `src/gen/templates/lower/engine_static_helpers.tpl` — `collect_post_order_impl`,
   `collect_post_order`, `block_has_terminator`, `node_type_matches`
 - `src/gen/templates/lower/engine_class_frame_begin.tpl` — `GeneratedLowerer` class
@@ -2944,6 +3140,7 @@ executed sequentially; each phase ended with a clean release build and
 `run_sem.py` passing.
 
 Decisions locked in:
+
 - Framework pipeline under `src/compiler/` (frontend, sem, bir, dyn-lower,
   lowering, backend).
 - Code-gen tooling at `src/gen/`.
@@ -3025,6 +3222,7 @@ Validated: zero-warning build; `run_sem.py` → OK (28 tests); `--print-sem` sho
 Added `TypeKind::Array` to the semantic type enum and array-specific fields to `sem::Type`.
 
 Changed:
+
 - `include/bucle/sem/type.hpp` — added `Array` to `TypeKind` enum; added `lowBound`,
   `highBound` (`long long`), and `elementType` (`const Type*`) to `struct Type`
 - `include/bucle/sem/helpers.hpp` — declared `createArrayType(sem, elemTy, low, high)`
@@ -3040,6 +3238,7 @@ Validated: zero-warning release build; `run_sem.py` → OK (28 tests).
 ## Array type — Phase E-1t: AST parsing test harness
 
 Three smoke tests under `tests/pascalli/cases/smoke/`:
+
 - `array_declaration` — `var a: array[1..10] of integer;` parses to `ArrayTypeSpecificationASTNode`
 - `array_access_read` — `x := a[3]` parses to `AssignmentStatementASTNode` with RHS=`ArrayAccessASTNode(role=array_element_rhs)`
 - `array_access_write` — `a[2] := 42` parses to `AssignmentStatementASTNode` with LHS=`ArrayAccessASTNode(role=array_assignment_lhs)`
@@ -3056,6 +3255,7 @@ Added `array[low..high] of T` type syntax and `a[i]` subscript access to the
 grammar and AST contract.
 
 Grammar changes (stable canonical sources):
+
 - `pascalli_types.bgsyn` — added `array '[' <number> '..' <number> ']' 'of' <type_specification>`
   alternative; creates `ArrayTypeSpecificationASTNode` with `LOW`, `HIGH`, `ELEMENT_TYPE` children
 - `pascalli_arithmetics.bgsyn` — added `'['` alternative to `<after_ident_operand_forking>`;
@@ -3064,11 +3264,13 @@ Grammar changes (stable canonical sources):
   creates `ArrayAccessASTNode` (role `array_assignment_lhs`) as LHS of an assignment
 
 AST contract:
+
 - `pascalli_ast.json` — added `ArrayAccessASTNode` (ARRAY_VAR child, INDEX child, role scalar)
   to `pascalli_values` batch; added `ArrayTypeSpecificationASTNode` (LOW, HIGH, ELEMENT_TYPE
   children) to `pascalli_types` batch
 
 Also fixed two submit-workflow bugs discovered during this phase:
+
 - `src/tools/bucle/commands/submit_command.cpp` — changed `--clean` option `default_value`
   from `"true"` to `"false"` and hard-coded default to `false`; manifest now controls the
   default and `--clean` is opt-in at the CLI level
@@ -3090,6 +3292,7 @@ BIR builder; implemented `Op::GEP` lowering and counted-alloca extension in
 matching the approach chosen for the array lowering interpreter in E-3.
 
 Changed:
+
 - `include/bucle/bir/builder.hpp` — declared `typeArray`, `alloca_array`, `gep`
 - `src/bir/builder.cpp` — implemented all three; `typeArray` stores count in
   `bits`, element type in `params[0]`; `alloca_array` encodes count as `I.ops[0]`
@@ -3146,6 +3349,7 @@ infrastructure refactor. The command generates all language wiring C++ and the
 per-language CMake fragment from manifest + JSON contracts.
 
 New files:
+
 - `include/bucle/cppgen/emit_init_wiring.hpp` — `InitEmitOptions`, `InitEmitResult`, declaration
 - `src/core/cppgen/emit_init_wiring.cpp` — four generators:
   - `emit_control_panel` → `<lang>_control_panel.cpp` (pass aliases + plan from manifest)
@@ -3155,16 +3359,19 @@ New files:
 - Added to `bucle_cppgen` target in `CMakeLists.txt`
 
 `gen_command.cpp` changes:
+
 - Added `init` to the subcommand recognition list
 - Added `--init ON|OFF` CLI flag
 - Added `wantInit` flag with subcommand default and override logic
 - Added `INIT GENERATION` block that loads manifest `init` section and calls `emit_init_wiring`
 
 `manifest.json` additions:
+
 - `init` section with `passAliases` and `defaultPassPlan`
 - `submit.artifacts.init = { "from": "init", "to": "." }` — maps to root of `languages/pascalli/`
 
 `CMakeLists.txt` root change:
+
 - Replaced the 75-line inline `if(TARGET bucle_lang_pascalli) ... endif()` block with:
   `include("${BUCLE_LANG_DIR}/pascalli/cmake/pascalli_init.cmake" OPTIONAL)`
 - The generated cmake fragment is a complete, self-contained equivalent that
@@ -3191,6 +3398,7 @@ and `emit_lower_engine_source`. `gen lower` now produces four files instead of t
 `lowering_engine.hpp`, `lowering_engine.cpp` (new — compiled-in hardcoded path).
 
 `lowering_engine.cpp` contains a self-contained `GeneratedLowerer` class:
+
 - Verbatim helpers from `src/lower/interpreter.cpp` (collect_post_order,
   collect_sequence_items, child_field, block_has_terminator, resolved_type,
   resolved_symbol, slot_for, bir_type, ensure_slot, canon_op, label_block,
@@ -3204,6 +3412,7 @@ and `emit_lower_engine_source`. `gen lower` now produces four files instead of t
   used as the `--hardcoded` path entry point.
 
 New emitter helpers added to `emit_lower_package.cpp`:
+
 - `engine_header_rel`, `engine_source_rel` — path helpers
 - `emit_lower_step_body` — transpiles all 21 opcodes (19 F-3 + 2 Phase A)
   with args baked in from `step.args`, callbacks reusing `C_.lowerExprCallback`
@@ -3232,6 +3441,7 @@ calls the interpreter. Each `PascalliXxxAST::run()` body drives its own
 preorder/postorder tree walk and dispatches directly to `helpers::` functions.
 
 New emitter helpers added to `emit_sem_passes.cpp`:
+
 - `emit_scope_expr`, `emit_node_expr`, `emit_fact_check` — JSON operand → C++ expression
 - `emit_predicate_expr`, `emit_match_cond` — match JSON → C++ boolean condition
 - `emit_symbol_kind`, `emit_scope_kind`, `literal_bool` — enum/literal helpers
@@ -3243,6 +3453,7 @@ New emitter helpers added to `emit_sem_passes.cpp`:
 `emit_passes_source` restructured to call these in sequence.
 
 Generated `passes.cpp` structure (transpiled, no interpreter):
+
 - Shared utilities block: `nmatch`, `cfield`, `own_scope`, `seq_items`,
   `extract_ident`, `extract_str`, `ident_role_eq`, `collect_children`,
   `resolved_type`
