@@ -21,8 +21,10 @@ namespace bucle::langs::buchar::lowering {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dynamic dispatcher for BUCHAR Tier C opcodes.
+// Wiring (registerDynamicLowerer, registerLanguageOpcodes,
+// registerLangOpcodeDispatcher) has moved to lowering_registry.generated.cpp.
 // ─────────────────────────────────────────────────────────────────────────────
-static bool buchar_stmt_dispatcher(
+bool buchar_stmt_dispatcher(
     const std::string&                          opName,
     ::bucle::lower::LoweringContext&            base,
     const ::bucle::ast::BaseASTNode&            node,
@@ -83,9 +85,8 @@ static bool buchar_stmt_dispatcher(
 
 // ─────────────────────────────────────────────────────────────────────────────
 // buchar_dynamic_lower — DynamicLowerFn entry point.
-// Creates a BUCHAR Context and drives the LoweringInterpreter over the AST.
 // ─────────────────────────────────────────────────────────────────────────────
-static bool buchar_dynamic_lower(
+bool buchar_dynamic_lower(
     const ::bucle::ast::BaseASTNode&    root,
     const ::bucle::sem::Context&        sem,
     ::bucle::bir::Module&               out,
@@ -95,30 +96,5 @@ static bool buchar_dynamic_lower(
   ::bucle::lower::LoweringInterpreter interp(C, package);
   return interp.lower(root, err);
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Static registrar: runs before main().
-// ─────────────────────────────────────────────────────────────────────────────
-namespace {
-struct BucharLowerRegistrar {
-  BucharLowerRegistrar() {
-    ::bucle::lower::registerDynamicLowerer("buchar", &buchar_dynamic_lower);
-
-    ::bucle::lower::registerLanguageOpcodes("buchar",
-      {},  // no BUCHAR Tier C expr ops
-      {    // BUCHAR Tier C stmt ops
-        "buchar_lower_program",
-        "buchar_lower_value_decl",
-        "buchar_lower_def_fn",
-        "buchar_lower_return",
-        "buchar_lower_stmt_sequence",
-        "buchar_lower_seq_item_decl"
-      });
-
-    ::bucle::lower::registerLangOpcodeDispatcher(
-        "buchar", &buchar_stmt_dispatcher);
-  }
-} g_buchar_lower_registrar;
-} // namespace
 
 } // namespace bucle::langs::buchar::lowering

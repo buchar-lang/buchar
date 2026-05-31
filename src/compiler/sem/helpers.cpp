@@ -23,6 +23,13 @@ TypeKind builtin_type_kind(const std::string& name) {
   if (name == "word")     return TypeKind::Word;
   if (name == "longword") return TypeKind::Longword;
   if (name == "cardinal") return TypeKind::Longword;  // alias
+  // BUCHAR-style short aliases (additive, backward-compatible)
+  if (name == "bool")     return TypeKind::Boolean;
+  if (name == "float")    return TypeKind::Real;
+  if (name == "int"    || name == "int64"  || name == "int32"
+   || name == "int16"  || name == "int8")  return TypeKind::Integer;
+  if (name == "uint64" || name == "uint32"
+   || name == "uint16" || name == "uint8") return TypeKind::Longword;
   return TypeKind::Error;
 }
 

@@ -63,7 +63,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_const_i1";
-      step.args = ::nlohmann::json::parse("{\"fieldName\":\"text\",\"literalValue\":\"\"}");
+      step.args = ::nlohmann::json::parse("{\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["BoolLiteralASTNode"] = std::move(hook);
@@ -75,7 +75,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\"},\"calleeField\":\"CALLEE\"}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"PrintBool\":\"buchar_print_bool\",\"PrintF64\":\"buchar_print_f64\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\"},\"calleeField\":\"CALLEE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["CallASTNode"] = std::move(hook);

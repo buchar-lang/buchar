@@ -1,0 +1,4 @@
+let b_true: bool = true;
+let b_false: bool = false;
+print(b_true);
+print(b_false);

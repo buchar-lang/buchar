@@ -15,43 +15,9 @@
 #include <bucle/langs/buchar/lexer/buchar_tokens.hpp>   // makeBucharLexerSpec()
 #include <bucle/langs/buchar/parser/buchar_parser.hpp>  // BucharParser
 
-// ---- Centralized language control panel (lowerers, passes) ------------------
-// Keep all language-specific registrations here so maintainers have one place
-// to review how this language integrates with the shared BUCLE pipeline.
-#include <bucle/compiler/frontend/ast/ast_kernel.hpp>            // BaseASTNode
-#include <bucle/compiler/bir/module.hpp>                // bucle::bir::Module
-#include <bucle/compiler/lowering/ast_to_bir.hpp>       // registerAstToBirLowerer, ASTLoweringOptions
-//#include <bucle/compiler/sem/passes/registry.hpp>         // (future) language BIR/AST pass registrations
-//#include <bucle/compiler/lowering/bir_to_llvm.hpp>    // (future) custom BIR->LLVM hooks if needed
-
-namespace {
-// Stub lowering function (replace with real walker). Lives here so that
-// “control panel” stays in one TU per language.
-static void lower_buchar_ast_to_bir(const bucle::ast::BaseASTNode& root,
-                                      bucle::bir::Module&            mod,
-                                      const bucle::lowering::ASTLoweringOptions& opts)
-{
-    (void)root; (void)opts;
-    // TODO: Walk Buchar AST and populate `mod`.
-    // Keep this TU as a thin delegator if the real implementation grows:
-    // call into languages/buchar/lowering/... files from here.
-}
-
-// Static registrar: runs at load/link time when this object file is present.
-struct BucharControlPanelRegistrar {
-    BucharControlPanelRegistrar() {
-        // 1) AST -> BIR lowerer
-        bucle::lowering::registerAstToBirLowerer("buchar", &lower_buchar_ast_to_bir);
-
-        // 2) (Optional) AST/BIR pass aliases for this language
-        // bucle::passes::registerAstPassAlias("buchar", "fold-const", "ConstFoldPass");
-        // bucle::passes::registerBirPassAlias("buchar", "dce", "DeadCodeElim");
-    }
-};
-
-static BucharControlPanelRegistrar _bucharControlPanelRegistrar;
-
-} // namespace
+// GEN-7 BU6: The no-op AST-to-BIR stub registrar that was here has been removed.
+// All language-specific registrations (lowering entrypoint, pass plans, etc.)
+// are performed by buchar_control_panel.cpp via BUCLE_REGISTER_LANGUAGE_INIT.
 
 
 namespace bucle::langs::buchar {

@@ -187,54 +187,34 @@ GEN-6 complete — see `done.md`.
 
 ---
 
-#### GEN-7 — Migrate BUCHAR to the new contract and fix language bugs
+GEN-7 complete — see `done.md`.
 
-Scope: close all BUCHAR audit defects; correct four medium-severity language bugs
-uncovered by the audit.
+---
 
-Note: no Step 0 extraction audit is needed for BUCHAR. BUCHAR-1 built the handwritten
-extension files (`lower_ops.cpp`, `json_hooks.cpp`, `context.cpp`, `buchar_runtime.cpp`)
-as separate files from day one; no manual patches live inside generated BUCHAR files.
-The migration here is structural re-wiring only, not code extraction.
+#### BUCHAR-1b — Let immutability (BU5, deferred from GEN-7)
 
-**Language bug fixes (audit findings BU3–BU6):**
+Scope: enforce that `let` bindings are immutable and that assignment to a `let`-bound
+identifier is rejected with a diagnostic.
 
-- **BoolLiteral always false (finding BU3):** change the `BoolLiteralASTNode` hook in
-  `buchar_lower.json` from legacy positional arguments to `"args": { "value": "..." }`
-  to match the shared dynamic interpreter (`interpreter.cpp:247`) and hardcoded emitter
-  (`emit_lower_package.cpp:456`); add a test case that exercises `true` and `false`
-  literals
-- **Print dispatch incomplete (finding BU4):** replace the single `buchar_print_i64`
-  binding in `buchar_lower.json` with type-dispatched entries for `i64`, `f64`, and
-  `bool`; the shared `emit_std_function` Print case already infers argument type — the
-  JSON must supply the correct per-type function names
-- **Let immutability discarded (finding BU5):** add `SymbolKind::Let` (or equivalent
-  immutability flag) to the shared semantic interpreter so `"kind": "Let"` declarations
-  are not silently downgraded to mutable `Variable`; propagate the immutability flag
-  through BIR and lowering; add a test case that verifies assignment to a `let` binding
-  is rejected
-- **Duplicate provider registrar (finding BU6):** remove the static no-op AST-to-BIR
-  registrar from `provider_adapter.cpp`; registration belongs exclusively in
-  `buchar_control_panel.cpp` via `BUCLE_REGISTER_LANGUAGE_INIT`
+Background: in GEN-7, `buchar_sem.json` emits `"kind": "Let"` for `LetValueDeclASTNode`
+symbols. The shared semantic interpreter's `impl_sem_declare_symbol` does not recognise
+`"kind": "Let"` and silently falls back to `SymbolKind::Variable` with `isMutable`
+defaulting to `false`. However, the lowering pipeline's assignment op (`lower_assign`)
+does not check `sym->isMutable`, so assignment to `let` bindings succeeds at runtime
+when it should be rejected at compile time.
 
-**Contract migration (audit findings BU1–BU2):**
+Required work:
 
-- Declare `lower_ops.cpp`, `buchar_runtime.cpp`, `context.cpp`, `lower_hooks.cpp`,
-  `json_hooks.cpp` in `manifest.json "handwrittenSources"`; reference Tier C registrar
-  and runtime from `buchar_lower.json "extensions"`
-- Generate correct CMake from manifest (removes the erroneous `bir_lowerer.cpp`
-  reference, adds the missing files)
-- **Unhooked nodes (finding BU2):** add placeholder `warn_unimplemented` hooks in
-  `buchar_lower.json` for `BasedimDeclASTNode`, `DimDeclASTNode`,
-  `LetSymbolicDeclASTNode`, `ForASTNode`, and `UnsafeASTNode` so they emit a compiler
-  warning rather than silently vanishing from BIR; these remain stubs until BUCHAR-2
-  and BUCHAR-3 implement them properly
-- Add BUCHAR documentation under `docs/languages/buchar/`
-- Extend `tests/buchar/harness/run_compile.py` to cover the BoolLiteral and Print
-  dispatch cases
-
-Validation: all six existing BUCHAR test cases pass; new BoolLiteral and Print dispatch
-cases pass; `git diff` clean after gen + submit cycle.
+- Decide whether to introduce `SymbolKind::Let` or to keep `SymbolKind::Variable` with
+  `isMutable = false` and rely on the assignment op to enforce it
+- In either case: verify that `impl_sem_declare_symbol` propagates `isMutable = false`
+  when kind is "Let" (currently the fallback sets `isMutable = false` by default, which
+  may be sufficient)
+- In `lower_assign` (or its semantic validation step): add a check that the assignment
+  target symbol's `isMutable` is `true`; emit a diagnostic if not
+- Add a test case `tests/buchar/sem/t09_let_immutable/main.bu` that attempts assignment
+  to a `let` binding and expects a compiler error (use `harness.skip` + expected error
+  output, or a separate error-harness path)
 
 ---
 

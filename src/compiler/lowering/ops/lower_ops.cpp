@@ -939,10 +939,12 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::Print: {
-      // print(v): a generic print builtin used by BUCHAR and future languages.
-      // The runtime function name and arg type come from builtinFns ("Print" key).
-      // Arg type is inferred from the sem type of the first argument.
-      const std::string fn = getFn("Print");
+      // print(v): generic print builtin, type-dispatched at gen time.
+      // isReal → "PrintF64" key; isBool → "PrintBool" key; else → "Print" key.
+      // All three keys must appear in the language's lower.json builtinFns.
+      const std::string fn = isReal ? getFn("PrintF64")
+                           : isBool ? getFn("PrintBool")
+                           : getFn("Print");
       if (fn.empty()) break;
       ::bucle::bir::Type* argBirTy =
           isReal ? C.B.typeF64()

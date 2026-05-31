@@ -129,12 +129,12 @@ public:
   }
 
   void exec_BoolLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_const_i1(C_, node, "", false);
+    ::bucle::lower::ops::impl_emit_const_i1(C_, node, "text", false);
   }
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGS",
-        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
+        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintF64", "buchar_print_f64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
   }
 
   void exec_IfASTNode(const ::bucle::ast::BaseASTNode& node) {

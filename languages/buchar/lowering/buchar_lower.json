@@ -8,7 +8,9 @@
     "contextType": "::bucle::langs::buchar::lowering::Context",
     "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",
     "opcodeRegistrar": "registerBucharLoweringExtensions",
-    "runtimeRegistrar": "registerBucharRuntime"
+    "runtimeRegistrar": "registerBucharRuntime",
+    "dynamicLowererFn": "buchar_dynamic_lower",
+    "dispatcherFn": "buchar_stmt_dispatcher"
   },
 
   "tierCOpcodes": [
@@ -31,7 +33,7 @@
 
     "BoolLiteralASTNode": {
       "mode": "expr",
-      "steps": [{ "op": "emit_const_i1", "args": { "fieldName": "text", "literalValue": "" } }]
+      "steps": [{ "op": "emit_const_i1", "args": { "value": { "kind": "scalar_field", "name": "text" } } }]
     },
 
     "IdentifierASTNode": {
@@ -77,7 +79,9 @@
             "calleeField": "CALLEE",
             "argumentsField": "ARGS",
             "builtinFns": {
-              "Print":  "buchar_print_i64",
+              "Print":     "buchar_print_i64",
+              "PrintF64":  "buchar_print_f64",
+              "PrintBool": "buchar_print_bool",
               "Sqrt":   "sqrt",
               "Sin":    "sin",
               "Cos":    "cos",
