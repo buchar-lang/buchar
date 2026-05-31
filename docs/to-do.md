@@ -183,52 +183,7 @@ GEN-5 complete — see `done.md`.
 
 ---
 
-#### GEN-6 — Migrate BUBAS to the new contract
-
-Scope: close all BUBAS audit defects; move mechanical wiring out of the handwritten
-`dynamic_lowerer.cpp` into the generated lowering registry wrapper.
-
-- **Step 0 — Extraction audit (prerequisite before wrapper generation):** audit
-  `languages/bubas/lowering/src/dynamic_lowerer.cpp` for any Tier C op logic that
-  is inlined there rather than delegating to `bubas_lower_ops.cpp`:
-  - For each inline Tier C implementation found: move it to `bubas_lower_ops.cpp`
-    and declare it in `bubas_lower_ops.hpp`; replace the inline body in
-    `dynamic_lowerer.cpp` with a call to the extracted function; verify
-    `python tests/bubas/harness/run_compile.py` still passes at each step
-  - The resulting `dynamic_lowerer.cpp` should contain only: the
-    `bubas_dynamic_lower` DynamicLowerFn, the opcode dispatch table (calls
-    into functions declared in `bubas_lower_ops.hpp`), and the three wiring
-    registration calls (`registerDynamicLowerer`, `registerLanguageOpcodes`,
-    `registerLangOpcodeDispatcher`) that will subsequently move to the generated
-    registry wrapper
-  - Verify that no language-specific logic lives in `bubas_control_panel.cpp`
-    beyond what the generated language-init wrapper will handle; any semantic
-    extension state that belongs in a handwritten file should be identified and
-    placed in `json_hooks.cpp` or an equivalent extension file before migration
-  - Rebuild and verify the full BUBAS compile harness passes before proceeding
-
-- **Generated lowering registry (audit finding B1/B2):** move `registerDynamicLowerer`,
-  `registerLanguageOpcodes`, `registerLangOpcodeDispatcher` calls out of
-  `dynamic_lowerer.cpp` into `lowering_registry.generated.cpp`; the handwritten file
-  retains only `bubas_dynamic_lower` and opcode dispatch logic
-- **Generated CMake (audit finding B2):** declare `context.cpp`, `lower_hooks.cpp`,
-  `dynamic_lowerer.cpp`, `bubas_lower_ops.cpp`, `bubas_runtime.cpp` in
-  `manifest.json "handwrittenSources"`; remove the nonexistent `bir_lowerer.cpp`
-  assumption; generate correct CMake from manifest
-- **Tier C dispatcher generation (audit finding B6):** generate the Tier C opcode
-  dispatcher body from `bubas_lower.json "tierCOpcodes"` rather than maintaining it
-  by hand; missing emitter branches become fatal generator errors
-- **Semantic factory safety (audit finding B7):** replace the silent no-op for missing
-  pass factories with a fatal diagnostic in `pass_manager.cpp`, or remove the
-  placeholder default-plan registration from `bubas_control_panel.cpp` until real BUBAS
-  semantics are implemented
-- **Documentation (audit finding B4):** update `docs/cli/gen.md:251` and
-  `docs/cli/submit.md:135` — remove the incorrect claim that `submit --what init` is
-  always safe
-- Run the full BUBAS compile parity harness after migration
-
-Validation: `python tests/bubas/harness/run_compile.py` passes 15/15 in dynamic and
-hardcoded modes; `bucle gen + bucle submit --what all` leaves `git diff` clean.
+GEN-6 complete — see `done.md`.
 
 ---
 

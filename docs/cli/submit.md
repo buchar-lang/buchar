@@ -132,8 +132,9 @@ bucle submit --language pascalli --what sem
 # Submit only parser
 bucle submit --language buchar --what parser
 
-# Submit init wiring (control panel, provider adapter, CMake — always safe)
-bucle submit --language pascalli --what init
+# Submit init wiring — subject to collision checks on handwritten files;
+# use --what cmake for just the cmake fragment (always safe for established languages)
+bucle submit --language pascalli --what cmake
 
 # Submit bootstrap-only scaffold stubs (new languages only; never for existing ones)
 bucle submit --language pascalli --what init-scaffold

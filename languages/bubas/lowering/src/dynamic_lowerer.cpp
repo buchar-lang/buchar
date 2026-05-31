@@ -16,11 +16,12 @@
 #include <bucle/compiler/bir/module.hpp>
 
 namespace bucle::langs::bubas::lowering {
-namespace {
 
-// BUBAS dynamic lowerer always constructs bubas::lowering::Context;
-// dispatcher downcast is safe by construction.
-static bool bubas_dispatcher(const std::string& op,
+// BUBAS Tier C opcode dispatcher. Downcast to Context is safe by construction:
+// every BUBAS dynamic lowering path constructs a bubas::lowering::Context.
+// Wiring (registerDynamicLowerer, registerLanguageOpcodes, registerLangOpcodeDispatcher)
+// has moved to lowering_registry.generated.cpp (GEN-6).
+bool bubas_dispatcher(const std::string& op,
                               ::bucle::lower::LoweringContext& ctx,
                               const ::bucle::ast::BaseASTNode& node,
                               const ::bucle::lower::LoweringInstruction& step) {
@@ -230,48 +231,4 @@ bool bubas_dynamic_lower(const ::bucle::ast::BaseASTNode& root,
   return interp.lower(root, err);
 }
 
-struct BubasLoweringRegistrar {
-  BubasLoweringRegistrar() {
-    ::bucle::lower::registerDynamicLowerer("bubas", &bubas_dynamic_lower);
-    ::bucle::lower::registerLangOpcodeDispatcher("bubas", &bubas_dispatcher);
-    ::bucle::lower::registerLanguageOpcodes("bubas",
-      // expr opcodes
-      {
-        "emit_raw_cstr",
-        "emit_f64_const",
-        "emit_f64_unary",
-        "emit_f64_binary",
-        "load_f64_var",
-        "lower_bubas_array_access",
-        "lower_bubas_string_literal",
-        "lower_bubas_identifier",
-        "lower_bubas_binary_op",
-        "lower_bubas_string_unary_fn",
-        "lower_bubas_string_arg_numeric_fn",
-        "lower_bubas_fn_call",
-        "lower_bubas_numeric_unary_fn",
-        "lower_bubas_rnd",
-      },
-      // stmt opcodes
-      {
-        "lower_sm_for",
-        "lower_sm_next",
-        "lower_sm_program",
-        "lower_sm_goto",
-        "lower_sm_gosub",
-        "lower_sm_return",
-        "lower_basic_if",
-        "lower_f64_assign",
-        "lower_basic_stop",
-        "lower_basic_print",
-        "lower_basic_program",
-        "lower_bubas_dim",
-        "lower_bubas_assign",
-        "lower_bubas_def_fn",
-        "lower_bubas_input",
-      });
-  }
-} g_registrar;
-
-} // namespace
 } // namespace bucle::langs::bubas::lowering

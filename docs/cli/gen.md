@@ -248,7 +248,10 @@ Writes into `out/generated/languages/<lang>/`:
 
 Writes into `out/generated/languages/<lang>/init/`.
 
-**Submit-safe** (always safe to promote with `bucle submit --what init`):
+**Submit-guarded** (may be promoted with `bucle submit --what init`, subject to
+collision checks against `manifest.integration.handwrittenSources`; for established
+languages use `--what cmake` for the cmake fragment and `--what lower-registry` for
+the lowering registry — `--what init` will collide on handwritten interface files):
 
 * `interface/src/<lang>_control_panel.cpp` — pass alias and plan registration (manifest-driven)
 * `interface/src/provider_adapter.cpp` — language provider factory

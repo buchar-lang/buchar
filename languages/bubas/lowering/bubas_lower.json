@@ -8,7 +8,9 @@
     "contextType": "::bucle::langs::bubas::lowering::Context",
     "opcodeHeader": "bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
     "opcodeRegistrar": "registerBubasLoweringExtensions",
-    "runtimeRegistrar": "registerBubasRuntime"
+    "runtimeRegistrar": "registerBubasRuntime",
+    "dynamicLowererFn": "bubas_dynamic_lower",
+    "dispatcherFn": "bubas_dispatcher"
   },
 
   "tierCOpcodes": [

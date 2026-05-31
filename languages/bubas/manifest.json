@@ -152,10 +152,11 @@
       "lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
       "interface/src/bubas_control_panel.cpp",
       "interface/src/provider_adapter.cpp",
-      "interface/src/lowering_entrypoint.cpp",
-      "cmake/bubas_init.cmake"
+      "interface/src/lowering_entrypoint.cpp"
     ],
     "generatedSources": [
+      "cmake/bubas_init.cmake",
+      "lowering/src/lowering_registry.generated.cpp",
       "lowering/src/lowering_engine.cpp",
       "lowering/src/package.cpp",
       "lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp",
@@ -167,15 +168,17 @@
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
     "artifacts": {
-      "ast":      { "from": "ast",      "to": "ast"      },
-      "sem":      { "from": "sem",      "to": "sem"      },
-      "lowering": { "from": "lowering", "to": "lowering" },
-      "lexer":    { "from": "lexer",    "to": "lexer"    },
-      "parser":   { "from": "parser",   "to": "parser"   },
-      "init":          { "from": "init",          "to": "." },
-      "init-scaffold": { "from": "init/scaffold", "to": ".", "bootstrapOnly": true },
-      "tools":         { "from": "tools",         "to": "tools" },
-      "fmt":           { "from": "fmt",           "to": "fmt"  }
+      "ast":           { "from": "ast",            "to": "ast"      },
+      "sem":           { "from": "sem",            "to": "sem"      },
+      "lowering":      { "from": "lowering",       "to": "lowering" },
+      "lexer":         { "from": "lexer",          "to": "lexer"    },
+      "parser":        { "from": "parser",         "to": "parser"   },
+      "init":          { "from": "init",           "to": "."        },
+      "init-scaffold": { "from": "init/scaffold",  "to": ".", "bootstrapOnly": true },
+      "cmake":         { "from": "init/cmake",     "to": "cmake"    },
+      "lower-registry":{ "from": "init/lowering-registry/src", "to": "lowering/src" },
+      "tools":         { "from": "tools",          "to": "tools"    },
+      "fmt":           { "from": "fmt",            "to": "fmt"      }
     },
     "backup": false,
     "clean": false

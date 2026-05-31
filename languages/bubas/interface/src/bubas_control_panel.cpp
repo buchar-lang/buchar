@@ -21,23 +21,10 @@ static void register_bubas_language() {
       "bubas",
       &::bucle::langs::bubas::lowering::lower_ast_to_bir_entrypoint);
 
-    bucle::passes::registerAstPassAlias(
-      "bubas", "build-scopes", "BubasBuildScopesAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "collect-decls", "BubasCollectDeclsAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "resolve-builtins", "BubasResolveBuiltinsAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "resolve-names", "BubasResolveNamesAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "resolve-types", "BubasResolveTypesAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "resolve-uses", "BubasModuleResolutionAST");
-    bucle::passes::registerAstPassAlias(
-      "bubas", "wire-uses", "BubasResolveNamesAST");
-
-    bucle::passes::registerDefaultAstPassPlan("bubas",
-        { "resolve-uses",  "build-scopes",  "collect-decls",  "resolve-names",  "resolve-builtins",  "resolve-types" });
+    // Sem pass aliases and default plan removed (GEN-6 audit B7): BUBAS has no
+    // real semantic pass factories yet. Registering a plan for non-existent
+    // factories silently succeeds but produces no useful behaviour. The plan
+    // will be re-added when BUBAS sem is implemented.
 }
 
 } // namespace
