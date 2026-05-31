@@ -218,24 +218,7 @@ Required work:
 
 ---
 
-#### GEN-8 — Enforce idempotence in harness
-
-Scope: make regeneration-idempotence a gating harness check so no future language work
-can silently break the gen → submit → build chain.
-
-- For each language: run `bucle gen --language <lang>` + `bucle submit --language <lang>
-  --what all`, then `git diff --exit-code` — non-zero exits block the pipeline
-- Run a second gen + submit cycle and require zero diff (proves idempotence, not just
-  convergence from a dirty state)
-- Extend the harness to build Dev mode (`BUCLE_LANG_<LANG>_SOURCE=Dev`) after submit
-  and verify its output matches the Stable build (closes the Dev/Stable divergence
-  identified as audit finding P6)
-- Document the full validation sequence in
-  `docs/references/development/session_bootstrap_reference.md`
-
-Validation: harness script exits zero for PASCALLI, BUBAS, and BUCHAR; a deliberate
-one-line change to a handwritten source causes a diff-clean failure, proving the guard
-works.
+GEN-8 complete — see `done.md`.
 
 ---
 

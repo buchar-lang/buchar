@@ -176,7 +176,7 @@
       "init":          { "from": "init",           "to": "."        },
       "init-scaffold": { "from": "init/scaffold",  "to": ".", "bootstrapOnly": true },
       "cmake":         { "from": "init/cmake",     "to": "cmake"    },
-      "lower-registry":{ "from": "init/lowering-registry/src", "to": "lowering/src" },
+      "lower-registry":{ "from": "lower-registry/src", "to": "lowering/src" },
       "tools":         { "from": "tools",          "to": "tools"    },
       "fmt":           { "from": "fmt",            "to": "fmt"      }
     },

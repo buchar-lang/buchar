@@ -92,3 +92,31 @@ Dynamic and hardcoded paths must produce identical operational results and
 identical generated artifacts for the covered pipeline stage. A fix that only
 works in one path is incomplete unless the task explicitly documents an
 unsupported current limitation.
+
+## Full Regeneration Validation Sequence (GEN-8)
+
+Run this sequence after any change to a generator, JSON contract, or language
+source file to verify the stable tree remains consistent with gen output.
+
+```bash
+python tests/harness/python/check_regen_idempotence.py
+```
+
+The script runs two full gen + submit cycles per language and verifies:
+
+1. **Idempotence (cycle 1 == cycle 2):** the generator produces byte-identical
+   output across consecutive runs — proves no non-determinism.
+2. **Dev/Stable equivalence:** every safe-artifact file in `out/generated/`
+   matches its submitted counterpart in `languages/` — proves the stable tree
+   reflects the current generator state.
+
+Safe artifacts submitted per language:
+
+| Language | Submitted artifacts |
+| --- | --- |
+| PASCALLI | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
+| BUBAS | `lowering`, `lower-registry`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
+| BUCHAR | `lowering`, `lower-registry`, `cmake`, `sem`, `ast`, `lexer`, `parser`, `tools` |
+
+`init` and `init-scaffold` are excluded because they contain handwritten
+interface files that would collide with `manifest.integration.handwrittenSources`.

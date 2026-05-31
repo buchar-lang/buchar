@@ -769,11 +769,11 @@ bool emit_init_wiring(const InitEmitOptions& opt,
     if (!write_text_file(semRegPath, emit_sem_registry_wrapper(opt), err)) return false;
     if (result) result->outputs.push_back(semRegPath.string());
   }
-  // lowering registry wrapper — written to a dedicated subdirectory so that
-  // submit --what lower-registry copies only this file and not the bootstrap
-  // dynamic_lowerer.cpp that also lives in init/lowering/src/.
+  // lowering registry wrapper — written to out/generated/languages/<lang>/lower-registry/src/
+  // (a sibling of init/, NOT nested inside it) so the init artifact scan does not
+  // double-index it.  The "lower-registry" submit artifact maps from this directory.
   {
-    const fs::path lowerRegDir = outRoot / "lowering-registry" / "src";
+    const fs::path lowerRegDir = outRoot.parent_path() / "lower-registry" / "src";
     if (!::bucle::cli::fsutil::ensure_dir(lowerRegDir, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
