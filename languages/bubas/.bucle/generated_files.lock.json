@@ -101,14 +101,14 @@
       "src": "out/generated/languages/bubas/lexer/src/bubas_lexspec.cpp"
     },
     {
-      "artifact": "lower-registry",
-      "dst": "languages/bubas/lowering/src/lowering_registry.generated.cpp",
-      "src": "out/generated/languages/bubas/lower-registry/src/lowering_registry.generated.cpp"
-    },
-    {
       "artifact": "lowering",
       "dst": "languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp",
       "src": "out/generated/languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_registry.generated.hpp",
+      "src": "out/generated/languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_registry.generated.hpp"
     },
     {
       "artifact": "lowering",
@@ -119,6 +119,11 @@
       "artifact": "lowering",
       "dst": "languages/bubas/lowering/src/lowering_engine.cpp",
       "src": "out/generated/languages/bubas/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/src/lowering_registry.generated.cpp",
+      "src": "out/generated/languages/bubas/lowering/src/lowering_registry.generated.cpp"
     },
     {
       "artifact": "lowering",
@@ -159,6 +164,16 @@
       "artifact": "parser",
       "dst": "languages/bubas/parser/src/rules/bubas_strings.cpp",
       "src": "out/generated/languages/bubas/parser/src/rules/bubas_strings.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/bubas/sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp",
+      "src": "out/generated/languages/bubas/sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/bubas/sem/src/semantic_registry.generated.cpp",
+      "src": "out/generated/languages/bubas/sem/src/semantic_registry.generated.cpp"
     },
     {
       "artifact": "tools",

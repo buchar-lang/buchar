@@ -238,9 +238,7 @@ void hook_function_decl_type(::bucle::sem::SemOpState& _s) {
   forward_decl_validate_and_build(_s, "Function", "RETURNTYPE");
 }
 
-namespace {
-struct PascalliSemHookRegistrar {
-  PascalliSemHookRegistrar() {
+void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_resolve_set_type_for_decl",
         &::bucle::langs::pascalli::sem::hook_resolve_set_type_for_decl);
@@ -256,8 +254,6 @@ struct PascalliSemHookRegistrar {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_function_decl_type",
         &::bucle::langs::pascalli::sem::hook_function_decl_type);
-  }
-} g_pascalli_sem_hook_registrar;
-} // namespace
+}
 
 } // namespace bucle::langs::pascalli::sem

@@ -5,40 +5,20 @@
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
 // Generated composition wrapper — lowering extension registry.
-// Wires the handwritten dynamic lowerer and Tier C dispatcher into the
-// BUCLE dynamic lowering pipeline. Driven by buchar_lower.json.
+// Wires the handwritten dynamic lowerer, optional Tier C dispatcher, and
+// runtime registrar into the BUCLE lowering pipeline. Driven by buchar_lower.json.
 // Regenerate: bucle gen init --language buchar
 
-#include "bucle/langs/buchar/lowering/lower_ops.hpp"
-#include <bucle/compiler/dyn-lower/context.hpp>
+#include <bucle/langs/buchar/lowering/lowering_registry.generated.hpp>
+#include "bucle/langs/buchar/lowering/dynamic_lowerer.hpp"
+#include "bucle/langs/buchar/lowering/runtime.hpp"
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/dyn-lower/interpreter.hpp>
-#include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/compiler/dyn-lower/validator.hpp>
-#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
-#include <bucle/compiler/sem/context.hpp>
-#include <bucle/compiler/bir/module.hpp>
-#include <string>
 
 namespace bucle::langs::buchar::lowering {
 
-// Forward declarations from dynamic_lowerer.cpp.
-extern bool buchar_stmt_dispatcher(
-    const std::string& op,
-    ::bucle::lower::LoweringContext& ctx,
-    const ::bucle::ast::BaseASTNode& node,
-    const ::bucle::lower::LoweringInstruction& step);
-
-extern bool buchar_dynamic_lower(
-    const ::bucle::ast::BaseASTNode& root,
-    const ::bucle::sem::Context& sem,
-    ::bucle::bir::Module& out,
-    const ::bucle::lower::LoweringPackage& package,
-    std::string& err);
-
-namespace {
-struct BucharGeneratedLoweringRegistrar {
-  BucharGeneratedLoweringRegistrar() {
+void registerBucharLoweringExtensions() {
     ::bucle::lower::registerDynamicLowerer("buchar", &buchar_dynamic_lower);
     ::bucle::lower::registerLangOpcodeDispatcher("buchar", &buchar_stmt_dispatcher);
     ::bucle::lower::registerLanguageOpcodes("buchar",
@@ -52,8 +32,7 @@ struct BucharGeneratedLoweringRegistrar {
         "buchar_lower_stmt_sequence",
         "buchar_lower_seq_item_decl",
       });
-  }
-} g_buchar_generated_lowering_registrar;
-} // namespace
+    ::bucle::runtime::registerBucharRuntime();
+}
 
 } // namespace bucle::langs::buchar::lowering

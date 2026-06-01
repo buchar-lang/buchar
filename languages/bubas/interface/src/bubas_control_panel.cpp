@@ -7,6 +7,8 @@
 #include <bucle/compiler/frontend/lang/language_init.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/bubas/interface/lowering_entrypoint.hpp>
+#include <bucle/langs/bubas/lowering/lowering_registry.generated.hpp>
+#include <bucle/langs/bubas/sem/semantic_registry.generated.hpp>
 #include <bucle/langs/bubas/sem/passes.hpp>
 #include <bucle/compiler/sem/passes/pass_plan.hpp>
 #include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
@@ -15,7 +17,9 @@ namespace {
 
 static void register_bubas_language() {
     bucle::passes::register_basic_ast_passes();
+    ::bucle::langs::bubas::sem::register_bubas_semantic_extensions();
     ::bucle::langs::bubas::sem::register_bubas_semantic_passes();
+    ::bucle::langs::bubas::lowering::registerBubasLoweringExtensions();
 
     bucle::lowering::registerAstToBirLowerer(
       "bubas",

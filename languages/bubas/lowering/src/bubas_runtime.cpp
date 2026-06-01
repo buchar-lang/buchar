@@ -4,6 +4,8 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
+#include <bucle/langs/bubas/lowering/runtime.hpp>
+
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 
@@ -486,10 +488,9 @@ static void defineBubasErrorBodyIfNeeded(llvm::Module& M) {
   B.CreateUnreachable();
 }
 
-// ---- Static-init registration ----
+} // namespace
 
-struct BubasRuntimeRegistrar {
-  BubasRuntimeRegistrar() {
+void registerBubasRuntime() {
     registerLanguageRuntime("bubas", [](llvm::Module& M) {
       // Print helpers
       defineBubasPrintNumberBodyIfNeeded(M);
@@ -526,8 +527,6 @@ struct BubasRuntimeRegistrar {
       defineBubasRngInitBodyIfNeeded(M);
       defineBubasErrorBodyIfNeeded(M);
     });
-  }
-} g_runtime_registrar;
+}
 
-} // namespace
 } // namespace bucle::runtime

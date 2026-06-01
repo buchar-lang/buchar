@@ -4,6 +4,8 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
+#include <bucle/langs/buchar/lowering/dynamic_lowerer.hpp>
+
 #include <bucle/langs/buchar/lowering/context.hpp>
 #include <bucle/langs/buchar/lowering/lower_ops.hpp>
 

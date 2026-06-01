@@ -13,14 +13,10 @@ namespace bucle::langs::pascalli::sem {
 
 // Implement language-specific semantic hooks here.
 // Add a declaration to json_hooks.hpp for each hook function and register it
-// in the static registrar below so the dynamic sem interpreter can call it.
+// in registerPascalliSemExtensions() so the dynamic sem interpreter can call it.
 
-namespace {
-struct PascalliSemHookRegistrar {
-  PascalliSemHookRegistrar() {
+void registerPascalliSemExtensions() {
     // ::bucle::sem::registerSemStateHook("pascalli", "hook_name", &hook_fn);
-  }
-} g_pascalli_sem_hook_registrar;
-} // namespace
+}
 
 } // namespace bucle::langs::pascalli::sem

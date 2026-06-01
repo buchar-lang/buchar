@@ -59,7 +59,7 @@ files, never subtrees and never unindexed handwritten files.
 
 ```text
 bucle submit --language pascalli --what sem
-bucle submit --language bubas --what lower-registry
+bucle submit --language bubas --what lowering
 bucle submit --language buchar --what parser
 bucle submit --language pascalli --what lexer --clean
 ```
@@ -72,7 +72,8 @@ bucle submit --language <lang> --what all
 
 For PASCALLI, BUBAS, and BUCHAR this currently fails safely because generated
 `init` output still collides with protected handwritten files. Use targeted
-safe-artifact submission until GR-4 separates composition outputs.
+safe-artifact submission until generated interface wrappers are separated from
+protected language control panels.
 
 ## Exit Codes
 

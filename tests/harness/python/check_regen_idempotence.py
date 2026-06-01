@@ -21,8 +21,8 @@ Usage:
 Safe artifacts submitted per language
   (excludes init — current generated interface files collide with handwritten files):
   PASCALLI: lowering, sem, cmake, ast, lexer, parser, fmt
-  BUBAS:    lowering, lower-registry, cmake, ast, lexer, parser, fmt
-  BUCHAR:   lowering, lower-registry, cmake, sem, ast, lexer, parser
+  BUBAS:    lowering, sem, cmake, ast, lexer, parser, fmt
+  BUCHAR:   lowering, sem, cmake, ast, lexer, parser
 """
 
 import json
@@ -39,8 +39,8 @@ BUCLE = find_bucle()
 
 SAFE_ARTIFACTS: dict[str, list[str]] = {
     "pascalli": ["lowering", "sem", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
-    "bubas":    ["lowering", "lower-registry", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
-    "buchar":   ["lowering", "lower-registry", "cmake", "sem", "ast", "lexer", "parser", "tools"],
+    "bubas":    ["lowering", "sem", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
+    "buchar":   ["lowering", "sem", "cmake", "ast", "lexer", "parser", "tools"],
 }
 
 

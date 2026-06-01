@@ -4,6 +4,8 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
+#include <bucle/langs/pascalli/lowering/runtime.hpp>
+
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 
@@ -525,10 +527,9 @@ static void definePascalSetFillRangeBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
-// ---- Static-init registration ----
+} // namespace
 
-struct PascalliRuntimeRegistrar {
-  PascalliRuntimeRegistrar() {
+void registerPascalliRuntime() {
     registerLanguageRuntime("pascalli", [](llvm::Module& M) {
       // Math helpers
       definePascalAbsI64BodyIfNeeded(M);
@@ -559,8 +560,6 @@ struct PascalliRuntimeRegistrar {
       definePascalStringDeleteBodyIfNeeded(M);
       definePascalSetFillRangeBodyIfNeeded(M);
     });
-  }
-} g_runtime_registrar;
+}
 
-} // namespace
 } // namespace bucle::runtime

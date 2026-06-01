@@ -7,6 +7,8 @@
 #include <bucle/compiler/frontend/lang/language_init.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/pascalli/interface/lowering_entrypoint.hpp>
+#include <bucle/langs/pascalli/lowering/lowering_registry.generated.hpp>
+#include <bucle/langs/pascalli/sem/semantic_registry.generated.hpp>
 #include <bucle/langs/pascalli/sem/passes.hpp>
 #include <bucle/compiler/sem/passes/pass_plan.hpp>
 #include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
@@ -15,7 +17,9 @@ namespace {
 
 static void register_pascalli_language() {
     bucle::passes::register_basic_ast_passes();
+    ::bucle::langs::pascalli::sem::register_pascalli_semantic_extensions();
     ::bucle::langs::pascalli::sem::register_pascalli_semantic_passes();
+    ::bucle::langs::pascalli::lowering::registerPascalliLoweringExtensions();
 
     bucle::lowering::registerAstToBirLowerer(
       "pascalli",

@@ -11,10 +11,12 @@
 
 namespace bucle::langs::pascalli::sem {
 
+void registerPascalliSemExtensions();
+
 // Declare language-specific semantic hook functions here.
 // Each hook called from generated passes.cpp via the hook_call opcode must
 // be listed.  Implement hooks in json_hooks.cpp and register each one with
-// registerSemStateHook in the static registrar at the bottom of that file.
+// registerSemStateHook in registerPascalliSemExtensions().
 
 } // namespace bucle::langs::pascalli::sem
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

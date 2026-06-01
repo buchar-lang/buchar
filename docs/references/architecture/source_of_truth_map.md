@@ -86,15 +86,21 @@ The corresponding file must appear in `manifest.json integration.handwrittenSour
 "extensions": {
   "contextType":      "<fully qualified LoweringContext subclass, if any>",
   "opcodeHeader":     "<include path for Tier C op declaration header, if any>",
-  "opcodeRegistrar":  "<C++ function that registers dynamic opcodes and dispatcher>",
-  "runtimeRegistrar": "<C++ function that calls registerLanguageRuntime>"
+  "opcodeRegistrar":  "<generated composition function name>",
+  "dynamicLowererFn": "<handwritten dynamic lowering function>",
+  "dynamicLowererHeader": "<include path declaring dynamicLowererFn>",
+  "runtimeRegistrar": "<fully qualified handwritten runtime registration function>",
+  "runtimeHeader":    "<include path declaring runtimeRegistrar>"
 },
 "tierCOpcodes": [
   { "name": "<opcode id from lower.json nodeHooks>", "kind": "expr|stmt" }
 ]
 ```
 
-`tierCOpcodes` lists every Tier C (language-specific) lowering opcode.
+The generated lowering composition adapter calls `opcodeRegistrar` from
+language initialization and wires the declared dynamic lowerer, optional Tier C
+dispatcher and allowlists, and runtime registrar. `tierCOpcodes` lists every
+Tier C (language-specific) lowering opcode.
 Languages with only Tier A/B ops declare `"tierCOpcodes": []`.
 GEN-4 will enforce that every entry here has coverage in the dynamic dispatcher,
 the hardcoded engine supplement, and the JSON `nodeHooks`.

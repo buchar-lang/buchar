@@ -11,10 +11,12 @@
 
 namespace bucle::langs::bubas::sem {
 
+void registerBubasSemExtensions();
+
 // Declare language-specific semantic hook functions here.
 // Each hook called from generated passes.cpp via the hook_call opcode must
 // be listed.  Implement hooks in json_hooks.cpp and register each one with
-// registerSemStateHook in the static registrar at the bottom of that file.
+// registerSemStateHook in registerBubasSemExtensions().
 
 } // namespace bucle::langs::bubas::sem
 #endif // BUCLE_LANGS_BUBAS_SEM_JSON_HOOKS_HPP

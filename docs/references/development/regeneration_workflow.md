@@ -60,6 +60,7 @@ Use targeted submit commands:
 bucle submit --language <lang> --what ast
 bucle submit --language <lang> --what sem
 bucle submit --language <lang> --what lowering
+bucle submit --language <lang> --what cmake
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
 bucle submit --language <lang> --what init
@@ -80,7 +81,8 @@ directories.
 
 Full submission currently fails safely for PASCALLI, BUBAS, and BUCHAR because
 generated `init` output collides with protected handwritten files. Use targeted
-safe-artifact submission until GR-4 separates composition outputs.
+safe-artifact submission until generated interface wrappers are separated from
+protected language control panels.
 
 ## Init Versus Bootstrap
 

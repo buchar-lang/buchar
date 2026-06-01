@@ -28,8 +28,10 @@ if(TARGET bucle_lang_pascalli)
   set(_PASCALLI_GEN_SRCS
     "${_PASCALLI_GEN_ROOT}/sem/src/package.cpp"
     "${_PASCALLI_GEN_ROOT}/sem/src/passes.cpp"
+    "${_PASCALLI_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
     "${_PASCALLI_GEN_ROOT}/lowering/src/lowering_engine.cpp"
     "${_PASCALLI_GEN_ROOT}/lowering/src/package.cpp"
+    "${_PASCALLI_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
   )
   set(_PASCALLI_GEN_INCLUDES
     "${_PASCALLI_GEN_ROOT}/sem/include"

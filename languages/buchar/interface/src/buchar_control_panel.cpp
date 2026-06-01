@@ -6,6 +6,8 @@
 
 #include <bucle/compiler/frontend/lang/language_init.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
+#include <bucle/langs/buchar/lowering/lowering_registry.generated.hpp>
+#include <bucle/langs/buchar/sem/semantic_registry.generated.hpp>
 #include <bucle/langs/buchar/sem/passes.hpp>
 #include <bucle/compiler/sem/passes/pass_plan.hpp>
 #include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
@@ -19,7 +21,9 @@ void buchar_lower_ast_to_bir_entrypoint(
 namespace {
 static void register_buchar_language() {
   ::bucle::passes::register_basic_ast_passes();
+  ::bucle::langs::buchar::sem::register_buchar_semantic_extensions();
   ::bucle::langs::buchar::sem::register_buchar_semantic_passes();
+  ::bucle::langs::buchar::lowering::registerBucharLoweringExtensions();
 
   ::bucle::lowering::registerAstToBirLowerer(
       "buchar", &buchar_lower_ast_to_bir_entrypoint);

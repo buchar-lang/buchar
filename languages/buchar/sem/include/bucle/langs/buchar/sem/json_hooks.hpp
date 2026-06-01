@@ -11,6 +11,8 @@
 
 namespace bucle::langs::buchar::sem {
 
+void registerBucharSemExtensions();
+
 // Propagate the resolved type of the TYPE child to the single NAME identifier
 // and to the NAME identifier's declared symbol.
 // Called for LetValueDeclASTNode, VarValueDeclASTNode, and DefParamASTNode.

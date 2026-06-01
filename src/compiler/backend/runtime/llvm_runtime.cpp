@@ -377,8 +377,8 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineReadI64BodyIfNeeded(module);
   defineReadF64BodyIfNeeded(module);
 
-  // Language-specific runtime materializers — registered at static-init time
-  // by each language's *_runtime.cpp.  Each callback fills bodies only for
+  // Language-specific runtime materializers are registered explicitly by each
+  // language composition adapter. Each callback fills bodies only for
   // functions that were already declared in this module, so it is a no-op for
   // modules that don't use that language's runtime.
   {

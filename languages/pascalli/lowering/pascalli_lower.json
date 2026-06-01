@@ -5,7 +5,11 @@
   "generatedOutRoot": "out/generated/languages/pascalli/lowering",
 
   "extensions": {
-    "runtimeRegistrar": "registerPascalliRuntime"
+    "opcodeRegistrar": "registerPascalliLoweringExtensions",
+    "runtimeRegistrar": "::bucle::runtime::registerPascalliRuntime",
+    "runtimeHeader": "bucle/langs/pascalli/lowering/runtime.hpp",
+    "dynamicLowererFn": "pascalli_dynamic_lower",
+    "dynamicLowererHeader": "bucle/langs/pascalli/lowering/dynamic_lowerer.hpp"
   },
 
   "tierCOpcodes": [],

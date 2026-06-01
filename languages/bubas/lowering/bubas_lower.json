@@ -8,8 +8,10 @@
     "contextType": "::bucle::langs::bubas::lowering::Context",
     "opcodeHeader": "bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
     "opcodeRegistrar": "registerBubasLoweringExtensions",
-    "runtimeRegistrar": "registerBubasRuntime",
+    "runtimeRegistrar": "::bucle::runtime::registerBubasRuntime",
+    "runtimeHeader": "bucle/langs/bubas/lowering/runtime.hpp",
     "dynamicLowererFn": "bubas_dynamic_lower",
+    "dynamicLowererHeader": "bucle/langs/bubas/lowering/dynamic_lowerer.hpp",
     "dispatcherFn": "bubas_dispatcher"
   },
 

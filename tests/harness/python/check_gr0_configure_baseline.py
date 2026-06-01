@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""GR-0 manual CMake baseline while CMakePresets.json remains unusable.
-
-Stable configure must pass. Dev configure currently must fail because BUCHAR
-and BUBAS generated lowering registries are emitted outside the path expected
-by generated CMake fragments. Flip the Dev expectation when GR-4 fixes the
-registry location.
-"""
+"""Manual Stable/Dev CMake configure baseline while CMakePresets.json remains unusable."""
 
 import argparse
 import pathlib
@@ -118,20 +112,15 @@ def check_stable(build_stable: bool) -> bool:
     return True
 
 
-def check_dev_known_defect() -> bool:
-    print("\n--- Dev manual configure baseline ---", flush=True)
+def check_dev() -> bool:
+    print("\n--- Dev manual configure ---", flush=True)
     rc, output = run(configure_args("Dev"))
-    expected_paths = (
-        "languages/buchar/lowering/src/lowering_registry.generated.cpp",
-        "languages/bubas/lowering/src/lowering_registry.generated.cpp",
-    )
-    reproduced = rc != 0 and all(path in output.replace("\\", "/") for path in expected_paths)
-    if reproduced:
-        print("[XFAIL] Dev configure failed at missing BUCHAR/BUBAS lowering registries")
-        return True
-    print(output.rstrip())
-    print("[FAIL] Expected Dev registry-location defect was not reproduced")
-    return False
+    if rc != 0:
+        print(output.rstrip())
+        print("[FAIL] Dev configure failed")
+        return False
+    print("[OK]   Dev configure passed")
+    return True
 
 
 def main() -> int:
@@ -147,10 +136,10 @@ def main() -> int:
         return 2
 
     ok = check_stable(args.build_stable)
-    ok = check_dev_known_defect() and ok
+    ok = check_dev() and ok
     print()
     if ok:
-        print("OK (GR-0 configure baseline captured; Dev XFAIL remains for GR-4)")
+        print("OK (Stable and Dev configure baselines passed)")
         return 0
     print("FAIL")
     return 1

@@ -4,6 +4,8 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUBAS's Ultrasimple BUCLE Applied Syntax
 
+#include <bucle/langs/bubas/lowering/dynamic_lowerer.hpp>
+
 #include <bucle/langs/bubas/lowering/bubas_lower_ops.hpp>
 #include <bucle/langs/bubas/lowering/context.hpp>
 

@@ -140,6 +140,8 @@
       "lowering/src/context.cpp",
       "lowering/src/lower_ops.cpp",
       "lowering/src/dynamic_lowerer.cpp",
+      "lowering/include/bucle/langs/buchar/lowering/dynamic_lowerer.hpp",
+      "lowering/include/bucle/langs/buchar/lowering/runtime.hpp",
       "lowering/include/bucle/langs/buchar/lowering/context.hpp",
       "lowering/include/bucle/langs/buchar/lowering/lower_ops.hpp",
       "lowering/include/bucle/langs/buchar/lowering/lower_hooks.hpp",
@@ -152,12 +154,15 @@
       "lowering/src/lowering_registry.generated.cpp",
       "sem/src/package.cpp",
       "sem/src/passes.cpp",
+      "sem/src/semantic_registry.generated.cpp",
       "sem/include/bucle/langs/buchar/sem/package.hpp",
       "sem/include/bucle/langs/buchar/sem/passes.hpp",
+      "sem/include/bucle/langs/buchar/sem/semantic_registry.generated.hpp",
       "lowering/src/lowering_engine.cpp",
       "lowering/src/package.cpp",
       "lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp",
-      "lowering/include/bucle/langs/buchar/lowering/package.hpp"
+      "lowering/include/bucle/langs/buchar/lowering/package.hpp",
+      "lowering/include/bucle/langs/buchar/lowering/lowering_registry.generated.hpp"
     ]
   },
 
@@ -172,7 +177,6 @@
       "parser":        { "from": "parser",                 "to": "parser"      },
       "init":          { "from": "init",                   "to": "."           },
       "cmake":         { "from": "init/cmake",             "to": "cmake"       },
-      "lower-registry":{ "from": "lower-registry/src", "to": "lowering/src" },
       "tools":         { "from": "tools",                  "to": "tools"       }
     },
     "backup": false,

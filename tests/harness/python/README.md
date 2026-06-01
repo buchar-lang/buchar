@@ -159,9 +159,7 @@ Run manual Stable and Dev CMake checks independently of the broken presets:
 python tests/harness/python/check_gr0_configure_baseline.py --build-stable
 ```
 
-Stable configure/build must pass. Dev configure is currently an expected
-failure until GR-4 moves BUCHAR and BUBAS generated lowering registries into
-the path consumed by generated CMake fragments.
+Stable configure/build and Dev configure must pass.
 
 Run the GR-1 exact inventory regression:
 

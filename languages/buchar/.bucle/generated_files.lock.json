@@ -116,14 +116,14 @@
       "src": "out/generated/languages/buchar/lexer/src/buchar_lexspec.cpp"
     },
     {
-      "artifact": "lower-registry",
-      "dst": "languages/buchar/lowering/src/lowering_registry.generated.cpp",
-      "src": "out/generated/languages/buchar/lower-registry/src/lowering_registry.generated.cpp"
-    },
-    {
       "artifact": "lowering",
       "dst": "languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp",
       "src": "out/generated/languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_registry.generated.hpp",
+      "src": "out/generated/languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_registry.generated.hpp"
     },
     {
       "artifact": "lowering",
@@ -134,6 +134,11 @@
       "artifact": "lowering",
       "dst": "languages/buchar/lowering/src/lowering_engine.cpp",
       "src": "out/generated/languages/buchar/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/src/lowering_registry.generated.cpp",
+      "src": "out/generated/languages/buchar/lowering/src/lowering_registry.generated.cpp"
     },
     {
       "artifact": "lowering",
@@ -202,6 +207,11 @@
     },
     {
       "artifact": "sem",
+      "dst": "languages/buchar/sem/include/bucle/langs/buchar/sem/semantic_registry.generated.hpp",
+      "src": "out/generated/languages/buchar/sem/include/bucle/langs/buchar/sem/semantic_registry.generated.hpp"
+    },
+    {
+      "artifact": "sem",
       "dst": "languages/buchar/sem/src/package.cpp",
       "src": "out/generated/languages/buchar/sem/src/package.cpp"
     },
@@ -209,6 +219,11 @@
       "artifact": "sem",
       "dst": "languages/buchar/sem/src/passes.cpp",
       "src": "out/generated/languages/buchar/sem/src/passes.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/buchar/sem/src/semantic_registry.generated.cpp",
+      "src": "out/generated/languages/buchar/sem/src/semantic_registry.generated.cpp"
     },
     {
       "artifact": "tools",

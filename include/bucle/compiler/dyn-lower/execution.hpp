@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace bucle { namespace ast  { struct BaseASTNode; } }
+namespace bucle { namespace ast  { class BaseASTNode;  } }
 namespace bucle { namespace sem  { struct Context;     } }
 namespace bucle { namespace bir  { struct Module;      } }
 

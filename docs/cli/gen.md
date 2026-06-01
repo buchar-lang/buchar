@@ -250,13 +250,18 @@ Writes into `out/generated/languages/<lang>/init/`.
 
 **Submit-guarded** (may be promoted with `bucle submit --what init`, subject to
 collision checks against `manifest.integration.handwrittenSources`; for established
-languages use `--what cmake` for the cmake fragment and `--what lower-registry` for
-the lowering registry — `--what init` will collide on handwritten interface files):
+languages use `--what cmake` for the CMake fragment, `--what sem` for the semantic
+composition adapter, and `--what lowering` for the lowering composition adapter.
+`--what init` will collide on handwritten interface files):
 
 * `interface/src/<lang>_control_panel.cpp` — pass alias and plan registration (manifest-driven)
 * `interface/src/provider_adapter.cpp` — language provider factory
 * `interface/src/lowering_entrypoint.cpp` — AST→BIR lowering entry point
 * `cmake/<lang>_init.cmake` — CMake wiring fragment
+
+Init generation also emits the explicit composition adapters directly below
+`sem/` and `lowering/`; they are promoted with `--what sem` and
+`--what lowering`.
 
 One-time handwritten starting files are generated separately:
 

@@ -98,6 +98,18 @@ same language root:
 | cut CLI tools | `tools` | `out/generated/languages/<lang>/tools` |
 | formatter | formatter package, then `fmt` fallback | `out/generated/languages/<lang>/fmt` |
 
+Init generation also emits composition adapters at stable-relative paths:
+
+```text
+sem/src/semantic_registry.generated.cpp
+sem/include/bucle/langs/<lang>/sem/semantic_registry.generated.hpp
+lowering/src/lowering_registry.generated.cpp
+lowering/include/bucle/langs/<lang>/lowering/lowering_registry.generated.hpp
+```
+
+These are indexed as `sem` and `lowering`, not as `init`, so targeted submit
+promotes them without touching protected interface control panels.
+
 Formatter generation loads `fmt.main`, applies manifest `fmt.defaults`, fills
 the generated namespace and output root when absent from the formatter
 package, validates the package, and then emits C++.
@@ -185,8 +197,9 @@ artifact set and are absent from the current generated inventory. Handwritten
 files and unindexed files are never cleanup candidates.
 
 Ordinary `--what all` submission is still rejected for the current three
-languages because generated `init` output collides with protected handwritten
-files. GR-4 will separate composition adapters.
+languages because generated `init` interface wrappers collide with protected
+handwritten files. Semantic and lowering composition adapters are separate
+generated artifacts under `sem/` and `lowering/`.
 
 ## Manifest Fields
 

@@ -187,6 +187,11 @@
     },
     {
       "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/lowering_registry.generated.hpp",
+      "src": "out/generated/languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/lowering_registry.generated.hpp"
+    },
+    {
+      "artifact": "lowering",
       "dst": "languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/package.hpp",
       "src": "out/generated/languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/package.hpp"
     },
@@ -194,6 +199,11 @@
       "artifact": "lowering",
       "dst": "languages/pascalli/lowering/src/lowering_engine.cpp",
       "src": "out/generated/languages/pascalli/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/src/lowering_registry.generated.cpp",
+      "src": "out/generated/languages/pascalli/lowering/src/lowering_registry.generated.cpp"
     },
     {
       "artifact": "lowering",
@@ -292,6 +302,11 @@
     },
     {
       "artifact": "sem",
+      "dst": "languages/pascalli/sem/include/bucle/langs/pascalli/sem/semantic_registry.generated.hpp",
+      "src": "out/generated/languages/pascalli/sem/include/bucle/langs/pascalli/sem/semantic_registry.generated.hpp"
+    },
+    {
+      "artifact": "sem",
       "dst": "languages/pascalli/sem/src/package.cpp",
       "src": "out/generated/languages/pascalli/sem/src/package.cpp"
     },
@@ -299,6 +314,11 @@
       "artifact": "sem",
       "dst": "languages/pascalli/sem/src/passes.cpp",
       "src": "out/generated/languages/pascalli/sem/src/passes.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/pascalli/sem/src/semantic_registry.generated.cpp",
+      "src": "out/generated/languages/pascalli/sem/src/semantic_registry.generated.cpp"
     },
     {
       "artifact": "tools",

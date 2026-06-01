@@ -8,8 +8,10 @@
     "contextType": "::bucle::langs::buchar::lowering::Context",
     "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",
     "opcodeRegistrar": "registerBucharLoweringExtensions",
-    "runtimeRegistrar": "registerBucharRuntime",
+    "runtimeRegistrar": "::bucle::runtime::registerBucharRuntime",
+    "runtimeHeader": "bucle/langs/buchar/lowering/runtime.hpp",
     "dynamicLowererFn": "buchar_dynamic_lower",
+    "dynamicLowererHeader": "bucle/langs/buchar/lowering/dynamic_lowerer.hpp",
     "dispatcherFn": "buchar_stmt_dispatcher"
   },
 

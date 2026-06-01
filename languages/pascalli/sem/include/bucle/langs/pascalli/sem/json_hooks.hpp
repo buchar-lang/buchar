@@ -14,6 +14,8 @@
 
 namespace bucle::langs::pascalli::sem {
 
+void registerPascalliSemExtensions();
+
 // Pre-resolves set type for declaration items whose TYPE child is a set-type
 // specification. Called before propagate_child_type_to_declaration so that the
 // resolved set type is available for propagation.

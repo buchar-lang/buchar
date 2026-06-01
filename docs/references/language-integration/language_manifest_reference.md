@@ -104,8 +104,8 @@ Safe usage rules:
 * `--clean` removes only obsolete files listed by the previous submitted lock;
   it never recursively deletes stable language directories.
 * Continue using targeted submits for current languages. Full `--what all`
-  submission fails safely until GR-4 removes generated `init`
-  collisions with protected handwritten files.
+  submission fails safely while generated `init` interface wrappers collide
+  with protected handwritten files.
 
 See [Generated Outputs Policy](../architecture/generated_outputs_policy.md).
 

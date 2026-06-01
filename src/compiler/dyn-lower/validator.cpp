@@ -72,6 +72,22 @@ std::mutex& getLangOpcodeMutex() {
   return *mu;
 }
 
+bool package_declares_tier_c_opcode(const LoweringPackage& package,
+                                    const std::string& op,
+                                    const std::string& mode) {
+  if (!package.raw.contains("tierCOpcodes")
+      || !package.raw.at("tierCOpcodes").is_array())
+    return false;
+
+  for (const auto& declared : package.raw.at("tierCOpcodes")) {
+    if (!declared.is_object()) continue;
+    if (declared.value("name", "") == op
+        && declared.value("kind", "expr") == mode)
+      return true;
+  }
+  return false;
+}
+
 bool validate_instruction(const LoweringPackage& package,
                           const LoweringInstruction& step,
                           const std::string& mode,
@@ -88,7 +104,7 @@ bool validate_instruction(const LoweringPackage& package,
         found = langSet.count(step.op) > 0;
       }
     }
-    if (!found) {
+    if (!found && !package_declares_tier_c_opcode(package, step.op, mode)) {
       if (err) *err = "Unsupported lowering opcode '" + step.op + "' for mode '" + mode + "'.";
       return false;
     }

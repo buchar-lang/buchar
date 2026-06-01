@@ -115,8 +115,8 @@ Safe artifacts submitted per language:
 | Language | Submitted artifacts |
 | --- | --- |
 | PASCALLI | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
-| BUBAS | `lowering`, `lower-registry`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
-| BUCHAR | `lowering`, `lower-registry`, `cmake`, `sem`, `ast`, `lexer`, `parser`, `tools` |
+| BUBAS | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
+| BUCHAR | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `tools` |
 
 `init` is excluded because its current generated interface files collide with
 `manifest.integration.handwrittenSources`. Bootstrap scaffold files are

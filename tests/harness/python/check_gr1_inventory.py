@@ -26,15 +26,15 @@ LANGUAGES = ("pascalli", "bubas", "buchar")
 EXPECTED_ARTIFACTS = {
     "pascalli": {
         "ast", "cmake", "fmt", "init", "lexer", "lowering",
-        "lower-registry", "parser", "sem", "tools",
+        "parser", "sem", "tools",
     },
     "bubas": {
         "ast", "cmake", "fmt", "init", "lexer", "lowering",
-        "lower-registry", "parser", "tools",
+        "parser", "sem", "tools",
     },
     "buchar": {
         "ast", "cmake", "init", "lexer", "lowering",
-        "lower-registry", "parser", "sem", "tools",
+        "parser", "sem", "tools",
     },
 }
 

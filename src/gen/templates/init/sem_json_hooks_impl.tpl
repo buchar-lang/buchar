@@ -7,14 +7,11 @@ namespace bucle::langs::{{LANG}}::sem {
 
 // Implement language-specific semantic hooks here.
 // Add a declaration to json_hooks.hpp for each hook function and register it
-// in the static registrar below so the dynamic sem interpreter can call it.
+// in register{{LANG_CLASS}}SemExtensions() so the dynamic sem interpreter can
+// call it.
 
-namespace {
-struct {{LANG_CLASS}}SemHookRegistrar {
-  {{LANG_CLASS}}SemHookRegistrar() {
+void register{{LANG_CLASS}}SemExtensions() {
     // ::bucle::sem::registerSemStateHook("{{LANG}}", "hook_name", &hook_fn);
-  }
-} g_{{LANG}}_sem_hook_registrar;
-} // namespace
+}
 
 } // namespace bucle::langs::{{LANG}}::sem

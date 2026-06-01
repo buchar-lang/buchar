@@ -28,6 +28,7 @@ if(TARGET bucle_lang_buchar)
     "${_BUCHAR_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
     "${_BUCHAR_GEN_ROOT}/sem/src/package.cpp"
     "${_BUCHAR_GEN_ROOT}/sem/src/passes.cpp"
+    "${_BUCHAR_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
     "${_BUCHAR_GEN_ROOT}/lowering/src/lowering_engine.cpp"
     "${_BUCHAR_GEN_ROOT}/lowering/src/package.cpp"
   )

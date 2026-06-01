@@ -4,6 +4,8 @@
 // This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
 // BUCHAR's Universal Computational Hammer for Analysis and Research
 
+#include <bucle/langs/buchar/lowering/runtime.hpp>
+
 #include <bucle/compiler/backend/runtime/llvm_runtime.hpp>
 #include <bucle/compiler/backend/runtime/llvm_runtime_helpers.hpp>
 
@@ -62,12 +64,8 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharPrintBoolBodyIfNeeded(M);
 }
 
-namespace {
-struct BucharRuntimeRegistrar {
-  BucharRuntimeRegistrar() {
-    registerLanguageRuntime("buchar", &materializeBucharRuntime);
-  }
-} g_buchar_runtime_registrar;
-} // namespace
+void registerBucharRuntime() {
+  registerLanguageRuntime("buchar", &materializeBucharRuntime);
+}
 
 } // namespace bucle::runtime

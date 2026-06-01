@@ -150,6 +150,8 @@
       "lowering/src/bubas_runtime.cpp",
       "lowering/src/dynamic_lowerer.cpp",
       "lowering/src/bubas_lower_ops.cpp",
+      "lowering/include/bucle/langs/bubas/lowering/dynamic_lowerer.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/runtime.hpp",
       "lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
       "lowering/include/bucle/langs/bubas/lowering/postorder.hpp",
       "lowering/include/bucle/langs/bubas/lowering/default_visitor.hpp",
@@ -162,11 +164,14 @@
     ],
     "generatedSources": [
       "cmake/bubas_init.cmake",
+      "sem/src/semantic_registry.generated.cpp",
+      "sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp",
       "lowering/src/lowering_registry.generated.cpp",
       "lowering/src/lowering_engine.cpp",
       "lowering/src/package.cpp",
       "lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/package.hpp"
+      "lowering/include/bucle/langs/bubas/lowering/package.hpp",
+      "lowering/include/bucle/langs/bubas/lowering/lowering_registry.generated.hpp"
     ]
   },
 
@@ -181,7 +186,6 @@
       "parser":        { "from": "parser",         "to": "parser"   },
       "init":          { "from": "init",           "to": "."        },
       "cmake":         { "from": "init/cmake",     "to": "cmake"    },
-      "lower-registry":{ "from": "lower-registry/src", "to": "lowering/src" },
       "tools":         { "from": "tools",          "to": "tools"    },
       "fmt":           { "from": "fmt",            "to": "fmt"      }
     },

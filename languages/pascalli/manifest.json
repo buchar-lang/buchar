@@ -157,6 +157,8 @@
       "lowering/src/pascalli_runtime.cpp",
       "lowering/src/dynamic_lowerer.cpp",
       "lowering/src/lower_hooks.cpp",
+      "lowering/include/bucle/langs/pascalli/lowering/dynamic_lowerer.hpp",
+      "lowering/include/bucle/langs/pascalli/lowering/runtime.hpp",
       "lowering/include/bucle/langs/pascalli/lowering/bir_lowerer.hpp",
       "lowering/include/bucle/langs/pascalli/lowering/context.hpp",
       "lowering/include/bucle/langs/pascalli/lowering/default_visitor.hpp",
@@ -171,12 +173,16 @@
       "cmake/pascalli_init.cmake",
       "sem/src/package.cpp",
       "sem/src/passes.cpp",
+      "sem/src/semantic_registry.generated.cpp",
       "sem/include/bucle/langs/pascalli/sem/package.hpp",
       "sem/include/bucle/langs/pascalli/sem/passes.hpp",
+      "sem/include/bucle/langs/pascalli/sem/semantic_registry.generated.hpp",
       "lowering/src/lowering_engine.cpp",
       "lowering/src/package.cpp",
+      "lowering/src/lowering_registry.generated.cpp",
       "lowering/include/bucle/langs/pascalli/lowering/lowering_engine.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/package.hpp"
+      "lowering/include/bucle/langs/pascalli/lowering/package.hpp",
+      "lowering/include/bucle/langs/pascalli/lowering/lowering_registry.generated.hpp"
     ]
   },
 
@@ -191,7 +197,6 @@
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
       "cmake":         { "from": "init/cmake",    "to": "cmake" },
-      "lower-registry":{ "from": "lower-registry/src", "to": "lowering/src" },
       "tools":         { "from": "tools",         "to": "tools" },
       "fmt":           { "from": "fmt",           "to": "fmt"   }
     },

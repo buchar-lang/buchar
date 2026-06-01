@@ -65,7 +65,8 @@ std::string emit_control_panel(const InitEmitOptions& opt) {
   std::ostringstream os;
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
-  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_CONTROL_PANEL_PREAMBLE, {{"LANG", lang}});
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_CONTROL_PANEL_PREAMBLE,
+         {{"LANG", lang}, {"LANG_PASCAL", langPfx}});
 
   // Pass aliases
   if (opt.passAliases.is_object()) {
@@ -275,6 +276,7 @@ std::string emit_lower_hooks(const InitEmitOptions& opt) {
 // ---- Generate sem/include/.../json_hooks.hpp ----
 std::string emit_sem_json_hooks_header(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
+  const std::string langClass = pascal_case(lang);
   const std::string relPath = "languages\\" + lang + "\\sem\\include\\bucle\\langs\\"
                               + lang + "\\sem\\json_hooks.hpp";
   const std::string guard = ::bucle::gen::make_guard(
@@ -285,7 +287,7 @@ std::string emit_sem_json_hooks_header(const InitEmitOptions& opt) {
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_OPEN, {{"GUARD", guard}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::INIT_SEM_JSON_HOOKS_HEADER,
-         {{"LANG", lang}});
+         {{"LANG", lang}, {"LANG_CLASS", langClass}});
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();
 }
@@ -568,7 +570,29 @@ static std::string emit_cmake_fragment(const InitEmitOptions& opt) {
   return emit_cmake_fragment_legacy(opt);
 }
 
-// ---- Generate sem/src/semantic_registry.generated.cpp (GEN-3) ----
+// ---- Generate sem composition adapter (GR-4) ----
+static std::string emit_sem_registry_header(const InitEmitOptions& opt) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang
+                              + "\\sem\\include\\bucle\\langs\\" + lang
+                              + "\\sem\\semantic_registry.generated.hpp";
+  const std::string guard = "BUCLE_LANGS_" + upper_id(lang)
+                            + "_SEM_SEMANTIC_REGISTRY_GENERATED_HPP";
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << "// Generated semantic composition adapter declaration.\n";
+  os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
+  os << "#ifndef " << guard << "\n";
+  os << "#define " << guard << "\n\n";
+  os << "namespace bucle::langs::" << lang << "::sem {\n\n";
+  os << "void register_" << lang << "_semantic_extensions();\n\n";
+  os << "} // namespace bucle::langs::" << lang << "::sem\n\n";
+  os << "#endif // " << guard << "\n";
+  return os.str();
+}
+
 static std::string emit_sem_registry_wrapper(const InitEmitOptions& opt) {
   const std::string& lang = opt.language;
   const std::string relPath = "languages\\" + lang
@@ -594,19 +618,46 @@ static std::string emit_sem_registry_wrapper(const InitEmitOptions& opt) {
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "// Generated composition wrapper — sem extension registry.\n";
-  os << "// Includes the sem hook header so json_hooks.cpp's static registrar is\n";
-  os << "// linked into this translation unit.\n";
-  if (!hookRegistrar.empty())
-    os << "// After GEN-5 migration: " << hookRegistrar << "() will be called here.\n";
   os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
+  os << "#include <bucle/langs/" << lang
+     << "/sem/semantic_registry.generated.hpp>\n";
   if (!hookHeader.empty())
     os << "#include \"" << hookHeader << "\"\n";
   else
     os << "// No hookHeader declared in extensions block.\n";
+  os << "\nnamespace bucle::langs::" << lang << "::sem {\n\n";
+  os << "void register_" << lang << "_semantic_extensions() {\n";
+  if (!hookRegistrar.empty())
+    os << "  " << hookRegistrar << "();\n";
+  os << "}\n\n";
+  os << "} // namespace bucle::langs::" << lang << "::sem\n";
   return os.str();
 }
 
-// ---- Generate lowering/src/lowering_registry.generated.cpp (GEN-3/GEN-6) ----
+// ---- Generate lowering composition adapter (GR-4) ----
+static std::string emit_lower_registry_header(const InitEmitOptions& opt,
+                                              const std::string& registrar) {
+  const std::string& lang = opt.language;
+  const std::string relPath = "languages\\" + lang
+                              + "\\lowering\\include\\bucle\\langs\\" + lang
+                              + "\\lowering\\lowering_registry.generated.hpp";
+  const std::string guard = "BUCLE_LANGS_" + upper_id(lang)
+                            + "_LOWERING_LOWERING_REGISTRY_GENERATED_HPP";
+
+  std::ostringstream os;
+  os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
+         {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
+  os << "// Generated lowering composition adapter declaration.\n";
+  os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
+  os << "#ifndef " << guard << "\n";
+  os << "#define " << guard << "\n\n";
+  os << "namespace bucle::langs::" << lang << "::lowering {\n\n";
+  os << "void " << registrar << "();\n\n";
+  os << "} // namespace bucle::langs::" << lang << "::lowering\n\n";
+  os << "#endif // " << guard << "\n";
+  return os.str();
+}
+
 // When extensions.dispatcherFn and extensions.dynamicLowererFn are declared,
 // generates real wiring (extern declarations + static registration initializer).
 // Otherwise generates a stub comment block.
@@ -615,7 +666,8 @@ static std::string emit_lower_registry_wrapper(const InitEmitOptions& opt) {
   const std::string relPath = "languages\\" + lang
                               + "\\lowering\\src\\lowering_registry.generated.cpp";
 
-  std::string cppNs, opcodeHeader, dynamicLowererFn, dispatcherFn;
+  std::string cppNs, dynamicLowererHeader, runtimeHeader, opcodeRegistrar;
+  std::string runtimeRegistrar, dynamicLowererFn, dispatcherFn;
   std::vector<std::string> exprOps, stmtOps;
 
   if (opt.manifest.contains("lower") && opt.manifest.at("lower").contains("main")
@@ -630,7 +682,10 @@ static std::string emit_lower_registry_wrapper(const InitEmitOptions& opt) {
           return (ext.contains(k) && ext.at(k).is_string())
                  ? ext.at(k).get<std::string>() : std::string{};
         };
-        opcodeHeader     = sv("opcodeHeader");
+        dynamicLowererHeader = sv("dynamicLowererHeader");
+        runtimeHeader        = sv("runtimeHeader");
+        opcodeRegistrar      = sv("opcodeRegistrar");
+        runtimeRegistrar     = sv("runtimeRegistrar");
         dynamicLowererFn = sv("dynamicLowererFn");
         dispatcherFn     = sv("dispatcherFn");
       }
@@ -649,7 +704,9 @@ static std::string emit_lower_registry_wrapper(const InitEmitOptions& opt) {
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
 
-  const bool hasWiring = !dynamicLowererFn.empty() && !dispatcherFn.empty();
+  const bool hasWiring = !dynamicLowererHeader.empty() && !runtimeHeader.empty()
+                         && !opcodeRegistrar.empty() && !runtimeRegistrar.empty()
+                         && !dynamicLowererFn.empty();
 
   if (!hasWiring) {
     // Stub: wiring fields not yet declared — pre-GEN-6 language
@@ -657,69 +714,47 @@ static std::string emit_lower_registry_wrapper(const InitEmitOptions& opt) {
     os << "// Add extensions.dynamicLowererFn and extensions.dispatcherFn to\n";
     os << "// " << lang << "_lower.json to enable real wiring.\n";
     os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
-    if (!opcodeHeader.empty())
-      os << "#include \"" << opcodeHeader << "\"\n";
     return os.str();
   }
 
-  // Real wiring (GEN-6+)
-  const std::string langPfx = pascal_case(lang);
-
   os << "// Generated composition wrapper — lowering extension registry.\n";
-  os << "// Wires the handwritten dynamic lowerer and Tier C dispatcher into the\n";
-  os << "// BUCLE dynamic lowering pipeline. Driven by " << lang << "_lower.json.\n";
+  os << "// Wires the handwritten dynamic lowerer, optional Tier C dispatcher, and\n";
+  os << "// runtime registrar into the BUCLE lowering pipeline. Driven by "
+     << lang << "_lower.json.\n";
   os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
 
-  if (!opcodeHeader.empty()) os << "#include \"" << opcodeHeader << "\"\n";
-  os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
+  os << "#include <bucle/langs/" << lang
+     << "/lowering/lowering_registry.generated.hpp>\n";
+  os << "#include \"" << dynamicLowererHeader << "\"\n";
+  os << "#include \"" << runtimeHeader << "\"\n";
   os << "#include <bucle/compiler/dyn-lower/execution.hpp>\n";
-  os << "#include <bucle/compiler/dyn-lower/interpreter.hpp>\n";
-  os << "#include <bucle/compiler/dyn-lower/package.hpp>\n";
-  os << "#include <bucle/compiler/dyn-lower/validator.hpp>\n";
-  os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
-  os << "#include <bucle/compiler/sem/context.hpp>\n";
-  os << "#include <bucle/compiler/bir/module.hpp>\n";
-  os << "#include <string>\n\n";
+  if (!dispatcherFn.empty()) {
+    os << "#include <bucle/compiler/dyn-lower/interpreter.hpp>\n";
+    os << "#include <bucle/compiler/dyn-lower/validator.hpp>\n";
+  }
+  os << "\n";
 
   if (!cppNs.empty()) os << "namespace " << cppNs << " {\n\n";
 
-  // Forward declarations for functions that live in dynamic_lowerer.cpp
-  os << "// Forward declarations from dynamic_lowerer.cpp.\n";
-  os << "extern bool " << dispatcherFn << "(\n"
-     << "    const std::string& op,\n"
-     << "    ::bucle::lower::LoweringContext& ctx,\n"
-     << "    const ::bucle::ast::BaseASTNode& node,\n"
-     << "    const ::bucle::lower::LoweringInstruction& step);\n\n";
-  os << "extern bool " << dynamicLowererFn << "(\n"
-     << "    const ::bucle::ast::BaseASTNode& root,\n"
-     << "    const ::bucle::sem::Context& sem,\n"
-     << "    ::bucle::bir::Module& out,\n"
-     << "    const ::bucle::lower::LoweringPackage& package,\n"
-     << "    std::string& err);\n\n";
-
-  // Static registration initializer
   const std::string cxxLang = ::bucle::gen::cxx_string_literal(lang);
-  os << "namespace {\n";
-  os << "struct " << langPfx << "GeneratedLoweringRegistrar {\n";
-  os << "  " << langPfx << "GeneratedLoweringRegistrar() {\n";
+  os << "void " << opcodeRegistrar << "() {\n";
   os << "    ::bucle::lower::registerDynamicLowerer(" << cxxLang
      << ", &" << dynamicLowererFn << ");\n";
-  os << "    ::bucle::lower::registerLangOpcodeDispatcher(" << cxxLang
-     << ", &" << dispatcherFn << ");\n";
-  os << "    ::bucle::lower::registerLanguageOpcodes(" << cxxLang << ",\n";
-  // expr opcodes
-  os << "      {\n";
-  for (const auto& name : exprOps)
-    os << "        " << ::bucle::gen::cxx_string_literal(name) << ",\n";
-  os << "      },\n";
-  // stmt opcodes
-  os << "      {\n";
-  for (const auto& name : stmtOps)
-    os << "        " << ::bucle::gen::cxx_string_literal(name) << ",\n";
-  os << "      });\n";
-  os << "  }\n";
-  os << "} g_" << lang << "_generated_lowering_registrar;\n";
-  os << "} // namespace\n\n";
+  if (!dispatcherFn.empty()) {
+    os << "    ::bucle::lower::registerLangOpcodeDispatcher(" << cxxLang
+       << ", &" << dispatcherFn << ");\n";
+    os << "    ::bucle::lower::registerLanguageOpcodes(" << cxxLang << ",\n";
+    os << "      {\n";
+    for (const auto& name : exprOps)
+      os << "        " << ::bucle::gen::cxx_string_literal(name) << ",\n";
+    os << "      },\n";
+    os << "      {\n";
+    for (const auto& name : stmtOps)
+      os << "        " << ::bucle::gen::cxx_string_literal(name) << ",\n";
+    os << "      });\n";
+  }
+  os << "    " << runtimeRegistrar << "();\n";
+  os << "}\n\n";
 
   if (!cppNs.empty()) os << "} // namespace " << cppNs << "\n";
   return os.str();
@@ -761,25 +796,56 @@ bool emit_init_wiring(const InitEmitOptions& opt,
   // ---- GEN-3: generate composition wrapper stubs ----
   // sem registry wrapper
   {
-    const fs::path semSrcDir = outRoot / "sem" / "src";
+    const fs::path semRoot = outRoot.parent_path() / "sem";
+    const fs::path semSrcDir = semRoot / "src";
+    const fs::path semIncDir = semRoot / "include" / "bucle" / "langs"
+                               / opt.language / "sem";
     if (!::bucle::cli::fsutil::ensure_dir(semSrcDir, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
-    const fs::path semRegPath = semSrcDir / "semantic_registry.generated.cpp";
-    if (!write_text_file(semRegPath, emit_sem_registry_wrapper(opt), err)) return false;
-    if (result) result->outputs.push_back(semRegPath.string());
-  }
-  // lowering registry wrapper — written to out/generated/languages/<lang>/lower-registry/src/
-  // (a sibling of init/, NOT nested inside it) so the init artifact scan does not
-  // double-index it.  The "lower-registry" submit artifact maps from this directory.
-  {
-    const fs::path lowerRegDir = outRoot.parent_path() / "lower-registry" / "src";
-    if (!::bucle::cli::fsutil::ensure_dir(lowerRegDir, &fsErr)) {
+    if (!::bucle::cli::fsutil::ensure_dir(semIncDir, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
-    const fs::path lowerRegPath = lowerRegDir / "lowering_registry.generated.cpp";
+    const fs::path semRegPath = semSrcDir / "semantic_registry.generated.cpp";
+    const fs::path semRegHeaderPath = semIncDir / "semantic_registry.generated.hpp";
+    if (!write_text_file(semRegPath, emit_sem_registry_wrapper(opt), err)) return false;
+    if (!write_text_file(semRegHeaderPath, emit_sem_registry_header(opt), err)) return false;
+    if (result) {
+      result->outputs.push_back(semRegPath.string());
+      result->outputs.push_back(semRegHeaderPath.string());
+    }
+  }
+  // lowering composition adapter
+  {
+    const fs::path lowerRoot = outRoot.parent_path() / "lowering";
+    const fs::path lowerSrcDir = lowerRoot / "src";
+    const fs::path lowerIncDir = lowerRoot / "include" / "bucle" / "langs"
+                                 / opt.language / "lowering";
+    if (!::bucle::cli::fsutil::ensure_dir(lowerSrcDir, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+    if (!::bucle::cli::fsutil::ensure_dir(lowerIncDir, &fsErr)) {
+      if (err) *err = fsErr; return false;
+    }
+    const fs::path lowerRegPath = lowerSrcDir / "lowering_registry.generated.cpp";
+    const fs::path lowerRegHeaderPath = lowerIncDir / "lowering_registry.generated.hpp";
     if (!write_text_file(lowerRegPath, emit_lower_registry_wrapper(opt), err)) return false;
-    if (result) result->outputs.push_back(lowerRegPath.string());
+    std::string registrar = "register" + pascal_case(opt.language)
+                            + "LoweringExtensions";
+    if (opt.manifest.contains("lower") && opt.manifest.at("lower").contains("main")) {
+      nlohmann::json lowerJson;
+      if (load_json_file(opt.manifest.at("lower").at("main").get<std::string>(),
+                         lowerJson)
+          && lowerJson.contains("extensions")
+          && lowerJson.at("extensions").is_object())
+        registrar = lowerJson.at("extensions").value("opcodeRegistrar", registrar);
+    }
+    if (!write_text_file(lowerRegHeaderPath,
+                         emit_lower_registry_header(opt, registrar), err)) return false;
+    if (result) {
+      result->outputs.push_back(lowerRegPath.string());
+      result->outputs.push_back(lowerRegHeaderPath.string());
+    }
   }
 
   return true;

@@ -142,9 +142,7 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
                   << rt << ") — result promoted to int\n";
 }
 
-namespace {
-struct BucharSemHookRegistrar {
-  BucharSemHookRegistrar() {
+void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
         &hook_buchar_propagate_name_type);
@@ -154,8 +152,6 @@ struct BucharSemHookRegistrar {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_integer_promotion_warn",
         &hook_buchar_integer_promotion_warn);
-  }
-} g_buchar_sem_hook_registrar;
-} // namespace
+}
 
 } // namespace bucle::langs::buchar::sem

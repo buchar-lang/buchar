@@ -26,11 +26,13 @@ if(TARGET bucle_lang_bubas)
   endif()
 
   set(_BUBAS_GEN_SRCS
+    "${_BUBAS_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
     "${_BUBAS_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
     "${_BUBAS_GEN_ROOT}/lowering/src/lowering_engine.cpp"
     "${_BUBAS_GEN_ROOT}/lowering/src/package.cpp"
   )
   set(_BUBAS_GEN_INCLUDES
+    "${_BUBAS_GEN_ROOT}/sem/include"
     "${_BUBAS_GEN_ROOT}/lowering/include"
   )
 

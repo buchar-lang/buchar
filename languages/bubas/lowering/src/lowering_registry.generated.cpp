@@ -5,40 +5,20 @@
 // BUBAS’s Ultrasimple BUCLE Applied Syntax
 
 // Generated composition wrapper — lowering extension registry.
-// Wires the handwritten dynamic lowerer and Tier C dispatcher into the
-// BUCLE dynamic lowering pipeline. Driven by bubas_lower.json.
+// Wires the handwritten dynamic lowerer, optional Tier C dispatcher, and
+// runtime registrar into the BUCLE lowering pipeline. Driven by bubas_lower.json.
 // Regenerate: bucle gen init --language bubas
 
-#include "bucle/langs/bubas/lowering/bubas_lower_ops.hpp"
-#include <bucle/compiler/dyn-lower/context.hpp>
+#include <bucle/langs/bubas/lowering/lowering_registry.generated.hpp>
+#include "bucle/langs/bubas/lowering/dynamic_lowerer.hpp"
+#include "bucle/langs/bubas/lowering/runtime.hpp"
 #include <bucle/compiler/dyn-lower/execution.hpp>
 #include <bucle/compiler/dyn-lower/interpreter.hpp>
-#include <bucle/compiler/dyn-lower/package.hpp>
 #include <bucle/compiler/dyn-lower/validator.hpp>
-#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
-#include <bucle/compiler/sem/context.hpp>
-#include <bucle/compiler/bir/module.hpp>
-#include <string>
 
 namespace bucle::langs::bubas::lowering {
 
-// Forward declarations from dynamic_lowerer.cpp.
-extern bool bubas_dispatcher(
-    const std::string& op,
-    ::bucle::lower::LoweringContext& ctx,
-    const ::bucle::ast::BaseASTNode& node,
-    const ::bucle::lower::LoweringInstruction& step);
-
-extern bool bubas_dynamic_lower(
-    const ::bucle::ast::BaseASTNode& root,
-    const ::bucle::sem::Context& sem,
-    ::bucle::bir::Module& out,
-    const ::bucle::lower::LoweringPackage& package,
-    std::string& err);
-
-namespace {
-struct BubasGeneratedLoweringRegistrar {
-  BubasGeneratedLoweringRegistrar() {
+void registerBubasLoweringExtensions() {
     ::bucle::lower::registerDynamicLowerer("bubas", &bubas_dynamic_lower);
     ::bucle::lower::registerLangOpcodeDispatcher("bubas", &bubas_dispatcher);
     ::bucle::lower::registerLanguageOpcodes("bubas",
@@ -75,8 +55,7 @@ struct BubasGeneratedLoweringRegistrar {
         "lower_bubas_def_fn",
         "lower_bubas_input",
       });
-  }
-} g_bubas_generated_lowering_registrar;
-} // namespace
+    ::bucle::runtime::registerBubasRuntime();
+}
 
 } // namespace bucle::langs::bubas::lowering

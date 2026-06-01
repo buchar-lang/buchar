@@ -54,18 +54,16 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   safely for PASCALLI, BUBAS, and BUCHAR.
 - `manifest.integration.generatedSources` is currently a CMake-oriented partial
   list, not an exhaustive generated ownership declaration. The generated index
-  contains 75 PASCALLI files, 46 BUBAS files, and 56 BUCHAR files, while the
-  manifests declare only 9, 6, and 10 generated sources respectively.
-- BUCHAR and BUBAS lowering registry adapters are generated into
-  `out/generated/languages/<lang>/lower-registry/src/`, but generated CMake
-  fragments expect them under
-  `out/generated/languages/<lang>/lowering/src/`. Stable builds work after
-  targeted submission; lowering Dev-mode configuration fails.
-- `*_sem.json extensions.hookRegistrar`, and
-  `*_lower.json extensions.opcodeRegistrar` / `runtimeRegistrar`, are present
-  but are not fully consumed by generated explicit composition wrappers.
-  Current semantic and runtime wiring still depends on handwritten static
-  registrars.
+  contains 77 PASCALLI files, 48 BUBAS files, and 58 BUCHAR files, while the
+  manifests declare only 13, 9, and 13 generated CMake sources respectively.
+- GR-4 moved semantic and lowering composition adapters to identical direct
+  paths below `sem/` and `lowering/` in Dev and Stable trees. The retired
+  sibling `lower-registry/` artifact is no longer used.
+- GR-4 consumes `*_sem.json extensions.hookRegistrar` and the lowering
+  extension registrar fields through explicit generated composition adapters.
+  Language initialization now invokes those adapters; semantic hooks, dynamic
+  lowerers, Tier C dispatchers, Tier C allowlists, and runtime callbacks no
+  longer depend on incidental static initialization.
 - GR-2 resolved the former indexed-submit preflight defects:
   `bucle submit` now validates schema version, canonical containment, duplicate
   destinations, missing sources, and handwritten collisions before modifying
@@ -410,6 +408,10 @@ Exit criteria:
 - BUBAS and BUCHAR register Tier C lowering through generated adapters.
 - Semantic hooks and language runtimes are wired through explicit generated
   composition, not incidental static initialization.
+
+Status: completed. GR-4 also corrected the shared `BaseASTNode` forward
+declaration used by clang-cl ABI mangling and made lowering package validation
+accept JSON-declared `tierCOpcodes` without initialization side effects.
 
 #### Stage GR-5 - Generated CMake composition
 

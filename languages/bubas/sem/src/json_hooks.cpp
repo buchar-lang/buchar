@@ -13,14 +13,10 @@ namespace bucle::langs::bubas::sem {
 
 // Implement language-specific semantic hooks here.
 // Add a declaration to json_hooks.hpp for each hook function and register it
-// in the static registrar below so the dynamic sem interpreter can call it.
+// in registerBubasSemExtensions() so the dynamic sem interpreter can call it.
 
-namespace {
-struct BubasSemHookRegistrar {
-  BubasSemHookRegistrar() {
+void registerBubasSemExtensions() {
     // ::bucle::sem::registerSemStateHook("bubas", "hook_name", &hook_fn);
-  }
-} g_bubas_sem_hook_registrar;
-} // namespace
+}
 
 } // namespace bucle::langs::bubas::sem

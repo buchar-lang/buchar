@@ -101,8 +101,12 @@ Core AST-to-BIR files:
 Dynamic lowering path:
 
 ```text
-language static registrar
+language init
+-> generated lowering_registry.generated.cpp composition adapter
 -> registerDynamicLowerer(language, fn)
+-> optional registerLangOpcodeDispatcher(language, fn)
+-> optional registerLanguageOpcodes(language, exprOps, stmtOps)
+-> registerLanguageRuntime(language, fn)
 
 manifest lower.main or registered prebuilt package
 -> runLoweringPipeline(mode = Dynamic)
@@ -159,17 +163,18 @@ These registration points are required for an end-user executable:
 | `BUCLE_REGISTER_PROVIDER("<lang>", Provider)` | `languages/<lang>/interface/src/provider_adapter.cpp` | Makes the compiled parser, lexer, and AST registration provider discoverable. |
 | `BUCLE_REGISTER_LANGUAGE_INIT("<lang>", fn)` | `languages/<lang>/interface/src/<lang>_control_panel.cpp` | Registers pass plans and the hardcoded AST-to-BIR entrypoint. |
 | `registerAstPassFactory(name, factory)` | generated semantic `passes.cpp` or handwritten pass source | Makes hardcoded semantic passes constructible. |
-| `registerSemStateHook(lang, name, fn)` | handwritten semantic `json_hooks.cpp` | Exposes language semantic hooks to dynamic and generated semantic paths. |
+| `registerSemStateHook(lang, name, fn)` | handwritten semantic `json_hooks.cpp`, called by generated `semantic_registry.generated.cpp` | Exposes language semantic hooks to dynamic and generated semantic paths. |
 | `registerAstToBirLowerer(lang, fn)` | language control panel | Selects the hardcoded AST-to-BIR entrypoint. |
-| `registerDynamicLowerer(lang, fn)` | handwritten `dynamic_lowerer.cpp` | Selects the dynamic AST-to-BIR adapter. |
+| `registerDynamicLowerer(lang, fn)` | generated `lowering_registry.generated.cpp` | Selects the handwritten dynamic AST-to-BIR adapter. |
 | `registerPrebuiltLoweringPackage(lang, getter)` | generated lowering `package.cpp` | Lets dynamic mode use compiled package data before falling back to JSON. |
-| `registerLanguageOpcodes(lang, expr, stmt)` | Tier C language `dynamic_lowerer.cpp` | Makes language-specific lowering ops legal during validation. |
-| `registerLangOpcodeDispatcher(lang, fn)` | Tier C language `dynamic_lowerer.cpp` | Executes Tier C ops after generic interpreter dispatch. |
-| `registerLanguageRuntime(lang, fn)` | language runtime materializer source | Fills language runtime helper bodies after BIR-to-LLVM lowering. |
+| `registerLanguageOpcodes(lang, expr, stmt)` | generated `lowering_registry.generated.cpp` | Registers Tier C allowlists for runtime wiring. Package validation also reads `tierCOpcodes` directly from lowering JSON so generation is independent of initialization side effects. |
+| `registerLangOpcodeDispatcher(lang, fn)` | generated `lowering_registry.generated.cpp` | Executes Tier C ops after generic interpreter dispatch. |
+| `registerLanguageRuntime(lang, fn)` | handwritten runtime registrar called by generated `lowering_registry.generated.cpp` | Fills language runtime helper bodies after BIR-to-LLVM lowering. |
 
-Static registrars must be linked into the final executable. The per-language
-OBJECT target and explicit `target_sources(... $<TARGET_OBJECTS:...>)` calls
-exist to force that linkage.
+Provider discovery, language initialization, and generated package registration
+retain their existing static registration mechanisms. Semantic hooks, dynamic
+lowerers, Tier C dispatchers, Tier C allowlists, and language runtimes are wired
+explicitly by generated composition adapters invoked from language initialization.
 
 ## CMake Wiring
 
@@ -181,7 +186,7 @@ Root `CMakeLists.txt` performs four relevant steps:
    parser, lexer, AST, and semantic roots.
 3. Include `languages/<lang>/cmake/<lang>_init.cmake`.
 4. Add the language provider-adapter OBJECT files to both `bucle` and the cut
-   CLI so static registrars execute.
+   CLI so language initialization invokes the explicit composition adapters.
 
 The generated language CMake fragment creates:
 
