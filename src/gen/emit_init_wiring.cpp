@@ -782,6 +782,18 @@ bool emit_init_wiring(const InitEmitOptions& opt,
     if (result) result->outputs.push_back(lowerRegPath.string());
   }
 
+  return true;
+}
+
+bool emit_bootstrap_scaffold(const InitEmitOptions& opt,
+                             InitEmitResult* result,
+                             std::string* err) {
+  if (result) result->outputs.clear();
+  if (!opt.scaffoldEnabled) return true;
+
+  const fs::path outRoot(opt.outRoot);
+  std::string fsErr;
+
   // ---- Scaffold: interface headers + sem hooks stubs (gated on manifest.scaffold.enabled) ----
   if (opt.scaffoldEnabled) {
     const fs::path ifaceInc = outRoot / "interface" / "include" / "bucle" / "langs"
@@ -790,15 +802,15 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
-    // Sem hooks and lowering headers go under scaffold/ — they are bootstrap-only
-    // stubs for new languages; submit --what init-scaffold, not --what init.
-    const fs::path semInc = outRoot / "scaffold" / "sem" / "include" / "bucle" / "langs"
+    // Sem hooks and lowering headers are bootstrap-only starting points.
+    // stubs for new languages; ordinary generation and submit never use them.
+    const fs::path semInc = outRoot / "sem" / "include" / "bucle" / "langs"
                             / opt.language / "sem";
     if (!::bucle::cli::fsutil::ensure_dir(semInc, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path semSrc = outRoot / "scaffold" / "sem" / "src";
+    const fs::path semSrc = outRoot / "sem" / "src";
     if (!::bucle::cli::fsutil::ensure_dir(semSrc, &fsErr)) {
       if (err) *err = fsErr; return false;
     }
@@ -808,7 +820,7 @@ bool emit_init_wiring(const InitEmitOptions& opt,
       if (err) *err = fsErr; return false;
     }
 
-    const fs::path lowerInc = outRoot / "scaffold" / "lowering" / "include" / "bucle" / "langs"
+    const fs::path lowerInc = outRoot / "lowering" / "include" / "bucle" / "langs"
                               / opt.language / "lowering";
     if (!::bucle::cli::fsutil::ensure_dir(lowerInc, &fsErr)) {
       if (err) *err = fsErr; return false;

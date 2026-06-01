@@ -118,5 +118,6 @@ Safe artifacts submitted per language:
 | BUBAS | `lowering`, `lower-registry`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
 | BUCHAR | `lowering`, `lower-registry`, `cmake`, `sem`, `ast`, `lexer`, `parser`, `tools` |
 
-`init` and `init-scaffold` are excluded because they contain handwritten
-interface files that would collide with `manifest.integration.handwrittenSources`.
+`init` is excluded because its current generated interface files collide with
+`manifest.integration.handwrittenSources`. Bootstrap scaffold files are
+generated only by `bucle bootstrap` into a separate inventory.

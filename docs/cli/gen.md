@@ -256,23 +256,17 @@ the lowering registry — `--what init` will collide on handwritten interface fi
 * `interface/src/<lang>_control_panel.cpp` — pass alias and plan registration (manifest-driven)
 * `interface/src/provider_adapter.cpp` — language provider factory
 * `interface/src/lowering_entrypoint.cpp` — AST→BIR lowering entry point
-* `interface/include/.../interface/provider_adapter.hpp`
-* `interface/include/.../interface/lowering_entrypoint.hpp`
-* `lowering/src/dynamic_lowerer.cpp` — thin dynamic lowering registrar
-* `lowering/src/lower_hooks.cpp` — intentionally empty placeholder
 * `cmake/<lang>_init.cmake` — CMake wiring fragment
 
-**Bootstrap-only** (promote with `bucle submit --what init-scaffold` for new languages only;
-do not submit for languages with existing implementations):
+One-time handwritten starting files are generated separately:
 
-* `scaffold/sem/include/.../sem/json_hooks.hpp` — empty hook header stub
-* `scaffold/sem/src/json_hooks.cpp` — empty hook implementation stub with registrar
-* `scaffold/lowering/include/.../lowering/context.hpp` — empty `Hooks` + `Context` stub
-* `scaffold/lowering/include/.../lowering/visitor_api.hpp` — empty visitor interface stub
-* `scaffold/lowering/include/.../lowering/default_visitor.hpp` — empty default visitor stub
-* `scaffold/lowering/include/.../lowering/bir_lowerer.hpp` — empty BIR lowerer stub
-* `scaffold/lowering/include/.../lowering/lower_hook_registry.hpp` — empty header
-* `scaffold/lowering/include/.../lowering/postorder.hpp` — `collectPostOrder` utility
+```text
+bucle bootstrap --language <lang>
+```
+
+This writes a dedicated `bootstrap/bootstrap_files.json` inventory. Bootstrap
+files never appear in ordinary `generated_files.json` and are never promoted by
+`bucle submit`.
 
 ### Tools
 
@@ -314,9 +308,11 @@ bucle submit --language pascalli --what sem
 bucle submit --language pascalli --what lowering
 bucle submit --language pascalli --what lexer
 bucle submit --language pascalli --what parser
-bucle submit --language pascalli --what init          # submit-safe init wiring
-bucle submit --language pascalli --what init-scaffold # bootstrap-only stubs (new languages only)
+bucle submit --language pascalli --what init          # ordinary init wiring
 bucle submit --language pascalli --what tools         # CLI tool layer
+
+# Create handwritten starting files for a new language only
+bucle bootstrap --language <lang>
 ```
 
 CMake source mode controls which copy is compiled:

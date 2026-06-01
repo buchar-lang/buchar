@@ -54,7 +54,7 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   safely for PASCALLI, BUBAS, and BUCHAR.
 - `manifest.integration.generatedSources` is currently a CMake-oriented partial
   list, not an exhaustive generated ownership declaration. The generated index
-  contains 79 PASCALLI files, 50 BUBAS files, and 60 BUCHAR files, while the
+  contains 75 PASCALLI files, 46 BUBAS files, and 56 BUCHAR files, while the
   manifests declare only 9, 6, and 10 generated sources respectively.
 - BUCHAR and BUBAS lowering registry adapters are generated into
   `out/generated/languages/<lang>/lower-registry/src/`, but generated CMake
@@ -71,9 +71,10 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   destinations, missing sources, and handwritten collisions before modifying
   files. Successful targeted submissions persist a merged stable lock under
   `languages/<lang>/.bucle/`.
-- `bucle bootstrap` exists and skips existing files by default, but bootstrap
-  scaffold output remains nested below ordinary `init`, partial-copy failures
-  are not fatal, and help text references an unimplemented `--dry-run`.
+- GR-3 separated bootstrap scaffold creation from ordinary generation:
+  `bucle bootstrap` emits a dedicated exact inventory below
+  `out/generated/languages/<lang>/bootstrap/`, skips existing files by
+  default, supports real `--dry-run`, and treats copy failures as fatal.
 - `CMakePresets.json` contains unsupported `${workspaceFolder}` macro usage.
   Preset-based configure validation cannot be considered complete until fixed.
 
@@ -84,7 +85,7 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
 - `--clean` is previous-lock-only after GR-2, but keep using targeted submits
-  until GR-3 and GR-4 remove the remaining `init` collisions.
+  until GR-4 removes the remaining `init` collisions.
 - Treat files under `out/generated/` as disposable development outputs.
 - Make final fixes in manifests, JSON contracts, generator emitters, submit
   logic, templates, or handwritten language sources as appropriate.
@@ -276,9 +277,9 @@ Current exact inventory counts:
 
 | Language | Exact generated records |
 | --- | ---: |
-| PASCALLI | 79 |
-| BUBAS | 50 |
-| BUCHAR | 60 |
+| PASCALLI | 75 |
+| BUBAS | 46 |
+| BUCHAR | 56 |
 
 Implementation notes:
 
@@ -289,9 +290,8 @@ Implementation notes:
   most-specific submit artifact mapping, rejects duplicate sources and
   destinations, rejects missing emitted files, and treats index-write failure
   as fatal.
-- Bootstrap-only `init/scaffold/` files are excluded from the ordinary lock
-  file even though the current init emitter still writes them. GR-3 will move
-  those files to a dedicated bootstrap root.
+- GR-3 moved bootstrap scaffold files out of ordinary init generation. They are
+  now emitted only by `bucle bootstrap` into a dedicated bootstrap inventory.
 - PASCALLI now declares the generated `lower-registry` stub artifact so every
   ordinary emitted file has a manifest mapping. GR-4 will remove the sibling
   `lower-registry/` layout for all languages.
@@ -339,12 +339,13 @@ Implementation notes:
   previous stable lock. It never recursively deletes language directories.
 - Full `--what all` submission still fails safely for the three current
   languages because ordinary generated `init` paths collide with protected
-  handwritten files. GR-3 and GR-4 remove those remaining collisions.
+  handwritten files. GR-4 removes those remaining collisions.
 
 #### Stage GR-3 - Separate bootstrap from regeneration
 
 Goal: make scaffold creation an explicit one-time operation.
 
+- **Status: complete.** Implemented and validated on June 1, 2026.
 - Move bootstrap output from `init/scaffold/` to
   `out/generated/languages/<lang>/bootstrap/`.
 - Remove `init-scaffold` from normal submit artifact mappings.
@@ -360,6 +361,26 @@ Exit criteria:
 - Ordinary factory reset cannot emit, index, submit, or overwrite bootstrap
   stubs.
 - `bucle bootstrap --dry-run` accurately reports intended changes if retained.
+
+Implemented regression command:
+
+```text
+python tests/harness/python/check_gr3_bootstrap.py
+```
+
+Implementation notes:
+
+- Ordinary `bucle gen --language <lang>` no longer emits bootstrap scaffold
+  files and regular `generated_files.json` indexes contain no bootstrap paths.
+- Each manifest declares `bootstrap.root` and no longer exposes an
+  `init-scaffold` submit artifact.
+- `bucle bootstrap` emits twelve exact records into
+  `bootstrap/bootstrap_files.json`, validates containment and duplicates, and
+  copies only that inventory.
+- Existing stable files are skipped by default. `--force` enables overwrite,
+  and `--dry-run` reports creates or overwrites without stable-tree mutation.
+- Full `--what all` still fails safely because ordinary init composition files
+  collide with protected handwritten files. GR-4 addresses those adapters.
 
 #### Stage GR-4 - Generated composition adapters
 
@@ -659,7 +680,7 @@ the sem, lowering, CMake, and init layers.
 #### Immediate containment rules (enforced until GEN-1 through GEN-4 are complete)
 
 - Do **not** run `bucle submit --what all` for any language.
-- Do **not** submit `init` or `init-scaffold` artifacts for BUCHAR, PASCALLI, or BUBAS.
+- Do **not** submit `init` artifacts for BUCHAR, PASCALLI, or BUBAS.
 - Do **not** run `src/scripts/windows/generators/submit_pascalli.bat` — its defaults
   (`BACKUP=ON`, `CLEAN=ON`, `--what ALL`) will destroy handwritten files.
 - Submit only narrow verified artifacts: `ast`, `lexer`, `parser`, `fmt`, and

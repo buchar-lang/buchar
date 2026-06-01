@@ -186,7 +186,7 @@ files and unindexed files are never cleanup candidates.
 
 Ordinary `--what all` submission is still rejected for the current three
 languages because generated `init` output collides with protected handwritten
-files. GR-3 and GR-4 will separate bootstrap output and composition adapters.
+files. GR-4 will separate composition adapters.
 
 ## Manifest Fields
 
@@ -208,6 +208,9 @@ Language manifests describe generated roots and submit mappings:
 * `fmt.main`
 * `fmt.outRoot`
 * `fmt.defaults`
+* `bootstrap.enabled`
+* `bootstrap.root`
+* `bootstrap.policy`
 * `submit.sourceRoot`
 * `submit.destRoot`
 * `submit.artifacts`
@@ -220,9 +223,22 @@ The artifact names are manifest-defined. Common names include:
 * `lexer`
 * `parser`
 * `init`
-* `init-scaffold`
 * `tools`
 * `fmt`
+
+## Bootstrap Policy
+
+`bucle bootstrap --language <lang>` generates one-time scaffold files under:
+
+```text
+out/generated/languages/<lang>/bootstrap/
+```
+
+It writes a separate exact `bootstrap_files.json` inventory and copies only
+those files into the stable language tree. Existing destinations are skipped
+unless `--force` is supplied. `--dry-run` reports intended stable-tree changes
+without copying. Bootstrap files never appear in ordinary
+`generated_files.json` and are never submitted by `bucle submit`.
 
 ## Dev and Stable Mode
 

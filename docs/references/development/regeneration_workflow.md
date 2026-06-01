@@ -80,20 +80,21 @@ directories.
 
 Full submission currently fails safely for PASCALLI, BUBAS, and BUCHAR because
 generated `init` output collides with protected handwritten files. Use targeted
-safe-artifact submission until GR-3 and GR-4 separate bootstrap and composition
-outputs.
+safe-artifact submission until GR-4 separates composition outputs.
 
-## Init Versus Init Scaffold
+## Init Versus Bootstrap
 
-`init` and `init-scaffold` have different safety profiles.
+Ordinary init wiring and one-time bootstrap scaffolds have different commands.
 
-| Artifact | Use |
+| Command | Use |
 | --- | --- |
-| `init` | Submit-safe wiring such as provider adapter, control panel, CMake fragment, and dynamic lowerer registration. |
-| `init-scaffold` | Bootstrap-only stubs for a brand-new language. Do not submit over an existing language with real implementations. |
+| `bucle gen init --language <lang>` | Ordinary generated integration wiring. |
+| `bucle bootstrap --language <lang>` | One-time scaffold creation for a brand-new language. Existing files are skipped unless `--force` is supplied. |
 
-For an existing language such as Pascalli, submitting `init-scaffold` can
-overwrite real semantic hooks and lowering infrastructure with empty stubs.
+Bootstrap output is emitted below
+`out/generated/languages/<lang>/bootstrap/` and tracked by
+`bootstrap_files.json`. It is never part of ordinary generation or submission.
+Use `--dry-run --force` to review potential overwrites on an established tree.
 
 ## Change-Type Workflows
 
@@ -140,7 +141,8 @@ overwrite real semantic hooks and lowering infrastructure with empty stubs.
 
 1. Edit generator templates or language manifest/tool metadata.
 2. Run `bucle gen init` or `bucle gen tools`.
-3. Submit `init` or `tools`, not `init-scaffold`, for existing languages.
+3. Submit `init` or `tools` as needed. Use `bucle bootstrap` only when creating
+   a new language tree.
 4. Rebuild `bucle` and the affected cut CLI.
 5. Smoke-test the affected command.
 

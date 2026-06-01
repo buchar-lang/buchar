@@ -19,7 +19,7 @@ Usage:
     python tests/harness/python/check_regen_idempotence.py
 
 Safe artifacts submitted per language
-  (excludes init/init-scaffold — interface files are handwritten):
+  (excludes init — current generated interface files collide with handwritten files):
   PASCALLI: lowering, sem, cmake, ast, lexer, parser, fmt
   BUBAS:    lowering, lower-registry, cmake, ast, lexer, parser, fmt
   BUCHAR:   lowering, lower-registry, cmake, sem, ast, lexer, parser
@@ -81,8 +81,8 @@ def diff_snapshots(s1: dict, s2: dict) -> list[str]:
 def check_index_matches_stable(lang: str, safe_artifacts: list[str]) -> list[str]:
     """Compare src vs dst for entries in safe_artifacts only.
 
-    Filters out init/init-scaffold entries which contain handwritten interface
-    files and bootstrap stubs that are intentionally not submitted.
+    Filters out init entries whose current interface files collide with
+    handwritten files. Bootstrap stubs use a separate GR-3 inventory.
     After gen + submit, every safe-artifact src must match its dst.
     """
     index_path = (ROOT / "out" / "generated" / "languages" / lang
@@ -95,7 +95,7 @@ def check_index_matches_stable(lang: str, safe_artifacts: list[str]) -> list[str
     errors: list[str] = []
     for entry in index.get("generated", []):
         if entry.get("artifact") not in safe_set:
-            continue  # skip init, init-scaffold, and other non-submitted artifacts
+            continue  # skip init and other non-submitted artifacts
         src = ROOT / entry["src"]
         dst = ROOT / entry["dst"]
         if not src.exists():

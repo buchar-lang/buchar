@@ -72,8 +72,7 @@ bucle submit --language <lang> --what all
 
 For PASCALLI, BUBAS, and BUCHAR this currently fails safely because generated
 `init` output still collides with protected handwritten files. Use targeted
-safe-artifact submission until GR-3 and GR-4 separate bootstrap and composition
-outputs.
+safe-artifact submission until GR-4 separates composition outputs.
 
 ## Exit Codes
 

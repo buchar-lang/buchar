@@ -134,6 +134,12 @@
     "lowerContextComment": "Add language-specific runtime shim handles (see lower_hooks.cpp)."
   },
 
+  "bootstrap": {
+    "enabled": true,
+    "root": "out/generated/languages/${language}/bootstrap",
+    "policy": "create-if-absent"
+  },
+
   "tools": {
     "enabled": true,
     "binaryName": "pascalli",
@@ -184,7 +190,6 @@
       "lexer":    { "from": "lexer",    "to": "lexer"    },
       "parser":   { "from": "parser",   "to": "parser"   },
       "init":          { "from": "init",          "to": "." },
-      "init-scaffold": { "from": "init/scaffold", "to": ".", "bootstrapOnly": true },
       "cmake":         { "from": "init/cmake",    "to": "cmake" },
       "lower-registry":{ "from": "lower-registry/src", "to": "lowering/src" },
       "tools":         { "from": "tools",         "to": "tools" },

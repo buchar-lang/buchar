@@ -268,31 +268,33 @@ init/interface/src/lowering_entrypoint.cpp
 init/cmake/<lang>_init.cmake
 ```
 
-When `scaffold.enabled` is true, submit-safe supplemental wiring is also
-emitted:
+One-time scaffold files are generated only by:
 
 ```text
-init/interface/include/bucle/langs/<lang>/interface/provider_adapter.hpp
-init/interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
-init/lowering/src/dynamic_lowerer.cpp
-init/lowering/src/lower_hooks.cpp
+bucle bootstrap --language <lang>
 ```
 
-Bootstrap-only stubs are emitted under `init/scaffold/`:
+They are emitted under `out/generated/languages/<lang>/bootstrap/` with their
+final language-tree relative paths:
 
 ```text
-init/scaffold/sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
-init/scaffold/sem/src/json_hooks.cpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/context.hpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/visitor_api.hpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/default_visitor.hpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/bir_lowerer.hpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/lower_hook_registry.hpp
-init/scaffold/lowering/include/bucle/langs/<lang>/lowering/postorder.hpp
+bootstrap/interface/include/bucle/langs/<lang>/interface/provider_adapter.hpp
+bootstrap/interface/include/bucle/langs/<lang>/interface/lowering_entrypoint.hpp
+bootstrap/sem/include/bucle/langs/<lang>/sem/json_hooks.hpp
+bootstrap/sem/src/json_hooks.cpp
+bootstrap/lowering/src/dynamic_lowerer.cpp
+bootstrap/lowering/src/lower_hooks.cpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/context.hpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/visitor_api.hpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/default_visitor.hpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/bir_lowerer.hpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/lower_hook_registry.hpp
+bootstrap/lowering/include/bucle/langs/<lang>/lowering/postorder.hpp
 ```
 
-Use `init-scaffold` only to bootstrap a new language. Do not overwrite a
-language's implemented semantic hooks or lowering infrastructure with stubs.
+The dedicated `bootstrap_files.json` inventory is separate from ordinary
+`generated_files.json`. Existing destinations are skipped unless `--force` is
+supplied. Use `--dry-run --force` to review overwrites.
 
 ### `bucle gen tools`
 
@@ -513,9 +515,9 @@ language.
 7. Run `bucle gen sem --language <lang>` and
    `bucle gen lower --language <lang>`. Inspect generated package and engine
    output, then submit only the intended artifacts.
-8. Run `bucle gen init --language <lang>` for the control panel, provider,
-   lowering entrypoint, and CMake fragment. Use `init-scaffold` only for the
-   initial bootstrap.
+8. Run `bucle gen init --language <lang>` for ordinary integration wiring.
+   For a newly created language only, run
+   `bucle bootstrap --language <lang>` to create handwritten starting files.
 9. Ensure the root `CMakeLists.txt` calls `bucle_add_language_frontend`, includes
    the language CMake fragment, builds the cut CLI if desired, and forces the
    provider-adapter OBJECT files into `bucle`.
@@ -532,6 +534,7 @@ Do not:
 * put language runtime helper bodies into shared `llvm_runtime.cpp`;
 * add Tier C opcodes to shared validator allowlists;
 * finish a fix only under `out/generated/`;
-* submit `init-scaffold` over an implemented language;
+* run `bucle bootstrap --force` over an implemented language without reviewing
+  `--dry-run --force` first;
 * expose dynamic mode from a language cut CLI;
 * validate only one pipeline mode.

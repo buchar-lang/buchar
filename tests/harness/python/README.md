@@ -173,6 +173,16 @@ This verifies deterministic lock files, unique records, existing indexed
 sources, generated-root containment, bootstrap exclusion, and exclusion of a
 deliberately stale file from the generated inventory.
 
+Run the GR-3 dedicated bootstrap regression:
+
+```powershell
+python tests/harness/python/check_gr3_bootstrap.py
+```
+
+This verifies the separate twelve-file bootstrap inventory, real `--dry-run`,
+manifest separation from ordinary submit, create-if-absent copying, and
+`--force --dry-run` overwrite review.
+
 ## Harness implementation
 
 - `test.py` is the unified CLI entry point.
