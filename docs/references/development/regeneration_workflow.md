@@ -77,12 +77,18 @@ bucle submit --language <lang> --what all
 lock for the selected artifact set. It does not recursively delete artifact
 directories.
 
-## Current Full-Submit Limitation
+## Full-Submit Status
 
-Full submission currently fails safely for PASCALLI, BUBAS, and BUCHAR because
-generated `init` output collides with protected handwritten files. Use targeted
-safe-artifact submission until generated interface wrappers are separated from
-protected language control panels.
+PASCALLI supports full factory-reset submission:
+
+```text
+bucle gen --language pascalli
+bucle submit --language pascalli --what all
+```
+
+BUBAS and BUCHAR still fail safely because generated `init` output collides
+with protected handwritten files. Use targeted safe-artifact submission for
+those languages until their schema-v2 migrations are complete.
 
 ## Init Versus Bootstrap
 

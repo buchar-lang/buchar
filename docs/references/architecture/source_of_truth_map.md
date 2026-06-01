@@ -51,21 +51,31 @@ final source of truth.
 ## Integration Contract Fields
 
 Each language declares file ownership through three canonical JSON contracts.
-The `bucle gen` command validates the `integration` block at the start of every
-run and rejects violations as fatal errors.
+The `bucle gen` command validates manifest ownership at the start of every run
+and rejects violations as fatal errors.
 
-### manifest.json — `"integration"` block
+### `manifest.json` - schema-v2 ownership
 
 ```json
-"integration": {
-  "handwrittenSources": ["<lang-relative path to every .cpp/.hpp that must never be generated>"],
-  "generatedSources":   ["<lang-relative path to every file that bucle gen produces>"]
+"ownership": {
+  "handwritten": {
+    "sources": [],
+    "headers": [],
+    "resources": []
+  },
+  "handwrittenBuildFiles": [],
+  "generatedBuildFiles": []
 }
 ```
 
 Validation rules:
-- No path may appear in both lists.
-- Every path in `handwrittenSources` must exist on disk under `languages/<lang>/`.
+- Protected handwritten paths must exist under `languages/<lang>/`.
+- `handwrittenBuildFiles` must also be declared protected.
+- Generated build files must not collide with protected handwritten paths.
+
+PASCALLI uses this schema. Legacy BUBAS and BUCHAR manifests retain
+`integration.handwrittenSources` and `integration.generatedSources` until their
+migration stages.
 
 ### `*_sem.json` — `"extensions"` block
 
@@ -77,7 +87,7 @@ Validation rules:
 ```
 
 `hookHeader` is an include-style path (e.g. `bucle/langs/pascalli/sem/json_hooks.hpp`).
-The corresponding file must appear in `manifest.json integration.handwrittenSources`.
+The corresponding file must appear in the manifest's protected headers.
 `hookRegistrar` names the explicit registrar function created during GEN-5/6/7 migration.
 
 ### `*_lower.json` — `"extensions"` and `"tierCOpcodes"` blocks
@@ -109,7 +119,7 @@ the hardcoded engine supplement, and the JSON `nodeHooks`.
 
 | Language | Manifest path | Current documented pipeline scope |
 |---|---|---|
-| `pascalli` | `languages/pascalli/manifest.json` | full grammar, AST, semantic, lowering, init, tools, and submit wiring |
+| `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, and submit wiring |
 | `buchar` | `languages/buchar/manifest.json` | grammar-driven lexer/parser generation and submit wiring |
 | `bubas` | `languages/bubas/manifest.json` | grammar, AST, disabled semantic package entry, lowering (`bubas_lower.json` → generated `package.cpp` + `lowering_engine.cpp`), init, tools, and submit wiring |
 

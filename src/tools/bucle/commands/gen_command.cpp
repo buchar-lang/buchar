@@ -83,26 +83,85 @@ static bool to_bool_onoff(const std::string& s, bool& out) {
   return false;
 }
 
-// ---- GEN-1: integration contract validation ----
-// Validates the optional "integration" block in manifest.json.
-// Returns true if the block is absent (graceful) or all checks pass.
-// Returns false with a message in `err` on the first violation.
+// ---- GEN-1 / GR-6: language ownership contract validation ----
+// Schema-v1 manifests use integration.{handwrittenSources,generatedSources}.
+// Schema-v2 manifests split protected ownership by kind and declare generated
+// CMake inputs separately.
 static bool validate_integration_contract(
     const std::string& lang,
     const nlohmann::json& manifest,
     std::string& err)
 {
-  if (!manifest.contains("integration")) return true;
+  std::vector<std::string> hw_paths, hw_build_paths, gen_paths;
+  auto append_strings = [&](const nlohmann::json& owner, const char* key,
+                            std::vector<std::string>& paths) {
+    if (!owner.contains(key)) return true;
+    if (!owner.at(key).is_array()) {
+      err = std::string(key) + " must be an array";
+      return false;
+    }
+    for (const auto& f : owner.at(key)) {
+      if (!f.is_string() || f.get<std::string>().empty()) {
+        err = std::string(key) + " entries must be non-empty strings";
+        return false;
+      }
+      paths.push_back(f.get<std::string>());
+    }
+    return true;
+  };
 
-  const auto& integ = manifest.at("integration");
-
-  std::vector<std::string> hw_paths, gen_paths;
-  if (integ.contains("handwrittenSources"))
-    for (const auto& f : integ.at("handwrittenSources"))
-      if (f.is_string()) hw_paths.push_back(f.get<std::string>());
-  if (integ.contains("generatedSources"))
-    for (const auto& f : integ.at("generatedSources"))
-      if (f.is_string()) gen_paths.push_back(f.get<std::string>());
+  const int schemaVersion = manifest.value("schemaVersion", 1);
+  if (schemaVersion == 2) {
+    if (!manifest.contains("ownership") || !manifest.at("ownership").is_object()) {
+      err = "schemaVersion 2 requires an ownership object";
+      return false;
+    }
+    const auto& ownership = manifest.at("ownership");
+    if (!ownership.contains("handwritten")
+        || !ownership.at("handwritten").is_object()) {
+      err = "schemaVersion 2 requires ownership.handwritten";
+      return false;
+    }
+    const auto& handwritten = ownership.at("handwritten");
+    if (!append_strings(handwritten, "sources", hw_paths)
+        || !append_strings(handwritten, "headers", hw_paths)
+        || !append_strings(handwritten, "resources", hw_paths)
+        || !append_strings(ownership, "handwrittenBuildFiles", hw_build_paths)
+        || !append_strings(ownership, "generatedBuildFiles", gen_paths)) {
+      return false;
+    }
+    const std::unordered_set<std::string> hw_set(hw_paths.begin(), hw_paths.end());
+    for (const auto& path : hw_build_paths) {
+      if (!hw_set.count(path)) {
+        err = "ownership.handwrittenBuildFiles entry is not declared handwritten: "
+            + path;
+        return false;
+      }
+    }
+    if (!manifest.contains("artifacts") || !manifest.at("artifacts").is_object()) {
+      err = "schemaVersion 2 requires an artifacts object";
+      return false;
+    }
+    if (!manifest.contains("submit") || !manifest.at("submit").is_object()
+        || manifest.at("submit").value("cleanup", "")
+               != "previous-index-only") {
+      err = "schemaVersion 2 requires submit.cleanup = previous-index-only";
+      return false;
+    }
+  } else if (schemaVersion == 1 && manifest.contains("integration")) {
+    const auto& integ = manifest.at("integration");
+    if (!integ.is_object()) {
+      err = "integration must be an object";
+      return false;
+    }
+    if (!append_strings(integ, "handwrittenSources", hw_paths)
+        || !append_strings(integ, "generatedSources", gen_paths)) {
+      return false;
+    }
+  } else if (schemaVersion != 1) {
+    err = "unsupported manifest schemaVersion " + std::to_string(schemaVersion);
+    return false;
+  }
 
   std::unordered_set<std::string> gen_set(gen_paths.begin(), gen_paths.end());
   const fs::path lang_root = fs::path("languages") / lang;

@@ -54,6 +54,12 @@ struct SemanticPass {
   nlohmann::json postconditions = nlohmann::json::array();
 };
 
+struct SemanticBridgePass {
+  std::string name;
+  std::string phase = "pre-package";
+  std::vector<std::string> preserveContextFields;
+};
+
 struct SemanticPackage {
   std::string language;
   int contractVersion = 0;
@@ -63,6 +69,7 @@ struct SemanticPackage {
   std::vector<std::string> builtinTypes;
   nlohmann::json tables = nlohmann::json::object();
   nlohmann::json hooks = nlohmann::json::object();
+  std::vector<SemanticBridgePass> bridgePasses;
   std::vector<SemanticPass> passes;
   nlohmann::json raw = nlohmann::json::object();
 };

@@ -248,11 +248,10 @@ Writes into `out/generated/languages/<lang>/`:
 
 Writes into `out/generated/languages/<lang>/init/`.
 
-**Submit-guarded** (may be promoted with `bucle submit --what init`, subject to
-collision checks against `manifest.integration.handwrittenSources`; for established
-languages use `--what cmake` for the CMake fragment, `--what sem` for the semantic
-composition adapter, and `--what lowering` for the lowering composition adapter.
-`--what init` will collide on handwritten interface files):
+Schema-v2 languages emit only the submit-safe CMake fragment here. Their
+interface files are protected handwritten inputs. Legacy manifests still emit
+the three interface wrappers below; those remain submit-guarded until the
+language migrates.
 
 * `interface/src/<lang>_control_panel.cpp` — pass alias and plan registration (manifest-driven)
 * `interface/src/provider_adapter.cpp` — language provider factory

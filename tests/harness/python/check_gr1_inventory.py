@@ -25,7 +25,7 @@ BUCLE = find_bucle()
 LANGUAGES = ("pascalli", "bubas", "buchar")
 EXPECTED_ARTIFACTS = {
     "pascalli": {
-        "ast", "cmake", "fmt", "init", "lexer", "lowering",
+        "ast", "cmake", "fmt", "lexer", "lowering",
         "parser", "sem", "tools",
     },
     "bubas": {

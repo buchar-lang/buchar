@@ -3,8 +3,8 @@
 
 For each language:
   1. Run 'bucle gen --language <lang>' (full gen, all enabled artifacts).
-  2. Submit the safe generated artifacts (avoids handwritten-file collisions).
-  3. Snapshot the stable-tree content of all generatedSources files.
+  2. Submit the language's factory-reset artifact selection.
+  3. Snapshot the stable-tree content of all generated build files.
   4. Repeat for a second cycle.
   5. Compare snapshots from cycle 1 and cycle 2 — must be byte-identical.
      This proves the generator is deterministic and idempotent regardless of
@@ -18,9 +18,9 @@ Exits 0 if all checks pass; exits 1 on any failure.
 Usage:
     python tests/harness/python/check_regen_idempotence.py
 
-Safe artifacts submitted per language
-  (excludes init — current generated interface files collide with handwritten files):
-  PASCALLI: lowering, sem, cmake, ast, lexer, parser, fmt
+Artifacts submitted per language
+  (legacy languages exclude init because generated interface files collide):
+  PASCALLI: all (schema-v2 factory reset)
   BUBAS:    lowering, sem, cmake, ast, lexer, parser, fmt
   BUCHAR:   lowering, sem, cmake, ast, lexer, parser
 """
@@ -38,7 +38,7 @@ from harness_common import ROOT, find_bucle
 BUCLE = find_bucle()
 
 SAFE_ARTIFACTS: dict[str, list[str]] = {
-    "pascalli": ["lowering", "sem", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
+    "pascalli": ["all"],
     "bubas":    ["lowering", "sem", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
     "buchar":   ["lowering", "sem", "cmake", "ast", "lexer", "parser", "tools"],
 }
@@ -55,8 +55,10 @@ def load_manifest(lang: str) -> dict:
 
 
 def generated_sources(lang: str) -> list[str]:
-    """Language-relative paths declared in manifest.integration.generatedSources."""
+    """Language-relative generated build files declared by the manifest."""
     m = load_manifest(lang)
+    if m.get("schemaVersion") == 2:
+        return m.get("ownership", {}).get("generatedBuildFiles", [])
     return m.get("integration", {}).get("generatedSources", [])
 
 
@@ -94,7 +96,7 @@ def check_index_matches_stable(lang: str, safe_artifacts: list[str]) -> list[str
     safe_set = set(safe_artifacts)
     errors: list[str] = []
     for entry in index.get("generated", []):
-        if entry.get("artifact") not in safe_set:
+        if "all" not in safe_set and entry.get("artifact") not in safe_set:
             continue  # skip init and other non-submitted artifacts
         src = ROOT / entry["src"]
         dst = ROOT / entry["dst"]

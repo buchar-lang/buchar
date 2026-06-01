@@ -6,7 +6,23 @@
 
   "extensions": {
     "hookHeader": "bucle/langs/pascalli/sem/json_hooks.hpp",
-    "hookRegistrar": "registerPascalliSemExtensions"
+    "hookRegistrar": "registerPascalliSemExtensions",
+    "bridgePasses": [
+      {
+        "name": "resolve-uses",
+        "phase": "pre-package",
+        "preserveContextFields": [
+          "scopes",
+          "symbols",
+          "unitScopes",
+          "unitFilePaths",
+          "unitInitNames",
+          "unitFinalNames",
+          "unitInitSet",
+          "unitFinalSet"
+        ]
+      }
+    ]
   },
   "namePolicy": {
     "caseSensitive": true,

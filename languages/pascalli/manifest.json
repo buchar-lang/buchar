@@ -1,7 +1,16 @@
 {
+  "schemaVersion": 2,
   "language": "pascalli",
   "version": "1.0.9",
   "acronym": "PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation",
+
+  "inputs": {
+    "grammar": "languages/pascalli/grammar/pascalli.bgsyn",
+    "ast": "languages/pascalli/ast/pascalli_ast.json",
+    "sem": "languages/pascalli/sem/pascalli_sem.json",
+    "lower": "languages/pascalli/lowering/pascalli_lower.json",
+    "fmt": "languages/pascalli/fmt/pascalli_fmt.json"
+  },
 
   "grammar": {
     "main": "languages/pascalli/grammar/pascalli.bgsyn",
@@ -146,30 +155,90 @@
     "outRoot": "out/generated/languages/pascalli/tools"
   },
 
-  "integration": {
-    "handwrittenSources": [
+  "artifacts": {
+    "lexer":    { "enabled": true, "inventory": "emitter", "root": "lexer" },
+    "parser":   { "enabled": true, "inventory": "emitter", "root": "parser" },
+    "ast":      { "enabled": true, "inventory": "emitter", "root": "ast" },
+    "sem":      { "enabled": true, "inventory": "emitter", "root": "sem" },
+    "lowering": { "enabled": true, "inventory": "emitter", "root": "lowering" },
+    "cmake":    { "enabled": true, "inventory": "fixed", "root": "init/cmake" },
+    "tools":    { "enabled": true, "inventory": "emitter", "root": "tools" },
+    "fmt":      { "enabled": true, "inventory": "emitter", "root": "fmt" }
+  },
+
+  "ownership": {
+    "handwritten": {
+      "sources": [
+        "sem/src/module_resolution_pass.cpp",
+        "sem/src/json_hooks.cpp",
+        "lowering/src/context.cpp",
+        "lowering/src/bir_lowerer.cpp",
+        "lowering/src/pascalli_runtime.cpp",
+        "lowering/src/dynamic_lowerer.cpp",
+        "lowering/src/lower_hooks.cpp",
+        "interface/src/pascalli_control_panel.cpp",
+        "interface/src/provider_adapter.cpp",
+        "interface/src/lowering_entrypoint.cpp",
+        "tools/pascalli/commands/fmt_command.cpp"
+      ],
+      "headers": [
+        "sem/include/bucle/langs/pascalli/sem/module_resolution_pass.hpp",
+        "sem/include/bucle/langs/pascalli/sem/json_hooks.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/dynamic_lowerer.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/runtime.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/bir_lowerer.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/context.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/default_visitor.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/lower_hook_registry.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/postorder.hpp",
+        "lowering/include/bucle/langs/pascalli/lowering/visitor_api.hpp",
+        "interface/include/bucle/langs/pascalli/interface/provider_adapter.hpp",
+        "interface/include/bucle/langs/pascalli/interface/lowering_entrypoint.hpp",
+        "tools/pascalli/commands/fmt_command.hpp"
+      ],
+      "resources": [
+        "manifest.json",
+        "readme.md",
+        "ast/pascalli_ast.json",
+        "sem/pascalli_sem.json",
+        "lowering/pascalli_lower.json",
+        "fmt/pascalli_fmt.json",
+        "grammar/pascalli.bgsyn",
+        "grammar/modules/pascalli_arithmetics.bgsyn",
+        "grammar/modules/pascalli_conditionals.bgsyn",
+        "grammar/modules/pascalli_constants.bgsyn",
+        "grammar/modules/pascalli_declarations.bgsyn",
+        "grammar/modules/pascalli_labels.bgsyn",
+        "grammar/modules/pascalli_loops.bgsyn",
+        "grammar/modules/pascalli_parameters.bgsyn",
+        "grammar/modules/pascalli_procedures.bgsyn",
+        "grammar/modules/pascalli_statements.bgsyn",
+        "grammar/modules/pascalli_types.bgsyn",
+        "grammar/modules/pascalli_values.bgsyn",
+        "grammar/modules/pascalli_variables.bgsyn",
+        "scaffold/sem/include/bucle/langs/pascalli/sem/json_hooks.hpp",
+        "scaffold/sem/src/json_hooks.cpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/bir_lowerer.hpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/context.hpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/default_visitor.hpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/lower_hook_registry.hpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/postorder.hpp",
+        "scaffold/lowering/include/bucle/langs/pascalli/lowering/visitor_api.hpp"
+      ]
+    },
+    "handwrittenBuildFiles": [
       "sem/src/module_resolution_pass.cpp",
       "sem/src/json_hooks.cpp",
-      "sem/include/bucle/langs/pascalli/sem/module_resolution_pass.hpp",
-      "sem/include/bucle/langs/pascalli/sem/json_hooks.hpp",
       "lowering/src/context.cpp",
       "lowering/src/bir_lowerer.cpp",
       "lowering/src/pascalli_runtime.cpp",
       "lowering/src/dynamic_lowerer.cpp",
       "lowering/src/lower_hooks.cpp",
-      "lowering/include/bucle/langs/pascalli/lowering/dynamic_lowerer.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/runtime.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/bir_lowerer.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/context.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/default_visitor.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/lower_hook_registry.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/postorder.hpp",
-      "lowering/include/bucle/langs/pascalli/lowering/visitor_api.hpp",
       "interface/src/pascalli_control_panel.cpp",
       "interface/src/provider_adapter.cpp",
       "interface/src/lowering_entrypoint.cpp"
     ],
-    "generatedSources": [
+    "generatedBuildFiles": [
       "cmake/pascalli_init.cmake",
       "sem/src/package.cpp",
       "sem/src/passes.cpp",
@@ -186,7 +255,20 @@
     ]
   },
 
+  "composition": {
+    "providerAdapter": "interface/src/provider_adapter.cpp",
+    "languageInit": "interface/src/pascalli_control_panel.cpp",
+    "hardcodedLoweringEntrypoint": "interface/src/lowering_entrypoint.cpp",
+    "semanticRegistrar": "::bucle::langs::pascalli::sem::registerPascalliSemExtensions",
+    "dynamicLowerer": "::bucle::langs::pascalli::lowering::pascalli_dynamic_lower",
+    "runtimeRegistrar": "::bucle::runtime::registerPascalliRuntime"
+  },
+
   "submit": {
+    "defaultArtifacts": [
+      "lexer", "parser", "ast", "sem", "lowering", "cmake", "tools", "fmt"
+    ],
+    "cleanup": "previous-index-only",
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
     "artifacts": {
@@ -195,7 +277,6 @@
       "lowering": { "from": "lowering", "to": "lowering" },
       "lexer":    { "from": "lexer",    "to": "lexer"    },
       "parser":   { "from": "parser",   "to": "parser"   },
-      "init":          { "from": "init",          "to": "." },
       "cmake":         { "from": "init/cmake",    "to": "cmake" },
       "tools":         { "from": "tools",         "to": "tools" },
       "fmt":           { "from": "fmt",           "to": "fmt"   }

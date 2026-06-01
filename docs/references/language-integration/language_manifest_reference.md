@@ -21,6 +21,7 @@ Related references:
 
 | Field | Purpose |
 | --- | --- |
+| `schemaVersion` | Manifest ownership schema. PASCALLI uses schema version `2`; BUBAS and BUCHAR remain legacy until their migration stages. |
 | `language` | Stable language key used by CLI, provider registration, generated files, and package lookup. |
 | `version` | Language manifest version string. |
 | `acronym` | Human-facing short name used by some generated or displayed artifacts. |
@@ -33,6 +34,20 @@ Related references:
 | `scaffold` | Optional scaffold metadata for generated project files. |
 | `tools` | Per-language cut CLI source paths. |
 | `submit` | Mapping from generated outputs to stable language-tree destinations. |
+
+## Schema-V2 Ownership
+
+Schema-v2 manifests declare:
+
+* `inputs` for canonical grammar and JSON contracts;
+* `artifacts` for generated-family policy;
+* `ownership.handwritten.sources`, `headers`, and `resources` for protected files;
+* `ownership.handwrittenBuildFiles` for handwritten provider-adapter build inputs;
+* `ownership.generatedBuildFiles` for generated provider-adapter build inputs;
+* `composition` for language-specific registration entry points.
+
+PASCALLI is the first migrated example. Legacy manifests continue to use
+`integration.handwrittenSources` and `integration.generatedSources`.
 
 Not every language has every section. `pascalli` has AST, semantic, and
 lowering sections. `buchar` currently has grammar, generator, and submit
@@ -103,9 +118,10 @@ Safe usage rules:
 * Use `bucle submit --language <lang> --what sem` for semantic-only output.
 * `--clean` removes only obsolete files listed by the previous submitted lock;
   it never recursively deletes stable language directories.
-* Continue using targeted submits for current languages. Full `--what all`
-  submission fails safely while generated `init` interface wrappers collide
-  with protected handwritten files.
+* PASCALLI supports full `--what all` factory-reset submission.
+* Continue using targeted submits for BUBAS and BUCHAR. Full submission fails
+  safely while their generated `init` interface wrappers collide with
+  protected handwritten files.
 
 See [Generated Outputs Policy](../architecture/generated_outputs_policy.md).
 

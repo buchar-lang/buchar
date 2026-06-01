@@ -36,7 +36,8 @@ Before copying or deleting any stable-tree file, submit:
 4. requires sources below `out/generated/languages/<lang>/`;
 5. requires destinations below `languages/<lang>/`;
 6. rejects missing sources, duplicate sources, and duplicate destinations;
-7. rejects destinations declared by
+7. rejects destinations declared by schema-v2
+   `manifest.ownership.handwritten` or legacy
    `manifest.integration.handwrittenSources`.
 
 Malformed inventories fail before stable-tree mutation.
@@ -64,16 +65,16 @@ bucle submit --language buchar --what parser
 bucle submit --language pascalli --what lexer --clean
 ```
 
-The eventual factory-reset command is:
+The factory-reset command is:
 
 ```text
 bucle submit --language <lang> --what all
 ```
 
-For PASCALLI, BUBAS, and BUCHAR this currently fails safely because generated
-`init` output still collides with protected handwritten files. Use targeted
-safe-artifact submission until generated interface wrappers are separated from
-protected language control panels.
+PASCALLI supports this workflow. BUBAS and BUCHAR still fail safely because
+their generated `init` output collides with protected handwritten files. Use
+targeted safe-artifact submission for those languages until their schema-v2
+migrations are complete.
 
 ## Exit Codes
 

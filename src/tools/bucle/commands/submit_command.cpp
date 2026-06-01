@@ -101,28 +101,50 @@ static bool load_handwritten_set(
     const std::string& lang, const nlohmann::json& manifest,
     const fs::path& repoRoot, const fs::path& stableRoot,
     std::unordered_set<std::string>& result, std::string& err) {
-  if (!manifest.contains("integration")) return true;
-  const auto& integration = manifest.at("integration");
-  if (!integration.is_object()) {
-    err = "manifest.integration must be an object";
-    return false;
-  }
-  if (!integration.contains("handwrittenSources")) return true;
-  const auto& sources = integration.at("handwrittenSources");
-  if (!sources.is_array()) {
-    err = "manifest.integration.handwrittenSources must be an array";
-    return false;
-  }
-  for (const auto& source : sources) {
-    if (!source.is_string() || source.get<std::string>().empty()) {
-      err = "manifest.integration.handwrittenSources entries must be non-empty strings";
+  std::vector<std::string> paths;
+  auto append_strings = [&](const nlohmann::json& owner, const char* key) {
+    if (!owner.contains(key)) return true;
+    if (!owner.at(key).is_array()) {
+      err = std::string(key) + " must be an array";
       return false;
     }
+    for (const auto& source : owner.at(key)) {
+      if (!source.is_string() || source.get<std::string>().empty()) {
+        err = std::string(key) + " entries must be non-empty strings";
+        return false;
+      }
+      paths.push_back(source.get<std::string>());
+    }
+    return true;
+  };
+
+  if (manifest.value("schemaVersion", 1) == 2) {
+    if (!manifest.contains("ownership") || !manifest.at("ownership").is_object()
+        || !manifest.at("ownership").contains("handwritten")
+        || !manifest.at("ownership").at("handwritten").is_object()) {
+      err = "schemaVersion 2 requires ownership.handwritten";
+      return false;
+    }
+    const auto& handwritten = manifest.at("ownership").at("handwritten");
+    if (!append_strings(handwritten, "sources")
+        || !append_strings(handwritten, "headers")
+        || !append_strings(handwritten, "resources")) {
+      return false;
+    }
+  } else if (manifest.contains("integration")) {
+    const auto& integration = manifest.at("integration");
+    if (!integration.is_object()) {
+      err = "manifest.integration must be an object";
+      return false;
+    }
+    if (!append_strings(integration, "handwrittenSources")) return false;
+  }
+
+  for (const auto& source : paths) {
     const fs::path path = canonical_for_preflight(
-        repoRoot / "languages" / lang / source.get<std::string>());
+        repoRoot / "languages" / lang / source);
     if (!path_is_within(path, stableRoot)) {
-      err = "handwritten source escapes languages/" + lang + ": "
-          + source.get<std::string>();
+      err = "handwritten source escapes languages/" + lang + ": " + source;
       return false;
     }
     result.insert(path.generic_string());

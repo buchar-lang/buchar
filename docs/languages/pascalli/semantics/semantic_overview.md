@@ -80,3 +80,8 @@ logic:
 When changing semantics, update the declarative package first if the behavior can
 be represented there. Use handwritten hooks only for logic that cannot cleanly be
 expressed as package ops.
+
+Dynamic module resolution is declared by
+`pascalli_sem.json extensions.bridgePasses`. The bridge runs `resolve-uses`
+before interpreted package passes and preserves its imported-unit context
+fields across the interpreter reset.

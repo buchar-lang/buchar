@@ -97,6 +97,15 @@ bool load_pass(const Json& source, SemanticPass& out) {
   return true;
 }
 
+bool load_bridge_pass(const Json& source, SemanticBridgePass& out) {
+  if (!source.is_object()) return false;
+  out.name = source.value("name", "");
+  out.phase = source.value("phase", "pre-package");
+  out.preserveContextFields =
+      string_array(source.value("preserveContextFields", Json::array()));
+  return !out.name.empty();
+}
+
 } // namespace
 
 bool loadSemanticPackage(const nlohmann::json& source,
@@ -126,6 +135,23 @@ bool loadSemanticPackage(const nlohmann::json& source,
   }
   if (source.contains("hooks") && source["hooks"].is_object()) {
     out.hooks = source["hooks"];
+  }
+  if (source.contains("extensions") && source["extensions"].is_object()) {
+    const auto& extensions = source["extensions"];
+    if (extensions.contains("bridgePasses")) {
+      if (!extensions["bridgePasses"].is_array()) {
+        if (err) *err = "Semantic package extensions.bridgePasses is not an array.";
+        return false;
+      }
+      for (const auto& bridgeJson : extensions["bridgePasses"]) {
+        SemanticBridgePass bridge;
+        if (!load_bridge_pass(bridgeJson, bridge)) {
+          if (err) *err = "Failed to load semantic bridge pass from JSON.";
+          return false;
+        }
+        out.bridgePasses.push_back(std::move(bridge));
+      }
+    }
   }
 
   if (!source.contains("passes") || !source["passes"].is_array()) {

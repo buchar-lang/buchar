@@ -30,7 +30,7 @@ and may be submitted to `languages/pascalli/`.
 | AST | `out/generated/languages/pascalli/ast/` | `languages/pascalli/ast/` |
 | semantic package/pass C++ | `out/generated/languages/pascalli/sem/` | `languages/pascalli/sem/` |
 | lowering package/engine C++ | `out/generated/languages/pascalli/lowering/` | `languages/pascalli/lowering/` |
-| init wiring | `out/generated/languages/pascalli/init/` | `languages/pascalli/` |
+| CMake wiring | `out/generated/languages/pascalli/init/cmake/` | `languages/pascalli/cmake/` |
 | tool scaffold | `out/generated/languages/pascalli/tools/` | `languages/pascalli/tools/` |
 | formatter C++ | `out/generated/languages/pascalli/fmt/` | `languages/pascalli/fmt/` |
 
@@ -97,8 +97,10 @@ lowering/src/package.cpp
 lowering/src/lowering_engine.cpp
 ```
 
-`bucle gen init --language pascalli` emits the submit-safe interface and CMake
-files plus bootstrap scaffold files listed in
+`bucle gen init --language pascalli` emits the submit-safe CMake fragment plus
+semantic and lowering composition adapters. Protected interface files are
+handwritten. Bootstrap scaffold files are emitted only by `bucle bootstrap` as
+listed in
 [`Semantic and Lowering Wiring`](../../../references/architecture/semantic_and_lowering_wiring.md).
 
 `bucle gen tools --language pascalli` emits the ten cut-CLI files under
@@ -130,7 +132,7 @@ headers and three formatter sources under `fmt/`.
 
 ## Safe Regeneration
 
-Use targeted generation and submit commands:
+Targeted generation and submit commands remain useful:
 
 ```text
 bucle gen sem --language pascalli
@@ -141,5 +143,11 @@ bucle gen --language pascalli --fmt on
 bucle submit --language pascalli --what fmt
 ```
 
+PASCALLI also supports a complete factory reset:
+
+```text
+bucle gen --language pascalli
+bucle submit --language pascalli --what all
+```
+
 `--clean` removes only obsolete files listed by the previous submitted lock.
-Use targeted submits until generated `init` collisions are removed.

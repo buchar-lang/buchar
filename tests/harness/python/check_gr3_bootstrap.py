@@ -44,8 +44,17 @@ def handwritten_hashes(lang: str) -> dict[str, str]:
     manifest = json.loads(
         (ROOT / "languages" / lang / "manifest.json").read_text(encoding="utf-8")
     )
+    integration = manifest.get("integration", {})
+    ownership = manifest.get("ownership", {}).get("handwritten", {})
+    declared = integration.get("handwrittenSources", [])
+    if manifest.get("schemaVersion") == 2:
+        declared = (
+            ownership.get("sources", [])
+            + ownership.get("headers", [])
+            + ownership.get("resources", [])
+        )
     result: dict[str, str] = {}
-    for rel in manifest.get("integration", {}).get("handwrittenSources", []):
+    for rel in declared:
         path = ROOT / "languages" / lang / rel
         result[rel] = hash_file(path)
     return result

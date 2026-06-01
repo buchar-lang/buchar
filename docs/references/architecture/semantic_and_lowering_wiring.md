@@ -268,14 +268,15 @@ lowering/src/lowering_engine.cpp
 
 ### `bucle gen init`
 
-Submit-safe core:
+Schema-v2 submit-safe core:
 
 ```text
-init/interface/src/<lang>_control_panel.cpp
-init/interface/src/provider_adapter.cpp
-init/interface/src/lowering_entrypoint.cpp
 init/cmake/<lang>_init.cmake
 ```
+
+Interface control panels, providers, and hardcoded lowering entry points are
+protected handwritten inputs for schema-v2 languages. Legacy manifests still
+emit guarded interface wrappers until their migration stages.
 
 One-time scaffold files are generated only by:
 
@@ -338,7 +339,7 @@ PASCALLI uses a full semantic package and shared-op lowering.
 
 | File | Purpose |
 |---|---|
-| `languages/pascalli/manifest.json` | Generator inputs, output roots, pass aliases, default plan, and submit mappings. |
+| `languages/pascalli/manifest.json` | Schema-v2 ownership, generator inputs, artifact policies, build inputs, composition entry points, pass aliases, default plan, and submit mappings. |
 | `languages/pascalli/sem/pascalli_sem.json` | Declarative semantic passes and shared semantic op arguments. |
 | `languages/pascalli/lowering/pascalli_lower.json` | AST-node to shared Tier A/Tier B lowering op mapping and runtime helper names. |
 
@@ -359,8 +360,9 @@ module_resolution_pass.cpp static registrar
 ```
 
 Hardcoded semantics use the registered C++ passes. Dynamic semantics interpret
-`pascalli_sem.json`, but first run the handwritten `resolve-uses` bridge so unit
-paths and imported scopes exist before JSON name resolution.
+`pascalli_sem.json`, whose `extensions.bridgePasses` declares the handwritten
+`resolve-uses` pre-package bridge so unit paths and imported scopes exist before
+JSON name resolution.
 
 Handwritten semantic files:
 

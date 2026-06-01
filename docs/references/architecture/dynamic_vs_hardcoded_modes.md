@@ -81,10 +81,10 @@ manifest.json -> lower.main
 -> bir::Module
 ```
 
-`src/compiler/sem/execution.cpp` also runs a bridge pre-pass for
-`resolve-uses` when available. It transfers owned semantic objects before raw
-pointer containers so imported unit facts remain valid for the JSON semantic
-interpreter.
+`src/compiler/sem/execution.cpp` also runs any C++ bridge pre-passes declared by
+the semantic package. PASCALLI declares `resolve-uses`. Bridge transfer restores
+owned semantic objects before raw-pointer containers so imported unit facts
+remain valid for the JSON semantic interpreter.
 
 ## Hardcoded Mode
 

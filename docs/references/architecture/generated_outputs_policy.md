@@ -196,15 +196,25 @@ that were listed by the previous stable submitted lock for the selected
 artifact set and are absent from the current generated inventory. Handwritten
 files and unindexed files are never cleanup candidates.
 
-Ordinary `--what all` submission is still rejected for the current three
-languages because generated `init` interface wrappers collide with protected
-handwritten files. Semantic and lowering composition adapters are separate
-generated artifacts under `sem/` and `lowering/`.
+Ordinary `--what all` submission is supported for schema-v2 PASCALLI.
+BUBAS and BUCHAR still reject full submission because their generated `init`
+interface wrappers collide with protected handwritten files. Semantic and
+lowering composition adapters are separate generated artifacts under `sem/`
+and `lowering/`.
 
 ## Manifest Fields
 
 Language manifests describe generated roots and submit mappings:
 
+* `schemaVersion`
+* `inputs`
+* `artifacts`
+* `ownership.handwritten.sources`
+* `ownership.handwritten.headers`
+* `ownership.handwritten.resources`
+* `ownership.handwrittenBuildFiles`
+* `ownership.generatedBuildFiles`
+* `composition`
 * `grammar.main`
 * `grammar.includePaths`
 * `generator.outRoot`

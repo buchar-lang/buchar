@@ -28,6 +28,10 @@ cycle detection, unit-scope creation, and unit init/final metadata collection.
 It must run before interpreted semantic package execution in dynamic mode and
 before normal semantic passes in hardcoded mode.
 
+`pascalli_sem.json extensions.bridgePasses` declares this pre-package bridge
+and the context fields preserved across the interpreter reset: owned `scopes`
+and `symbols` first, then unit scope, path, init, and finalization metadata.
+
 If future Pascalli AST passes populate `sem::Context` before dynamic package
 interpretation, their context fields must be saved and restored across the
 interpreter's context reset. Owned containers such as `scopes`, `symbols`, and

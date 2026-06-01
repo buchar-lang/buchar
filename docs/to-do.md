@@ -48,14 +48,14 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 - GR-1 resolved the former recursive-scan defect:
   `src/tools/bucle/commands/gen_command.cpp` now collects exact outputs reported
   by emitters and writes a deterministic `generated_files.json` inventory.
-- Each manifest still declares `init: { "from": "init", "to": "." }`.
-  The exact inventory includes ordinary generated interface paths that collide
-  with protected handwritten files. Therefore `bucle submit --what all` fails
-  safely for PASCALLI, BUBAS, and BUCHAR.
-- `manifest.integration.generatedSources` is currently a CMake-oriented partial
-  list, not an exhaustive generated ownership declaration. The generated index
-  contains 77 PASCALLI files, 48 BUBAS files, and 58 BUCHAR files, while the
-  manifests declare only 13, 9, and 13 generated CMake sources respectively.
+- GR-6 migrated PASCALLI to manifest schema version 2. Its ordinary init
+  generation no longer emits protected interface files, so
+  `bucle submit --language pascalli --what all` is a safe factory reset.
+- BUBAS and BUCHAR still declare `init: { "from": "init", "to": "." }`.
+  Their exact inventories include generated interface paths that collide with
+  protected handwritten files, so full submission still fails safely.
+- BUBAS and BUCHAR still use the schema-v1
+  `manifest.integration.generatedSources` CMake-oriented partial list.
 - GR-4 moved semantic and lowering composition adapters to identical direct
   paths below `sem/` and `lowering/` in Dev and Stable trees. The retired
   sibling `lower-registry/` artifact is no longer used.
@@ -79,8 +79,8 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 
 #### Safety rules while GEN-RESET is active
 
-- Do **not** run `bucle submit --language <lang> --what all`.
-- Do **not** submit `init` for PASCALLI, BUBAS, or BUCHAR.
+- PASCALLI supports `bucle submit --language pascalli --what all`.
+- Do **not** submit `init` or run full submission for BUBAS or BUCHAR.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
 - `--clean` is previous-lock-only after GR-2, but keep using targeted submits
@@ -140,6 +140,7 @@ Recommended manifest shape:
       "headers": [],
       "resources": []
     },
+    "handwrittenBuildFiles": [],
     "generatedBuildFiles": []
   },
   "bootstrap": {
@@ -462,6 +463,13 @@ Exit criteria:
 
 - PASCALLI factory reset is idempotent.
 - `run_sem.py` passes with dynamic == hardcoded output.
+
+Status: completed. PASCALLI now uses manifest schema version 2 with complete
+protected source/header/resource ownership, explicit handwritten and generated
+build inputs, generated artifact policies, and composition entry points.
+Ordinary init generation emits CMake plus semantic/lowering composition
+adapters without protected interface wrappers. `pascalli_sem.json` declares
+the `resolve-uses` pre-package bridge and reset-preserved context fields.
 
 #### Stage GR-7 - Migrate BUBAS
 

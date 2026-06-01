@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """GR-0/GR-2 regression checks for the indexed submit command.
 
-This harness proves that real language `submit --what all` runs reject
-handwritten collisions, then uses disposable fixture paths to verify strict
-indexed-submit preflight and previous-lock-only cleanup.
+This harness proves that schema-v2 PASCALLI full submission preserves
+handwritten files while legacy languages reject collisions, then uses
+disposable fixture paths to verify strict indexed-submit preflight and
+previous-lock-only cleanup.
 """
 
 import hashlib
@@ -108,21 +109,36 @@ def handwritten_hashes(lang: str) -> dict[str, str]:
     manifest = json.loads(
         (ROOT / "languages" / lang / "manifest.json").read_text(encoding="utf-8")
     )
+    integration = manifest.get("integration", {})
+    ownership = manifest.get("ownership", {}).get("handwritten", {})
+    declared = integration.get("handwrittenSources", [])
+    if manifest.get("schemaVersion") == 2:
+        declared = (
+            ownership.get("sources", [])
+            + ownership.get("headers", [])
+            + ownership.get("resources", [])
+        )
     result: dict[str, str] = {}
-    for rel in manifest.get("integration", {}).get("handwrittenSources", []):
+    for rel in declared:
         path = ROOT / "languages" / lang / rel
         result[rel] = hash_file(path)
     return result
 
 
-def check_real_submit_all_rejected() -> bool:
+def check_real_submit_all_guarded() -> bool:
     ok = True
     print("--- Real language submit --what all collision guard ---")
     for lang in LANGUAGES:
         before = handwritten_hashes(lang)
         rc, _out, err = run([BUCLE, "submit", "--language", lang, "--what", "all"])
         after = handwritten_hashes(lang)
-        if rc == 0:
+        if lang == "pascalli" and rc == 0 and before == after:
+            print(f"  [OK]   {lang}: schema-v2 factory reset preserved handwritten files")
+        elif lang == "pascalli":
+            print(f"  [FAIL] {lang}: schema-v2 factory reset failed")
+            print(err.rstrip())
+            ok = False
+        elif rc == 0:
             print(f"  [FAIL] {lang}: submit unexpectedly succeeded")
             ok = False
         elif before != after:
@@ -346,7 +362,7 @@ def check_previous_lock_only_cleanup() -> bool:
 
 
 def main() -> int:
-    ok = check_real_submit_all_rejected()
+    ok = check_real_submit_all_guarded()
     print("\n--- Disposable fixture submit baseline ---")
     try:
         ok = check_fixture_collision_guard() and ok
