@@ -49,6 +49,10 @@ struct GenOptions {
     std::vector<DelimiterEmit> spec_delimiters;
 };
 
+struct LexspecEmitResult {
+    std::vector<std::string> outputs;
+};
+
 // Emits:
 //  - <out_hpp> (if non-empty): include-guarded header with enum and factory decl
 //  - <out_cpp>: implementation of ns::func_name() constructing LexerSpec
@@ -57,6 +61,7 @@ bool emit_lexer_spec_cpp(const bucle::syntax::TerminalCatalog& cat,
                          const GenOptions& opt,
                          const std::string& out_cpp_path,
                          const std::string& out_hpp_path,  // empty → skip header
+                         LexspecEmitResult* result = nullptr,
                          std::string* err = nullptr);
 
 } // namespace bucle::cppgen::lexspec

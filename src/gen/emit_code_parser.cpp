@@ -38,7 +38,8 @@ static void ensure_parent_dir_or_throw(const std::string& file) {
 
 // ========== Core scaffold writer (driven by ruleNames) ==========
 static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesIn,
-                                      const CodeParserGenOptions& opt)
+                                      const CodeParserGenOptions& opt,
+                                      CodeParserEmitResult* result)
 {
     const std::string ns  = opt.targetNamespace.empty() ? "bucle::langs::bucle::parser" : opt.targetNamespace;
     const std::string cls = opt.className.empty() ? "GeneratedParser" : opt.className;
@@ -124,6 +125,10 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
 
     c << ::bucle::gen::ns_close(ns) << "\n";
     c.close();
+
+    if (result) {
+        result->outputs = { opt.parserHeaderPath, opt.parserSourcePath };
+    }
 }
 
 // ========== Old API (best-effort from TRule chain) ==========
@@ -150,17 +155,19 @@ static std::vector<std::string> collect_rule_names_filtered(
 
 void emit_code_parser_scaffold(const std::shared_ptr<bucle::syntax::TRule>& startRule,
                                const bucle::syntax::TerminalCatalog& /*catalog*/,
-                               const CodeParserGenOptions& opt)
+                               const CodeParserGenOptions& opt,
+                               CodeParserEmitResult* result)
 {
     if (!startRule) throw std::runtime_error("emit_code_parser_scaffold: startRule is null");
     auto ruleNames = collect_rule_names_filtered(startRule);
-    write_scaffold_from_names(ruleNames, opt);
+    write_scaffold_from_names(ruleNames, opt, result);
 }
 
 void emit_code_parser_scaffold(const std::vector<std::string>& ruleNames,
-                               const CodeParserGenOptions&     opt)
+                               const CodeParserGenOptions&     opt,
+                               CodeParserEmitResult*           result)
 {
-    write_scaffold_from_names(ruleNames, opt);
+    write_scaffold_from_names(ruleNames, opt, result);
 }
 
 } // namespace bucle::cppgen

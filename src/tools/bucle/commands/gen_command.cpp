@@ -18,6 +18,7 @@
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
+#include <algorithm>
 
 #include <bucle/util/json_wrapper.hpp>   // nlohmann::json wrapper
 #include <bucle/util/manifest_utils.hpp>
@@ -37,6 +38,7 @@
 #include <bucle/gen/emit_init_wiring.hpp>
 #include <bucle/gen/emit_tools.hpp>
 #include <bucle/gen/emit_fmt_package.hpp>
+#include <bucle/gen/generated_output.hpp>
 #include <bucle/fmt/fmt_package.hpp>
 #include <bucle/fmt/fmt_validator.hpp>
 #include <bucle/compiler/dyn-lower/package.hpp>
@@ -121,6 +123,144 @@ static bool validate_integration_contract(
     }
   }
 
+  return true;
+}
+
+static void append_outputs(std::vector<std::string>& outputs,
+                           const std::vector<std::string>& added)
+{
+  outputs.insert(outputs.end(), added.begin(), added.end());
+}
+
+static bool path_is_within(const fs::path& path,
+                           const fs::path& root,
+                           fs::path& relative)
+{
+  relative = fs::relative(fs::absolute(path).lexically_normal(),
+                          fs::absolute(root).lexically_normal());
+  if (relative.empty() || relative == ".") return false;
+  for (const auto& component : relative)
+    if (component == "..") return false;
+  return true;
+}
+
+static bool build_generated_output_records(
+    const std::string& lang,
+    const nlohmann::json& manifest,
+    const std::vector<std::string>& emittedOutputs,
+    std::vector<::bucle::gen::GeneratedOutputRecord>& records,
+    std::string& err)
+{
+  if (!manifest.contains("submit") || !manifest.at("submit").is_object()
+      || !manifest.at("submit").contains("artifacts")
+      || !manifest.at("submit").at("artifacts").is_object()) {
+    err = "manifest submit.artifacts is required for generated output indexing";
+    return false;
+  }
+
+  const auto& submit = manifest.at("submit");
+  auto expand_lang = [&](std::string s) {
+    const std::string token = "${language}";
+    for (std::size_t pos; (pos = s.find(token)) != std::string::npos;)
+      s.replace(pos, token.size(), lang);
+    return s;
+  };
+  auto string_field = [](const nlohmann::json& obj,
+                         const char* key,
+                         const std::string& fallback) {
+    return obj.contains(key) && obj.at(key).is_string()
+        ? obj.at(key).get<std::string>() : fallback;
+  };
+
+  const fs::path generatedRoot(expand_lang(string_field(
+      submit, "sourceRoot", "out/generated/languages/" + lang)));
+  const fs::path stableRoot(expand_lang(string_field(
+      submit, "destRoot", "languages/" + lang)));
+
+  struct Mapping {
+    std::string artifact;
+    fs::path sourceRoot;
+    fs::path destinationRoot;
+    bool bootstrapOnly = false;
+  };
+  std::vector<Mapping> mappings;
+  for (auto it = submit.at("artifacts").begin();
+       it != submit.at("artifacts").end(); ++it) {
+    if (!it.value().is_object()) {
+      err = "submit.artifacts." + it.key() + " must be an object";
+      return false;
+    }
+    const auto& value = it.value();
+    if ((value.contains("from") && !value.at("from").is_string())
+        || (value.contains("to") && !value.at("to").is_string())
+        || (value.contains("bootstrapOnly")
+            && !value.at("bootstrapOnly").is_boolean())) {
+      err = "submit.artifacts." + it.key() + " has invalid field types";
+      return false;
+    }
+    const std::string from = string_field(value, "from", it.key());
+    const std::string to = string_field(value, "to", it.key());
+    mappings.push_back({
+        it.key(),
+        generatedRoot / from,
+        (to.empty() || to == ".") ? stableRoot : stableRoot / to,
+        value.contains("bootstrapOnly") && value.at("bootstrapOnly").is_boolean()
+            && value.at("bootstrapOnly").get<bool>(),
+    });
+  }
+  if (emittedOutputs.empty()) {
+    err = "generation completed without reported outputs";
+    return false;
+  }
+
+  std::unordered_set<std::string> seenSources;
+  std::unordered_set<std::string> seenDestinations;
+  for (const auto& output : emittedOutputs) {
+    const fs::path outputPath = fs::path(output).lexically_normal();
+    if (!fs::exists(outputPath) || !fs::is_regular_file(outputPath)) {
+      err = "emitter reported missing output: " + outputPath.string();
+      return false;
+    }
+
+    const Mapping* best = nullptr;
+    fs::path bestRelative;
+    for (const auto& mapping : mappings) {
+      fs::path relative;
+      if (!path_is_within(outputPath, mapping.sourceRoot, relative)) continue;
+      if (!best || mapping.sourceRoot.generic_string().size()
+                       > best->sourceRoot.generic_string().size()) {
+        best = &mapping;
+        bestRelative = std::move(relative);
+      }
+    }
+    if (!best) {
+      err = "emitted output has no submit.artifacts mapping: " + outputPath.string();
+      return false;
+    }
+    if (best->bootstrapOnly) continue;
+
+    ::bucle::gen::GeneratedOutputRecord record;
+    record.artifact = best->artifact;
+    record.source = outputPath.generic_string();
+    record.destination = (best->destinationRoot / bestRelative).generic_string();
+    if (!seenSources.insert(record.source).second) {
+      err = "duplicate emitted output path: " + record.source;
+      return false;
+    }
+    if (!seenDestinations.insert(record.destination).second) {
+      err = "duplicate generated destination path: " + record.destination;
+      return false;
+    }
+    records.push_back(std::move(record));
+  }
+
+  std::sort(records.begin(), records.end(),
+            [](const auto& lhs, const auto& rhs) {
+              if (lhs.artifact != rhs.artifact) return lhs.artifact < rhs.artifact;
+              if (lhs.destination != rhs.destination)
+                return lhs.destination < rhs.destination;
+              return lhs.source < rhs.source;
+            });
   return true;
 }
 
@@ -325,6 +465,7 @@ public:
     const bool dumpShowCode = B(JG(Jdump, "show_code"), false);
     const int  dumpMaxLen = I(JG(Jdump, "snippet_max"), 80);
     const bool dumpJustIR = dumpOnly || dumpOnlyManifest;
+    std::vector<std::string> emittedOutputs;
 
     bucle::cppgen::parserir::IRProgram irProg;
     if (needSyntax && (dumpIR || dumpJustIR || wantParser)) {
@@ -377,6 +518,7 @@ public:
       for (const auto& out : astResult.outputs) {
         std::cout << "  " << out << "\n";
       }
+      append_outputs(emittedOutputs, astResult.outputs);
     }
 
     // ----------------- SEM GENERATION (if enabled / selected) -----------------
@@ -413,6 +555,7 @@ public:
       for (const auto& out : semResult.outputs) {
         std::cout << "  " << out << "\n";
       }
+      append_outputs(emittedOutputs, semResult.outputs);
     }
 
     // ----------------- LOWER GENERATION (if enabled / selected) -----------------
@@ -450,6 +593,7 @@ public:
       for (const auto& out : lowerResult.outputs) {
         std::cout << "  " << out << "\n";
       }
+      append_outputs(emittedOutputs, lowerResult.outputs);
     }
 
     // ----------------- INIT GENERATION (if enabled / selected) -----------------
@@ -487,6 +631,7 @@ public:
       std::cout << "Generated INIT artifacts:\n";
       for (const auto& out : initResult.outputs)
         std::cout << "  " << out << "\n";
+      append_outputs(emittedOutputs, initResult.outputs);
     }
 
     // ----------------- TOOLS GENERATION (if enabled / selected) -----------------
@@ -513,6 +658,7 @@ public:
       std::cout << "Generated TOOLS artifacts:\n";
       for (const auto& out : toolsResult.outputs)
         std::cout << "  " << out << "\n";
+      append_outputs(emittedOutputs, toolsResult.outputs);
       if (toolsResult.outputs.empty())
         std::cout << "  (none — templates not yet wired)\n";
     }
@@ -581,6 +727,7 @@ public:
       std::cout << "Generated FMT artifacts:\n";
       for (const auto& out : fmtResult.outputs)
         std::cout << "  " << out << "\n";
+      append_outputs(emittedOutputs, fmtResult.outputs);
     }
 
     // ----------------- LEXER GENERATION (if enabled) -----------------
@@ -664,7 +811,9 @@ public:
       if (!out_ini.empty() && !ensure_parent_dir(out_ini, &e3)) { std::cerr << e3 << "\n"; return 3; }
 
       std::string genErr;
-      if (!bucle::cppgen::lexspec::emit_lexer_spec_cpp(lexCatalog, opt, out_cpp, out_hpp, &genErr)) {
+      bucle::cppgen::lexspec::LexspecEmitResult lexResult;
+      if (!bucle::cppgen::lexspec::emit_lexer_spec_cpp(
+              lexCatalog, opt, out_cpp, out_hpp, &lexResult, &genErr)) {
         std::cerr << "lexer codegen error: " << genErr << "\n"; return 3;
       }
       if (!out_ini.empty()) {
@@ -675,6 +824,8 @@ public:
         }
       }
       std::cout << "Generated lexer:\n  " << out_cpp << (out_hpp.empty() ? "" : ("\n  " + out_hpp)) << (out_ini.empty() ? "" : ("\n  " + out_ini)) << "\n";
+      append_outputs(emittedOutputs, lexResult.outputs);
+      if (!out_ini.empty()) emittedOutputs.push_back(out_ini);
     }
 
     // ----------------- PARSER GENERATION (if enabled) -----------------
@@ -742,7 +893,10 @@ public:
         opt.parserSourcePath   = out_parser_cpp;
         opt.tokenNamePrefix    = tokenPrefix;
         opt.deterministicOrder = deterministic;
-        bucle::cppgen::emit_code_parser_scaffold(*startRule, *catalog, opt);
+        bucle::cppgen::CodeParserEmitResult parserScaffoldResult;
+        bucle::cppgen::emit_code_parser_scaffold(
+            *startRule, *catalog, opt, &parserScaffoldResult);
+        append_outputs(emittedOutputs, parserScaffoldResult.outputs);
       } catch (const std::exception& ex) {
         std::cerr << "parser scaffold generation failed: " << ex.what() << "\n";
         return 3;
@@ -776,10 +930,13 @@ public:
       }
 
       std::string genErr;
-      if (!bucle::cppgen::parsergen::emit_parser_rules(irProg, popt, &genErr)) {
+      bucle::cppgen::parsergen::ParserRuleEmitResult parserRuleResult;
+      if (!bucle::cppgen::parsergen::emit_parser_rules(
+              irProg, popt, &parserRuleResult, &genErr)) {
         std::cerr << "parser rule codegen error: " << genErr << "\n";
         return 3;
       }
+      append_outputs(emittedOutputs, parserRuleResult.outputs);
 
       if (!out_tokens_hpp.empty()) std::cout << "  " << out_tokens_hpp << "\n";
     }
@@ -790,83 +947,51 @@ public:
       std::cout << "Nothing to generate (all modes disabled).\n";
     }
 
-    // ---- GEN-2: Emit generated_files.json ----
-    // Scans every non-bootstrapOnly artifact output directory and records the
-    // (src, dst) pair for every generated file.  'bucle submit' reads this index
-    // to promote exactly the files that were generated, without touching handwritten
-    // sources declared in manifest.integration.handwrittenSources.
-    if (anyGenStep && M.contains("submit") && M.at("submit").is_object()
-        && M.at("submit").contains("artifacts") && M.at("submit").at("artifacts").is_object())
-    {
-      const auto& Jsubmit = M.at("submit");
-
-      // Resolve source / destination roots, substituting ${language}.
-      auto expand_lang = [&](std::string s) {
-        std::string tok = "${language}";
-        for (std::size_t p; (p = s.find(tok)) != std::string::npos;)
-          s.replace(p, tok.size(), lang);
-        return s;
-      };
-      const fs::path gen_root(expand_lang(
-          S(JG(Jsubmit, "sourceRoot"), ("out/generated/languages/" + lang).c_str())));
-      const fs::path dst_root(expand_lang(
-          S(JG(Jsubmit, "destRoot"), ("languages/" + lang).c_str())));
+    // ---- GR-1: Emit exact generated_files.json inventory ----
+    // Emitters report every path written during this run. Classify those paths
+    // through the manifest's most-specific submit mapping; do not scan output
+    // directories, because stale files are not generated outputs.
+    if (anyGenStep) {
+      std::vector<::bucle::gen::GeneratedOutputRecord> records;
+      std::string indexErr;
+      if (!build_generated_output_records(lang, M, emittedOutputs, records, indexErr)) {
+        std::cerr << "generated output index error: " << indexErr << "\n";
+        return 3;
+      }
 
       nlohmann::json index;
+      index["schemaVersion"] = 1;
       index["language"] = lang;
-      nlohmann::json file_list = nlohmann::json::array();
-
-      for (auto it = Jsubmit.at("artifacts").begin();
-                it != Jsubmit.at("artifacts").end(); ++it)
-      {
-        const std::string art_key = it.key();
-        const auto& art_val = it.value();
-        if (!art_val.is_object()) continue;
-
-        // Skip bootstrap-only artifacts — they are not part of regular gen output.
-        if (art_val.contains("bootstrapOnly") && art_val.at("bootstrapOnly").is_boolean()
-            && art_val.at("bootstrapOnly").get<bool>())
-          continue;
-
-        const std::string art_from = art_val.contains("from") && art_val.at("from").is_string()
-                                     ? art_val.at("from").get<std::string>() : art_key;
-        const std::string art_to   = art_val.contains("to")   && art_val.at("to").is_string()
-                                     ? art_val.at("to").get<std::string>()   : art_key;
-
-        const fs::path src_dir = gen_root / art_from;
-        const fs::path dst_dir = (art_to == "." || art_to.empty())
-                                  ? dst_root
-                                  : dst_root / art_to;
-
-        if (!fs::exists(src_dir) || !fs::is_directory(src_dir)) continue;
-
-        std::error_code ec;
-        for (const auto& entry : fs::recursive_directory_iterator(src_dir, ec)) {
-          if (!entry.is_regular_file()) continue;
-          const fs::path rel = fs::relative(entry.path(), src_dir);
-          nlohmann::json fentry;
-          fentry["artifact"] = art_key;
-          fentry["src"] = (src_dir / rel).generic_string();
-          fentry["dst"] = (dst_dir / rel).generic_string();
-          file_list.push_back(std::move(fentry));
-        }
+      index["generated"] = nlohmann::json::array();
+      for (const auto& record : records) {
+        nlohmann::json entry;
+        entry["artifact"] = record.artifact;
+        entry["src"] = record.source;
+        entry["dst"] = record.destination;
+        if (record.sha256) entry["sha256"] = *record.sha256;
+        index["generated"].push_back(std::move(entry));
       }
 
-      index["generated"] = std::move(file_list);
-
-      const fs::path index_path = gen_root / "generated_files.json";
-      std::string idx_err;
-      if (!ensure_parent_dir(index_path, &idx_err)) {
-        std::cerr << "Warning: cannot create directory for generated_files.json: " << idx_err << "\n";
-      } else {
-        std::ofstream idx_out(index_path, std::ios::binary | std::ios::trunc);
-        if (idx_out) {
-          idx_out << index.dump(2) << '\n';
-          std::cout << "Generated index: " << index_path.string() << '\n';
-        } else {
-          std::cerr << "Warning: cannot write " << index_path.string() << "\n";
-        }
+      const fs::path indexPath = fs::path("out") / "generated" / "languages"
+                               / lang / "generated_files.json";
+      std::string parentErr;
+      if (!ensure_parent_dir(indexPath, &parentErr)) {
+        std::cerr << "generated output index error: " << parentErr << "\n";
+        return 3;
       }
+      std::ofstream indexOut(indexPath, std::ios::binary | std::ios::trunc);
+      if (!indexOut) {
+        std::cerr << "generated output index error: cannot write "
+                  << indexPath.string() << "\n";
+        return 3;
+      }
+      indexOut << index.dump(2) << '\n';
+      if (!indexOut) {
+        std::cerr << "generated output index error: write failed: "
+                  << indexPath.string() << "\n";
+        return 3;
+      }
+      std::cout << "Generated index: " << indexPath.string() << '\n';
     }
 
     return 0;

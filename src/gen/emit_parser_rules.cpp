@@ -385,11 +385,17 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
 
 bool emit_parser_rules(const IRProgram& prog,
                        const ParserRuleGenOptions& opt,
+                       ParserRuleEmitResult* result,
                        std::string* err)
 {
     try {
         // 0) Common header once
         emit_common_header(opt);
+        if (result) {
+            result->outputs = {
+                (fs::path(opt.out_dir) / opt.common_header_name).string()
+            };
+        }
 
         // 1) Build a stable callee index over all rules by name (used by emit_rules_tu)
         std::unordered_map<std::string,int> calleeIndex;
@@ -422,6 +428,7 @@ bool emit_parser_rules(const IRProgram& prog,
             if (all.empty()) return true; // nothing to emit
             fs::path tu = fs::path(opt.out_dir) / "parser_rules.cpp";
             emit_rules_tu(all, prog, opt, tu, calleeIndex);
+            if (result) result->outputs.push_back(tu.string());
             return true;
         }
 
@@ -464,6 +471,7 @@ bool emit_parser_rules(const IRProgram& prog,
             fs::path tu = rulesDir / (stem + ".cpp");
             std::cout << (tu.empty() ? "" : ("    " + stem + ".cpp")) << "\n";
             emit_rules_tu(group, prog, opt, tu, calleeIndex);
+            if (result) result->outputs.push_back(tu.string());
         }
 
         // 3) Fallback pass: any rules not emitted yet → one TU per rule
@@ -478,6 +486,7 @@ bool emit_parser_rules(const IRProgram& prog,
             fs::path tu = rulesDir / (stem + ".cpp");
             std::vector<const IRRule*> single { rr };
             emit_rules_tu(single, prog, opt, tu, calleeIndex);
+            if (result) result->outputs.push_back(tu.string());
         }
 
         return true;

@@ -102,6 +102,34 @@ Formatter generation loads `fmt.main`, applies manifest `fmt.defaults`, fills
 the generated namespace and output root when absent from the formatter
 package, validates the package, and then emits C++.
 
+## Exact Generated Inventory
+
+Every successful generation run writes:
+
+```text
+out/generated/languages/<lang>/generated_files.json
+```
+
+The index is assembled from files explicitly reported by the emitters used in
+that run. The generator does not recursively scan output directories. This
+prevents stale development-side files from being mistaken for current
+generated output.
+
+Each indexed record contains:
+
+```json
+{
+  "artifact": "lowering",
+  "src": "out/generated/languages/<lang>/lowering/src/package.cpp",
+  "dst": "languages/<lang>/lowering/src/package.cpp"
+}
+```
+
+Paths are classified through the manifest's most-specific `submit.artifacts`
+mapping. Bootstrap-only mappings are excluded from the ordinary index.
+Duplicate emitted sources, duplicate destinations, missing reported files, and
+index-write failures are fatal generation errors.
+
 ## Generator Cleanup
 
 Generation cleanup is opt-in and narrowly scoped. `generator.clean`,

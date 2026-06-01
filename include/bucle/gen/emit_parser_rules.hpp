@@ -42,6 +42,10 @@ struct ParserRuleGenOptions {
     bool emit_banner = true;
 };
 
+struct ParserRuleEmitResult {
+    std::vector<std::string> outputs;
+};
+
 // Emit rule code for the already-built program IR.
 //  - Writes a common header <out_dir>/<common_header_name>
 //  - Writes either one TU (SingleTU) or per-source TUs (PerSource)
@@ -49,6 +53,7 @@ struct ParserRuleGenOptions {
 // Returns false and sets *err on failures (IO, etc.)
 bool emit_parser_rules(const bucle::cppgen::parserir::IRProgram& prog,
                        const ParserRuleGenOptions& opt,
+                       ParserRuleEmitResult* result,
                        std::string* err);
 
 } // namespace bucle::cppgen::parsergen

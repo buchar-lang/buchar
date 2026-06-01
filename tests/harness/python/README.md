@@ -162,6 +162,16 @@ Stable configure/build must pass. Dev configure is currently an expected
 failure until GR-4 moves BUCHAR and BUBAS generated lowering registries into
 the path consumed by generated CMake fragments.
 
+Run the GR-1 exact inventory regression:
+
+```powershell
+python tests/harness/python/check_gr1_inventory.py
+```
+
+This verifies deterministic lock files, unique records, existing indexed
+sources, generated-root containment, bootstrap exclusion, and exclusion of a
+deliberately stale file from the generated inventory.
+
 ## Harness implementation
 
 - `test.py` is the unified CLI entry point.

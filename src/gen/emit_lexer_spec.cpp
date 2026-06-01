@@ -168,6 +168,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
                                           const GenOptions& opt,
                                           const std::string& out_cpp,
                                           const std::string& out_hpp,
+                                          LexspecEmitResult* result,
                                           std::string* err)
 {
     // 0) basic validation
@@ -355,6 +356,11 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     c << indent(2) << "return spec;\n";
     c << "}\n";
     c << "} // namespace " << opt.ns << "\n";
+
+    if (result) {
+        result->outputs = { out_cpp };
+        if (!out_hpp.empty()) result->outputs.push_back(out_hpp);
+    }
 
     return true;
 }

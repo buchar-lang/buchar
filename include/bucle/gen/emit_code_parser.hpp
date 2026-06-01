@@ -47,14 +47,20 @@ struct CodeParserGenOptions {
     bool deterministicOrder = true;
 };
 
+struct CodeParserEmitResult {
+    std::vector<std::string> outputs;
+};
+
 // Emits the parser scaffold (old API, best-effort from TRule chain).
 void emit_code_parser_scaffold(const std::shared_ptr<bucle::syntax::TRule>& startRule,
                                const bucle::syntax::TerminalCatalog&        catalog,
-                               const CodeParserGenOptions&                    opt);
+                               const CodeParserGenOptions&                    opt,
+                               CodeParserEmitResult*                          result = nullptr);
 
 // NEW: Emits the parser scaffold when you already have the (deduped) rule list from IR.
 void emit_code_parser_scaffold(const std::vector<std::string>& ruleNames,
-                               const CodeParserGenOptions&     opt);
+                               const CodeParserGenOptions&     opt,
+                               CodeParserEmitResult*           result = nullptr);
 
 } // namespace bucle::cppgen
 

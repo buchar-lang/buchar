@@ -45,9 +45,9 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 
 #### Current audit findings
 
-- `src/tools/bucle/commands/gen_command.cpp` reconstructs
-  `generated_files.json` by recursively scanning submit directories after
-  generation. It does not collect the exact outputs returned by emitters.
+- GR-1 resolved the former recursive-scan defect:
+  `src/tools/bucle/commands/gen_command.cpp` now collects exact outputs reported
+  by emitters and writes a deterministic `generated_files.json` inventory.
 - Each manifest still declares `init: { "from": "init", "to": "." }`.
   The recursive scan includes generated scaffold and interface paths that
   collide with protected handwritten files. Therefore `bucle submit --what all`
@@ -248,6 +248,7 @@ Captured expected failures:
 
 Goal: make emitted files, not scanned directories, authoritative.
 
+- **Status: complete.** Implemented and validated on June 1, 2026.
 - Add a shared generated-output record type containing artifact, source,
   destination, and optional SHA-256.
 - Extend every emitter result to report every written file:
@@ -262,6 +263,36 @@ Exit criteria:
   files.
 - The inventory contains only files written during that generation run.
 - Bootstrap files never appear in the regular lock file.
+
+Implemented baseline command:
+
+```text
+python tests/harness/python/check_gr1_inventory.py
+```
+
+Current exact inventory counts:
+
+| Language | Exact generated records |
+| --- | ---: |
+| PASCALLI | 79 |
+| BUBAS | 50 |
+| BUCHAR | 60 |
+
+Implementation notes:
+
+- Lexer, parser scaffold, and parser-rule emitters now report their written
+  files explicitly, matching the existing AST, sem, lowering, init, tools, and
+  formatter emitter result APIs.
+- `bucle gen` classifies each reported path through the manifest's
+  most-specific submit artifact mapping, rejects duplicate sources and
+  destinations, rejects missing emitted files, and treats index-write failure
+  as fatal.
+- Bootstrap-only `init/scaffold/` files are excluded from the ordinary lock
+  file even though the current init emitter still writes them. GR-3 will move
+  those files to a dedicated bootstrap root.
+- PASCALLI now declares the generated `lower-registry` stub artifact so every
+  ordinary emitted file has a manifest mapping. GR-4 will remove the sibling
+  `lower-registry/` layout for all languages.
 
 #### Stage GR-2 - Hardened indexed submit
 
