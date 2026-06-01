@@ -476,6 +476,17 @@ static std::string emit_cmake_fragment_from_manifest(const InitEmitOptions& opt)
     const std::size_t el = std::strlen(ext);
     return p.size() >= el && p.compare(p.size() - el, el, ext) == 0;
   };
+  auto starts_with = [](const std::string& p, const char* prefix) {
+    const std::size_t pl = std::strlen(prefix);
+    return p.size() >= pl && p.compare(0, pl, prefix) == 0;
+  };
+  auto generated_root = [&](const std::string& p) {
+    if (starts_with(p, "sem/"))
+      return std::string("${BUCLE_LANG_") + LU + "_SEM_ROOT}";
+    if (starts_with(p, "lowering/"))
+      return std::string("${BUCLE_LANG_") + LU + "_LOWER_ROOT}";
+    return std::string("${BUCLE_LANG_DIR}/") + lang;
+  };
 
   std::vector<std::string> hw_cpps, hw_incl_roots;
   if (integ.contains("handwrittenSources"))
@@ -513,11 +524,7 @@ static std::string emit_cmake_fragment_from_manifest(const InitEmitOptions& opt)
     os << "  )\n\n";
   }
 
-  os << "  # Generated sources (Dev: out/generated, Stable: languages/" << lang << ")\n";
-  os << "  set(_" << LU << "_GEN_ROOT \"${BUCLE_LANG_DIR}/" << lang << "\")\n";
-  os << "  if(BUCLE_LANG_" << LU << "_LOWER_MODE STREQUAL \"Dev\")\n";
-  os << "    set(_" << LU << "_GEN_ROOT \"${BUCLE_OUT_GEN}/languages/" << lang << "\")\n";
-  os << "  endif()\n\n";
+  os << "  # Generated sources use independently selected semantic and lowering roots.\n";
 
   if (gen_cpps.empty()) {
     os << "  set(_" << LU << "_GEN_SRCS)\n";
@@ -525,14 +532,14 @@ static std::string emit_cmake_fragment_from_manifest(const InitEmitOptions& opt)
   } else {
     os << "  set(_" << LU << "_GEN_SRCS\n";
     for (const auto& p : gen_cpps)
-      os << "    \"${_" << LU << "_GEN_ROOT}/" << p << "\"\n";
+      os << "    \"" << generated_root(p) << "/" << p << "\"\n";
     os << "  )\n";
     if (gen_incl_roots.empty()) {
       os << "  set(_" << LU << "_GEN_INCLUDES)\n\n";
     } else {
       os << "  set(_" << LU << "_GEN_INCLUDES\n";
       for (const auto& r : gen_incl_roots)
-        os << "    \"${_" << LU << "_GEN_ROOT}/" << r << "\"\n";
+        os << "    \"" << generated_root(r) << "/" << r << "\"\n";
       os << "  )\n\n";
     }
   }

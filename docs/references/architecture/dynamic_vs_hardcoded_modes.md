@@ -125,6 +125,7 @@ The parser and lexer sources used by the hardcoded provider are controlled by
 | `BUCLE_LANG_<LANG>_SOURCE` | parser/lexer from `out/generated/languages/<lang>` | parser/lexer from `languages/<lang>` | frontend skipped |
 | `BUCLE_LANG_<LANG>_AST_SOURCE` | AST C++ from `out/generated/languages/<lang>/ast` | AST C++ from `languages/<lang>/ast` | not supported |
 | `BUCLE_LANG_<LANG>_SEM_SOURCE` | semantic C++ from `out/generated/languages/<lang>/sem` | semantic C++ from `languages/<lang>/sem` | not supported |
+| `BUCLE_LANG_<LANG>_LOWER_SOURCE` | lowering C++ from `out/generated/languages/<lang>/lowering` | lowering C++ from `languages/<lang>/lowering` | not supported |
 
 ## Intentional Implementation Differences
 

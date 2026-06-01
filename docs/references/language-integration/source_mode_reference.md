@@ -61,8 +61,10 @@ Some language families also have split source-mode variables:
 | `BUCLE_LANG_<LANG>_SEM_SOURCE` | Selects generated or stable semantic C++ sources. |
 | `BUCLE_LANG_<LANG>_LOWER_SOURCE` | Selects generated or stable lowering C++ sources where the language integration uses this split. |
 
-When omitted, split modes usually follow the main source mode or fall back to a
-stable default depending on the CMake fragment.
+When omitted, split modes follow the main source mode when it is `Dev` or
+`Stable`. The root CMake wiring exports independent AST, semantic, and lowering
+roots. Generated language CMake fragments consume semantic and lowering roots
+independently.
 
 ## Development Preset
 
@@ -78,8 +80,8 @@ Its build preset is:
 build-clang-cl-debug-(buchar/dev)
 ```
 
-This preset enables the known language set and selects `Dev` language source
-modes. Parser, lexer, and generated language pieces come from
+This preset enables the known language set and explicitly selects `Dev` for
+parser, lexer, AST, semantic, and lowering source modes. Generated pieces come from
 `out/generated/languages/<lang>/` where configured.
 
 ## Stable Preset
@@ -96,9 +98,8 @@ Its build preset is:
 build-clang-cl-release-(buchar/stable)
 ```
 
-This preset selects `Stable` language source modes. Parser, lexer, AST,
-semantic, and lowering sources should come from stable language trees where the
-language supports those sections.
+This preset explicitly selects `Stable` parser, lexer, AST, semantic, and
+lowering source modes. Those sources come from stable language trees.
 
 ## Runtime Pipeline Modes Are Separate
 

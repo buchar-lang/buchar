@@ -19,23 +19,18 @@ if(TARGET bucle_lang_pascalli)
     ${BUCLE_LANG_DIR}/pascalli/interface/src/lowering_entrypoint.cpp
   )
 
-  # Generated sources (Dev: out/generated, Stable: languages/pascalli)
-  set(_PASCALLI_GEN_ROOT "${BUCLE_LANG_DIR}/pascalli")
-  if(BUCLE_LANG_PASCALLI_LOWER_MODE STREQUAL "Dev")
-    set(_PASCALLI_GEN_ROOT "${BUCLE_OUT_GEN}/languages/pascalli")
-  endif()
-
+  # Generated sources use independently selected semantic and lowering roots.
   set(_PASCALLI_GEN_SRCS
-    "${_PASCALLI_GEN_ROOT}/sem/src/package.cpp"
-    "${_PASCALLI_GEN_ROOT}/sem/src/passes.cpp"
-    "${_PASCALLI_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
-    "${_PASCALLI_GEN_ROOT}/lowering/src/lowering_engine.cpp"
-    "${_PASCALLI_GEN_ROOT}/lowering/src/package.cpp"
-    "${_PASCALLI_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
+    "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/package.cpp"
+    "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/passes.cpp"
+    "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/src/semantic_registry.generated.cpp"
+    "${BUCLE_LANG_PASCALLI_LOWER_ROOT}/lowering/src/lowering_engine.cpp"
+    "${BUCLE_LANG_PASCALLI_LOWER_ROOT}/lowering/src/package.cpp"
+    "${BUCLE_LANG_PASCALLI_LOWER_ROOT}/lowering/src/lowering_registry.generated.cpp"
   )
   set(_PASCALLI_GEN_INCLUDES
-    "${_PASCALLI_GEN_ROOT}/sem/include"
-    "${_PASCALLI_GEN_ROOT}/lowering/include"
+    "${BUCLE_LANG_PASCALLI_SEM_ROOT}/sem/include"
+    "${BUCLE_LANG_PASCALLI_LOWER_ROOT}/lowering/include"
   )
 
   add_library(bucle_lang_pascalli_provider_adapter OBJECT

@@ -195,8 +195,12 @@ bucle_lang_<lang>_provider_adapter
 ```
 
 It includes stable handwritten language sources and chooses generated or stable
-semantic and lowering package/engine files. Lowering defaults to `Stable` when
-`BUCLE_LANG_<LANG>_LOWER_SOURCE` is unset.
+semantic and lowering package/engine files from independent exported roots:
+
+```text
+BUCLE_LANG_<LANG>_SEM_ROOT
+BUCLE_LANG_<LANG>_LOWER_ROOT
+```
 
 ## Generated File Map
 

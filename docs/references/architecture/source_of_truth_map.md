@@ -121,6 +121,7 @@ the hardcoded engine supplement, and the JSON `nodeHooks`.
 * `BUCLE_LANG_<LANG>_SOURCE`
 * `BUCLE_LANG_<LANG>_AST_SOURCE`
 * `BUCLE_LANG_<LANG>_SEM_SOURCE`
+* `BUCLE_LANG_<LANG>_LOWER_SOURCE`
 
 The main source mode controls parser and lexer source selection:
 
@@ -128,9 +129,9 @@ The main source mode controls parser and lexer source selection:
 * `Stable` uses `languages/<lang>/parser` and `languages/<lang>/lexer`
 * `Off` skips the hardcoded frontend
 
-AST and SEM source modes independently select generated or stable AST and
-semantic sources. Lowering mode is read by the language frontend wiring and
-defaults to `Stable` when unset.
+AST, semantic, and lowering source modes independently select generated or
+stable roots. Generated language CMake fragments consume the exported semantic
+and lowering roots separately.
 
 ## Generated Output Rule
 

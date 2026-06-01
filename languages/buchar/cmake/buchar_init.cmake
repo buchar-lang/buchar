@@ -18,23 +18,18 @@ if(TARGET bucle_lang_buchar)
     ${BUCLE_LANG_DIR}/buchar/interface/src/lowering_entrypoint.cpp
   )
 
-  # Generated sources (Dev: out/generated, Stable: languages/buchar)
-  set(_BUCHAR_GEN_ROOT "${BUCLE_LANG_DIR}/buchar")
-  if(BUCLE_LANG_BUCHAR_LOWER_MODE STREQUAL "Dev")
-    set(_BUCHAR_GEN_ROOT "${BUCLE_OUT_GEN}/languages/buchar")
-  endif()
-
+  # Generated sources use independently selected semantic and lowering roots.
   set(_BUCHAR_GEN_SRCS
-    "${_BUCHAR_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
-    "${_BUCHAR_GEN_ROOT}/sem/src/package.cpp"
-    "${_BUCHAR_GEN_ROOT}/sem/src/passes.cpp"
-    "${_BUCHAR_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
-    "${_BUCHAR_GEN_ROOT}/lowering/src/lowering_engine.cpp"
-    "${_BUCHAR_GEN_ROOT}/lowering/src/package.cpp"
+    "${BUCLE_LANG_BUCHAR_LOWER_ROOT}/lowering/src/lowering_registry.generated.cpp"
+    "${BUCLE_LANG_BUCHAR_SEM_ROOT}/sem/src/package.cpp"
+    "${BUCLE_LANG_BUCHAR_SEM_ROOT}/sem/src/passes.cpp"
+    "${BUCLE_LANG_BUCHAR_SEM_ROOT}/sem/src/semantic_registry.generated.cpp"
+    "${BUCLE_LANG_BUCHAR_LOWER_ROOT}/lowering/src/lowering_engine.cpp"
+    "${BUCLE_LANG_BUCHAR_LOWER_ROOT}/lowering/src/package.cpp"
   )
   set(_BUCHAR_GEN_INCLUDES
-    "${_BUCHAR_GEN_ROOT}/sem/include"
-    "${_BUCHAR_GEN_ROOT}/lowering/include"
+    "${BUCLE_LANG_BUCHAR_SEM_ROOT}/sem/include"
+    "${BUCLE_LANG_BUCHAR_LOWER_ROOT}/lowering/include"
   )
 
   add_library(bucle_lang_buchar_provider_adapter OBJECT

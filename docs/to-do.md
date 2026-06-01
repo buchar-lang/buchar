@@ -73,8 +73,9 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   `bucle bootstrap` emits a dedicated exact inventory below
   `out/generated/languages/<lang>/bootstrap/`, skips existing files by
   default, supports real `--dry-run`, and treats copy failures as fatal.
-- `CMakePresets.json` contains unsupported `${workspaceFolder}` macro usage.
-  Preset-based configure validation cannot be considered complete until fixed.
+- GR-5 repaired `CMakePresets.json`: supported `${sourceDir}` macros are used,
+  Release Dev has its own build tree, and Dev/Stable presets explicitly select
+  parser, lexer, AST, semantic, and lowering source families.
 
 #### Safety rules while GEN-RESET is active
 
@@ -83,7 +84,8 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
 - `--clean` is previous-lock-only after GR-2, but keep using targeted submits
-  until GR-4 removes the remaining `init` collisions.
+  until generated interface wrappers are separated from protected control
+  panels.
 - Treat files under `out/generated/` as disposable development outputs.
 - Make final fixes in manifests, JSON contracts, generator emitters, submit
   logic, templates, or handwritten language sources as appropriate.
@@ -427,13 +429,19 @@ Goal: generate complete Dev/Stable build wiring from manifest ownership.
 - Keep provider-adapter OBJECT targets linked into both fused `bucle` and
   hardcoded cut CLIs.
 - Repair `CMakePresets.json` `${workspaceFolder}` usage with supported CMake
-  preset macros.
+  preset macros. Completed: presets now use `${sourceDir}`.
 
 Exit criteria:
 
 - PASCALLI, BUBAS, and BUCHAR configure and build in Dev and Stable modes.
 - Fused CLI retains dynamic and hardcoded modes.
 - Cut CLIs remain hardcoded-only.
+
+Status: completed. Generated CMake fragments now derive semantic and lowering
+sources and include roots independently from exported
+`BUCLE_LANG_<LANG>_SEM_ROOT` and `BUCLE_LANG_<LANG>_LOWER_ROOT`. Stable and
+Release Dev presets configure and build fused plus cut CLIs. Mixed-mode
+regressions cover SEM Dev / LOWER Stable and SEM Stable / LOWER Dev.
 
 #### Stage GR-6 - Migrate PASCALLI
 

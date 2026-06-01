@@ -19,21 +19,16 @@ if(TARGET bucle_lang_bubas)
     ${BUCLE_LANG_DIR}/bubas/interface/src/lowering_entrypoint.cpp
   )
 
-  # Generated sources (Dev: out/generated, Stable: languages/bubas)
-  set(_BUBAS_GEN_ROOT "${BUCLE_LANG_DIR}/bubas")
-  if(BUCLE_LANG_BUBAS_LOWER_MODE STREQUAL "Dev")
-    set(_BUBAS_GEN_ROOT "${BUCLE_OUT_GEN}/languages/bubas")
-  endif()
-
+  # Generated sources use independently selected semantic and lowering roots.
   set(_BUBAS_GEN_SRCS
-    "${_BUBAS_GEN_ROOT}/sem/src/semantic_registry.generated.cpp"
-    "${_BUBAS_GEN_ROOT}/lowering/src/lowering_registry.generated.cpp"
-    "${_BUBAS_GEN_ROOT}/lowering/src/lowering_engine.cpp"
-    "${_BUBAS_GEN_ROOT}/lowering/src/package.cpp"
+    "${BUCLE_LANG_BUBAS_SEM_ROOT}/sem/src/semantic_registry.generated.cpp"
+    "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/src/lowering_registry.generated.cpp"
+    "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/src/lowering_engine.cpp"
+    "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/src/package.cpp"
   )
   set(_BUBAS_GEN_INCLUDES
-    "${_BUBAS_GEN_ROOT}/sem/include"
-    "${_BUBAS_GEN_ROOT}/lowering/include"
+    "${BUCLE_LANG_BUBAS_SEM_ROOT}/sem/include"
+    "${BUCLE_LANG_BUBAS_LOWER_ROOT}/lowering/include"
   )
 
   add_library(bucle_lang_bubas_provider_adapter OBJECT

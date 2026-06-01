@@ -153,13 +153,16 @@ contract: duplicate destinations, missing indexed sources, source and
 destination path escapes, and unsupported schemas are rejected before copy.
 The harness verifies previous-lock-only obsolete cleanup as well.
 
-Run manual Stable and Dev CMake checks independently of the broken presets:
+Run manual Stable, Dev, and mixed-source CMake checks independently of the
+preset build trees:
 
 ```powershell
 python tests/harness/python/check_gr0_configure_baseline.py --build-stable
 ```
 
-Stable configure/build and Dev configure must pass.
+Stable configure/build, Dev configure, and mixed semantic/lowering root
+selection must pass. Add `--build-dev` to compile fused and cut CLIs from the
+manual Dev tree as well.
 
 Run the GR-1 exact inventory regression:
 

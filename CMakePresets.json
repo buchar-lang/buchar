@@ -11,7 +11,7 @@
       "displayName": "[Win] Clang-CL + Ninja [Debug] (buchar/dev)",
       "description": "LLVM clang-cl with Debug flags",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/clang-debug-win",
+      "binaryDir": "${sourceDir}/out/build/clang-debug-win",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
         "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/debug/bin/clang-cl.exe",
@@ -25,8 +25,17 @@
         "CMAKE_CXX_FLAGS": "/Zi /Od /Zc:inline-",
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
         "BUCLE_LANG_BUCHAR_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_LOWER_SOURCE": "Dev",
         "BUCLE_LANG_PASCALLI_SOURCE": "Dev",
-        "BUCLE_LANG_BUBAS_SOURCE": "Dev"
+        "BUCLE_LANG_PASCALLI_AST_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_LOWER_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_LOWER_SOURCE": "Dev"
       }
     },
     {
@@ -34,7 +43,7 @@
       "displayName": "[Win] Clang-CL + Ninja [Release] (buchar/stable)",
       "description": "LLVM clang-cl with Release flags",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/clang-release-win",
+      "binaryDir": "${sourceDir}/out/build/clang-release-win",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
         "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
@@ -48,8 +57,17 @@
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
         "BUCLE_LANG_BUCHAR_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_AST_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_BUCHAR_LOWER_SOURCE": "Stable",
         "BUCLE_LANG_PASCALLI_SOURCE": "Stable",
-        "BUCLE_LANG_BUBAS_SOURCE": "Stable"
+        "BUCLE_LANG_PASCALLI_AST_SOURCE": "Stable",
+        "BUCLE_LANG_PASCALLI_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_PASCALLI_LOWER_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_AST_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_SEM_SOURCE": "Stable",
+        "BUCLE_LANG_BUBAS_LOWER_SOURCE": "Stable"
       }
     },
     {
@@ -57,7 +75,7 @@
       "displayName": "[Win] Clang-CL + Ninja [Release] (buchar/dev)",
       "description": "LLVM clang-cl with Release flags",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/clang-release-win",
+      "binaryDir": "${sourceDir}/out/build/clang-release-dev-win",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
         "CMAKE_CXX_COMPILER": "E:/Code/llvm-install/release/bin/clang-cl.exe",
@@ -71,8 +89,17 @@
         "CMAKE_CXX_FLAGS": "/O2 /DNDEBUG",
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
         "BUCLE_LANG_BUCHAR_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUCHAR_LOWER_SOURCE": "Dev",
         "BUCLE_LANG_PASCALLI_SOURCE": "Dev",
-        "BUCLE_LANG_BUBAS_SOURCE": "Dev"
+        "BUCLE_LANG_PASCALLI_AST_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_PASCALLI_LOWER_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_AST_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_SEM_SOURCE": "Dev",
+        "BUCLE_LANG_BUBAS_LOWER_SOURCE": "Dev"
       }
     },
     {
@@ -81,7 +108,7 @@
       "description": "MSVC Debug build",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
-      "binaryDir": "${workspaceFolder}/out/build/msvc-debug"
+      "binaryDir": "${sourceDir}/out/build/msvc-debug"
     },
     {
       "name": "msvc-release",
@@ -89,14 +116,14 @@
       "description": "MSVC Release build",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
-      "binaryDir": "${workspaceFolder}/out/build/msvc-release"
+      "binaryDir": "${sourceDir}/out/build/msvc-release"
     },
     {
       "name": "clang-debug-wsl",
       "displayName": "[WSL] Clang + Ninja [Debug]",
       "description": "WSL: native Linux Clang Debug build",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/clang-debug-wsl",
+      "binaryDir": "${sourceDir}/out/build/clang-debug-wsl",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "/usr/local/bin/clang",
         "CMAKE_CXX_COMPILER": "/usr/local/bin/clang++",
@@ -109,7 +136,7 @@
       "displayName": "[WSL] Clang + Ninja [Release]",
       "description": "WSL: native Linux Clang Release build",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/clang-release-wsl",
+      "binaryDir": "${sourceDir}/out/build/clang-release-wsl",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "/usr/local/bin/clang",
         "CMAKE_CXX_COMPILER": "/usr/local/bin/clang++",
@@ -122,8 +149,8 @@
       "displayName": "[WSL] MinGW-w64 (.exe) [Debug]",
       "description": "Cross-compile to Windows x64 .exe (MinGW, Debug)",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/mingw-debug",
-      "toolchainFile": "${workspaceFolder}/cmake/toolchain-mingw64.cmake",
+      "binaryDir": "${sourceDir}/out/build/mingw-debug",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "LLVM_DIR": "/usr/local-windows-llvm/lib/cmake/llvm"
@@ -134,8 +161,8 @@
       "displayName": "[WSL] MinGW-w64 (.exe) [Release]",
       "description": "Cross-compile to Windows x64 .exe (MinGW, Release)",
       "generator": "Ninja",
-      "binaryDir": "${workspaceFolder}/out/build/mingw-release",
-      "toolchainFile": "${workspaceFolder}/cmake/toolchain-mingw64.cmake",
+      "binaryDir": "${sourceDir}/out/build/mingw-release",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "LLVM_DIR": "/usr/local-windows-llvm/lib/cmake/llvm"

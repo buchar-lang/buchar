@@ -438,6 +438,13 @@ function(bucle_add_language_frontend L)
     message(FATAL_ERROR "Language '${L}': invalid SEM source mode '${_SEM_MODE}'. Use Dev|Stable.")
   endif()
 
+  set(_LOWER_ROOT "${_STABLE_ROOT}")
+  if(_LOWER_MODE STREQUAL "Dev")
+    set(_LOWER_ROOT "${_DEV_ROOT}")
+  elseif(NOT _LOWER_MODE STREQUAL "Stable")
+    message(FATAL_ERROR "Language '${L}': invalid LOWER source mode '${_LOWER_MODE}'. Use Dev|Stable.")
+  endif()
+
   file(GLOB_RECURSE _LANG_AST_SRCS      "${_AST_ROOT}/ast/src/*.cpp")
   set(_PROVIDER "${_STABLE_ROOT}/interface/src/provider_hardcoded.cpp")
   set(_PROVIDER_SRC "")
@@ -518,6 +525,7 @@ function(bucle_add_language_frontend L)
   set(BUCLE_LANG_${LU}_STABLE_ROOT "${_STABLE_ROOT}"   PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_AST_ROOT    "${_AST_ROOT}"      PARENT_SCOPE)
   set(BUCLE_LANG_${LU}_SEM_ROOT    "${_SEM_ROOT}"      PARENT_SCOPE)
+  set(BUCLE_LANG_${LU}_LOWER_ROOT  "${_LOWER_ROOT}"    PARENT_SCOPE)
 
   # Mark as built
   set(BUCLE_FRONTENDS_BUILT "${BUCLE_FRONTENDS_BUILT};${L}" PARENT_SCOPE)
