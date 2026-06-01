@@ -5,6 +5,458 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ---
 
+## Ongoing
+
+### GEN-RESET - Safe language factory reset and JSON-owned integration wiring
+
+**Status:** active architecture and implementation roadmap.
+
+**Audit baseline:** A follow-up audit of PASCALLI, BUBAS, BUCHAR, and the shared
+BUCLE generator infrastructure found that the earlier GEN phases improved
+collision detection and introduced generated lowering registry adapters, but
+did not yet make a complete factory reset safe. This roadmap supersedes older
+assumptions that `bucle gen --language <lang>` followed by
+`bucle submit --language <lang> --what all` is already a safe end-to-end
+workflow.
+
+**Factory-reset contract:**
+
+> Recreate every generated language artifact from canonical JSON and grammar
+> inputs, promote generated files into the stable language tree, preserve
+> handwritten files byte-for-byte, and rebuild complete CLI wiring for both
+> dynamic and hardcoded modes.
+
+A factory reset does **not** recreate deleted handwritten language
+implementations. Handwritten C++ files are canonical protected inputs. Generated
+C++ wrappers and generated CMake fragments compose those protected files into
+the final `bucle`, `pascalli`, `bubas`, and `buchar` applications.
+
+**Factory-reset command terminology:** Use the existing default generation
+command for every manifest-enabled non-bootstrap artifact family:
+
+```text
+bucle gen --language <lang>
+bucle submit --language <lang> --what all
+```
+
+The submit command is not yet safe as a full workflow for any of the three
+languages. Until the stages below are complete, use the targeted safe-artifact
+workflow in `tests/harness/python/check_regen_idempotence.py`.
+
+#### Current audit findings
+
+- `src/tools/bucle/commands/gen_command.cpp` reconstructs
+  `generated_files.json` by recursively scanning submit directories after
+  generation. It does not collect the exact outputs returned by emitters.
+- Each manifest still declares `init: { "from": "init", "to": "." }`.
+  The recursive scan includes generated scaffold and interface paths that
+  collide with protected handwritten files. Therefore `bucle submit --what all`
+  fails for PASCALLI, BUBAS, and BUCHAR.
+- `manifest.integration.generatedSources` is currently a CMake-oriented partial
+  list, not an exhaustive generated ownership declaration. The generated index
+  contains 89 PASCALLI files, 61 BUBAS files, and 71 BUCHAR files, while the
+  manifests declare only 9, 6, and 10 generated sources respectively.
+- BUCHAR and BUBAS lowering registry adapters are generated into
+  `out/generated/languages/<lang>/lower-registry/src/`, but generated CMake
+  fragments expect them under
+  `out/generated/languages/<lang>/lowering/src/`. Stable builds work after
+  targeted submission; lowering Dev-mode configuration fails.
+- `*_sem.json extensions.hookRegistrar`, and
+  `*_lower.json extensions.opcodeRegistrar` / `runtimeRegistrar`, are present
+  but are not fully consumed by generated explicit composition wrappers.
+  Current semantic and runtime wiring still depends on handwritten static
+  registrars.
+- `bucle submit` checks direct handwritten destination collisions, but does not
+  perform canonical path containment checks, duplicate-destination rejection,
+  or complete missing-source validation before modifying files. Missing sources
+  are skipped with a warning and submit still returns success.
+- `bucle bootstrap` exists and skips existing files by default, but bootstrap
+  scaffold output remains nested below ordinary `init`, partial-copy failures
+  are not fatal, and help text references an unimplemented `--dry-run`.
+- `CMakePresets.json` contains unsupported `${workspaceFolder}` macro usage.
+  Preset-based configure validation cannot be considered complete until fixed.
+
+#### Safety rules while GEN-RESET is active
+
+- Do **not** run `bucle submit --language <lang> --what all`.
+- Do **not** submit `init` for PASCALLI, BUBAS, or BUCHAR.
+- Use `bucle bootstrap --language <lang>` only for initial language creation,
+  never as an ordinary regeneration step.
+- Do not use `--clean --what all`.
+- Treat files under `out/generated/` as disposable development outputs.
+- Make final fixes in manifests, JSON contracts, generator emitters, submit
+  logic, templates, or handwritten language sources as appropriate.
+- Preserve dynamic == hardcoded parity at every stage.
+
+#### Target JSON source-of-truth model
+
+Adopt `schemaVersion: 2` in `languages/<lang>/manifest.json`. Keep behavioral
+semantics and lowering rules in `<lang>_sem.json` and `<lang>_lower.json`.
+
+The language manifest must distinguish these concepts explicitly:
+
+- canonical language inputs: grammar, AST JSON, sem JSON, lower JSON, formatter
+  JSON where enabled;
+- generated artifact families: `lexer`, `parser`, `ast`, `sem`, `lowering`,
+  `cmake`, `tools`, and `fmt`;
+- protected handwritten ownership: separate `sources`, `headers`, and
+  `resources`;
+- generated build inputs: generated translation units and generated include
+  roots compiled by CMake;
+- composition entry points: provider adapter, language init, hardcoded lowering
+  entry point, semantic registrar, dynamic lowerer, Tier C opcode dispatcher,
+  and runtime registrar;
+- bootstrap-only scaffold root and create-if-absent policy;
+- submit defaults and previous-index-only cleanup policy.
+
+Recommended manifest shape:
+
+```json
+{
+  "schemaVersion": 2,
+  "language": "buchar",
+  "inputs": {
+    "grammar": "languages/buchar/grammar/buchar.bgsyn",
+    "ast": "languages/buchar/ast/buchar_ast.json",
+    "sem": "languages/buchar/sem/buchar_sem.json",
+    "lower": "languages/buchar/lowering/buchar_lower.json"
+  },
+  "artifacts": {
+    "lexer":    { "enabled": true,  "inventory": "derived", "root": "lexer" },
+    "parser":   { "enabled": true,  "inventory": "derived", "root": "parser" },
+    "ast":      { "enabled": true,  "inventory": "derived", "root": "ast" },
+    "sem":      { "enabled": true,  "inventory": "emitter", "root": "sem" },
+    "lowering": { "enabled": true,  "inventory": "emitter", "root": "lowering" },
+    "cmake":    { "enabled": true,  "inventory": "fixed",   "root": "cmake" },
+    "tools":    { "enabled": true,  "inventory": "emitter", "root": "tools" },
+    "fmt":      { "enabled": false, "inventory": "emitter", "root": "fmt" }
+  },
+  "ownership": {
+    "handwritten": {
+      "sources": [],
+      "headers": [],
+      "resources": []
+    },
+    "generatedBuildFiles": []
+  },
+  "bootstrap": {
+    "enabled": true,
+    "root": "bootstrap",
+    "policy": "create-if-absent"
+  },
+  "submit": {
+    "defaultArtifacts": [
+      "lexer", "parser", "ast", "sem", "lowering", "cmake", "tools"
+    ],
+    "cleanup": "previous-index-only"
+  }
+}
+```
+
+Semantic JSON must declare explicit extension composition:
+
+```json
+"extensions": {
+  "hookHeader": "bucle/langs/<lang>/sem/json_hooks.hpp",
+  "hookRegistrar": "::bucle::langs::<lang>::sem::registerSemExtensions",
+  "bridgePasses": []
+}
+```
+
+PASCALLI must describe its pre-package `resolve-uses` bridge and the
+`sem::Context` fields preserved across the dynamic interpreter reset.
+
+Lowering JSON must declare explicit extension composition:
+
+```json
+"extensions": {
+  "contextType": "::bucle::langs::<lang>::lowering::Context",
+  "dynamicLowererHeader": "bucle/langs/<lang>/lowering/dynamic_lowerer.hpp",
+  "dynamicLowererFn": "::bucle::langs::<lang>::lowering::<lang>_dynamic_lower",
+  "opcodeHeader": "bucle/langs/<lang>/lowering/lower_ops.hpp",
+  "dispatcherFn": "::bucle::langs::<lang>::lowering::<lang>_dispatcher",
+  "runtimeHeader": "bucle/langs/<lang>/lowering/runtime.hpp",
+  "runtimeRegistrar": "::bucle::langs::<lang>::lowering::registerRuntime"
+}
+```
+
+PASCALLI may omit Tier C-specific fields, but it must still declare its dynamic
+lowerer and runtime registrar. BUBAS and BUCHAR must list every Tier C opcode in
+`tierCOpcodes`.
+
+Every generation run must emit an exact generated lock file collected from
+emitter output records, never from recursive directory scans:
+
+```json
+{
+  "schemaVersion": 2,
+  "language": "buchar",
+  "files": [
+    {
+      "artifact": "lowering",
+      "source": "lowering/src/lowering_registry.generated.cpp",
+      "destination": "lowering/src/lowering_registry.generated.cpp",
+      "sha256": "..."
+    }
+  ]
+}
+```
+
+Persist the last submitted lock under:
+
+```text
+languages/<lang>/.bucle/generated_files.lock.json
+```
+
+#### Stage GR-0 - Baseline and regression harness
+
+Goal: capture current behavior before changing ownership semantics.
+
+- **Status: complete.** Baseline captured on June 1, 2026. Keep the GR-0
+  harnesses as regression characterization until GR-2 and GR-4 deliberately
+  flip the recorded XFAIL expectations.
+- Add regression coverage proving that current `submit --what all` is rejected
+  before it can overwrite handwritten files.
+- Add fixture-level checks for handwritten collisions, duplicate generated
+  destinations, missing indexed sources, and index path escape attempts.
+- Record current safe artifact sets for PASCALLI, BUBAS, and BUCHAR.
+- Add Dev and Stable configure/build checks independent of VS Code presets until
+  the preset macros are repaired.
+- Keep the existing dynamic == hardcoded harnesses as mandatory gates.
+
+Exit criteria:
+
+- Failure modes are reproducible in tests.
+- Stable build and existing parity harnesses pass before infrastructure edits.
+
+Implemented baseline harnesses:
+
+```text
+python tests/harness/python/check_gr0_submit_baseline.py
+python tests/harness/python/check_gr0_configure_baseline.py --build-stable
+```
+
+Captured expected failures:
+
+- duplicate submit destinations are accepted and the final copy wins;
+- missing indexed sources are skipped with a success exit code;
+- destinations outside `languages/<lang>/` are accepted;
+- BUCHAR and BUBAS lowering Dev-mode configure fails because generated registry
+  adapters are emitted outside the path consumed by generated CMake fragments.
+
+#### Stage GR-1 - Exact generated output inventory
+
+Goal: make emitted files, not scanned directories, authoritative.
+
+- Add a shared generated-output record type containing artifact, source,
+  destination, and optional SHA-256.
+- Extend every emitter result to report every written file:
+  lexer, parser, AST, sem, lowering, init integration, tools, and formatter.
+- Accumulate records in `bucle gen`.
+- Remove recursive submit-artifact scans from `gen_command.cpp`.
+- Make malformed, incomplete, duplicate, or unwritable index generation fatal.
+
+Exit criteria:
+
+- Two consecutive `bucle gen --language <lang>` runs emit byte-identical lock
+  files.
+- The inventory contains only files written during that generation run.
+- Bootstrap files never appear in the regular lock file.
+
+#### Stage GR-2 - Hardened indexed submit
+
+Goal: make `bucle submit --what all` safe by construction.
+
+- Load only schema-versioned generated lock files.
+- Canonicalize and validate every source and destination path before touching
+  the filesystem.
+- Require generated sources to remain below
+  `out/generated/languages/<lang>/`.
+- Require destinations to remain below `languages/<lang>/`.
+- Reject malformed records, duplicate destinations, missing sources, and
+  handwritten collisions as fatal preflight errors.
+- Perform no copy or delete operation until all selected records pass.
+- Copy only indexed generated files.
+- Persist the promoted lock file under `languages/<lang>/.bucle/`.
+- Redefine cleanup as removal of obsolete paths listed by the previous submitted
+  lock only. Never recursively delete language directories.
+
+Exit criteria:
+
+- `bucle submit --language <lang> --what all` cannot modify handwritten files.
+- Missing sources and path escapes fail before any stable file changes.
+- Obsolete generated files are removed without touching protected files.
+
+#### Stage GR-3 - Separate bootstrap from regeneration
+
+Goal: make scaffold creation an explicit one-time operation.
+
+- Move bootstrap output from `init/scaffold/` to
+  `out/generated/languages/<lang>/bootstrap/`.
+- Remove `init-scaffold` from normal submit artifact mappings.
+- Keep bootstrap files outside ordinary `bucle gen --language <lang>` and
+  `bucle submit --what all`.
+- Update `bucle bootstrap` to use the dedicated bootstrap inventory.
+- Add real `--dry-run`, or remove the option from help text.
+- Treat any copy failure as fatal. Preserve create-if-absent behavior unless
+  explicit `--force` is supplied.
+
+Exit criteria:
+
+- Ordinary factory reset cannot emit, index, submit, or overwrite bootstrap
+  stubs.
+- `bucle bootstrap --dry-run` accurately reports intended changes if retained.
+
+#### Stage GR-4 - Generated composition adapters
+
+Goal: generate the C++ adapters that wire protected language-specific
+implementations into the shared compiler pipeline.
+
+- Emit semantic composition adapter:
+  `sem/src/semantic_registry.generated.cpp`.
+- Make it include the declared semantic hook header and explicitly call
+  `hookRegistrar`.
+- Emit lowering composition adapter directly at:
+  `lowering/src/lowering_registry.generated.cpp`.
+- Remove the sibling `lower-registry/` artifact and path mapping.
+- Make the lowering adapter explicitly register:
+  dynamic lowerer, Tier C dispatcher where present, Tier C opcode allowlists,
+  and language runtime registrar.
+- Add declared headers for dynamic lowerers and runtimes; stop generating
+  handwritten `extern` declarations.
+- Use explicit composition functions invoked from language initialization.
+- Remove dependence on non-trivial global static registrars after all three
+  languages migrate.
+
+Exit criteria:
+
+- Dev and Stable trees use identical relative adapter paths.
+- PASCALLI works without Tier C dispatch.
+- BUBAS and BUCHAR register Tier C lowering through generated adapters.
+- Semantic hooks and language runtimes are wired through explicit generated
+  composition, not incidental static initialization.
+
+#### Stage GR-5 - Generated CMake composition
+
+Goal: generate complete Dev/Stable build wiring from manifest ownership.
+
+- Generate one `cmake/<lang>_init.cmake` fragment per language.
+- Always compile handwritten sources from `languages/<lang>/`.
+- Select generated sources from identical relative paths below:
+  `out/generated/languages/<lang>/` in Dev mode and
+  `languages/<lang>/` in Stable mode.
+- Compile semantic and lowering composition adapters.
+- Generate include roots from declared handwritten and generated headers.
+- Keep provider-adapter OBJECT targets linked into both fused `bucle` and
+  hardcoded cut CLIs.
+- Repair `CMakePresets.json` `${workspaceFolder}` usage with supported CMake
+  preset macros.
+
+Exit criteria:
+
+- PASCALLI, BUBAS, and BUCHAR configure and build in Dev and Stable modes.
+- Fused CLI retains dynamic and hardcoded modes.
+- Cut CLIs remain hardcoded-only.
+
+#### Stage GR-6 - Migrate PASCALLI
+
+Goal: migrate the shared-op proving ground first.
+
+- Convert `languages/pascalli/manifest.json` to schema version 2.
+- Declare all protected handwritten semantic, lowering, runtime, interface, and
+  resource files.
+- Declare generated build files and artifact policies.
+- Add explicit semantic hook, dynamic lowerer, and runtime registrar headers and
+  functions.
+- Describe the `resolve-uses` dynamic semantic bridge and preserved context
+  fields in JSON.
+- Generate and submit exact sem, lowering, integration, CMake, AST, parser,
+  lexer, formatter, and tools artifacts.
+
+Exit criteria:
+
+- PASCALLI factory reset is idempotent.
+- `run_sem.py` passes with dynamic == hardcoded output.
+
+#### Stage GR-7 - Migrate BUBAS
+
+Goal: migrate the Tier C state-machine language.
+
+- Convert `languages/bubas/manifest.json` to schema version 2.
+- Preserve disabled semantic generation unless the language contract changes.
+- Declare handwritten BUBAS context, Tier C ops, dispatcher, runtime,
+  interface, and sem stub files.
+- Move the generated registry adapter into ordinary `lowering/src/`.
+- Generate Tier C allowlists and dispatcher wiring from `bubas_lower.json`.
+- Remove the special `lower-registry` submit artifact.
+
+Exit criteria:
+
+- BUBAS factory reset is idempotent.
+- BUBAS Dev and Stable builds pass.
+- `python tests/harness/python/test.py bubas compile` passes.
+
+#### Stage GR-8 - Migrate BUCHAR
+
+Goal: migrate the current BUCHAR first draft onto the same generalized model.
+
+- Convert `languages/buchar/manifest.json` to schema version 2.
+- Declare handwritten BUCHAR semantic hooks, context, Tier C ops, dynamic
+  lowerer, runtime, and interface sources.
+- Move the generated registry adapter into ordinary `lowering/src/`.
+- Generate explicit semantic, lowering, and runtime composition.
+- Remove the obsolete `lower-registry` submit artifact.
+- Decide whether BUCHAR formatter generation remains disabled or receives a
+  canonical formatter JSON contract.
+
+Exit criteria:
+
+- BUCHAR factory reset is idempotent.
+- BUCHAR Dev and Stable builds pass.
+- `python tests/buchar/harness/run_compile.py` passes.
+
+#### Stage GR-9 - Full factory-reset validation and documentation
+
+Goal: prove the final workflow and update operator guidance.
+
+- Run for each language:
+
+```text
+bucle gen --language <lang>
+bucle submit --language <lang> --what all
+```
+
+- Run a second identical cycle and require no stable-tree diff.
+- Verify handwritten files remain byte-identical across both cycles.
+- Run Dev and Stable configure/build validation.
+- Run:
+
+```text
+python tests/harness/python/check_regen_idempotence.py
+python tests/harness/python/run_sem.py
+python tests/harness/python/test.py bubas compile
+python tests/buchar/harness/run_compile.py
+```
+
+- Update `docs/cli/gen.md`, `docs/cli/submit.md`,
+  `docs/references/architecture/generated_outputs_policy.md`,
+  `docs/references/architecture/source_of_truth_map.md`,
+  `docs/references/architecture/semantic_and_lowering_wiring.md`, and Windows
+  generator scripts.
+- Remove obsolete warnings and targeted-workflow exceptions after the full
+  reset workflow is proven.
+
+Exit criteria:
+
+- `bucle gen --language <lang>` plus `bucle submit --what all` is the supported
+  safe reset workflow for PASCALLI, BUBAS, and BUCHAR.
+- All generated and handwritten files are explicitly owned.
+- All required adapters and CMake fragments are generated from JSON sources of
+  truth.
+- Dynamic and hardcoded pipelines remain operationally equivalent.
+
+---
+
 ## Planned
 
 ---

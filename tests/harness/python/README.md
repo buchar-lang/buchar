@@ -136,6 +136,32 @@ python tests/harness/python/test.py bubas compile --update
   semantic runner also checks hardcoded parity.
 - Outputs are normalized for stable diffs.
 
+## GR-0 generator-reset baseline
+
+The GEN-RESET roadmap in `docs/to-do.md` uses two temporary baseline harnesses
+while submit ownership and generated composition are being revised.
+
+Run the indexed-submit safety characterization:
+
+```powershell
+python tests/harness/python/check_gr0_submit_baseline.py
+```
+
+This verifies that real-language `submit --what all` calls stop before
+handwritten overwrites. It also records expected pre-GR-2 defects with
+disposable fixtures: duplicate destinations, missing indexed sources, and
+destination path escapes are currently accepted.
+
+Run manual Stable and Dev CMake checks independently of the broken presets:
+
+```powershell
+python tests/harness/python/check_gr0_configure_baseline.py --build-stable
+```
+
+Stable configure/build must pass. Dev configure is currently an expected
+failure until GR-4 moves BUCHAR and BUBAS generated lowering registries into
+the path consumed by generated CMake fragments.
+
 ## Harness implementation
 
 - `test.py` is the unified CLI entry point.
