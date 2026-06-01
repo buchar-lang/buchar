@@ -61,8 +61,9 @@ is real and both languages benefit.
 ## 4. Regenerate When Required
 
 Generated artifacts must be regenerated after changes to grammar, AST, semantic
-contracts, lowering contracts, or generator code. Do not use `bucle submit
---clean --what all`; it can delete canonical language files.
+contracts, lowering contracts, or generator code. `bucle submit --clean`
+removes only obsolete files listed by the previous submitted lock. Use targeted
+submits until the remaining generated `init` collisions are removed.
 
 ## 5. Validate
 

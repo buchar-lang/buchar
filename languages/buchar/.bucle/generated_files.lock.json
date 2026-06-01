@@ -1,0 +1,266 @@
+{
+  "generated": [
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/accept_hook.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/accept_hook.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_declarations.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_declarations.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_dimensions.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_dimensions.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_expressions.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_expressions.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_literals.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_literals.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_program.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_program.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_statements.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_statements.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_symbolic.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_symbolic.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_types.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_types.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/registry.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/registry.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/lowering/visitor_api.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/lowering/visitor_api.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_declarations.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_declarations.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_dimensions.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_dimensions.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_expressions.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_expressions.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_literals.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_literals.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_program.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_program.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_statements.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_statements.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_symbolic.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_symbolic.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_types.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_types.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/registry.cpp",
+      "src": "out/generated/languages/buchar/ast/src/registry.cpp"
+    },
+    {
+      "artifact": "cmake",
+      "dst": "languages/buchar/cmake/buchar_init.cmake",
+      "src": "out/generated/languages/buchar/init/cmake/buchar_init.cmake"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/buchar/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp",
+      "src": "out/generated/languages/buchar/lexer/include/bucle/langs/buchar/lexer/buchar_tokens.hpp"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/buchar/lexer/src/buchar_lexspec.cpp",
+      "src": "out/generated/languages/buchar/lexer/src/buchar_lexspec.cpp"
+    },
+    {
+      "artifact": "lower-registry",
+      "dst": "languages/buchar/lowering/src/lowering_registry.generated.cpp",
+      "src": "out/generated/languages/buchar/lower-registry/src/lowering_registry.generated.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp",
+      "src": "out/generated/languages/buchar/lowering/include/bucle/langs/buchar/lowering/lowering_engine.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/include/bucle/langs/buchar/lowering/package.hpp",
+      "src": "out/generated/languages/buchar/lowering/include/bucle/langs/buchar/lowering/package.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/src/lowering_engine.cpp",
+      "src": "out/generated/languages/buchar/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/buchar/lowering/src/package.cpp",
+      "src": "out/generated/languages/buchar/lowering/src/package.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/include/bucle/langs/buchar/parser/buchar_parser.hpp",
+      "src": "out/generated/languages/buchar/parser/include/bucle/langs/buchar/parser/buchar_parser.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/buchar_parser.cpp",
+      "src": "out/generated/languages/buchar/parser/src/buchar_parser.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/buchar_parser_common.hpp",
+      "src": "out/generated/languages/buchar/parser/src/buchar_parser_common.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_declarations.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_declarations.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_dimensions.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_dimensions.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_expressions.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_expressions.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_statements.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_statements.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_symbolic.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_symbolic.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/buchar/parser/src/rules/buchar_types.cpp",
+      "src": "out/generated/languages/buchar/parser/src/rules/buchar_types.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/buchar/sem/include/bucle/langs/buchar/sem/package.hpp",
+      "src": "out/generated/languages/buchar/sem/include/bucle/langs/buchar/sem/package.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/buchar/sem/include/bucle/langs/buchar/sem/passes.hpp",
+      "src": "out/generated/languages/buchar/sem/include/bucle/langs/buchar/sem/passes.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/buchar/sem/src/package.cpp",
+      "src": "out/generated/languages/buchar/sem/src/package.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/buchar/sem/src/passes.cpp",
+      "src": "out/generated/languages/buchar/sem/src/passes.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/cli/args.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/cli/args.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/cli/main.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/cli/main.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/cli/registry.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/cli/registry.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/cli/registry.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/cli/registry.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/compile_command.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/compile_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/compile_command.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/compile_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/lex_command.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/lex_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/lex_command.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/lex_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/parse_command.cpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/parse_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/buchar/tools/buchar/commands/parse_command.hpp",
+      "src": "out/generated/languages/buchar/tools/buchar/commands/parse_command.hpp"
+    }
+  ],
+  "language": "buchar",
+  "schemaVersion": 1
+}

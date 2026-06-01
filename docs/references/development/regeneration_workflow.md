@@ -72,22 +72,16 @@ For full promotion without deleting stable-only files:
 bucle submit --language <lang> --what all
 ```
 
-Do not add `--clean` to `--what all`.
+`--clean` removes only obsolete files listed in the previous stable submitted
+lock for the selected artifact set. It does not recursively delete artifact
+directories.
 
-## Unsafe Submit Patterns
+## Current Full-Submit Limitation
 
-Avoid:
-
-```text
-bucle submit --language <lang> --what all --clean
-```
-
-The clean step can delete stable language-tree files that are not regenerated,
-including language-specific lowering infrastructure, interface files, grammar,
-manifest, and tools.
-
-Avoid `--backup` on Windows for large trees unless it has been tested for the
-specific path depth. Recursive backup paths may exceed Windows path limits.
+Full submission currently fails safely for PASCALLI, BUBAS, and BUCHAR because
+generated `init` output collides with protected handwritten files. Use targeted
+safe-artifact submission until GR-3 and GR-4 separate bootstrap and composition
+outputs.
 
 ## Init Versus Init Scaffold
 

@@ -49,12 +49,12 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   `src/tools/bucle/commands/gen_command.cpp` now collects exact outputs reported
   by emitters and writes a deterministic `generated_files.json` inventory.
 - Each manifest still declares `init: { "from": "init", "to": "." }`.
-  The recursive scan includes generated scaffold and interface paths that
-  collide with protected handwritten files. Therefore `bucle submit --what all`
-  fails for PASCALLI, BUBAS, and BUCHAR.
+  The exact inventory includes ordinary generated interface paths that collide
+  with protected handwritten files. Therefore `bucle submit --what all` fails
+  safely for PASCALLI, BUBAS, and BUCHAR.
 - `manifest.integration.generatedSources` is currently a CMake-oriented partial
   list, not an exhaustive generated ownership declaration. The generated index
-  contains 89 PASCALLI files, 61 BUBAS files, and 71 BUCHAR files, while the
+  contains 79 PASCALLI files, 50 BUBAS files, and 60 BUCHAR files, while the
   manifests declare only 9, 6, and 10 generated sources respectively.
 - BUCHAR and BUBAS lowering registry adapters are generated into
   `out/generated/languages/<lang>/lower-registry/src/`, but generated CMake
@@ -66,10 +66,11 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
   but are not fully consumed by generated explicit composition wrappers.
   Current semantic and runtime wiring still depends on handwritten static
   registrars.
-- `bucle submit` checks direct handwritten destination collisions, but does not
-  perform canonical path containment checks, duplicate-destination rejection,
-  or complete missing-source validation before modifying files. Missing sources
-  are skipped with a warning and submit still returns success.
+- GR-2 resolved the former indexed-submit preflight defects:
+  `bucle submit` now validates schema version, canonical containment, duplicate
+  destinations, missing sources, and handwritten collisions before modifying
+  files. Successful targeted submissions persist a merged stable lock under
+  `languages/<lang>/.bucle/`.
 - `bucle bootstrap` exists and skips existing files by default, but bootstrap
   scaffold output remains nested below ordinary `init`, partial-copy failures
   are not fatal, and help text references an unimplemented `--dry-run`.
@@ -82,7 +83,8 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 - Do **not** submit `init` for PASCALLI, BUBAS, or BUCHAR.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
-- Do not use `--clean --what all`.
+- `--clean` is previous-lock-only after GR-2, but keep using targeted submits
+  until GR-3 and GR-4 remove the remaining `init` collisions.
 - Treat files under `out/generated/` as disposable development outputs.
 - Make final fixes in manifests, JSON contracts, generator emitters, submit
   logic, templates, or handwritten language sources as appropriate.
@@ -236,7 +238,7 @@ python tests/harness/python/check_gr0_submit_baseline.py
 python tests/harness/python/check_gr0_configure_baseline.py --build-stable
 ```
 
-Captured expected failures:
+Captured pre-GR-2 expected failures, now fixed by GR-2:
 
 - duplicate submit destinations are accepted and the final copy wins;
 - missing indexed sources are skipped with a success exit code;
@@ -298,6 +300,7 @@ Implementation notes:
 
 Goal: make `bucle submit --what all` safe by construction.
 
+- **Status: complete.** Implemented and validated on June 1, 2026.
 - Load only schema-versioned generated lock files.
 - Canonicalize and validate every source and destination path before touching
   the filesystem.
@@ -317,6 +320,26 @@ Exit criteria:
 - `bucle submit --language <lang> --what all` cannot modify handwritten files.
 - Missing sources and path escapes fail before any stable file changes.
 - Obsolete generated files are removed without touching protected files.
+
+Implemented regression command:
+
+```text
+python tests/harness/python/check_gr0_submit_baseline.py
+```
+
+Implementation notes:
+
+- The generated and submitted lock schema remains version `1` until the
+  manifest schema migration stages. Unsupported versions are rejected.
+- Every index record is validated before artifact filtering, so a malformed
+  lock cannot be partially submitted through `--what <artifact>`.
+- Targeted submissions merge their promoted artifact slice into
+  `languages/<lang>/.bucle/generated_files.lock.json`.
+- `--clean` now removes only obsolete selected-artifact files listed by the
+  previous stable lock. It never recursively deletes language directories.
+- Full `--what all` submission still fails safely for the three current
+  languages because ordinary generated `init` paths collide with protected
+  handwritten files. GR-3 and GR-4 remove those remaining collisions.
 
 #### Stage GR-3 - Separate bootstrap from regeneration
 

@@ -1,0 +1,216 @@
+{
+  "generated": [
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/accept_hook.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/accept_hook.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_arithmetics.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_arithmetics.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_statements.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_statements.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_strings.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_strings.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_values.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/bubas_values.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/ast/registry.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/ast/registry.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/include/bucle/langs/bubas/lowering/visitor_api.hpp",
+      "src": "out/generated/languages/bubas/ast/include/bucle/langs/bubas/lowering/visitor_api.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/src/bubas_arithmetics.cpp",
+      "src": "out/generated/languages/bubas/ast/src/bubas_arithmetics.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/src/bubas_statements.cpp",
+      "src": "out/generated/languages/bubas/ast/src/bubas_statements.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/src/bubas_strings.cpp",
+      "src": "out/generated/languages/bubas/ast/src/bubas_strings.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/src/bubas_values.cpp",
+      "src": "out/generated/languages/bubas/ast/src/bubas_values.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/bubas/ast/src/registry.cpp",
+      "src": "out/generated/languages/bubas/ast/src/registry.cpp"
+    },
+    {
+      "artifact": "cmake",
+      "dst": "languages/bubas/cmake/bubas_init.cmake",
+      "src": "out/generated/languages/bubas/init/cmake/bubas_init.cmake"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/bubas/fmt/include/bucle/langs/bubas/fmt/bubas_fmt_defaults.hpp",
+      "src": "out/generated/languages/bubas/fmt/include/bucle/langs/bubas/fmt/bubas_fmt_defaults.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/bubas/fmt/include/bucle/langs/bubas/fmt/bubas_formatter.hpp",
+      "src": "out/generated/languages/bubas/fmt/include/bucle/langs/bubas/fmt/bubas_formatter.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/bubas/fmt/src/bubas_fmt_defaults.cpp",
+      "src": "out/generated/languages/bubas/fmt/src/bubas_fmt_defaults.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/bubas/fmt/src/bubas_fmt_init.cpp",
+      "src": "out/generated/languages/bubas/fmt/src/bubas_fmt_init.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/bubas/fmt/src/bubas_formatter.cpp",
+      "src": "out/generated/languages/bubas/fmt/src/bubas_formatter.cpp"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/bubas/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp",
+      "src": "out/generated/languages/bubas/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/bubas/lexer/src/bubas_lexspec.cpp",
+      "src": "out/generated/languages/bubas/lexer/src/bubas_lexspec.cpp"
+    },
+    {
+      "artifact": "lower-registry",
+      "dst": "languages/bubas/lowering/src/lowering_registry.generated.cpp",
+      "src": "out/generated/languages/bubas/lower-registry/src/lowering_registry.generated.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp",
+      "src": "out/generated/languages/bubas/lowering/include/bucle/langs/bubas/lowering/lowering_engine.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/include/bucle/langs/bubas/lowering/package.hpp",
+      "src": "out/generated/languages/bubas/lowering/include/bucle/langs/bubas/lowering/package.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/src/lowering_engine.cpp",
+      "src": "out/generated/languages/bubas/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/bubas/lowering/src/package.cpp",
+      "src": "out/generated/languages/bubas/lowering/src/package.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/include/bucle/langs/bubas/parser/bubas_parser.hpp",
+      "src": "out/generated/languages/bubas/parser/include/bucle/langs/bubas/parser/bubas_parser.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/bubas_parser.cpp",
+      "src": "out/generated/languages/bubas/parser/src/bubas_parser.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/bubas_parser_common.hpp",
+      "src": "out/generated/languages/bubas/parser/src/bubas_parser_common.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/rules/bubas.cpp",
+      "src": "out/generated/languages/bubas/parser/src/rules/bubas.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/rules/bubas_arithmetics.cpp",
+      "src": "out/generated/languages/bubas/parser/src/rules/bubas_arithmetics.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/rules/bubas_statements.cpp",
+      "src": "out/generated/languages/bubas/parser/src/rules/bubas_statements.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/bubas/parser/src/rules/bubas_strings.cpp",
+      "src": "out/generated/languages/bubas/parser/src/rules/bubas_strings.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/cli/args.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/cli/args.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/cli/main.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/cli/main.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/cli/registry.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/cli/registry.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/cli/registry.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/cli/registry.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/compile_command.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/compile_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/compile_command.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/compile_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/lex_command.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/lex_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/lex_command.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/lex_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/parse_command.cpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/parse_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/bubas/tools/bubas/commands/parse_command.hpp",
+      "src": "out/generated/languages/bubas/tools/bubas/commands/parse_command.hpp"
+    }
+  ],
+  "language": "bubas",
+  "schemaVersion": 1
+}

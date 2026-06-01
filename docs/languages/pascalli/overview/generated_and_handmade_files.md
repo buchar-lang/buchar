@@ -141,4 +141,5 @@ bucle gen --language pascalli --fmt on
 bucle submit --language pascalli --what fmt
 ```
 
-Do not use `--clean` with `--what all`.
+`--clean` removes only obsolete files listed by the previous submitted lock.
+Use targeted submits until generated `init` collisions are removed.

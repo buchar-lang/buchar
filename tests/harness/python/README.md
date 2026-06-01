@@ -148,9 +148,10 @@ python tests/harness/python/check_gr0_submit_baseline.py
 ```
 
 This verifies that real-language `submit --what all` calls stop before
-handwritten overwrites. It also records expected pre-GR-2 defects with
-disposable fixtures: duplicate destinations, missing indexed sources, and
-destination path escapes are currently accepted.
+handwritten overwrites. Disposable fixtures also prove the GR-2 preflight
+contract: duplicate destinations, missing indexed sources, source and
+destination path escapes, and unsupported schemas are rejected before copy.
+The harness verifies previous-lock-only obsolete cleanup as well.
 
 Run manual Stable and Dev CMake checks independently of the broken presets:
 

@@ -1,0 +1,356 @@
+{
+  "generated": [
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/accept_hook.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/accept_hook.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_arithmetic.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_arithmetic.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_conditionals.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_conditionals.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_constants.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_constants.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_declarations.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_declarations.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_labels.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_labels.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_loops.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_loops.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_parameters.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_parameters.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_procedures.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_procedures.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_statements.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_statements.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_types.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_types.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_values.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_values.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_variables.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/pascalli_variables.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/ast/registry.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/ast/registry.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/include/bucle/langs/pascalli/lowering/visitor_api.hpp",
+      "src": "out/generated/languages/pascalli/ast/include/bucle/langs/pascalli/lowering/visitor_api.hpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_arithmetic.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_arithmetic.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_conditionals.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_conditionals.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_constants.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_constants.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_declarations.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_declarations.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_labels.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_labels.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_loops.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_loops.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_parameters.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_parameters.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_procedures.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_procedures.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_statements.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_statements.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_types.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_types.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_values.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_values.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/pascalli_variables.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/pascalli_variables.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/pascalli/ast/src/registry.cpp",
+      "src": "out/generated/languages/pascalli/ast/src/registry.cpp"
+    },
+    {
+      "artifact": "cmake",
+      "dst": "languages/pascalli/cmake/pascalli_init.cmake",
+      "src": "out/generated/languages/pascalli/init/cmake/pascalli_init.cmake"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/pascalli_fmt_defaults.hpp",
+      "src": "out/generated/languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/pascalli_fmt_defaults.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/pascalli_formatter.hpp",
+      "src": "out/generated/languages/pascalli/fmt/include/bucle/langs/pascalli/fmt/pascalli_formatter.hpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/pascalli/fmt/src/pascalli_fmt_defaults.cpp",
+      "src": "out/generated/languages/pascalli/fmt/src/pascalli_fmt_defaults.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/pascalli/fmt/src/pascalli_fmt_init.cpp",
+      "src": "out/generated/languages/pascalli/fmt/src/pascalli_fmt_init.cpp"
+    },
+    {
+      "artifact": "fmt",
+      "dst": "languages/pascalli/fmt/src/pascalli_formatter.cpp",
+      "src": "out/generated/languages/pascalli/fmt/src/pascalli_formatter.cpp"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/pascalli/lexer/include/bucle/langs/pascalli/lexer/pascalli_tokens.hpp",
+      "src": "out/generated/languages/pascalli/lexer/include/bucle/langs/pascalli/lexer/pascalli_tokens.hpp"
+    },
+    {
+      "artifact": "lexer",
+      "dst": "languages/pascalli/lexer/src/pascalli_lexspec.cpp",
+      "src": "out/generated/languages/pascalli/lexer/src/pascalli_lexspec.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/lowering_engine.hpp",
+      "src": "out/generated/languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/lowering_engine.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/package.hpp",
+      "src": "out/generated/languages/pascalli/lowering/include/bucle/langs/pascalli/lowering/package.hpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/src/lowering_engine.cpp",
+      "src": "out/generated/languages/pascalli/lowering/src/lowering_engine.cpp"
+    },
+    {
+      "artifact": "lowering",
+      "dst": "languages/pascalli/lowering/src/package.cpp",
+      "src": "out/generated/languages/pascalli/lowering/src/package.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/include/bucle/langs/pascalli/parser/pascalli_parser.hpp",
+      "src": "out/generated/languages/pascalli/parser/include/bucle/langs/pascalli/parser/pascalli_parser.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/pascalli_parser.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/pascalli_parser.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/pascalli_parser_common.hpp",
+      "src": "out/generated/languages/pascalli/parser/src/pascalli_parser_common.hpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_arithmetics.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_arithmetics.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_conditionals.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_conditionals.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_constants.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_constants.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_declarations.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_declarations.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_labels.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_labels.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_loops.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_loops.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_parameters.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_parameters.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_procedures.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_procedures.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_statements.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_statements.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_types.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_types.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_values.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_values.cpp"
+    },
+    {
+      "artifact": "parser",
+      "dst": "languages/pascalli/parser/src/rules/pascalli_variables.cpp",
+      "src": "out/generated/languages/pascalli/parser/src/rules/pascalli_variables.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/pascalli/sem/include/bucle/langs/pascalli/sem/package.hpp",
+      "src": "out/generated/languages/pascalli/sem/include/bucle/langs/pascalli/sem/package.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/pascalli/sem/include/bucle/langs/pascalli/sem/passes.hpp",
+      "src": "out/generated/languages/pascalli/sem/include/bucle/langs/pascalli/sem/passes.hpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/pascalli/sem/src/package.cpp",
+      "src": "out/generated/languages/pascalli/sem/src/package.cpp"
+    },
+    {
+      "artifact": "sem",
+      "dst": "languages/pascalli/sem/src/passes.cpp",
+      "src": "out/generated/languages/pascalli/sem/src/passes.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/cli/args.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/cli/args.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/cli/main.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/cli/main.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/cli/registry.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/cli/registry.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/cli/registry.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/cli/registry.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/compile_command.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/compile_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/compile_command.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/compile_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/lex_command.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/lex_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/lex_command.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/lex_command.hpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/parse_command.cpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/parse_command.cpp"
+    },
+    {
+      "artifact": "tools",
+      "dst": "languages/pascalli/tools/pascalli/commands/parse_command.hpp",
+      "src": "out/generated/languages/pascalli/tools/pascalli/commands/parse_command.hpp"
+    }
+  ],
+  "language": "pascalli",
+  "schemaVersion": 1
+}

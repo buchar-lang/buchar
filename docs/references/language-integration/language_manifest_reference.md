@@ -101,10 +101,11 @@ Safe usage rules:
 
 * Use `bucle submit --language <lang> --what lowering` for lowering-only output.
 * Use `bucle submit --language <lang> --what sem` for semantic-only output.
-* Use `bucle submit --language <lang> --what all` without `--clean` for full
-  generated output copy.
-* Do not use `--clean` with `--what all`; stable language trees contain
-  canonical files that are not regenerated.
+* `--clean` removes only obsolete files listed by the previous submitted lock;
+  it never recursively deletes stable language directories.
+* Continue using targeted submits for current languages. Full `--what all`
+  submission fails safely until GR-3 and GR-4 remove generated `init`
+  collisions with protected handwritten files.
 
 See [Generated Outputs Policy](../architecture/generated_outputs_policy.md).
 

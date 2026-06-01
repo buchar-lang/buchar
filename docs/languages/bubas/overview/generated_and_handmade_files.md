@@ -140,4 +140,5 @@ bucle gen --language bubas --fmt on
 bucle submit --language bubas --what fmt
 ```
 
-Do not use `--clean` with `--what all`.
+`--clean` removes only obsolete files listed by the previous submitted lock.
+Use targeted submits until generated `init` collisions are removed.

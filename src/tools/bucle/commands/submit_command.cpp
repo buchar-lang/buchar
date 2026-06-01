@@ -8,28 +8,36 @@
 #include "../cli/args.hpp"
 #include <bucle/cli/subcommand.hpp>
 
-#include <bucle/util/manifest_utils.hpp>
 #include <bucle/util/fs_utils.hpp>
 #include <bucle/util/json_wrapper.hpp>
 
 #include <cxxopts.hpp>
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
-#include <iostream>
 #include <fstream>
-#include <string>
-#include <vector>
-#include <unordered_set>
+#include <iostream>
 #include <optional>
+#include <string>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace fs = std::filesystem;
 
 namespace bucle::cli {
 
-using bucle::cli::fsutil::file_exists;
-using bucle::cli::fsutil::dir_exists;
 using bucle::cli::fsutil::ensure_parent_dir;
+using bucle::cli::fsutil::file_exists;
 
-// ---- helpers ----
+namespace {
+
+struct FileOp {
+  std::string artifact;
+  fs::path src;
+  fs::path dst;
+  std::optional<std::string> sha256;
+};
 
 static int print_usage_and_exit(const cxxopts::Options& opts, int code = 0) {
   std::cout << opts.help() << "\n";
@@ -41,41 +49,198 @@ static std::string lower_str(std::string s) {
   return s;
 }
 
-// Build the set of handwritten destination paths (repo-relative) from the
-// manifest integration block.  Used for collision detection.
-static std::unordered_set<std::string> load_handwritten_set(
-    const std::string& lang, const nlohmann::json& manifest)
-{
-  std::unordered_set<std::string> result;
-  if (!manifest.contains("integration")) return result;
-  const auto& integ = manifest.at("integration");
-  if (!integ.contains("handwrittenSources")) return result;
-  for (const auto& f : integ.at("handwrittenSources")) {
-    if (f.is_string()) {
-      // Convert language-relative path to repo-relative.
-      result.insert((fs::path("languages") / lang / f.get<std::string>()).generic_string());
-    }
+static bool path_is_within(const fs::path& path, const fs::path& root) {
+  auto pathIt = path.begin();
+  auto rootIt = root.begin();
+  for (; rootIt != root.end(); ++rootIt, ++pathIt) {
+    if (pathIt == path.end() || *pathIt != *rootIt) return false;
   }
+  return true;
+}
+
+static fs::path canonical_for_preflight(const fs::path& path) {
+  std::error_code ec;
+  fs::path result = fs::weakly_canonical(path, ec);
+  if (ec) return path.lexically_normal();
   return result;
 }
 
-// ---- SubmitCmd ----
+static bool read_json_file(const fs::path& path, nlohmann::json& result,
+                           std::string& err) {
+  try {
+    std::ifstream is(path, std::ios::binary);
+    if (!is) {
+      err = "cannot open " + path.string();
+      return false;
+    }
+    is >> result;
+  } catch (const std::exception& e) {
+    err = e.what();
+    return false;
+  }
+  return true;
+}
+
+static bool write_json_file(const fs::path& path, const nlohmann::json& value,
+                            std::string& err) {
+  if (!ensure_parent_dir(path, &err)) return false;
+  std::ofstream os(path, std::ios::binary | std::ios::trunc);
+  if (!os) {
+    err = "cannot open " + path.string() + " for writing";
+    return false;
+  }
+  os << value.dump(2) << '\n';
+  if (!os) {
+    err = "cannot write " + path.string();
+    return false;
+  }
+  return true;
+}
+
+static bool load_handwritten_set(
+    const std::string& lang, const nlohmann::json& manifest,
+    const fs::path& repoRoot, const fs::path& stableRoot,
+    std::unordered_set<std::string>& result, std::string& err) {
+  if (!manifest.contains("integration")) return true;
+  const auto& integration = manifest.at("integration");
+  if (!integration.is_object()) {
+    err = "manifest.integration must be an object";
+    return false;
+  }
+  if (!integration.contains("handwrittenSources")) return true;
+  const auto& sources = integration.at("handwrittenSources");
+  if (!sources.is_array()) {
+    err = "manifest.integration.handwrittenSources must be an array";
+    return false;
+  }
+  for (const auto& source : sources) {
+    if (!source.is_string() || source.get<std::string>().empty()) {
+      err = "manifest.integration.handwrittenSources entries must be non-empty strings";
+      return false;
+    }
+    const fs::path path = canonical_for_preflight(
+        repoRoot / "languages" / lang / source.get<std::string>());
+    if (!path_is_within(path, stableRoot)) {
+      err = "handwritten source escapes languages/" + lang + ": "
+          + source.get<std::string>();
+      return false;
+    }
+    result.insert(path.generic_string());
+  }
+  return true;
+}
+
+static bool parse_lock(
+    const nlohmann::json& index, const std::string& lang,
+    const fs::path& repoRoot, const fs::path& generatedRoot,
+    const fs::path& stableRoot, bool requireSources,
+    std::vector<FileOp>& ops, std::string& err) {
+  if (!index.is_object() || !index.contains("schemaVersion")
+      || !index.at("schemaVersion").is_number_integer()
+      || index.at("schemaVersion").get<int>() != 1) {
+    err = "lock must declare supported schemaVersion 1";
+    return false;
+  }
+  if (!index.contains("language") || !index.at("language").is_string()
+      || index.at("language").get<std::string>() != lang) {
+    err = "lock language does not match --language " + lang;
+    return false;
+  }
+  if (!index.contains("generated") || !index.at("generated").is_array()) {
+    err = "lock must contain a 'generated' array";
+    return false;
+  }
+
+  std::unordered_set<std::string> sources;
+  std::unordered_set<std::string> destinations;
+  for (const auto& entry : index.at("generated")) {
+    if (!entry.is_object() || !entry.contains("artifact")
+        || !entry.contains("src") || !entry.contains("dst")
+        || !entry.at("artifact").is_string() || !entry.at("src").is_string()
+        || !entry.at("dst").is_string()) {
+      err = "lock entries must contain string artifact, src, and dst fields";
+      return false;
+    }
+    if (entry.contains("sha256") && !entry.at("sha256").is_string()) {
+      err = "lock entry sha256 must be a string when present";
+      return false;
+    }
+
+    const std::string artifact = entry.at("artifact").get<std::string>();
+    const std::string source = entry.at("src").get<std::string>();
+    const std::string destination = entry.at("dst").get<std::string>();
+    if (artifact.empty() || source.empty() || destination.empty()) {
+      err = "lock artifact, src, and dst fields must be non-empty";
+      return false;
+    }
+
+    const fs::path src = canonical_for_preflight(repoRoot / source);
+    const fs::path dst = canonical_for_preflight(repoRoot / destination);
+    if (!path_is_within(src, generatedRoot)) {
+      err = "indexed source escapes out/generated/languages/" + lang + ": " + source;
+      return false;
+    }
+    if (dst == stableRoot || !path_is_within(dst, stableRoot)) {
+      err = "indexed destination escapes languages/" + lang + ": " + destination;
+      return false;
+    }
+    if (requireSources && (!fs::exists(src) || !fs::is_regular_file(src))) {
+      err = "indexed source is missing or is not a regular file: " + source;
+      return false;
+    }
+    if (!sources.insert(src.generic_string()).second) {
+      err = "duplicate indexed source: " + source;
+      return false;
+    }
+    if (!destinations.insert(dst.generic_string()).second) {
+      err = "duplicate indexed destination: " + destination;
+      return false;
+    }
+
+    FileOp op{artifact, src, dst, std::nullopt};
+    if (entry.contains("sha256")) op.sha256 = entry.at("sha256").get<std::string>();
+    ops.push_back(std::move(op));
+  }
+  return true;
+}
+
+static nlohmann::json make_lock(const std::string& lang,
+                                std::vector<FileOp> ops,
+                                const fs::path& repoRoot) {
+  std::sort(ops.begin(), ops.end(), [](const FileOp& lhs, const FileOp& rhs) {
+    if (lhs.artifact != rhs.artifact) return lhs.artifact < rhs.artifact;
+    return lhs.dst.generic_string() < rhs.dst.generic_string();
+  });
+
+  nlohmann::json lock;
+  lock["schemaVersion"] = 1;
+  lock["language"] = lang;
+  lock["generated"] = nlohmann::json::array();
+  for (const auto& op : ops) {
+    nlohmann::json entry;
+    entry["artifact"] = op.artifact;
+    entry["src"] = fs::relative(op.src, repoRoot).generic_string();
+    entry["dst"] = fs::relative(op.dst, repoRoot).generic_string();
+    if (op.sha256.has_value()) entry["sha256"] = *op.sha256;
+    lock["generated"].push_back(std::move(entry));
+  }
+  return lock;
+}
+
+} // namespace
 
 class SubmitCmd final : public Subcommand {
 public:
   const char* name() const override { return "submit"; }
   const char* help() const override {
-    return "Submit (promote) generated artifacts from the generated_files.json index "
-           "into the stable language tree.";
+    return "Submit indexed generated artifacts into the stable language tree.";
   }
 
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("bucle submit",
-        "Promote generated files from out/generated/languages/<lang>/ into\n"
-        "languages/<lang>/ using the generated_files.json index emitted by\n"
-        "'bucle gen'.  Only files listed in the index are touched; handwritten\n"
-        "sources declared in manifest.integration.handwrittenSources are never\n"
-        "overwritten.");
+        "Promote exact generated files from out/generated/languages/<lang>/ into\n"
+        "languages/<lang>/. Every selected operation is validated before any\n"
+        "stable-tree file is modified.");
 
     opts.add_options()
         ("l,language", "Language id",
@@ -84,7 +249,7 @@ public:
             cxxopts::value<std::string>()->default_value(""))
         ("w,what", "Artifact to submit: all | <artifact-name> (default: all)",
             cxxopts::value<std::string>()->default_value("all"))
-        ("clean",  "Delete each indexed destination file before copying",
+        ("clean", "Remove obsolete files listed by the previous submitted lock",
             cxxopts::value<bool>()->default_value("false")->implicit_value("true"))
         ("h,help", "Show help");
 
@@ -98,173 +263,165 @@ public:
     }
     if (res.count("help")) return print_usage_and_exit(opts, 0);
 
-    std::string lang   = res["language"].as<std::string>();
-    std::string manIn  = res["manifest"].as<std::string>();
-    std::string what   = lower_str(res["what"].as<std::string>());
-    bool do_clean      = res["clean"].as<bool>();
+    std::string lang = res["language"].as<std::string>();
+    const std::string manIn = res["manifest"].as<std::string>();
+    const std::string what = lower_str(res["what"].as<std::string>());
+    const bool doClean = res["clean"].as<bool>();
+    const fs::path repoRoot = canonical_for_preflight(fs::current_path());
 
-    // Hard error: --clean --what all is still explicitly rejected to prevent
-    // accidental bulk deletion.
-    if (do_clean && what == "all") {
-      std::cerr << "SUBMIT: --clean --what all is not allowed.\n"
-                << "  Use a specific artifact name with --clean, "
-                << "or omit --clean for a safe copy-only run.\n";
-      return 2;
-    }
-
-    // ---- Load manifest ----
-    fs::path manifest_path = manIn.empty()
+    fs::path manifestPath = manIn.empty()
         ? (fs::path("languages") / lang / "manifest.json")
         : fs::path(manIn);
-
-    if (!file_exists(manifest_path)) {
-      std::cerr << "Manifest not found: " << manifest_path.string() << "\n";
+    if (!file_exists(manifestPath)) {
+      std::cerr << "Manifest not found: " << manifestPath.string() << "\n";
       return 2;
     }
 
     nlohmann::json manifest;
-    try {
-      std::ifstream is(manifest_path, std::ios::binary);
-      is >> manifest;
-    } catch (const std::exception& e) {
-      std::cerr << "Failed to parse manifest: " << e.what() << "\n";
+    std::string err;
+    if (!read_json_file(manifestPath, manifest, err)) {
+      std::cerr << "Failed to parse manifest: " << err << "\n";
       return 2;
     }
-
     if (lang.empty()) {
-      if (manifest.contains("language") && manifest.at("language").is_string())
+      if (manifest.contains("language") && manifest.at("language").is_string()) {
         lang = manifest.at("language").get<std::string>();
-      else {
+      } else {
         std::cerr << "Missing --language and manifest.language is absent.\n";
         return 2;
       }
     }
+    if (!manifest.contains("language") || !manifest.at("language").is_string()
+        || manifest.at("language").get<std::string>() != lang) {
+      std::cerr << "SUBMIT: manifest.language does not match --language " << lang << ".\n";
+      return 2;
+    }
 
-    // ---- Load generated_files.json ----
-    const fs::path index_path =
-        fs::path("out") / "generated" / "languages" / lang / "generated_files.json";
+    const fs::path generatedRoot = canonical_for_preflight(
+        repoRoot / "out" / "generated" / "languages" / lang);
+    const fs::path stableRoot = canonical_for_preflight(repoRoot / "languages" / lang);
+    const fs::path indexPath = generatedRoot / "generated_files.json";
+    const fs::path submittedLockPath =
+        stableRoot / ".bucle" / "generated_files.lock.json";
 
-    if (!file_exists(index_path)) {
-      std::cerr << "SUBMIT: index not found: " << index_path.string() << "\n"
+    if (!file_exists(indexPath)) {
+      std::cerr << "SUBMIT: index not found: " << indexPath.string() << "\n"
                 << "  Run 'bucle gen --language " << lang << "' first.\n";
       return 3;
     }
 
     nlohmann::json index;
-    try {
-      std::ifstream is(index_path, std::ios::binary);
-      is >> index;
-    } catch (const std::exception& e) {
-      std::cerr << "Failed to parse generated_files.json: " << e.what() << "\n";
+    if (!read_json_file(indexPath, index, err)) {
+      std::cerr << "Failed to parse generated_files.json: " << err << "\n";
       return 3;
     }
 
-    if (!index.contains("generated") || !index.at("generated").is_array()) {
-      std::cerr << "SUBMIT: malformed generated_files.json (missing 'generated' array).\n";
+    std::vector<FileOp> indexedOps;
+    if (!parse_lock(index, lang, repoRoot, generatedRoot, stableRoot,
+                    true, indexedOps, err)) {
+      std::cerr << "SUBMIT: malformed generated_files.json: " << err << "\n";
       return 3;
     }
 
-    // ---- Validate --what against known artifact names ----
-    if (what != "all") {
-      bool found = false;
-      for (const auto& entry : index.at("generated")) {
-        if (entry.contains("artifact") && entry.at("artifact").is_string()
-            && entry.at("artifact").get<std::string>() == what) {
-          found = true; break;
-        }
-      }
-      if (!found) {
-        std::cerr << "SUBMIT: artifact '" << what << "' not found in generated_files.json.\n"
-                  << "  Available: run 'bucle gen --language " << lang
-                  << "' and check the index.\n";
-        return 2;
-      }
+    std::unordered_set<std::string> handwritten;
+    if (!load_handwritten_set(lang, manifest, repoRoot, stableRoot,
+                              handwritten, err)) {
+      std::cerr << "SUBMIT: malformed manifest: " << err << "\n";
+      return 2;
     }
 
-    // ---- Build filtered list ----
-    struct FileOp { std::string src; std::string dst; };
-    std::vector<FileOp> ops;
-
-    for (const auto& entry : index.at("generated")) {
-      if (!entry.contains("artifact") || !entry.contains("src") || !entry.contains("dst"))
-        continue;
-      if (!entry.at("artifact").is_string() || !entry.at("src").is_string()
-          || !entry.at("dst").is_string())
-        continue;
-
-      if (what != "all" && entry.at("artifact").get<std::string>() != what) continue;
-
-      ops.push_back({ entry.at("src").get<std::string>(),
-                      entry.at("dst").get<std::string>() });
+    std::vector<FileOp> selected;
+    for (const auto& op : indexedOps) {
+      if (what == "all" || op.artifact == what) selected.push_back(op);
     }
-
-    if (ops.empty()) {
+    if (what != "all" && selected.empty()) {
+      std::cerr << "SUBMIT: artifact '" << what
+                << "' not found in generated_files.json.\n";
+      return 2;
+    }
+    if (selected.empty()) {
       std::cout << "[submit] Nothing to submit for --what " << what << ".\n";
       return 0;
     }
-
-    // ---- Collision check against handwritten sources ----
-    const auto hw_set = load_handwritten_set(lang, manifest);
-    for (const auto& op : ops) {
-      const std::string dst_generic = fs::path(op.dst).generic_string();
-      if (hw_set.count(dst_generic)) {
-        std::cerr << "SUBMIT: collision — destination is declared handwritten:\n"
-                  << "  dst:  " << op.dst << "\n"
-                  << "  This file must not be overwritten by 'bucle submit'.\n"
-                  << "  Either fix the generator to not produce this path, or\n"
-                  << "  remove it from manifest.integration.handwrittenSources.\n";
+    for (const auto& op : selected) {
+      if (handwritten.count(op.dst.generic_string())) {
+        std::cerr << "SUBMIT: collision - destination is declared handwritten:\n"
+                  << "  dst: " << fs::relative(op.dst, repoRoot).generic_string() << "\n"
+                  << "  This file must not be overwritten by 'bucle submit'.\n";
         return 4;
       }
     }
 
-    // ---- Optional clean: delete indexed destination files only ----
-    if (do_clean) {
-      std::cout << "[submit] Cleaning indexed destination files:\n";
-      for (const auto& op : ops) {
-        const fs::path dst(op.dst);
-        if (fs::exists(dst)) {
-          std::error_code ec;
-          fs::remove(dst, ec);
-          if (ec) {
-            std::cerr << "  Warning: cannot remove " << op.dst << ": " << ec.message() << "\n";
-          } else {
-            std::cout << "  - removed " << op.dst << "\n";
-          }
+    std::vector<FileOp> previousOps;
+    if (file_exists(submittedLockPath)) {
+      nlohmann::json submittedLock;
+      if (!read_json_file(submittedLockPath, submittedLock, err)
+          || !parse_lock(submittedLock, lang, repoRoot, generatedRoot, stableRoot,
+                         false, previousOps, err)) {
+        std::cerr << "SUBMIT: malformed previous submitted lock: " << err << "\n";
+        return 3;
+      }
+    }
+
+    std::unordered_set<std::string> selectedArtifacts;
+    for (const auto& op : selected) selectedArtifacts.insert(op.artifact);
+    std::unordered_set<std::string> selectedDestinations;
+    for (const auto& op : selected) selectedDestinations.insert(op.dst.generic_string());
+
+    std::vector<fs::path> obsolete;
+    if (doClean) {
+      for (const auto& op : previousOps) {
+        if (selectedArtifacts.count(op.artifact)
+            && !selectedDestinations.count(op.dst.generic_string())) {
+          obsolete.push_back(op.dst);
         }
       }
     }
 
-    // ---- Copy files one by one ----
-    std::cout << "[submit] Submitting " << ops.size() << " file(s) (--what " << what << "):\n";
-    int copied = 0;
-    for (const auto& op : ops) {
-      const fs::path src(op.src);
-      const fs::path dst(op.dst);
-
-      if (!fs::exists(src)) {
-        std::cerr << "  Warning: source not found, skipping: " << op.src << "\n";
-        continue;
-      }
-
-      std::string pe;
-      if (!ensure_parent_dir(dst, &pe)) {
-        std::cerr << "  Error: cannot create parent dir for " << op.dst << ": " << pe << "\n";
+    std::cout << "[submit] Submitting " << selected.size()
+              << " file(s) (--what " << what << "):\n";
+    for (const auto& op : selected) {
+      if (!ensure_parent_dir(op.dst, &err)) {
+        std::cerr << "  Error: cannot create parent directory for "
+                  << op.dst.string() << ": " << err << "\n";
         return 5;
       }
-
       std::error_code ec;
-      fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+      fs::copy_file(op.src, op.dst, fs::copy_options::overwrite_existing, ec);
       if (ec) {
-        std::cerr << "  Error: copy failed " << op.src << " -> " << op.dst
-                  << ": " << ec.message() << "\n";
+        std::cerr << "  Error: copy failed " << op.src.string() << " -> "
+                  << op.dst.string() << ": " << ec.message() << "\n";
         return 5;
       }
-
-      std::cout << "  " << op.src << "\n    -> " << op.dst << "\n";
-      ++copied;
+      std::cout << "  " << fs::relative(op.src, repoRoot).generic_string()
+                << "\n    -> "
+                << fs::relative(op.dst, repoRoot).generic_string() << "\n";
     }
 
-    std::cout << "[submit] Done. " << copied << " file(s) promoted.\n";
+    for (const auto& path : obsolete) {
+      if (!fs::exists(path)) continue;
+      std::error_code ec;
+      if (!fs::remove(path, ec) || ec) {
+        std::cerr << "SUBMIT: cannot remove obsolete indexed file "
+                  << path.string() << ": " << ec.message() << "\n";
+        return 5;
+      }
+      std::cout << "  removed obsolete "
+                << fs::relative(path, repoRoot).generic_string() << "\n";
+    }
+
+    std::vector<FileOp> promoted;
+    for (const auto& op : previousOps) {
+      if (!selectedArtifacts.count(op.artifact)) promoted.push_back(op);
+    }
+    promoted.insert(promoted.end(), selected.begin(), selected.end());
+    const nlohmann::json submittedLock = make_lock(lang, std::move(promoted), repoRoot);
+    if (!write_json_file(submittedLockPath, submittedLock, err)) {
+      std::cerr << "SUBMIT: cannot persist submitted lock: " << err << "\n";
+      return 5;
+    }
+
+    std::cout << "[submit] Done. " << selected.size() << " file(s) promoted.\n";
     return 0;
   }
 };

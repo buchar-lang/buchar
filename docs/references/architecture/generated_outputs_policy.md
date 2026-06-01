@@ -153,7 +153,19 @@ When a generated file reveals the desired fix:
 ## Submit Policy
 
 `bucle submit` promotes generated artifacts into the stable language tree using
-the selected language manifest.
+the exact `generated_files.json` inventory emitted by `bucle gen`. Before
+touching the filesystem, submit validates the schema version, language id,
+record shape, generated-source containment, stable-destination containment,
+source existence, duplicate destinations, and handwritten collisions.
+
+Successful promotion persists the merged submitted inventory at:
+
+```text
+languages/<lang>/.bucle/generated_files.lock.json
+```
+
+Targeted submits replace only the selected artifact slice in this stable lock.
+Other previously promoted artifact records remain present.
 
 Safe patterns:
 
@@ -167,14 +179,14 @@ bucle submit --language <lang> --what fmt
 bucle submit --language <lang> --what all
 ```
 
-Do not combine `--clean` with `--what all`.
+`--clean` never removes directories recursively. It removes only obsolete files
+that were listed by the previous stable submitted lock for the selected
+artifact set and are absent from the current generated inventory. Handwritten
+files and unindexed files are never cleanup candidates.
 
-The clean step removes destination subtrees before copying. A language tree can
-contain canonical files that are not regenerated, including lowering hooks,
-interface code, grammar files, manifests, and tool-specific files.
-
-`--backup` is also discouraged on Windows because recursive backup paths can
-exceed path-length limits.
+Ordinary `--what all` submission is still rejected for the current three
+languages because generated `init` output collides with protected handwritten
+files. GR-3 and GR-4 will separate bootstrap output and composition adapters.
 
 ## Manifest Fields
 
