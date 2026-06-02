@@ -38,7 +38,7 @@ This means:
 Responsibilities:
 
 * node creation
-* register and stack manipulation
+* four-register (`RA`, `RB`, `RC`, `RD`) and stack manipulation
 * token seeding
 * field and child-node attachment
 * logging of AST engine activity

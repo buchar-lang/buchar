@@ -12,7 +12,7 @@ It also shows reliable stack invariants, portable idioms, and small, drop-in sni
 ## Prereqs (mental model)
 
 * Nodes are **owned** by an internal **arena**.
-* **Registers** `RA/RB/RC` and the **stack** carry **non-owning handles** (raw pointers).
+* **Registers** `RA/RB/RC/RD` and the **stack** carry **non-owning handles** (raw pointers).
 * `CREATE` makes a node (owned by the arena) and places a **handle** in a register.
 * `SETNODE*` **moves ownership** of the source node **from the arena** into the parent’s child field (`unique_ptr<...>`).
   By default, the **source register handle is preserved** (non-owning) after the attach. Some legacy builds consume (clear) it; see the “portable attach” idiom below.
@@ -39,8 +39,8 @@ SequenceItemASTNode
 You’ll see these set with:
 
 ``` asm
-SETNODE? ITEM, Rsrc
-SETNODE? NEXT, Rsrc
+SETNODE? ITEM Rsrc
+SETNODE? NEXT Rsrc
 ```
 
 ---
@@ -68,16 +68,16 @@ SETNODE? NEXT, Rsrc
 <items> =
   <payload> : {
     POP RA;                                // RA = first payload
-    CREATE RB, SequenceItemASTNode;        // RB = head
-    SETNODEB ITEM, RA;
+    CREATE RB SequenceItemASTNode;        // RB = head
+    SETNODEB ITEM RA;
     PUSH RB                                 // [head]
   }
   [ <payload> : {
     POP RA;                                // RA = next payload
     POP RB;                                // RB = old head
-    CREATE RC, SequenceItemASTNode;        // RC = new head
-    SETNODEC ITEM, RA;
-    SETNODEC NEXT, RB;
+    CREATE RC SequenceItemASTNode;        // RC = new head
+    SETNODEC ITEM RA;
+    SETNODEC NEXT RB;
     PUSH RC                                 // [new head]
   } ];
 ```
@@ -104,16 +104,14 @@ We maintain **two handles on the stack**:
 1. **Initialize** with the first element:
 
    * Build first cell as `head`.
-   * `PUSH head; DUP` so the top of stack becomes `[head, head]` (tail=head).
+   * `PUSH head; DUP` so the stack becomes `[head, tail=head]`.
 
-2. **Append** each subsequent element (portable pattern):
+2. **Append** each subsequent element:
 
-   * You have `[..., head, tail]` on the stack and the next **payload** in `RA`.
-   * Create `newTail`, set `newTail.ITEM = payload`.
-   * **PUSH `newTail`** (keep a handle regardless of legacy/modern attach mode).
-   * `SETNODE tail.NEXT = newTail`.
-   * Now the pushed `newTail` is still on top → it becomes the new **tail**.
-   * Ensure the **head** stays below tail (use `OVER`, `SWAP` if needed).
+   * Pop the payload into `RA`, the old tail into `RB`, and the head into `RC`.
+   * Create `newTail` in `RD`, then set `newTail.ITEM = payload`.
+   * Set `tail.NEXT = newTail`.
+   * Push `RC` and `RD` to restore `[head, newTail]`.
 
 ### Minimal snippet (drop-in)
 
@@ -121,22 +119,20 @@ We maintain **two handles on the stack**:
 <items> =
   <payload> : {
     POP RA;                                  // RA = first payload
-    CREATE RB, SequenceItemASTNode;          // RB = head
-    SETNODEB ITEM, RA;
+    CREATE RB SequenceItemASTNode;          // RB = head
+    SETNODEB ITEM RA;
     PUSH RB;                                 // [head]
     DUP;                                     // [head, tail=head]
   }
   [ <payload> : {
     POP RA;                                  // RA = next payload
     POP RB;                                  // RB = tail
-    CREATE RC, SequenceItemASTNode;          // RC = newTail
-    SETNODEC ITEM, RA;                       // newTail.ITEM = payload
-
-    PUSH RC;                                 // save handle to newTail (portable)
-    SETNODEB NEXT, RC;                       // tail.NEXT = newTail
-
-    ; Optional: ensure [head, newTail] on stack.
-    ; If your parser inserts extra pushes/pops, use SWAP/OVER as needed.
+    POP RC;                                  // RC = head
+    CREATE RD SequenceItemASTNode;          // RD = newTail
+    SETNODED ITEM RA;                       // newTail.ITEM = payload
+    SETNODEB NEXT RD;                       // tail.NEXT = newTail
+    PUSH RC;                                 // [head]
+    PUSH RD;                                 // [head, newTail]
   } ]
   : {
     POP RB;                                  // drop tail; leave [head]
@@ -145,8 +141,9 @@ We maintain **two handles on the stack**:
 
 **Result:** the chain is in **source order**.
 
-> **Why the `PUSH RC` before `SETNODEB NEXT, RC`?**
-> In legacy builds the attach may clear the source register; pushing first keeps a handle alive, so the algorithm works in both behaviors.
+The fourth register makes the append invariant explicit: `RC` carries the
+existing head while `RD` carries the new tail. No stack-preservation workaround
+is needed during the append step.
 
 ---
 
@@ -156,7 +153,7 @@ When you need to keep a handle to the node you’re attaching (e.g., new tail), 
 
 ```asm
 PUSH Rsrc
-SETNODE? NEXT, Rsrc
+SETNODE? NEXT Rsrc
 ```
 
 * In **modern builds** (source handle preserved): you now have *two* handles (reg + stack). You can ignore the register or reuse it.
@@ -170,37 +167,36 @@ SETNODE? NEXT, Rsrc
 <constdeclarationitem> =
   <identifier> '=' <number> ';' : {
     POP RA; POP RB;                         // RA=value, RB=ident
-    SETB role, declaration;
-    CREATE RC, ConstDeclarationItemASTNode; // RC=item
-    SETNODEC IDENT, RB;
-    SETNODEC VALUE, RA;
+    SETB role declaration;
+    CREATE RC ConstDeclarationItemASTNode; // RC=item
+    SETNODEC IDENT RB;
+    SETNODEC VALUE RA;
     PUSH RC                                 // [item]
   }
 ;
 
 <constdeclaration> =
   'const' : {
-    CREATE RA, ConstDeclarationBlockASTNode;
+    CREATE RA ConstDeclarationBlockASTNode;
     PUSH RA                                  // [block]
   }
   <constdeclarationitem> : {
     POP RA;                                  // RA = first item
-    CREATE RB, SequenceItemASTNode;          // RB = head
-    SETNODEB ITEM, RA;
+    CREATE RB SequenceItemASTNode;          // RB = head
+    SETNODEB ITEM RA;
     PUSH RB; DUP                             // [block, head, tail=head]
   }
   [ <constdeclarationitem> : {
-    POP RA; POP RB;                          // RA=item, RB=tail
-    CREATE RC, SequenceItemASTNode;          // RC=newTail
-    SETNODEC ITEM, RA;
-
-    PUSH RC;                                 // portable keep
-    SETNODEB NEXT, RC;                       // tail.NEXT = newTail
+    POP RA; POP RB; POP RC;                  // RA=item, RB=tail, RC=head
+    CREATE RD SequenceItemASTNode;          // RD=newTail
+    SETNODED ITEM RA;
+    SETNODEB NEXT RD;                       // tail.NEXT = newTail
+    PUSH RC; PUSH RD                         // [block, head, newTail]
   } ]
   : {
     POP RB; POP RC;                          // drop tail, pop head -> RC
     POP RA;                                  // RA = block
-    SETNODEA CONSTANTS, RC;                  // block.CONSTANTS = head
+    SETNODEA CONSTANTS RC;                  // block.CONSTANTS = head
     PUSH RA                                  // [block]
   }
 ;
@@ -215,17 +211,17 @@ If source order isn’t important for identifiers, prepend:
 ```ebnf
 <variablessequence> =
   <identifier> : {
-    POP RA; SETA role, 'declaration';
-    CREATE RB, SequenceItemASTNode;          // head
-    SETNODEB ITEM, RA;
+    POP RA; SETA role 'declaration';
+    CREATE RB SequenceItemASTNode;          // head
+    SETNODEB ITEM RA;
     PUSH RB
   }
   [ ',' <identifier> : {
-    POP RA; SETA role, 'declaration';
+    POP RA; SETA role 'declaration';
     POP RB;                                   // old head
-    CREATE RC, SequenceItemASTNode;           // new head
-    SETNODEC ITEM, RA;
-    SETNODEC NEXT, RB;
+    CREATE RC SequenceItemASTNode;           // new head
+    SETNODEC ITEM RA;
+    SETNODEC NEXT RB;
     PUSH RC
   } ];
 ```
@@ -269,10 +265,10 @@ Make sure the AST Computer has logging enabled (e.g., `setLogger(&std::cout, Ops
 
 * **Append (source order):**
 
-  * Init: `head := cell(item); PUSH head; DUP` → `[head, tail=head]`
-  * Append: `tail := POP; newTail := cell(item); PUSH newTail; tail.NEXT = newTail`
+  * Init: `head := cell(item); PUSH head; DUP` -> `[head, tail=head]`
+  * Append: `item := POP; tail := POP; head := POP; RD := cell(item); tail.NEXT = RD; PUSH head; PUSH RD`
   * Finish: `POP tail` (leave `head`)
 
-* **Portable attach:** `PUSH Rsrc; SETNODE? NEXT, Rsrc`
+* **Portable attach:** `PUSH Rsrc; SETNODE? NEXT Rsrc`
 
 With these patterns, your grammar snippets remain short, local to the rule nodes, and resilient across engine configurations.

@@ -93,15 +93,17 @@ Use `empty` when you want to put an action *only* on the empty choice.
       CREATE RB SequenceItemASTNode;
       SETNODEB ITEM RA;     // RA = ExprNode from inner action
       PUSH RB;              // stack: [head]
-      DUP;                  // stack: [head, head]  (tail = head)
+      DUP;                  // stack: [head, tail=head]
     }
     [ "," <expr> : {
+        POP RA;                 // RA = ExprNode
         POP RB;                 // RB = tail
-        // RA already holds ExprNode (from inner action)
-        CREATE RC SequenceItemASTNode;
-        SETNODEC ITEM RA;       // newTail.ITEM = Expr
-        PUSH RC;                // save newTail handle
-        SETNODEB NEXT RC;       // tail.NEXT = newTail
+        POP RC;                 // RC = head
+        CREATE RD SequenceItemASTNode;
+        SETNODED ITEM RA;       // newTail.ITEM = Expr
+        SETNODEB NEXT RD;       // tail.NEXT = newTail
+        PUSH RC;                // stack: [head]
+        PUSH RD;                // stack: [head, newTail]
       }
     ]*
   ")"

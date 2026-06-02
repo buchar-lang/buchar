@@ -1,7 +1,7 @@
 # BUBAS AST Construction Patterns
 
 BUBAS grammar embeds AST assembler actions directly in `.bgsyn` rules. The
-patterns are shaped by BASIC source structure and by the three-register
+patterns are shaped by BASIC source structure and by the four-register
 ASTComputer model.
 
 ## Source Files
@@ -28,7 +28,7 @@ CREATE SequenceItemASTNode
 SET ITEM
 PUSH head
 DUP tail
-append by setting tail.NEXT
+append with head in RC and new tail in RD
 drop tail
 ```
 

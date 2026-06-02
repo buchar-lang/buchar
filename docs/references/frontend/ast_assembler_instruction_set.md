@@ -1,12 +1,12 @@
-# AST Assembler — Instruction Set (v0.3)
+# AST Assembler — Instruction Set (v0.4)
 
-A tiny, assembler-like scripting language for constructing and wiring AST nodes inside a 3-register, stack-based **AST Computer**.
+A tiny, assembler-like scripting language for constructing and wiring AST nodes inside a 4-register, stack-based **AST Computer**.
 
 ---
 
 ## 1) Machine Model
 
-* **Registers:** `RA`, `RB`, `RC` (each holds a **non-owning handle** to an AST node).
+* **Registers:** `RA`, `RB`, `RC`, `RD` (each holds a **non-owning handle** to an AST node).
 * **Stack:** LIFO stack of **non-owning handles** (raw pointers) to AST nodes.
 * **Arena:** a hidden **owning pool** that holds all nodes created by `CREATE`. Parents (AST nodes) own their children via `std::unique_ptr<BaseASTNode>` fields.
 
@@ -32,9 +32,9 @@ A tiny, assembler-like scripting language for constructing and wiring AST nodes 
 * A script is a **sequence of instructions** separated by **semicolons** (`;`).
 * Whitespace around tokens is ignored.
 * **Case-sensitive** opcodes and identifiers; use the forms below exactly.
-* **Registers:** `RA`, `RB`, `RC`.
+* **Registers:** `RA`, `RB`, `RC`, `RD`.
 
-### 2.1 Values in `SETA/SETB/SETC` and `LOG`
+### 2.1 Values in `SETA/SETB/SETC/SETD` and `LOG`
 
 `Value` is treated as **string**. It can be:
 
@@ -120,30 +120,32 @@ Errors: stack has < 2 elements.
 
 ---
 
-### SETA / SETB / SETC  (string field set)
+### SETA / SETB / SETC / SETD  (string field set)
 
 ```asm
 SETA FieldName Value;
 SETB FieldName Value;
 SETC FieldName Value;
+SETD FieldName Value;
 ```
 
-Set a **string** field on the node in `RA`/`RB`/`RC` respectively.
+Set a **string** field on the node in `RA`/`RB`/`RC`/`RD` respectively.
 `Value` may be quoted/bare or a placeholder (`#`/`$`/`@`).
 
 Errors: empty target register; field not string-settable; unresolved placeholder.
 
 ---
 
-### SETNODEA / SETNODEB / SETNODEC  (node → field attach)
+### SETNODEA / SETNODEB / SETNODEC / SETNODED  (node → field attach)
 
 ```asm
 SETNODEA FieldName Rsrc;
 SETNODEB FieldName Rsrc;
 SETNODEC FieldName Rsrc;
+SETNODED FieldName Rsrc;
 ```
 
-Transfer **ownership** of the node (currently in the **arena**) referenced by `Rsrc` into `FieldName` of the node in `RA`/`RB`/`RC`.
+Transfer **ownership** of the node (currently in the **arena**) referenced by `Rsrc` into `FieldName` of the node in `RA`/`RB`/`RC`/`RD`.
 
 * Destination child field must be `std::unique_ptr<BaseASTNode>` (or compatible).
 * In **default/modern** builds, the **`Rsrc` handle is preserved** (non-owning) after the attach; in **legacy** mode it is cleared.
@@ -171,12 +173,26 @@ PUSHTOKEN [ADOPT|COPY];
 POPTOKENA [ADOPT|COPY];
 POPTOKENB [ADOPT|COPY];
 POPTOKENC [ADOPT|COPY];
+POPTOKEND [ADOPT|COPY];
 ```
 
 * `PUSHTOKEN` snapshots the current **lexer token** (from the bound supplier) and pushes it onto an internal **pending seed stack** (mode: `ADOPT` or `COPY`).
-* `POPTOKEN*` attaches the **top pending token** to the node in the selected register (`RA/RB/RC`) using the chosen mode.
+* `POPTOKEN*` attaches the **top pending token** to the node in the selected register (`RA/RB/RC/RD`) using the chosen mode.
 
 If no token supplier is set, `PUSHTOKEN` is a no-op. If there’s no pending token at `POPTOKEN*`, it’s a no-op.
+
+---
+
+### LOGREG / LOGREGALL
+
+```asm
+LOGREG Reg [Reg] [Reg] [Reg];
+LOGREGALL;
+```
+
+`LOGREG` logs one to four selected registers. The compiler stores the selection
+as a bit mask (`RA=1`, `RB=2`, `RC=4`, `RD=8`) and the executor logs selected
+registers in canonical order. `LOGREGALL` logs all four registers.
 
 ---
 
@@ -199,15 +215,14 @@ Emit a log line at **Ops** level. The operand is a **Value** (quoted/bare or pla
 
 These idioms build a singly-linked list (`SequenceItemASTNode`) in **source order** using the stack for handles only.
 
-### 4.1 Initialize `[head, tail=head]`
+### 4.1 Initialize `[head, tail]`
 
 ```asm
 // assume RA holds the first payload node
 CREATE RB SequenceItemASTNode;
 SETNODEB ITEM RA;
 PUSH RB;        // [head]
-DUP;            // [head, head]
-// optional: POP RC  (keep tail in RC if you prefer regs)
+DUP;            // [head, tail=head]
 ```
 
 ### 4.2 Append one element (portable across attach modes)
@@ -217,12 +232,12 @@ Stack invariant before append: `[...] head, tail, item`
 ```asm
 POP RA;                 // RA = item
 POP RB;                 // RB = tail
-CREATE RC SequenceItemASTNode;   // RC = newTail
-SETNODEC ITEM RA;       // newTail.ITEM = item
-
-PUSH RC;                // save handle to newTail (works both modes)
-SETNODEB NEXT RC;       // tail.NEXT = newTail (RC may clear in legacy mode)
-// stack top is still newTail (from PUSH RC)
+POP RC;                 // RC = head
+CREATE RD SequenceItemASTNode;   // RD = newTail
+SETNODED ITEM RA;       // newTail.ITEM = item
+SETNODEB NEXT RD;       // tail.NEXT = newTail
+PUSH RC;                // [head]
+PUSH RD;                // [head, newTail]
 ```
 
 Repeat as needed; the top of stack remains `newTail`. When finished, **drop `tail`** (if you keep both `head, tail` on stack) so the caller receives only `head`.
@@ -279,7 +294,8 @@ Implementations should report the failing instruction op/position in diagnostics
 ```asm
 Script        := { Stmt ';' } ;
 Stmt          := Create | Push | Pop | Dup | Swap | Over
-               | SetStr | SetNode | PushTok | PopTok | Log ;
+               | SetStr | SetNode | PushTok | PopTok | Log
+               | LogIndent | LogStack | LogReg | LogRegAll ;
 
 Create        := 'CREATE' Reg TypeName ;
 Push          := 'PUSH'   Reg ;
@@ -288,15 +304,19 @@ Dup           := 'DUP' ;
 Swap          := 'SWAP' ;
 Over          := 'OVER' ;
 
-SetStr        := ('SETA' | 'SETB' | 'SETC') Field StrValue ;
-SetNode       := ('SETNODEA' | 'SETNODEB' | 'SETNODEC') Field Reg ;
+SetStr        := ('SETA' | 'SETB' | 'SETC' | 'SETD') Field StrValue ;
+SetNode       := ('SETNODEA' | 'SETNODEB' | 'SETNODEC' | 'SETNODED') Field Reg ;
 
 PushTok       := 'PUSHTOKEN' [ 'ADOPT' | 'COPY' ] ;
-PopTok        := ('POPTOKENA' | 'POPTOKENB' | 'POPTOKENC') [ 'ADOPT' | 'COPY' ] ;
+PopTok        := ('POPTOKENA' | 'POPTOKENB' | 'POPTOKENC' | 'POPTOKEND') [ 'ADOPT' | 'COPY' ] ;
 
 Log           := 'LOG' StrValue ;
+LogIndent     := 'LOGINDENT' ('UP' | 'DOWN' | 'RESET' | Integer) ;
+LogStack      := 'LOGSTACK' ;
+LogReg        := 'LOGREG' Reg { Reg } ;
+LogRegAll     := 'LOGREGALL' ;
 
-Reg           := 'RA' | 'RB' | 'RC' ;
+Reg           := 'RA' | 'RB' | 'RC' | 'RD' ;
 Field         := Identifier ;
 TypeName      := Identifier ;
 Identifier    := letter { letter | digit | '_' } ;
@@ -325,17 +345,20 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 | `SETA Field Value`        | Set **string** field on node in `RA` |                                           |
 | `SETB Field Value`        | Set **string** field on node in `RB` |                                           |
 | `SETC Field Value`        | Set **string** field on node in `RC` |                                           |
+| `SETD Field Value`        | Set **string** field on node in `RD` |                                           |
 | `SETNODEA Field Rsrc`     | Attach node (owning) to `RA.Field`   |                                           |
 | `SETNODEB Field Rsrc`     | Attach node (owning) to `RB.Field`   |                                           |
 | `SETNODEC Field Rsrc`     | Attach node (owning) to `RC.Field`   |                                           |
+| `SETNODED Field Rsrc`     | Attach node (owning) to `RD.Field`   |                                           |
 | `PUSHTOKEN [ADOPT\|COPY]`  | Push current lexer token to pending seeds |                                           |
 | `POPTOKENA [..]`           | Attach pending token to node in `RA` |                                           |
 | `POPTOKENB [..]`           | Attach pending token to node in `RB` |                                           |
 | `POPTOKENC [..]`           | Attach pending token to node in `RC` |                                           |
+| `POPTOKEND [..]`           | Attach pending token to node in `RD` |                                           |
 | `LOG StrValue`             | Log a message (placeholders allowed) |                                           |
 | `LOGINDENT [UP\|DOWN\|RESET\|<num>]`             | Increases/decreases/resets the level of logindentation  |                                           |
 | `LOGSTACK`                 | Dumps a list of AST nodes stored in the stack |                                           |
-| `LOGREG [RA] [RB] [RB]`    | Logs the AST node stored in the registers |                                           |
+| `LOGREG Reg [Reg] [Reg] [Reg]` | Log selected registers (one to four arguments) |                                           |
 | `LOGREGALL`                | Dumps a list of AST nodes stored in all registers |                                           |
 
 **Values for `SETx`/`LOG`:** `"text"`, `'text'`, `text`, `#`, `$`, `@`.
@@ -343,6 +366,14 @@ Bare          := { any-non-comma-non-semicolon-trimmed } ;
 ---
 
 ## 9) Changelog
+
+* **v0.4**
+
+  * Added the fourth register, `RD`, throughout the machine model.
+  * Added `SETD`, `SETNODED`, and `POPTOKEND`.
+  * Documented `LOGREG` support for one to four registers and `RD=8`.
+  * Replaced the old `DUP`-based append example with the explicit
+    `POP RC` / `CREATE RD` / `PUSH RC` / `PUSH RD` idiom used by current grammars.
 
 * **v0.3**
 

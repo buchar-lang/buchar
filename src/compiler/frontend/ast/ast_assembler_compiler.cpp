@@ -258,9 +258,9 @@ bool compileScript(const std::string& script,
             continue;
         }
 
-        // -------------------- SETA/SETB/SETC  Field Value --------------------
+        // ----------------- SETA/SETB/SETC/SETD Field Value -------------------
         if (starts_with(opU, "SET") && opU.size() == 4) {
-            // "SETA" / "SETB" / "SETC"
+            // "SETA" / "SETB" / "SETC" / "SETD"
             char rc = opU[3];
             if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
                 set_err(err, pre, pos, "Bad SET op; expected SETA/SETB/SETC/SETD");
@@ -286,7 +286,7 @@ bool compileScript(const std::string& script,
             continue;
         }        
 
-        // ------------- SETNODEA/SETNODEB/SETNODEC  Field R? ------------------
+        // -------- SETNODEA/SETNODEB/SETNODEC/SETNODED Field R? ---------------
         if (starts_with(opU, "SETNODE") && opU.size() == 8) {
             char rc = opU[7];
             if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
@@ -341,7 +341,7 @@ bool compileScript(const std::string& script,
             continue;
         }
 
-        // ---------------- POPTOKENA/B/C [ADOPT|COPY] --------------------------
+        // ---------------- POPTOKENA/B/C/D [ADOPT|COPY] ------------------------
         if (starts_with(opU, "POPTOKEN") && opU.size() == 9) {
             char rc = opU[8];
             if (rc != 'A' && rc != 'B' && rc != 'C' && rc != 'D') {
@@ -467,11 +467,11 @@ bool compileScript(const std::string& script,
             continue;
         }        
 
-        // ---------------- LOGREG [RA] [RB] [RC] --------------------------
+        // ---------------- LOGREG [RA] [RB] [RC] [RD] ---------------------
         if (opU == "LOGREG") {
             std::string s = args; trim(s);
             if (s.empty()) {
-                set_err(err, pre, pos, "LOGREG requires at least one register (RA/RB/RC).");
+                set_err(err, pre, pos, "LOGREG requires at least one register (RA/RB/RC/RD).");
                 return false;
             }
             int mask = 0, count = 0;
@@ -499,7 +499,7 @@ bool compileScript(const std::string& script,
                 }
             }
             I.op = Op::LogReg;
-            I.ivalue = mask;   // RA=1, RB=2, RC=4 (canonical order at execution)
+            I.ivalue = mask;   // RA=1, RB=2, RC=4, RD=8 (canonical order at execution)
             out.push_back(std::move(I));
             continue;
         }        

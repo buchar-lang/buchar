@@ -17,7 +17,7 @@ machine.setLanguageKey("pascalli::");
 bucle::ast::assembler::Program program;
 bucle::ast::assembler::CompileError cerr;
 const std::string script =
-    "CREATE RB, VariableASTNode; SETB Name, $;";
+    "CREATE RB VariableASTNode; SETB Name $;";
 
 if (!bucle::ast::assembler::compileScript(script, program, {}, &cerr)) {
     // handle compile error
@@ -36,7 +36,7 @@ switch (tok.kind) {
 case Token::Ident: {
     bucle::ast::assembler::Program p;
     bucle::ast::assembler::compileScript(
-        "CREATE RB, VariableASTNode; SETB Name, $;",
+        "CREATE RB VariableASTNode; SETB Name $;",
         p);
     bucle::ast::assembler::executeIR(p, machine, opt);
     break;
@@ -44,7 +44,7 @@ case Token::Ident: {
 case Token::Number: {
     bucle::ast::assembler::Program p;
     bucle::ast::assembler::compileScript(
-        "CREATE RB, NumberASTNode; SETB Val, #;",
+        "CREATE RB NumberASTNode; SETB Val #;",
         p);
     bucle::ast::assembler::executeIR(p, machine, opt);
     break;
@@ -57,16 +57,20 @@ case Token::Number: {
 ```cpp
 bucle::ast::assembler::Program p;
 bucle::ast::assembler::compileScript(R"(
-  CREATE RA, BinaryOperatorASTNode;
-  SETA Operator, "+";
-  SETNODEA LHS, RB;
-  SETNODEA RHS, RC;
+  CREATE RA BinaryOperatorASTNode;
+  SETA Operator "+";
+  SETNODEA LHS RB;
+  SETNODEA RHS RC;
 )", p);
 
 bucle::ast::assembler::executeIR(p, machine, opt);
 ```
 
 ## 4) Stack usage
+
+The AST Computer exposes four registers: `RA`, `RB`, `RC`, and `RD`. For
+source-order list appends, use `RD` as the temporary new-tail register while
+`RC` carries the existing head.
 
 ```cpp
 bucle::ast::assembler::Program p;

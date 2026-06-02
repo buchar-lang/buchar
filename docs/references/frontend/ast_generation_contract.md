@@ -127,6 +127,12 @@ The generated nodes remain compatible with:
 * semantic passes
 * lowering visitors
 
+AST assembler actions embedded in `.bgsyn` grammar files use the shared
+four-register VM (`RA`, `RB`, `RC`, `RD`). Parser-rule generation must preserve
+all four register values when emitting hardcoded assembler IR. In particular,
+an action compiled with `Reg::RD` must be emitted as `Reg::RD`, not silently
+collapsed to another register.
+
 ## 7. Generated visitor obligations
 
 The generator also emits the typed visitor surface declared by:

@@ -109,6 +109,11 @@ operand is parsed, so the stack order is `[lhs, op_node, rhs]` and can be popped
     ;
 ```
 
+The AST Computer also exposes `RD`. Use it as the temporary new-tail register
+for source-order linked-list appends so `RC` can preserve the head explicitly:
+`POP RA; POP RB; POP RC; CREATE RD ...; SETNODED ITEM RA; SETNODEB NEXT RD;
+PUSH RC; PUSH RD`.
+
 **Never use bare `$` + `POP`** — bare `$` in a grammar rule matches an identifier token
 but does NOT push an `IdentifierASTNode`. Use `<identifier>` (the nonterminal rule) when
 you need to pop the node:

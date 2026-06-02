@@ -26,7 +26,7 @@ namespace bucle::ast {
 /// Which of the four registers
 enum class Register { RA, RB, RC, RD };
 
-/// Holds the 3 registers and the stack of AST nodes,
+/// Holds the four registers and the stack of AST nodes,
 /// and exposes the primitive operations.
 class ASTComputer {
 public:
@@ -75,8 +75,8 @@ public:
     ///   otherwise calls setField(name, std::string).
     void setField(Register reg, const std::string& field, const std::string& value);
 
-    /// SETFIELD(dest <- src): set a pointer field on `dest` from register `src`.
-    /// Non-owning: `dest` stores a raw pointer; `src` is cleared (no deletion; arena owns).
+    /// SETFIELD(dest <- src): move-attach an arena-owned child into `dest`.
+    /// The `src` handle is preserved by default; legacy mode can clear it.
     void setField(Register dest, const std::string& field, Register src);
 
     /// SETNODE(dest <- src): same as setField for node-typed fields; kept for script clarity.
@@ -129,7 +129,7 @@ public:
     /// For inspection / testing
     BaseASTNode* getRegister(Register reg) const;
 
-    /// Clear everything: RA/RB/RC, the stack and the arena.
+    /// Clear everything: RA/RB/RC/RD, the stack and the arena.
     void clear() noexcept;
 
     /// Clear only the given register (non-owning handle).

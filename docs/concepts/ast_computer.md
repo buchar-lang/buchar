@@ -1,35 +1,37 @@
-# AST Computer — Concepts & Design
+# AST Computer - Concepts & Design
 
-**Purpose.** The AST Computer is a tiny VM with **three registers** (`RA`, `RB`, `RC`) and a **stack** that owns AST nodes (`std::unique_ptr<BaseASTNode>`). It provides the primitive operations the assembler engine dispatches.
+**Purpose.** The AST Computer is a tiny VM with **four registers** (`RA`, `RB`, `RC`, `RD`) and a stack of non-owning AST-node handles. An internal arena owns newly created nodes. The VM provides the primitive operations dispatched by the assembler executor.
 
 ## State & Ownership
 
-* `RA`, `RB`, `RC` each hold at most one node (`unique_ptr`).
-* Stack is `vector<unique_ptr<BaseASTNode>>` (LIFO).
-* All movement ops (`CREATE`, `PUSH`, `POP`, `SETNODE*`) are **move semantics** — ownership transfers; sources become empty.
+* `RA`, `RB`, `RC`, `RD` each hold at most one non-owning node handle.
+* The stack is a LIFO stack of non-owning handles.
+* `PUSH` / `POP` move handles. `SETNODE*` transfers ownership from the arena into a parent child field.
 
 ## Primitives
 
 * `create(Register, std::string type)`: constructs via `ASTNodeFactory`.
-* `push(Register)`: moves node from register → stack; register becomes empty.
-* `pop(Register)`: moves from stack top → register.
+* `push(Register)`: moves a handle from register to stack; register becomes empty.
+* `pop(Register)`: moves a handle from stack top to register.
 * `setField(Register, fieldName, std::string value)`: string field assignment (quotes stripped).
-* `setField(Register dest, fieldName, Register src)`: set a pointer‑typed field to the raw pointer from `src` and clear `src`.
-* `setNode(Register dest, fieldName, Register src)`: **move** the `unique_ptr` from `src` into `dest.field` (preferred for ownership).
-* `take(Register) -> unique_ptr<BaseASTNode>`: extract node from a register.
-* `getRegister(Register) -> BaseASTNode*`: non‑owning peek.
+* `setField(Register dest, fieldName, Register src)`: attach the arena-owned child referenced by `src`.
+* `setNode(Register dest, fieldName, Register src)`: ownership-attach alias used by assembler `SETNODE*`.
+* `take(Register) -> unique_ptr<BaseASTNode>`: extract a node from the arena.
+* `getRegister(Register) -> BaseASTNode*`: non-owning peek.
 
 ## Invariants
 
-* After any move, the source slot is **empty**.
-* Pushing from empty register / popping from empty stack → error.
-* Creating into a register overwrites any existing node.
+* `PUSH` clears its source register after placing the handle on the stack.
+* `SETNODE*` preserves the source handle by default; legacy consuming behavior can be selected explicitly.
+* Pushing from an empty register or popping from an empty stack is an error.
+* Creating into a register overwrites the previous handle.
 
-## Field Lookup (Case‑Insensitive)
+## Field Lookup (Case-Insensitive)
 
-The kernel stores field descriptor names **lowercased** and lowercases lookup keys. Any casing from the engine/parser is accepted.
+The kernel stores field descriptor names lowercased and lowercases lookup keys. Any casing from the engine/parser is accepted.
 
 ## Debugging Tips
 
 * Stepwise scripts (one instruction per `run`) make it easy to localize faults.
+* Use `LOGREG RA RB RC RD`, `LOGREGALL`, and `LOGSTACK` to inspect handles.
 * Inspect fields via `getField("field", out)`; verify ownership invariants after `SETNODE*`.

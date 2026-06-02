@@ -1,4 +1,4 @@
-# AST Computer — API Reference (v0.3)
+# AST Computer — API Reference (v0.4)
 
 The **AST Computer** is a tiny, register+stack VM used by the AST Assembler to create nodes, wire fields, and manage tokens. It uses an **arena** for ownership and treats registers/stack as **non-owning handles**.
 
@@ -7,17 +7,15 @@ The **AST Computer** is a tiny, register+stack VM used by the AST Assembler to c
 ## Headers & Types (overview)
 
 ```cpp
-#include <buchar/ast/ast_kernel.hpp>
-#include <buchar/ast/ast_node_factory.hpp>
-#include <buchar/lexer/lexer_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_computer.hpp>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
-namespace buchar::ast {
+namespace bucle::ast {
 
-enum class Register { RA, RB, RC };
+enum class Register { RA, RB, RC, RD };
 
 class BaseASTNode; // forward (owned in arena)
 
@@ -50,13 +48,13 @@ public:
     void create(Register reg, const std::string& nodeType, TokenSeedMode overrideMode);
 
     // --- Token plumbing ---------------------------------------------
-    using TokenSupplier = std::function<buchar::lex::Token()>;
+    using TokenSupplier = std::function<bucle::lex::Token()>;
 
     void bindTokenSupplier(TokenSupplier s);
     void setDefaultCreateTokenMode(TokenSeedMode m);
 
     // One-shot override for the next CREATE (high priority).
-    void seedNextCreateWithToken(buchar::lex::Token t, bool adopt = true);
+    void seedNextCreateWithToken(bucle::lex::Token t, bool adopt = true);
 
     // Snapshot current token to pending seed stack.
     void pushToken(bool adopt = true);
@@ -111,7 +109,7 @@ private:
     // ... (arena, stacks, internals not shown)
 };
 
-} // namespace buchar::ast
+} // namespace bucle::ast
 ```
 
 > **Note:** The concrete method set `setPreserveHandleOnAttach(bool)` is recommended and typically available in modern builds; if your tree does not yet expose it, the default behavior is **to preserve** the source handle after attach.
@@ -174,26 +172,26 @@ private:
 
 ## Usage Patterns
 
-### A) Source-order list (robust across attach modes)
+### A) Source-order list with explicit `head` and `tail`
 
 **Goal:** build a `SequenceItemASTNode` chain in source order, keeping `head` on stack and updating `tail`.
 
 ```asm
 ; first element in RA
-CREATE RB, SequenceItemASTNode
-SETNODEB ITEM, RA
+CREATE RB SequenceItemASTNode
+SETNODEB ITEM RA
 PUSH RB         ; [head]
 DUP             ; [head, tail=head]
 
 ; append step (stack before: [... head, tail, item])
 POP RA          ; RA = item
 POP RB          ; RB = tail
-CREATE RC, SequenceItemASTNode   ; RC = newTail
-SETNODEC ITEM, RA                ; newTail.ITEM = item
-
-PUSH RC         ; save handle to newTail (works if src is preserved or consumed)
-SETNODEB NEXT, RC                ; tail.NEXT = newTail (RC may be cleared in legacy mode)
-; top of stack is still newTail (from PUSH RC)
+POP RC          ; RC = head
+CREATE RD SequenceItemASTNode   ; RD = newTail
+SETNODED ITEM RA                ; newTail.ITEM = item
+SETNODEB NEXT RD                ; tail.NEXT = newTail
+PUSH RC         ; [head]
+PUSH RD         ; [head, newTail]
 ```
 
 When done, drop `tail` so only `head` is returned to the caller.
@@ -249,4 +247,4 @@ m.setNode (Register::RB, "VALUE", Register::RA);  // RB.VALUE <- (Number 3.14)
 
 ---
 
-This document reflects the **arena + handles** implementation and the extended instruction set (token plumbing, `DUP/SWAP/OVER`, `LOG`) used by Buchar’s AST Assembler.
+This document reflects the **arena + handles** implementation and the four-register instruction set (token plumbing, `DUP/SWAP/OVER`, `LOG`) used by BUCLE's AST Assembler.

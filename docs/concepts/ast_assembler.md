@@ -24,6 +24,10 @@ It is split into:
 * AST assembler IR
 * `executeIR(...)` - IR execution against `ASTComputer`
 
+The current VM exposes four registers: `RA`, `RB`, `RC`, and `RD`. Grammar
+authors commonly use `RD` as the temporary new-tail register when appending
+linked-list cells while preserving explicit `head` and `tail` handles.
+
 ## Responsibilities
 
 The AST assembler layer is responsible for:
