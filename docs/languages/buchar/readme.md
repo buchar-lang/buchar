@@ -37,6 +37,20 @@ languages/buchar/
 | Lowering contract | `languages/buchar/lowering/buchar_lower.json` |
 | Ownership manifest | `languages/buchar/manifest.json` |
 
+## Safe regeneration
+
+BUCHAR uses schema-v2 indexed ownership. Regenerate and promote every generated
+artifact while preserving handwritten semantic hooks, Tier C lowering,
+runtime, interface, and grammar files with:
+
+```text
+bucle gen --language buchar
+bucle submit --language buchar --what all
+```
+
+BUCHAR intentionally has no formatter artifact until a canonical formatter
+JSON contract is added.
+
 ## Builtin type names
 
 | BUCHAR name | TypeKind | Notes |

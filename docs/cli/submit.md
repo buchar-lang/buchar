@@ -71,9 +71,9 @@ The factory-reset command is:
 bucle submit --language <lang> --what all
 ```
 
-PASCALLI and BUBAS support this workflow. BUCHAR still fails safely because its
-generated `init` output collides with protected handwritten files. Use targeted
-safe-artifact submission for BUCHAR until its schema-v2 migration is complete.
+PASCALLI, BUBAS, and BUCHAR support this workflow. Schema-v2 ordinary
+generation omits protected interface wrappers and submits only indexed
+generated artifacts.
 
 ## Exit Codes
 

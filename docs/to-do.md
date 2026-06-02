@@ -39,9 +39,7 @@ bucle gen --language <lang>
 bucle submit --language <lang> --what all
 ```
 
-The submit command is now safe as a full workflow for PASCALLI and BUBAS.
-Until BUCHAR is migrated, use its targeted safe-artifact workflow in
-`tests/harness/python/check_regen_idempotence.py`.
+The submit command is now safe as a full workflow for all three languages.
 
 #### Current audit findings
 
@@ -54,11 +52,9 @@ Until BUCHAR is migrated, use its targeted safe-artifact workflow in
 - GR-7 migrated BUBAS to manifest schema version 2. Its ordinary init
   generation no longer emits protected interface files, so
   `bucle submit --language bubas --what all` is a safe factory reset.
-- BUCHAR still declares `init: { "from": "init", "to": "." }`. Its exact
-  inventory includes generated interface paths that collide with protected
-  handwritten files, so full submission still fails safely.
-- BUCHAR still uses the schema-v1 `manifest.integration.generatedSources`
-  CMake-oriented partial list.
+- GR-8 migrated BUCHAR to manifest schema version 2. Its ordinary init
+  generation no longer emits protected interface files, so
+  `bucle submit --language buchar --what all` is a safe factory reset.
 - GR-4 moved semantic and lowering composition adapters to identical direct
   paths below `sem/` and `lowering/` in Dev and Stable trees. The retired
   sibling `lower-registry/` artifact is no longer used.
@@ -82,8 +78,8 @@ Until BUCHAR is migrated, use its targeted safe-artifact workflow in
 
 #### Safety rules while GEN-RESET is active
 
-- PASCALLI and BUBAS support `bucle submit --language <lang> --what all`.
-- Do **not** submit `init` or run full submission for BUCHAR.
+- PASCALLI, BUBAS, and BUCHAR support
+  `bucle submit --language <lang> --what all`.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
 - `--clean` is previous-lock-only after GR-2, but keep using targeted submits
@@ -698,7 +694,10 @@ drive complete generated integration code; handwritten language policy lives in 
 files and is linked through generated adapters. The same model must apply uniformly to
 the sem, lowering, CMake, and init layers.
 
-#### Immediate containment rules (enforced until GEN-1 through GEN-4 are complete)
+#### Historical containment rules (superseded by GEN-RESET GR-8)
+
+These rules record the pre-indexed-submit emergency restrictions. They are no
+longer active; the Ongoing GEN-RESET section above is authoritative.
 
 - Do **not** run `bucle submit --what all` for any language.
 - Do **not** submit `init` artifacts for BUCHAR, PASCALLI, or BUBAS.

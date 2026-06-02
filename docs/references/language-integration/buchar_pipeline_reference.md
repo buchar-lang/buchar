@@ -1,16 +1,19 @@
 # Buchar Pipeline Reference
 
 BUCHAR is the primary language target of the repository. Its current BUCLE
-integration is more conservative than Pascalli: parser/lexer generation and
-provider registration exist, while the complete reusable semantic and lowering
-pipeline is still being evolved.
+integration includes schema-v2 factory reset, generated parser/lexer and AST
+sources, generated semantic passes, generated lowering package and engine,
+language-owned Tier C lowering, runtime registration, and provider wiring.
 
 Canonical files:
 
 * `languages/buchar/manifest.json`
 * `languages/buchar/interface/src/provider_adapter.cpp`
+* `languages/buchar/interface/src/buchar_control_panel.cpp`
 * `languages/buchar/ast/`
 * `languages/buchar/grammar/`
+* `languages/buchar/sem/buchar_sem.json`
+* `languages/buchar/lowering/buchar_lower.json`
 * `languages/buchar/tools/`
 
 Related references:
@@ -22,14 +25,18 @@ Related references:
 
 ## Current Integration Shape
 
-The Buchar manifest currently focuses on:
+The Buchar schema-v2 manifest declares:
 
-* grammar inputs
-* generator outputs
-* submit mappings
+* canonical grammar, AST, semantic, and lowering inputs
+* generated artifact policies for lexer, parser, AST, semantics, lowering,
+  CMake, and tools
+* protected handwritten sources, headers, and resources
+* handwritten and generated CMake build inputs
+* explicit composition entry points
+* full indexed-submit mappings
 
-The Buchar language tree also contains AST, interface, tools, and stable
-frontend sources used by CMake and the cut CLI workflow.
+BUCHAR intentionally has no formatter artifact until a canonical formatter
+JSON contract is added.
 
 ## Provider Adapter
 
@@ -47,16 +54,19 @@ Responsibilities:
 The provider adapter object must be linked into `bucle` and the `buchar` cut
 CLI for provider registration to execute.
 
-## Control Panel Status
+## Semantic and Lowering Wiring
 
-Buchar currently keeps control-panel style registration in the provider adapter
-translation unit. It includes an AST-to-BIR lowerer registration point, but the
-lowering function is a stub.
+`languages/buchar/interface/src/buchar_control_panel.cpp` invokes generated
+semantic and lowering composition adapters, registers the hardcoded AST-to-BIR
+entry point, and installs the semantic pass plan.
 
-This means Buchar is wired into the provider/language registry infrastructure,
-but it should not be treated as the canonical example of the completed
-semantic/lowering architecture. Pascalli is the better reference for that full
-pipeline today.
+`buchar_sem.json` drives generated semantic package and pass C++.
+`buchar_lower.json` drives generated package and hardcoded lowering-engine C++.
+Its six Tier C statement opcodes are implemented under
+`languages/buchar/lowering/src/lower_ops.cpp`, dispatched dynamically through
+`dynamic_lowerer.cpp`, and wired by generated
+`lowering_registry.generated.cpp`. The same adapter registers the BUCHAR LLVM
+runtime materializer.
 
 ## Source Modes
 
@@ -81,8 +91,20 @@ not expose dynamic mode selection. Dynamic pipeline work belongs in the fused
 bucle compile --mode dynamic --language buchar ...
 ```
 
-Only add this runtime path when the required Buchar semantic and lowering
-packages and parity validation are in place.
+The runtime path is active and covered by
+`python tests/buchar/harness/run_compile.py`.
+
+## Factory Reset
+
+BUCHAR supports full indexed factory reset:
+
+```text
+bucle gen --language buchar
+bucle submit --language buchar --what all
+```
+
+Ordinary generation omits protected interface wrappers. One-time handwritten
+scaffolds remain isolated behind `bucle bootstrap --language buchar`.
 
 ## Development Guidance
 
@@ -90,8 +112,8 @@ When extending Buchar toward the full BUCLE pipeline:
 
 * keep Buchar language policy under `languages/buchar/`
 * move reusable compiler infrastructure into BUCLE `src/` and `include/`
-* follow the Pascalli pattern for semantic package, generated passes, lowering
-  package, and language init
+* follow the existing BUCHAR semantic package, generated pass, lowering
+  package, and language-init composition model
 * preserve dynamic/hardcoded parity from the first working implementation
 * do not complete a fix only in `out/generated/`
 

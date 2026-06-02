@@ -79,18 +79,16 @@ directories.
 
 ## Full-Submit Status
 
-PASCALLI and BUBAS support full factory-reset submission:
+PASCALLI, BUBAS, and BUCHAR support full factory-reset submission:
 
 ```text
 bucle gen --language pascalli
 bucle submit --language pascalli --what all
 bucle gen --language bubas
 bucle submit --language bubas --what all
+bucle gen --language buchar
+bucle submit --language buchar --what all
 ```
-
-BUCHAR still fails safely because generated `init` output collides with
-protected handwritten files. Use targeted safe-artifact submission for BUCHAR
-until its schema-v2 migration is complete.
 
 ## Init Versus Bootstrap
 

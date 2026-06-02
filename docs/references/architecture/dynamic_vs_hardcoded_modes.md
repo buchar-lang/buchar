@@ -151,7 +151,7 @@ modes to the same goldens and to each other.
 
 ## Language-Specific Op Dispatch (SEP-3a)
 
-Language-specific lowering ops (BUBAS Tier C) are dispatched through a per-language
+Language-specific lowering ops (BUBAS and BUCHAR Tier C) are dispatched through a per-language
 dispatcher registered via `registerLangOpcodeDispatcher(lang, fn)` in
 `include/bucle/compiler/dyn-lower/interpreter.hpp`.
 
@@ -162,7 +162,8 @@ language.  If the dispatcher returns `true`, the instruction is considered handl
 In the hardcoded path, `GeneratedLowerer` (emitted by `emit_lower_engine_source`)
 calls language-specific op functions directly from their owning library.
 
-Languages that use a context subclass (e.g. `bubas::lowering::Context`) must ensure:
+Languages that use a context subclass (e.g. `bubas::lowering::Context` or
+`buchar::lowering::Context`) must ensure:
 
 * The dynamic lowerer constructs the subclass before invoking `LoweringInterpreter`;
   the dispatcher then performs a `static_cast` back to the subtype.

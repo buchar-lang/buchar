@@ -21,7 +21,7 @@ Related references:
 
 | Field | Purpose |
 | --- | --- |
-| `schemaVersion` | Manifest ownership schema. PASCALLI and BUBAS use schema version `2`; BUCHAR remains legacy until its migration stage. |
+| `schemaVersion` | Manifest ownership schema. PASCALLI, BUBAS, and BUCHAR use schema version `2`. |
 | `language` | Stable language key used by CLI, provider registration, generated files, and package lookup. |
 | `version` | Language manifest version string. |
 | `acronym` | Human-facing short name used by some generated or displayed artifacts. |
@@ -50,8 +50,7 @@ Schema-v2 manifests declare:
 * `ownership.generatedBuildFiles` for generated provider-adapter build inputs;
 * `composition` for language-specific registration entry points.
 
-PASCALLI and BUBAS are migrated examples. Legacy manifests continue to use
-`integration.handwrittenSources` and `integration.generatedSources`.
+PASCALLI, BUBAS, and BUCHAR are migrated examples.
 
 Not every language has every section. `pascalli` has AST, semantic, and
 lowering sections. `buchar` currently has grammar, generator, and submit
@@ -122,10 +121,8 @@ Safe usage rules:
 * Use `bucle submit --language <lang> --what sem` for semantic-only output.
 * `--clean` removes only obsolete files listed by the previous submitted lock;
   it never recursively deletes stable language directories.
-* PASCALLI and BUBAS support full `--what all` factory-reset submission.
-* Continue using targeted submits for BUCHAR. Full submission fails safely
-  while its generated `init` interface wrappers collide with protected
-  handwritten files.
+* PASCALLI, BUBAS, and BUCHAR support full `--what all` factory-reset
+  submission.
 
 See [Generated Outputs Policy](../architecture/generated_outputs_policy.md).
 

@@ -1,7 +1,7 @@
 # Semantic and Lowering Wiring
 
 This reference maps the shared BUCLE semantic and AST-to-BIR lowering
-infrastructure to the language-owned PASCALLI and BUBAS wiring. It covers both
+infrastructure to the language-owned PASCALLI, BUBAS, and BUCHAR wiring. It covers both
 dynamic and hardcoded compilation, generated files, handwritten files,
 registrars, JSON sources of truth, and CMake integration.
 
@@ -501,6 +501,49 @@ Generated lowering files are the four files emitted by `bucle gen lower`.
 * always compiles the handwritten context, Tier C ops, dynamic adapter, lower
   hooks, and LLVM runtime materializer;
 * builds `bucle_lang_bubas_provider_adapter`.
+
+## BUCHAR Map
+
+BUCHAR uses generated semantic passes and a language-owned Tier C lowering
+context for its current statically typed core.
+
+### BUCHAR JSON Sources
+
+| File | Purpose |
+|---|---|
+| `languages/buchar/manifest.json` | Schema-v2 ownership, generated artifacts, build inputs, composition entry points, and submit mappings. |
+| `languages/buchar/sem/buchar_sem.json` | Declarative scopes, declarations, name resolution, builtin binding, typing, and semantic hooks. |
+| `languages/buchar/lowering/buchar_lower.json` | AST-node to shared/Tier C lowering mapping and six Tier C statement opcodes. |
+
+### BUCHAR Composition
+
+```text
+buchar_control_panel.cpp
+-> generated semantic_registry.generated.cpp
+   -> registerBucharSemExtensions()
+-> generated semantic passes.cpp
+   -> BucharBuildScopesAST ... BucharResolveTypesAST
+-> generated lowering_registry.generated.cpp
+   -> registerDynamicLowerer("buchar", buchar_dynamic_lower)
+   -> registerLangOpcodeDispatcher("buchar", buchar_stmt_dispatcher)
+   -> registerLanguageOpcodes("buchar", tierCOpcodes)
+   -> registerBucharRuntime()
+-> registerAstToBirLowerer("buchar", lowering_entrypoint)
+```
+
+Dynamic lowering constructs `buchar::lowering::Context`, interprets the JSON
+package, and dispatches Tier C statements through `buchar_stmt_dispatcher`.
+Hardcoded lowering constructs the same context type in generated
+`lowering_engine.cpp` and calls the same language-owned op implementations
+directly.
+
+### BUCHAR CMake
+
+`languages/buchar/cmake/buchar_init.cmake` always compiles handwritten semantic
+hooks, context, Tier C ops, dynamic adapter, lower hooks, runtime materializer,
+and interface sources. Generated semantic package/pass files and generated
+lowering package/engine files are selected independently from Dev or Stable
+roots.
 
 ## New Language Agent Manual
 

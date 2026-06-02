@@ -79,6 +79,7 @@ When adding a pass or fact, preserve dynamic and hardcoded parity by design.
 | Hardcoded lowering generation | `src/gen/emit_lower_package.cpp` | Emits generated C++ lowering calls. |
 | Pascalli lowering policy | `languages/pascalli/lowering/` | Current full language example. |
 | BUBAS Tier C lowering policy | `languages/bubas/lowering/` | Language-owned context, op implementations, validator registration, dispatcher, and runtime materializer. |
+| BUCHAR Tier C lowering policy | `languages/buchar/lowering/` | Language-owned typed context, statement ops, dispatcher, and runtime materializer. |
 
 Adding a lowering opcode is an atomic multi-file change. See
 [Lowering Dynamic/Hardcoded Parity](../lowering/lowering_dynamic_hardcoded_parity.md).

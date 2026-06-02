@@ -21,7 +21,7 @@ Usage:
 Artifacts submitted per language:
   PASCALLI: all (schema-v2 factory reset)
   BUBAS:    all (schema-v2 factory reset)
-  BUCHAR:   lowering, sem, cmake, ast, lexer, parser
+  BUCHAR:   all (schema-v2 factory reset)
 """
 
 import json
@@ -39,7 +39,7 @@ BUCLE = find_bucle()
 SAFE_ARTIFACTS: dict[str, list[str]] = {
     "pascalli": ["all"],
     "bubas":    ["all"],
-    "buchar":   ["lowering", "sem", "cmake", "ast", "lexer", "parser", "tools"],
+    "buchar":   ["all"],
 }
 
 
