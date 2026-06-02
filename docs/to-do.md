@@ -39,9 +39,9 @@ bucle gen --language <lang>
 bucle submit --language <lang> --what all
 ```
 
-The submit command is not yet safe as a full workflow for any of the three
-languages. Until the stages below are complete, use the targeted safe-artifact
-workflow in `tests/harness/python/check_regen_idempotence.py`.
+The submit command is now safe as a full workflow for PASCALLI and BUBAS.
+Until BUCHAR is migrated, use its targeted safe-artifact workflow in
+`tests/harness/python/check_regen_idempotence.py`.
 
 #### Current audit findings
 
@@ -51,11 +51,14 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 - GR-6 migrated PASCALLI to manifest schema version 2. Its ordinary init
   generation no longer emits protected interface files, so
   `bucle submit --language pascalli --what all` is a safe factory reset.
-- BUBAS and BUCHAR still declare `init: { "from": "init", "to": "." }`.
-  Their exact inventories include generated interface paths that collide with
-  protected handwritten files, so full submission still fails safely.
-- BUBAS and BUCHAR still use the schema-v1
-  `manifest.integration.generatedSources` CMake-oriented partial list.
+- GR-7 migrated BUBAS to manifest schema version 2. Its ordinary init
+  generation no longer emits protected interface files, so
+  `bucle submit --language bubas --what all` is a safe factory reset.
+- BUCHAR still declares `init: { "from": "init", "to": "." }`. Its exact
+  inventory includes generated interface paths that collide with protected
+  handwritten files, so full submission still fails safely.
+- BUCHAR still uses the schema-v1 `manifest.integration.generatedSources`
+  CMake-oriented partial list.
 - GR-4 moved semantic and lowering composition adapters to identical direct
   paths below `sem/` and `lowering/` in Dev and Stable trees. The retired
   sibling `lower-registry/` artifact is no longer used.
@@ -79,8 +82,8 @@ workflow in `tests/harness/python/check_regen_idempotence.py`.
 
 #### Safety rules while GEN-RESET is active
 
-- PASCALLI supports `bucle submit --language pascalli --what all`.
-- Do **not** submit `init` or run full submission for BUBAS or BUCHAR.
+- PASCALLI and BUBAS support `bucle submit --language <lang> --what all`.
+- Do **not** submit `init` or run full submission for BUCHAR.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
 - `--clean` is previous-lock-only after GR-2, but keep using targeted submits
@@ -784,7 +787,7 @@ GEN-8 complete — see `done.md`.
 ### Source formatter — `bucle fmt`, `pascalli fmt`, `bubas fmt`
 
 FMT-1 through FMT-4 are complete — see `done.md`. Architecture and opcode reference:
-[`docs/references/architecture/fmt_system_reference.md`](../references/architecture/fmt_system_reference.md).
+[`docs/references/architecture/fmt_system_reference.md`](references/architecture/fmt_system_reference.md).
 
 #### FMT-5 — Grammar annotation support for `fmt.json` skeleton generation (deferred)
 

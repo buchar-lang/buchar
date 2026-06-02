@@ -115,9 +115,9 @@ Safe artifacts submitted per language:
 | Language | Submitted artifacts |
 | --- | --- |
 | PASCALLI | `all` (schema-v2 factory reset) |
-| BUBAS | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `fmt`, `tools` |
+| BUBAS | `all` (schema-v2 factory reset) |
 | BUCHAR | `lowering`, `sem`, `cmake`, `ast`, `lexer`, `parser`, `tools` |
 
-For BUBAS and BUCHAR, `init` is excluded because generated interface files
-still collide with protected handwritten sources. Bootstrap scaffold files are
-generated only by `bucle bootstrap` into a separate inventory.
+For BUCHAR, `init` is excluded because generated interface files still collide
+with protected handwritten sources. Bootstrap scaffold files are generated
+only by `bucle bootstrap` into a separate inventory.

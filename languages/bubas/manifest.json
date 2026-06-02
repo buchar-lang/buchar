@@ -1,7 +1,16 @@
 {
+  "schemaVersion": 2,
   "language": "bubas",
   "version": "0.0.1",
   "acronym": "BUBAS’s Ultrasimple BUCLE Applied Syntax",
+
+  "inputs": {
+    "grammar": "languages/bubas/grammar/bubas.bgsyn",
+    "ast": "languages/bubas/ast/bubas_ast.json",
+    "sem": "languages/bubas/sem/bubas_sem.json",
+    "lower": "languages/bubas/lowering/bubas_lower.json",
+    "fmt": "languages/bubas/fmt/bubas_fmt.json"
+  },
 
   "grammar": {
     "main": "languages/bubas/grammar/bubas.bgsyn",
@@ -139,30 +148,82 @@
     "defaults": { "indentWidth": 2, "useTabs": false, "keywordCase": "upper", "maxLineWidth": 100, "trailingNewline": false }
   },
 
-  "integration": {
-    "handwrittenSources": [
+  "artifacts": {
+    "lexer":    { "enabled": true, "inventory": "emitter", "root": "lexer" },
+    "parser":   { "enabled": true, "inventory": "emitter", "root": "parser" },
+    "ast":      { "enabled": true, "inventory": "emitter", "root": "ast" },
+    "sem":      { "enabled": true, "inventory": "emitter", "root": "sem" },
+    "lowering": { "enabled": true, "inventory": "emitter", "root": "lowering" },
+    "cmake":    { "enabled": true, "inventory": "fixed", "root": "init/cmake" },
+    "tools":    { "enabled": true, "inventory": "emitter", "root": "tools" },
+    "fmt":      { "enabled": true, "inventory": "emitter", "root": "fmt" }
+  },
+
+  "ownership": {
+    "handwritten": {
+      "sources": [
+        "sem/src/json_hooks.cpp",
+        "sem/src/passes.cpp",
+        "lowering/src/lower_hooks.cpp",
+        "lowering/src/context.cpp",
+        "lowering/src/bubas_runtime.cpp",
+        "lowering/src/dynamic_lowerer.cpp",
+        "lowering/src/bubas_lower_ops.cpp",
+        "interface/src/bubas_control_panel.cpp",
+        "interface/src/provider_adapter.cpp",
+        "interface/src/lowering_entrypoint.cpp",
+        "runtime/bubas_runtime.cpp",
+        "tools/bubas/commands/fmt_command.cpp"
+      ],
+      "headers": [
+        "sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
+        "sem/include/bucle/langs/bubas/sem/passes.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/dynamic_lowerer.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/runtime.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/postorder.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/default_visitor.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/visitor_api.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/context.hpp",
+        "lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
+        "interface/include/bucle/langs/bubas/interface/lowering_entrypoint.hpp",
+        "interface/include/bucle/langs/bubas/interface/provider_adapter.hpp",
+        "tools/bubas/commands/fmt_command.hpp"
+      ],
+      "resources": [
+        "manifest.json",
+        "readme.md",
+        "ast/bubas_ast.json",
+        "sem/bubas_sem.json",
+        "lowering/bubas_lower.json",
+        "fmt/bubas_fmt.json",
+        "grammar/bubas.bgsyn",
+        "grammar/modules/bubas_arithmetics.bgsyn",
+        "grammar/modules/bubas_statements.bgsyn",
+        "grammar/modules/bubas_strings.bgsyn",
+        "scaffold/sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
+        "scaffold/sem/src/json_hooks.cpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/bir_lowerer.hpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/context.hpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/default_visitor.hpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/postorder.hpp",
+        "scaffold/lowering/include/bucle/langs/bubas/lowering/visitor_api.hpp"
+      ]
+    },
+    "handwrittenBuildFiles": [
       "sem/src/json_hooks.cpp",
       "sem/src/passes.cpp",
-      "sem/include/bucle/langs/bubas/sem/json_hooks.hpp",
-      "sem/include/bucle/langs/bubas/sem/passes.hpp",
       "lowering/src/lower_hooks.cpp",
       "lowering/src/context.cpp",
       "lowering/src/bubas_runtime.cpp",
       "lowering/src/dynamic_lowerer.cpp",
       "lowering/src/bubas_lower_ops.cpp",
-      "lowering/include/bucle/langs/bubas/lowering/dynamic_lowerer.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/runtime.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/lower_hook_registry.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/postorder.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/default_visitor.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/visitor_api.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/context.hpp",
-      "lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp",
       "interface/src/bubas_control_panel.cpp",
       "interface/src/provider_adapter.cpp",
       "interface/src/lowering_entrypoint.cpp"
     ],
-    "generatedSources": [
+    "generatedBuildFiles": [
       "cmake/bubas_init.cmake",
       "sem/src/semantic_registry.generated.cpp",
       "sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp",
@@ -175,7 +236,20 @@
     ]
   },
 
+  "composition": {
+    "providerAdapter": "interface/src/provider_adapter.cpp",
+    "languageInit": "interface/src/bubas_control_panel.cpp",
+    "hardcodedLoweringEntrypoint": "interface/src/lowering_entrypoint.cpp",
+    "semanticRegistrar": "::bucle::langs::bubas::sem::registerBubasSemExtensions",
+    "dynamicLowerer": "::bucle::langs::bubas::lowering::bubas_dynamic_lower",
+    "runtimeRegistrar": "::bucle::runtime::registerBubasRuntime"
+  },
+
   "submit": {
+    "defaultArtifacts": [
+      "lexer", "parser", "ast", "sem", "lowering", "cmake", "tools", "fmt"
+    ],
+    "cleanup": "previous-index-only",
     "sourceRoot": "out/generated/languages/${language}",
     "destRoot": "languages/${language}",
     "artifacts": {
@@ -184,7 +258,6 @@
       "lowering":      { "from": "lowering",       "to": "lowering" },
       "lexer":         { "from": "lexer",          "to": "lexer"    },
       "parser":        { "from": "parser",         "to": "parser"   },
-      "init":          { "from": "init",           "to": "."        },
       "cmake":         { "from": "init/cmake",     "to": "cmake"    },
       "tools":         { "from": "tools",          "to": "tools"    },
       "fmt":           { "from": "fmt",            "to": "fmt"      }

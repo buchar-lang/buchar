@@ -73,9 +73,9 @@ Validation rules:
 - `handwrittenBuildFiles` must also be declared protected.
 - Generated build files must not collide with protected handwritten paths.
 
-PASCALLI uses this schema. Legacy BUBAS and BUCHAR manifests retain
-`integration.handwrittenSources` and `integration.generatedSources` until their
-migration stages.
+PASCALLI and BUBAS use this schema. The legacy BUCHAR manifest retains
+`integration.handwrittenSources` and `integration.generatedSources` until its
+migration stage.
 
 ### `*_sem.json` — `"extensions"` block
 
@@ -121,7 +121,7 @@ the hardcoded engine supplement, and the JSON `nodeHooks`.
 |---|---|---|
 | `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, and submit wiring |
 | `buchar` | `languages/buchar/manifest.json` | grammar-driven lexer/parser generation and submit wiring |
-| `bubas` | `languages/bubas/manifest.json` | grammar, AST, disabled semantic package entry, lowering (`bubas_lower.json` → generated `package.cpp` + `lowering_engine.cpp`), init, tools, and submit wiring |
+| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; grammar, AST, disabled semantic package entry, Tier C lowering (`bubas_lower.json` → generated `package.cpp` + `lowering_engine.cpp`), CMake, tools, and submit wiring |
 
 ## Source Mode Controls
 

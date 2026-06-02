@@ -18,10 +18,9 @@ Exits 0 if all checks pass; exits 1 on any failure.
 Usage:
     python tests/harness/python/check_regen_idempotence.py
 
-Artifacts submitted per language
-  (legacy languages exclude init because generated interface files collide):
+Artifacts submitted per language:
   PASCALLI: all (schema-v2 factory reset)
-  BUBAS:    lowering, sem, cmake, ast, lexer, parser, fmt
+  BUBAS:    all (schema-v2 factory reset)
   BUCHAR:   lowering, sem, cmake, ast, lexer, parser
 """
 
@@ -39,7 +38,7 @@ BUCLE = find_bucle()
 
 SAFE_ARTIFACTS: dict[str, list[str]] = {
     "pascalli": ["all"],
-    "bubas":    ["lowering", "sem", "cmake", "ast", "lexer", "parser", "fmt", "tools"],
+    "bubas":    ["all"],
     "buchar":   ["lowering", "sem", "cmake", "ast", "lexer", "parser", "tools"],
 }
 
@@ -83,8 +82,8 @@ def diff_snapshots(s1: dict, s2: dict) -> list[str]:
 def check_index_matches_stable(lang: str, safe_artifacts: list[str]) -> list[str]:
     """Compare src vs dst for entries in safe_artifacts only.
 
-    Filters out init entries whose current interface files collide with
-    handwritten files. Bootstrap stubs use a separate GR-3 inventory.
+    Filters out entries outside the selected artifacts. Bootstrap stubs use a
+    separate GR-3 inventory.
     After gen + submit, every safe-artifact src must match its dst.
     """
     index_path = (ROOT / "out" / "generated" / "languages" / lang

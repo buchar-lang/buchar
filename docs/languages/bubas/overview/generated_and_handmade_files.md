@@ -29,9 +29,9 @@ when the relevant manifest sections are enabled, and may be submitted to
 | lexer | `out/generated/languages/bubas/lexer/` | `languages/bubas/lexer/` |
 | parser | `out/generated/languages/bubas/parser/` | `languages/bubas/parser/` |
 | AST | `out/generated/languages/bubas/ast/` | `languages/bubas/ast/` |
-| semantic package/pass C++ | `out/generated/languages/bubas/sem/` when explicitly generated | `languages/bubas/sem/` |
+| semantic composition adapter | `out/generated/languages/bubas/sem/` | `languages/bubas/sem/` |
 | lowering package/engine C++ | `out/generated/languages/bubas/lowering/` | `languages/bubas/lowering/` |
-| init wiring | `out/generated/languages/bubas/init/` | `languages/bubas/` |
+| CMake wiring | `out/generated/languages/bubas/init/cmake/` | `languages/bubas/cmake/` |
 | tool scaffold | `out/generated/languages/bubas/tools/` | `languages/bubas/tools/` |
 | formatter C++ | `out/generated/languages/bubas/fmt/` | `languages/bubas/fmt/` |
 
@@ -90,9 +90,19 @@ lowering/src/package.cpp
 lowering/src/lowering_engine.cpp
 ```
 
-`bucle gen init --language bubas` emits the submit-safe interface and CMake
-files plus bootstrap scaffold files listed in
-[`Semantic and Lowering Wiring`](../../../references/architecture/semantic_and_lowering_wiring.md).
+`bucle gen init --language bubas` emits the submit-safe CMake fragment plus
+semantic and lowering composition adapters:
+
+```text
+init/cmake/bubas_init.cmake
+sem/include/bucle/langs/bubas/sem/semantic_registry.generated.hpp
+sem/src/semantic_registry.generated.cpp
+lowering/include/bucle/langs/bubas/lowering/lowering_registry.generated.hpp
+lowering/src/lowering_registry.generated.cpp
+```
+
+Protected interface files are handwritten. One-time scaffold files are emitted
+only by `bucle bootstrap --language bubas`.
 
 `bucle gen tools --language bubas` emits the ten cut-CLI files under
 `tools/bubas/`. `bucle gen fmt --language bubas` emits the two formatter headers
@@ -118,27 +128,19 @@ and three formatter sources under `fmt/`.
 | `languages/bubas/lowering/src/bubas_lower_ops.cpp` | Tier C lowering op implementations |
 | `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` | Tier C lowering op declarations |
 | `languages/bubas/lowering/src/lower_hooks.cpp` | lowering hook surface |
-| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | dynamic adapter, Tier C validator allowlists, and Tier C dispatcher |
+| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | dynamic adapter and Tier C dispatcher |
 | `languages/bubas/lowering/src/bubas_runtime.cpp` | linked LLVM runtime materializer registration |
 | `languages/bubas/interface/src/lowering_entrypoint.cpp` | hardcoded lowering entrypoint |
 | `languages/bubas/runtime/bubas_runtime.cpp` | separate C runtime source; not the linked LLVM materializer |
 
 ## Safe Regeneration
 
-Use targeted generation and submit commands:
+The schema-v2 factory-reset workflow is:
 
 ```text
-bucle gen lexer --language bubas
-bucle submit --language bubas --what lexer
-bucle gen parser --language bubas
-bucle submit --language bubas --what parser
-bucle gen ast --language bubas
-bucle submit --language bubas --what ast
-bucle gen lower --language bubas
-bucle submit --language bubas --what lowering
-bucle gen --language bubas --fmt on
-bucle submit --language bubas --what fmt
+bucle gen --language bubas
+bucle submit --language bubas --what all
 ```
 
 `--clean` removes only obsolete files listed by the previous submitted lock.
-Use targeted submits until generated `init` collisions are removed.
+Targeted generation and submission remain available for narrow changes.

@@ -147,9 +147,9 @@ Run the indexed-submit safety characterization:
 python tests/harness/python/check_gr0_submit_baseline.py
 ```
 
-This verifies that PASCALLI schema-v2 `submit --what all` succeeds without
-handwritten changes while legacy BUBAS and BUCHAR calls stop before handwritten
-overwrites. Disposable fixtures also prove the GR-2 preflight contract:
+This verifies that PASCALLI and BUBAS schema-v2 `submit --what all` succeed
+without handwritten changes while the legacy BUCHAR call stops before
+handwritten overwrite. Disposable fixtures also prove the GR-2 preflight contract:
 duplicate destinations, missing indexed sources, source and destination path
 escapes, and unsupported schemas are rejected before copy. The harness verifies
 previous-lock-only obsolete cleanup as well.

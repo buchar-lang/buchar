@@ -432,7 +432,7 @@ BUBAS has a minimal semantic package and language-owned Tier C lowering.
 
 | File | Purpose |
 |---|---|
-| `languages/bubas/manifest.json` | Generator inputs, output roots, and submit mappings. |
+| `languages/bubas/manifest.json` | Schema-v2 ownership, generator inputs, artifact policies, build inputs, composition entry points, and submit mappings. |
 | `languages/bubas/sem/bubas_sem.json` | Minimal semantic package with no passes. |
 | `languages/bubas/lowering/bubas_lower.json` | AST-node to Tier C/shared lowering op mapping. |
 
@@ -442,9 +442,8 @@ BUBAS has a minimal semantic package and language-owned Tier C lowering.
 `bubas_sem.json` contains no passes. Most current language meaning is enforced
 by grammar, AST shape, Tier C lowering, runtime behavior, and compile tests.
 
-The generated init control panel contains future pass aliases and a default
-plan, but missing factories are ignored by `PassManager`. They are reserved
-wiring, not implemented BUBAS semantics.
+The protected handwritten control panel intentionally registers no pass
+aliases or default plan until BUBAS has real semantic pass factories.
 
 ### BUBAS Lowering Wiring
 
@@ -456,10 +455,13 @@ bubas_lower.json
    -> bubas::lowering::ops::impl_* Tier C calls
    -> shared impl_lower_sequence_stmts call
 
+generated lowering_registry.generated.cpp
+-> registerDynamicLowerer("bubas", dynamic_lowerer.cpp adapter)
+-> registerLanguageOpcodes("bubas", bubas_lower.json tierCOpcodes)
+-> registerLangOpcodeDispatcher("bubas", dynamic_lowerer.cpp dispatcher)
+-> registerBubasRuntime()
+
 dynamic_lowerer.cpp
--> registerDynamicLowerer("bubas", ...)
--> registerLanguageOpcodes("bubas", exprOps, stmtOps)
--> registerLangOpcodeDispatcher("bubas", dispatcher)
 -> bubas::lowering::Context
 -> LoweringInterpreter
 -> Tier C dispatcher after generic dispatch
@@ -480,7 +482,7 @@ Handwritten BUBAS lowering/runtime files:
 | `languages/bubas/lowering/src/context.cpp` | BUBAS context implementation. |
 | `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` | Tier C op declarations. |
 | `languages/bubas/lowering/src/bubas_lower_ops.cpp` | Tier C op implementations. |
-| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | Dynamic adapter, Tier C validator allowlists, and Tier C dispatcher. |
+| `languages/bubas/lowering/src/dynamic_lowerer.cpp` | Dynamic adapter and Tier C dispatcher. |
 | `languages/bubas/lowering/src/bubas_runtime.cpp` | Linked LLVM runtime materializer registered with `registerLanguageRuntime`. |
 | `languages/bubas/interface/src/lowering_entrypoint.cpp` | Calls generated hardcoded lowering. |
 | `languages/bubas/lowering/src/lower_hooks.cpp` | Bootstrap hook surface. |
@@ -505,9 +507,10 @@ Generated lowering files are the four files emitted by `bucle gen lower`.
 Use this sequence when wiring semantic analysis and lowering for a new
 language.
 
-1. Add `languages/<lang>/manifest.json` with `sem`, `lower`, `init`,
-   `scaffold`, and `submit.artifacts` entries. Keep JSON contracts under the
-   language tree.
+1. Add a schema-v2 `languages/<lang>/manifest.json` with canonical `inputs`,
+   generated `artifacts`, protected `ownership`, explicit `composition`,
+   `sem`, `lower`, `init`, `scaffold`, and `submit.artifacts` entries. Keep
+   JSON contracts under the language tree.
 2. Add `<lang>_sem.json`. Use shared semantic ops where possible. Add a
    handwritten semantic hook only when the declarative vocabulary cannot
    express the rule.
@@ -525,7 +528,8 @@ language.
    hardcoded calls to the same Tier C ops and selects the context subclass.
 7. Run `bucle gen sem --language <lang>` and
    `bucle gen lower --language <lang>`. Inspect generated package and engine
-   output, then submit only the intended artifacts.
+   output. Use targeted submit for a narrow change or `--what all` for a
+   schema-v2 factory reset.
 8. Run `bucle gen init --language <lang>` for ordinary integration wiring.
    For a newly created language only, run
    `bucle bootstrap --language <lang>` to create handwritten starting files.

@@ -29,7 +29,7 @@ EXPECTED_ARTIFACTS = {
         "parser", "sem", "tools",
     },
     "bubas": {
-        "ast", "cmake", "fmt", "init", "lexer", "lowering",
+        "ast", "cmake", "fmt", "lexer", "lowering",
         "parser", "sem", "tools",
     },
     "buchar": {

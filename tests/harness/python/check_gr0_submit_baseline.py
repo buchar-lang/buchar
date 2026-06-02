@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GR-0/GR-2 regression checks for the indexed submit command.
 
-This harness proves that schema-v2 PASCALLI full submission preserves
+This harness proves that schema-v2 PASCALLI and BUBAS full submission preserves
 handwritten files while legacy languages reject collisions, then uses
 disposable fixture paths to verify strict indexed-submit preflight and
 previous-lock-only cleanup.
@@ -22,6 +22,7 @@ from harness_common import ROOT, find_bucle
 
 BUCLE = find_bucle()
 LANGUAGES = ("pascalli", "bubas", "buchar")
+FACTORY_RESET_LANGUAGES = {"pascalli", "bubas"}
 FIXTURE_LANG = "__gr0_submit_fixture"
 FIXTURE_GEN_ROOT = ROOT / "out" / "generated" / "languages" / FIXTURE_LANG
 FIXTURE_STABLE_ROOT = ROOT / "languages" / FIXTURE_LANG
@@ -132,9 +133,9 @@ def check_real_submit_all_guarded() -> bool:
         before = handwritten_hashes(lang)
         rc, _out, err = run([BUCLE, "submit", "--language", lang, "--what", "all"])
         after = handwritten_hashes(lang)
-        if lang == "pascalli" and rc == 0 and before == after:
+        if lang in FACTORY_RESET_LANGUAGES and rc == 0 and before == after:
             print(f"  [OK]   {lang}: schema-v2 factory reset preserved handwritten files")
-        elif lang == "pascalli":
+        elif lang in FACTORY_RESET_LANGUAGES:
             print(f"  [FAIL] {lang}: schema-v2 factory reset failed")
             print(err.rstrip())
             ok = False
