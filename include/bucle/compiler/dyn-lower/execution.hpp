@@ -29,6 +29,8 @@ struct LoweringExecutionOptions {
   // Set true for languages with no semantic pass (e.g. BUBAS). Dynamic mode
   // will use an empty sem::Context instead of failing when sem is null.
   bool allowNullSem = false;
+  // Source file path for positioned error messages (set by the compile engine).
+  std::string sourcePath;
 };
 
 // Signature for a language-specific dynamic lowering function.

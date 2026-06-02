@@ -11,5 +11,8 @@ void buchar_lower_ast_to_bir_entrypoint(
     const ::bucle::ast::BaseASTNode& root,
     ::bucle::bir::Module&            mod,
     const ::bucle::lowering::ASTLoweringOptions& opts) {
-  ::bucle::langs::buchar::lowering::generated_lower_entry(root, mod, opts.sem);
+  std::string err = ::bucle::langs::buchar::lowering::generated_lower_entry_checked(
+      root, mod, opts.sem, opts.sourcePath);
+  if (!err.empty() && opts.lowerErrorOut)
+    *opts.lowerErrorOut = std::move(err);
 }

@@ -12,6 +12,8 @@
 #include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/compiler/sem/context.hpp>
 
+#include <string>
+
 namespace bucle::langs::buchar::lowering {
 
 // Entry point for the compiled-in (--hardcoded) lowering path.
@@ -20,6 +22,14 @@ void generated_lower_entry(
     const ::bucle::ast::BaseASTNode& root,
     ::bucle::bir::Module& mod,
     const ::bucle::sem::Context* sem);
+
+// Same as generated_lower_entry but returns any fatal lowering error
+// (empty string = success). sourcePath is embedded in the error string.
+std::string generated_lower_entry_checked(
+    const ::bucle::ast::BaseASTNode& root,
+    ::bucle::bir::Module& mod,
+    const ::bucle::sem::Context* sem,
+    const std::string& sourcePath = {});
 
 } // namespace bucle::langs::buchar::lowering
 

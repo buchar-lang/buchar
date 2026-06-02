@@ -767,7 +767,8 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "#include <bucle/compiler/frontend/ast/ast_kernel.hpp>\n";
   os << "#include <bucle/compiler/bir/module.hpp>\n";
   os << "#include <bucle/compiler/dyn-lower/context.hpp>\n";
-  os << "#include <bucle/compiler/sem/context.hpp>\n\n";
+  os << "#include <bucle/compiler/sem/context.hpp>\n";
+  os << "#include <string>\n\n";
   os << "namespace " << pkg.cppNamespace << " {\n\n";
   os << "// Entry point for the compiled-in (--hardcoded) lowering path.\n";
   os << "// Drives AST -> BIR via a generated visitor; no interpreter overhead.\n";
@@ -775,6 +776,13 @@ std::string emit_lower_engine_header(const ::bucle::lower::LoweringPackage& pkg,
   os << "    const ::bucle::ast::BaseASTNode& root,\n";
   os << "    ::bucle::bir::Module& mod,\n";
   os << "    const ::bucle::sem::Context* sem);\n\n";
+  os << "// Same as generated_lower_entry but returns any fatal lowering error\n";
+  os << "// (empty = success). sourcePath is embedded in the error for diagnostics.\n";
+  os << "std::string generated_lower_entry_checked(\n";
+  os << "    const ::bucle::ast::BaseASTNode& root,\n";
+  os << "    ::bucle::bir::Module& mod,\n";
+  os << "    const ::bucle::sem::Context* sem,\n";
+  os << "    const std::string& sourcePath = {});\n\n";
   os << "} // namespace " << pkg.cppNamespace << "\n\n";
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
   return os.str();

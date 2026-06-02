@@ -240,12 +240,51 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
     lowerOpts.mode                 = to_lower_mode(opt.mode);
     lowerOpts.loweringContractPath = loweringContractPath;
     lowerOpts.sem                  = &semResult.sem;
+    lowerOpts.sourcePath           = baseInputPath;
 
     std::string lowerErr;
     if (!::bucle::lower::runLoweringPipeline(root, lowerOpts, birMod, lowerErr)) {
-      std::cerr << "AST -> BIR lowering failed";
-      if (!lowerErr.empty()) std::cerr << ": " << lowerErr;
-      std::cerr << "\n";
+      if (lowerErr.empty()) {
+        std::cerr << "AST -> BIR lowering failed\n";
+      } else {
+        // lowerErr format (when positioned): "path:line:col: error: message"
+        // Parse line number to show source caret, mirroring the sem error display.
+        std::cerr << lowerErr << "\n";
+        // Try to extract line/col by splitting from the right (robust on Windows paths).
+        uint32_t diagLine = 0;
+        uint32_t diagCol  = 0;
+        {
+          // Remove the ": error: message" suffix to isolate "path:line:col"
+          const std::string marker = ": error: ";
+          const auto mpos = lowerErr.find(marker);
+          if (mpos != std::string::npos) {
+            const std::string prefix = lowerErr.substr(0, mpos);  // "path:line:col"
+            const auto c2 = prefix.rfind(':');
+            if (c2 != std::string::npos) {
+              const auto c1 = prefix.rfind(':', c2 - 1);
+              if (c1 != std::string::npos) {
+                try {
+                  diagLine = static_cast<uint32_t>(std::stoul(prefix.substr(c1 + 1, c2 - c1 - 1)));
+                  diagCol  = static_cast<uint32_t>(std::stoul(prefix.substr(c2 + 1)));
+                } catch (...) {}
+              }
+            }
+          }
+        }
+        if (diagLine > 0 && !baseInputPath.empty()) {
+          std::ifstream sf(baseInputPath);
+          std::vector<std::string> srcLines;
+          std::string ln;
+          while (std::getline(sf, ln)) srcLines.push_back(ln);
+          const std::size_t row = static_cast<std::size_t>(diagLine);
+          if (row >= 1 && row <= srcLines.size()) {
+            std::cerr << srcLines[row - 1] << "\n";
+            const int col = std::max(1, static_cast<int>(diagCol));
+            std::cerr << std::string(static_cast<std::size_t>(col - 1), ' ')
+                      << "^\n";
+          }
+        }
+      }
       return 6;
     }
   }

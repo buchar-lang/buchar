@@ -11,6 +11,7 @@
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/dyn-lower/context.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <string>
 
 namespace bucle::langs::bubas::lowering {
 
@@ -20,6 +21,14 @@ void generated_lower_entry(
     const ::bucle::ast::BaseASTNode& root,
     ::bucle::bir::Module& mod,
     const ::bucle::sem::Context* sem);
+
+// Same as generated_lower_entry but returns any fatal lowering error
+// (empty = success). sourcePath is embedded in the error for diagnostics.
+std::string generated_lower_entry_checked(
+    const ::bucle::ast::BaseASTNode& root,
+    ::bucle::bir::Module& mod,
+    const ::bucle::sem::Context* sem,
+    const std::string& sourcePath = {});
 
 } // namespace bucle::langs::bubas::lowering
 

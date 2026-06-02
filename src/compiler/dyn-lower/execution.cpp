@@ -41,13 +41,17 @@ bool run_hardcoded(const ::bucle::ast::BaseASTNode& root,
                    ::bucle::bir::Module& out,
                    std::string& err) {
   ::bucle::lowering::ASTLoweringOptions lo;
-  lo.languageKey = opts.languageKey;
-  lo.sem = opts.sem;
+  lo.languageKey   = opts.languageKey;
+  lo.sem           = opts.sem;
+  lo.sourcePath    = opts.sourcePath;
+  std::string lowerErr;
+  lo.lowerErrorOut = &lowerErr;
   if (!::bucle::lowering::hasAstToBirLowerer(opts.languageKey)) {
     err = "No AST->BIR lowerer registered for language: " + opts.languageKey;
     return false;
   }
   ::bucle::lowering::lowerASTtoBIR(root, out, lo);
+  if (!lowerErr.empty()) { err = lowerErr; return false; }
   err.clear();
   return true;
 }
@@ -77,11 +81,13 @@ bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
   }
 
   // If a pre-built package is registered, use it (no JSON file needed).
+  // Copy to allow stamping sourcePath without modifying the shared pre-built instance.
   {
     std::lock_guard<std::mutex> lock(getPrebuiltMutex());
     auto it = getPrebuiltMap().find(opts.languageKey);
     if (it != getPrebuiltMap().end() && it->second) {
-      const LoweringPackage& pkg = it->second();
+      LoweringPackage pkg = it->second();
+      pkg.sourcePath = opts.sourcePath;
       return fn(root, semRef, out, pkg, err);
     }
   }
@@ -99,6 +105,7 @@ bool run_dynamic(const ::bucle::ast::BaseASTNode& root,
   if (!validateLoweringPackage(package, &err))
     return false;
 
+  package.sourcePath = opts.sourcePath;
   return fn(root, semRef, out, package, err);
 }
 

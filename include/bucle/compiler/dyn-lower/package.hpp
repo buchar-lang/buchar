@@ -34,6 +34,8 @@ struct LoweringPackage {
   nlohmann::json hooksDecl  = nlohmann::json::object();
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw = nlohmann::json::object();
+  // Runtime-only: source file path injected by the pipeline for error messages.
+  std::string sourcePath;
 };
 
 bool loadLoweringPackage(const nlohmann::json& source,

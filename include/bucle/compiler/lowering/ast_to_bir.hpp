@@ -21,6 +21,9 @@ namespace bucle::lowering {
 struct ASTLoweringOptions {
   std::string languageKey;
   const bucle::sem::Context* sem = nullptr;
+  std::string sourcePath;                // source file path for error messages
+  // Output: receives a fatal lowering error from the language lowerer.
+  std::string* lowerErrorOut = nullptr;
   // future: policy knobs (boolCoercion, divMode, fpFlags, etc.)
 };
 

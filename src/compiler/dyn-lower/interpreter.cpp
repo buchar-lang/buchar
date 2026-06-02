@@ -214,6 +214,7 @@ void LoweringInterpreter::execHook(const LoweringNodeHook& hook, const ::bucle::
   if (!err_.empty()) return;
   for (const auto& step : hook.steps) {
     if (!execStep(step, node)) return;
+    if (!C_.lowerError.empty()) { err_ = C_.lowerError; return; }
   }
   if (!hook.hook.empty())
     err_ = "Lowering escape hook not available in shared interpreter: " + hook.hook;

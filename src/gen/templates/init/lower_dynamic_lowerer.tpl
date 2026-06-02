@@ -13,6 +13,7 @@ bool {{LANG}}_dynamic_lower(const ::bucle::ast::BaseASTNode& root,
                              const ::bucle::lower::LoweringPackage& package,
                              std::string& err) {
   ::bucle::lower::LoweringContext C(out, &sem);
+  C.sourcePath = package.sourcePath;
   ::bucle::lower::LoweringInterpreter interp(C, package);
   return interp.lower(root, err);
 }

@@ -72,6 +72,14 @@ struct LoweringContext {
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;
 
+  // Source file path for error messages (empty = unknown).
+  std::string sourcePath;
+
+  // Fatal lowering error. When non-empty the dynamic interpreter stops and
+  // the hardcoded path propagates via generated_lower_entry_checked.
+  // Format (when sourcePath is set): "path:line:col: error: message"
+  std::string lowerError;
+
   // Returns the identifier case-sensitivity policy from the semantic context,
   // defaulting to case-sensitive when no context is available.
   bool identifiersCaseSensitive() const {
