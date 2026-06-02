@@ -211,14 +211,15 @@ bucle gen --language <lang>
 
 ### Step 2 — Submit available artifacts
 
-Do NOT use `--what all` if any artifact sections (e.g. `lowering`, `sem`) do not have
-generated output yet. Submit available artifacts individually:
+For a schema-v2 manifest with complete enabled emitters, submit the exact
+inventory with `--what all`. During initial bring-up, submit available artifacts
+individually:
 
 ```
 bucle submit --language <lang> --what ast
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
-bucle submit --language <lang> --what init
+bucle submit --language <lang> --what cmake
 bucle bootstrap --language <lang>
 bucle submit --language <lang> --what tools
 ```
@@ -434,7 +435,7 @@ bucle gen --language <lang>
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
 bucle submit --language <lang> --what ast
-bucle submit --language <lang> --what init
+bucle submit --language <lang> --what cmake
 bucle bootstrap --language <lang>
 bucle submit --language <lang> --what tools
 

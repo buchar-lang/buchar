@@ -237,16 +237,21 @@ Language manifests describe generated roots and submit mappings:
 * `submit.destRoot`
 * `submit.artifacts`
 
-The artifact names are manifest-defined. Common names include:
+The artifact names are manifest-defined. Schema-v2 ordinary generation uses:
 
 * `ast`
 * `sem`
 * `lowering`
 * `lexer`
 * `parser`
-* `init`
+* `cmake`
 * `tools`
 * `fmt`
+
+See [Language Generation and Submit Contract](language_generation_contract.md)
+for the exact reset sequence and
+[JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md)
+for accepted manifest and package keys.
 
 ## Bootstrap Policy
 

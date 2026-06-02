@@ -26,10 +26,12 @@ For general BUCLE infrastructure work, read:
 - `docs/references/development/session_bootstrap_reference.md`
 - `docs/references/development/common_entry_points.md`
 - `docs/references/architecture/source_of_truth_map.md`
+- `docs/references/architecture/language_generation_contract.md`
+- `docs/references/language-integration/json_sources_of_truth_reference.md`
 - `docs/references/architecture/dynamic_vs_hardcoded_modes.md`
 - `docs/references/architecture/parity_and_validation.md`
 
-For language-specific Pascalli or BUBAS work, read:
+For language-specific PASCALLI, BUBAS, or BUCHAR work, read:
 
 - `docs/languages/agent_session_quickstart.md`
 - `docs/languages/source_of_truth_hierarchy.md`
@@ -539,25 +541,25 @@ Before inventing a new manual workflow, inspect:
 - `languages/*/tests/scripts/windows/`
 - `tests/harness/python/`
 
-### `bucle submit` — safe usage rules
+### `bucle submit` — indexed safety rules
 
-**Never use `--clean` with `--what all`.**
-`--clean` erases entire destination subdirectories before copying generated artifacts.
-A language tree contains canonical source files that are never generated and therefore
-not restored by submit: lowering infrastructure (`context.cpp`, `bir_lowerer.cpp`,
-`lower_hooks.cpp`, `dynamic_lowerer.cpp` and headers), `interface/`, `tools/`, `grammar/`,
-`includes/`, `manifest.json`. These are silently destroyed and can only be recovered via
-`git restore`. The batch scripts in `src/scripts/windows/generators/` use `--clean` by
-default — do not invoke them verbatim.
+Read `docs/references/architecture/language_generation_contract.md` before
+changing generation or submit behavior.
 
-Safe submit patterns:
+Schema-v2 PASCALLI, BUBAS, and BUCHAR support:
 
-- **Lowering-only change:** `bucle submit --language <lang> --what lowering`
-- **Sem-only change:** `bucle submit --language <lang> --what sem`
-- **Full regeneration without canonical file risk:** `bucle submit --language <lang> --what all`
-  (no `--clean`) — overwrites generated files in place, leaves canonical files untouched.
-- **`--backup`:** also unsafe on Windows due to recursive path length exceeding MAX_PATH;
-  do not use.
+```text
+bucle gen --language <lang>
+bucle submit --language <lang> --what all
+```
+
+`bucle submit` copies only records from `generated_files.json`. Optional
+`--clean` removes only obsolete selected-artifact files listed by the previous
+stable lock; it never recursively deletes directories or unindexed files.
+`bucle submit` has no `--backup` option. Use Git for history.
+
+Use `bucle bootstrap --language <lang>` only to create one-time handwritten
+starting files for a new language. It is not part of ordinary regeneration.
 
 ## Validation rules by change type
 

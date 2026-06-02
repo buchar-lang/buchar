@@ -5,7 +5,12 @@ context compaction. It is a short routing guide, not a replacement for source.
 
 ## First Reads
 
-For any Pascalli or BUBAS task, read in this order:
+For any PASCALLI, BUBAS, or BUCHAR task, first read:
+
+* `docs/references/architecture/language_generation_contract.md`
+* `docs/references/language-integration/json_sources_of_truth_reference.md`
+
+Then read in this order:
 
 1. `docs/to-do.md` and `docs/done.md` for current implementation status.
 2. `docs/languages/<language>/overview/implementation_status.md`.
@@ -47,6 +52,9 @@ If the task is Pascalli-specific, start at
 
 If the task is BUBAS-specific, start at
 `docs/languages/bubas/readme.md`.
+
+If the task is BUCHAR-specific, start at
+`docs/languages/buchar/readme.md`.
 
 If the task compares both languages, read
 `docs/languages/source_of_truth_hierarchy.md` and

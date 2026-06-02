@@ -5,6 +5,10 @@ infrastructure to the language-owned PASCALLI, BUBAS, and BUCHAR wiring. It cove
 dynamic and hardcoded compilation, generated files, handwritten files,
 registrars, JSON sources of truth, and CMake integration.
 
+For the exact regeneration contract and accepted JSON fields, read
+[Language Generation and Submit Contract](language_generation_contract.md) and
+[JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md).
+
 ## Pipeline
 
 Both compile modes enter the shared orchestration in

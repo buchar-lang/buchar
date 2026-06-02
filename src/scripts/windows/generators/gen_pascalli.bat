@@ -5,7 +5,7 @@ echo STARTING pascalli generation...
 setlocal EnableDelayedExpansion
 
 rem =============================================================================
-rem Generate Buchar (lexer + parser) using manifest-driven `buchar gen`
+rem Generate all manifest-enabled PASCALLI artifacts using `bucle gen`
 rem =============================================================================
 
 rem ---- Build config where buchar.exe lives ------------------------------------
@@ -22,9 +22,6 @@ set "GEN_PARSER="
 
 rem Verbosity override (empty = manifest default)
 set "VERBOSITY="
-
-rem Dry run (just show what would be generated; empty = off)
-set "DRYRUN="
 
 rem =============================================================================
 rem Resolve paths
@@ -63,8 +60,6 @@ if /i "%GEN_PARSER%"=="ON"  set "ARGS=%ARGS% --parser ON"
 if /i "%GEN_PARSER%"=="OFF" set "ARGS=%ARGS% --parser OFF"
 
 if defined VERBOSITY set "ARGS=%ARGS% --verbosity %VERBOSITY%"
-if defined DRYRUN    set "ARGS=%ARGS% --dry-run"
-
 rem =============================================================================
 rem Run
 rem =============================================================================

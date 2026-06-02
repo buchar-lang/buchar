@@ -5,6 +5,8 @@ This page describes the safe workflow for generated language artifacts.
 Related references:
 
 * [Generated Outputs Policy](../architecture/generated_outputs_policy.md)
+* [Language Generation and Submit Contract](../architecture/language_generation_contract.md)
+* [JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md)
 * [Language Manifest Reference](../language-integration/language_manifest_reference.md)
 * [Source Mode Reference](../language-integration/source_mode_reference.md)
 * [Validation Commands](validation_commands.md)
@@ -63,7 +65,6 @@ bucle submit --language <lang> --what lowering
 bucle submit --language <lang> --what cmake
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
-bucle submit --language <lang> --what init
 bucle submit --language <lang> --what tools
 ```
 
@@ -149,8 +150,9 @@ Use `--dry-run --force` to review potential overwrites on an established tree.
 
 1. Edit generator templates or language manifest/tool metadata.
 2. Run `bucle gen init` or `bucle gen tools`.
-3. Submit `init` or `tools` as needed. Use `bucle bootstrap` only when creating
-   a new language tree.
+3. Submit `cmake`, `sem`, `lowering`, or `tools` as needed. Init emits the CMake
+   fragment and the sem/lowering composition adapters. Use `bucle bootstrap`
+   only when creating a new language tree.
 4. Rebuild `bucle` and the affected cut CLI.
 5. Smoke-test the affected command.
 

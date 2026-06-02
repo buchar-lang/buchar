@@ -62,8 +62,9 @@ is real and both languages benefit.
 
 Generated artifacts must be regenerated after changes to grammar, AST, semantic
 contracts, lowering contracts, or generator code. `bucle submit --clean`
-removes only obsolete files listed by the previous submitted lock. Use targeted
-submits until the remaining generated `init` collisions are removed.
+removes only obsolete files listed by the previous submitted lock. Schema-v2
+PASCALLI, BUBAS, and BUCHAR support full `--what all` factory reset. Use
+targeted submits for narrow changes.
 
 ## 5. Validate
 

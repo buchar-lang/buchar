@@ -8,6 +8,9 @@ The command copies only files listed by the schema-versioned
 `generated_files.json` emitted by `bucle gen`. It never recursively scans or
 deletes language directories.
 
+See [Language Generation and Submit Contract](../references/architecture/language_generation_contract.md)
+for the complete schema-v2 ownership and factory-reset contract.
+
 ## Usage
 
 ```text

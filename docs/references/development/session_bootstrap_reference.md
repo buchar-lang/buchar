@@ -26,7 +26,10 @@ Read the reference page for the layer you are about to touch:
 * LLVM references for BIR-to-LLVM, runtime, object, executable, and unit linkage
 
 For generated outputs, read
-[Regeneration Workflow](regeneration_workflow.md) before editing or submitting.
+[Language Generation and Submit Contract](../architecture/language_generation_contract.md)
+and [JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md)
+before editing or submitting. Use
+[Regeneration Workflow](regeneration_workflow.md) for the task sequence.
 
 ## Source-of-Truth Rules
 

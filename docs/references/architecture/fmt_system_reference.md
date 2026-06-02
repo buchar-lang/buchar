@@ -80,8 +80,8 @@ user to pass explicit flags.
 
 ## Adding a formatter for a new language
 
-1. Create `languages/<lang>/fmt/<lang>_fmt.json` with a `hooks` array (one entry per AST node
-   type) and a `defaults` object.
+1. Create `languages/<lang>/fmt/<lang>_fmt.json` with a `nodes` object (one key per AST node
+   type), an `operatorPrecedence` object, and a `defaults` object.
 2. Run `bucle gen --language <lang> --fmt on` to generate the formatter C++ files.
 3. Run `bucle submit --language <lang> --what fmt` to copy generated files into the stable tree.
 4. Add the `fmt` OBJECT library to `CMakeLists.txt` (copy the `pascalli_fmt` block, substitute

@@ -39,7 +39,7 @@ bucle gen sem --language pascalli
 # Generate only lowering engine
 bucle gen lower --language pascalli
 
-# Generate only the init wiring (control panel, provider adapter, CMake, scaffold stubs)
+# Generate only schema-v2 CMake and composition-adapter wiring
 bucle gen init --language pascalli
 
 # Generate CLI tool layer (lex, parse, compile commands)
@@ -81,7 +81,8 @@ bucle gen --language pascalli --print --dump-ir --dump-only
   Override manifest parser generation enablement.
 
 * `--init <ON|OFF>`
-  Override manifest init (control-panel / provider-adapter / CMake / scaffold stubs) generation enablement.
+  Override manifest init generation enablement. For schema-v2 languages this
+  emits CMake and sem/lowering composition adapters.
 
 * `--tools <ON|OFF>`
   Override manifest tools (CLI commands) generation enablement.
@@ -312,7 +313,9 @@ bucle submit --language pascalli --what sem
 bucle submit --language pascalli --what lowering
 bucle submit --language pascalli --what lexer
 bucle submit --language pascalli --what parser
-bucle submit --language pascalli --what init          # ordinary init wiring
+bucle submit --language pascalli --what cmake         # generated CMake fragment
+bucle submit --language pascalli --what sem           # includes sem composition adapter
+bucle submit --language pascalli --what lowering      # includes lowering composition adapter
 bucle submit --language pascalli --what tools         # CLI tool layer
 
 # Create handwritten starting files for a new language only
@@ -324,6 +327,9 @@ CMake source mode controls which copy is compiled:
 * `BUCLE_LANG_<LANG>_SOURCE=Dev|Stable`
 * `BUCLE_LANG_<LANG>_AST_SOURCE=Dev|Stable`
 * `BUCLE_LANG_<LANG>_SEM_SOURCE=Dev|Stable`
+
+See [Language Generation and Submit Contract](../references/architecture/language_generation_contract.md)
+for the exact schema-v2 reset sequence and protected ownership boundary.
 
 ## Exit codes
 

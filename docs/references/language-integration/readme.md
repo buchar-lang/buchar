@@ -6,6 +6,8 @@ manifests, providers, source modes, and per-language pipeline wiring.
 ## References
 
 * [Language Manifest Reference](language_manifest_reference.md)
+* [JSON Sources of Truth Reference](json_sources_of_truth_reference.md)
+* [Language Generation and Submit Contract](../architecture/language_generation_contract.md)
 * [Provider Registry Reference](provider_registry_reference.md)
 * [Source Mode Reference](source_mode_reference.md)
 * [Pascalli Pipeline Reference](pascalli_pipeline_reference.md)

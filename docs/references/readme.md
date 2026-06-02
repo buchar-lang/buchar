@@ -14,6 +14,7 @@ task recipes in `docs/howto/`.
 * [`architecture/dynamic_vs_hardcoded_modes.md`](./architecture/dynamic_vs_hardcoded_modes.md)
 * [`architecture/source_of_truth_map.md`](./architecture/source_of_truth_map.md)
 * [`architecture/generated_outputs_policy.md`](./architecture/generated_outputs_policy.md)
+* [`architecture/language_generation_contract.md`](./architecture/language_generation_contract.md)
 * [`architecture/semantic_and_lowering_wiring.md`](./architecture/semantic_and_lowering_wiring.md)
 * [`architecture/parity_and_validation.md`](./architecture/parity_and_validation.md)
 
@@ -78,6 +79,7 @@ task recipes in `docs/howto/`.
 
 * [`language-integration/readme.md`](./language-integration/readme.md)
 * [`language-integration/language_manifest_reference.md`](./language-integration/language_manifest_reference.md)
+* [`language-integration/json_sources_of_truth_reference.md`](./language-integration/json_sources_of_truth_reference.md)
 * [`language-integration/provider_registry_reference.md`](./language-integration/provider_registry_reference.md)
 * [`language-integration/source_mode_reference.md`](./language-integration/source_mode_reference.md)
 * [`language-integration/pascalli_pipeline_reference.md`](./language-integration/pascalli_pipeline_reference.md)

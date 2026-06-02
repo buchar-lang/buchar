@@ -8,6 +8,8 @@ Related references:
 * [Session Bootstrap Reference](session_bootstrap_reference.md)
 * [Source of Truth Map](../architecture/source_of_truth_map.md)
 * [Semantic and Lowering Wiring](../architecture/semantic_and_lowering_wiring.md)
+* [Language Generation and Submit Contract](../architecture/language_generation_contract.md)
+* [JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md)
 * [Source Mode Reference](../language-integration/source_mode_reference.md)
 * [Validation Commands](validation_commands.md)
 

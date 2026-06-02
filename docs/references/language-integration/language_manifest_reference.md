@@ -16,6 +16,8 @@ Related references:
 * [Provider Registry Reference](provider_registry_reference.md)
 * [Semantic Package Reference](../semantics/semantic_package_reference.md)
 * [Lowering Package Reference](../lowering/lowering_package_reference.md)
+* [JSON Sources of Truth Reference](json_sources_of_truth_reference.md)
+* [Language Generation and Submit Contract](../architecture/language_generation_contract.md)
 
 ## Top-Level Fields
 
@@ -52,10 +54,10 @@ Schema-v2 manifests declare:
 
 PASCALLI, BUBAS, and BUCHAR are migrated examples.
 
-Not every language has every section. `pascalli` has AST, semantic, and
-lowering sections. `buchar` currently has grammar, generator, and submit
-sections in the manifest and keeps more of its pipeline as language-tree C++.
-`bubas` has grammar and AST integration but disables semantic generation.
+Not every language has every section. `pascalli` has AST, semantic, lowering,
+and formatter sections. `bubas` has AST, lowering, and formatter generation but
+disables semantic package generation. `buchar` has AST, semantic, and lowering
+generation but does not yet configure a formatter.
 
 ## Grammar Section
 

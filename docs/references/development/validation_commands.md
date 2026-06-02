@@ -186,7 +186,7 @@ bucle submit --language <lang> --what sem
 bucle submit --language <lang> --what lowering
 bucle submit --language <lang> --what lexer
 bucle submit --language <lang> --what parser
-bucle submit --language <lang> --what init
+bucle submit --language <lang> --what cmake
 bucle submit --language <lang> --what tools
 ```
 

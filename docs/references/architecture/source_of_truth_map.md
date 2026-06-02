@@ -6,6 +6,10 @@ their canonical source files.
 Generated development outputs are useful for inspection, but they are not the
 final source of truth.
 
+For the exact schema-v2 workflow, read
+[Language Generation and Submit Contract](language_generation_contract.md) and
+[JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md).
+
 ## Source Files
 
 * `CMakeLists.txt`

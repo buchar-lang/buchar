@@ -9,7 +9,7 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ### GEN-RESET - Safe language factory reset and JSON-owned integration wiring
 
-**Status:** active architecture and implementation roadmap.
+**Status:** GR-0 through GR-9 implemented and validated.
 
 **Audit baseline:** A follow-up audit of PASCALLI, BUBAS, BUCHAR, and the shared
 BUCLE generator infrastructure found that the earlier GEN phases improved
@@ -82,9 +82,8 @@ The submit command is now safe as a full workflow for all three languages.
   `bucle submit --language <lang> --what all`.
 - Use `bucle bootstrap --language <lang>` only for initial language creation,
   never as an ordinary regeneration step.
-- `--clean` is previous-lock-only after GR-2, but keep using targeted submits
-  until generated interface wrappers are separated from protected control
-  panels.
+- `--clean` is previous-lock-only after GR-2. Use targeted submits for narrow
+  changes or `--what all` for a schema-v2 factory reset.
 - Treat files under `out/generated/` as disposable development outputs.
 - Make final fixes in manifests, JSON contracts, generator emitters, submit
   logic, templates, or handwritten language sources as appropriate.
@@ -277,9 +276,9 @@ Current exact inventory counts:
 
 | Language | Exact generated records |
 | --- | ---: |
-| PASCALLI | 75 |
-| BUBAS | 46 |
-| BUCHAR | 56 |
+| PASCALLI | 74 |
+| BUBAS | 45 |
+| BUCHAR | 55 |
 
 Implementation notes:
 
@@ -511,6 +510,16 @@ Exit criteria:
 
 Goal: prove the final workflow and update operator guidance.
 
+- **Status: complete.** Implemented and validated on June 2, 2026.
+- Add the exact ordinary generation, indexed submit, optional cleanup, and
+  separate one-time bootstrap contract at
+  `docs/references/architecture/language_generation_contract.md`.
+- Add the concise JSON key/value reference, loader-enforced rules, operational
+  inventory schemas, and PASCALLI/BUBAS/BUCHAR profiles at
+  `docs/references/language-integration/json_sources_of_truth_reference.md`.
+- Link both references from `AGENTS.md`, `CLAUDE.md`, and the session bootstrap
+  layer so an agent loads the contract before source scans.
+
 - Run for each language:
 
 ```text
@@ -537,6 +546,25 @@ python tests/buchar/harness/run_compile.py
   generator scripts.
 - Remove obsolete warnings and targeted-workflow exceptions after the full
   reset workflow is proven.
+
+Validated:
+
+```text
+python tests/harness/python/check_gr0_submit_baseline.py
+python tests/harness/python/check_gr1_inventory.py
+python tests/harness/python/check_gr3_bootstrap.py
+python tests/harness/python/check_regen_idempotence.py
+python tests/harness/python/check_gr0_configure_baseline.py
+python tests/harness/python/run_sem.py
+python tests/harness/python/test.py bubas compile
+python tests/buchar/harness/run_compile.py
+python tests/pascalli/fmt/run_fmt.py
+python tests/bubas/fmt/run_fmt.py
+```
+
+The Stable and Dev release presets configured and built `bucle`, `pascalli`,
+`bubas`, and `buchar`. All six Windows generator/submit wrappers executed
+successfully.
 
 Exit criteria:
 
