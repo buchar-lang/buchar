@@ -134,7 +134,8 @@ static bool buchar_collect_decls_process(
   (void)_s; (void)encl;
   // rule: declare_let_value
   if (nmatch(node, "LetValueDeclASTNode")) {
-      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true);
+      { static constexpr bool kMut_NAME = false;
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
       return true;
   }
   // rule: declare_var_value

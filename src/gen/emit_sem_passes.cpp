@@ -381,9 +381,21 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
                         && literal_bool(args["recordDeclIdentifier"]);
     const std::string scopeExpr = emit_scope_expr(
         args.contains("scope") ? args["scope"] : Json{});
-    os << I << NS << "impl_sem_declare_symbol(_s, "
-       << ::bucle::gen::cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
-       << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
+    // Optional mutable override: emit a local bool + pointer arg when "mutable" is present.
+    const bool hasMutableOverride = args.contains("mutable") && args["mutable"].is_object()
+                                    && args["mutable"].value("kind", "") == "literal";
+    if (hasMutableOverride) {
+      const bool mutVal = args["mutable"].value("value", true);
+      os << I << "{ static constexpr bool kMut_" << nameField << " = " << (mutVal ? "true" : "false") << ";\n";
+      os << I << NS << "impl_sem_declare_symbol(_s, "
+         << ::bucle::gen::cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
+         << ", " << scopeExpr << ", " << (record ? "true" : "false")
+         << ", &kMut_" << nameField << "); }\n";
+    } else {
+      os << I << NS << "impl_sem_declare_symbol(_s, "
+         << ::bucle::gen::cxx_string_literal(nameField) << ", " << emit_symbol_kind(kindStr)
+         << ", " << scopeExpr << ", " << (record ? "true" : "false") << ");\n";
+    }
     return;
   }
 

@@ -37,11 +37,13 @@ void impl_sem_set_owning_scope(SemOpState& s);
 // nameField: AST field name that holds the identifier child node.
 // scope: caller-resolved scope pointer (enclosingScope or owningScope lookup).
 // record: whether to write the decl node into sem.resolvedSymbol.
+// overrideMutable: when non-null, overrides the kind-derived isMutable flag.
 void impl_sem_declare_symbol(SemOpState& s,
                               const std::string& nameField,
                               SymbolKind kind,
                               const Scope* scope,
-                              bool record);
+                              bool record,
+                              const bool* overrideMutable = nullptr);
 
 // namesField: AST field name of the linked-list head of identifier nodes.
 void impl_sem_declare_symbols_from_sequence(SemOpState& s,

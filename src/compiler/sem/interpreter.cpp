@@ -221,7 +221,11 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     if (!ok || !scope) { err = "declare_symbol.scope could not be resolved."; return false; }
     bool record = false;
     if (args.contains("recordDeclIdentifier")) resolve_literal_bool(args["recordDeclIdentifier"], record);
-    semops::impl_sem_declare_symbol(s, nameField, parse_symbol_kind(kindText), scope, record);
+    bool mutValue = false;
+    const bool* mutPtr = nullptr;
+    if (args.contains("mutable") && resolve_literal_bool(args["mutable"], mutValue))
+      mutPtr = &mutValue;
+    semops::impl_sem_declare_symbol(s, nameField, parse_symbol_kind(kindText), scope, record, mutPtr);
     return true;
   }
 

@@ -97,12 +97,14 @@ void impl_sem_declare_symbol(SemOpState& s,
                               const std::string& nameField,
                               SymbolKind kind,
                               const Scope* scope,
-                              bool record) {
+                              bool record,
+                              const bool* overrideMutable) {
   if (!s.currentNode || !scope) return;
   const auto* declNode = child_field_node(*s.currentNode, nameField);
   std::string name;
   if (!declNode || !extract_identifier_like_text(*declNode, name)) return;
-  const bool isMut = (kind == SymbolKind::Variable || kind == SymbolKind::Parameter);
+  const bool isMut = overrideMutable ? *overrideMutable
+                                     : (kind == SymbolKind::Variable || kind == SymbolKind::Parameter);
   const auto* sym = helpers::declareSymbol(s.sem, scope, kind, name, declNode, isMut, s.package);
   if (record && declNode && sym) s.sem.resolvedSymbol[declNode] = sym;
 }

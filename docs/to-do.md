@@ -20,30 +20,7 @@ BUCHAR-1 complete — see `done.md`.
 
 BUCHAR-1a complete — see `done.md`.
 
-#### BUCHAR-1b — Let immutability (BU5, deferred from GEN-7)
-
-Scope: enforce that `let` bindings are immutable and that assignment to a `let`-bound
-identifier is rejected with a diagnostic.
-
-Background: in GEN-7, `buchar_sem.json` emits `"kind": "Let"` for `LetValueDeclASTNode`
-symbols. The shared semantic interpreter's `impl_sem_declare_symbol` does not recognise
-`"kind": "Let"` and silently falls back to `SymbolKind::Variable` with `isMutable`
-defaulting to `false`. However, the lowering pipeline's assignment op (`lower_assign`)
-does not check `sym->isMutable`, so assignment to `let` bindings succeeds at runtime
-when it should be rejected at compile time.
-
-Required work:
-
-- Decide whether to introduce `SymbolKind::Let` or to keep `SymbolKind::Variable` with
-  `isMutable = false` and rely on the assignment op to enforce it
-- In either case: verify that `impl_sem_declare_symbol` propagates `isMutable = false`
-  when kind is "Let" (currently the fallback sets `isMutable = false` by default, which
-  may be sufficient)
-- In `lower_assign` (or its semantic validation step): add a check that the assignment
-  target symbol's `isMutable` is `true`; emit a diagnostic if not
-- Add a test case `tests/buchar/sem/t09_let_immutable/main.bu` that attempts assignment
-  to a `let` binding and expects a compiler error (use `harness.skip` + expected error
-  output, or a separate error-harness path)
+BUCHAR-1b complete — see `done.md`.
 
 ---
 

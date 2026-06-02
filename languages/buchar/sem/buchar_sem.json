@@ -205,7 +205,7 @@
           "control": "break_node_rules",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetValueDeclASTNode" } }] },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Let"}, "recordDeclIdentifier": {"kind":"literal","value":true} } }
+            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Let"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":false} } }
           ]
         },
         {

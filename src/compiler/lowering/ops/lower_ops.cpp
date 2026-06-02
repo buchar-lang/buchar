@@ -1171,9 +1171,21 @@ void impl_lower_assign(LoweringContext& C,
   const auto* lhsNode = child_field(node, lhsField);
   if (!lhsNode || !rhsNode) return;
 
-  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
-  // resolvedSymbol is set by the sem pass and available before any callback runs.
+  // Reject assignment to immutable (let-bound) symbols before any BIR is emitted.
   const auto* lhsSym = resolved_symbol(C, lhsNode);
+  if (lhsSym && !lhsSym->isMutable) {
+    const std::string msg = "error: assignment to immutable binding '" + lhsSym->name + "'";
+    if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
+      const auto& loc = lhsNode->getToken().loc;
+      C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                   + ":" + std::to_string(loc.column) + ": " + msg;
+    } else {
+      C.lowerError = msg;
+    }
+    return;
+  }
+
+  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
   const bool isProcVarLhs =
       (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&
        lhsSym->declaredType &&
