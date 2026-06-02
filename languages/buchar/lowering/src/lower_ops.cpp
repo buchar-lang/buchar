@@ -39,8 +39,9 @@ static bool has_terminator(const BasicBlock* BB) {
 
 static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (!t) return C.B.typeF64();
-  if (t->name == "bool")  return C.B.typeI1();
-  if (t->name == "float") return C.B.typeF64();
+  if (t->name == "bool")   return C.B.typeI1();
+  if (t->name == "float")  return C.B.typeF64();
+  if (t->name == "string") return C.B.typePtr(C.B.typeI8());
   // All integer types (D4=C: arithmetic promotes to int/i64).
   // Storage uses the declared width where the BIR has it; otherwise i64.
   if (t->name == "int8"  || t->name == "uint8")  return C.B.typeI8();
@@ -60,12 +61,13 @@ static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
 static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
   std::string typeName;
   ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
-  return typeName.find("CallASTNode")          != std::string::npos ||
-         typeName.find("BinaryOpASTNode")      != std::string::npos ||
-         typeName.find("UnaryOpASTNode")       != std::string::npos ||
-         typeName.find("NumberLiteralASTNode") != std::string::npos ||
-         typeName.find("BoolLiteralASTNode")   != std::string::npos ||
-         typeName.find("IdentifierASTNode")    != std::string::npos;
+  return typeName.find("CallASTNode")            != std::string::npos ||
+         typeName.find("BinaryOpASTNode")        != std::string::npos ||
+         typeName.find("UnaryOpASTNode")         != std::string::npos ||
+         typeName.find("NumberLiteralASTNode")   != std::string::npos ||
+         typeName.find("BoolLiteralASTNode")     != std::string::npos ||
+         typeName.find("StringLiteralASTNode")   != std::string::npos ||
+         typeName.find("IdentifierASTNode")      != std::string::npos;
 }
 
 // Lower a single item: expressions via lowerExprCallback, stmts/decls via lowerStmtCallback.
@@ -310,16 +312,17 @@ void impl_buchar_lower_stmt_sequence(
     const std::string& stmtField,
     const std::string& nextField) {
 
-  // Lower STMT child of this node
+  // Lower STMT child of this node.
+  // lower_item routes CallASTNode/expression statements to lowerExprCallback
+  // so that print(x) and other calls work inside if/while bodies.
   const auto* stmt = child_field(node, stmtField);
-  if (stmt && C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+  lower_item(C, stmt);
 
   // Walk NEXT chain
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
   const auto* next = child_field(node, nextField);
   while (next && seen.insert(next).second) {
-    const auto* s = child_field(*next, stmtField);
-    if (s && C.lowerStmtCallback) C.lowerStmtCallback(s);
+    lower_item(C, child_field(*next, stmtField));
     next = child_field(*next, nextField);
   }
 }

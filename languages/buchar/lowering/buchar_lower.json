@@ -33,6 +33,17 @@
       "steps": [{ "op": "emit_number_const", "args": { "valueField": "value" } }]
     },
 
+    "StringLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "emit_const_cstr", "args": {
+            "value": { "kind": "scalar_field", "name": "text" },
+            "stringFromLiteralFn": "buchar_string_from_literal"
+          }
+        }
+      ]
+    },
+
     "BoolLiteralASTNode": {
       "mode": "expr",
       "steps": [{ "op": "emit_const_i1", "args": { "value": { "kind": "scalar_field", "name": "text" } } }]
@@ -65,10 +76,11 @@
       "mode": "expr",
       "steps": [
         { "op": "emit_binary_op", "args": {
-            "operField": "op",
-            "lhsField": "LHS",
-            "rhsField": "RHS",
-            "stringEqFn": ""
+            "operField":      "op",
+            "lhsField":       "LHS",
+            "rhsField":       "RHS",
+            "stringConcatFn": "buchar_string_concat",
+            "stringEqFn":     "buchar_string_eq"
           }
         }
       ]
@@ -81,9 +93,11 @@
             "calleeField": "CALLEE",
             "argumentsField": "ARGS",
             "builtinFns": {
-              "Print":     "buchar_print_i64",
-              "PrintF64":  "buchar_print_f64",
-              "PrintBool": "buchar_print_bool",
+              "Print":        "buchar_print_i64",
+              "PrintF64":     "buchar_print_f64",
+              "PrintBool":    "buchar_print_bool",
+              "PrintString":  "buchar_print_string",
+              "Length":       "buchar_string_length",
               "Sqrt":   "sqrt",
               "Sin":    "sin",
               "Cos":    "cos",

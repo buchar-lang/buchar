@@ -62,18 +62,23 @@ void impl_emit_unary_op(LoweringContext& C,
                         const std::string& operField,
                         const std::string& operandField);
 
+// stringConcatFn: runtime function for string concatenation via `+` (e.g. "buchar_string_concat").
+//   If empty, string `+` falls through to integer add (unhandled).
 // stringEqFn: runtime function for string content-equality (e.g. "pascal_string_eq").
 //   If empty, string equality operators are skipped (treated as unhandled).
+//   Handles both Pascal-style `=`/`<>` and BUCHAR-style `==`/`!=`.
 void impl_emit_binary_op(LoweringContext& C,
                          const ::bucle::ast::BaseASTNode& node,
                          const std::string& operField,
                          const std::string& lhsField,
                          const std::string& rhsField,
+                         const std::string& stringConcatFn,
                          const std::string& stringEqFn);
 
 // builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
 //   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",
-//         "Copy", "Pos", "Insert", "Delete".
+//         "Copy", "Pos", "Insert", "Delete",
+//         "Print" (int), "PrintF64", "PrintBool", "PrintString".
 //   Missing keys cause the corresponding builtin to be silently skipped.
 void impl_emit_call(LoweringContext& C,
                     const ::bucle::ast::BaseASTNode& node,

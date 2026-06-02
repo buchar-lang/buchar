@@ -100,6 +100,7 @@ public:
     if (node_type_matches(node,"CallASTNode")) { exec_CallASTNode(node); return; }
     if (node_type_matches(node,"IdentifierASTNode")) { exec_IdentifierASTNode(node); return; }
     if (node_type_matches(node,"NumberLiteralASTNode")) { exec_NumberLiteralASTNode(node); return; }
+    if (node_type_matches(node,"StringLiteralASTNode")) { exec_StringLiteralASTNode(node); return; }
     if (node_type_matches(node,"UnaryOpASTNode")) { exec_UnaryOpASTNode(node); return; }
   }
 
@@ -125,7 +126,7 @@ public:
   }
 
   void exec_BinaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "");
+    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq");
   }
 
   void exec_BoolLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -134,7 +135,7 @@ public:
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGS",
-        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintF64", "buchar_print_f64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
+        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintF64", "buchar_print_f64"}, {"PrintString", "buchar_print_string"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
   }
 
   void exec_IfASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -168,6 +169,10 @@ public:
 
   void exec_StmtItemASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_stmt_sequence(C_, node, "STMT", "NEXT");
+  }
+
+  void exec_StringLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::lower::ops::impl_emit_const_cstr(C_, node, "text", "", "buchar_string_from_literal");
   }
 
   void exec_UnaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {

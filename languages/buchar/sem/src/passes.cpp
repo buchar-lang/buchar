@@ -277,6 +277,11 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_set_const_literal(_s, ::bucle::sem::ConstValue::Kind::Bool, "text");
   }
+  // rule: string_literal
+  if (nmatch(node, "StringLiteralASTNode")) {
+      ::bucle::sem::ops::impl_sem_set_type(_s, "string");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
   // rule: identifier_type_from_symbol
   if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s);

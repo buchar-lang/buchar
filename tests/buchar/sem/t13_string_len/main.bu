@@ -1,0 +1,3 @@
+let s: string = "hello";
+let n: int = len(s);
+print(n);

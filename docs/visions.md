@@ -19,7 +19,7 @@ The guiding constraint is: **every layer of the pipeline must be small enough to
 The canonical BUCLE pipeline has four machines. Each machine has a single contract: a defined input shape, a defined output shape, and one job.
 
 | Machine | Input | Output | Owns | Must not know about |
-|---------|-------|--------|------|---------------------|
+| --- | --- | --- | --- | --- |
 | AST Engine | Tokens | AST | Grammar-driven tree assembly | Semantics, BIR, rewrites |
 | Symbolic VM | AST | AST | Mathematical equivalence rewrites | Semantics, BIR, runtime |
 | Intermediate VM | AST | BIR + semantic facts | Names, types, lowering rules | LLVM specifics |
@@ -71,6 +71,29 @@ What remains is the evolution from JSON-driven rules to a purpose-built declarat
 
 *Exists.* BIR → LLVM IR → native executable. This machine knows nothing about source-level concepts. Language policy does not belong here. Language-specific runtime helpers are registered by each language at static-init time; the core materialisation step dispatches to them. This keeps the runtime as partitioned as the rest of the pipeline: the core owns generic I/O and ARC infrastructure; languages own their own runtime bodies.
 
+### Shared string representation — BucleString
+
+PASCALLI uses `PascalString { i64 len, i64 cap, i8* data }` as its ARC-managed heap
+string. BUCHAR uses `BucharString` with an identical layout but independently defined
+in its own runtime file, satisfying LA1 and LA4 as an interim measure. When the B1
+runtime ownership decision concludes:
+
+- Extract `BucleString { i64 len, i64 cap, i8* data }` into `llvm_runtime.cpp` as a
+  generic BUCLE string type, alongside the existing generic I/O and ARC helpers.
+- Both PASCALLI and BUCHAR deprecate their own struct definitions and reference
+  `BucleString` via a shared getter (e.g. `getBucleStringStructTy`).
+- Each language retains its own ARC type descriptor (`kPascalStringDesc`,
+  `kBucharStringDesc`) and destructor, since ARC type identity must remain distinct per
+  language — a PASCALLI string and a BUCHAR string are different types in the ARC registry
+  even when their payloads have the same layout.
+- All language-specific string runtime functions (`pascal_string_from_literal`,
+  `buchar_string_from_literal`, etc.) continue to live in the language runtime files.
+
+This extraction should coincide with the B1 decision, not precede it. The motivation is
+not performance — the struct layout duplication is trivial. The motivation is
+documentation: a named `BucleString` in `llvm_runtime.cpp` makes the shared string
+protocol visible and prevents future languages from inventing incompatible layouts.
+
 ---
 
 ## BUCHAR and the Symbolic VM
@@ -88,6 +111,7 @@ The Symbolic VM has a rule format separate from BIR ML and from the Intermediate
 Today's Intermediate VM is the semantic interpreter extended with lowering-pass support. Both pass kinds are described as JSON rules. The dual-backend pattern generates compiled-in C++ from those rules, so the cost of interpretation is only paid during development and validation.
 
 This architecture is sound and proven in production for Pascalli. What it reveals over time is where JSON is legible and where it becomes difficult. The natural evolution is BIR ML — a purpose-built language for expressing AST traversal and BIR emission — with the following properties:
+
 - Structural traversal primitives (`for child in field`, `on_node T { ... }`)
 - Typed local bindings (`let s = create_scope(Block, ...)`)
 - Effect channels: a semantic mutate channel and a BIR emit channel

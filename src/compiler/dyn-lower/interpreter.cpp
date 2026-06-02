@@ -283,10 +283,11 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
 
   if (op == "emit_binary_op") {
     ops::impl_emit_binary_op(C_, node,
-      args.value("operField",    "oper"),
-      args.value("lhsField",     "LHS"),
-      args.value("rhsField",     "RHS"),
-      args.value("stringEqFn",   ""));
+      args.value("operField",       "oper"),
+      args.value("lhsField",        "LHS"),
+      args.value("rhsField",        "RHS"),
+      args.value("stringConcatFn",  ""),
+      args.value("stringEqFn",      ""));
     return true;
   }
 

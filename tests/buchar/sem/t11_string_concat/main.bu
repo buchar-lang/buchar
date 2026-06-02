@@ -1,0 +1,4 @@
+let a: string = "foo";
+let b: string = "bar";
+let c: string = a + b;
+print(c);

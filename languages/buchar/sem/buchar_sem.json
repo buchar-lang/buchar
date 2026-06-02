@@ -27,12 +27,14 @@
     "uint16",
     "uint32",
     "uint64",
-    "float"
+    "float",
+    "string"
   ],
 
   "tables": {
     "builtins": {
       "print":  "Print",
+      "len":    "Length",
       "sqrt":   "Sqrt",
       "sin":    "Sin",
       "cos":    "Cos",
@@ -47,6 +49,7 @@
 
     "builtinReturnTypes": {
       "Print":  "void",
+      "Length": "int",
       "Sqrt":   "float",
       "Sin":    "float",
       "Cos":    "float",
@@ -101,8 +104,11 @@
       { "lhsType": "numeric", "operator": ">",  "rhsType": "numeric", "resultType": "bool"  },
       { "lhsType": "numeric", "operator": "<=", "rhsType": "numeric", "resultType": "bool"  },
       { "lhsType": "numeric", "operator": ">=", "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "bool",    "operator": "==", "rhsType": "bool",    "resultType": "bool"  },
-      { "lhsType": "bool",    "operator": "!=", "rhsType": "bool",    "resultType": "bool"  }
+      { "lhsType": "bool",    "operator": "==", "rhsType": "bool",    "resultType": "bool"   },
+      { "lhsType": "bool",    "operator": "!=", "rhsType": "bool",    "resultType": "bool"   },
+      { "lhsType": "string",  "operator": "+",  "rhsType": "string",  "resultType": "string" },
+      { "lhsType": "string",  "operator": "==", "rhsType": "string",  "resultType": "bool"   },
+      { "lhsType": "string",  "operator": "!=", "rhsType": "string",  "resultType": "bool"   }
     ],
 
     "unaryOperatorTyping": [
@@ -363,6 +369,15 @@
             { "op": "set_type", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"builtinType","name":"bool"} } },
             { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
             { "op": "set_const_literal", "args": { "target": {"kind":"currentNode"}, "constKind": {"kind":"literal","value":"Bool"}, "value": {"kind":"field","name":"text"} } }
+          ]
+        },
+        {
+          "name": "string_literal",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "StringLiteralASTNode" } }] },
+          "steps": [
+            { "op": "set_type", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"builtinType","name":"string"} } },
+            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
           ]
         },
         {

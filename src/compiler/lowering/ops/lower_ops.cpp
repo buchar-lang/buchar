@@ -651,6 +651,7 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& operField,
                          const std::string& lhsField,
                          const std::string& rhsField,
+                         const std::string& stringConcatFn,
                          const std::string& stringEqFn) {
   std::string oper;
   node.getFieldStr(operField, oper);
@@ -699,6 +700,17 @@ void impl_emit_binary_op(LoweringContext& C,
       C.B.store_ty(C.B.typeI64(), C.B.gep(C.B.typeI64(), result, C.B.const_i64(wi)), res);
     }
     C.val[&node] = result;
+    return;
+  }
+  // String concatenation: string + string → new ARC-managed string.
+  // Check lTy first; fall back to nTy (result type) since apply_binary_operator_typing
+  // sets it to String even when the identifier lTy is not yet propagated.
+  const bool lhsIsStr = lTy && lTy->kind == ::bucle::sem::TypeKind::String;
+  const bool resIsStr = nTy && nTy->kind == ::bucle::sem::TypeKind::String;
+  if (!stringConcatFn.empty() && (lhsIsStr || resIsStr) && oper == "+") {
+    auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+    Function* concatFn = ensure_fn(C, stringConcatFn, strPtrTy, {strPtrTy, strPtrTy});
+    C.val[&node] = C.B.call_v(*concatFn, std::vector<ValueId>{L, R}, strPtrTy);
     return;
   }
   if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
@@ -763,12 +775,14 @@ void impl_emit_binary_op(LoweringContext& C,
     if (oper == ">=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGE,L,R);  return; }
   } else {
     // String equality: use content comparison, not pointer comparison.
-    if (!stringEqFn.empty() && lTy && lTy->kind == ::bucle::sem::TypeKind::String) {
+    if (!stringEqFn.empty() && (lhsIsStr || (lTy && lTy->kind == ::bucle::sem::TypeKind::String))) {
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
       Function* eqFn = ensure_fn(C, stringEqFn, C.B.typeI64(), {strPtrTy, strPtrTy});
       ValueId eqI64  = C.B.call_v(*eqFn, std::vector<ValueId>{L, R}, C.B.typeI64());
       if (oper == "=")  { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
       if (oper == "<>") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
+      if (oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0)); return; }
+      if (oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0)); return; }
     }
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.icmp_i64(ICmpPred::NE, L,R);  return; }
@@ -939,16 +953,19 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::Print: {
-      // print(v): generic print builtin, type-dispatched at gen time.
-      // isReal → "PrintF64" key; isBool → "PrintBool" key; else → "Print" key.
-      // All three keys must appear in the language's lower.json builtinFns.
+      // print(v): generic print builtin, type-dispatched by TypeKind.
+      // isReal → "PrintF64"; isBool → "PrintBool"; isStr → "PrintString"; else → "Print".
+      // All applicable keys must appear in the language's lower.json builtinFns.
+      const bool isStr = argTy && argTy->kind == ::bucle::sem::TypeKind::String;
       const std::string fn = isReal ? getFn("PrintF64")
                            : isBool ? getFn("PrintBool")
+                           : isStr  ? getFn("PrintString")
                            : getFn("Print");
       if (fn.empty()) break;
       ::bucle::bir::Type* argBirTy =
           isReal ? C.B.typeF64()
         : isBool ? C.B.typeI1()
+        : isStr  ? C.B.typePtr(C.B.typeI8())
         : C.B.typeI64();
       Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {argBirTy});
       (void)C.B.call_v(*fnPtr, {argV}, C.B.typeVoid());
