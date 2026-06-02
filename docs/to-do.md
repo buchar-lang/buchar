@@ -22,6 +22,8 @@ BUCHAR-1a complete — see `done.md`.
 
 BUCHAR-1b complete — see `done.md`.
 
+BUCHAR-1c complete — see `done.md`.
+
 ---
 
 #### BUCHAR-2 — Physical dimension system

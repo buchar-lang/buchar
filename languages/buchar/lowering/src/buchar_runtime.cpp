@@ -289,6 +289,144 @@ static void defineBucharPrintStringBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Variadic print helpers — no end-of-line (B1: no-EOL variants)
+// ─────────────────────────────────────────────────────────────────────────────
+
+static void defineBucharPrintI64NoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_i64_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.i64.noeol", "%lld");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
+  B.CreateRetVoid();
+}
+
+static void defineBucharPrintF64NoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_f64_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.f64.noeol", "%g");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0)});
+  B.CreateRetVoid();
+}
+
+static void defineBucharPrintBoolNoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_bool_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* trueG  = getOrCreateCString(M, C, ".buchar.bool.true.noeol",  "true");
+  auto* falseG = getOrCreateCString(M, C, ".buchar.bool.false.noeol", "false");
+  auto* cond   = B.CreateICmpNE(W->getArg(0),
+      llvm::ConstantInt::get(llvm::Type::getInt1Ty(C), 0));
+  auto* fmtPtr = B.CreateSelect(cond, cStringPtr(B, trueG), cStringPtr(B, falseG));
+  B.CreateCall(printfF, {fmtPtr});
+  B.CreateRetVoid();
+}
+
+static void defineBucharPrintStringNoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_string_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* i8Ptr  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* strTy  = getBucharStringStructTy(C);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.str.noeol", "%s");
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), data});
+  B.CreateRetVoid();
+}
+
+// buchar_print_sep() — space separator between variadic print arguments.
+static void defineBucharPrintSepBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_sep");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.sep", " ");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG)});
+  B.CreateRetVoid();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// input() helper — C1: fixed 4096-byte static buffer via scanf
+// ─────────────────────────────────────────────────────────────────────────────
+
+// buchar_input(ptr prompt_or_null) -> ptr
+// Uses scanf to avoid the Windows CRT stdin symbol issue (same approach as read_line).
+// Limit: 4095 characters per line; truncated silently if exceeded.
+static void defineBucharInputBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_input");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getBucharStringStructTy(C);
+
+  // Global static 4096-byte input buffer (PrivateLinkage, zero-initialised).
+  const int BUF_SIZE = 4096;
+  auto* bufTy = llvm::ArrayType::get(i8Ty, BUF_SIZE);
+  auto* bufG  = new llvm::GlobalVariable(M, bufTy, /*isConstant=*/false,
+      llvm::GlobalValue::PrivateLinkage,
+      llvm::ConstantAggregateZero::get(bufTy), "_buchar_input_buf");
+  bufG->setAlignment(llvm::MaybeAlign(1));
+
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* scanfF  = getOrCreateScanf(M, C);
+  auto* strlenF = getOrCreateStrFn(M, C, "strlen", i64Ty, {i8Ptr});
+
+  // buchar_string_from_literal — declared lazily if not yet in the module.
+  auto* fromLitFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+  auto* fromLitF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_from_literal", fromLitFT).getCallee());
+
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* promptBB = llvm::BasicBlock::Create(C, "prompt", W);
+  auto* readBB   = llvm::BasicBlock::Create(C, "read",   W);
+
+  // Entry: zero buf[0] so empty input yields "".
+  llvm::IRBuilder<> B(entryBB);
+  auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
+  auto* zero8   = llvm::ConstantInt::get(i8Ty, 0);
+  auto* bufPtr  = B.CreateInBoundsGEP(bufTy, bufG, {zero32, zero32}, "buf");
+  B.CreateStore(zero8, bufPtr);
+  // Branch: has prompt?
+  auto* prompt  = W->getArg(0);
+  auto* isNull  = B.CreateICmpEQ(prompt, llvm::ConstantPointerNull::get(i8Ptr));
+  B.CreateCondBr(isNull, readBB, promptBB);
+
+  // Print the BucharString prompt (field 2 = data pointer).
+  B.SetInsertPoint(promptBB);
+  auto* pFmtG   = getOrCreateCString(M, C, ".fmt.buchar.input.prompt", "%s");
+  auto* pData   = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, prompt, 2), "pdata");
+  B.CreateCall(printfF, {cStringPtr(B, pFmtG), pData});
+  B.CreateBr(readBB);
+
+  // scanf-based line read (avoids Windows CRT stdin symbol issue).
+  B.SetInsertPoint(readBB);
+  auto* rdFmtG   = getOrCreateCString(M, C, ".fmt.buchar.input.rd",   "%4095[^\n]");
+  auto* skipFmtG = getOrCreateCString(M, C, ".fmt.buchar.input.skip", "%*c");
+  B.CreateCall(scanfF, {cStringPtr(B, rdFmtG), bufPtr});
+  B.CreateCall(scanfF, {cStringPtr(B, skipFmtG)});
+  auto* len = B.CreateCall(strlenF, {bufPtr}, "len");
+  B.CreateRet(B.CreateCall(fromLitF, {bufPtr, len}));
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -298,9 +436,21 @@ static void defineBucharPrintStringBodyIfNeeded(llvm::Module& M) {
 //   buchar_strings_init (when filled) creates kBucharStringDesc which
 //   declares buchar_string_arc_destructor.
 static void materializeBucharRuntime(llvm::Module& M) {
+  // Numeric print (with newline)
   defineBucharPrintI64BodyIfNeeded(M);
   defineBucharPrintF64BodyIfNeeded(M);
   defineBucharPrintBoolBodyIfNeeded(M);
+  // Variadic print helpers (no newline, separator)
+  defineBucharPrintI64NoEolBodyIfNeeded(M);
+  defineBucharPrintF64NoEolBodyIfNeeded(M);
+  defineBucharPrintBoolNoEolBodyIfNeeded(M);
+  defineBucharPrintStringNoEolBodyIfNeeded(M);
+  defineBucharPrintSepBodyIfNeeded(M);
+  // input() goes FIRST among string helpers so that its getOrInsertFunction call
+  // for buchar_string_from_literal inserts the declaration before
+  // defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.
+  defineBucharInputBodyIfNeeded(M);
+  // String runtime — dependency order: from_literal/concat → alloc → init → destructor
   defineBucharStringFromLiteralBodyIfNeeded(M);   // declares buchar_string_alloc
   defineBucharStringConcatBodyIfNeeded(M);         // declares buchar_string_alloc
   defineBucharStringAllocBodyIfNeeded(M);          // fills alloc; declares buchar_strings_init

@@ -1,0 +1,3 @@
+print("I am", 35, "years old.");
+print(1, true, "x");
+print(3.14);

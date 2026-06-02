@@ -807,6 +807,23 @@ static void emit_std_function(LoweringContext& C,
 
   const auto* argsHead = child_field(node, argumentsField);
   const auto items = collect_sequence_items(argsHead);
+
+  // Input handles 0 or 1 arguments — dispatch before the empty-items guard.
+  if (builtin == ::bucle::sem::BuiltinKind::Input) {
+    const std::string fn = getFn("Input");
+    if (fn.empty()) return;
+    auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+    Function* fnPtr = ensure_fn(C, fn, strPtrTy, {strPtrTy});
+    ValueId promptV = kNoValue;
+    if (!items.empty()) {
+      const auto* a0 = items[0];
+      promptV = C.val.count(a0) ? C.val[a0] : kNoValue;
+    }
+    if (promptV == kNoValue) promptV = C.B.ptr_null(strPtrTy);
+    C.val[&node] = C.B.call(*fnPtr, {promptV}, strPtrTy);
+    return;
+  }
+
   if (items.empty()) return;
   const auto* arg0 = items[0];
   ValueId argV = C.val.count(arg0) ? C.val[arg0] : kNoValue;
@@ -953,22 +970,59 @@ static void emit_std_function(LoweringContext& C,
       break;
     }
     case Bk::Print: {
-      // print(v): generic print builtin, type-dispatched by TypeKind.
-      // isReal → "PrintF64"; isBool → "PrintBool"; isStr → "PrintString"; else → "Print".
-      // All applicable keys must appear in the language's lower.json builtinFns.
-      const bool isStr = argTy && argTy->kind == ::bucle::sem::TypeKind::String;
-      const std::string fn = isReal ? getFn("PrintF64")
-                           : isBool ? getFn("PrintBool")
-                           : isStr  ? getFn("PrintString")
-                           : getFn("Print");
-      if (fn.empty()) break;
-      ::bucle::bir::Type* argBirTy =
-          isReal ? C.B.typeF64()
-        : isBool ? C.B.typeI1()
-        : isStr  ? C.B.typePtr(C.B.typeI8())
-        : C.B.typeI64();
-      Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {argBirTy});
-      (void)C.B.call_v(*fnPtr, {argV}, C.B.typeVoid());
+      // print(v, ...): variadic when "PrintNoEol" key is present; single-arg legacy otherwise.
+      // Variadic path: space-separated args, newline at end (Python default A1/B1).
+      // Single-arg path: backward-compatible with PASCALLI/BUBAS (no "PrintNoEol" key).
+      if (!getFn("PrintNoEol").empty()) {
+        for (std::size_t i = 0; i < items.size(); ++i) {
+          const auto* item_i = items[i];
+          ValueId v_i = C.val.count(item_i) ? C.val[item_i] : kNoValue;
+          if (i > 0) {
+            const std::string sepFn = getFn("PrintSep");
+            if (!sepFn.empty()) {
+              Function* sf = ensure_fn(C, sepFn, C.B.typeVoid(), {});
+              (void)C.B.call_v(*sf, {}, C.B.typeVoid());
+            }
+          }
+          const auto* ty_i   = resolved_type(C, item_i);
+          const bool isReal_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Real;
+          const bool isBool_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Boolean;
+          const bool isStr_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::String;
+          const std::string fn_noeol = isReal_i ? getFn("PrintF64NoEol")
+                                      : isBool_i ? getFn("PrintBoolNoEol")
+                                      : isStr_i  ? getFn("PrintStringNoEol")
+                                      : getFn("PrintNoEol");
+          if (!fn_noeol.empty() && v_i != kNoValue) {
+            ::bucle::bir::Type* birTy_i =
+                isReal_i ? C.B.typeF64()
+              : isBool_i ? C.B.typeI1()
+              : isStr_i  ? C.B.typePtr(C.B.typeI8())
+              : C.B.typeI64();
+            Function* pf = ensure_fn(C, fn_noeol, C.B.typeVoid(), {birTy_i});
+            (void)C.B.call_v(*pf, {v_i}, C.B.typeVoid());
+          }
+        }
+        const std::string nlFn = getFn("PrintNewline");
+        if (!nlFn.empty()) {
+          Function* nl = ensure_fn(C, nlFn, C.B.typeVoid(), {});
+          (void)C.B.call_v(*nl, {}, C.B.typeVoid());
+        }
+      } else {
+        // Legacy single-arg path.
+        const bool isStr = argTy && argTy->kind == ::bucle::sem::TypeKind::String;
+        const std::string fn = isReal ? getFn("PrintF64")
+                             : isBool ? getFn("PrintBool")
+                             : isStr  ? getFn("PrintString")
+                             : getFn("Print");
+        if (fn.empty()) break;
+        ::bucle::bir::Type* argBirTy =
+            isReal ? C.B.typeF64()
+          : isBool ? C.B.typeI1()
+          : isStr  ? C.B.typePtr(C.B.typeI8())
+          : C.B.typeI64();
+        Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {argBirTy});
+        (void)C.B.call_v(*fnPtr, {argV}, C.B.typeVoid());
+      }
       break;
     }
     default: break;

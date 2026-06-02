@@ -38,7 +38,9 @@ enum class BuiltinKind {
   Delete,
   // Generic print — used by BUCHAR and future languages as a language-neutral
   // output builtin.  The runtime function name is supplied via builtinFns args.
-  Print
+  Print,
+  // Generic interactive input — returns a string; optional prompt argument.
+  Input
 };
 
 struct CallBinding {

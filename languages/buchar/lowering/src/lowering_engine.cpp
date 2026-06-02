@@ -135,7 +135,7 @@ public:
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGS",
-        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintF64", "buchar_print_f64"}, {"PrintString", "buchar_print_string"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
+        {{"Abs", "fabs"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}});
   }
 
   void exec_IfASTNode(const ::bucle::ast::BaseASTNode& node) {

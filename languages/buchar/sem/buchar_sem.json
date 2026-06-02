@@ -34,6 +34,7 @@
   "tables": {
     "builtins": {
       "print":  "Print",
+      "input":  "Input",
       "len":    "Length",
       "sqrt":   "Sqrt",
       "sin":    "Sin",
@@ -49,6 +50,7 @@
 
     "builtinReturnTypes": {
       "Print":  "void",
+      "Input":  "string",
       "Length": "int",
       "Sqrt":   "float",
       "Sin":    "float",
