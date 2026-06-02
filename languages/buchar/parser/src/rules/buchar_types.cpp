@@ -381,10 +381,11 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2014, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint64'" },
   { 1, 2015, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'float'" },
   { 1, 2016, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'string'" },
-  { 1, 2017, 13, -1, nullptr, 0, -1, "'quantity'" },
+  { 1, 2017, 13, 16, nullptr, 0, -1, "'quantity'" },
   { 1, 2018, 14, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 15, -1, nullptr, 0, 8, "<dim_expr>" },
   { 1, 2019, -1, -1, g_code_type_expr_15, (int)(sizeof(g_code_type_expr_15)/sizeof(g_code_type_expr_15[0])), -1, "']'" },
+  { 2, 0, -1, -1, nullptr, 0, 8, "<dim_expr>" },
 };
 
 int BucharParser::parse_type_expr() {

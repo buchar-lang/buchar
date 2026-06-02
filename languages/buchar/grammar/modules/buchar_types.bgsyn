@@ -85,11 +85,16 @@
             PUSH RA
         }
     ,
-    // quantity[dim_expr] — dimension-annotated scalar
+    // quantity[dim_expr] — dimension-annotated scalar (explicit form)
     'quantity' '[' <dim_expr> ']' : {
             POP RA;                        // RA = dimension expression
             CREATE RB QuantityTypeASTNode;
             SETNODEB DIM_EXPR RA;
             PUSH RB
         }
+    ,
+    // Bare dimension expression — shorthand for quantity[dim_expr] (Decision B1).
+    // Tried last so primitive-type keywords are matched first.
+    // Examples: meter, kilogram/meter^3, newton*meter, second^-1
+    <dim_expr>
     ;

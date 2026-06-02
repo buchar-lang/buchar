@@ -1,0 +1,7 @@
+basedim SI = meter kilogram second;
+setbase(SI);
+dim newton = kilogram * meter / second^2;
+let k1: newton / meter = 10.;
+let k2: quantity[newton / meter] = 10.;
+print(k1);
+print(k2);

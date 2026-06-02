@@ -1,0 +1,5 @@
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+setbase(SI);
+let dist: meter = 1.;
+print(dist);

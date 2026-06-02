@@ -233,6 +233,46 @@
           "steps": [
             { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"fact","node":{"kind":"currentNode"},"table":"owningScope"}, "symbolKind": {"kind":"literal","value":"Parameter"}, "recordDeclIdentifier": {"kind":"literal","value":true} } }
           ]
+        },
+        {
+          "name": "declare_let_symbolic",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetSymbolicDeclASTNode" } }] },
+          "steps": [
+            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Let"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":false} } }
+          ]
+        },
+        {
+          "name": "declare_formal_param",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "FormalParamASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_formal_param" } }
+          ]
+        },
+        {
+          "name": "declare_basedim",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BasedimDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_basedim" } }
+          ]
+        },
+        {
+          "name": "declare_setbase",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "SetbaseDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_setbase" } }
+          ]
+        },
+        {
+          "name": "declare_dim",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_dim" } }
+          ]
         }
       ]
     },
@@ -399,7 +439,8 @@
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "UnaryOpASTNode" } }] },
           "steps": [
             { "op": "apply_unary_operator_typing", "args": { "operand": {"kind":"field","name":"OPERAND"}, "operatorField": {"kind":"field","name":"op"}, "table": {"kind":"table","name":"unaryOperatorTyping"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
+            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
+            { "op": "hook_call", "args": { "fn": "hook_buchar_quantity_unary_op" } }
           ]
         },
         {
@@ -408,7 +449,8 @@
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BinaryOpASTNode" } }] },
           "steps": [
             { "op": "apply_binary_operator_typing", "args": { "lhs": {"kind":"field","name":"LHS"}, "operatorField": {"kind":"field","name":"op"}, "rhs": {"kind":"field","name":"RHS"}, "table": {"kind":"table","name":"binaryOperatorTyping"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
+            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
+            { "op": "hook_call", "args": { "fn": "hook_buchar_quantity_binary_op" } }
           ]
         },
         {
@@ -420,6 +462,62 @@
             { "op": "set_type_from_builtin_call_table", "args": { "argumentsField": "ARGS", "table": "builtinReturnTypes" } },
             { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
             { "op": "validate_call_arguments", "args": { "argumentsField": "ARGS", "calleeField": "CALLEE" } }
+          ]
+        },
+        {
+          "name": "dim_name_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimNameASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+          ]
+        },
+        {
+          "name": "dim_binary_op_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimBinaryOpASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+          ]
+        },
+        {
+          "name": "dim_power_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimPowerASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+          ]
+        },
+        {
+          "name": "quantity_type_node",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "QuantityTypeASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+          ]
+        },
+        {
+          "name": "primitive_type_as_dim",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "PrimitiveTypeASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_primitive_as_dim" } }
+          ]
+        },
+        {
+          "name": "formal_param_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "FormalParamASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_propagate_formal_type" } }
+          ]
+        },
+        {
+          "name": "let_symbolic_decl_check",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetSymbolicDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_check_let_symbolic_decl" } }
           ]
         }
       ]

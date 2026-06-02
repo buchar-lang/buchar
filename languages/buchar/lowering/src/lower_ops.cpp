@@ -346,4 +346,8 @@ void impl_buchar_lower_seq_item_decl(
   }
 }
 
+void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
+  (void)C; // compile-time-only declaration — produces no BIR
+}
+
 } // namespace bucle::langs::buchar::lowering::ops

@@ -31,6 +31,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_return",
         "buchar_lower_stmt_sequence",
         "buchar_lower_seq_item_decl",
+        "buchar_lower_noop",
       });
     ::bucle::runtime::registerBucharRuntime();
 }

@@ -1,0 +1,25 @@
+# BUCHAR dimension error example
+# Demonstrates compile-time dimension checking.
+# This file intentionally contains a dimension mismatch — it does NOT compile.
+
+basedim SI = meter kilogram second;
+setbase(SI);
+
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+dim watt   = joule / second;
+
+# Correct declarations — compile fine.
+let k:    newton / meter = 100.;   # spring constant
+let mass: kilogram       = 2.;
+let vel:  meter / second = 5.;
+
+# Symbolic expression with correct annotation.
+# Kinetic energy: (1/2) * m * v^2  →  kilogram * (meter/second)^2 = joule  ✓
+let ke(m: kilogram, v: meter/second) -> joule =
+    m * v * v;
+
+# ERROR: power = force * velocity  → newton * meter/second = watt, NOT joule.
+# The -> joule annotation disagrees with the inferred dimension.
+let bad_power(f: newton, v: meter/second) -> joule =
+    f * v;

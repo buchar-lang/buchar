@@ -21,7 +21,8 @@
     { "name": "buchar_lower_def_fn",        "kind": "stmt" },
     { "name": "buchar_lower_return",        "kind": "stmt" },
     { "name": "buchar_lower_stmt_sequence", "kind": "stmt" },
-    { "name": "buchar_lower_seq_item_decl", "kind": "stmt" }
+    { "name": "buchar_lower_seq_item_decl", "kind": "stmt" },
+    { "name": "buchar_lower_noop",          "kind": "stmt" }
   ],
 
   "hooks": {},
@@ -233,6 +234,11 @@
           }
         }
       ]
-    }
+    },
+
+    "BasedimDeclASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SetbaseDeclASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "DimDeclASTNode":         { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "LetSymbolicDeclASTNode": { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] }
   }
 }

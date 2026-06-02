@@ -153,6 +153,32 @@ static bool buchar_collect_decls_process(
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Parameter, own_scope(sem, &node), true);
       return true;
   }
+  // rule: declare_let_symbolic
+  if (nmatch(node, "LetSymbolicDeclASTNode")) {
+      { static constexpr bool kMut_NAME = false;
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
+      return true;
+  }
+  // rule: declare_formal_param
+  if (nmatch(node, "FormalParamASTNode")) {
+      hook_buchar_declare_formal_param(_s);
+      return true;
+  }
+  // rule: declare_basedim
+  if (nmatch(node, "BasedimDeclASTNode")) {
+      hook_buchar_declare_basedim(_s);
+      return true;
+  }
+  // rule: declare_setbase
+  if (nmatch(node, "SetbaseDeclASTNode")) {
+      hook_buchar_declare_setbase(_s);
+      return true;
+  }
+  // rule: declare_dim
+  if (nmatch(node, "DimDeclASTNode")) {
+      hook_buchar_declare_dim(_s);
+      return true;
+  }
   return true;
 }
 
@@ -291,11 +317,13 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "UnaryOpASTNode")) {
       ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(_s, "op", "OPERAND", "unaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      hook_buchar_quantity_unary_op(_s);
   }
   // rule: binary_operator_type
   if (nmatch(node, "BinaryOpASTNode")) {
       ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(_s, "op", "LHS", "RHS", "binaryOperatorTyping");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+      hook_buchar_quantity_binary_op(_s);
   }
   // rule: call_type
   if (nmatch(node, "CallASTNode")) {
@@ -303,6 +331,34 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS");
+  }
+  // rule: dim_name_type
+  if (nmatch(node, "DimNameASTNode")) {
+      hook_buchar_resolve_dim_type(_s);
+  }
+  // rule: dim_binary_op_type
+  if (nmatch(node, "DimBinaryOpASTNode")) {
+      hook_buchar_resolve_dim_type(_s);
+  }
+  // rule: dim_power_type
+  if (nmatch(node, "DimPowerASTNode")) {
+      hook_buchar_resolve_dim_type(_s);
+  }
+  // rule: quantity_type_node
+  if (nmatch(node, "QuantityTypeASTNode")) {
+      hook_buchar_resolve_dim_type(_s);
+  }
+  // rule: primitive_type_as_dim
+  if (nmatch(node, "PrimitiveTypeASTNode")) {
+      hook_buchar_resolve_primitive_as_dim(_s);
+  }
+  // rule: formal_param_type
+  if (nmatch(node, "FormalParamASTNode")) {
+      hook_buchar_propagate_formal_type(_s);
+  }
+  // rule: let_symbolic_decl_check
+  if (nmatch(node, "LetSymbolicDeclASTNode")) {
+      hook_buchar_check_let_symbolic_decl(_s);
   }
   return true;
 }

@@ -26,6 +26,47 @@ void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s);
 // D4=C: result type is always "int" (i64) regardless; this hook adds the diagnostic.
 void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s);
 
+// ── BUCHAR-2: Physical dimension system ──────────────────────────────────────
+
+// Register a dimensional system: reads system_name and BASES chain from
+// BasedimDeclASTNode; populates sem.dimSystems and sem.dimVectors.
+void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s);
+
+// Activate a dimensional system: reads system_name from SetbaseDeclASTNode;
+// sets sem.activeDimSystem. Errors if the system was not declared.
+void hook_buchar_declare_setbase(::bucle::sem::SemOpState& s);
+
+// Register a compound dimension alias: reads name and DIM_EXPR from DimDeclASTNode;
+// evaluates the dim expression to a DimVector and registers it in sem.dimVectors.
+void hook_buchar_declare_dim(::bucle::sem::SemOpState& s);
+
+// Declare a FormalParamASTNode (name scalar) as a Parameter symbol so that the
+// symbolic expression body can resolve it by name during type propagation.
+void hook_buchar_declare_formal_param(::bucle::sem::SemOpState& s);
+
+// Propagate the TYPE child's resolved type to the FormalParamASTNode symbol's
+// declaredType; called in resolve_types after dim type resolution runs on TYPE.
+void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s);
+
+// Resolve a dimension node in a type position to TypeKind::PhysicalQuantity.
+// Handles: DimNameASTNode, DimBinaryOpASTNode, DimPowerASTNode, QuantityTypeASTNode.
+void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s);
+
+// Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1 desugaring).
+// Overrides the result if the name is in sem.dimVectors; no-op otherwise.
+void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
+
+// Check dimension arithmetic for BinaryOpASTNode when operands are quantities.
+// Overrides the result type set by apply_binary_operator_typing if needed.
+void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s);
+
+// Check dimension arithmetic for UnaryOpASTNode (-/+) on a quantity operand.
+void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
+
+// Type-check LetSymbolicDeclASTNode: resolve formals to quantity types and
+// verify the body's inferred dimension matches the -> annotation (Decision C2).
+void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

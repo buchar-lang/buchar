@@ -7,6 +7,7 @@
 #ifndef BUCLE_SEM_TYPE_HPP
 #define BUCLE_SEM_TYPE_HPP
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -66,6 +67,9 @@ struct Type {
   const Type* subrangeBase = nullptr;
   long long   subrangeLow  = 0;
   long long   subrangeHigh = 0;
+  // Physical dimension exponent vector (valid iff kind == TypeKind::PhysicalQuantity).
+  // Maps base-dimension-name → integer exponent; absent entries are zero.
+  std::map<std::string, int> dimVec;
 };
 
 } // namespace bucle::sem

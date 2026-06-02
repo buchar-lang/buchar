@@ -204,11 +204,11 @@ static const _Node_if_stmt g_nodes_if_stmt[] = {
   { 1, 2054, 1, -1, nullptr, 0, -1, "'if'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<expr>" },
   { 1, 2036, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2055, 5, -1, g_code_if_stmt_4, (int)(sizeof(g_code_if_stmt_4)/sizeof(g_code_if_stmt_4[0])), -1, "'.'" },
   { 1, 2056, 6, 9, nullptr, 0, -1, "'else'" },
   { 1, 2036, 7, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 8, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 8, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2055, 5, -1, g_code_if_stmt_8, (int)(sizeof(g_code_if_stmt_8)/sizeof(g_code_if_stmt_8[0])), -1, "'.'" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -238,7 +238,7 @@ int BucharParser::parse_if_stmt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -403,8 +403,8 @@ struct _Node_stmt_list {
 	const char* expected; 
 };
 static const _Node_stmt_list g_nodes_stmt_list[] = {
-  { 2, 0, 1, -1, g_code_stmt_list_0, (int)(sizeof(g_code_stmt_list_0)/sizeof(g_code_stmt_list_0[0])), 52, "<stmt>" },
-  { 2, 0, 1, 2, g_code_stmt_list_1, (int)(sizeof(g_code_stmt_list_1)/sizeof(g_code_stmt_list_1[0])), 52, "<stmt>" },
+  { 2, 0, 1, -1, g_code_stmt_list_0, (int)(sizeof(g_code_stmt_list_0)/sizeof(g_code_stmt_list_0[0])), 53, "<stmt>" },
+  { 2, 0, 1, 2, g_code_stmt_list_1, (int)(sizeof(g_code_stmt_list_1)/sizeof(g_code_stmt_list_1[0])), 53, "<stmt>" },
   { 0, 0, -1, -1, g_code_stmt_list_2, (int)(sizeof(g_code_stmt_list_2)/sizeof(g_code_stmt_list_2[0])), -1, nullptr },
 };
 
@@ -432,7 +432,7 @@ int BucharParser::parse_stmt_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 52: mr = this->parse_stmt(); break;
+          case 53: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -516,7 +516,7 @@ static const _Node_while_stmt g_nodes_while_stmt[] = {
   { 1, 2057, 1, -1, nullptr, 0, -1, "'while'" },
   { 2, 0, 2, -1, nullptr, 0, 12, "<expr>" },
   { 1, 2036, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2055, -1, -1, g_code_while_stmt_4, (int)(sizeof(g_code_while_stmt_4)/sizeof(g_code_while_stmt_4[0])), -1, "'.'" },
 };
 
@@ -545,7 +545,7 @@ int BucharParser::parse_while_stmt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -657,7 +657,7 @@ static const _Node_for_stmt g_nodes_for_stmt[] = {
   { 1, 2059, 3, -1, nullptr, 0, -1, "'in'" },
   { 2, 0, 4, -1, nullptr, 0, 12, "<expr>" },
   { 1, 2036, 5, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 6, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 6, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2055, -1, -1, g_code_for_stmt_6, (int)(sizeof(g_code_for_stmt_6)/sizeof(g_code_for_stmt_6[0])), -1, "'.'" },
 };
 
@@ -686,7 +686,7 @@ int BucharParser::parse_for_stmt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 12: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -753,7 +753,7 @@ struct _Node_unsafe_stmt {
 static const _Node_unsafe_stmt g_nodes_unsafe_stmt[] = {
   { 1, 2060, 1, -1, nullptr, 0, -1, "'unsafe'" },
   { 1, 2036, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 3, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2055, -1, -1, g_code_unsafe_stmt_3, (int)(sizeof(g_code_unsafe_stmt_3)/sizeof(g_code_unsafe_stmt_3[0])), -1, "'.'" },
 };
 
@@ -781,7 +781,7 @@ int BucharParser::parse_unsafe_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -970,7 +970,7 @@ struct _Node_ident_led_stmt {
 };
 static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
   { 2, 0, 1, -1, nullptr, 0, 21, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 48, "<ident_led_fork>" },
+  { 2, 0, -1, -1, nullptr, 0, 49, "<ident_led_fork>" },
 };
 
 int BucharParser::parse_ident_led_stmt() {
@@ -998,7 +998,7 @@ int BucharParser::parse_ident_led_stmt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 21: mr = this->parse_ident(); break;
-          case 48: mr = this->parse_ident_led_fork(); break;
+          case 49: mr = this->parse_ident_led_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1029,12 +1029,12 @@ struct _Node_stmt {
 	const char* expected; 
 };
 static const _Node_stmt g_nodes_stmt[] = {
-  { 2, 0, -1, 1, nullptr, 0, 47, "<return_stmt>" },
+  { 2, 0, -1, 1, nullptr, 0, 48, "<return_stmt>" },
   { 2, 0, -1, 2, nullptr, 0, 18, "<if_stmt>" },
-  { 2, 0, -1, 3, nullptr, 0, 37, "<while_stmt>" },
-  { 2, 0, -1, 4, nullptr, 0, 50, "<for_stmt>" },
+  { 2, 0, -1, 3, nullptr, 0, 38, "<while_stmt>" },
+  { 2, 0, -1, 4, nullptr, 0, 51, "<for_stmt>" },
   { 2, 0, -1, 5, nullptr, 0, 13, "<unsafe_stmt>" },
-  { 2, 0, -1, -1, nullptr, 0, 51, "<ident_led_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 52, "<ident_led_stmt>" },
 };
 
 int BucharParser::parse_stmt() {
@@ -1061,12 +1061,12 @@ int BucharParser::parse_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 47: mr = this->parse_return_stmt(); break;
+          case 48: mr = this->parse_return_stmt(); break;
           case 18: mr = this->parse_if_stmt(); break;
-          case 37: mr = this->parse_while_stmt(); break;
-          case 50: mr = this->parse_for_stmt(); break;
+          case 38: mr = this->parse_while_stmt(); break;
+          case 51: mr = this->parse_for_stmt(); break;
           case 13: mr = this->parse_unsafe_stmt(); break;
-          case 51: mr = this->parse_ident_led_stmt(); break;
+          case 52: mr = this->parse_ident_led_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

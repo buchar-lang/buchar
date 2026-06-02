@@ -82,6 +82,11 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_noop") {
+    ops::impl_buchar_lower_noop(C, node);
+    return true;
+  }
+
   return false;
 }
 

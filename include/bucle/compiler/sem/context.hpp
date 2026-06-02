@@ -15,6 +15,7 @@
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/sem/value.hpp>
 
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -54,6 +55,14 @@ struct Context {
   std::unordered_set<std::string> unitInitSet;
   // Units that actually define a finalization section (subset of unitFinalNames).
   std::unordered_set<std::string> unitFinalSet;
+
+  // Physical dimension system registry — BUCHAR-2.
+  // Named dimensional systems: system_name → ordered list of base dim names.
+  std::map<std::string, std::vector<std::string>> dimSystems;
+  // All registered dimension vectors (base + compound): dim_name → exponent map.
+  std::map<std::string, std::map<std::string, int>> dimVectors;
+  // Currently active system (set by setbase declaration).
+  std::string activeDimSystem;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

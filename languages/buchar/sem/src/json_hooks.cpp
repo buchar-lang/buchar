@@ -14,8 +14,10 @@
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
 #include <iostream>
+#include <map>
 #include <string>
 #include <unordered_set>
 
@@ -142,6 +144,354 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
                   << rt << ") — result promoted to int\n";
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-2: Physical dimension system helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+using DimVector = std::map<std::string, int>;
+
+static DimVector dimMul(const DimVector& a, const DimVector& b) {
+    DimVector r = a;
+    for (const auto& [k, v] : b) {
+        r[k] += v;
+        if (r[k] == 0) r.erase(k);
+    }
+    return r;
+}
+
+static DimVector dimDiv(const DimVector& a, const DimVector& b) {
+    DimVector r = a;
+    for (const auto& [k, v] : b) {
+        r[k] -= v;
+        if (r[k] == 0) r.erase(k);
+    }
+    return r;
+}
+
+static DimVector dimPow(const DimVector& v, int n) {
+    DimVector r;
+    for (const auto& [k, e] : v) {
+        int ne = e * n;
+        if (ne != 0) r[k] = ne;
+    }
+    return r;
+}
+
+static bool dimEq(const DimVector& a, const DimVector& b) { return a == b; }
+
+static std::string dimStr(const DimVector& v) {
+    if (v.empty()) return "dimensionless";
+    std::string s;
+    for (const auto& [k, e] : v) {
+        if (!s.empty()) s += '*';
+        s += k;
+        if (e != 1) s += '^' + std::to_string(e);
+    }
+    return "quantity[" + s + "]";
+}
+
+// Recursively evaluate a dim expression AST subtree to a DimVector.
+// Returns empty on error; emits an error diagnostic.
+static DimVector evalDimExpr(
+    const ::bucle::ast::BaseASTNode* node,
+    ::bucle::sem::SemOpState& s)
+{
+    if (!node) return {};
+    std::string typeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), typeName);
+
+    if (typeName.find("DimNameASTNode") != std::string::npos) {
+        std::string dimName;
+        node->getField("name", dimName);
+        auto it = s.sem.dimVectors.find(dimName);
+        if (it == s.sem.dimVectors.end()) {
+            s.sem.errors.push_back({node->getToken().loc, 1,
+                "unknown dimension '" + dimName + "'"});
+            return {};
+        }
+        return it->second;
+    }
+    if (typeName.find("DimBinaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        const ::bucle::ast::BaseASTNode* lhs = nullptr;
+        const ::bucle::ast::BaseASTNode* rhs = nullptr;
+        node->getField("LHS", lhs);
+        node->getField("RHS", rhs);
+        DimVector lv = evalDimExpr(lhs, s);
+        DimVector rv = evalDimExpr(rhs, s);
+        return (op == "*") ? dimMul(lv, rv) : dimDiv(lv, rv);
+    }
+    if (typeName.find("DimPowerASTNode") != std::string::npos) {
+        std::string expStr;
+        node->getField("exponent", expStr);
+        int exp = 1;
+        try { exp = std::stoi(expStr); } catch (...) {}
+        const ::bucle::ast::BaseASTNode* base = nullptr;
+        node->getField("BASE", base);
+        return dimPow(evalDimExpr(base, s), exp);
+    }
+    if (typeName.find("QuantityTypeASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* inner = nullptr;
+        node->getField("DIM_EXPR", inner);
+        return evalDimExpr(inner, s);
+    }
+    return {};
+}
+
+// Create or retrieve a PhysicalQuantity Type with the given dimVec.
+static const ::bucle::sem::Type* ensureQuantityType(
+    ::bucle::sem::Context& sem, const DimVector& dv)
+{
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+            && t->dimVec == dv) return t.get();
+    }
+    auto* t = sem.createType(::bucle::sem::TypeKind::PhysicalQuantity, dimStr(dv));
+    t->dimVec = dv;
+    return t;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string sysName;
+    s.currentNode->getField("system_name", sysName);
+    if (sysName.empty()) return;
+
+    // Walk BASES linked list (BaseNameItemASTNode chain).
+    std::vector<std::string> bases;
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    s.currentNode->getField("BASES", item);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (item && seen.insert(item).second) {
+        std::string dimName;
+        item->getField("dim_name", dimName);
+        if (!dimName.empty()) {
+            bases.push_back(dimName);
+            // Unit vector for this base dimension.
+            s.sem.dimVectors[dimName] = {{dimName, 1}};
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        item->getField("NEXT", next);
+        item = next;
+    }
+    s.sem.dimSystems[sysName] = std::move(bases);
+}
+
+void hook_buchar_declare_setbase(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string sysName;
+    s.currentNode->getField("system_name", sysName);
+    if (s.sem.dimSystems.find(sysName) == s.sem.dimSystems.end()) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "setbase: unknown dimensional system '" + sysName + "'"});
+        return;
+    }
+    s.sem.activeDimSystem = sysName;
+}
+
+void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string dimName;
+    s.currentNode->getField("name", dimName);
+    if (dimName.empty()) return;
+    const ::bucle::ast::BaseASTNode* expr = nullptr;
+    s.currentNode->getField("DIM_EXPR", expr);
+    DimVector dv = evalDimExpr(expr, s);
+    s.sem.dimVectors[dimName] = std::move(dv);
+}
+
+void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    DimVector dv = evalDimExpr(s.currentNode, s);
+    if (dv.empty() && !s.sem.dimVectors.empty()) {
+        // Could be a genuinely dimensionless result (e.g. meter/meter).
+        // Only error if evalDimExpr itself emitted an error.
+    }
+    const ::bucle::sem::Type* qt = ensureQuantityType(s.sem, dv);
+    s.sem.resolvedType[s.currentNode] = qt;
+    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+        ::bucle::sem::ValueCategory::RValue);
+}
+
+// Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1).
+// Called after set_type_from_scalar_field already ran; overrides error result.
+void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string n;
+    s.currentNode->getField("name", n);
+    auto it = s.sem.dimVectors.find(n);
+    if (it == s.sem.dimVectors.end()) return;  // not a dim name, leave as-is
+    const ::bucle::sem::Type* qt = ensureQuantityType(s.sem, it->second);
+    s.sem.resolvedType[s.currentNode] = qt;
+    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+        ::bucle::sem::ValueCategory::RValue);
+}
+
+void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+
+    auto lhsTy = lhsNode ? s.sem.resolvedType.find(lhsNode) : s.sem.resolvedType.end();
+    auto rhsTy = rhsNode ? s.sem.resolvedType.find(rhsNode) : s.sem.resolvedType.end();
+
+    const bool lhsIsQ = (lhsTy != s.sem.resolvedType.end() && lhsTy->second &&
+                         lhsTy->second->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+    const bool rhsIsQ = (rhsTy != s.sem.resolvedType.end() && rhsTy->second &&
+                         rhsTy->second->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+
+    if (!lhsIsQ && !rhsIsQ) return;  // no quantity operand — leave result as-is
+
+    std::string op;
+    s.currentNode->getField("op", op);
+
+    const DimVector emptyDv{};
+    const DimVector& lv = lhsIsQ ? lhsTy->second->dimVec : emptyDv;
+    const DimVector& rv = rhsIsQ ? rhsTy->second->dimVec : emptyDv;
+
+    DimVector result;
+    bool ok = true;
+    if (op == "+" || op == "-") {
+        if (lhsIsQ && rhsIsQ) {
+            if (!dimEq(lv, rv)) {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "cannot add/subtract " + dimStr(lv) + " and " + dimStr(rv)
+                    + ": dimensions must be identical"});
+                ok = false;
+            } else {
+                result = lv;
+            }
+        } else {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "cannot mix dimensionless value and " + dimStr(lhsIsQ ? lv : rv)});
+            ok = false;
+        }
+    } else if (op == "*") {
+        result = dimMul(lv, rv);
+    } else if (op == "/") {
+        result = dimDiv(lv, rv);
+    } else if (op == "^") {
+        // Raise a quantity to a numeric power: q^n.
+        // The exponent must be an integer literal.
+        auto expIt = s.sem.constValue.find(rhsNode);
+        if (expIt != s.sem.constValue.end() &&
+            expIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+            result = dimPow(lv, static_cast<int>(expIt->second.intValue));
+        } else {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "exponent for a quantity must be an integer literal"});
+            ok = false;
+        }
+    } else {
+        // Comparison: both operands must have the same dimension; result is bool.
+        if (lhsIsQ && rhsIsQ && !dimEq(lv, rv)) {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "cannot compare " + dimStr(lv) + " and " + dimStr(rv)
+                + ": dimensions must be identical"});
+        }
+        // Result type remains bool (already set by apply_binary_operator_typing).
+        return;
+    }
+    if (ok) {
+        s.sem.resolvedType[s.currentNode] = ensureQuantityType(s.sem, result);
+    }
+}
+
+void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* operand = nullptr;
+    s.currentNode->getField("OPERAND", operand);
+    if (!operand) return;
+    auto it = s.sem.resolvedType.find(operand);
+    if (it == s.sem.resolvedType.end() || !it->second ||
+        it->second->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+    // Unary +/- on a quantity: result has the same dimension.
+    s.sem.resolvedType[s.currentNode] = it->second;
+}
+
+void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+    const ::bucle::ast::BaseASTNode* resultTypeNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    s.currentNode->getField("BODY", bodyNode);
+    s.currentNode->getField("RESULT_TYPE", resultTypeNode);
+
+    std::string exprName;
+    if (nameNode) nameNode->getField("name", exprName);
+
+    // Read the inferred dimension from the body.
+    if (!bodyNode) return;
+    auto bodyIt = s.sem.resolvedType.find(bodyNode);
+    const ::bucle::sem::Type* bodyTy =
+        (bodyIt != s.sem.resolvedType.end()) ? bodyIt->second : nullptr;
+
+    if (resultTypeNode) {
+        // Check that the body's inferred type matches the -> annotation.
+        auto rtIt = s.sem.resolvedType.find(resultTypeNode);
+        const ::bucle::sem::Type* declaredTy =
+            (rtIt != s.sem.resolvedType.end()) ? rtIt->second : nullptr;
+
+        if (bodyTy && declaredTy &&
+            bodyTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity &&
+            declaredTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+            if (!dimEq(bodyTy->dimVec, declaredTy->dimVec)) {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "symbolic expression '" + exprName + "' infers "
+                    + dimStr(bodyTy->dimVec) + " but -> "
+                    + dimStr(declaredTy->dimVec) + " declared"});
+            }
+        }
+        // Set the declared type on the LetSymbolicDeclASTNode.
+        if (declaredTy)
+            s.sem.resolvedType[s.currentNode] = declaredTy;
+    } else if (bodyTy) {
+        // No annotation — use the inferred type.
+        s.sem.resolvedType[s.currentNode] = bodyTy;
+    }
+
+    // Register the expression name as a SymbolicExpr symbol if a name node exists.
+    if (nameNode) {
+        auto symIt = s.sem.resolvedSymbol.find(nameNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+            const ::bucle::sem::Type* ty =
+                s.sem.resolvedType.count(s.currentNode)
+                ? s.sem.resolvedType[s.currentNode] : nullptr;
+            const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = ty;
+        }
+    }
+}
+
+void hook_buchar_declare_formal_param(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !s.enclosingScope) return;
+    std::string name;
+    s.currentNode->getField("name", name);
+    if (name.empty()) return;
+    const auto* sym = ::bucle::sem::helpers::declareSymbol(
+        s.sem, s.enclosingScope, ::bucle::sem::SymbolKind::Parameter,
+        name, s.currentNode, /*isMutable=*/false, s.package);
+    if (sym) s.sem.resolvedSymbol[s.currentNode] = sym;
+}
+
+void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    if (!typeNode) return;
+    auto tit = s.sem.resolvedType.find(typeNode);
+    if (tit == s.sem.resolvedType.end() || !tit->second) return;
+    auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+        const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = tit->second;
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -152,6 +502,37 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_integer_promotion_warn",
         &hook_buchar_integer_promotion_warn);
+    // BUCHAR-2 dimension hooks
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_basedim",
+        &hook_buchar_declare_basedim);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_setbase",
+        &hook_buchar_declare_setbase);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_dim",
+        &hook_buchar_declare_dim);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_dim_type",
+        &hook_buchar_resolve_dim_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_primitive_as_dim",
+        &hook_buchar_resolve_primitive_as_dim);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_quantity_binary_op",
+        &hook_buchar_quantity_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_quantity_unary_op",
+        &hook_buchar_quantity_unary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_let_symbolic_decl",
+        &hook_buchar_check_let_symbolic_decl);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_formal_param",
+        &hook_buchar_declare_formal_param);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_propagate_formal_type",
+        &hook_buchar_propagate_formal_type);
 }
 
 } // namespace bucle::langs::buchar::sem

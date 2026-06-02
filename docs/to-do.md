@@ -24,25 +24,7 @@ BUCHAR-1b complete — see `done.md`.
 
 BUCHAR-1c complete — see `done.md`.
 
----
-
-#### BUCHAR-2 — Physical dimension system
-
-Scope: `basedim`, `dim`, `quantity[...]`, `SIUnits.bu`, dimension checker.
-
-- `basedim name;` grammar and AST node
-- `dim name = dim_expr;` grammar and AST node
-- `quantity[dim_expr]` as a type annotation (parsed, resolved, dimension-checked)
-- `SIUnits.bu` standard library file: 7 SI base dimensions + standard derived units
-- Dimension-checking semantic pass: exponent-vector arithmetic; rejects dimension
-  mismatches and `float`/`quantity` confusion at use sites
-- Dimension inference for symbolic expression result type annotation `->` checking
-  (even before symbolic VM exists, the annotation `-> quantity[D]` on a `let`
-  value declaration must be checked)
-
-Validation: reference program declarations (`let k: quantity[newton/meter]`,
-`let m: quantity[kilogram]`) parse, type-check, and compile. Dimension error
-programs are rejected with correct diagnostics.
+BUCHAR-2 complete — see `done.md`.
 
 ---
 

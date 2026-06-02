@@ -46,6 +46,54 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["LetSymbolicDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "load_symbol_value";
+      step.args = ::nlohmann::json::parse("{\"addrRole\":\"assignment_target\",\"inputFns\":[],\"roleField\":\"role\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["IdentifierASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_while";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"COND\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["WhileASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["BasedimDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
     hook.hook = "";
     {
@@ -86,23 +134,23 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["DimDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "lower_if";
       step.args = ::nlohmann::json::parse("{\"conditionField\":\"COND\",\"elseField\":\"ELSE_BODY\",\"thenField\":\"THEN_BODY\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["IfASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "load_symbol_value";
-      step.args = ::nlohmann::json::parse("{\"addrRole\":\"assignment_target\",\"inputFns\":[],\"roleField\":\"role\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["IdentifierASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -170,6 +218,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["SetbaseDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_stmt_sequence";
       step.args = ::nlohmann::json::parse("{\"nextField\":\"NEXT\",\"stmtField\":\"STMT\"}");
       hook.steps.push_back(std::move(step));
@@ -211,18 +271,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["VarValueDeclASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_while";
-      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"conditionField\":\"COND\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["WhileASTNode"] = std::move(hook);
   }
 
   return package;

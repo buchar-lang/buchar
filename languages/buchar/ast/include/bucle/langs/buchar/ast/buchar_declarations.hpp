@@ -119,13 +119,41 @@ public:
 };
 
 class BasedimDeclASTNode : public ::bucle::ast::ReflectableASTNode<BasedimDeclASTNode> {
-    std::string name;
+    std::string system_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BASES;
 public:
-    BasedimDeclASTNode() : name("") {}
-    explicit BasedimDeclASTNode(const std::string& name);
+    BasedimDeclASTNode() : system_name(""), BASES(nullptr) {}
+    BasedimDeclASTNode(const std::string& system_name, std::unique_ptr<::bucle::ast::BaseASTNode> BASES);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_name() const noexcept { return name; }
+    const std::string& get_system_name() const noexcept { return system_name; }
+    const ::bucle::ast::BaseASTNode* get_BASES() const noexcept { return BASES.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class BaseNameItemASTNode : public ::bucle::ast::ReflectableASTNode<BaseNameItemASTNode> {
+    std::string dim_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    BaseNameItemASTNode() : dim_name(""), NEXT(nullptr) {}
+    BaseNameItemASTNode(const std::string& dim_name, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_dim_name() const noexcept { return dim_name; }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SetbaseDeclASTNode : public ::bucle::ast::ReflectableASTNode<SetbaseDeclASTNode> {
+    std::string system_name;
+public:
+    SetbaseDeclASTNode() : system_name("") {}
+    explicit SetbaseDeclASTNode(const std::string& system_name);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_system_name() const noexcept { return system_name; }
 
     BUCHAR_ACCEPT()
 };

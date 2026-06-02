@@ -1,0 +1,3 @@
+basedim SI = meter kilogram second;
+setbase(SI);
+print(1);

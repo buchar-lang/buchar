@@ -253,9 +253,9 @@ struct _Node_expr {
 	const char* expected; 
 };
 static const _Node_expr g_nodes_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 30, "<or_expr>" },
+  { 2, 0, 1, -1, nullptr, 0, 31, "<or_expr>" },
   { 2, 0, 2, 3, nullptr, 0, 2, "<cmp_op>" },
-  { 2, 0, 1, -1, g_code_expr_2, (int)(sizeof(g_code_expr_2)/sizeof(g_code_expr_2[0])), 30, "<or_expr>" },
+  { 2, 0, 1, -1, g_code_expr_2, (int)(sizeof(g_code_expr_2)/sizeof(g_code_expr_2[0])), 31, "<or_expr>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -283,7 +283,7 @@ int BucharParser::parse_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 30: mr = this->parse_or_expr(); break;
+          case 31: mr = this->parse_or_expr(); break;
           case 2: mr = this->parse_cmp_op(); break;
           default: mr = 1; break;
         }
@@ -1416,9 +1416,9 @@ struct _Node_additive_expr {
 	const char* expected; 
 };
 static const _Node_additive_expr g_nodes_additive_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 26, "<term_expr>" },
-  { 2, 0, 2, 3, nullptr, 0, 27, "<add_op>" },
-  { 2, 0, 1, -1, g_code_additive_expr_2, (int)(sizeof(g_code_additive_expr_2)/sizeof(g_code_additive_expr_2[0])), 26, "<term_expr>" },
+  { 2, 0, 1, -1, nullptr, 0, 27, "<term_expr>" },
+  { 2, 0, 2, 3, nullptr, 0, 28, "<add_op>" },
+  { 2, 0, 1, -1, g_code_additive_expr_2, (int)(sizeof(g_code_additive_expr_2)/sizeof(g_code_additive_expr_2[0])), 27, "<term_expr>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1446,8 +1446,8 @@ int BucharParser::parse_additive_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 26: mr = this->parse_term_expr(); break;
-          case 27: mr = this->parse_add_op(); break;
+          case 27: mr = this->parse_term_expr(); break;
+          case 28: mr = this->parse_add_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1554,9 +1554,9 @@ struct _Node_and_expr {
 	const char* expected; 
 };
 static const _Node_and_expr g_nodes_and_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 28, "<additive_expr>" },
+  { 2, 0, 1, -1, nullptr, 0, 29, "<additive_expr>" },
   { 1, 2027, 2, 3, g_code_and_expr_1, (int)(sizeof(g_code_and_expr_1)/sizeof(g_code_and_expr_1[0])), -1, "'and'" },
-  { 2, 0, 1, -1, g_code_and_expr_2, (int)(sizeof(g_code_and_expr_2)/sizeof(g_code_and_expr_2[0])), 28, "<additive_expr>" },
+  { 2, 0, 1, -1, g_code_and_expr_2, (int)(sizeof(g_code_and_expr_2)/sizeof(g_code_and_expr_2[0])), 29, "<additive_expr>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1584,7 +1584,7 @@ int BucharParser::parse_and_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 28: mr = this->parse_additive_expr(); break;
+          case 29: mr = this->parse_additive_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1691,9 +1691,9 @@ struct _Node_or_expr {
 	const char* expected; 
 };
 static const _Node_or_expr g_nodes_or_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 29, "<and_expr>" },
+  { 2, 0, 1, -1, nullptr, 0, 30, "<and_expr>" },
   { 1, 2028, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'" },
-  { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 29, "<and_expr>" },
+  { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 30, "<and_expr>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1721,7 +1721,7 @@ int BucharParser::parse_or_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_and_expr(); break;
+          case 30: mr = this->parse_and_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

@@ -424,6 +424,11 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_noop") {
+    os << I << BNS << "impl_buchar_lower_noop(C_, node);\n";
+    return true;
+  }
+
   return false;
 }
 

@@ -392,24 +392,108 @@ void DefParamASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
 
 }
 
-BasedimDeclASTNode::BasedimDeclASTNode(const std::string& name)
-    : name(name) {}
+BasedimDeclASTNode::BasedimDeclASTNode(const std::string& system_name, std::unique_ptr<::bucle::ast::BaseASTNode> BASES)
+    : system_name(system_name), BASES(std::move(BASES)) {}
 
 void BasedimDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "name",
+        "system_name",
         [](void* obj, const std::string& txt) {
-            static_cast<BasedimDeclASTNode*>(obj)->name = txt;
+            static_cast<BasedimDeclASTNode*>(obj)->system_name = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<BasedimDeclASTNode*>(obj)->name;
+            out = static_cast<BasedimDeclASTNode*>(obj)->system_name;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<BasedimDeclASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
+            static_cast<BasedimDeclASTNode*>(obj)->system_name = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<BasedimDeclASTNode*>(obj)->name;
+            vptr = &static_cast<BasedimDeclASTNode*>(obj)->system_name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "BASES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<BasedimDeclASTNode*>(obj)->BASES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<BasedimDeclASTNode*>(obj)->BASES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+BaseNameItemASTNode::BaseNameItemASTNode(const std::string& dim_name, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
+    : dim_name(dim_name), NEXT(std::move(NEXT)) {}
+
+void BaseNameItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "dim_name",
+        [](void* obj, const std::string& txt) {
+            static_cast<BaseNameItemASTNode*>(obj)->dim_name = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<BaseNameItemASTNode*>(obj)->dim_name;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<BaseNameItemASTNode*>(obj)->dim_name = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<BaseNameItemASTNode*>(obj)->dim_name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "NEXT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<BaseNameItemASTNode*>(obj)->NEXT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<BaseNameItemASTNode*>(obj)->NEXT;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SetbaseDeclASTNode::SetbaseDeclASTNode(const std::string& system_name)
+    : system_name(system_name) {}
+
+void SetbaseDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "system_name",
+        [](void* obj, const std::string& txt) {
+            static_cast<SetbaseDeclASTNode*>(obj)->system_name = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<SetbaseDeclASTNode*>(obj)->system_name;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<SetbaseDeclASTNode*>(obj)->system_name = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<SetbaseDeclASTNode*>(obj)->system_name;
             return true;
         }
     });
@@ -468,6 +552,8 @@ void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<FormalParamASTNode>("FormalParamASTNode");
     reg->add<DefParamASTNode>("DefParamASTNode");
     reg->add<BasedimDeclASTNode>("BasedimDeclASTNode");
+    reg->add<BaseNameItemASTNode>("BaseNameItemASTNode");
+    reg->add<SetbaseDeclASTNode>("SetbaseDeclASTNode");
     reg->add<DimDeclASTNode>("DimDeclASTNode");
 }
 

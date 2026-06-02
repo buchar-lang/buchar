@@ -44,15 +44,65 @@
     ';'
     ;
 
-// ── basedim / dim declarations ────────────────────────────────────────────────
+// ── basedim / setbase / dim declarations ─────────────────────────────────────
+//
+// basedim SI = meter kilogram second ampere kelvin mole candela;
+//   Defines a dimensional system named SI with the listed base dimension atoms.
+//   Each atom gets a unit exponent vector in the sem pass.
+//
+// setbase(SI);
+//   Activates SI as the current dimensional context for this compilation unit.
+//
+// dim newton = kilogram * meter / second^2;
+//   Registers a named compound dimension alias in the active system.
+
+<base_name_list> =
+    $ : {
+            CREATE RA BaseNameItemASTNode;
+            SETA dim_name $;           // capture first base name ✓
+            PUSH RA;
+            DUP                        // [head, tail=head]
+        }
+    [ $ : {
+            CREATE RA BaseNameItemASTNode;
+            SETA dim_name $;           // new item in RA; stack = [head, tail]
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new item
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_tail]
+        }
+    ]*
+    : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA                    // [head]
+        }
+    ;
 
 <basedim_decl> =
     'basedim' $ : {
             CREATE RA BasedimDeclASTNode;
-            SETA name $;               // current token IS the identifier ✓
+            SETA system_name $;        // capture system name ✓
             PUSH RA
         }
-    ';'
+    '='
+    <base_name_list>
+    ';' : {
+            POP RA;                    // RA = head BaseNameItemASTNode
+            POP RB;                    // RB = BasedimDeclASTNode
+            SETNODEB BASES RA;
+            PUSH RB
+        }
+    ;
+
+<setbase_decl> =
+    'setbase' '(' $ : {
+            CREATE RA SetbaseDeclASTNode;
+            SETA system_name $;        // capture system name ✓
+            PUSH RA
+        }
+    ')' ';'
     ;
 
 <dim_decl> =
@@ -168,10 +218,11 @@
         }
     ;
 
-// Optional result type annotation for symbolic declarations.
+// Optional result type annotation for symbolic declarations: -> dim_type_expr
+// Uses '->' to match the contract and distinguish from value-binding ':'.
 
 <let_sym_result_type_opt> =
-    ':' <type_expr> : {
+    '->' <type_expr> : {
             POP RA;                    // RA = result type
             POP RB;                    // RB = LetSymbolicDeclASTNode
             SETNODEB RESULT_TYPE RA;
@@ -328,6 +379,7 @@
 <top_decl> =
     <uses_decl>
     , <basedim_decl>
+    , <setbase_decl>
     , <dim_decl>
     , <let_decl>
     , <var_decl>

@@ -71,6 +71,12 @@ void impl_buchar_lower_seq_item_decl(
     const std::string& itemField,
     const std::string& nextField);
 
+// No-op lowering for compile-time-only declarations (basedim, setbase, dim,
+// LetSymbolicDeclASTNode in BUCHAR-2). Produces no BIR.
+void impl_buchar_lower_noop(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node);
+
 } // namespace bucle::langs::buchar::lowering::ops
 
 #endif // LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP

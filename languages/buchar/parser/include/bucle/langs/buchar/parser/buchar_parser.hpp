@@ -127,7 +127,9 @@ private:
   int parse_ident();
   int parse_stmt();
   int parse_uses_decl();
+  int parse_base_name_list();
   int parse_basedim_decl();
+  int parse_setbase_decl();
   int parse_dim_decl();
   int parse_formal_list();
   int parse_let_decl_fork();

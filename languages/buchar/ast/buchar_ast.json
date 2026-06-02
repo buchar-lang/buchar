@@ -200,7 +200,21 @@
         {
           "name": "BasedimDeclASTNode",
           "fields": [
-            { "name": "name", "kind": "scalar", "type": "string" }
+            { "name": "system_name", "kind": "scalar", "type": "string" },
+            { "name": "BASES",       "kind": "child" }
+          ]
+        },
+        {
+          "name": "BaseNameItemASTNode",
+          "fields": [
+            { "name": "dim_name", "kind": "scalar", "type": "string" },
+            { "name": "NEXT",     "kind": "child" }
+          ]
+        },
+        {
+          "name": "SetbaseDeclASTNode",
+          "fields": [
+            { "name": "system_name", "kind": "scalar", "type": "string" }
           ]
         },
         {
