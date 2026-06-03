@@ -151,28 +151,26 @@ void WhileASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescripto
 
 }
 
-ForASTNode::ForASTNode(const std::string& var_name, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
-    : var_name(var_name), RANGE(std::move(RANGE)), BODY(std::move(BODY)) {}
+ForASTNode::ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : NAME(std::move(NAME)), RANGE(std::move(RANGE)), BODY(std::move(BODY)) {}
 
 void ForASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "var_name",
-        [](void* obj, const std::string& txt) {
-            static_cast<ForASTNode*>(obj)->var_name = txt;
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
         },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<ForASTNode*>(obj)->var_name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<ForASTNode*>(obj)->var_name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<ForASTNode*>(obj)->var_name;
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
             return true;
         }
     });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
         "RANGE",
@@ -395,6 +393,90 @@ void RangeExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescr
 
 }
 
+LoopControlASTNode::LoopControlASTNode(const std::string& type)
+    : type(type) {}
+
+void LoopControlASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "type",
+        [](void* obj, const std::string& txt) {
+            static_cast<LoopControlASTNode*>(obj)->type = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<LoopControlASTNode*>(obj)->type;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<LoopControlASTNode*>(obj)->type = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<LoopControlASTNode*>(obj)->type;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
+AugAssignASTNode::AugAssignASTNode(const std::string& op, std::unique_ptr<::bucle::ast::BaseASTNode> TARGET, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
+    : op(op), TARGET(std::move(TARGET)), VALUE(std::move(VALUE)) {}
+
+void AugAssignASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "op",
+        [](void* obj, const std::string& txt) {
+            static_cast<AugAssignASTNode*>(obj)->op = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<AugAssignASTNode*>(obj)->op;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<AugAssignASTNode*>(obj)->op = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<AugAssignASTNode*>(obj)->op;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "TARGET",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<AugAssignASTNode*>(obj)->TARGET;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<AugAssignASTNode*>(obj)->TARGET;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "VALUE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<AugAssignASTNode*>(obj)->VALUE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<AugAssignASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<AssignmentASTNode>("AssignmentASTNode");
@@ -406,6 +488,8 @@ void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<ReturnASTNode>("ReturnASTNode");
     reg->add<StmtItemASTNode>("StmtItemASTNode");
     reg->add<RangeExprASTNode>("RangeExprASTNode");
+    reg->add<LoopControlASTNode>("LoopControlASTNode");
+    reg->add<AugAssignASTNode>("AugAssignASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast

@@ -429,6 +429,14 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_aug_assign") {
+    os << I << BNS << "impl_buchar_lower_aug_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("opField",     "op"))     << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE"))  << ");\n";
+    return true;
+  }
+
   return false;
 }
 
@@ -619,6 +627,14 @@ void emit_lower_step_body(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("conditionField", "CONDITION"))       << ", "
        << ::bucle::gen::cxx_string_literal(A.value("bodyField",      "BODY"))            << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stepValueField", "STEP_VALUE"))      << ");\n";
+    return;
+  }
+
+  if (op == "lower_for_range") {
+    os << I << NS << "impl_lower_for_range(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("varField",   "NAME"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rangeField", "RANGE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField",  "BODY"))  << ");\n";
     return;
   }
 

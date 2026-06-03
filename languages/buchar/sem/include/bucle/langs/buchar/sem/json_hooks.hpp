@@ -67,6 +67,9 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
 // verify the body's inferred dimension matches the -> annotation (Decision C2).
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);
 
+// Assign the built-in `int` type to the ForASTNode iterator variable.
+void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

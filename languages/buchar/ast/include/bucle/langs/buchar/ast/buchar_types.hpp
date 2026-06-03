@@ -42,6 +42,54 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class ArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<ArrayTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    ArrayTypeASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit ArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ViewTypeASTNode : public ::bucle::ast::ReflectableASTNode<ViewTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    ViewTypeASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ListTypeASTNode : public ::bucle::ast::ReflectableASTNode<ListTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    ListTypeASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit ListTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SetTypeASTNode : public ::bucle::ast::ReflectableASTNode<SetTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+public:
+    SetTypeASTNode() : ELEMENT_TYPE(nullptr) {}
+    explicit SetTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 void registerTypeNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::buchar::ast

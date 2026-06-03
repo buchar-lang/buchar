@@ -502,6 +502,28 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
         const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = tit->second;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_set_for_var_int_type
+//
+// Assigns the built-in `int` type to the for-loop iterator variable declared
+// by ForASTNode.NAME. The for loop always iterates over integers.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    if (!nameNode) return;
+    auto symIt = s.sem.resolvedSymbol.find(nameNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+    const ::bucle::sem::Type* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+    if (!intTy) return;
+    sym->declaredType = intTy;
+    s.sem.resolvedType[nameNode] = intTy;
+    s.sem.valueCategory[nameNode] = ::bucle::sem::ValueCategory::LValue;
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -543,6 +565,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_formal_type",
         &hook_buchar_propagate_formal_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_set_for_var_int_type",
+        &hook_buchar_set_for_var_int_type);
 }
 
 } // namespace bucle::langs::buchar::sem

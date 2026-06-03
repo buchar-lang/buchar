@@ -1,0 +1,6 @@
+var x: float = 3.7;
+print(round(x));
+print(floor(x));
+print(ceil(x));
+var n: int = round(x);
+print(n);

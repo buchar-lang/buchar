@@ -90,8 +90,12 @@ private:
   int parse_type_expr();
   int parse_arg_list_body();
   int parse_expr();
-  int parse_after_ident_primary();
+  int parse_member_call_opt();
+  int parse_ctor_call_opt();
+  int parse_postfix_suffix();
+  int parse_postfix_expr();
   int parse_primary_expr();
+  int parse_after_ident_primary();
   int parse_sym_op();
   int parse_unary_expr();
   int parse_power_expr();
@@ -102,6 +106,7 @@ private:
   int parse_and_expr();
   int parse_or_expr();
   int parse_cmp_op();
+  int parse_expr_tail();
   int parse_sym_diff_op();
   int parse_sym_simplify_op();
   int parse_sym_expand_op();
@@ -121,10 +126,10 @@ private:
   int parse_stmt_list();
   int parse_while_stmt();
   int parse_for_stmt();
+  int parse_ident();
   int parse_unsafe_stmt();
   int parse_ident_led_fork();
   int parse_ident_led_stmt();
-  int parse_ident();
   int parse_stmt();
   int parse_var_decl();
   int parse_let_decl();

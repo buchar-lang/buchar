@@ -379,6 +379,14 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  if (op == "lower_for_range") {
+    ops::impl_lower_for_range(C_, node,
+      args.value("varField",   "NAME"),
+      args.value("rangeField", "RANGE"),
+      args.value("bodyField",  "BODY"));
+    return true;
+  }
+
   if (op == "lower_loop_ctrl") {
     ops::impl_lower_loop_ctrl(C_, node, args.value("typeField", "type"));
     return true;

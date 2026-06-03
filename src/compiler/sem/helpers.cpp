@@ -169,6 +169,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Input")     return BuiltinKind::Input;
   if (value == "CastInt")   return BuiltinKind::CastInt;
   if (value == "CastFloat") return BuiltinKind::CastFloat;
+  if (value == "CastStr")   return BuiltinKind::CastStr;
+  if (value == "CastBool")  return BuiltinKind::CastBool;
+  if (value == "Floor")     return BuiltinKind::Floor;
+  if (value == "Ceil")      return BuiltinKind::Ceil;
   return BuiltinKind::None;
 }
 

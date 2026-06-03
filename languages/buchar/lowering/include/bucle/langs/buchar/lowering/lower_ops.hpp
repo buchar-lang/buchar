@@ -77,6 +77,15 @@ void impl_buchar_lower_noop(
     Context& C,
     const ::bucle::ast::BaseASTNode& node);
 
+// Augmented assignment: TARGET OP= VALUE (+=, -=, *=, /=, %=).
+// Loads the current value of TARGET, applies the binary operator, stores back.
+void impl_buchar_lower_aug_assign(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& opField,
+    const std::string& targetField,
+    const std::string& valueField);
+
 } // namespace bucle::langs::buchar::lowering::ops
 
 #endif // LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP

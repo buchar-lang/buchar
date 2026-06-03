@@ -95,6 +95,42 @@
             { "name": "VALUE", "kind": "child" },
             { "name": "NEXT",  "kind": "child" }
           ]
+        },
+        {
+          "name": "MemberExprASTNode",
+          "fields": [
+            { "name": "member_name", "kind": "scalar", "type": "string" },
+            { "name": "OBJECT",      "kind": "child" },
+            { "name": "ARGS",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "SubscriptASTNode",
+          "fields": [
+            { "name": "OBJECT", "kind": "child" },
+            { "name": "INDEX",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "ArrayConstructorASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "ARGS",         "kind": "child" }
+          ]
+        },
+        {
+          "name": "ListConstructorASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "ARGS",         "kind": "child" }
+          ]
+        },
+        {
+          "name": "SetConstructorASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "ARGS",         "kind": "child" }
+          ]
         }
       ]
     },
@@ -112,6 +148,30 @@
           "name": "QuantityTypeASTNode",
           "fields": [
             { "name": "DIM_EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ArrayTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ViewTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ListTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "SetTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
         }
       ]
@@ -358,9 +418,9 @@
         {
           "name": "ForASTNode",
           "fields": [
-            { "name": "var_name", "kind": "scalar", "type": "string" },
-            { "name": "RANGE",    "kind": "child" },
-            { "name": "BODY",     "kind": "child" }
+            { "name": "NAME",  "kind": "child" },
+            { "name": "RANGE", "kind": "child" },
+            { "name": "BODY",  "kind": "child" }
           ]
         },
         {
@@ -395,6 +455,20 @@
           "fields": [
             { "name": "LOWER", "kind": "child" },
             { "name": "UPPER", "kind": "child" }
+          ]
+        },
+        {
+          "name": "LoopControlASTNode",
+          "fields": [
+            { "name": "type", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "AugAssignASTNode",
+          "fields": [
+            { "name": "op",     "kind": "scalar", "type": "string" },
+            { "name": "TARGET", "kind": "child" },
+            { "name": "VALUE",  "kind": "child" }
           ]
         }
       ]

@@ -48,6 +48,12 @@ struct LoweringContext {
   // BIR function currently being lowered into.
   ::bucle::bir::Function* currentFn = nullptr;
 
+  // Index into currentFn->blocks.front().insts at which the next hoisted
+  // alloca should be inserted. Incremented by alloca_ty_hoisted. Allows
+  // variable declarations that appear after control-flow statements to still
+  // land their allocas at the top of the function entry block.
+  std::size_t allocaInsertIdx = 0;
+
   // Innermost loop is back(): break → exit, continue → header.
   std::vector<LoopContext> loopStack;
 

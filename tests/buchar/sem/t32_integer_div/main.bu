@@ -1,0 +1,5 @@
+var a: int = 17;
+var b: int = 5;
+print(a // b);
+print(a % b);
+print((-17) // 5);

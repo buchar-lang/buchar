@@ -183,6 +183,18 @@ ValueId Builder::alloca_ty(Type* elemTy) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::alloca_ty_hoisted(Type* elemTy, BasicBlock* targetBB,
+                                    std::size_t& idx) {
+  Instr I;
+  I.op = Op::Alloca;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);
+  I.id = fresh();
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), I);
+  ++idx;
+  return I.id;
+}
+
 ValueId Builder::load_ty(Type* valTy, ValueId ptr) {
   Instr I;
   I.op = Op::Load;

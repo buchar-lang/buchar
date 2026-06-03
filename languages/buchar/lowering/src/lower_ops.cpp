@@ -147,12 +147,12 @@ void impl_buchar_lower_value_decl(
   if (!semType && sym->declaredType) semType = sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
-  // Alloca in entry block
-  auto* savedBB = C.B.BB;
-  C.B.positionAtEnd(&C.currentFn->blocks.front());
-  ValueId slot = C.B.alloca_ty(birType);
+  // Hoist alloca into the entry block at the tracked insertion index so that
+  // variable declarations after control-flow statements (while/for/if) still
+  // produce valid IR (allocas must precede any branch or phi).
+  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+                                        C.allocaInsertIdx);
   C.slots[sym] = slot;
-  C.B.positionAtEnd(savedBB);
 
   // Lower VALUE and store
   const auto* valNode = child_field(node, valueField);
@@ -236,6 +236,8 @@ void impl_buchar_lower_def_fn(
   auto  savedRS    = C.resultSlot;
   auto* savedRT    = C.resultType;
   auto  savedSlots = C.slots;
+  auto  savedAllocaIdx = C.allocaInsertIdx;
+  C.allocaInsertIdx = 0;
 
   C.currentFn = fn;
   ::bucle::bir::BasicBlock& fnEntry = C.B.createBlock(*fn, "entry");
@@ -271,11 +273,12 @@ void impl_buchar_lower_def_fn(
   }
 
   // Restore outer state
-  C.currentFn  = savedFn;
+  C.currentFn       = savedFn;
   C.B.positionAtEnd(savedBB);
-  C.resultSlot = savedRS;
-  C.resultType = savedRT;
-  C.slots      = std::move(savedSlots);
+  C.resultSlot      = savedRS;
+  C.resultType      = savedRT;
+  C.slots           = std::move(savedSlots);
+  C.allocaInsertIdx = savedAllocaIdx;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -348,6 +351,51 @@ void impl_buchar_lower_seq_item_decl(
 
 void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
   (void)C; // compile-time-only declaration — produces no BIR
+}
+
+void impl_buchar_lower_aug_assign(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& opField,
+    const std::string& targetField,
+    const std::string& valueField) {
+
+  const auto* targetNode = child_field(node, targetField);
+  const auto* valueNode  = child_field(node, valueField);
+  if (!targetNode || !valueNode) return;
+
+  auto symIt = C.S ? C.S->resolvedSymbol.find(targetNode)
+                   : decltype(C.S->resolvedSymbol)::iterator{};
+  const ::bucle::sem::Symbol* sym = (C.S && symIt != C.S->resolvedSymbol.end())
+                                    ? symIt->second : nullptr;
+  if (!sym || !sym->isMutable) return;
+
+  ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+  if (slot == kNoValue) return;
+
+  const ::bucle::sem::Type* semType = sym->declaredType;
+  ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+  const bool fp = semType && semType->kind == ::bucle::sem::TypeKind::Real;
+
+  ValueId lhsV = C.B.load_ty(birType, slot);
+
+  if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+  auto it = C.val.find(valueNode);
+  if (it == C.val.end() || it->second == kNoValue) return;
+  ValueId rhsV = it->second;
+
+  std::string op;
+  node.getFieldStr(opField, op);
+
+  ValueId result = kNoValue;
+  if      (op == "+=") result = fp ? C.B.add_f64(lhsV, rhsV) : C.B.add_i64(lhsV, rhsV);
+  else if (op == "-=") result = fp ? C.B.sub_f64(lhsV, rhsV) : C.B.sub_i64(lhsV, rhsV);
+  else if (op == "*=") result = fp ? C.B.mul_f64(lhsV, rhsV) : C.B.mul_i64(lhsV, rhsV);
+  else if (op == "/=") result = fp ? C.B.fdiv_f64(lhsV, rhsV) : C.B.sdiv_i64(lhsV, rhsV);
+  else if (op == "%=") result = C.B.srem_i64(lhsV, rhsV);
+  if (result == kNoValue) return;
+
+  C.B.store_ty(birType, slot, result);
 }
 
 } // namespace bucle::langs::buchar::lowering::ops

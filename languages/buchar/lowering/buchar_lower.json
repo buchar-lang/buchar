@@ -22,7 +22,9 @@
     { "name": "buchar_lower_return",        "kind": "stmt" },
     { "name": "buchar_lower_stmt_sequence", "kind": "stmt" },
     { "name": "buchar_lower_seq_item_decl", "kind": "stmt" },
-    { "name": "buchar_lower_noop",          "kind": "stmt" }
+    { "name": "buchar_lower_noop",          "kind": "stmt" },
+    { "name": "buchar_lower_noop",          "kind": "expr" },
+    { "name": "buchar_lower_aug_assign",    "kind": "stmt" }
   ],
 
   "hooks": {},
@@ -107,6 +109,8 @@
               "Input":              "buchar_input",
               "CastInt":            "buchar_cast_to_i64",
               "CastFloat":          "buchar_cast_to_f64",
+              "CastStrI64":         "buchar_cast_i64_to_str",
+              "CastStrF64":         "buchar_cast_f64_to_str",
               "Length":             "buchar_string_length",
               "Sqrt":   "sqrt",
               "Sin":    "sin",
@@ -117,7 +121,11 @@
               "Log10":  "log10",
               "Abs":    "fabs",
               "Min":    "fmin",
-              "Max":    "fmax"
+              "Max":    "fmax",
+              "Round":  "buchar_round_to_i64",
+              "Trunc":  "buchar_trunc_to_i64",
+              "Floor":  "floor",
+              "Ceil":   "ceil"
             }
           }
         }
@@ -238,6 +246,42 @@
       ]
     },
 
+    "AugAssignASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_aug_assign", "args": {
+            "opField":     "op",
+            "targetField": "TARGET",
+            "valueField":  "VALUE"
+          }
+        }
+      ]
+    },
+
+    "ForASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_for_range", "args": {
+            "varField":   "NAME",
+            "rangeField": "RANGE",
+            "bodyField":  "BODY"
+          }
+        }
+      ]
+    },
+
+    "LoopControlASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_loop_ctrl", "args": { "typeField": "type" } }
+      ]
+    },
+
+    "MemberExprASTNode":      { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SubscriptASTNode":       { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ArrayConstructorASTNode":{ "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ListConstructorASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SetConstructorASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "BasedimDeclASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "SetbaseDeclASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "DimDeclASTNode":         { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },

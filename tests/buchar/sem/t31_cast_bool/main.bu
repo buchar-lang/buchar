@@ -1,0 +1,9 @@
+var zero: int = 0;
+var nonzero: int = 5;
+print(bool(zero));
+print(bool(nonzero));
+
+var fzero: float = 0.0;
+var fval: float = 1.5;
+print(bool(fzero));
+print(bool(fval));

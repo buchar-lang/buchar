@@ -21,8 +21,17 @@ class UnaryOpASTNode;
 class BinaryOpASTNode;
 class CallASTNode;
 class ArgItemASTNode;
+class MemberExprASTNode;
+class SubscriptASTNode;
+class ArrayConstructorASTNode;
+class ListConstructorASTNode;
+class SetConstructorASTNode;
 class PrimitiveTypeASTNode;
 class QuantityTypeASTNode;
+class ArrayTypeASTNode;
+class ViewTypeASTNode;
+class ListTypeASTNode;
+class SetTypeASTNode;
 class DimNameASTNode;
 class DimBinaryOpASTNode;
 class DimPowerASTNode;
@@ -59,6 +68,8 @@ class UnsafeASTNode;
 class ReturnASTNode;
 class StmtItemASTNode;
 class RangeExprASTNode;
+class LoopControlASTNode;
+class AugAssignASTNode;
 } // namespace bucle::langs::buchar::ast
 
 namespace bucle::langs::buchar::lowering {
@@ -75,8 +86,17 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::BinaryOpASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::CallASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ArgItemASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::MemberExprASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::SubscriptASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ArrayConstructorASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ListConstructorASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::SetConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::PrimitiveTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::QuantityTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ArrayTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ViewTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ListTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::SetTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimNameASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimBinaryOpASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimPowerASTNode&) = 0;
@@ -113,6 +133,8 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ReturnASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::StmtItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RangeExprASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::LoopControlASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::AugAssignASTNode&) = 0;
 };
 
 } // namespace bucle::langs::buchar::lowering

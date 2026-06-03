@@ -59,7 +59,72 @@
         }
     ;
 
-// ── Identifier followed by optional function call ─────────────────────────────
+// ── Optional method-call suffix (used after member access) ───────────────────
+// Entered when a MemberExprASTNode is on the stack. If '(' follows, wires
+// ARGS to the MemberExprASTNode via <arg_list_body>; otherwise no-op.
+
+<member_call_opt> =
+    '(' <arg_list_body> ')'
+    ,
+    empty : {
+        }
+    ;
+
+// ── Optional constructor-call suffix (used after array/list/set/view) ─────────
+// Entered when a constructor-node is on the stack. Wires ARGS if '(' present.
+
+<ctor_call_opt> =
+    '(' <arg_list_body> ')'
+    ,
+    empty : {
+        }
+    ;
+
+// ── Postfix suffix (one step): function call, member access, or subscript ─────
+// No 'empty' alternative — callers use [<postfix_suffix>]* to loop.
+
+<postfix_suffix> =
+    // Function call: callee(args)  — callee is whatever is on the stack.
+    '(' : {
+            POP RA;                    // RA = callee (Identifier, MemberExpr, etc.)
+            SETA role 'func_callee';   // no-op on non-Identifier nodes
+            CREATE RB CallASTNode;
+            SETNODEB CALLEE RA;
+            PUSH RB                    // [CallASTNode]
+        }
+    <arg_list_body> ')'
+    ,
+    // Member access or method call: object.name [( args )]
+    '.' $ : {
+            POP RA;                    // RA = object expression
+            CREATE RB MemberExprASTNode;
+            SETB member_name $;        // capture member name while $ is current token
+            SETNODEB OBJECT RA;
+            PUSH RB                    // [MemberExprASTNode]
+        }
+    <member_call_opt>
+    ,
+    // Subscript: object[index]
+    '[' <expr> ']' : {
+            POP RA;                    // RA = index expression
+            POP RB;                    // RB = object expression
+            CREATE RC SubscriptASTNode;
+            SETNODEC OBJECT RB;
+            SETNODEC INDEX RA;
+            PUSH RC
+        }
+    ;
+
+// ── Postfix expression: primary followed by zero or more postfix suffixes ─────
+
+<postfix_expr> =
+    <primary_expr>
+    [ <postfix_suffix> ]*
+    ;
+
+// ── Identifier followed by optional function call (legacy: only used in ──────
+// <ident_led_fork> statement context; <postfix_expr> replaces it in expressions)
+// Kept for backward compatibility with statement-level calls.
 
 <after_ident_primary> =
     '(' : {
@@ -111,29 +176,64 @@
     // Must appear before '$' so @-prefixed tokens are not misrouted.
     <sym_op>
     ,
-    // Type-name cast calls: int(expr) and float(expr) — keyword tokens that can
-    // also appear as callable identifiers in expression context (Python model).
+    // Collection constructors: array[T]([args]), list[T]([args]), set[T]([args])
+    // Parsed entirely in <primary_expr> so the postfix chain sees the finished node.
+    'array' '[' <type_expr> ']' : {
+            POP RA;                    // RA = element type
+            CREATE RB ArrayConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
+    'list' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB ListConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
+    'set' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB SetConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
+    // Type-name cast and builtin keyword identifiers.
+    // No <after_ident_primary> — function call is handled by <postfix_suffix>.
     'int' : {
             CREATE RA IdentifierASTNode;
             SETA name 'int';
             PUSH RA
         }
-    <after_ident_primary>
     ,
     'float' : {
             CREATE RA IdentifierASTNode;
             SETA name 'float';
             PUSH RA
         }
-    <after_ident_primary>
     ,
-    // Identifier, optionally followed by a function call
+    'str' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'str';
+            PUSH RA
+        }
+    ,
+    'bool' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'bool';
+            PUSH RA
+        }
+    ,
+    // Identifier reference (plain — call handled by <postfix_suffix>)
     $ : {
             CREATE RA IdentifierASTNode;
             SETA name $;
             PUSH RA
         }
-    <after_ident_primary>
     ,
     // Parenthesised expression
     '(' <expr> ')'
@@ -172,7 +272,7 @@
             PUSH RB
         }
     ,
-    <primary_expr>
+    <postfix_expr>
     ;
 
 // ── Power: ^ (left-associative) ───────────────────────────────────────────────
@@ -194,11 +294,13 @@
 // ── Multiplicative: * / % ────────────────────────────────────────────────────
 
 <mul_op> =
-    '*' : { CREATE RA BinaryOpASTNode; SETA op '*'; PUSH RA }
+    '*'  : { CREATE RA BinaryOpASTNode; SETA op '*';  PUSH RA }
     ,
-    '/' : { CREATE RA BinaryOpASTNode; SETA op '/'; PUSH RA }
+    '//' : { CREATE RA BinaryOpASTNode; SETA op '//'; PUSH RA }
     ,
-    '%' : { CREATE RA BinaryOpASTNode; SETA op '%'; PUSH RA }
+    '/'  : { CREATE RA BinaryOpASTNode; SETA op '/';  PUSH RA }
+    ,
+    '%'  : { CREATE RA BinaryOpASTNode; SETA op '%';  PUSH RA }
     ;
 
 <term_expr> =
@@ -271,15 +373,29 @@
     '>=' : { CREATE RA BinaryOpASTNode; SETA op '>='; PUSH RA }
     ;
 
-// Full expression — comparison is the lowest precedence binary operator.
-// Single optional [<cmp_op> ...] (not *) because chained comparisons are
-// uncommon and semantically unusual in scientific code.
-<expr> =
-    <or_expr>
-    [ <cmp_op> <or_expr> : {
+// Optional suffix after <or_expr>: comparison, range (..<), or nothing.
+// Single match — chained comparisons and chained ranges are not supported.
+<expr_tail> =
+    <cmp_op> <or_expr> : {
             POP RA; POP RB; POP RC;
             SETNODEB LHS RC; SETNODEB RHS RA;
             PUSH RB
         }
-    ]
+    ,
+    '..<' <or_expr> : {
+            POP RA;                    // RA = upper bound
+            POP RB;                    // RB = lower bound
+            CREATE RC RangeExprASTNode;
+            SETNODEC LOWER RB;
+            SETNODEC UPPER RA;
+            PUSH RC
+        }
+    ,
+    empty : {}
+    ;
+
+// Full expression — comparison and range are the lowest precedence operators.
+<expr> =
+    <or_expr>
+    <expr_tail>
     ;

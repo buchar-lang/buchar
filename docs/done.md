@@ -983,6 +983,296 @@ file-by-file indexed promotion.  Added `bucle bootstrap` for one-time scaffold s
 
 ---
 
+## BUCHAR-CORE — Python-like procedural feature completion and array/object grammar
+
+**CORE-1:** Added `%` modulo operator support in `impl_emit_binary_op` (`src/compiler/lowering/ops/lower_ops.cpp`) — one-line fix beside `"mod"`.
+
+**CORE-2+3 (`for` loop + range expressions):** New Tier B `impl_lower_for_range` op added to all three core definition sites (validator, interpreter, `emit_lower_package.cpp`). `ForASTNode` restructured to use `NAME` child instead of `var_name` scalar. `for_block_scope` sem rule, `collect_decls` declaration rule, `resolve_names` exclusion for `for_name` role, and `hook_buchar_set_for_var_int_type` added to give the iterator `int` type. `..<` operator added to `<expr_tail>` grammar rule, producing `RangeExprASTNode`. `range(n)` and `range(a,b)` resolved by the lowering op by inspecting the `CallASTNode` callee name. Hoisted alloca mechanism (`alloca_ty_hoisted`, `allocaInsertIdx` in `LoweringContext`) added to the BIR builder to allow variable declarations after control-flow statements. Tests: `t26_for_range`.
+
+**CORE-4 (`break`/`continue`):** `LoopControlASTNode{type:scalar}` added. Grammar rules in `<stmt>`. Lowering wired to existing Tier A `lower_loop_ctrl`. Test: `t28_break_continue`.
+
+**CORE-5 (augmented assignment):** `AugAssignASTNode{op,TARGET,VALUE}` added. Grammar alternatives `+=`,`-=`,`*=`,`/=`,`%=` in `<ident_led_fork>`. New BUCHAR Tier C op `buchar_lower_aug_assign` loads current value, applies binary op, stores result. Test: `t29_aug_assign`.
+
+**CORE-6 (`str()` cast):** `BuiltinKind::CastStr` added. Grammar `'str'` in `<primary_expr>`. Runtime helpers `buchar_cast_i64_to_str` and `buchar_cast_f64_to_str` (snprintf into ARC-managed `BucharString`). Core `emit_std_function` dispatches to `CastStrI64`/`CastStrF64` keyed variants. Test: `t30_cast_str`.
+
+**CORE-7 (`bool()` cast):** `BuiltinKind::CastBool` added. Grammar `'bool'` in `<primary_expr>`. Inline i1 result (compare != 0). Also fixed `set_type_from_builtin_call_table` in `src/compiler/sem/ops/sem_ops.cpp` to handle all BUCHAR-specific builtins (`Print`, `Input`, `CastInt`, `CastFloat`, `CastStr`, `CastBool`). Test: `t31_cast_bool`.
+
+**CORE-8 (`//` integer division):** `'//'` token added to `<mul_op>`. `binaryOperatorTyping` entry `numeric // numeric → int`. Core fix: `if (oper == "//") { sdiv_i64 }` always uses integer division. Test: `t32_integer_div`.
+
+**CORE-9 (math rounding builtins):** `round`, `floor`, `ceil`, `trunc` wired end-to-end. `BuiltinKind::Floor` and `BuiltinKind::Ceil` added to the enum and all three dispatch sites. Runtime helpers `buchar_round_to_i64` (C `round` + FPToSI) and `buchar_trunc_to_i64` added. `floor`/`ceil` forward directly to C standard library. Test: `t33_math_rounding`.
+
+**CORE-G (grammar substrate for objects and dynamic arrays):**
+
+- CORE-G1: New `<postfix_suffix>` rule and `<postfix_expr>` level added to expression grammar. `<unary_expr>` now delegates to `<postfix_expr>`. All primary expressions (identifiers, keywords, literals) can be followed by `.field`, `.method(args)`, and `[index]` chains. `MemberExprASTNode{member_name,OBJECT,ARGS}` added.
+- CORE-G2: `SubscriptASTNode{OBJECT,INDEX}` added. `'[' <expr> ']'` postfix suffix.
+- CORE-G3: `array[T]`, `view[T]`, `list[T]`, `set[T]` added to `<type_expr>`. Four new AST type nodes: `ArrayTypeASTNode`, `ViewTypeASTNode`, `ListTypeASTNode`, `SetTypeASTNode`.
+- CORE-G4: `array[T]()`, `list[T]()`, `set[T]()` constructor expressions added to `<primary_expr>` as keyword-callable forms. Three new constructor AST nodes. All lower to `buchar_lower_noop` until BUCHAR-5. `buchar_lower_noop` registered as both stmt and expr Tier C opcode.
+
+**Files changed:** `src/compiler/lowering/ops/lower_ops.cpp` (core), `src/compiler/lowering/bir_to_llvm.cpp` (not changed), `include/bucle/compiler/lowering/context.hpp`, `include/bucle/compiler/bir/builder.hpp`, `src/compiler/bir/builder.cpp`, `src/compiler/sem/builtin.hpp`, `src/compiler/sem/helpers.cpp`, `src/compiler/sem/ops/sem_ops.cpp`, `src/compiler/dyn-lower/validator.cpp`, `src/compiler/dyn-lower/interpreter.cpp`, `src/gen/emit_lower_package.cpp`, `languages/buchar/ast/buchar_ast.json`, `languages/buchar/sem/buchar_sem.json`, `languages/buchar/sem/src/json_hooks.cpp`, `languages/buchar/sem/include/.../json_hooks.hpp`, `languages/buchar/lowering/buchar_lower.json`, `languages/buchar/lowering/src/lower_ops.cpp`, `languages/buchar/lowering/src/dynamic_lowerer.cpp`, `languages/buchar/lowering/src/buchar_runtime.cpp`, `languages/buchar/lowering/include/.../lower_ops.hpp`, `languages/buchar/grammar/modules/buchar_expressions.bgsyn`, `languages/buchar/grammar/modules/buchar_statements.bgsyn`, `languages/buchar/grammar/modules/buchar_types.bgsyn`.
+
+**Generated files regenerated:** Yes — full `bucle gen --language buchar` + `bucle submit --language buchar --what all` cycle run at each milestone.
+
+**Validated:** `python tests/buchar/harness/run_compile.py` — 32 tests pass (t01–t08, t10–t17, t18–t26, t28–t34). Dynamic == hardcoded for all cases.
+
+**Remaining risk / known limitations:**
+
+- `var` declarations after control-flow statements now work via the hoisted alloca mechanism. Negative float literals (`var y: float = -2.3`) trigger a pre-existing LLVM instruction-selection error; workaround: use positive literals.
+- CORE-10 (tuples) and CORE-11 (match) remain in `to-do.md`.
+- Math builtins `sin`, `cos`, `tan`, `exp`, `ln`, `log10`, `min`, `max` have no `BuiltinKind` mapping yet (grammar+sem wired, runtime not verified).
+
+---
+
+## BUCHAR-1e — var in function bodies, := type inference, callee resolution (commit `12e9ee9`)
+
+Four bugs found while authoring `examples/buchar/04_compute_pi_nmax` and corrected
+in their canonical source-of-truth locations. All changes verified stable under a full
+`bucle gen + submit` regeneration cycle. 25/25 harness cases pass (dynamic == hardcoded).
+
+**Bugs fixed:**
+
+**1. `var` / `let` declarations illegal inside function bodies.**
+The `<stmt>` rule in `buchar_statements.bgsyn` only contained control-flow and
+expression-statement alternatives; `<var_decl>` and `<let_decl>` were absent.
+Fix: added both alternatives to `<stmt>`. Drives parser regeneration on next `bucle gen`.
+
+**2. Non-builtin function callee identifiers never had their symbol bound.**
+The `resolve_names` pass excluded identifiers with role `func_callee` from
+`bind_identifier`. This left `resolvedSymbol[callee]` null for user-defined function
+calls. `set_type_from_callee_return_type` found no symbol → used `errorType` as the
+call's return type → BIR emit used `typeI64()` for all user-defined function results,
+silently corrupting float-returning calls at the IR level.
+Fix: removed `func_callee` from the `none` exclusion list in `buchar_sem.json`.
+Builtin callees are unaffected: `resolve_builtins` runs after `resolve_names` and
+`onlyIfNoResolvedSymbol: true` prevents double-binding.
+
+**3. `:=` type inference discarded the inferred type.**
+`hook_buchar_propagate_name_type` returned early when the `TYPE` child was null
+(the `:=` no-annotation form), so the symbol's `declaredType` was never set. In
+the lowering, `sem_to_bir(null)` defaulted to `typeF64()` for the alloca, but the
+same null reached `emit_call` and produced `typeI64()` for the return slot — causing
+a type mismatch between storage and load.
+Fix: when `TYPE` is null, fall through to read `resolvedType[VALUE]` and propagate
+that as the declared type. Handwritten file `json_hooks.cpp`.
+
+**4. `sem_to_bir` did not recognise the `"real"` type name.**
+`infer_number_type_and_const` (core sem op) produces types with `kind = TypeKind::Real`
+but `name = "real"`. BUCHAR's `sem_to_bir` checked only `name == "float"`, so float
+literals in `:=` declarations received `typeI64()` alloca and were truncated to
+integer on store.
+Fix: added `|| t->kind == TypeKind::Real` alongside the name check. Also added
+`TypeKind::Boolean` and `TypeKind::String` kind-checks for consistency.
+Handwritten file `lower_ops.cpp`.
+
+**Example fixed:**
+
+`examples/buchar/04_compute_pi_nmax/main.bu` — ArcTan Taylor + Leibniz + Machin Pi:
+
+- Added missing `k = k + 1;` in while loop body (infinite-loop bug).
+- Changed `real` → `float` (BUCHAR type name).
+- Split grouped declaration `var pi1, pi2 : real = ..., ...` into two separate
+  `var` statements (grouped declarations are not in the grammar).
+
+**Files changed:**
+
+| File | Change |
+| --- | --- |
+| `languages/buchar/grammar/modules/buchar_statements.bgsyn` | Added `<var_decl>`, `<let_decl>` to `<stmt>` |
+| `languages/buchar/sem/buchar_sem.json` | Removed `func_callee` from `resolve_names` none-exclusion |
+| `languages/buchar/sem/src/json_hooks.cpp` | `:=` type inference via VALUE when TYPE is null |
+| `languages/buchar/lowering/src/lower_ops.cpp` | `sem_to_bir`: kind-based fallback for Real/Boolean/String |
+| `examples/buchar/04_compute_pi_nmax/main.bu` | Missing increment, wrong type name, split grouped var |
+| `tests/buchar/sem/t25_infer_decl/` | New test: `var x := 3.14; var n := 42` |
+| Generated stable tree (55 files) | Regenerated from grammar + JSON after each change |
+
+---
+
+## BUCHAR-1d — `int(string)→int` and `float(string)→float` type cast builtins (commit `f167c9d`)
+
+Python-consistent explicit type-cast builtins that convert a string value to a numeric
+type. Motivated by the `03_what_is_your_name` example program and the Python idiom
+`age = int(input("How old are you? "))`.
+
+**Design:**
+
+`int` and `float` are keyword tokens in BUCHAR so they cannot match the `$`
+(TK_IDENTIFIER) terminal in `<primary_expr>`. Each was added as an explicit
+grammar alternative that creates an `IdentifierASTNode` with the keyword text and
+then enters `<after_ident_primary>`, allowing `int(expr)` and `float(expr)` to parse
+as `CallASTNode` — identical to any other user-facing builtin call.
+
+Two new `BuiltinKind` enum values (`CastInt`, `CastFloat`) follow the same pattern
+as the existing `Print` and `Input` entries — generic enough to be usable by any
+language, placed in core rather than as Tier C language-specific ops.
+
+**Files changed:**
+
+| File | Change |
+| --- | --- |
+| `include/bucle/compiler/sem/builtin.hpp` | Added `CastInt`, `CastFloat` to `BuiltinKind` enum |
+| `src/compiler/sem/helpers.cpp` | `builtinKindFromPackage`: added `"CastInt"` and `"CastFloat"` string mappings |
+| `src/compiler/sem/printer.cpp` | `builtin_kind_name`: added `CastInt`/`CastFloat` switch cases |
+| `src/compiler/lowering/ops/lower_ops.cpp` | `emit_std_function`: added `case Bk::CastInt` (→ `strtoll`) and `case Bk::CastFloat` (→ `strtod`) |
+| `languages/buchar/grammar/modules/buchar_expressions.bgsyn` | Added `'int'` and `'float'` as callable primary expressions |
+| `languages/buchar/sem/buchar_sem.json` | `"int": "CastInt"`, `"float": "CastFloat"` in builtins; return types `int` / `float` |
+| `languages/buchar/lowering/buchar_lower.json` | `"CastInt": "buchar_cast_to_i64"`, `"CastFloat": "buchar_cast_to_f64"` in `CallASTNode` builtinFns |
+| `languages/buchar/lowering/src/buchar_runtime.cpp` | `defineBucharCastToI64BodyIfNeeded` (strtoll), `defineBucharCastToF64BodyIfNeeded` (strtod); registered in `materializeBucharRuntime` |
+| `examples/buchar/03_what_is_your_name/main.bu` | Updated: `val(input(...))` → `int(input(...))`/`float(input(...))` |
+| `tests/buchar/sem/t24_cast_builtins/` | New test: `var age := int(input()); var fraction := float(input())` |
+| Generated stable tree (55 files) | Regenerated from grammar + JSON |
+
+**Validated:** 24/24 harness cases pass, dynamic == hardcoded.
+
+---
+
+## BUCHAR-2 — Physical dimension type system and symbolic expression grammar contract (commit `cf07088`)
+
+Implements the compile-time physical dimension system described in language contract
+Section 6, and the grammar contract for symbolic expression declarations (Section 7).
+The dimension system is entirely a semantic concern: `quantity[D]` is `f64` in BIR.
+Dimension-annotated nodes produce no runtime code; only `buchar_lower_noop` is emitted.
+
+**Dimensional system declarations (A1 — exponent vector map):**
+
+- `basedim SI = meter kilogram second ...;` declares a named dimensional system and
+  registers each base dimension name as a unit exponent vector in
+  `sem::Context::dimVectors`. Multiple systems may coexist; only one is active at a time.
+- `setbase(SI);` activates a previously declared system into
+  `sem::Context::activeDimSystem`.
+- `dim newton = kilogram * meter / second^2;` evaluates the right-hand dimension
+  expression recursively and stores the result exponent vector in `dimVectors`.
+- Dimension expression AST nodes: `DimNameASTNode`, `DimBinaryOpASTNode` (`*`/`/`),
+  `DimPowerASTNode` (`^int`). All resolve to `std::map<std::string,int>` exponent vectors.
+- `QuantityTypeASTNode` — wraps a `DIM_EXPR` child for the explicit `quantity[dim_expr]`
+  type annotation form.
+
+**Bare dimension type annotations (B1):**
+
+`let mass: kilogram = 5.;` is syntactically equivalent to
+`let mass: quantity[kilogram] = 5.;` The bare-dimension path is tried last in
+`<type_expr>` so primitive-type keywords retain priority.
+
+**Dimension arithmetic in sem hooks:**
+
+- `hook_buchar_resolve_dim_type` — evaluates any dimension-expression AST subtree
+  into a `PhysicalQuantity` type and stores it in `resolvedType`.
+- `hook_buchar_quantity_binary_op` — enforces rules: `+`/`-` require identical
+  dimension vectors; `*` multiplies vectors; `/` divides; `^` raises to an integer
+  literal exponent. Mixed quantity/dimensionless is a semantic error.
+- `hook_buchar_quantity_unary_op` — propagates the operand dimension through unary
+  `+`/`-`.
+- `hook_buchar_resolve_primitive_as_dim` — intercepts `PrimitiveTypeASTNode` whose
+  name is a declared dimension and overrides its type to `PhysicalQuantity` (the B1
+  path).
+
+**Symbolic expression declarations (C2 — let … formals … → result_type):**
+
+- `let name(formal: dim_type, ...) -> result_dim = body;` declares a compile-time
+  symbolic expression. Formal variables are declared in the enclosing scope as
+  `SymbolKind::Parameter` via `hook_buchar_declare_formal_param`.
+- `hook_buchar_propagate_formal_type` — propagates the dimension type from the
+  `TYPE` child of each `FormalParamASTNode` to the symbol's `declaredType`.
+- `hook_buchar_check_let_symbolic_decl` — verifies that the body's inferred dimension
+  matches the `->` annotation when present; emits a semantic error on mismatch.
+- `->` (arrow) replaces `:` as the result-type separator for symbolic declarations,
+  avoiding ambiguity with the value-binding `:`.
+
+**Lowering (compile-time-only nodes):**
+
+`buchar_lower_noop` — a new Tier C op that produces no BIR output. Applied to
+`BasedimDeclASTNode`, `SetbaseDeclASTNode`, `DimDeclASTNode`, and
+`LetSymbolicDeclASTNode`. Registered in the dynamic-lowering validator, interpreter,
+and hardcoded lowering engine via the standard three-site P3 rule.
+
+**`sem::Context` extensions (shared infrastructure):**
+
+- `sem::Type::dimVec` (`std::map<std::string,int>`) — exponent vector stored on
+  `PhysicalQuantity` type objects.
+- `sem::Context::dimSystems` — named dimension systems; maps system name → ordered
+  list of base dimension names.
+- `sem::Context::dimVectors` — all registered dimension vectors (base + compound).
+- `sem::Context::activeDimSystem` — name of the currently active system.
+
+**Standard library:**
+
+`languages/buchar/stdlib/SIUnits.bu` — 7 SI base dimensions (`meter`, `kilogram`,
+`second`, `ampere`, `kelvin`, `mole`, `candela`) and 13 derived units
+(`newton`, `pascal`, `joule`, `watt`, `coulomb`, `volt`, `farad`, `ohm`, `henry`,
+`tesla`, `weber`, `hertz`).
+
+**Files changed:**
+
+| File | Change |
+| --- | --- |
+| `include/bucle/compiler/sem/context.hpp` | Added `dimSystems`, `dimVectors`, `activeDimSystem` |
+| `include/bucle/compiler/sem/type.hpp` | Added `dimVec` field on `Type` |
+| `languages/buchar/ast/buchar_ast.json` | New nodes: `BasedimDeclASTNode`, `BaseNameItemASTNode`, `SetbaseDeclASTNode`, `DimDeclASTNode`, `DimNameASTNode`, `DimBinaryOpASTNode`, `DimPowerASTNode`, `QuantityTypeASTNode`, `FormalParamASTNode`, `LetSymbolicDeclASTNode` |
+| `languages/buchar/grammar/modules/buchar_declarations.bgsyn` | `<basedim_decl>`, `<setbase_decl>`, `<dim_decl>`, `<formal_list>`, `<let_decl_fork>` (symbolic branch + `:=` branch), `<let_sym_result_type_opt>` |
+| `languages/buchar/grammar/modules/buchar_types.bgsyn` | `<type_expr>`: added `quantity[...]` and bare `<dim_expr>` alternatives |
+| `languages/buchar/grammar/modules/buchar_dimensions.bgsyn` | New module: `<dim_expr>`, `<dim_term>`, `<dim_primary>`, `<dim_power>` |
+| `languages/buchar/sem/buchar_sem.json` | Passes for `BasedimDeclASTNode`, `SetbaseDeclASTNode`, `DimDeclASTNode`, `FormalParamASTNode`, `LetSymbolicDeclASTNode`; type rules for all dim-expression nodes |
+| `languages/buchar/sem/include/.../json_hooks.hpp` | Declarations for 9 new sem hooks |
+| `languages/buchar/sem/src/json_hooks.cpp` | `hook_buchar_declare_basedim/setbase/dim`, `hook_buchar_resolve_dim_type`, `hook_buchar_resolve_primitive_as_dim`, `hook_buchar_quantity_binary_op`, `hook_buchar_quantity_unary_op`, `hook_buchar_check_let_symbolic_decl`, `hook_buchar_declare_formal_param`, `hook_buchar_propagate_formal_type` |
+| `languages/buchar/lowering/buchar_lower.json` | `buchar_lower_noop` Tier C op; node hooks for `BasedimDeclASTNode`, `SetbaseDeclASTNode`, `DimDeclASTNode`, `LetSymbolicDeclASTNode` |
+| `languages/buchar/lowering/src/lower_ops.cpp` | `impl_buchar_lower_noop` |
+| `languages/buchar/lowering/src/dynamic_lowerer.cpp` | Registered `buchar_lower_noop` in Tier C validator and dispatcher |
+| `languages/buchar/lowering/src/lowering_engine.cpp` | `exec_BasedimDeclASTNode`, `exec_SetbaseDeclASTNode`, `exec_DimDeclASTNode`, `exec_LetSymbolicDeclASTNode` |
+| `src/gen/emit_lower_package.cpp` | Emits `buchar_lower_noop` call for the four node types |
+| `languages/buchar/stdlib/SIUnits.bu` | New: 7 base dims + 13 derived units |
+| `examples/buchar/05_dim_error/main.bu` | New: dimension mismatch demo |
+| `tests/buchar/sem/t17_basedim_setbase/` | `basedim`/`setbase`/`dim` + bare dim annotations |
+| `tests/buchar/sem/t18_dim_arith/` | Dimension multiplication: `newton * meter = joule` |
+| `tests/buchar/sem/t19_quantity_explicit/` | Explicit `quantity[...]` type form |
+| `tests/buchar/sem/t20_symbolic_decl/` | `let energy(x: meter, v: meter/second) -> joule` |
+| `tests/buchar/sem/t21_dim_mismatch/` | `basedim` + `setbase` + dimensionless computation coexist |
+| `tests/buchar/sem/t22_siunits/` | 7-base-dim system with derived units |
+| `tests/buchar/sem/t23_multi_basedim/` | Multiple `basedim` declarations in one file |
+| Generated stable tree (AST, parser, sem, lowering) | Regenerated after JSON and grammar changes |
+
+**Validated:** 22/22 harness cases pass (t17–t23 new), dynamic == hardcoded.
+
+---
+
+## BUCHAR-1c — Variadic `print` and `input()` — Python model (commit `d89b48a`)
+
+Extended `print` to accept any number of arguments (space-separated, newline at end)
+and added `input()` / `input("prompt")` as an interactive string-input builtin.
+
+**Design:**
+
+`print(a, b, c)` is the Python model: all arguments printed space-separated with a
+trailing newline. The existing single-argument `print` path (used by PASCALLI and
+BUBAS) is preserved via the presence or absence of the `"PrintNoEol"` key in
+`builtinFns`. When `"PrintNoEol"` is present, `emit_std_function(Bk::Print)` loops
+all ARGS; otherwise it falls back to single-arg dispatch.
+
+`input()` uses `scanf "%4095[^\n]"` rather than `fgets`/`getline` to avoid the
+Windows CRT stdin symbol conflict. The prompt argument (optional) is a BucharString;
+its `data` pointer is printed via `printf "%s"` before the read. Dependency order:
+`defineBucharInputBodyIfNeeded` runs first so that its `getOrInsertFunction` call for
+`buchar_string_from_literal` inserts the declaration before
+`defineBucharStringFromLiteralBodyIfNeeded` fills it.
+
+`BuiltinKind::Input` is a new core enum value (no language-specific Tier C op needed).
+
+**Files changed:**
+
+| File | Change |
+| --- | --- |
+| `include/bucle/compiler/sem/builtin.hpp` | Added `Input` to `BuiltinKind` enum |
+| `src/compiler/sem/helpers.cpp` | `builtinKindFromPackage`: added `"Input"` mapping |
+| `src/compiler/lowering/ops/lower_ops.cpp` | `emit_std_function`: `Input` handler (0-or-1 arg, optional prompt); `Print` handler extended for variadic loop |
+| `languages/buchar/sem/buchar_sem.json` | `"input": "Input"` in builtins; `"Input": "string"` in builtinReturnTypes |
+| `languages/buchar/lowering/buchar_lower.json` | `"Input": "buchar_input"`, `"PrintNoEol"` + `"PrintBoolNoEol"` + `"PrintF64NoEol"` + `"PrintStringNoEol"` + `"PrintSep"` + `"PrintNewline"` in `CallASTNode` builtinFns |
+| `languages/buchar/lowering/src/buchar_runtime.cpp` | `defineBucharInputBodyIfNeeded` (scanf-based); `defineBucharPrint*NoEolBodyIfNeeded` and `defineBucharPrintSepBodyIfNeeded`; dependency order fix |
+| `tests/buchar/sem/t14_print_variadic/` | New test: multi-arg print |
+| `tests/buchar/sem/t15_input_noprompt/` | New test: `input()` without prompt |
+| `tests/buchar/sem/t16_input_prompt/` | New test: `input("prompt")` |
+| Generated stable tree (sem + lowering packages) | Regenerated from JSON |
+
+**Validated:** 15/15 harness cases pass, dynamic == hardcoded.
+
+---
+
 ## BUCHAR-1b — Let immutability (commit pending)
 
 **Decision:** Keep `SymbolKind::Variable` with explicit `isMutable = false` for let

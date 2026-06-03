@@ -69,10 +69,12 @@
 // ── for statement ────────────────────────────────────────────────────────────
 
 <for_stmt> =
-    'for' $ : {
-            CREATE RA ForASTNode;
-            SETA var_name $;
-            PUSH RA
+    'for' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (iterator name)
+            SETA role 'for_name';      // mark so resolve_names skips it as a use
+            CREATE RB ForASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
         }
     'in' <expr> ':' <stmt_list> '.' : {
             POP RA;                    // RA = body
@@ -110,6 +112,37 @@
             PUSH RC
         }
     ,
+    // Augmented assignment: name OP= expr;  (+=, -=, *=, /=, %=)
+    '+=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '+='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '-=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '-='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '*=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '*='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '/=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '/='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '%=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
     // Call-as-statement: name(args);  — CallASTNode used as a stmt for side effects
     '(' : {
             POP RA;                    // RA = callee IdentifierASTNode
@@ -135,6 +168,16 @@
     , <unsafe_stmt>
     , <var_decl>
     , <let_decl>
+    , 'break' ';' : {
+            CREATE RA LoopControlASTNode;
+            SETA type 'break';
+            PUSH RA
+        }
+    , 'continue' ';' : {
+            CREATE RA LoopControlASTNode;
+            SETA type 'continue';
+            PUSH RA
+        }
     , <ident_led_stmt>
     ;
 

@@ -1,0 +1,7 @@
+var n: int = 42;
+var s: string = str(n);
+print(s);
+
+var f: float = 3.14;
+var sf: string = str(f);
+print(sf);

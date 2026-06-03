@@ -716,7 +716,9 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "*")   { C.val[&node] = fp ? C.B.mul_f64(L,R)  : C.B.mul_i64(L,R);  return; }
   if (oper == "/")   { C.val[&node] = fp ? C.B.fdiv_f64(L,R) : C.B.sdiv_i64(L,R); return; }
   if (oper == "div") { C.val[&node] = C.B.sdiv_i64(L,R); return; }
+  if (oper == "//")  { C.val[&node] = C.B.sdiv_i64(L,R); return; } // integer floor div
   if (oper == "mod") { C.val[&node] = C.B.srem_i64(L,R); return; }
+  if (oper == "%")   { C.val[&node] = C.B.srem_i64(L,R); return; }
   if (oper == "and") {
     const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolAnd && C.currentFn) {
@@ -867,6 +869,20 @@ static void emit_std_function(LoweringContext& C,
     }
     case Bk::Sqrt: {
       const std::string fn = getFn("Sqrt");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Floor: {
+      const std::string fn = getFn("Floor");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Ceil: {
+      const std::string fn = getFn("Ceil");
       if (fn.empty()) break;
       Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
@@ -1039,6 +1055,37 @@ static void emit_std_function(LoweringContext& C,
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
       Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {strPtrTy});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::CastStr: {
+      // str(int) or str(float) → ARC-managed string pointer.
+      // Dispatch to language-supplied keyed variants: "CastStrF64" for floats,
+      // "CastStrI64" for integers; fall back to "CastStr" if not keyed separately.
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      const std::string dispatchKey = isReal ? "CastStrF64" : "CastStrI64";
+      const std::string fn = [&]() {
+        const std::string keyed = getFn(dispatchKey);
+        return keyed.empty() ? getFn("CastStr") : keyed;
+      }();
+      if (fn.empty()) break;
+      Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
+      Function* fnPtr = ensure_fn(C, fn, strPtrTy, {argBirTy});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, strPtrTy);
+      break;
+    }
+    case Bk::CastBool: {
+      // bool(x) → i1. If a runtime function is keyed, call it; otherwise inline.
+      const std::string fn = getFn("CastBool");
+      if (!fn.empty()) {
+        Type* argBirTy = isReal ? C.B.typeF64() : C.B.typeI64();
+        Function* fnPtr = ensure_fn(C, fn, C.B.typeI1(), {argBirTy});
+        C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI1());
+      } else {
+        if (isReal)
+          C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, argV, C.B.const_f64(0.0));
+        else
+          C.val[&node] = C.B.icmp_i64(ICmpPred::NE, argV, C.B.const_i64(0));
+      }
       break;
     }
     default: break;
@@ -1681,6 +1728,117 @@ void impl_lower_for(LoweringContext& C,
   C.B.positionAtEnd(&step_bb);
   ValueId prevI = C.B.load_ty(varType, varSlot);
   C.B.store_ty(varType, varSlot, C.B.add_i64(prevI, C.B.const_i64(step)));
+  C.B.br(header_bb.name);
+
+  C.B.positionAtEnd(&exit_bb);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_lower_for_range  — Python-style "for i in range:" lowering
+//
+// rangeField child may be:
+//   RangeExprASTNode { LOWER, UPPER }  — produced by the ..< operator
+//   CallASTNode { CALLEE="range", ARGS=[upper] }        — range(n) form
+//   CallASTNode { CALLEE="range", ARGS=[lower, upper] } — range(a,b) form
+//
+// The iterator variable is typed i64 and increments by 1 each step.
+// Iterates [lower, upper) — lower-inclusive, upper-exclusive.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_lower_for_range(LoweringContext& C,
+                          const ::bucle::ast::BaseASTNode& node,
+                          const std::string& varField,
+                          const std::string& rangeField,
+                          const std::string& bodyField) {
+  if (!C.currentFn) return;
+  Type* i64 = C.B.typeI64();
+
+  // Allocate iterator variable slot — hoisted to ensure it lands in the entry
+  // block even when the for loop appears after other control-flow statements.
+  const auto* varNode = child_field(node, varField);
+  const auto* sym = resolved_symbol(C, varNode);
+  if (!sym) return;
+  ValueId varSlot = slot_for(C, sym);
+  if (varSlot == kNoValue) {
+    varSlot = C.B.alloca_ty_hoisted(i64, &C.currentFn->blocks.front(),
+                                     C.allocaInsertIdx);
+    C.slots[sym] = varSlot;
+  }
+
+  // Determine LOWER and UPPER nodes
+  const auto* rangeNode = child_field(node, rangeField);
+  const ::bucle::ast::BaseASTNode* lowerNode = nullptr;
+  const ::bucle::ast::BaseASTNode* upperNode = nullptr;
+
+  if (rangeNode) {
+    std::string typeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rangeNode->nodeTypeId(), typeName);
+    const bool isRangeExpr = typeName.find("RangeExprASTNode") != std::string::npos;
+    const bool isCallNode  = typeName.find("CallASTNode")      != std::string::npos;
+
+    if (isRangeExpr) {
+      lowerNode = child_field(*rangeNode, "LOWER");
+      upperNode = child_field(*rangeNode, "UPPER");
+    } else if (isCallNode) {
+      // range(upper) or range(lower, upper)
+      const auto* args = child_field(*rangeNode, "ARGS");
+      if (args) {
+        const auto* arg0 = child_field(*args, "VALUE");
+        const auto* next = child_field(*args, "NEXT");
+        if (next) {
+          // two-arg form: range(lower, upper)
+          lowerNode = arg0;
+          upperNode = child_field(*next, "VALUE");
+        } else {
+          // one-arg form: range(upper), lower = 0
+          upperNode = arg0;
+        }
+      }
+    }
+  }
+
+  // Lower LOWER expression (or use constant 0)
+  ValueId initVal = C.B.const_i64(0);
+  if (lowerNode) {
+    if (C.lowerExprCallback) C.lowerExprCallback(lowerNode);
+    if (C.val.count(lowerNode) && C.val[lowerNode] != kNoValue)
+      initVal = C.val[lowerNode];
+  }
+  C.B.store_ty(i64, varSlot, initVal);
+
+  auto* preBB     = C.B.BB;
+  auto& header_bb = C.B.createBlock(*C.currentFn, C.freshLabel("for.header"));
+  auto& body_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.body"));
+  auto& step_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.step"));
+  auto& exit_bb   = C.B.createBlock(*C.currentFn, C.freshLabel("for.exit"));
+
+  C.B.positionAtEnd(preBB);
+  C.B.br(header_bb.name);
+
+  // Header: check i < upper
+  C.B.positionAtEnd(&header_bb);
+  ValueId upperVal = kNoValue;
+  if (upperNode) {
+    if (C.lowerExprCallback) C.lowerExprCallback(upperNode);
+    if (C.val.count(upperNode)) upperVal = C.val[upperNode];
+  }
+  ValueId currI = C.B.load_ty(i64, varSlot);
+  ValueId cmp = (upperVal != kNoValue)
+      ? C.B.icmp_i64(ICmpPred::SLT, currI, upperVal)
+      : C.B.const_i1(false);
+  C.B.cond_br(cmp, body_bb.name, exit_bb.name);
+
+  // Body
+  C.B.positionAtEnd(&body_bb);
+  C.loopStack.push_back({&step_bb, &exit_bb});
+  const auto* bodyNode = child_field(node, bodyField);
+  if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  C.loopStack.pop_back();
+  if (!block_has_terminator(C.B.BB)) C.B.br(step_bb.name);
+
+  // Step: i = i + 1
+  C.B.positionAtEnd(&step_bb);
+  ValueId prevI = C.B.load_ty(i64, varSlot);
+  C.B.store_ty(i64, varSlot, C.B.add_i64(prevI, C.B.const_i64(1)));
   C.B.br(header_bb.name);
 
   C.B.positionAtEnd(&exit_bb);

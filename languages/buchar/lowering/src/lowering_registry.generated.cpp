@@ -23,6 +23,7 @@ void registerBucharLoweringExtensions() {
     ::bucle::lower::registerLangOpcodeDispatcher("buchar", &buchar_stmt_dispatcher);
     ::bucle::lower::registerLanguageOpcodes("buchar",
       {
+        "buchar_lower_noop",
       },
       {
         "buchar_lower_program",
@@ -32,6 +33,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_stmt_sequence",
         "buchar_lower_seq_item_decl",
         "buchar_lower_noop",
+        "buchar_lower_aug_assign",
       });
     ::bucle::runtime::registerBucharRuntime();
 }

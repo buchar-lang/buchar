@@ -69,6 +69,10 @@ struct Builder {
   ValueId not_i64(ValueId v);  
 
   ValueId alloca_ty(Type* elemTy);
+  // Insert an Alloca at position idx in targetBB rather than at the current BB.
+  // Increments idx so repeated calls append in order. Used to hoist variable
+  // allocas to the function entry block even after control flow has been emitted.
+  ValueId alloca_ty_hoisted(Type* elemTy, BasicBlock* targetBB, std::size_t& idx);
   ValueId alloca_array(Type* elemTy, ValueId countVal);
   ValueId gep(Type* elemTy, ValueId ptr, ValueId idx);
   ValueId gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx);

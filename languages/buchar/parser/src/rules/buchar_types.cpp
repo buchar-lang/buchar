@@ -337,6 +337,142 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_15[] = {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
+  "ArrayTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ELEMENT_TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_expr_19[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ViewTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ELEMENT_TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_expr_23[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "ListTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ELEMENT_TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_expr_27[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "SetTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "ELEMENT_TYPE",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_type_expr_31[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
   "QuantityTypeASTNode",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
@@ -381,10 +517,26 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2014, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint64'" },
   { 1, 2015, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'float'" },
   { 1, 2016, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'string'" },
-  { 1, 2017, 13, 16, nullptr, 0, -1, "'quantity'" },
+  { 1, 2017, 13, 16, nullptr, 0, -1, "'array'" },
   { 1, 2018, 14, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 15, -1, nullptr, 0, 8, "<dim_expr>" },
+  { 2, 0, 15, -1, nullptr, 0, 17, "<type_expr>" },
   { 1, 2019, -1, -1, g_code_type_expr_15, (int)(sizeof(g_code_type_expr_15)/sizeof(g_code_type_expr_15[0])), -1, "']'" },
+  { 1, 2020, 17, 20, nullptr, 0, -1, "'view'" },
+  { 1, 2018, 18, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 19, -1, nullptr, 0, 17, "<type_expr>" },
+  { 1, 2019, -1, -1, g_code_type_expr_19, (int)(sizeof(g_code_type_expr_19)/sizeof(g_code_type_expr_19[0])), -1, "']'" },
+  { 1, 2021, 21, 24, nullptr, 0, -1, "'list'" },
+  { 1, 2018, 22, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 23, -1, nullptr, 0, 17, "<type_expr>" },
+  { 1, 2019, -1, -1, g_code_type_expr_23, (int)(sizeof(g_code_type_expr_23)/sizeof(g_code_type_expr_23[0])), -1, "']'" },
+  { 1, 2022, 25, 28, nullptr, 0, -1, "'set'" },
+  { 1, 2018, 26, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 27, -1, nullptr, 0, 17, "<type_expr>" },
+  { 1, 2019, -1, -1, g_code_type_expr_27, (int)(sizeof(g_code_type_expr_27)/sizeof(g_code_type_expr_27[0])), -1, "']'" },
+  { 1, 2023, 29, 32, nullptr, 0, -1, "'quantity'" },
+  { 1, 2018, 30, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 31, -1, nullptr, 0, 8, "<dim_expr>" },
+  { 1, 2019, -1, -1, g_code_type_expr_31, (int)(sizeof(g_code_type_expr_31)/sizeof(g_code_type_expr_31[0])), -1, "']'" },
   { 2, 0, -1, -1, nullptr, 0, 8, "<dim_expr>" },
 };
 
@@ -412,6 +564,7 @@ int BucharParser::parse_type_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
+          case 17: mr = this->parse_type_expr(); break;
           case 8: mr = this->parse_dim_expr(); break;
           default: mr = 1; break;
         }

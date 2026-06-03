@@ -87,6 +87,14 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_aug_assign") {
+    ops::impl_buchar_lower_aug_assign(C, node,
+        args.value("opField",     "op"),
+        args.value("targetField", "TARGET"),
+        args.value("valueField",  "VALUE"));
+    return true;
+  }
+
   return false;
 }
 

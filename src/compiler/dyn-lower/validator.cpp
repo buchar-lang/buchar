@@ -43,6 +43,7 @@ static const std::unordered_set<std::string> kStmtOpcodes = {
   "lower_while",
   "lower_repeat",
   "lower_for",
+  "lower_for_range",
   "lower_loop_ctrl",
   "lower_case",
   "emit_goto",

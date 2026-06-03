@@ -85,6 +85,34 @@
             PUSH RA
         }
     ,
+    'array' '[' <type_expr> ']' : {
+            POP RA;                        // RA = element type
+            CREATE RB ArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'view' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB ViewTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'list' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB ListTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    'set' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB SetTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
     // quantity[dim_expr] — dimension-annotated scalar (explicit form)
     'quantity' '[' <dim_expr> ']' : {
             POP RA;                        // RA = dimension expression

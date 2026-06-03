@@ -472,6 +472,108 @@ static void defineBucharInputBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateCall(fromLitF, {bufPtr, len}));
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Rounding helpers — Python model: round(float) → int, trunc(float) → int
+// ─────────────────────────────────────────────────────────────────────────────
+
+// buchar_round_to_i64(f64 x) -> i64   — rounds to nearest (ties away from zero)
+static void defineBucharRoundToI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_round_to_i64");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* roundFT = llvm::FunctionType::get(f64Ty, {f64Ty}, false);
+  auto* roundF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("round", roundFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* rounded = B.CreateCall(roundF, {W->getArg(0)});
+  B.CreateRet(B.CreateFPToSI(rounded, i64Ty));
+}
+
+// buchar_trunc_to_i64(f64 x) -> i64   — truncates toward zero
+static void defineBucharTruncToI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_trunc_to_i64");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateFPToSI(W->getArg(0), i64Ty));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// str() cast helpers — Python model: str(int) → string, str(float) → string
+// Both use snprintf into a fixed 64-byte stack buffer, then buchar_string_from_literal.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// buchar_cast_i64_to_str(i64 v) -> BucharString*
+static void defineBucharCastI64ToStrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_cast_i64_to_str");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* fromLitFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+  auto* fromLitF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_from_literal", fromLitFT).getCallee());
+  auto* snprintfFT = llvm::FunctionType::get(i32Ty, {i8Ptr, i64Ty, i8Ptr}, true);
+  auto* snprintfF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("snprintf", snprintfFT).getCallee());
+  auto* strlenFT  = llvm::FunctionType::get(i64Ty, {i8Ptr}, false);
+  auto* strlenF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strlen", strlenFT).getCallee());
+
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 64);
+  auto* BB    = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* buf   = B.CreateAlloca(bufTy, nullptr, "buf");
+  auto* zero  = llvm::ConstantInt::get(i32Ty, 0);
+  auto* size  = llvm::ConstantInt::get(i64Ty, 64);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, buf, {zero, zero}, "bufptr");
+  auto* fmtG  = getOrCreateCString(M, C, ".fmt.buchar.caststr.i64", "%lld");
+  B.CreateCall(snprintfF, {bufPtr, size, cStringPtr(B, fmtG), W->getArg(0)});
+  auto* len   = B.CreateCall(strlenF, {bufPtr}, "len");
+  B.CreateRet(B.CreateCall(fromLitF, {bufPtr, len}));
+}
+
+// buchar_cast_f64_to_str(f64 v) -> BucharString*
+static void defineBucharCastF64ToStrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_cast_f64_to_str");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* fromLitFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+  auto* fromLitF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_from_literal", fromLitFT).getCallee());
+  auto* snprintfFT = llvm::FunctionType::get(i32Ty, {i8Ptr, i64Ty, i8Ptr}, true);
+  auto* snprintfF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("snprintf", snprintfFT).getCallee());
+  auto* strlenFT  = llvm::FunctionType::get(i64Ty, {i8Ptr}, false);
+  auto* strlenF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strlen", strlenFT).getCallee());
+
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 64);
+  auto* BB    = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* buf   = B.CreateAlloca(bufTy, nullptr, "buf");
+  auto* zero  = llvm::ConstantInt::get(i32Ty, 0);
+  auto* size  = llvm::ConstantInt::get(i64Ty, 64);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, buf, {zero, zero}, "bufptr");
+  auto* fmtG  = getOrCreateCString(M, C, ".fmt.buchar.caststr.f64", "%g");
+  B.CreateCall(snprintfF, {bufPtr, size, cStringPtr(B, fmtG), W->getArg(0)});
+  auto* len   = B.CreateCall(strlenF, {bufPtr}, "len");
+  B.CreateRet(B.CreateCall(fromLitF, {bufPtr, len}));
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -494,6 +596,10 @@ static void materializeBucharRuntime(llvm::Module& M) {
   // Type cast helpers (no string-struct dependency — must come before alloc chain).
   defineBucharCastToI64BodyIfNeeded(M);
   defineBucharCastToF64BodyIfNeeded(M);
+  defineBucharCastI64ToStrBodyIfNeeded(M);
+  defineBucharCastF64ToStrBodyIfNeeded(M);
+  defineBucharRoundToI64BodyIfNeeded(M);
+  defineBucharTruncToI64BodyIfNeeded(M);
   // input() goes FIRST among string helpers so that its getOrInsertFunction call
   // for buchar_string_from_literal inserts the declaration before
   // defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.

@@ -63,15 +63,15 @@ public:
 };
 
 class ForASTNode : public ::bucle::ast::ReflectableASTNode<ForASTNode> {
-    std::string var_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> RANGE;
     std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
 public:
-    ForASTNode() : var_name(""), RANGE(nullptr), BODY(nullptr) {}
-    ForASTNode(const std::string& var_name, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    ForASTNode() : NAME(nullptr), RANGE(nullptr), BODY(nullptr) {}
+    ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_var_name() const noexcept { return var_name; }
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_RANGE() const noexcept { return RANGE.get(); }
     const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
 
@@ -142,6 +142,34 @@ public:
 
     const ::bucle::ast::BaseASTNode* get_LOWER() const noexcept { return LOWER.get(); }
     const ::bucle::ast::BaseASTNode* get_UPPER() const noexcept { return UPPER.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class LoopControlASTNode : public ::bucle::ast::ReflectableASTNode<LoopControlASTNode> {
+    std::string type;
+public:
+    LoopControlASTNode() : type("") {}
+    explicit LoopControlASTNode(const std::string& type);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_type() const noexcept { return type; }
+
+    BUCHAR_ACCEPT()
+};
+
+class AugAssignASTNode : public ::bucle::ast::ReflectableASTNode<AugAssignASTNode> {
+    std::string op;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TARGET;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+public:
+    AugAssignASTNode() : op(""), TARGET(nullptr), VALUE(nullptr) {}
+    AugAssignASTNode(const std::string& op, std::unique_ptr<::bucle::ast::BaseASTNode> TARGET, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_op() const noexcept { return op; }
+    const ::bucle::ast::BaseASTNode* get_TARGET() const noexcept { return TARGET.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
 
     BUCHAR_ACCEPT()
 };

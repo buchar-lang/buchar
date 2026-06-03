@@ -76,6 +76,78 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class MemberExprASTNode : public ::bucle::ast::ReflectableASTNode<MemberExprASTNode> {
+    std::string member_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    MemberExprASTNode() : member_name(""), OBJECT(nullptr), ARGS(nullptr) {}
+    MemberExprASTNode(const std::string& member_name, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_member_name() const noexcept { return member_name; }
+    const ::bucle::ast::BaseASTNode* get_OBJECT() const noexcept { return OBJECT.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SubscriptASTNode : public ::bucle::ast::ReflectableASTNode<SubscriptASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INDEX;
+public:
+    SubscriptASTNode() : OBJECT(nullptr), INDEX(nullptr) {}
+    SubscriptASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_OBJECT() const noexcept { return OBJECT.get(); }
+    const ::bucle::ast::BaseASTNode* get_INDEX() const noexcept { return INDEX.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ArrayConstructorASTNode : public ::bucle::ast::ReflectableASTNode<ArrayConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    ArrayConstructorASTNode() : ELEMENT_TYPE(nullptr), ARGS(nullptr) {}
+    ArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ListConstructorASTNode : public ::bucle::ast::ReflectableASTNode<ListConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    ListConstructorASTNode() : ELEMENT_TYPE(nullptr), ARGS(nullptr) {}
+    ListConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SetConstructorASTNode : public ::bucle::ast::ReflectableASTNode<SetConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    SetConstructorASTNode() : ELEMENT_TYPE(nullptr), ARGS(nullptr) {}
+    SetConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 void registerExpressionNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::buchar::ast

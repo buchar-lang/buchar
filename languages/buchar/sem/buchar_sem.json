@@ -37,6 +37,8 @@
       "input":  "Input",
       "int":    "CastInt",
       "float":  "CastFloat",
+      "str":    "CastStr",
+      "bool":   "CastBool",
       "len":    "Length",
       "sqrt":   "Sqrt",
       "sin":    "Sin",
@@ -47,7 +49,11 @@
       "log10":  "Log10",
       "abs":    "Abs",
       "min":    "Min",
-      "max":    "Max"
+      "max":    "Max",
+      "round":  "Round",
+      "floor":  "Floor",
+      "ceil":   "Ceil",
+      "trunc":  "Trunc"
     },
 
     "builtinReturnTypes": {
@@ -55,6 +61,8 @@
       "Input":     "string",
       "CastInt":   "int",
       "CastFloat": "float",
+      "CastStr":   "string",
+      "CastBool":  "bool",
       "Length":    "int",
       "Sqrt":   "float",
       "Sin":    "float",
@@ -65,7 +73,11 @@
       "Log10":  "float",
       "Abs":    "arg0",
       "Min":    "arg0",
-      "Max":    "arg0"
+      "Max":    "arg0",
+      "Round":  "int",
+      "Floor":  "float",
+      "Ceil":   "float",
+      "Trunc":  "int"
     },
 
     "integerTypes": [
@@ -78,6 +90,7 @@
       { "lhsType": "integer", "operator": "-",  "rhsType": "integer", "resultType": "int" },
       { "lhsType": "integer", "operator": "*",  "rhsType": "integer", "resultType": "int" },
       { "lhsType": "integer", "operator": "/",  "rhsType": "integer", "resultType": "int" },
+      { "lhsType": "numeric", "operator": "//", "rhsType": "numeric", "resultType": "int" },
       { "lhsType": "integer", "operator": "%",  "rhsType": "integer", "resultType": "int" },
       { "lhsType": "float",   "operator": "+",  "rhsType": "float",   "resultType": "float" },
       { "lhsType": "float",   "operator": "-",  "rhsType": "float",   "resultType": "float" },
@@ -126,7 +139,7 @@
     ],
 
     "declarationRoles": [
-      "let_name", "var_name", "def_name", "param_name", "func_callee",
+      "let_name", "var_name", "def_name", "param_name", "for_name", "func_callee",
       "variable_operand_rhs"
     ]
   },
@@ -277,6 +290,14 @@
           "steps": [
             { "op": "hook_call", "args": { "fn": "hook_buchar_declare_dim" } }
           ]
+        },
+        {
+          "name": "declare_for_var",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
+          "steps": [
+            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Variable"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":true} } }
+          ]
         }
       ]
     },
@@ -303,6 +324,7 @@
               { "op": "match_identifier_role", "args": { "role": "var_name" } },
               { "op": "match_identifier_role", "args": { "role": "def_name" } },
               { "op": "match_identifier_role", "args": { "role": "param_name" } },
+              { "op": "match_identifier_role", "args": { "role": "for_name" } },
               { "op": "if_bound", "args": { "fact": {"kind":"fact","node":{"kind":"currentNode"},"table":"resolvedSymbol"} } }
             ]
           },
@@ -378,6 +400,14 @@
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefFunctionDeclASTNode" } }] },
           "steps": [
             { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_def_fn_type" } }
+          ]
+        },
+        {
+          "name": "for_var_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_set_for_var_int_type" } }
           ]
         },
         {

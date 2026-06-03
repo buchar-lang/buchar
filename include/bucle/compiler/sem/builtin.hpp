@@ -41,9 +41,14 @@ enum class BuiltinKind {
   Print,
   // Generic interactive input — returns a string; optional prompt argument.
   Input,
-  // Explicit type casts from string (Python model: int(s), float(s)).
+  // Explicit type casts (Python model: int(s), float(s), str(x), bool(x)).
   CastInt,
-  CastFloat
+  CastFloat,
+  CastStr,
+  CastBool,
+  // Float math builtins not covered by PASCALLI (f64 → f64).
+  Floor,
+  Ceil
 };
 
 struct CallBinding {
