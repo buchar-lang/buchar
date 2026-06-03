@@ -303,7 +303,6 @@
               { "op": "match_identifier_role", "args": { "role": "var_name" } },
               { "op": "match_identifier_role", "args": { "role": "def_name" } },
               { "op": "match_identifier_role", "args": { "role": "param_name" } },
-              { "op": "match_identifier_role", "args": { "role": "func_callee" } },
               { "op": "if_bound", "args": { "fact": {"kind":"fact","node":{"kind":"currentNode"},"table":"resolvedSymbol"} } }
             ]
           },

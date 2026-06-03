@@ -126,6 +126,8 @@ private:
   int parse_ident_led_stmt();
   int parse_ident();
   int parse_stmt();
+  int parse_var_decl();
+  int parse_let_decl();
   int parse_uses_decl();
   int parse_base_name_list();
   int parse_basedim_decl();
@@ -134,9 +136,7 @@ private:
   int parse_formal_list();
   int parse_let_decl_fork();
   int parse_let_sym_result_type_opt();
-  int parse_let_decl();
   int parse_var_decl_fork();
-  int parse_var_decl();
   int parse_def_param_list();
   int parse_def_param_list_or_empty();
   int parse_block_body();

@@ -95,6 +95,128 @@ int BucharParser::parse_ident() {
   } // for
 }
 
+struct _Node_var_decl {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_var_decl g_nodes_var_decl[] = {
+  { 1, 2068, 1, -1, nullptr, 0, -1, "'var'" },
+  { 2, 0, 2, -1, nullptr, 0, 21, "<ident>" },
+  { 2, 0, -1, -1, nullptr, 0, 32, "<var_decl_fork>" },
+};
+
+int BucharParser::parse_var_decl() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "var_decl");
+  for (;;) {
+    const auto& N = g_nodes_var_decl[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "var_decl");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 21: mr = this->parse_ident(); break;
+          case 32: mr = this->parse_var_decl_fork(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "var_decl");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+struct _Node_let_decl {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_let_decl g_nodes_let_decl[] = {
+  { 1, 2067, 1, -1, nullptr, 0, -1, "'let'" },
+  { 2, 0, 2, -1, nullptr, 0, 21, "<ident>" },
+  { 2, 0, -1, -1, nullptr, 0, 58, "<let_decl_fork>" },
+};
+
+int BucharParser::parse_let_decl() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "let_decl");
+  for (;;) {
+    const auto& N = g_nodes_let_decl[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "let_decl");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 21: mr = this->parse_ident(); break;
+          case 58: mr = this->parse_let_decl_fork(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "let_decl");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 static const ::bucle::ast::assembler::Instr g_code_uses_decl_1[] = {
 {
   ::bucle::ast::assembler::Op::Create,
@@ -1378,67 +1500,6 @@ int BucharParser::parse_let_sym_result_type_opt() {
   } // for
 }
 
-struct _Node_let_decl {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_let_decl g_nodes_let_decl[] = {
-  { 1, 2067, 1, -1, nullptr, 0, -1, "'let'" },
-  { 2, 0, 2, -1, nullptr, 0, 21, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 58, "<let_decl_fork>" },
-};
-
-int BucharParser::parse_let_decl() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "let_decl");
-  for (;;) {
-    const auto& N = g_nodes_let_decl[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "let_decl");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 21: mr = this->parse_ident(); break;
-          case 58: mr = this->parse_let_decl_fork(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "let_decl");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
 static const ::bucle::ast::assembler::Instr g_code_var_decl_fork_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -1648,67 +1709,6 @@ int BucharParser::parse_var_decl_fork() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "var_decl_fork");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-struct _Node_var_decl {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_var_decl g_nodes_var_decl[] = {
-  { 1, 2068, 1, -1, nullptr, 0, -1, "'var'" },
-  { 2, 0, 2, -1, nullptr, 0, 21, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 32, "<var_decl_fork>" },
-};
-
-int BucharParser::parse_var_decl() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "var_decl");
-  for (;;) {
-    const auto& N = g_nodes_var_decl[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "var_decl");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 21: mr = this->parse_ident(); break;
-          case 32: mr = this->parse_var_decl_fork(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "var_decl");
           return 0;
         } else {
           return -1;
@@ -2396,11 +2396,11 @@ struct _Node_top_decl {
 };
 static const _Node_top_decl g_nodes_top_decl[] = {
   { 2, 0, -1, 1, nullptr, 0, 47, "<uses_decl>" },
-  { 2, 0, -1, 2, nullptr, 0, 5, "<basedim_decl>" },
+  { 2, 0, -1, 2, nullptr, 0, 4, "<basedim_decl>" },
   { 2, 0, -1, 3, nullptr, 0, 26, "<setbase_decl>" },
   { 2, 0, -1, 4, nullptr, 0, 56, "<dim_decl>" },
   { 2, 0, -1, 5, nullptr, 0, 9, "<let_decl>" },
-  { 2, 0, -1, 6, nullptr, 0, 4, "<var_decl>" },
+  { 2, 0, -1, 6, nullptr, 0, 5, "<var_decl>" },
   { 2, 0, -1, 7, nullptr, 0, 35, "<def_decl>" },
   { 2, 0, -1, -1, nullptr, 0, 53, "<stmt>" },
 };
@@ -2430,11 +2430,11 @@ int BucharParser::parse_top_decl() {
         int mr = 0;
         switch (N.calleeTag) {
           case 47: mr = this->parse_uses_decl(); break;
-          case 5: mr = this->parse_basedim_decl(); break;
+          case 4: mr = this->parse_basedim_decl(); break;
           case 26: mr = this->parse_setbase_decl(); break;
           case 56: mr = this->parse_dim_decl(); break;
           case 9: mr = this->parse_let_decl(); break;
-          case 4: mr = this->parse_var_decl(); break;
+          case 5: mr = this->parse_var_decl(); break;
           case 35: mr = this->parse_def_decl(); break;
           case 53: mr = this->parse_stmt(); break;
           default: mr = 1; break;

@@ -8,7 +8,9 @@ def ArcTanTaylor(x : float, terms : int) -> float:
     while k < terms:
         sum = sum + sign * power / (2 * k + 1);
         power = power * x2;
-        sign = -sign.
+        sign = -sign;
+        k = k + 1;
+        .
     return sum;
     .
 
@@ -24,7 +26,8 @@ def PiByMachin(terms: int) -> float:
     .
 
 var n : int = 20;
-var pi1, pi2 : real = PiByLeibniz(n), PiByMachin(n);
+var pi1 : float = PiByLeibniz(n);
+var pi2 : float = PiByMachin(n);
 print('Number of terms: ', n);
 print('Pi by classical arctan(1) Taylor series: ', pi1);
 print('Pi by Machin formula:                  ', pi2);

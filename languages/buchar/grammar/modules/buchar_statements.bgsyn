@@ -133,6 +133,8 @@
     , <while_stmt>
     , <for_stmt>
     , <unsafe_stmt>
+    , <var_decl>
+    , <let_decl>
     , <ident_led_stmt>
     ;
 

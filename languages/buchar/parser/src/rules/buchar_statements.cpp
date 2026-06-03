@@ -1034,6 +1034,8 @@ static const _Node_stmt g_nodes_stmt[] = {
   { 2, 0, -1, 3, nullptr, 0, 38, "<while_stmt>" },
   { 2, 0, -1, 4, nullptr, 0, 51, "<for_stmt>" },
   { 2, 0, -1, 5, nullptr, 0, 13, "<unsafe_stmt>" },
+  { 2, 0, -1, 6, nullptr, 0, 5, "<var_decl>" },
+  { 2, 0, -1, 7, nullptr, 0, 9, "<let_decl>" },
   { 2, 0, -1, -1, nullptr, 0, 52, "<ident_led_stmt>" },
 };
 
@@ -1066,6 +1068,8 @@ int BucharParser::parse_stmt() {
           case 38: mr = this->parse_while_stmt(); break;
           case 51: mr = this->parse_for_stmt(); break;
           case 13: mr = this->parse_unsafe_stmt(); break;
+          case 5: mr = this->parse_var_decl(); break;
+          case 9: mr = this->parse_let_decl(); break;
           case 52: mr = this->parse_ident_led_stmt(); break;
           default: mr = 1; break;
         }

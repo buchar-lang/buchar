@@ -42,10 +42,20 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     if (!nameNode) return;
     const ::bucle::ast::BaseASTNode* typeNode = nullptr;
     s.currentNode->getField("TYPE", typeNode);
-    if (!typeNode) return;
-    auto tit = s.sem.resolvedType.find(typeNode);
-    if (tit == s.sem.resolvedType.end() || !tit->second) return;
-    const ::bucle::sem::Type* t = tit->second;
+    const ::bucle::sem::Type* t = nullptr;
+    if (typeNode) {
+        auto tit = s.sem.resolvedType.find(typeNode);
+        if (tit != s.sem.resolvedType.end()) t = tit->second;
+    } else {
+        // Type-inferred (:= form): infer from the VALUE expression.
+        const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+        s.currentNode->getField("VALUE", valueNode);
+        if (valueNode) {
+            auto vit = s.sem.resolvedType.find(valueNode);
+            if (vit != s.sem.resolvedType.end()) t = vit->second;
+        }
+    }
+    if (!t) return;
     s.sem.resolvedType[s.currentNode] = t;
     s.sem.resolvedType[nameNode]       = t;
     s.sem.valueCategory[nameNode]      = ::bucle::sem::ValueCategory::LValue;
