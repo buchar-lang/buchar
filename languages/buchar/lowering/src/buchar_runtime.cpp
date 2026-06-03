@@ -362,6 +362,51 @@ static void defineBucharPrintSepBodyIfNeeded(llvm::Module& M) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Type cast helpers — Python model: int(string) → i64, float(string) → f64
+// ─────────────────────────────────────────────────────────────────────────────
+
+// buchar_cast_to_i64(ptr s) -> i64
+// Parses the string's data buffer as a signed 64-bit integer via strtoll.
+static void defineBucharCastToI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_cast_to_i64");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* strtollFT = llvm::FunctionType::get(i64Ty, {i8Ptr, llvm::PointerType::get(i8Ptr, 0), llvm::Type::getInt32Ty(C)}, false);
+  auto* strtollF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strtoll", strtollFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  auto* null = llvm::ConstantPointerNull::get(llvm::PointerType::get(i8Ptr, 0));
+  auto* base = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 10);
+  B.CreateRet(B.CreateCall(strtollF, {data, null, base}));
+}
+
+// buchar_cast_to_f64(ptr s) -> f64
+// Parses the string's data buffer as a 64-bit float via strtod.
+static void defineBucharCastToF64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_cast_to_f64");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* strtodFT = llvm::FunctionType::get(f64Ty, {i8Ptr, llvm::PointerType::get(i8Ptr, 0)}, false);
+  auto* strtodF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strtod", strtodFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  auto* null = llvm::ConstantPointerNull::get(llvm::PointerType::get(i8Ptr, 0));
+  B.CreateRet(B.CreateCall(strtodF, {data, null}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // input() helper — C1: fixed 4096-byte static buffer via scanf
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -446,6 +491,9 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharPrintBoolNoEolBodyIfNeeded(M);
   defineBucharPrintStringNoEolBodyIfNeeded(M);
   defineBucharPrintSepBodyIfNeeded(M);
+  // Type cast helpers (no string-struct dependency — must come before alloc chain).
+  defineBucharCastToI64BodyIfNeeded(M);
+  defineBucharCastToF64BodyIfNeeded(M);
   // input() goes FIRST among string helpers so that its getOrInsertFunction call
   // for buchar_string_from_literal inserts the declaration before
   // defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.

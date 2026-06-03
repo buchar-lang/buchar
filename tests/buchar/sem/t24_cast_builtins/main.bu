@@ -1,0 +1,4 @@
+var age: int = int(input());
+var fraction: float = float(input());
+print(age);
+print(fraction);

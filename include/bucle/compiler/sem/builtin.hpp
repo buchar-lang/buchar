@@ -40,7 +40,10 @@ enum class BuiltinKind {
   // output builtin.  The runtime function name is supplied via builtinFns args.
   Print,
   // Generic interactive input — returns a string; optional prompt argument.
-  Input
+  Input,
+  // Explicit type casts from string (Python model: int(s), float(s)).
+  CastInt,
+  CastFloat
 };
 
 struct CallBinding {

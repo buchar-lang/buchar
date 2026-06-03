@@ -35,6 +35,8 @@
     "builtins": {
       "print":  "Print",
       "input":  "Input",
+      "int":    "CastInt",
+      "float":  "CastFloat",
       "len":    "Length",
       "sqrt":   "Sqrt",
       "sin":    "Sin",
@@ -49,9 +51,11 @@
     },
 
     "builtinReturnTypes": {
-      "Print":  "void",
-      "Input":  "string",
-      "Length": "int",
+      "Print":     "void",
+      "Input":     "string",
+      "CastInt":   "int",
+      "CastFloat": "float",
+      "Length":    "int",
       "Sqrt":   "float",
       "Sin":    "float",
       "Cos":    "float",

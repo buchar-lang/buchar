@@ -111,6 +111,22 @@
     // Must appear before '$' so @-prefixed tokens are not misrouted.
     <sym_op>
     ,
+    // Type-name cast calls: int(expr) and float(expr) — keyword tokens that can
+    // also appear as callable identifiers in expression context (Python model).
+    'int' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'int';
+            PUSH RA
+        }
+    <after_ident_primary>
+    ,
+    'float' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'float';
+            PUSH RA
+        }
+    <after_ident_primary>
+    ,
     // Identifier, optionally followed by a function call
     $ : {
             CREATE RA IdentifierASTNode;

@@ -1025,6 +1025,22 @@ static void emit_std_function(LoweringContext& C,
       }
       break;
     }
+    case Bk::CastInt: {
+      const std::string fn = getFn("CastInt");
+      if (fn.empty()) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeI64(), {strPtrTy});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeI64());
+      break;
+    }
+    case Bk::CastFloat: {
+      const std::string fn = getFn("CastFloat");
+      if (fn.empty()) break;
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {strPtrTy});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
     default: break;
   }
 }

@@ -165,8 +165,10 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Pos")    return BuiltinKind::Pos;
   if (value == "Insert") return BuiltinKind::Insert;
   if (value == "Delete") return BuiltinKind::Delete;
-  if (value == "Print")  return BuiltinKind::Print;
-  if (value == "Input")  return BuiltinKind::Input;
+  if (value == "Print")     return BuiltinKind::Print;
+  if (value == "Input")     return BuiltinKind::Input;
+  if (value == "CastInt")   return BuiltinKind::CastInt;
+  if (value == "CastFloat") return BuiltinKind::CastFloat;
   return BuiltinKind::None;
 }
 

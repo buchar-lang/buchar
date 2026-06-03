@@ -194,7 +194,7 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/examples/buchar/05_dim_error/main.bu"
+        "${workspaceFolder}/examples/buchar/04_compute_pi_nmax/main.bu"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

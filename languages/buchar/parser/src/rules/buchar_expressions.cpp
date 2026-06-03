@@ -534,6 +534,58 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_5[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "int", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_7[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "float", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_9[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
   { ::bucle::ast::assembler::ValueKind::PlaceholderDollar, "", true }
 },
 {
@@ -561,10 +613,14 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 2021, -1, 3, g_code_primary_expr_2, (int)(sizeof(g_code_primary_expr_2)/sizeof(g_code_primary_expr_2[0])), -1, "'true'" },
   { 1, 2022, -1, 4, g_code_primary_expr_3, (int)(sizeof(g_code_primary_expr_3)/sizeof(g_code_primary_expr_3[0])), -1, "'false'" },
   { 2, 0, -1, 5, nullptr, 0, 23, "<sym_op>" },
-  { 1, 1004, 6, 7, g_code_primary_expr_5, (int)(sizeof(g_code_primary_expr_5)/sizeof(g_code_primary_expr_5[0])), -1, nullptr },
+  { 1, 2006, 6, 7, g_code_primary_expr_5, (int)(sizeof(g_code_primary_expr_5)/sizeof(g_code_primary_expr_5[0])), -1, "'int'" },
   { 2, 0, -1, -1, nullptr, 0, 20, "<after_ident_primary>" },
-  { 1, 2000, 8, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 9, -1, nullptr, 0, 12, "<expr>" },
+  { 1, 2015, 8, 9, g_code_primary_expr_7, (int)(sizeof(g_code_primary_expr_7)/sizeof(g_code_primary_expr_7[0])), -1, "'float'" },
+  { 2, 0, -1, -1, nullptr, 0, 20, "<after_ident_primary>" },
+  { 1, 1004, 10, 11, g_code_primary_expr_9, (int)(sizeof(g_code_primary_expr_9)/sizeof(g_code_primary_expr_9[0])), -1, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 20, "<after_ident_primary>" },
+  { 1, 2000, 12, -1, nullptr, 0, -1, "'('" },
+  { 2, 0, 13, -1, nullptr, 0, 12, "<expr>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 

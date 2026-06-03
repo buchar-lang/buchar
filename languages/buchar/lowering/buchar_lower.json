@@ -105,6 +105,8 @@
               "PrintSep":           "buchar_print_sep",
               "PrintNewline":       "write_newline",
               "Input":              "buchar_input",
+              "CastInt":            "buchar_cast_to_i64",
+              "CastFloat":          "buchar_cast_to_f64",
               "Length":             "buchar_string_length",
               "Sqrt":   "sqrt",
               "Sin":    "sin",

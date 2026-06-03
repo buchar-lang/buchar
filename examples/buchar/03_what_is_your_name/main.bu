@@ -1,0 +1,6 @@
+var s: string = input("What is your name? ");
+var age: int = int(input("How old are you? "));
+var fraction: float = float(input("How much of pizza do you want? "));
+print("Your name is ", s, ".");
+print("You are ", age, ".");
+print("I am ordering ", fraction," of pizza for you.");

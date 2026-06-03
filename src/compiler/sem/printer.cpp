@@ -111,11 +111,14 @@ const char* value_category_name(ValueCategory kind) {
 
 const char* builtin_kind_name(BuiltinKind kind) {
   switch (kind) {
-    case BuiltinKind::None: return "None";
-    case BuiltinKind::Write: return "Write";
-    case BuiltinKind::WriteLn: return "WriteLn";
-    case BuiltinKind::Read: return "Read";
-    case BuiltinKind::ReadLn: return "ReadLn";
+    case BuiltinKind::None:      return "None";
+    case BuiltinKind::Write:     return "Write";
+    case BuiltinKind::WriteLn:   return "WriteLn";
+    case BuiltinKind::Read:      return "Read";
+    case BuiltinKind::ReadLn:    return "ReadLn";
+    case BuiltinKind::CastInt:   return "CastInt";
+    case BuiltinKind::CastFloat: return "CastFloat";
+    default: break;
   }
   return "Unknown";
 }

@@ -123,7 +123,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Input\":\"buchar_input\",\"Length\":\"buchar_string_length\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"PrintBool\":\"buchar_print_bool\",\"PrintBoolNoEol\":\"buchar_print_bool_noeol\",\"PrintF64\":\"buchar_print_f64\",\"PrintF64NoEol\":\"buchar_print_f64_noeol\",\"PrintNewline\":\"write_newline\",\"PrintNoEol\":\"buchar_print_i64_noeol\",\"PrintSep\":\"buchar_print_sep\",\"PrintString\":\"buchar_print_string\",\"PrintStringNoEol\":\"buchar_print_string_noeol\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\"},\"calleeField\":\"CALLEE\"}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"CastFloat\":\"buchar_cast_to_f64\",\"CastInt\":\"buchar_cast_to_i64\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Input\":\"buchar_input\",\"Length\":\"buchar_string_length\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"PrintBool\":\"buchar_print_bool\",\"PrintBoolNoEol\":\"buchar_print_bool_noeol\",\"PrintF64\":\"buchar_print_f64\",\"PrintF64NoEol\":\"buchar_print_f64_noeol\",\"PrintNewline\":\"write_newline\",\"PrintNoEol\":\"buchar_print_i64_noeol\",\"PrintSep\":\"buchar_print_sep\",\"PrintString\":\"buchar_print_string\",\"PrintStringNoEol\":\"buchar_print_string_noeol\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\"},\"calleeField\":\"CALLEE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["CallASTNode"] = std::move(hook);
