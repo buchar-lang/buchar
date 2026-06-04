@@ -1,0 +1,6 @@
+var lst: list[float]  = list[float]();
+var nlst: list[int]   = list[int]();
+var slst: list[string] = list[string]();
+
+var n: int = lst.len;
+var x: float = lst[0];

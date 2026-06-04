@@ -1,0 +1,15 @@
+var data: array[float] = array[float]();
+
+var n: int   = data.len;
+var cap: int = data.capacity;
+
+var first:  float = data[0];
+var second: float = data[1];
+
+var slice: view[float] = data[0 ..< 10];
+
+var sum: float = 0.0;
+for i in range(data.len):
+    var elem: float = data[i];
+    sum = sum + elem;
+    .

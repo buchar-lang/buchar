@@ -46,6 +46,30 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "lower_case";
+      step.args = ::nlohmann::json::parse("{\"caseItemsField\":\"ITEMS\",\"otherwiseField\":\"OTHERWISE\",\"selectorsField\":\"SELECTORS\",\"statementField\":\"BODY\",\"valueField\":\"VALUE\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["MatchASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ArrayTypeASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
     hook.hook = "";
     {
@@ -62,23 +86,11 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_tuple_literal";
-      step.args = ::nlohmann::json::parse("{\"elemsField\":\"ELEMENTS\"}");
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
       hook.steps.push_back(std::move(step));
     }
-    package.nodeHooks["TupleLiteralASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_def_fn";
-      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"nameField\":\"NAME\",\"paramsField\":\"PARAMS\",\"returnTypeField\":\"RETURN_TYPE\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["DefFunctionDeclASTNode"] = std::move(hook);
+    package.nodeHooks["ViewTypeASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -103,6 +115,18 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AugAssignASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["SetTypeASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -142,6 +166,18 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ListTypeASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "stmt";
     hook.hook = "";
     {
@@ -163,6 +199,30 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["CallASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_tuple_literal";
+      step.args = ::nlohmann::json::parse("{\"elemsField\":\"ELEMENTS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["TupleLiteralASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_def_fn";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"nameField\":\"NAME\",\"paramsField\":\"PARAMS\",\"returnTypeField\":\"RETURN_TYPE\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["DefFunctionDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -247,18 +307,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ListConstructorASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_case";
-      step.args = ::nlohmann::json::parse("{\"caseItemsField\":\"ITEMS\",\"otherwiseField\":\"OTHERWISE\",\"selectorsField\":\"SELECTORS\",\"statementField\":\"BODY\",\"valueField\":\"VALUE\"}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["MatchASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

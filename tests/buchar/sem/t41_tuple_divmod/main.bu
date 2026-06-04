@@ -1,0 +1,13 @@
+def divmod(a: int, b: int) -> tuple[int, int]:
+    return a // b, a % b;
+    .
+
+var q: int = 0;
+var r: int = 0;
+q, r = divmod(17, 5);
+print(q);
+print(r);
+
+q, r = divmod(100, 7);
+print(q);
+print(r);

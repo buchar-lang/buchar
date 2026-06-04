@@ -1,0 +1,5 @@
+var s: set[int]   = set[int]();
+var t: set[float] = set[float]();
+
+var ns: int = s.len;
+var nt: int = t.len;

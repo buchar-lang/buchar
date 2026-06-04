@@ -1,0 +1,9 @@
+var a: array[float] = array[float]();
+var b: array[int]   = array[int](100);
+var c: array[float] = array[float](1000);
+
+var n: int   = a.len;
+var cap: int = a.capacity;
+
+var x: float = a[0];
+var y: float = b[0];

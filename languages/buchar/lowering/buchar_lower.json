@@ -266,7 +266,11 @@
       ]
     },
 
-    "TupleTypeASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "TupleTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ArrayTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ViewTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ListTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SetTypeASTNode":    { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
 
     "AugAssignASTNode": {
       "mode": "stmt",
