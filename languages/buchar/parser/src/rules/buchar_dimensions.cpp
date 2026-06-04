@@ -161,7 +161,7 @@ struct _Node_dim_expr {
 };
 static const _Node_dim_expr g_nodes_dim_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 11, "<dim_power>" },
-  { 2, 0, 2, 3, nullptr, 0, 14, "<dim_mul_op>" },
+  { 2, 0, 2, 3, nullptr, 0, 13, "<dim_mul_op>" },
   { 2, 0, 1, -1, g_code_dim_expr_2, (int)(sizeof(g_code_dim_expr_2)/sizeof(g_code_dim_expr_2[0])), 11, "<dim_power>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -191,7 +191,7 @@ int BucharParser::parse_dim_expr() {
         int mr = 0;
         switch (N.calleeTag) {
           case 11: mr = this->parse_dim_power(); break;
-          case 14: mr = this->parse_dim_mul_op(); break;
+          case 13: mr = this->parse_dim_mul_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

@@ -1,0 +1,7 @@
+def min_max(a: int, b: int) -> tuple[int, int]:
+    return a, b;
+    .
+
+var (lo, hi) := min_max(3, 7);
+print(lo);
+print(hi);

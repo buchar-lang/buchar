@@ -235,8 +235,53 @@
             PUSH RA
         }
     ,
-    // Parenthesised expression
-    '(' <expr> ')'
+    // Parenthesised expression or tuple literal.
+    // After the first expr, ',' forks into a tuple; ')' is plain grouping.
+    '(' <expr> <tuple_or_paren_tail>
+    ;
+
+// Disambiguates '(' expr ')' (grouping) from '(' expr ',' expr... ')' (tuple).
+<tuple_or_paren_tail> =
+    ')' : {
+            // Plain grouping — expr already on stack, nothing to do.
+        }
+    ,
+    // Tuple: at least two elements required for a TupleLiteralASTNode.
+    ',' : {
+            // Wrap the first expr in a SequenceItemASTNode and start the chain.
+            POP RA;                        // RA = first element
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                            // [head, tail=head]
+        }
+    <expr> : {
+            POP RA;                        // RA = second element
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                        // RB = current tail
+            POP RC;                        // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                        // [head, new_tail]
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                        // drop tail
+            POP RA;                        // RA = chain head
+            CREATE RB TupleLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ')'
     ;
 
 // ── Unary: - + not ───────────────────────────────────────────────────────────

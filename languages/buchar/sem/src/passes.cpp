@@ -99,6 +99,12 @@ static bool buchar_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: match_block_scope
+  if (nmatch(node, "MatchASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: for_block_scope
   if (nmatch(node, "ForASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
@@ -179,6 +185,11 @@ static bool buchar_collect_decls_process(
       hook_buchar_declare_dim(_s);
       return true;
   }
+  // rule: declare_tuple_unpack
+  if (nmatch(node, "TupleUnpackASTNode")) {
+      hook_buchar_declare_tuple_unpack(_s);
+      return true;
+  }
   // rule: declare_for_var
   if (nmatch(node, "ForASTNode")) {
       { static constexpr bool kMut_NAME = true;
@@ -213,7 +224,7 @@ static bool buchar_resolve_names_process(
   ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
   (void)_s; (void)encl;
   // rule: bind_identifier_uses
-  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(sem.resolvedSymbol.count(&node) > 0)) {
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_identifier(_s, own_scope(sem, &node));
   }
   return true;
@@ -293,6 +304,18 @@ static bool buchar_resolve_types_process(
   // rule: for_var_type
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_set_for_var_int_type(_s);
+  }
+  // rule: tuple_type_resolve
+  if (nmatch(node, "TupleTypeASTNode")) {
+      hook_buchar_resolve_tuple_type(_s);
+  }
+  // rule: tuple_literal_type
+  if (nmatch(node, "TupleLiteralASTNode")) {
+      hook_buchar_resolve_tuple_literal_type(_s);
+  }
+  // rule: tuple_unpack_types
+  if (nmatch(node, "TupleUnpackASTNode")) {
+      hook_buchar_resolve_tuple_unpack_types(_s);
   }
   // rule: integer_promotion_warn
   if (nmatch(node, "BinaryOpASTNode")) {

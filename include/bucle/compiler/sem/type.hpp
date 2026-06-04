@@ -42,7 +42,9 @@ enum class TypeKind {
   Function,
   UserDefined,
   PhysicalQuantity,
-  SymbolicExpr
+  SymbolicExpr,
+  // Tuple: ordered product of heterogeneous types. Element types stored in params[].
+  Tuple
 };
 
 struct Type {

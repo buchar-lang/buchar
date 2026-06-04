@@ -1017,8 +1017,11 @@ file-by-file indexed promotion.  Added `bucle bootstrap` for one-time scaffold s
 **Remaining risk / known limitations:**
 
 - `var` declarations after control-flow statements now work via the hoisted alloca mechanism. Negative float literals (`var y: float = -2.3`) trigger a pre-existing LLVM instruction-selection error; workaround: use positive literals.
-- CORE-10 (tuples) and CORE-11 (match) remain in `to-do.md`.
 - Math builtins `sin`, `cos`, `tan`, `exp`, `ln`, `log10`, `min`, `max` have no `BuiltinKind` mapping yet (grammar+sem wired, runtime not verified).
+
+**CORE-11 (`match` statement):** `MatchASTNode`, `CaseItemASTNode` added. Grammar: `match expr: case val, val: body . else: body . .` Selector and case-item chains use `SequenceItemASTNode` wrappers so `collect_sequence_items` works correctly. Block scope added to `build_scopes`. `lower_case` Tier A op wired via `buchar_lower.json`. Tests: `t35_match_basic`, `t36_match_multiselect`.
+
+**CORE-10 (tuples):** `TypeKind::Tuple` added to `include/bucle/compiler/sem/type.hpp`; element types stored in `params[]`. `TupleTypeASTNode`, `TupleLiteralASTNode`, `TupleUnpackASTNode` added to `buchar_ast.json`. Grammar: `tuple[T1,T2]` in `<type_expr>`; `(a, b)` tuple literal; `return a, b;` multi-value return; `a, b = expr;` unpack assignment; `var (a, b) := expr;` declare-and-unpack form (Option B — explicit declaration). Sem hooks: `hook_buchar_resolve_tuple_type`, `hook_buchar_resolve_tuple_literal_type`, `hook_buchar_declare_tuple_unpack`, `hook_buchar_resolve_tuple_unpack_types`. Lowering: `impl_buchar_lower_tuple_literal` (alloca struct, fill fields, load struct value), `impl_buchar_lower_tuple_unpack` (store struct to tmp, extract fields into target slots, auto-alloca new slots for declare form). Core fix: `TypeKind::Tuple` added to both `bir_type` (core `lower_ops.cpp`) and the BUCHAR-local `sem_to_bir`, both producing `typeStruct("tuple_N", ...)`. Tests: `t37_tuple_basic`, `t38_tuple_fn`, `t39_tuple_var_decl`. All 37 harness cases pass, dynamic == hardcoded.
 
 ---
 

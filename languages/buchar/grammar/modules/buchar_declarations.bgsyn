@@ -271,10 +271,48 @@
         }
     ;
 
-// ── var declaration ───────────────────────────────────────────────────────────
+// ── var declaration (and var tuple-unpack declaration) ───────────────────────
+// After 'var', the next token determines the form:
+//   '('      → var (a, b) := expr;   tuple-unpack declaration
+//   identifier → var name :=/: ...   regular single declaration
+
+<var_decl_tuple_tail> =
+    '(' <ident> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'true';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    ')' ':=' <expr> ';' : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    <ident> <var_decl_fork>
+    ;
 
 <var_decl> =
-    'var' <ident> <var_decl_fork>
+    'var' <var_decl_tuple_tail>
     ;
 
 // ── def parameter list ────────────────────────────────────────────────────────

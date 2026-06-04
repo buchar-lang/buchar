@@ -24,7 +24,9 @@
     { "name": "buchar_lower_seq_item_decl", "kind": "stmt" },
     { "name": "buchar_lower_noop",          "kind": "stmt" },
     { "name": "buchar_lower_noop",          "kind": "expr" },
-    { "name": "buchar_lower_aug_assign",    "kind": "stmt" }
+    { "name": "buchar_lower_aug_assign",    "kind": "stmt" },
+    { "name": "buchar_lower_tuple_literal", "kind": "expr" },
+    { "name": "buchar_lower_tuple_unpack",  "kind": "stmt" }
   ],
 
   "hooks": {},
@@ -246,6 +248,26 @@
       ]
     },
 
+    "TupleLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        { "op": "buchar_lower_tuple_literal", "args": { "elemsField": "ELEMENTS" } }
+      ]
+    },
+
+    "TupleUnpackASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_tuple_unpack", "args": {
+            "targetsField": "TARGETS",
+            "valueField":   "VALUE"
+          }
+        }
+      ]
+    },
+
+    "TupleTypeASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+
     "AugAssignASTNode": {
       "mode": "stmt",
       "steps": [
@@ -253,6 +275,20 @@
             "opField":     "op",
             "targetField": "TARGET",
             "valueField":  "VALUE"
+          }
+        }
+      ]
+    },
+
+    "MatchASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "lower_case", "args": {
+            "valueField":     "VALUE",
+            "caseItemsField": "ITEMS",
+            "selectorsField": "SELECTORS",
+            "statementField": "BODY",
+            "otherwiseField": "OTHERWISE"
           }
         }
       ]

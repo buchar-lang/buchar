@@ -1,0 +1,9 @@
+def two_out(x: float, err: float) -> tuple[float, int]:
+    return x + err, round(x / err);
+    .
+
+var value: float = 0.0;
+var iters: int = 0;
+value, iters = two_out(10.0, 0.01);
+print(value);
+print(iters);

@@ -42,6 +42,13 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->name == "bool"   || t->kind == ::bucle::sem::TypeKind::Boolean) return C.B.typeI1();
   if (t->name == "float"  || t->kind == ::bucle::sem::TypeKind::Real)    return C.B.typeF64();
   if (t->name == "string" || t->kind == ::bucle::sem::TypeKind::String)  return C.B.typePtr(C.B.typeI8());
+  if (t->kind == ::bucle::sem::TypeKind::Tuple) {
+    std::vector<::bucle::bir::Type*> elems;
+    elems.reserve(t->params.size());
+    for (const auto* p : t->params)
+      elems.push_back(sem_to_bir(C, p));
+    return C.B.typeStruct("tuple_" + std::to_string(t->params.size()), elems);
+  }
   // All integer types (D4=C: arithmetic promotes to int/i64).
   // Storage uses the declared width where the BIR has it; otherwise i64.
   if (t->name == "int8"  || t->name == "uint8")  return C.B.typeI8();
@@ -298,10 +305,15 @@ void impl_buchar_lower_return(
 
   if (C.resultSlot != kNoValue && C.resultType) {
     auto* birType = sem_to_bir(C, C.resultType);
-    C.B.store_ty(birType, C.resultSlot, it->second);
+    ValueId retVal = it->second;
+    if (C.resultType->kind == ::bucle::sem::TypeKind::Tuple) {
+      // VALUE is a struct value (from TupleLiteralASTNode). Store directly.
+      C.B.store_ty(birType, C.resultSlot, retVal);
+    } else {
+      C.B.store_ty(birType, C.resultSlot, retVal);
+    }
     C.B.ret_val(birType, C.B.load_ty(birType, C.resultSlot));
   } else {
-    // Return whatever type the value has — use i64 as default
     C.B.ret_val(C.B.typeI64(), it->second);
   }
 }
@@ -346,6 +358,120 @@ void impl_buchar_lower_seq_item_decl(
   while (next && seen.insert(next).second) {
     lower_item(C, child_field(*next, itemField));
     next = child_field(*next, nextField);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_tuple_literal
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_tuple_literal(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& elemsField) {
+
+  const auto* semTy = C.S ? [&]() -> const ::bucle::sem::Type* {
+    auto it = C.S->resolvedType.find(&node);
+    return it != C.S->resolvedType.end() ? it->second : nullptr;
+  }() : nullptr;
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::Tuple) return;
+
+  ::bucle::bir::Type* tupleBirTy = sem_to_bir(C, semTy);
+
+  // Alloca the struct in the entry block.
+  ValueId structPtr = C.B.alloca_ty_hoisted(
+      tupleBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+
+  // Lower each element and store into the corresponding struct field.
+  const auto* head = child_field(node, elemsField);
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  std::size_t idx = 0;
+  const auto* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    cur->getField("ITEM", item);
+    if (!item) cur->getField("VALUE", item);
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    cur->getField("NEXT", next);
+    if (item && idx < semTy->params.size()) {
+      if (C.lowerExprCallback) C.lowerExprCallback(item);
+      auto vit = C.val.find(item);
+      if (vit != C.val.end() && vit->second != kNoValue) {
+        ::bucle::bir::Type* elemTy = sem_to_bir(C, semTy->params[idx]);
+        ValueId fieldPtr = C.B.gep_struct(tupleBirTy, structPtr, static_cast<unsigned>(idx));
+        C.B.store_ty(elemTy, fieldPtr, vit->second);
+      }
+    }
+    ++idx;
+    cur = next;
+  }
+
+  // Produce the struct VALUE (load from the alloca'd pointer).
+  C.val[&node] = C.B.load_ty(tupleBirTy, structPtr);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_tuple_unpack
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_tuple_unpack(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& targetsField,
+    const std::string& valueField) {
+
+  const auto* valueNode = child_field(node, valueField);
+  if (!valueNode) return;
+
+  // Lower the VALUE expression — produces a struct value in C.val.
+  if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+  auto vit = C.val.find(valueNode);
+  if (vit == C.val.end() || vit->second == kNoValue) return;
+  ValueId structVal = vit->second;
+
+  // Determine the tuple type.
+  const ::bucle::sem::Type* semTy = nullptr;
+  if (C.S) {
+    auto tit = C.S->resolvedType.find(valueNode);
+    if (tit != C.S->resolvedType.end()) semTy = tit->second;
+  }
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::Tuple) return;
+  ::bucle::bir::Type* tupleBirTy = sem_to_bir(C, semTy);
+
+  // Alloca a temporary to hold the struct value for field extraction.
+  ValueId tmpPtr = C.B.alloca_ty_hoisted(
+      tupleBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+  C.B.store_ty(tupleBirTy, tmpPtr, structVal);
+
+  // Extract each element and store into the target's slot.
+  const auto* head = child_field(node, targetsField);
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  std::size_t idx = 0;
+  const auto* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    cur->getField("ITEM", item);
+    if (!item) cur->getField("VALUE", item);
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    cur->getField("NEXT", next);
+    if (item && idx < semTy->params.size()) {
+      const auto* sym = C.S ? [&]() -> const ::bucle::sem::Symbol* {
+        auto it = C.S->resolvedSymbol.find(item);
+        return it != C.S->resolvedSymbol.end() ? it->second : nullptr;
+      }() : nullptr;
+      ::bucle::bir::Type* elemTy = sem_to_bir(C, semTy->params[idx]);
+      ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+      if (dstSlot == kNoValue && sym) {
+        // Declaration form: allocate a new slot for the target variable.
+        dstSlot = C.B.alloca_ty_hoisted(elemTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+        C.slots[sym] = dstSlot;
+      }
+      if (dstSlot != kNoValue) {
+        ValueId fieldPtr = C.B.gep_struct(tupleBirTy, tmpPtr, static_cast<unsigned>(idx));
+        ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
+        C.B.store_ty(elemTy, dstSlot, elemVal);
+      }
+    }
+    ++idx;
+    cur = next;
   }
 }
 

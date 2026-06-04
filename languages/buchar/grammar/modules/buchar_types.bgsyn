@@ -85,6 +85,33 @@
             PUSH RA
         }
     ,
+    // tuple[T1, T2, ...] — heterogeneous product type
+    'tuple' '[' <type_expr> : {
+            POP RA;                        // RA = first element type
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                            // [head, tail=head]
+        }
+    [ ',' <type_expr> : {
+            POP RA;                        // RA = next element type
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                        // RB = current tail
+            POP RC;                        // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                        // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                        // drop tail
+            POP RA;                        // RA = chain head
+            CREATE RB TupleTypeASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ']'
+    ,
     'array' '[' <type_expr> ']' : {
             POP RA;                        // RA = element type
             CREATE RB ArrayTypeASTNode;

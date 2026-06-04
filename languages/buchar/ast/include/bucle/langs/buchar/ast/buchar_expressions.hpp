@@ -76,6 +76,34 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class TupleLiteralASTNode : public ::bucle::ast::ReflectableASTNode<TupleLiteralASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
+public:
+    TupleLiteralASTNode() : ELEMENTS(nullptr) {}
+    explicit TupleLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENTS() const noexcept { return ELEMENTS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class TupleUnpackASTNode : public ::bucle::ast::ReflectableASTNode<TupleUnpackASTNode> {
+    std::string declare;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+public:
+    TupleUnpackASTNode() : declare(""), TARGETS(nullptr), VALUE(nullptr) {}
+    TupleUnpackASTNode(const std::string& declare, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_declare() const noexcept { return declare; }
+    const ::bucle::ast::BaseASTNode* get_TARGETS() const noexcept { return TARGETS.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class MemberExprASTNode : public ::bucle::ast::ReflectableASTNode<MemberExprASTNode> {
     std::string member_name;
     std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT;

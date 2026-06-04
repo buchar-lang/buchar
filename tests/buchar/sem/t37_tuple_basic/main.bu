@@ -1,0 +1,6 @@
+var p: tuple[float, int] = (3.14, 42);
+var f: float = 0.0;
+var n: int = 0;
+f, n = p;
+print(f);
+print(n);

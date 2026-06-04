@@ -18,6 +18,7 @@
     "error",
     "void",
     "bool",
+    "tuple",
     "int",
     "int8",
     "int16",
@@ -139,8 +140,8 @@
     ],
 
     "declarationRoles": [
-      "let_name", "var_name", "def_name", "param_name", "for_name", "func_callee",
-      "variable_operand_rhs"
+      "let_name", "var_name", "def_name", "param_name", "for_name",
+      "tuple_target_decl", "func_callee", "variable_operand_rhs"
     ]
   },
 
@@ -190,6 +191,15 @@
           "name": "while_block_scope",
           "control": "break_node_rules",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "WhileASTNode" } }] },
+          "steps": [
+            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
+            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+          ]
+        },
+        {
+          "name": "match_block_scope",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "MatchASTNode" } }] },
           "steps": [
             { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
             { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
@@ -292,6 +302,14 @@
           ]
         },
         {
+          "name": "declare_tuple_unpack",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleUnpackASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_tuple_unpack" } }
+          ]
+        },
+        {
           "name": "declare_for_var",
           "control": "break_node_rules",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
@@ -325,6 +343,7 @@
               { "op": "match_identifier_role", "args": { "role": "def_name" } },
               { "op": "match_identifier_role", "args": { "role": "param_name" } },
               { "op": "match_identifier_role", "args": { "role": "for_name" } },
+              { "op": "match_identifier_role", "args": { "role": "tuple_target_decl" } },
               { "op": "if_bound", "args": { "fact": {"kind":"fact","node":{"kind":"currentNode"},"table":"resolvedSymbol"} } }
             ]
           },
@@ -408,6 +427,30 @@
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
           "steps": [
             { "op": "hook_call", "args": { "fn": "hook_buchar_set_for_var_int_type" } }
+          ]
+        },
+        {
+          "name": "tuple_type_resolve",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleTypeASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_type" } }
+          ]
+        },
+        {
+          "name": "tuple_literal_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleLiteralASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_literal_type" } }
+          ]
+        },
+        {
+          "name": "tuple_unpack_types",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleUnpackASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_unpack_types" } }
           ]
         },
         {

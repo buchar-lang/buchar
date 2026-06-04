@@ -77,6 +77,19 @@ void impl_buchar_lower_noop(
     Context& C,
     const ::bucle::ast::BaseASTNode& node);
 
+// Tuple literal: alloca a struct, store each element, produce the struct value.
+void impl_buchar_lower_tuple_literal(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& elemsField);
+
+// Tuple unpack assignment/declaration: extract struct fields into target slots.
+void impl_buchar_lower_tuple_unpack(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& targetsField,
+    const std::string& valueField);
+
 // Augmented assignment: TARGET OP= VALUE (+=, -=, *=, /=, %=).
 // Loads the current value of TARGET, applies the binary operator, stores back.
 void impl_buchar_lower_aug_assign(

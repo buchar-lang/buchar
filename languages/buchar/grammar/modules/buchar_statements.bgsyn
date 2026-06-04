@@ -18,12 +18,51 @@
 // ── return statement ─────────────────────────────────────────────────────────
 
 <return_stmt> =
-    'return' <expr> ';' : {
-            POP RA;
+    'return' <expr> <return_tail> ';' : {
+            POP RA;                    // RA = value (expr or TupleLiteralASTNode)
             CREATE RB ReturnASTNode;
             SETNODEB VALUE RA;
             PUSH RB
         }
+    ;
+
+// Single expr: nothing to do (expr already on stack).
+// Multiple exprs: wrap into a TupleLiteralASTNode chain.
+<return_tail> =
+    ',' : {
+            POP RA;                    // RA = first return expr
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            CREATE RB TupleLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
     ;
 
 // ── if statement ─────────────────────────────────────────────────────────────
@@ -143,6 +182,47 @@
             SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
         }
     ,
+    // Tuple unpacking assignment: a, b = expr;   (pre-declared targets)
+    ',' : {
+            POP RA;                    // RA = first IdentifierASTNode (from <ident_led_fork> entry)
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    <ident> : {
+            POP RA;                    // RA = second ident
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = target chain head
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB                    // [TupleUnpackASTNode]
+        }
+    '=' <expr> ';' : {
+            POP RA;                    // RA = value expr
+            POP RB;                    // RB = TupleUnpackASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
     // Call-as-statement: name(args);  — CallASTNode used as a stmt for side effects
     '(' : {
             POP RA;                    // RA = callee IdentifierASTNode
@@ -158,6 +238,108 @@
     <ident> <ident_led_fork>
     ;
 
+// ── match statement ──────────────────────────────────────────────────────────
+//
+// match expr:
+//     case val1, val2: body .
+//     case val3:       body .
+//     else:            body .
+// .
+
+// Selector list: SequenceItemASTNode chain where each ITEM is a selector expr.
+// collect_sequence_items() looks for ITEM/VALUE children, so SequenceItemASTNode
+// (ITEM:child, NEXT:child) is the correct wrapper — same pattern as PASCALLI.
+<case_selector_list> =
+    <expr> : {
+            POP RA;                    // RA = first selector expression
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <expr> : {
+            POP RA;                    // RA = new selector expression
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<case_item> =
+    'case' <case_selector_list> ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = selector chain head
+            CREATE RC CaseItemASTNode;
+            SETNODEC SELECTORS RB;
+            SETNODEC BODY RA;
+            PUSH RC
+        }
+    ;
+
+// Case item list: SequenceItemASTNode chain where each ITEM is a CaseItemASTNode.
+<case_list> =
+    <case_item> : {
+            POP RA;                    // RA = first case item
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ <case_item> : {
+            POP RA;                    // RA = new case item
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<else_opt> =
+    'else' ':' <stmt_list> '.' : {
+            POP RA;                    // RA = else body
+            POP RB;                    // RB = MatchASTNode
+            SETNODEB OTHERWISE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
+<match_stmt> =
+    'match' <expr> ':' : {
+            POP RA;                    // RA = discriminant expression
+            CREATE RB MatchASTNode;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    <case_list> : {
+            POP RA;                    // RA = case item chain head
+            POP RB;                    // RB = MatchASTNode
+            SETNODEB ITEMS RA;
+            PUSH RB
+        }
+    <else_opt>
+    '.'
+    ;
+
 // ── Statement dispatch ────────────────────────────────────────────────────────
 
 <stmt> =
@@ -165,6 +347,7 @@
     , <if_stmt>
     , <while_stmt>
     , <for_stmt>
+    , <match_stmt>
     , <unsafe_stmt>
     , <var_decl>
     , <let_decl>

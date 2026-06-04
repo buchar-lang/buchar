@@ -147,6 +147,13 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       }
       return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
     }
+    case ::bucle::sem::TypeKind::Tuple: {
+      std::vector<Type*> elemBirTypes;
+      elemBirTypes.reserve(ty->params.size());
+      for (const auto* p : ty->params)
+        elemBirTypes.push_back(bir_type(C, p));
+      return C.B.typeStruct("tuple_" + std::to_string(ty->params.size()), elemBirTypes);
+    }
     default:                              return C.B.typeI64();
   }
 }

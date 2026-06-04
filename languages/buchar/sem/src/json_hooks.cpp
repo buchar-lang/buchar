@@ -503,6 +503,114 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Tuple helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+static std::vector<const ::bucle::ast::BaseASTNode*>
+collect_seq_items(const ::bucle::ast::BaseASTNode* head) {
+    std::vector<const ::bucle::ast::BaseASTNode*> items;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* cur = head;
+    while (cur && seen.insert(cur).second) {
+        const ::bucle::ast::BaseASTNode* item = nullptr;
+        cur->getField("ITEM", item);
+        if (!item) cur->getField("VALUE", item);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        if (item) items.push_back(item);
+        cur = next;
+    }
+    return items;
+}
+
+// Resolve TupleTypeASTNode → TypeKind::Tuple with element types in params[].
+void hook_buchar_resolve_tuple_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+    s.currentNode->getField("ELEMENTS", elemsHead);
+    std::vector<const ::bucle::sem::Type*> elemTypes;
+    for (const auto* item : collect_seq_items(elemsHead)) {
+        auto it = s.sem.resolvedType.find(item);
+        const ::bucle::sem::Type* t = (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!t) t = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        elemTypes.push_back(t);
+    }
+    ::bucle::sem::Type* tupleTy = s.sem.createType(::bucle::sem::TypeKind::Tuple, "tuple");
+    for (const auto* e : elemTypes) tupleTy->params.push_back(e);
+    s.sem.resolvedType[s.currentNode] = tupleTy;
+}
+
+// Infer TupleLiteralASTNode type from element expression types.
+void hook_buchar_resolve_tuple_literal_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+    s.currentNode->getField("ELEMENTS", elemsHead);
+    std::vector<const ::bucle::sem::Type*> elemTypes;
+    for (const auto* item : collect_seq_items(elemsHead)) {
+        auto it = s.sem.resolvedType.find(item);
+        const ::bucle::sem::Type* t = (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!t) t = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        elemTypes.push_back(t);
+    }
+    ::bucle::sem::Type* tupleTy = s.sem.createType(::bucle::sem::TypeKind::Tuple, "tuple");
+    for (const auto* e : elemTypes) tupleTy->params.push_back(e);
+    s.sem.resolvedType[s.currentNode] = tupleTy;
+    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
+// Declare TARGETS as mutable variables when declare=="true".
+void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string decl;
+    s.currentNode->getFieldStr("declare", decl);
+    if (decl != "true") return;
+    if (!s.enclosingScope) return;
+    const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
+    s.currentNode->getField("TARGETS", targetsHead);
+    for (const auto* item : collect_seq_items(targetsHead)) {
+        std::string name;
+        if (!item || !item->getField("name", name)) continue;
+        if (name.empty()) item->getField("identifier", name);
+        if (name.empty()) continue;
+        const auto* sym = ::bucle::sem::helpers::declareSymbol(
+            s.sem, s.enclosingScope,
+            ::bucle::sem::SymbolKind::Variable, name, item, /*isMutable=*/true, s.package);
+        if (sym) const_cast<::bucle::sem::Symbol*>(sym)->isMutable = true;
+        if (sym && item) {
+            const_cast<::bucle::sem::Symbol*>(sym)->declNode = item;
+            s.sem.resolvedSymbol[item] = sym;
+        }
+    }
+}
+
+// Propagate tuple element types to TARGETS after the VALUE type is resolved.
+void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("VALUE", valueNode);
+    if (!valueNode) return;
+    auto tyIt = s.sem.resolvedType.find(valueNode);
+    if (tyIt == s.sem.resolvedType.end() || !tyIt->second) return;
+    const ::bucle::sem::Type* tupleTy = tyIt->second;
+    if (tupleTy->kind != ::bucle::sem::TypeKind::Tuple) return;
+    const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
+    s.currentNode->getField("TARGETS", targetsHead);
+    auto targets = collect_seq_items(targetsHead);
+    for (std::size_t i = 0; i < targets.size() && i < tupleTy->params.size(); ++i) {
+        const auto* tgt = targets[i];
+        if (!tgt) continue;
+        const ::bucle::sem::Type* elemTy = tupleTy->params[i];
+        s.sem.resolvedType[tgt] = elemTy;
+        s.sem.valueCategory[tgt] = ::bucle::sem::ValueCategory::LValue;
+        auto symIt = s.sem.resolvedSymbol.find(tgt);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+            auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+            if (!sym->declaredType) sym->declaredType = elemTy;
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_set_for_var_int_type
 //
 // Assigns the built-in `int` type to the for-loop iterator variable declared
@@ -568,6 +676,18 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_set_for_var_int_type",
         &hook_buchar_set_for_var_int_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_tuple_type",
+        &hook_buchar_resolve_tuple_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_tuple_literal_type",
+        &hook_buchar_resolve_tuple_literal_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_tuple_unpack",
+        &hook_buchar_declare_tuple_unpack);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_tuple_unpack_types",
+        &hook_buchar_resolve_tuple_unpack_types);
 }
 
 } // namespace bucle::langs::buchar::sem

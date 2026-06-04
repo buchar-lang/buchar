@@ -195,6 +195,88 @@ void ArgItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
+TupleLiteralASTNode::TupleLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS)
+    : ELEMENTS(std::move(ELEMENTS)) {}
+
+void TupleLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TupleLiteralASTNode*>(obj)->ELEMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TupleLiteralASTNode*>(obj)->ELEMENTS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+TupleUnpackASTNode::TupleUnpackASTNode(const std::string& declare, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
+    : declare(declare), TARGETS(std::move(TARGETS)), VALUE(std::move(VALUE)) {}
+
+void TupleUnpackASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "declare",
+        [](void* obj, const std::string& txt) {
+            static_cast<TupleUnpackASTNode*>(obj)->declare = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<TupleUnpackASTNode*>(obj)->declare;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<TupleUnpackASTNode*>(obj)->declare = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<TupleUnpackASTNode*>(obj)->declare;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "TARGETS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->TARGETS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->TARGETS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "VALUE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->VALUE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 MemberExprASTNode::MemberExprASTNode(const std::string& member_name, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
     : member_name(member_name), OBJECT(std::move(OBJECT)), ARGS(std::move(ARGS)) {}
 
@@ -420,6 +502,8 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<BinaryOpASTNode>("BinaryOpASTNode");
     reg->add<CallASTNode>("CallASTNode");
     reg->add<ArgItemASTNode>("ArgItemASTNode");
+    reg->add<TupleLiteralASTNode>("TupleLiteralASTNode");
+    reg->add<TupleUnpackASTNode>("TupleUnpackASTNode");
     reg->add<MemberExprASTNode>("MemberExprASTNode");
     reg->add<SubscriptASTNode>("SubscriptASTNode");
     reg->add<ArrayConstructorASTNode>("ArrayConstructorASTNode");

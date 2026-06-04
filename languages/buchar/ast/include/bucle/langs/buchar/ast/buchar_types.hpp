@@ -42,6 +42,18 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class TupleTypeASTNode : public ::bucle::ast::ReflectableASTNode<TupleTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
+public:
+    TupleTypeASTNode() : ELEMENTS(nullptr) {}
+    explicit TupleTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENTS() const noexcept { return ELEMENTS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class ArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<ArrayTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
 public:

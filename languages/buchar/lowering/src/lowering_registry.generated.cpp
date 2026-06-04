@@ -24,6 +24,7 @@ void registerBucharLoweringExtensions() {
     ::bucle::lower::registerLanguageOpcodes("buchar",
       {
         "buchar_lower_noop",
+        "buchar_lower_tuple_literal",
       },
       {
         "buchar_lower_program",
@@ -34,6 +35,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_seq_item_decl",
         "buchar_lower_noop",
         "buchar_lower_aug_assign",
+        "buchar_lower_tuple_unpack",
       });
     ::bucle::runtime::registerBucharRuntime();
 }

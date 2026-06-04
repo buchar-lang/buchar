@@ -87,6 +87,19 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_tuple_literal") {
+    ops::impl_buchar_lower_tuple_literal(C, node,
+        args.value("elemsField", "ELEMENTS"));
+    return true;
+  }
+
+  if (opName == "buchar_lower_tuple_unpack") {
+    ops::impl_buchar_lower_tuple_unpack(C, node,
+        args.value("targetsField", "TARGETS"),
+        args.value("valueField",   "VALUE"));
+    return true;
+  }
+
   if (opName == "buchar_lower_aug_assign") {
     ops::impl_buchar_lower_aug_assign(C, node,
         args.value("opField",     "op"),

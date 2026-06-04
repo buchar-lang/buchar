@@ -97,6 +97,20 @@
           ]
         },
         {
+          "name": "TupleLiteralASTNode",
+          "fields": [
+            { "name": "ELEMENTS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "TupleUnpackASTNode",
+          "fields": [
+            { "name": "declare", "kind": "scalar", "type": "string" },
+            { "name": "TARGETS", "kind": "child" },
+            { "name": "VALUE",   "kind": "child" }
+          ]
+        },
+        {
           "name": "MemberExprASTNode",
           "fields": [
             { "name": "member_name", "kind": "scalar", "type": "string" },
@@ -148,6 +162,12 @@
           "name": "QuantityTypeASTNode",
           "fields": [
             { "name": "DIM_EXPR", "kind": "child" }
+          ]
+        },
+        {
+          "name": "TupleTypeASTNode",
+          "fields": [
+            { "name": "ELEMENTS", "kind": "child" }
           ]
         },
         {
@@ -469,6 +489,21 @@
             { "name": "op",     "kind": "scalar", "type": "string" },
             { "name": "TARGET", "kind": "child" },
             { "name": "VALUE",  "kind": "child" }
+          ]
+        },
+        {
+          "name": "MatchASTNode",
+          "fields": [
+            { "name": "VALUE",     "kind": "child" },
+            { "name": "ITEMS",     "kind": "child" },
+            { "name": "OTHERWISE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "CaseItemASTNode",
+          "fields": [
+            { "name": "SELECTORS", "kind": "child" },
+            { "name": "BODY",      "kind": "child" }
           ]
         }
       ]
