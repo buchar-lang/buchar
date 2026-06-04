@@ -542,7 +542,9 @@ void impl_buchar_lower_rebase(
   const auto& inventory = C.S->usingInventoryStack.back();
 
   // Build shadow slots for each quantity in the inventory.
-  std::vector<std::pair<const ::bucle::sem::Symbol*, ValueId>> shadows;
+  // Each entry: (sym, origSlot, totalFactor) — factor is needed for back-conversion on exit.
+  struct ShadowEntry { const ::bucle::sem::Symbol* sym; ValueId origSlot; double totalFactor; };
+  std::vector<ShadowEntry> shadows;
 
   for (const auto* sym : inventory) {
     if (!sym || !sym->declaredType) continue;
@@ -633,7 +635,7 @@ void impl_buchar_lower_rebase(
     ValueId convVal = C.B.mul_f64(origVal, factorV);
     C.B.store_ty(C.B.typeF64(), shadowSlot, convVal);
 
-    shadows.push_back({sym, origSlot});
+    shadows.push_back({sym, origSlot, totalFactor});
     C.slots[sym] = shadowSlot;
     // Override display unit name for this shadow.
     if (!targetUnitName.empty())
@@ -643,10 +645,19 @@ void impl_buchar_lower_rebase(
   // Lower the BODY with shadow slots active.
   if (C.lowerStmtCallback) C.lowerStmtCallback(body);
 
-  // Restore original slots and clear unit name overrides.
-  for (auto& [sym, origSlot] : shadows) {
-    C.slots[sym] = origSlot;
-    C.unitNameOverrides.erase(sym);
+  // Back-convert shadow values to the source system and restore original slots.
+  // For each quantity: shadowValue * (1 / totalFactor) → original-system value.
+  // This makes modifications made inside rebase persist back-converted.
+  for (auto& e : shadows) {
+    ValueId shadowSlot = C.slots[e.sym];  // currently pointing at the shadow
+    if (e.totalFactor != 0.0) {
+      ValueId shadowVal = C.B.load_ty(C.B.typeF64(), shadowSlot);
+      ValueId invFactor = C.B.const_f64(1.0 / e.totalFactor);
+      ValueId backVal   = C.B.mul_f64(shadowVal, invFactor);
+      C.B.store_ty(C.B.typeF64(), e.origSlot, backVal);
+    }
+    C.slots[e.sym] = e.origSlot;
+    C.unitNameOverrides.erase(e.sym);
   }
 }
 

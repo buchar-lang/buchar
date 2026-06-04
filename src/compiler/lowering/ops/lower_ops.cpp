@@ -1346,8 +1346,11 @@ void impl_lower_assign(LoweringContext& C,
   if (!lhsNode || !rhsNode) return;
 
   // Reject assignment to immutable (let-bound) symbols before any BIR is emitted.
+  // Exception: Pascal-style function-return assignment (FuncName := expr) is legal
+  // from within the function body even though the Function symbol itself is immutable.
   const auto* lhsSym = resolved_symbol(C, lhsNode);
-  if (lhsSym && !lhsSym->isMutable) {
+  if (lhsSym && !lhsSym->isMutable &&
+      lhsSym->kind != ::bucle::sem::SymbolKind::Function) {
     const std::string msg = "error: assignment to immutable binding '" + lhsSym->name + "'";
     if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
       const auto& loc = lhsNode->getToken().loc;
@@ -1403,8 +1406,14 @@ void impl_lower_assign(LoweringContext& C,
 
   ValueId addrV = C.addr.count(lhsNode) ? C.addr[lhsNode] : kNoValue;
   if (addrV == kNoValue) {
-    ensure_slot(C, lhsSym);
-    addrV = slot_for(C, lhsSym);
+    if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function) {
+      // Pascal function-return assignment: FuncName := expr writes to the
+      // function's result slot, allocated at function entry as C.resultSlot.
+      addrV = C.resultSlot;
+    } else {
+      ensure_slot(C, lhsSym);
+      addrV = slot_for(C, lhsSym);
+    }
   }
   if (addrV == kNoValue) return;
 

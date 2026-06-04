@@ -26,7 +26,29 @@ principled scope-and-library model.
 
 ### 2. BUCHAR-2a design overview
 
-Five interlocking features:
+#### 2.1 Two-tier design: concrete quantities vs abstract expressions
+
+BUCHAR-2a draws a deliberate line between two kinds of typed values:
+
+| Tier | Type | Scope restriction | Purpose |
+| --- | --- | --- | --- |
+| Concrete | `quantity[D]` | **Must be inside `using NAME:`** | Real-world measurements: particle momentum, gas pressure, field strength, … |
+| Abstract | `expression` | **Unrestricted — anywhere** | Algorithm templates: FEM shape functions, ODE operators, symbolic kernels, … |
+
+This separation reflects a key workflow pattern in scientific computing:
+
+- A **numerical method** (FEM, FDM, spectral solver, …) is developed once as an
+  abstract symbolic computation over generic `float` variables. It carries no
+  specific unit annotations — it is a reusable mathematical template.
+- A **physical simulation** instantiates that method with concrete `quantity`
+  variables inside a `using` scope. Unit consistency is enforced at that
+  instantiation point via `@eval[bindings]`.
+
+The `@eval[...]` Symbolic VM operator (BUCHAR-3) is the **bridge** between the
+two tiers: it binds concrete quantities to expression formals and triggers
+dimension checking at the call site rather than at the expression definition.
+
+#### 2.2 Declaration keywords at a glance
 
 | Feature | Keyword | Where |
 |---|---|---|
@@ -36,12 +58,16 @@ Five interlocking features:
 | Define conversion rules between two systems | `rules SRC -> DST:` | Top-level or library file |
 | Activate a dimensional context (replaces `setbase`) | `using NAME:` | Statement |
 | Convert quantities to another system inside a `using` block | `rebase DST:` | Statement inside `using` |
+| Define an abstract symbolic expression | `let name(...) -> T = body` | **Anywhere** |
 
 `basedim`, `dim`, `prefix`, and `rules` are **top-level declarations**. They
 do not require a `using` block. They are written in unit library files
 (`BaseSI.bu`, `BaseCGS.bu`, `RulesSI2CGS.bu`, …) and imported with `uses`.
 
 `using` and `rebase` are **statements** that create scoped contexts.
+
+`expression` declarations (symbolic functions) are **unrestricted** and do not
+require a `using` scope.
 
 ---
 
@@ -263,10 +289,10 @@ matches, the dimension vector is formatted: e.g. `[meter^1 * second^-1]`.
 ### 8. `rebase DST:` — scoped unit conversion
 
 `rebase DST:` converts all quantities tracked by the enclosing `using` block
-into the `DST` system for the duration of the block. After the block, all
-quantities revert to their original values and units (Decision DG-2: scoped
-and reversible). Conversion rules are loaded implicitly from imported `rules`
-declarations (Decision: implicit from imports).
+into the `DST` system for the duration of the block. On exit, all quantities
+are back-converted to the source system — any modifications made inside the
+block persist as converted values (Decision DG-2: bidirectional). Conversion
+rules are loaded implicitly from imported `rules` declarations.
 
 ```buchar
 uses BaseSI;
@@ -283,10 +309,13 @@ using SI:
     rebase CGS:
         print(mass);   // 5000. [gram]
         print(dist);   // 300. [centimeter]
+        mass = 1.5 * mass;   // 7500. [gram]
+        dist = 1.5 * dist;   // 450. [centimeter]
     .
 
-    print(mass);   // 5. [kilogram]   ← reverted
-    print(dist);   // 3. [meter]      ← reverted
+    // On exit: shadow values are back-converted to SI.
+    print(mass);   // 7.5 [kilogram]   ← 7500 * 0.001
+    print(dist);   // 4.5 [meter]      ← 450 * 0.01
 .
 ```
 
@@ -343,33 +372,110 @@ Inline rules take precedence over imported rules for the duration of the block.
 
 ---
 
-### 9. `expression[D]` first-class type
+### 9. `expression` — abstract symbolic type
 
-An `expression` is a symbolic function of one or more quantities. It is stored
-internally as an AST and is the primary subject of the BUCHAR-3 Symbolic VM.
+#### 9.1 Design decision: expressions are unrestricted
+
+**`expression` does not require a `using` scope.**
+
+This is a deliberate design decision (revision of the earlier DG-4 draft).
+Expressions are abstract mathematical objects — they operate on generic `float`
+variables and carry no mandatory physical dimension annotation. Unit correctness
+is enforced later, at instantiation time via `@eval[bindings]`, not at
+declaration time.
+
+Rationale: a finite element stiffness matrix, an ODE right-hand side, or a
+spectral differentiation operator can be written once as a pure symbolic
+expression and reused across many physical problems. Tying the expression
+definition to a specific unit system would break this reusability.
+
+#### 9.2 Abstract expression — unit-free form
+
+```buchar
+// No `using` scope required — works with generic floats.
+
+let laplacian(u: float, h: float) -> float =
+    (u[i+1] - 2.*u[i] + u[i-1]) / (h * h);
+
+let weak_residual(u: float, v: float, h: float) -> float =
+    laplacian(u, h) * v;
+
+let fem_stiffness(N: expression, B: expression, E: float) -> expression =
+    @simplify[ B * E * B ];
+```
+
+These declarations compile and are fully usable without any `using SI:` context.
+The formal parameters are plain `float` — the expression is polymorphic over
+whatever physical units the caller eventually provides.
+
+#### 9.3 Dimension-annotated expression (optional)
+
+When a developer knows the intended dimension of an expression result, they can
+optionally annotate it with `expression[D]`. The annotation is documentary
+metadata — it does not enforce a `using` scope, but it participates in
+dimension checking when `@eval` is called with dimensioned quantities:
+
+```buchar
+// Optional dimension annotation — still no `using` required.
+let kinetic_energy(m: float, v: float) -> expression[joule] =
+    0.5 * m * v * v;
+```
+
+The `[joule]` annotation records the intended result dimension so that
+`@eval` can verify consistency when the expression is bound to concrete SI
+quantities.
+
+#### 9.4 Instantiation with `@eval` inside a `using` scope
+
+When a numerical method is applied to a specific physical problem, it is
+instantiated inside a `using` scope via `@eval[bindings]`. This is where
+physical dimension checking occurs:
 
 ```buchar
 uses BaseSI;
 
+// Abstract method defined outside any using scope:
+let elastic_strain_energy(B: float, E: float, vol: float) -> float =
+    B * E * B * vol;
+
+// Concrete physical application:
 using SI:
-    dim newton = kilogram * meter / second^2;
-    dim joule  = newton * meter;
+    dim pascal = newton / meter^2;
 
-    let k: newton / meter = 10.;
-    let m: kilogram       = 2.;
+    var E_steel: pascal = 210e9;      // Young's modulus
+    var B_val:   float  = 0.05;       // shape function derivative (dimensionless)
+    var vol:     meter^3 = 1e-6;      // element volume
 
-    // Symbolic expression — AST-backed, not a concrete float.
-    let energy(x: meter, v: meter/second) -> joule =
-        0.5 * k * x^2 + 0.5 * m * v^2;
-
-    // Explicit expression type annotation (BUCHAR-2a introduces this):
-    let f: expression[joule] = 0.5 * k * x^2;
+    // @eval binds float formals to SI quantities and checks dimensions.
+    let strain_energy := @eval[B=B_val, E=E_steel, vol=vol] elastic_strain_energy;
+    print(strain_energy);   // result has dimension [joule]
 .
 ```
 
-`expression[D]` requires an active `using` scope (Decision DG-4).
-In BUCHAR-2a the type is recognised and checked; full AST-storage and Symbolic
-VM operators (`@d`, `@simplify`, …) are BUCHAR-3.
+The `@eval` operator (BUCHAR-3) resolves the binding, propagates dimension
+vectors through the expression AST, and verifies that the result dimension
+matches any declared annotation.
+
+#### 9.5 Summary: the two-tier workflow
+
+```text
+ABSTRACT LAYER (anywhere, no using scope):
+   let method(params: float) -> expression = symbolic_body;
+   @d[x], @simplify, @integrate operate on the AST.
+
+                       ↕  @eval[concrete_bindings]
+
+CONCRETE LAYER (inside using scope):
+   using SI:
+       var p: newton = ...; var x: meter = ...;
+       let result := @eval[p=p, x=x] method;
+       // Dimension checking at this call site.
+.
+```
+
+In BUCHAR-2a the `expression` type is introduced and its AST nodes exist;
+full Symbolic VM operators (`@d`, `@simplify`, `@integrate`, `@eval`) are
+implemented in BUCHAR-3.
 
 ---
 
@@ -433,7 +539,7 @@ using SI:
         print(sprint_dist); // 10000. [centimeter]
     .
 
-    // Values reverted here
+    // On exit: back-converted (no modification was made inside, so values are unchanged).
     print(body_mass);   // 70. [kilogram]
 .
 ```
@@ -459,13 +565,30 @@ import and gives access to all SI units and prefixes without any `using` block.
 
 ### 13. Relationship to BUCHAR-3 Symbolic VM
 
-`expression[D]` is the bridge between the physical unit system (BUCHAR-2a) and
-the Symbolic VM (BUCHAR-3):
+The `expression` type is the bridge between BUCHAR-2a and the Symbolic VM:
 
-- BUCHAR-2a: `expression[D]` type exists in the sem system; bodies are
-  dimension-checked; AST nodes are created but lowering is noop.
-- BUCHAR-3: `@d`, `@simplify`, `@integrate`, `@eval` operators act on
-  `expression`-typed nodes; the Symbolic VM walks the stored AST.
+**BUCHAR-2a establishes:**
+
+- `TypeKind::Expression` in the sem type system.
+- `expression` and `expression[D]` declarations compile anywhere (no `using`
+  required). Bodies are parsed and stored as AST; lowering is noop.
+- `quantity` variables remain restricted to `using` scopes.
+- The grammar and type infrastructure needed for Symbolic VM integration.
+
+**BUCHAR-3 delivers:**
+
+- `@d[x]`, `@simplify`, `@integrate`, `@series[...]` — Symbolic VM operators
+  that traverse and transform the stored expression AST.
+- `@eval[bindings]` — instantiates an abstract expression with concrete
+  (optionally dimensioned) values; enforces dimension consistency at the
+  call site when the bindings carry `quantity` types.
+- `@text`, `@latex` — render expressions as strings for output.
+
+The two-tier design means FEM, FDM, and spectral solvers can be written
+entirely in the abstract layer (BUCHAR-3 operators, no `using`) and then
+applied to specific physical systems in the concrete layer (`using` scope,
+`@eval` for unit verification). Neither layer depends on the other until
+`@eval` explicitly connects them.
 
 ---
 

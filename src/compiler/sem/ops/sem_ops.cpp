@@ -512,9 +512,19 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
   if (typeName == "arg0") {
     if (argumentsField.empty()) return;
     const auto* argsHead = child_field_node(*s.currentNode, argumentsField);
-    const auto items = collect_sequence_items(argsHead);
-    if (items.empty()) return;
-    auto typeIt = s.sem.resolvedType.find(items[0]);
+    // Try ITEM-based sequence first (standard convention), then VALUE-based
+    // (used by BUCHAR's ArgItemASTNode which stores the argument under "VALUE").
+    auto items = collect_sequence_items(argsHead);
+    const ::bucle::ast::BaseASTNode* arg0Node = nullptr;
+    if (!items.empty()) {
+      arg0Node = items[0];
+    } else if (argsHead) {
+      const ::bucle::ast::BaseASTNode* v = nullptr;
+      (void)argsHead->getField("VALUE", v);
+      arg0Node = v;
+    }
+    if (!arg0Node) return;
+    auto typeIt = s.sem.resolvedType.find(arg0Node);
     if (typeIt != s.sem.resolvedType.end() && typeIt->second)
       s.sem.resolvedType[s.currentNode] = typeIt->second;
     return;

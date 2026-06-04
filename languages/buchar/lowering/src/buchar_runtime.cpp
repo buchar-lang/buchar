@@ -534,6 +534,21 @@ static void defineBucharTruncToI64BodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateFPToSI(W->getArg(0), i64Ty));
 }
 
+// buchar_abs_i64(i64 x) -> i64   — absolute value of a signed 64-bit integer
+static void defineBucharAbsI64BodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_abs_i64");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* x    = W->getArg(0);
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  auto* neg  = B.CreateNeg(x, "neg");
+  auto* cond = B.CreateICmpSLT(x, zero, "is_neg");
+  B.CreateRet(B.CreateSelect(cond, neg, x, "abs"));
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // str() cast helpers — Python model: str(int) → string, str(float) → string
 // Both use snprintf into a fixed 64-byte stack buffer, then buchar_string_from_literal.
@@ -632,6 +647,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharCastF64ToStrBodyIfNeeded(M);
   defineBucharRoundToI64BodyIfNeeded(M);
   defineBucharTruncToI64BodyIfNeeded(M);
+  defineBucharAbsI64BodyIfNeeded(M);
   // input() goes FIRST among string helpers so that its getOrInsertFunction call
   // for buchar_string_from_literal inserts the declaration before
   // defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.
