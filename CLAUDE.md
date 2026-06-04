@@ -151,6 +151,13 @@ Every completed task must end with a structured summary:
 8. **Dynamic vs. Hardcoded mode consistency rule.**
    Implementation roadmaps must include explicit provisions guaranteeing absolute consistency between BUCLE’s dynamic and hardcoded compiling mode paths. Both mechanisms must produce identical operational results and identical generated artifacts at every stage of the pipeline, including AST, BIR, LLVM IR, OBJ, EXE, DLL, and any other derived outputs. No roadmap is acceptable unless it preserves this equivalence by design, implementation, and verification.
 
+9. **Do not perform documentation cleanup unless requested.**
+   Markdown/prose diagnostics from VS Code, IntelliSense, cSpell, markdownlint,
+   grammar tools, or similar tools are advisory only. Do not correct spelling,
+   grammar, typography, wrapping, Markdown style, or generated documentation prose
+   unless the task explicitly asks for documentation cleanup or the issue blocks
+   the requested implementation.
+
 ### Pipeline parity design rules
 
 These rules describe how to design and implement new features so that dynamic and hardcoded pipelines produce identical results from the start. Apply them whenever a new pass, op, or node type is introduced.
@@ -734,6 +741,7 @@ When fixing a bug:
 6. rebuild
 7. run the narrowest relevant validation
 8. deliver a completion summary (files changed / regenerated / validated / remaining risk)
+8. Editor diagnostics are not a work queue. Treat diagnostics as relevant only when they directly concern the requested task or block build, test, generation, or execution.
 
 ---
 
@@ -752,6 +760,8 @@ When fixing a bug:
 - leaving ad-hoc `.ll` / BIR / IR output files in the project root — during
   implementation-phase validation always direct output explicitly to `out/ir/`
   or `local/playground/`; harness goldens under `tests/` are exempt
+- opportunistic spelling, grammar, typography, Markdown-lint, or prose-style fixes
+  in documentation, comments, generated notes, or Markdown files  
 
 ---
 
@@ -768,3 +778,4 @@ A task is complete only if:
   - whether generated files were regenerated
   - what was validated
   - any remaining risk or follow-up needed
+- no unrelated Markdown/prose cleanup was performed unless explicitly requested

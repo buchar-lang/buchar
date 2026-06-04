@@ -1,8 +1,10 @@
 basedim SI = meter kilogram second ampere kelvin mole candela;
-setbase(SI);
 dim newton = kilogram * meter / second^2;
 dim joule  = newton * meter;
-let mass: kilogram = 5.;
-let dist: meter    = 3.;
-print(mass);
-print(dist);
+
+using SI:
+    let mass: kilogram = 5.;
+    let dist: meter    = 3.;
+    print(mass);
+    print(dist);
+.

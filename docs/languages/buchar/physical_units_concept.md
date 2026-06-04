@@ -1,0 +1,484 @@
+## Physical Units in BUCHAR
+
+BUCHAR provides a compile-time physical dimension system that checks dimensional
+correctness of arithmetic expressions and variable assignments, scopes quantity
+variables to explicit dimensional contexts, and applies runtime unit conversion
+between compatible unit systems.
+
+---
+
+### 1. BUCHAR-2 baseline (current implementation)
+
+The current model is four flat file-scoped declarations:
+
+```buchar
+basedim SI = meter kilogram second;
+setbase(SI);
+dim newton = kilogram * meter / second^2;
+let force: newton = 10.;
+```
+
+`setbase` activates one dimensional system globally for the entire file — no
+scoping, no encapsulation, no unit conversion. BUCHAR-2a replaces this with a
+principled scope-and-library model.
+
+---
+
+### 2. BUCHAR-2a design overview
+
+Five interlocking features:
+
+| Feature | Keyword | Where |
+|---|---|---|
+| Declare a base dimension space | `basedim` | Top-level or library file |
+| Declare a derived unit alias | `dim` | Top-level or library file |
+| Declare a SI-style scaling prefix | `prefix` | Top-level or library file |
+| Define conversion rules between two systems | `rules SRC -> DST:` | Top-level or library file |
+| Activate a dimensional context (replaces `setbase`) | `using NAME:` | Statement |
+| Convert quantities to another system inside a `using` block | `rebase DST:` | Statement inside `using` |
+
+`basedim`, `dim`, `prefix`, and `rules` are **top-level declarations**. They
+do not require a `using` block. They are written in unit library files
+(`BaseSI.bu`, `BaseCGS.bu`, `RulesSI2CGS.bu`, …) and imported with `uses`.
+
+`using` and `rebase` are **statements** that create scoped contexts.
+
+---
+
+### 3. Unit library files
+
+#### 3.1 Base unit definition file
+
+```buchar
+// BaseSI.bu
+basedim SI = meter kilogram second ampere kelvin mole candela;
+
+// SI prefixes (subset shown)
+prefix yotta = 1e24;   prefix yocto = 1e-24;
+prefix zetta = 1e21;   prefix zepto = 1e-21;
+prefix exa   = 1e18;   prefix atto  = 1e-18;
+prefix peta  = 1e15;   prefix femto = 1e-15;
+prefix tera  = 1e12;   prefix pico  = 1e-12;
+prefix giga  = 1e9;    prefix nano  = 1e-9;
+prefix mega  = 1e6;    prefix micro = 1e-6;
+prefix kilo  = 1e3;    prefix milli = 1e-3;
+prefix hecto = 1e2;    prefix centi = 1e-2;
+prefix deka  = 1e1;    prefix deci  = 1e-1;
+
+// Derived SI units — no `using` required
+dim hertz   = 1 / second;
+dim newton  = kilogram * meter / second^2;
+dim pascal  = newton / meter^2;
+dim joule   = newton * meter;
+dim watt    = joule / second;
+dim coulomb = ampere * second;
+dim volt    = watt / ampere;
+
+// Prefixed length units
+dim km      = kilo * meter;
+dim cm      = centi * meter;
+dim mm      = milli * meter;
+dim nm      = nano * meter;
+
+// Prefixed mass units
+dim gram    = milli * kilogram;
+dim mg      = milli * gram;
+dim tonne   = kilo * kilogram;
+
+// Compound units
+dim km_per_h = km / hour;      // requires dim hour = 3600 * second
+dim hour    = 3600 * second;   // numeric scale literal
+dim minute  = 60 * second;
+dim day     = 24 * hour;
+```
+
+Key design point: **`dim` declarations are fully top-level**. They evaluate their
+right-hand side using any base or derived dimensions that are already in scope.
+A `prefix` name may appear in a `dim` expression as a pure scale multiplier.
+
+#### 3.2 Conversion rules file
+
+```buchar
+// RulesSI2CGS.bu
+uses BaseSI;
+uses BaseCGS;
+
+rules SI -> CGS:
+    rule centimeter  = 1/100  * SI.meter;       // 1 CGS.cm   = 0.01 SI.m
+    rule gram        = 1/1000 * SI.kilogram;     // 1 CGS.g    = 0.001 SI.kg
+    rule second      = SI.second;
+    rule statampere  = 1/3e9  * SI.ampere;       // Gaussian CGS
+    rule kelvin      = SI.kelvin;
+    rule mole        = SI.mole;
+    rule candela     = SI.candela;
+.
+```
+
+Semantics of `rules SRC -> DST:`: **SRC is what you know** (the right-hand
+side); **DST is where you are going** (the left-hand side). Each rule defines
+one DST base dimension in terms of SRC base dimensions:
+
+```text
+rule DST.dim = factor * SRC.dim
+```
+
+"1 unit of DST.dim equals `factor` units of SRC.dim."
+
+Only the DST system's base dimensions need rules — derived units (`newton`,
+`joule`, …) are automatically handled by composing the base-dimension rules.
+
+#### 3.3 Import in user code
+
+```buchar
+uses BaseSI;
+uses BaseCGS;
+uses RulesSI2CGS;
+
+using SI:
+    var mass:  kilogram = 5.;
+    var force: newton   = 10.;   // newton defined in BaseSI.bu
+    var dist:  km       = 3.;    // km = kilo * meter, defined in BaseSI.bu
+.
+```
+
+---
+
+### 4. `prefix` declaration
+
+```buchar
+prefix kilo  = 1e3;
+prefix milli = 1e-3;
+```
+
+`prefix` declares a dimensionless scaling constant. It can appear as a
+multiplier in `dim` expressions:
+
+```buchar
+dim km  = kilo * meter;    // 1 km = 1000 m (scale = 1000)
+dim mm  = milli * meter;   // 1 mm = 0.001 m (scale = 0.001)
+```
+
+Numeric literals may also appear directly in `dim` expressions:
+
+```buchar
+dim hour   = 3600 * second;   // 1 hour = 3600 s
+dim minute = 60 * second;
+```
+
+Both `prefix` names and literal numbers are treated as scale factors: they
+modify the magnitude of the unit without affecting the dimension vector.
+`km` and `meter` have the same dimension vector (`{meter:1}`) but different
+scale factors (1000 vs 1).
+
+---
+
+### 5. The `PhysicalQuantity` type model
+
+A quantity's type carries three pieces of information:
+
+```text
+PhysicalQuantity {
+    dimVec:        map<string, int>   // base dimension exponents
+    scale:         double              // scale relative to base units (default 1.0)
+    canonicalName: string             // display name, e.g. "km", "newton"
+}
+```
+
+`var dist: km = 3.` creates a variable with type `{dimVec:{meter:1}, scale:1000,
+name:"km"}`. The runtime value stored is `3.0` — in km. The scale is a
+compile-time constant used by `rebase` and `print`.
+
+Examples:
+
+| Declaration | dimVec | scale | name |
+| --- | --- | --- | --- |
+| `var m: meter = 1.` | `{meter:1}` | `1.0` | `"meter"` |
+| `var d: km = 3.` | `{meter:1}` | `1000.0` | `"km"` |
+| `var t: hour = 2.` | `{second:1}` | `3600.0` | `"hour"` |
+| `var f: newton = 10.` | `{kilogram:1, meter:1, second:-2}` | `1.0` | `"newton"` |
+| `var v: km_per_h = 60.` | `{meter:1, second:-1}` | `0.2778` | `"km_per_h"` |
+
+Dimension checking uses only `dimVec`. Printing and conversion use `scale` and
+`name`.
+
+---
+
+### 6. `using NAME:` — activated dimensional scope
+
+`using` is a **true lexical scope** (Decision DG-1). Variables declared inside
+are not accessible outside.
+
+```buchar
+using SI:
+    var mass:  kilogram = 5.;
+    var force: newton   = 10.;
+    var dist:  km       = 3.;
+
+    print(mass);    // 5. [kilogram]
+    print(force);   // 10. [newton]
+    print(dist);    // 3. [km]
+.
+// mass, force, dist are out of scope here
+```
+
+`using NAME:` does:
+
+1. Pushes `NAME` onto the active dimension system stack (enabling quantity-typed variable declarations).
+2. Defines the *quantity inventory* — the set of `quantity`-typed symbols declared in the block, used by `rebase`.
+3. Enables dimension-mismatch checking for all arithmetic within the block.
+4. Pops the system stack and closes the scope at `.`.
+
+---
+
+### 7. `print(quantity)` with unit display
+
+Inside a `using` block, `print(x)` where `x` has a `PhysicalQuantity` type
+automatically shows the canonical unit name:
+
+```buchar
+using SI:
+    var mass: kilogram = 5.;
+    var dist: km       = 3.;
+    var vel:  km_per_h = 100.;
+
+    print(mass);         // 5. [kilogram]
+    print(dist);         // 3. [km]
+    print(vel);          // 100. [km_per_h]
+    print(mass * 2.0);   // 10. [kilogram]
+    print(dist / vel);   // result dim: hour; prints e.g. 0.03 [hour]
+.
+```
+
+The unit name is embedded as a compile-time string constant in the BIR call —
+no runtime unit lookup needed. The lowering of `print(quantity_expr)` emits
+`buchar_print_quantity(value, "unit_name_string")` where the name is resolved
+at compile time from the expression's `canonicalName`.
+
+For compound expressions whose result dimension matches a known alias (e.g.
+`dist / vel` → `hour`), the most specific known alias is used. If no alias
+matches, the dimension vector is formatted: e.g. `[meter^1 * second^-1]`.
+
+---
+
+### 8. `rebase DST:` — scoped unit conversion
+
+`rebase DST:` converts all quantities tracked by the enclosing `using` block
+into the `DST` system for the duration of the block. After the block, all
+quantities revert to their original values and units (Decision DG-2: scoped
+and reversible). Conversion rules are loaded implicitly from imported `rules`
+declarations (Decision: implicit from imports).
+
+```buchar
+uses BaseSI;
+uses BaseCGS;
+uses RulesSI2CGS;
+
+using SI:
+    var mass:  kilogram = 5.;   // 5 kg
+    var dist:  meter    = 3.;   // 3 m
+
+    print(mass);   // 5. [kilogram]
+    print(dist);   // 3. [meter]
+
+    rebase CGS:
+        print(mass);   // 5000. [gram]
+        print(dist);   // 300. [centimeter]
+    .
+
+    print(mass);   // 5. [kilogram]   ← reverted
+    print(dist);   // 3. [meter]      ← reverted
+.
+```
+
+**How the conversion is computed:**
+
+Each rule says: `1 DST.dim = rule_factor × SRC.dim`. To convert a SRC value
+to DST, multiply by `1/rule_factor` for each base dimension.
+
+For each quantity in the inventory:
+
+1. Read the quantity's scale (from its declared unit, e.g. km → scale = 1000)
+   and its DimVector (e.g. `{meter:1}`).
+2. For each base dim in DimVector, look up its rule in the loaded rule set.
+   `meter`: `rule centimeter = 1/100 * SI.meter` → `rule_factor = 0.01`.
+   The target display unit name = the LHS of that rule = `"centimeter"`.
+3. Compute the base-conversion factor per dim: `(1 / rule_factor)^exponent`.
+   For `{meter:1}`: `(1 / 0.01)^1 = 100`.
+4. Total factor = `quantity_scale × product_over_dims((1/rule_factor_i)^exponent_i)`.
+5. Converted value = `stored_value × total_factor`.
+
+**Example — `mass: kilogram = 5.`** (scale = 1.0, DimVector = `{kilogram:1}`):
+
+- Rule: `gram = 1/1000 * SI.kilogram` → `rule_factor = 0.001`.
+- Base-conversion factor: `(1 / 0.001)^1 = 1000`.
+- Total factor: `1.0 × 1000 = 1000`.
+- Converted: `5. × 1000 = 5000. [gram]`. ✓
+
+**Example — `dist: km = 3.`** (km scale = 1000, DimVector = `{meter:1}`):
+
+- Rule: `centimeter = 1/100 * SI.meter` → `rule_factor = 0.01`.
+- Base-conversion factor: `(1 / 0.01)^1 = 100`.
+- Total factor: `1000 × 100 = 100000`.
+- Converted: `3. × 100000 = 300000. [centimeter]`. ✓
+
+**Strict completeness (Decision DG-5):** If any base dimension of the `using`
+system lacks a conversion rule to the `rebase` target, the compiler fires a
+compile-time error.
+
+#### 8.1 Inline rule override
+
+For one-off conversions not covered by an imported rules file, `rebase` accepts
+optional inline `rule` overrides (Decision DG-3: implicit source, right-hand
+side uses qualified form):
+
+```buchar
+rebase CGS:
+    rule centimeter = 1/100  * SI.meter;     // override or supplement
+    rule gram       = 1/1000 * SI.kilogram;
+    rule second     = SI.second;
+.
+```
+
+Inline rules take precedence over imported rules for the duration of the block.
+
+---
+
+### 9. `expression[D]` first-class type
+
+An `expression` is a symbolic function of one or more quantities. It is stored
+internally as an AST and is the primary subject of the BUCHAR-3 Symbolic VM.
+
+```buchar
+uses BaseSI;
+
+using SI:
+    dim newton = kilogram * meter / second^2;
+    dim joule  = newton * meter;
+
+    let k: newton / meter = 10.;
+    let m: kilogram       = 2.;
+
+    // Symbolic expression — AST-backed, not a concrete float.
+    let energy(x: meter, v: meter/second) -> joule =
+        0.5 * k * x^2 + 0.5 * m * v^2;
+
+    // Explicit expression type annotation (BUCHAR-2a introduces this):
+    let f: expression[joule] = 0.5 * k * x^2;
+.
+```
+
+`expression[D]` requires an active `using` scope (Decision DG-4).
+In BUCHAR-2a the type is recognised and checked; full AST-storage and Symbolic
+VM operators (`@d`, `@simplify`, …) are BUCHAR-3.
+
+---
+
+### 10. `rules SRC -> DST:` declaration
+
+Top-level. Defines how each base dimension of the **destination** system (DST)
+is expressed in terms of the **source** system (SRC).
+
+`SRC` = what you know, what is on the **right-hand side**.
+`DST` = where you are going, what is on the **left-hand side**.
+
+```text
+rule DST.base_dim = factor * SRC.base_dim
+```
+
+Both `SRC` and `DST` must be declared `basedim` systems. Every base dimension
+of DST must have exactly one rule (DG-5: strict completeness).
+
+```buchar
+rules SI -> CGS:
+    rule centimeter = 1/100  * SI.meter;     // 1 CGS.cm   = 0.01  SI.m
+    rule gram       = 1/1000 * SI.kilogram;  // 1 CGS.g    = 0.001 SI.kg
+    rule second     = SI.second;             // 1 CGS.s    = 1     SI.s
+    rule statampere = 1/3e9  * SI.ampere;    // Gaussian CGS
+    rule kelvin     = SI.kelvin;
+    rule mole       = SI.mole;
+    rule candela    = SI.candela;
+.
+```
+
+The right-hand side of each `rule` is a constant-foldable expression:
+numeric literals, `prefix` names, division, multiplication, and qualified
+base-dimension references of the form `SYSTEM.dim_name`.
+
+To convert a quantity from SRC to DST, multiply by `1/rule_factor` for each
+base dimension (see section 8 for the full algorithm).
+
+---
+
+### 11. Complete worked example
+
+```buchar
+uses BaseSI;
+uses BaseCGS;
+uses RulesSI2CGS;
+
+using SI:
+    var body_mass:    kilogram = 70.;
+    var sprint_dist:  km       = 0.1;    // 100 m sprint
+    var sprint_time:  second   = 9.58;   // world record
+
+    var speed: km_per_h = sprint_dist / sprint_time * 3600;
+    // speed = 0.1 km / 9.58 s × 3600 = 37.6 km/h (approx)
+
+    print(body_mass);    // 70. [kilogram]
+    print(sprint_dist);  // 0.1 [km]
+    print(speed);        // 37.6 [km_per_h]  (approx)
+
+    rebase CGS:
+        print(body_mass);   // 70000. [gram]
+        print(sprint_dist); // 10000. [centimeter]
+    .
+
+    // Values reverted here
+    print(body_mass);   // 70. [kilogram]
+.
+```
+
+---
+
+### 12. Standard library file structure (planned)
+
+```text
+languages/buchar/stdlib/
+  BaseSI.bu         — basedim SI + full SI unit set + SI prefixes
+  BaseCGS.bu        — basedim CGS + CGS unit set
+  BaseImperial.bu   — basedim Imperial + common Imperial units
+  RulesSI2CGS.bu    — SI → CGS conversion rules
+  RulesSI2Imp.bu    — SI → Imperial conversion rules
+  SIPrefixes.bu     — prefix declarations only (auto-included by BaseSI.bu)
+```
+
+Users `uses` only the files they need. `uses BaseSI;` is the most common single
+import and gives access to all SI units and prefixes without any `using` block.
+
+---
+
+### 13. Relationship to BUCHAR-3 Symbolic VM
+
+`expression[D]` is the bridge between the physical unit system (BUCHAR-2a) and
+the Symbolic VM (BUCHAR-3):
+
+- BUCHAR-2a: `expression[D]` type exists in the sem system; bodies are
+  dimension-checked; AST nodes are created but lowering is noop.
+- BUCHAR-3: `@d`, `@simplify`, `@integrate`, `@eval` operators act on
+  `expression`-typed nodes; the Symbolic VM walks the stored AST.
+
+---
+
+### 14. Open items and future extensions
+
+- **Compound prefix display:** `speed: km_per_h` — the unit name for printing
+  is the canonical alias. Units whose canonical form is a product/quotient of
+  named units (e.g. `N·m²/kg²`) benefit from a notation convention. BUCHAR-3
+  will introduce `@text` and `@latex` operators for symbolic output.
+- **Tensor quantities:** `quantity[D, (3,3)]` multi-dimensional shape support
+  is deferred to BUCHAR-5 (requires dynamic arrays).
+- **Dimensional constants:** Physical constants (`c`, `h`, `G`) may be defined
+  as `let` quantity values in the standard library files.
+- **Automatic inverse rules:** If `rules SI -> CGS:` is declared, the compiler
+  may optionally auto-generate `rules CGS -> SI:` as the inverse. This avoids
+  requiring both directions to be hand-written.

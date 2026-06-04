@@ -77,6 +77,18 @@ void impl_buchar_lower_noop(
     Context& C,
     const ::bucle::ast::BaseASTNode& node);
 
+// Lower UsingDeclASTNode: lower BODY, no scope boundary emitted.
+void impl_buchar_lower_using(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField);
+
+// Lower RebaseDeclASTNode: shadow variables, BODY, restore.
+void impl_buchar_lower_rebase(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField);
+
 // Tuple literal: alloca a struct, store each element, produce the struct value.
 void impl_buchar_lower_tuple_literal(
     Context& C,

@@ -54,7 +54,10 @@ const char* scope_kind_name(ScopeKind kind) {
     case ScopeKind::Block: return "Block";
     case ScopeKind::Loop: return "Loop";
     case ScopeKind::Conditional: return "Conditional";
-    case ScopeKind::Type: return "Type";
+    case ScopeKind::Type:   return "Type";
+    case ScopeKind::Using:  return "Using";
+    case ScopeKind::Rebase: return "Rebase";
+    case ScopeKind::Unit:   return "Unit";
   }
   return "Unknown";
 }

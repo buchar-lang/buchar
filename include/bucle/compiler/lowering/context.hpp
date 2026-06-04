@@ -78,6 +78,11 @@ struct LoweringContext {
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerExprCallback;
   std::function<void(const ::bucle::ast::BaseASTNode*)> lowerStmtCallback;
 
+  // Per-symbol display-unit name overrides. Set by unit-conversion scopes
+  // (e.g. rebase blocks) to display the converted unit instead of the
+  // declared type's canonical name when printing PhysicalQuantity values.
+  std::unordered_map<const ::bucle::sem::Symbol*, std::string> unitNameOverrides;
+
   // Source file path for error messages (empty = unknown).
   std::string sourcePath;
 

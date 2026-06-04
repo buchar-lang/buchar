@@ -147,6 +147,11 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       }
       return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
     }
+    case ::bucle::sem::TypeKind::PhysicalQuantity:
+      // Scalar quantity lowers to f64; fixed-size array to ptr(f64).
+      return (ty->arraySize > 0) ? C.B.typePtr(C.B.typeF64()) : C.B.typeF64();
+    case ::bucle::sem::TypeKind::Expression:
+      return C.B.typePtr(C.B.typeI8()); // opaque AST pointer (BUCHAR-3)
     case ::bucle::sem::TypeKind::Tuple: {
       std::vector<Type*> elemBirTypes;
       elemBirTypes.reserve(ty->params.size());
@@ -1007,10 +1012,33 @@ static void emit_std_function(LoweringContext& C,
               (void)C.B.call_v(*sf, {}, C.B.typeVoid());
             }
           }
-          const auto* ty_i   = resolved_type(C, item_i);
+          const auto* ty_i    = resolved_type(C, item_i);
           const bool isReal_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Real;
           const bool isBool_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Boolean;
           const bool isStr_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::String;
+          const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+          if (isQty_i && v_i != kNoValue) {
+            // Print quantity with unit using noeol variant — PrintNewline follows.
+            const std::string qfn = getFn("PrintQuantityNoEol");
+            if (!qfn.empty()) {
+              auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+              // Check for a rebase unit-name override first.
+              std::string unitName;
+              if (C.S) {
+                auto symIt = C.S->resolvedSymbol.find(item_i);
+                if (symIt != C.S->resolvedSymbol.end() && symIt->second) {
+                  auto ovIt = C.unitNameOverrides.find(symIt->second);
+                  if (ovIt != C.unitNameOverrides.end()) unitName = ovIt->second;
+                }
+              }
+              if (unitName.empty())
+                unitName = ty_i->canonicalName.empty() ? ty_i->name : ty_i->canonicalName;
+              ValueId unitStr = C.B.const_cstr(unitName);
+              Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
+              (void)C.B.call_v(*qf, {v_i, unitStr}, C.B.typeVoid());
+            }
+            continue;
+          }
           const std::string fn_noeol = isReal_i ? getFn("PrintF64NoEol")
                                       : isBool_i ? getFn("PrintBoolNoEol")
                                       : isStr_i  ? getFn("PrintStringNoEol")
@@ -1033,6 +1061,28 @@ static void emit_std_function(LoweringContext& C,
       } else {
         // Legacy single-arg path.
         const bool isStr = argTy && argTy->kind == ::bucle::sem::TypeKind::String;
+        const bool isQty = argTy && argTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        if (isQty) {
+          const std::string qfn = getFn("PrintQuantity");
+          if (!qfn.empty()) {
+            auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+            // Check for a rebase unit-name override.
+            std::string unitName;
+            if (C.S) {
+              auto symIt = C.S->resolvedSymbol.find(arg0);
+              if (symIt != C.S->resolvedSymbol.end() && symIt->second) {
+                auto ovIt = C.unitNameOverrides.find(symIt->second);
+                if (ovIt != C.unitNameOverrides.end()) unitName = ovIt->second;
+              }
+            }
+            if (unitName.empty())
+              unitName = argTy->canonicalName.empty() ? argTy->name : argTy->canonicalName;
+            ValueId unitStr = C.B.const_cstr(unitName);
+            Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
+            (void)C.B.call_v(*qf, {argV, unitStr}, C.B.typeVoid());
+          }
+          break;
+        }
         const std::string fn = isReal ? getFn("PrintF64")
                              : isBool ? getFn("PrintBool")
                              : isStr  ? getFn("PrintString")

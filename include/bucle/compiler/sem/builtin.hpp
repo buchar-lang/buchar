@@ -48,7 +48,9 @@ enum class BuiltinKind {
   CastBool,
   // Float math builtins not covered by PASCALLI (f64 → f64).
   Floor,
-  Ceil
+  Ceil,
+  // Print a PhysicalQuantity with its unit name: "5. [kilogram]".
+  PrintQuantity
 };
 
 struct CallBinding {

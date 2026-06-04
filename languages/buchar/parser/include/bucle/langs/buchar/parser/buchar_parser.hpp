@@ -87,6 +87,7 @@ private:
   int parse_dim_expr();
   int parse_dim_power();
   int parse_dim_mul_op();
+  int parse_quantity_size_opt();
   int parse_type_expr();
   int parse_arg_list_body();
   int parse_expr();
@@ -132,15 +133,20 @@ private:
   int parse_unsafe_stmt();
   int parse_ident_led_fork();
   int parse_ident_led_stmt();
+  int parse_rebase_stmt();
   int parse_case_selector_list();
   int parse_case_item();
   int parse_case_list();
   int parse_else_opt();
   int parse_match_stmt();
   int parse_stmt();
+  int parse_using_decl();
   int parse_var_decl();
   int parse_let_decl();
   int parse_uses_decl();
+  int parse_prefix_decl();
+  int parse_rule_item();
+  int parse_rules_decl();
   int parse_base_name_list();
   int parse_basedim_decl();
   int parse_setbase_decl();

@@ -44,6 +44,97 @@
     ';'
     ;
 
+// ── prefix declaration ────────────────────────────────────────────────────────
+// prefix kilo = 1e3;   — declares a dimensionless SI-style scaling constant.
+// Used in dim expressions: dim km = kilo * meter;
+
+<prefix_decl> =
+    'prefix' $ : {
+            CREATE RA PrefixDeclASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    '=' # ';' : {
+            POP RA;
+            SETA factor #;             // numeric literal captured by #
+            PUSH RA
+        }
+    ;
+
+// ── using declaration ─────────────────────────────────────────────────────────
+// using SI: ... .   — activates SI as the dimensional context for the body.
+// True lexical scope: variables declared inside are not accessible outside.
+
+<using_decl> =
+    'using' $ : {
+            CREATE RA UsingDeclASTNode;
+            SETA system_name $;
+            PUSH RA
+        }
+    ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = UsingDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// ── rules declaration ─────────────────────────────────────────────────────────
+// rules SI -> CGS: rule centimeter = 1/100 * SI.meter; .
+// Defines unit conversion factors; used implicitly by rebase DST:.
+
+<rule_item> =
+    'rule' $ : {
+            CREATE RA ConversionRuleASTNode;
+            SETA dst_dim $;
+            PUSH RA
+        }
+    '=' <expr> ';' : {
+            POP RA;                    // RA = FACTOR expression
+            POP RB;                    // RB = ConversionRuleASTNode
+            SETNODEB FACTOR RA;
+            PUSH RB
+        }
+    ;
+
+<rules_decl> =
+    'rules' $ : {
+            CREATE RA RulesDeclASTNode;
+            SETA source_name $;
+            PUSH RA
+        }
+    '->' $ : {
+            POP RA;
+            SETA target_name $;
+            PUSH RA
+        }
+    ':' <rule_item> : {
+            POP RA;                    // RA = first rule item
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [RulesDeclASTNode, head, tail=head]
+        }
+    [ <rule_item> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            POP RB;                    // RB = RulesDeclASTNode
+            SETNODEB RULES RA;
+            PUSH RB
+        }
+    '.'
+    ;
+
 // ── basedim / setbase / dim declarations ─────────────────────────────────────
 //
 // basedim SI = meter kilogram second ampere kelvin mole candela;
@@ -419,6 +510,9 @@
     , <basedim_decl>
     , <setbase_decl>
     , <dim_decl>
+    , <prefix_decl>
+    , <rules_decl>
+    , <using_decl>
     , <let_decl>
     , <var_decl>
     , <def_decl>

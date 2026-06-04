@@ -1,10 +1,12 @@
 basedim SI = meter kilogram second;
-setbase(SI);
 dim newton = kilogram * meter / second^2;
 dim joule  = newton * meter;
-let k: newton / meter = 10.;
-let m: kilogram = 2.;
-let energy(x: meter, v: meter/second) -> joule =
-    k * x * x + m * v * v;
-print(k);
-print(m);
+
+using SI:
+    let k: newton / meter = 10.;
+    let m: kilogram = 2.;
+    let energy(x: meter, v: meter/second) -> joule =
+        k * x * x + m * v * v;
+    print(k);
+    print(m);
+.

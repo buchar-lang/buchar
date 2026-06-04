@@ -62,6 +62,71 @@ void QuantityTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
+QuantityArrayTypeASTNode::QuantityArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR, const std::string& size)
+    : DIM_EXPR(std::move(DIM_EXPR)), size(size) {}
+
+void QuantityArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "DIM_EXPR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<QuantityArrayTypeASTNode*>(obj)->DIM_EXPR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<QuantityArrayTypeASTNode*>(obj)->DIM_EXPR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "size",
+        [](void* obj, const std::string& txt) {
+            static_cast<QuantityArrayTypeASTNode*>(obj)->size = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<QuantityArrayTypeASTNode*>(obj)->size;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<QuantityArrayTypeASTNode*>(obj)->size = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<QuantityArrayTypeASTNode*>(obj)->size;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
+ExpressionTypeASTNode::ExpressionTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR)
+    : DIM_EXPR(std::move(DIM_EXPR)) {}
+
+void ExpressionTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "DIM_EXPR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ExpressionTypeASTNode*>(obj)->DIM_EXPR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ExpressionTypeASTNode*>(obj)->DIM_EXPR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 TupleTypeASTNode::TupleTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS)
     : ELEMENTS(std::move(ELEMENTS)) {}
 
@@ -181,6 +246,8 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<PrimitiveTypeASTNode>("PrimitiveTypeASTNode");
     reg->add<QuantityTypeASTNode>("QuantityTypeASTNode");
+    reg->add<QuantityArrayTypeASTNode>("QuantityArrayTypeASTNode");
+    reg->add<ExpressionTypeASTNode>("ExpressionTypeASTNode");
     reg->add<TupleTypeASTNode>("TupleTypeASTNode");
     reg->add<ArrayTypeASTNode>("ArrayTypeASTNode");
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");

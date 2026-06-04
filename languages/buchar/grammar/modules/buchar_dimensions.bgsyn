@@ -19,9 +19,17 @@
 
 <dim_atom> =
     // Named dimension (base or derived): meter, kilogram, newton, ...
+    // Also matches prefix names (kilo, milli, …) — handled in sem by dimPrefixes.
     $ : {
             CREATE RA DimNameASTNode;
             SETA name $;
+            PUSH RA
+        }
+    ,
+    // Numeric scale literal in dim expressions: 3600 * second, 1/100 * meter, etc.
+    # : {
+            CREATE RA DimNumberASTNode;
+            SETA value #;
             PUSH RA
         }
     ,

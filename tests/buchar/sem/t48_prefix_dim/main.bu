@@ -1,0 +1,15 @@
+basedim SI = meter kilogram second;
+prefix kilo  = 1e3;
+prefix milli = 1e-3;
+dim km  = kilo * meter;
+dim mm  = milli * meter;
+dim gram = milli * kilogram;
+
+using SI:
+    let d1: km  = 3.;
+    let d2: mm  = 500.;
+    let m1: gram = 250.;
+    print(d1);
+    print(d2);
+    print(m1);
+.

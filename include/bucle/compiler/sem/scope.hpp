@@ -23,7 +23,9 @@ enum class ScopeKind {
   Block,
   Loop,
   Conditional,
-  Type
+  Type,
+  Using,
+  Rebase
 };
 
 struct Scope {

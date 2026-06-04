@@ -118,6 +118,18 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_using";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["UsingDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
     hook.hook = "";
     {
@@ -139,6 +151,18 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["BinaryOpASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["RulesDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -195,10 +219,22 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "emit_call";
-      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"CastFloat\":\"buchar_cast_to_f64\",\"CastInt\":\"buchar_cast_to_i64\",\"CastStrF64\":\"buchar_cast_f64_to_str\",\"CastStrI64\":\"buchar_cast_i64_to_str\",\"Ceil\":\"ceil\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Floor\":\"floor\",\"Input\":\"buchar_input\",\"Length\":\"buchar_string_length\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"PrintBool\":\"buchar_print_bool\",\"PrintBoolNoEol\":\"buchar_print_bool_noeol\",\"PrintF64\":\"buchar_print_f64\",\"PrintF64NoEol\":\"buchar_print_f64_noeol\",\"PrintNewline\":\"write_newline\",\"PrintNoEol\":\"buchar_print_i64_noeol\",\"PrintSep\":\"buchar_print_sep\",\"PrintString\":\"buchar_print_string\",\"PrintStringNoEol\":\"buchar_print_string_noeol\",\"Round\":\"buchar_round_to_i64\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\",\"Trunc\":\"buchar_trunc_to_i64\"},\"calleeField\":\"CALLEE\"}");
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\",\"builtinFns\":{\"Abs\":\"fabs\",\"CastFloat\":\"buchar_cast_to_f64\",\"CastInt\":\"buchar_cast_to_i64\",\"CastStrF64\":\"buchar_cast_f64_to_str\",\"CastStrI64\":\"buchar_cast_i64_to_str\",\"Ceil\":\"ceil\",\"Cos\":\"cos\",\"Exp\":\"exp\",\"Floor\":\"floor\",\"Input\":\"buchar_input\",\"Length\":\"buchar_string_length\",\"Ln\":\"log\",\"Log10\":\"log10\",\"Max\":\"fmax\",\"Min\":\"fmin\",\"Print\":\"buchar_print_i64\",\"PrintBool\":\"buchar_print_bool\",\"PrintBoolNoEol\":\"buchar_print_bool_noeol\",\"PrintF64\":\"buchar_print_f64\",\"PrintF64NoEol\":\"buchar_print_f64_noeol\",\"PrintNewline\":\"write_newline\",\"PrintNoEol\":\"buchar_print_i64_noeol\",\"PrintQuantity\":\"buchar_print_quantity\",\"PrintQuantityNoEol\":\"buchar_print_quantity_noeol\",\"PrintSep\":\"buchar_print_sep\",\"PrintString\":\"buchar_print_string\",\"PrintStringNoEol\":\"buchar_print_string_noeol\",\"Round\":\"buchar_round_to_i64\",\"Sin\":\"sin\",\"Sqrt\":\"sqrt\",\"Tan\":\"tan\",\"Trunc\":\"buchar_trunc_to_i64\"},\"calleeField\":\"CALLEE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["CallASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ConversionRuleASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -223,6 +259,18 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["DefFunctionDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ExpressionTypeASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -350,11 +398,47 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["PrefixDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_program";
       step.args = ::nlohmann::json::parse("{\"declsField\":\"DECLS\",\"runtimeInitFns\":[]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ProgramASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["QuantityArrayTypeASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_rebase";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["RebaseDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

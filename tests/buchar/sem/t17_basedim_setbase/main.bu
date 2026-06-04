@@ -1,7 +1,9 @@
 basedim SI = meter kilogram second;
-setbase(SI);
 dim velocity = meter / second;
-let v: meter/second = 10.;
-let m: kilogram = 5.;
-print(v);
-print(m);
+
+using SI:
+    let v: velocity = 10.;
+    let m: kilogram = 5.;
+    print(v);
+    print(m);
+.

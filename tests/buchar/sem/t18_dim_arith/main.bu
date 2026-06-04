@@ -1,10 +1,12 @@
 basedim SI = meter kilogram second;
-setbase(SI);
 dim newton = kilogram * meter / second^2;
 dim joule  = newton * meter;
-let f: newton = 2.;
-let d: meter  = 3.;
-let w: joule  = f * d;
-print(f);
-print(d);
-print(w);
+
+using SI:
+    let f: newton = 2.;
+    let d: meter  = 3.;
+    let w: joule  = f * d;
+    print(f);
+    print(d);
+    print(w);
+.

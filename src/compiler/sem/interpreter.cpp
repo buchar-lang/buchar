@@ -111,6 +111,8 @@ ScopeKind parse_scope_kind(const std::string& text) {
   if (text == "Loop")        return ScopeKind::Loop;
   if (text == "Conditional") return ScopeKind::Conditional;
   if (text == "Type")        return ScopeKind::Type;
+  if (text == "Using")       return ScopeKind::Using;
+  if (text == "Rebase")      return ScopeKind::Rebase;
   return ScopeKind::Block;
 }
 

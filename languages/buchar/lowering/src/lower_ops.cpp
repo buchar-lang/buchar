@@ -42,6 +42,13 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->name == "bool"   || t->kind == ::bucle::sem::TypeKind::Boolean) return C.B.typeI1();
   if (t->name == "float"  || t->kind == ::bucle::sem::TypeKind::Real)    return C.B.typeF64();
   if (t->name == "string" || t->kind == ::bucle::sem::TypeKind::String)  return C.B.typePtr(C.B.typeI8());
+  if (t->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+    if (t->arraySize > 0)
+      return C.B.typePtr(C.B.typeF64()); // backed by array[f64]
+    return C.B.typeF64();
+  }
+  if (t->kind == ::bucle::sem::TypeKind::Expression)
+    return C.B.typePtr(C.B.typeI8()); // AST pointer — opaque for now (BUCHAR-3)
   if (t->kind == ::bucle::sem::TypeKind::Tuple) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->params.size());
@@ -477,6 +484,170 @@ void impl_buchar_lower_tuple_unpack(
 
 void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
   (void)C; // compile-time-only declaration — produces no BIR
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_using
+// Lower UsingDeclASTNode: just lower the BODY child; the scope itself has no
+// runtime representation.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_using(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField) {
+  const auto* body = child_field(node, bodyField);
+  if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_rebase
+// Shadow-variable approach: for each tracked quantity in the using-scope
+// inventory, compute the conversion factor, store the converted value in a
+// shadow slot, run the BODY with shadow slots, then restore original slots.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_rebase(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField) {
+
+  const auto* body = child_field(node, bodyField);
+  if (!body || !C.S) {
+    if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+
+  std::string targetName;
+  node.getFieldStr("target_name", targetName);
+
+  // Determine source system from the active stack.
+  const std::string& srcName = C.S->activeDimSystemStack.empty()
+      ? C.S->activeDimSystem
+      : C.S->activeDimSystemStack.back();
+
+  // Find the rule set.
+  auto ruleKey = std::make_pair(srcName, targetName);
+  auto rit = C.S->conversionRules.find(ruleKey);
+  if (rit == C.S->conversionRules.end()) {
+    // No rules — just lower the body as-is.
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  const auto& ruleMap = rit->second;
+
+  // Get the quantity inventory of the innermost using scope.
+  if (C.S->usingInventoryStack.empty()) {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  const auto& inventory = C.S->usingInventoryStack.back();
+
+  // Build shadow slots for each quantity in the inventory.
+  std::vector<std::pair<const ::bucle::sem::Symbol*, ValueId>> shadows;
+
+  for (const auto* sym : inventory) {
+    if (!sym || !sym->declaredType) continue;
+    const auto* qty = sym->declaredType;
+    if (qty->kind != ::bucle::sem::TypeKind::PhysicalQuantity) continue;
+
+    auto slotIt = C.slots.find(sym);
+    if (slotIt == C.slots.end() || slotIt->second == kNoValue) continue;
+    ValueId origSlot = slotIt->second;
+
+    // Compute total conversion factor:
+    // total = qty.scale × ∏ (1/ruleMap[dstDim])^exponent
+    // But ruleMap is keyed by DST dim name → we need to match source exponents.
+    // The rule says: 1 DST.dim = factor × SRC.dim
+    // To convert SRC value to DST: multiply by (1/factor) per base dim.
+    // We need to find which DST dim corresponds to each SRC base dim.
+    // For simplicity: assume 1-to-1 base dim correspondence in both systems.
+    double totalFactor = qty->scale; // start with the unit's own scale
+
+    // Look up the SRC system's base dims and find matching rules.
+    auto srcSysIt = C.S->dimSystems.find(srcName);
+    auto dstSysIt = C.S->dimSystems.find(targetName);
+    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      const auto& srcBases = srcSysIt->second;
+      const auto& dstBases = dstSysIt->second;
+      // Match src base index → dst base index (by position).
+      std::size_t n = std::min(srcBases.size(), dstBases.size());
+      for (std::size_t i = 0; i < n; ++i) {
+        const std::string& srcBase = srcBases[i];
+        const std::string& dstBase = dstBases[i];
+        auto expIt = qty->dimVec.find(srcBase);
+        if (expIt == qty->dimVec.end()) continue;
+        int exp = expIt->second;
+        auto ruleIt = ruleMap.find(dstBase);
+        if (ruleIt == ruleMap.end()) continue;
+        double ruleFactor = ruleIt->second;
+        if (ruleFactor != 0.0)
+          totalFactor *= std::pow(1.0 / ruleFactor, static_cast<double>(exp));
+      }
+    }
+
+    // Determine the target display unit name using positional SRC↔DST base
+    // dim correspondence. For simple single-component dims, map the SRC base
+    // to the corresponding DST base. Compound dims get a formula string.
+    std::string targetUnitName;
+    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      const auto& srcBases = srcSysIt->second;
+      const auto& dstBases = dstSysIt->second;
+      std::size_t nSys = std::min(srcBases.size(), dstBases.size());
+      // Count how many base dims are in this quantity's dimVec.
+      int nonZeroCount = 0;
+      for (const auto& [k, e] : qty->dimVec) { if (e != 0) ++nonZeroCount; }
+      if (nonZeroCount == 1) {
+        // Simple single-base dim: find the direct correspondence.
+        const std::string& srcBase = qty->dimVec.begin()->first;
+        for (std::size_t i = 0; i < nSys; ++i) {
+          if (srcBases[i] == srcBase && i < dstBases.size()) {
+            targetUnitName = dstBases[i];
+            break;
+          }
+        }
+      } else {
+        // Compound dim: build formula from per-base correspondences.
+        std::string formula;
+        for (const auto& [srcBase, exp] : qty->dimVec) {
+          if (exp == 0) continue;
+          std::string dstBase = srcBase; // fallback: same name
+          for (std::size_t i = 0; i < nSys; ++i) {
+            if (srcBases[i] == srcBase && i < dstBases.size()) {
+              dstBase = dstBases[i]; break;
+            }
+          }
+          if (!formula.empty()) formula += "*";
+          formula += dstBase;
+          if (exp != 1) formula += "^" + std::to_string(exp);
+        }
+        if (!formula.empty()) targetUnitName = formula;
+      }
+    }
+
+    // Alloca shadow slot in entry block.
+    ValueId shadowSlot = C.B.alloca_ty_hoisted(
+        C.B.typeF64(), &C.currentFn->blocks.front(), C.allocaInsertIdx);
+
+    // Load original value, multiply by factor, store into shadow.
+    ValueId origVal = C.B.load_ty(C.B.typeF64(), origSlot);
+    ValueId factorV = C.B.const_f64(totalFactor);
+    ValueId convVal = C.B.mul_f64(origVal, factorV);
+    C.B.store_ty(C.B.typeF64(), shadowSlot, convVal);
+
+    shadows.push_back({sym, origSlot});
+    C.slots[sym] = shadowSlot;
+    // Override display unit name for this shadow.
+    if (!targetUnitName.empty())
+        C.unitNameOverrides[sym] = targetUnitName;
+  }
+
+  // Lower the BODY with shadow slots active.
+  if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+
+  // Restore original slots and clear unit name overrides.
+  for (auto& [sym, origSlot] : shadows) {
+    C.slots[sym] = origSlot;
+    C.unitNameOverrides.erase(sym);
+  }
 }
 
 void impl_buchar_lower_aug_assign(

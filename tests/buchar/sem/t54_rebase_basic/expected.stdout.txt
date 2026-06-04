@@ -1,0 +1,6 @@
+5 [kilogram]
+3 [meter]
+5000 [gram]
+300 [centimeter]
+5 [kilogram]
+3 [meter]

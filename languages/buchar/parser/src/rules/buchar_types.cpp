@@ -12,6 +12,142 @@
 
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
+static const ::bucle::ast::assembler::Instr g_code_quantity_size_opt_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "QuantityArrayTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "DIM_EXPR",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "size",
+  { ::bucle::ast::assembler::ValueKind::PlaceholderHash, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_quantity_size_opt_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "QuantityTypeASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "DIM_EXPR",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_quantity_size_opt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_quantity_size_opt g_nodes_quantity_size_opt[] = {
+  { 1, 2005, 1, 3, nullptr, 0, -1, "','" },
+  { 1, 1003, 2, -1, nullptr, 0, -1, nullptr },
+  { 1, 2006, -1, -1, g_code_quantity_size_opt_2, (int)(sizeof(g_code_quantity_size_opt_2)/sizeof(g_code_quantity_size_opt_2[0])), -1, "']'" },
+  { 1, 2006, -1, -1, g_code_quantity_size_opt_3, (int)(sizeof(g_code_quantity_size_opt_3)/sizeof(g_code_quantity_size_opt_3[0])), -1, "']'" },
+};
+
+int BucharParser::parse_quantity_size_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "quantity_size_opt");
+  for (;;) {
+    const auto& N = g_nodes_quantity_size_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "quantity_size_opt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "quantity_size_opt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 static const ::bucle::ast::assembler::Instr g_code_type_expr_0[] = {
 {
   ::bucle::ast::assembler::Op::Create,
@@ -623,7 +759,7 @@ static const ::bucle::ast::assembler::Instr g_code_type_expr_38[] = {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
-  "QuantityTypeASTNode",
+  "ExpressionTypeASTNode",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
@@ -655,46 +791,50 @@ struct _Node_type_expr {
 	const char* expected; 
 };
 static const _Node_type_expr g_nodes_type_expr[] = {
-  { 1, 2005, -1, 1, g_code_type_expr_0, (int)(sizeof(g_code_type_expr_0)/sizeof(g_code_type_expr_0[0])), -1, "'bool'" },
-  { 1, 2006, -1, 2, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'int'" },
-  { 1, 2007, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'int8'" },
-  { 1, 2008, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int16'" },
-  { 1, 2009, -1, 5, g_code_type_expr_4, (int)(sizeof(g_code_type_expr_4)/sizeof(g_code_type_expr_4[0])), -1, "'int32'" },
-  { 1, 2010, -1, 6, g_code_type_expr_5, (int)(sizeof(g_code_type_expr_5)/sizeof(g_code_type_expr_5[0])), -1, "'int64'" },
-  { 1, 2011, -1, 7, g_code_type_expr_6, (int)(sizeof(g_code_type_expr_6)/sizeof(g_code_type_expr_6[0])), -1, "'uint8'" },
-  { 1, 2012, -1, 8, g_code_type_expr_7, (int)(sizeof(g_code_type_expr_7)/sizeof(g_code_type_expr_7[0])), -1, "'uint16'" },
-  { 1, 2013, -1, 9, g_code_type_expr_8, (int)(sizeof(g_code_type_expr_8)/sizeof(g_code_type_expr_8[0])), -1, "'uint32'" },
-  { 1, 2014, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint64'" },
-  { 1, 2015, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'float'" },
-  { 1, 2016, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'string'" },
-  { 1, 2017, 13, 19, nullptr, 0, -1, "'tuple'" },
-  { 1, 2018, 14, -1, nullptr, 0, -1, "'['" },
+  { 1, 2007, -1, 1, g_code_type_expr_0, (int)(sizeof(g_code_type_expr_0)/sizeof(g_code_type_expr_0[0])), -1, "'bool'" },
+  { 1, 2008, -1, 2, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'int'" },
+  { 1, 2009, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'int8'" },
+  { 1, 2010, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int16'" },
+  { 1, 2011, -1, 5, g_code_type_expr_4, (int)(sizeof(g_code_type_expr_4)/sizeof(g_code_type_expr_4[0])), -1, "'int32'" },
+  { 1, 2012, -1, 6, g_code_type_expr_5, (int)(sizeof(g_code_type_expr_5)/sizeof(g_code_type_expr_5[0])), -1, "'int64'" },
+  { 1, 2013, -1, 7, g_code_type_expr_6, (int)(sizeof(g_code_type_expr_6)/sizeof(g_code_type_expr_6[0])), -1, "'uint8'" },
+  { 1, 2014, -1, 8, g_code_type_expr_7, (int)(sizeof(g_code_type_expr_7)/sizeof(g_code_type_expr_7[0])), -1, "'uint16'" },
+  { 1, 2015, -1, 9, g_code_type_expr_8, (int)(sizeof(g_code_type_expr_8)/sizeof(g_code_type_expr_8[0])), -1, "'uint32'" },
+  { 1, 2016, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint64'" },
+  { 1, 2017, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'float'" },
+  { 1, 2018, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'string'" },
+  { 1, 2019, 13, 19, nullptr, 0, -1, "'tuple'" },
+  { 1, 2020, 14, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 15, -1, g_code_type_expr_14, (int)(sizeof(g_code_type_expr_14)/sizeof(g_code_type_expr_14[0])), 19, "<type_expr>" },
-  { 1, 2019, 16, 17, nullptr, 0, -1, "','" },
+  { 1, 2005, 16, 17, nullptr, 0, -1, "','" },
   { 2, 0, 15, -1, g_code_type_expr_16, (int)(sizeof(g_code_type_expr_16)/sizeof(g_code_type_expr_16[0])), 19, "<type_expr>" },
   { 0, 0, 18, -1, g_code_type_expr_17, (int)(sizeof(g_code_type_expr_17)/sizeof(g_code_type_expr_17[0])), -1, nullptr },
-  { 1, 2020, -1, -1, nullptr, 0, -1, "']'" },
+  { 1, 2006, -1, -1, nullptr, 0, -1, "']'" },
   { 1, 2021, 20, 23, nullptr, 0, -1, "'array'" },
-  { 1, 2018, 21, -1, nullptr, 0, -1, "'['" },
+  { 1, 2020, 21, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 22, -1, nullptr, 0, 19, "<type_expr>" },
-  { 1, 2020, -1, -1, g_code_type_expr_22, (int)(sizeof(g_code_type_expr_22)/sizeof(g_code_type_expr_22[0])), -1, "']'" },
+  { 1, 2006, -1, -1, g_code_type_expr_22, (int)(sizeof(g_code_type_expr_22)/sizeof(g_code_type_expr_22[0])), -1, "']'" },
   { 1, 2022, 24, 27, nullptr, 0, -1, "'view'" },
-  { 1, 2018, 25, -1, nullptr, 0, -1, "'['" },
+  { 1, 2020, 25, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 26, -1, nullptr, 0, 19, "<type_expr>" },
-  { 1, 2020, -1, -1, g_code_type_expr_26, (int)(sizeof(g_code_type_expr_26)/sizeof(g_code_type_expr_26[0])), -1, "']'" },
+  { 1, 2006, -1, -1, g_code_type_expr_26, (int)(sizeof(g_code_type_expr_26)/sizeof(g_code_type_expr_26[0])), -1, "']'" },
   { 1, 2023, 28, 31, nullptr, 0, -1, "'list'" },
-  { 1, 2018, 29, -1, nullptr, 0, -1, "'['" },
+  { 1, 2020, 29, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 30, -1, nullptr, 0, 19, "<type_expr>" },
-  { 1, 2020, -1, -1, g_code_type_expr_30, (int)(sizeof(g_code_type_expr_30)/sizeof(g_code_type_expr_30[0])), -1, "']'" },
+  { 1, 2006, -1, -1, g_code_type_expr_30, (int)(sizeof(g_code_type_expr_30)/sizeof(g_code_type_expr_30[0])), -1, "']'" },
   { 1, 2024, 32, 35, nullptr, 0, -1, "'set'" },
-  { 1, 2018, 33, -1, nullptr, 0, -1, "'['" },
+  { 1, 2020, 33, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 34, -1, nullptr, 0, 19, "<type_expr>" },
-  { 1, 2020, -1, -1, g_code_type_expr_34, (int)(sizeof(g_code_type_expr_34)/sizeof(g_code_type_expr_34[0])), -1, "']'" },
-  { 1, 2025, 36, 39, nullptr, 0, -1, "'quantity'" },
-  { 1, 2018, 37, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 38, -1, nullptr, 0, 8, "<dim_expr>" },
-  { 1, 2020, -1, -1, g_code_type_expr_38, (int)(sizeof(g_code_type_expr_38)/sizeof(g_code_type_expr_38[0])), -1, "']'" },
-  { 2, 0, -1, -1, nullptr, 0, 8, "<dim_expr>" },
+  { 1, 2006, -1, -1, g_code_type_expr_34, (int)(sizeof(g_code_type_expr_34)/sizeof(g_code_type_expr_34[0])), -1, "']'" },
+  { 1, 2025, 36, 39, nullptr, 0, -1, "'expression'" },
+  { 1, 2020, 37, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 38, -1, nullptr, 0, 7, "<dim_expr>" },
+  { 1, 2006, -1, -1, g_code_type_expr_38, (int)(sizeof(g_code_type_expr_38)/sizeof(g_code_type_expr_38[0])), -1, "']'" },
+  { 1, 2026, 40, 43, nullptr, 0, -1, "'quantity'" },
+  { 1, 2020, 41, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 42, -1, nullptr, 0, 7, "<dim_expr>" },
+  { 2, 0, -1, -1, nullptr, 0, 11, "<quantity_size_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 7, "<dim_expr>" },
 };
 
 int BucharParser::parse_type_expr() {
@@ -722,7 +862,8 @@ int BucharParser::parse_type_expr() {
         int mr = 0;
         switch (N.calleeTag) {
           case 19: mr = this->parse_type_expr(); break;
-          case 8: mr = this->parse_dim_expr(); break;
+          case 7: mr = this->parse_dim_expr(); break;
+          case 11: mr = this->parse_quantity_size_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

@@ -42,6 +42,32 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class QuantityArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<QuantityArrayTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;
+    std::string size;
+public:
+    QuantityArrayTypeASTNode() : DIM_EXPR(nullptr), size("") {}
+    QuantityArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR, const std::string& size);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_DIM_EXPR() const noexcept { return DIM_EXPR.get(); }
+    const std::string& get_size() const noexcept { return size; }
+
+    BUCHAR_ACCEPT()
+};
+
+class ExpressionTypeASTNode : public ::bucle::ast::ReflectableASTNode<ExpressionTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;
+public:
+    ExpressionTypeASTNode() : DIM_EXPR(nullptr) {}
+    explicit ExpressionTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_DIM_EXPR() const noexcept { return DIM_EXPR.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class TupleTypeASTNode : public ::bucle::ast::ReflectableASTNode<TupleTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
 public:

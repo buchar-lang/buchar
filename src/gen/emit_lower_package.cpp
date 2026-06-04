@@ -429,6 +429,18 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_using") {
+    os << I << BNS << "impl_buchar_lower_using(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField", "BODY")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_rebase") {
+    os << I << BNS << "impl_buchar_lower_rebase(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("bodyField", "BODY")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_tuple_literal") {
     os << I << BNS << "impl_buchar_lower_tuple_literal(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("elemsField", "ELEMENTS")) << ");\n";

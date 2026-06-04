@@ -99,6 +99,18 @@ static bool buchar_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: using_scope
+  if (nmatch(node, "UsingDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: rebase_scope
+  if (nmatch(node, "RebaseDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: match_block_scope
   if (nmatch(node, "MatchASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
@@ -188,6 +200,26 @@ static bool buchar_collect_decls_process(
   // rule: declare_tuple_unpack
   if (nmatch(node, "TupleUnpackASTNode")) {
       hook_buchar_declare_tuple_unpack(_s);
+      return true;
+  }
+  // rule: declare_prefix
+  if (nmatch(node, "PrefixDeclASTNode")) {
+      hook_buchar_declare_prefix(_s);
+      return true;
+  }
+  // rule: declare_using_context
+  if (nmatch(node, "UsingDeclASTNode")) {
+      hook_buchar_declare_using_context(_s);
+      return true;
+  }
+  // rule: declare_rules_block
+  if (nmatch(node, "RulesDeclASTNode")) {
+      hook_buchar_declare_rules(_s);
+      return true;
+  }
+  // rule: declare_rebase_block
+  if (nmatch(node, "RebaseDeclASTNode")) {
+      hook_buchar_declare_rebase(_s);
       return true;
   }
   // rule: declare_for_var
@@ -304,6 +336,14 @@ static bool buchar_resolve_types_process(
   // rule: for_var_type
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_set_for_var_int_type(_s);
+  }
+  // rule: quantity_array_type
+  if (nmatch(node, "QuantityArrayTypeASTNode")) {
+      hook_buchar_resolve_quantity_array_type(_s);
+  }
+  // rule: expression_type_resolve
+  if (nmatch(node, "ExpressionTypeASTNode")) {
+      hook_buchar_resolve_expression_type(_s);
   }
   // rule: tuple_type_resolve
   if (nmatch(node, "TupleTypeASTNode")) {

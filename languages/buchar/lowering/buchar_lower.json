@@ -16,6 +16,8 @@
   },
 
   "tierCOpcodes": [
+    { "name": "buchar_lower_using",         "kind": "stmt" },
+    { "name": "buchar_lower_rebase",        "kind": "stmt" },
     { "name": "buchar_lower_program",       "kind": "stmt" },
     { "name": "buchar_lower_value_decl",    "kind": "stmt" },
     { "name": "buchar_lower_def_fn",        "kind": "stmt" },
@@ -124,10 +126,12 @@
               "Abs":    "fabs",
               "Min":    "fmin",
               "Max":    "fmax",
-              "Round":  "buchar_round_to_i64",
-              "Trunc":  "buchar_trunc_to_i64",
-              "Floor":  "floor",
-              "Ceil":   "ceil"
+              "Round":         "buchar_round_to_i64",
+              "Trunc":         "buchar_trunc_to_i64",
+              "Floor":         "floor",
+              "Ceil":          "ceil",
+              "PrintQuantity":      "buchar_print_quantity",
+              "PrintQuantityNoEol": "buchar_print_quantity_noeol"
             }
           }
         }
@@ -281,6 +285,26 @@
             "valueField":  "VALUE"
           }
         }
+      ]
+    },
+
+    "PrefixDeclASTNode":          { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "RulesDeclASTNode":           { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ConversionRuleASTNode":      { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "QuantityArrayTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ExpressionTypeASTNode":      { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+
+    "UsingDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_using", "args": { "bodyField": "BODY" } }
+      ]
+    },
+
+    "RebaseDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_rebase", "args": { "bodyField": "BODY" } }
       ]
     },
 

@@ -12,6 +12,25 @@
 //   float, string, quantity[dim_expr]
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Fork after <dim_expr> inside quantity[...]: ',' n ']' → array, ']' → scalar.
+<quantity_size_opt> =
+    ',' # ']' : {
+            // RA = dim_expr already on stack (from 'quantity' '[' <dim_expr>)
+            POP RA;
+            CREATE RB QuantityArrayTypeASTNode;
+            SETNODEB DIM_EXPR RA;
+            SETB size #;               // integer size captured by #
+            PUSH RB
+        }
+    ,
+    ']' : {
+            POP RA;
+            CREATE RB QuantityTypeASTNode;
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
 <type_expr> =
     'bool' : {
             CREATE RA PrimitiveTypeASTNode;
@@ -140,13 +159,17 @@
             PUSH RB
         }
     ,
-    // quantity[dim_expr] — dimension-annotated scalar (explicit form)
-    'quantity' '[' <dim_expr> ']' : {
-            POP RA;                        // RA = dimension expression
-            CREATE RB QuantityTypeASTNode;
+    // expression[dim_expr] — symbolic expression type (BUCHAR-2a / BUCHAR-3)
+    'expression' '[' <dim_expr> ']' : {
+            POP RA;
+            CREATE RB ExpressionTypeASTNode;
             SETNODEB DIM_EXPR RA;
             PUSH RB
         }
+    ,
+    // quantity[dim_expr] or quantity[dim_expr, n] — unified rule with optional size.
+    // The post-dim fork on ',' vs ']' avoids LL(1) conflict.
+    'quantity' '[' <dim_expr> <quantity_size_opt>
     ,
     // Bare dimension expression — shorthand for quantity[dim_expr] (Decision B1).
     // Tried last so primitive-type keywords are matched first.

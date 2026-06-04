@@ -1,0 +1,3 @@
+5 [kilogram]
+10 [newton]
+3 [meter]

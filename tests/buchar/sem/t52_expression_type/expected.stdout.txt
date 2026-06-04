@@ -1,0 +1,2 @@
+10 [quantity[kilogram*second^-2]]
+2 [kilogram]

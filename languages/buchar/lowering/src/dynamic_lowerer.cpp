@@ -87,6 +87,16 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_using") {
+    ops::impl_buchar_lower_using(C, node, args.value("bodyField", "BODY"));
+    return true;
+  }
+
+  if (opName == "buchar_lower_rebase") {
+    ops::impl_buchar_lower_rebase(C, node, args.value("bodyField", "BODY"));
+    return true;
+  }
+
   if (opName == "buchar_lower_tuple_literal") {
     ops::impl_buchar_lower_tuple_literal(C, node,
         args.value("elemsField", "ELEMENTS"));

@@ -238,6 +238,24 @@
     <ident> <ident_led_fork>
     ;
 
+// ── rebase statement ─────────────────────────────────────────────────────────
+// rebase CGS: ... .  — converts tracked quantities to CGS for the block body.
+// Conversion rules must be pre-loaded via `rules SI -> CGS:` at top level.
+
+<rebase_stmt> =
+    'rebase' $ : {
+            CREATE RA RebaseDeclASTNode;
+            SETA target_name $;        // capture while $ is current token ✓
+            PUSH RA
+        }
+    ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = RebaseDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
 // ── match statement ──────────────────────────────────────────────────────────
 //
 // match expr:
@@ -347,6 +365,8 @@
     , <if_stmt>
     , <while_stmt>
     , <for_stmt>
+    , <using_decl>
+    , <rebase_stmt>
     , <match_stmt>
     , <unsafe_stmt>
     , <var_decl>

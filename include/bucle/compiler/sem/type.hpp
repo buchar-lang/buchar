@@ -44,7 +44,10 @@ enum class TypeKind {
   PhysicalQuantity,
   SymbolicExpr,
   // Tuple: ordered product of heterogeneous types. Element types stored in params[].
-  Tuple
+  Tuple,
+  // Expression: symbolic function of quantities. result type in params[0];
+  // formal parameter types in params[1..n]. AST-backed; lowered by Symbolic VM.
+  Expression
 };
 
 struct Type {
@@ -72,6 +75,14 @@ struct Type {
   // Physical dimension exponent vector (valid iff kind == TypeKind::PhysicalQuantity).
   // Maps base-dimension-name → integer exponent; absent entries are zero.
   std::map<std::string, int> dimVec;
+  // Scale factor relative to the base units of the active basedim system.
+  // 1.0 for base units; e.g. 1000.0 for km, 1/100.0 for centimeter.
+  double scale = 1.0;
+  // Canonical alias name used for printing, e.g. "km", "newton". Empty means
+  // format the dimVec as a fallback string.
+  std::string canonicalName;
+  // Fixed 1-D array size for quantity[D, n] types (0 = scalar).
+  long long arraySize = 0;
 };
 
 } // namespace bucle::sem

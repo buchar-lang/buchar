@@ -473,6 +473,36 @@ static void defineBucharInputBodyIfNeeded(llvm::Module& M) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_print_quantity(f64 value, ptr unit_name_cstr)
+// Prints "value [unit]\n" — used inside `using` blocks for dimensioned values.
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_print_quantity(f64 val, ptr unit) — prints "val [unit]\n"
+static void defineBucharPrintQuantityBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_quantity");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.qty", "%g [%s]\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateRetVoid();
+}
+
+// buchar_print_quantity_noeol(f64 val, ptr unit) — prints "val [unit]" (no newline)
+static void defineBucharPrintQuantityNoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_quantity_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.qty.noeol", "%g [%s]");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateRetVoid();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Rounding helpers — Python model: round(float) → int, trunc(float) → int
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -594,6 +624,8 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharPrintStringNoEolBodyIfNeeded(M);
   defineBucharPrintSepBodyIfNeeded(M);
   // Type cast helpers (no string-struct dependency — must come before alloc chain).
+  defineBucharPrintQuantityBodyIfNeeded(M);
+  defineBucharPrintQuantityNoEolBodyIfNeeded(M);
   defineBucharCastToI64BodyIfNeeded(M);
   defineBucharCastToF64BodyIfNeeded(M);
   defineBucharCastI64ToStrBodyIfNeeded(M);

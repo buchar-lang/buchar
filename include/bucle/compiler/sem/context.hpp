@@ -61,8 +61,21 @@ struct Context {
   std::map<std::string, std::vector<std::string>> dimSystems;
   // All registered dimension vectors (base + compound): dim_name → exponent map.
   std::map<std::string, std::map<std::string, int>> dimVectors;
-  // Currently active system (set by setbase declaration).
+  // Scale factors for named derived units (dim km = kilo*meter → scale 1000).
+  std::map<std::string, double> dimScales;
+  // Declared prefix multipliers: kilo → 1e3, milli → 1e-3, etc.
+  std::map<std::string, double> dimPrefixes;
+  // Currently active dimension system — stack to support nested `using` blocks.
+  // Back() = innermost active system; empty = none active.
+  std::vector<std::string> activeDimSystemStack;
+  // Backward-compat accessor (set by setbase; shadows stack if non-empty).
   std::string activeDimSystem;
+  // Conversion rules: (source_system, target_system) → (dst_dim_name → factor).
+  // factor: 1 DST.dim = factor × SRC.base_unit.
+  std::map<std::pair<std::string,std::string>, std::map<std::string,double>> conversionRules;
+  // Quantity inventory per active `using` scope (innermost at back()).
+  // Each entry is the list of PhysicalQuantity symbols declared in that scope.
+  std::vector<std::vector<const Symbol*>> usingInventoryStack;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

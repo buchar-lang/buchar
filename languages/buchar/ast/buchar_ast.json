@@ -165,6 +165,19 @@
           ]
         },
         {
+          "name": "QuantityArrayTypeASTNode",
+          "fields": [
+            { "name": "DIM_EXPR", "kind": "child" },
+            { "name": "size",     "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "ExpressionTypeASTNode",
+          "fields": [
+            { "name": "DIM_EXPR", "kind": "child" }
+          ]
+        },
+        {
           "name": "TupleTypeASTNode",
           "fields": [
             { "name": "ELEMENTS", "kind": "child" }
@@ -219,6 +232,55 @@
           "fields": [
             { "name": "exponent", "kind": "scalar", "type": "string" },
             { "name": "BASE",     "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_units",
+      "registerFunction": "registerUnitNodes",
+      "nodes": [
+        {
+          "name": "PrefixDeclASTNode",
+          "fields": [
+            { "name": "name",   "kind": "scalar", "type": "string" },
+            { "name": "factor", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "DimNumberASTNode",
+          "fields": [
+            { "name": "value", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "UsingDeclASTNode",
+          "fields": [
+            { "name": "system_name", "kind": "scalar", "type": "string" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "RebaseDeclASTNode",
+          "fields": [
+            { "name": "target_name", "kind": "scalar", "type": "string" },
+            { "name": "RULES",       "kind": "child" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
+          "name": "RulesDeclASTNode",
+          "fields": [
+            { "name": "source_name", "kind": "scalar", "type": "string" },
+            { "name": "target_name", "kind": "scalar", "type": "string" },
+            { "name": "RULES",       "kind": "child" }
+          ]
+        },
+        {
+          "name": "ConversionRuleASTNode",
+          "fields": [
+            { "name": "dst_dim", "kind": "scalar", "type": "string" },
+            { "name": "FACTOR",  "kind": "child" }
           ]
         }
       ]
