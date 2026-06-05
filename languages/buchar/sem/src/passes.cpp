@@ -437,6 +437,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "FormalParamASTNode")) {
       hook_buchar_propagate_formal_type(_s);
   }
+  // rule: subscript_type
+  if (nmatch(node, "SubscriptASTNode")) {
+      hook_buchar_resolve_subscript_type(_s);
+  }
   // rule: let_symbolic_decl_check
   if (nmatch(node, "LetSymbolicDeclASTNode")) {
       hook_buchar_check_let_symbolic_decl(_s);

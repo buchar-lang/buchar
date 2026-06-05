@@ -3,17 +3,14 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::buchar::sem",
   "generatedOutRoot": "out/generated/languages/buchar/sem",
-
   "extensions": {
     "hookHeader": "bucle/langs/buchar/sem/json_hooks.hpp",
     "hookRegistrar": "registerBucharSemExtensions"
   },
-
   "namePolicy": {
     "caseSensitive": true,
     "canonicalization": "ascii"
   },
-
   "builtinTypes": [
     "error",
     "void",
@@ -31,651 +28,2175 @@
     "float",
     "string"
   ],
-
   "tables": {
     "builtins": {
-      "print":  "Print",
-      "input":  "Input",
-      "int":    "CastInt",
-      "float":  "CastFloat",
-      "str":    "CastStr",
-      "bool":   "CastBool",
-      "len":    "Length",
-      "sqrt":   "Sqrt",
-      "sin":    "Sin",
-      "cos":    "Cos",
-      "tan":    "Tan",
-      "exp":    "Exp",
-      "ln":     "Ln",
-      "log10":  "Log10",
-      "abs":    "Abs",
-      "min":    "Min",
-      "max":    "Max",
-      "round":  "Round",
-      "floor":  "Floor",
-      "ceil":   "Ceil",
-      "trunc":  "Trunc"
+      "print": "Print",
+      "input": "Input",
+      "int": "CastInt",
+      "float": "CastFloat",
+      "str": "CastStr",
+      "bool": "CastBool",
+      "len": "Length",
+      "sqrt": "Sqrt",
+      "sin": "Sin",
+      "cos": "Cos",
+      "tan": "Tan",
+      "exp": "Exp",
+      "ln": "Ln",
+      "log10": "Log10",
+      "abs": "Abs",
+      "min": "Min",
+      "max": "Max",
+      "round": "Round",
+      "floor": "Floor",
+      "ceil": "Ceil",
+      "trunc": "Trunc"
     },
-
     "builtinReturnTypes": {
-      "Print":     "void",
-      "Input":     "string",
-      "CastInt":   "int",
+      "Print": "void",
+      "Input": "string",
+      "CastInt": "int",
       "CastFloat": "float",
-      "CastStr":   "string",
-      "CastBool":  "bool",
-      "Length":    "int",
-      "Sqrt":   "float",
-      "Sin":    "float",
-      "Cos":    "float",
-      "Tan":    "float",
-      "Exp":    "float",
-      "Ln":     "float",
-      "Log10":  "float",
-      "Abs":    "arg0",
-      "Min":    "arg0",
-      "Max":    "arg0",
-      "Round":  "int",
-      "Floor":  "float",
-      "Ceil":   "float",
-      "Trunc":  "int"
+      "CastStr": "string",
+      "CastBool": "bool",
+      "Length": "int",
+      "Sqrt": "float",
+      "Sin": "float",
+      "Cos": "float",
+      "Tan": "float",
+      "Exp": "float",
+      "Ln": "float",
+      "Log10": "float",
+      "Abs": "arg0",
+      "Min": "arg0",
+      "Max": "arg0",
+      "Round": "int",
+      "Floor": "float",
+      "Ceil": "float",
+      "Trunc": "int"
     },
-
     "integerTypes": [
-      "int", "int8", "int16", "int32", "int64",
-      "uint8", "uint16", "uint32", "uint64"
+      "int",
+      "int8",
+      "int16",
+      "int32",
+      "int64",
+      "uint8",
+      "uint16",
+      "uint32",
+      "uint64"
     ],
-
     "binaryOperatorTyping": [
-      { "lhsType": "integer", "operator": "+",  "rhsType": "integer", "resultType": "int" },
-      { "lhsType": "integer", "operator": "-",  "rhsType": "integer", "resultType": "int" },
-      { "lhsType": "integer", "operator": "*",  "rhsType": "integer", "resultType": "int" },
-      { "lhsType": "integer", "operator": "/",  "rhsType": "integer", "resultType": "int" },
-      { "lhsType": "numeric", "operator": "//", "rhsType": "numeric", "resultType": "int" },
-      { "lhsType": "integer", "operator": "%",  "rhsType": "integer", "resultType": "int" },
-      { "lhsType": "float",   "operator": "+",  "rhsType": "float",   "resultType": "float" },
-      { "lhsType": "float",   "operator": "-",  "rhsType": "float",   "resultType": "float" },
-      { "lhsType": "float",   "operator": "*",  "rhsType": "float",   "resultType": "float" },
-      { "lhsType": "float",   "operator": "/",  "rhsType": "float",   "resultType": "float" },
-      { "lhsType": "numeric", "operator": "+",  "rhsType": "numeric", "resultType": "float" },
-      { "lhsType": "numeric", "operator": "-",  "rhsType": "numeric", "resultType": "float" },
-      { "lhsType": "numeric", "operator": "*",  "rhsType": "numeric", "resultType": "float" },
-      { "lhsType": "numeric", "operator": "/",  "rhsType": "numeric", "resultType": "float" },
-      { "lhsType": "integer", "operator": "^",  "rhsType": "integer", "resultType": "int"   },
-      { "lhsType": "float",   "operator": "^",  "rhsType": "float",   "resultType": "float" },
-      { "lhsType": "numeric", "operator": "^",  "rhsType": "numeric", "resultType": "float" },
-      { "lhsType": "bool",    "operator": "and","rhsType": "bool",    "resultType": "bool"  },
-      { "lhsType": "bool",    "operator": "or", "rhsType": "bool",    "resultType": "bool"  },
-      { "lhsType": "integer", "operator": "==", "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "integer", "operator": "!=", "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "integer", "operator": "<",  "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "integer", "operator": ">",  "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "integer", "operator": "<=", "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "integer", "operator": ">=", "rhsType": "integer", "resultType": "bool"  },
-      { "lhsType": "float",   "operator": "==", "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "float",   "operator": "!=", "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "float",   "operator": "<",  "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "float",   "operator": ">",  "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "float",   "operator": "<=", "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "float",   "operator": ">=", "rhsType": "float",   "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": "==", "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": "!=", "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": "<",  "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": ">",  "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": "<=", "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "numeric", "operator": ">=", "rhsType": "numeric", "resultType": "bool"  },
-      { "lhsType": "bool",    "operator": "==", "rhsType": "bool",    "resultType": "bool"   },
-      { "lhsType": "bool",    "operator": "!=", "rhsType": "bool",    "resultType": "bool"   },
-      { "lhsType": "string",  "operator": "+",  "rhsType": "string",  "resultType": "string" },
-      { "lhsType": "string",  "operator": "==", "rhsType": "string",  "resultType": "bool"   },
-      { "lhsType": "string",  "operator": "!=", "rhsType": "string",  "resultType": "bool"   }
+      {
+        "lhsType": "integer",
+        "operator": "+",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "-",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "*",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "/",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "//",
+        "rhsType": "numeric",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "%",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "float",
+        "operator": "+",
+        "rhsType": "float",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "float",
+        "operator": "-",
+        "rhsType": "float",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "float",
+        "operator": "*",
+        "rhsType": "float",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "float",
+        "operator": "/",
+        "rhsType": "float",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "+",
+        "rhsType": "numeric",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "-",
+        "rhsType": "numeric",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "*",
+        "rhsType": "numeric",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "/",
+        "rhsType": "numeric",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "^",
+        "rhsType": "integer",
+        "resultType": "int"
+      },
+      {
+        "lhsType": "float",
+        "operator": "^",
+        "rhsType": "float",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "^",
+        "rhsType": "numeric",
+        "resultType": "float"
+      },
+      {
+        "lhsType": "bool",
+        "operator": "and",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bool",
+        "operator": "or",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "==",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "!=",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "<",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": ">",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": "<=",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "integer",
+        "operator": ">=",
+        "rhsType": "integer",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": "==",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": "!=",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": "<",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": ">",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": "<=",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "float",
+        "operator": ">=",
+        "rhsType": "float",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "==",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "!=",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "<",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": ">",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": "<=",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "numeric",
+        "operator": ">=",
+        "rhsType": "numeric",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bool",
+        "operator": "==",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bool",
+        "operator": "!=",
+        "rhsType": "bool",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "string",
+        "operator": "+",
+        "rhsType": "string",
+        "resultType": "string"
+      },
+      {
+        "lhsType": "string",
+        "operator": "==",
+        "rhsType": "string",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "string",
+        "operator": "!=",
+        "rhsType": "string",
+        "resultType": "bool"
+      }
     ],
-
     "unaryOperatorTyping": [
-      { "operandType": "integer", "operator": "-",   "resultType": "int"  },
-      { "operandType": "integer", "operator": "+",   "resultType": "int"  },
-      { "operandType": "float",   "operator": "-",   "resultType": "float"},
-      { "operandType": "float",   "operator": "+",   "resultType": "float"},
-      { "operandType": "bool",    "operator": "not", "resultType": "bool" }
+      {
+        "operandType": "integer",
+        "operator": "-",
+        "resultType": "int"
+      },
+      {
+        "operandType": "integer",
+        "operator": "+",
+        "resultType": "int"
+      },
+      {
+        "operandType": "float",
+        "operator": "-",
+        "resultType": "float"
+      },
+      {
+        "operandType": "float",
+        "operator": "+",
+        "resultType": "float"
+      },
+      {
+        "operandType": "bool",
+        "operator": "not",
+        "resultType": "bool"
+      }
     ],
-
     "declarationRoles": [
-      "let_name", "var_name", "def_name", "param_name", "for_name",
-      "tuple_target_decl", "func_callee", "variable_operand_rhs"
+      "let_name",
+      "var_name",
+      "def_name",
+      "param_name",
+      "for_name",
+      "tuple_target_decl",
+      "func_callee",
+      "variable_operand_rhs"
     ]
   },
-
   "hooks": {},
-
   "passes": [
     {
       "name": "build_scopes",
       "kind": "scope",
       "requires": [],
       "reads": [],
-      "writes": ["owningScope"],
+      "writes": [
+        "owningScope"
+      ],
       "traversal": {
         "strategy": "walk",
         "order": "preorder",
-        "roots": [{ "kind": "root" }]
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
       },
       "rules": [
         {
           "name": "program_global_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ProgramASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"literal","value":null}, "scopeKind": {"kind":"literal","value":"Global"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "literal",
+                  "value": null
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Global"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "def_function_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefFunctionDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Routine"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Routine"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "if_block_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "IfASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IfASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "while_block_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "WhileASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "WhileASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "using_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "UsingDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UsingDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Using"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Using"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "rebase_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "RebaseDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RebaseDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Rebase"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Rebase"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "match_block_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "MatchASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "MatchASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         },
         {
           "name": "for_block_scope",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "create_scope",     "args": { "ownerNode": {"kind":"currentNode"}, "parentScope": {"kind":"enclosingScope"}, "scopeKind": {"kind":"literal","value":"Block"} } },
-            { "op": "set_owning_scope", "args": { "scopeFromOwner": {"kind":"currentNode"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "collect_decls",
       "kind": "declaration",
-      "requires": ["build_scopes"],
-      "reads": ["owningScope"],
-      "writes": ["declaredSymbol", "resolvedSymbol"],
+      "requires": [
+        "build_scopes"
+      ],
+      "reads": [
+        "owningScope"
+      ],
+      "writes": [
+        "declaredSymbol",
+        "resolvedSymbol"
+      ],
       "traversal": {
         "strategy": "walk",
         "order": "preorder",
-        "roots": [{ "kind": "root" }]
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
       },
       "rules": [
         {
           "name": "declare_let_value",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Let"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":false} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Let"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                },
+                "mutable": {
+                  "kind": "literal",
+                  "value": false
+                }
+              }
+            }
           ]
         },
         {
           "name": "declare_var_value",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "VarValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Variable"}, "recordDeclIdentifier": {"kind":"literal","value":true} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Variable"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
           ]
         },
         {
           "name": "declare_grouped_value",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "GroupedValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "GroupedValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_grouped_value" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_grouped_value"
+              }
+            }
           ]
         },
         {
           "name": "declare_def_function",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefFunctionDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Function"}, "recordDeclIdentifier": {"kind":"literal","value":true} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Function"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
           ]
         },
         {
           "name": "declare_def_params",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefParamASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefParamASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"fact","node":{"kind":"currentNode"},"table":"owningScope"}, "symbolKind": {"kind":"literal","value":"Parameter"}, "recordDeclIdentifier": {"kind":"literal","value":true} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "fact",
+                  "node": {
+                    "kind": "currentNode"
+                  },
+                  "table": "owningScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Parameter"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
           ]
         },
         {
           "name": "declare_let_symbolic",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetSymbolicDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetSymbolicDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Let"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":false} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Let"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                },
+                "mutable": {
+                  "kind": "literal",
+                  "value": false
+                }
+              }
+            }
           ]
         },
         {
           "name": "declare_formal_param",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "FormalParamASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FormalParamASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_formal_param" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_formal_param"
+              }
+            }
           ]
         },
         {
           "name": "declare_basedim",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BasedimDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BasedimDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_basedim" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_basedim"
+              }
+            }
           ]
         },
         {
           "name": "declare_dim",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DimDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_dim" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_dim"
+              }
+            }
           ]
         },
         {
           "name": "declare_tuple_unpack",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleUnpackASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TupleUnpackASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_tuple_unpack" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_tuple_unpack"
+              }
+            }
           ]
         },
         {
           "name": "declare_prefix",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "PrefixDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "PrefixDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_prefix" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_prefix"
+              }
+            }
           ]
         },
         {
           "name": "declare_using_context",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "UsingDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UsingDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_using_context" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_using_context"
+              }
+            }
           ]
         },
         {
           "name": "declare_rules_block",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "RulesDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RulesDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_rules" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_rules"
+              }
+            }
           ]
         },
         {
           "name": "declare_rebase_block",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "RebaseDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RebaseDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_rebase" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_rebase"
+              }
+            }
           ]
         },
         {
           "name": "declare_for_var",
           "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "declare_symbol", "args": { "name": {"kind":"field","name":"NAME"}, "scope": {"kind":"enclosingScope"}, "symbolKind": {"kind":"literal","value":"Variable"}, "recordDeclIdentifier": {"kind":"literal","value":true}, "mutable": {"kind":"literal","value":true} } }
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "Variable"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                },
+                "mutable": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "resolve_names",
       "kind": "binding",
-      "requires": ["build_scopes", "collect_decls"],
-      "reads": ["owningScope", "declaredSymbol", "resolvedSymbol"],
-      "writes": ["resolvedSymbol"],
+      "requires": [
+        "build_scopes",
+        "collect_decls"
+      ],
+      "reads": [
+        "owningScope",
+        "declaredSymbol",
+        "resolvedSymbol"
+      ],
+      "writes": [
+        "resolvedSymbol"
+      ],
       "traversal": {
         "strategy": "walk",
         "order": "preorder",
-        "roots": [{ "kind": "root" }]
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
       },
       "rules": [
         {
           "name": "bind_identifier_uses",
           "control": "continue",
           "match": {
-            "all": [{ "op": "match_node_type", "args": { "nodeType": "IdentifierASTNode" } }],
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ],
             "none": [
-              { "op": "match_identifier_role", "args": { "role": "let_name" } },
-              { "op": "match_identifier_role", "args": { "role": "var_name" } },
-              { "op": "match_identifier_role", "args": { "role": "def_name" } },
-              { "op": "match_identifier_role", "args": { "role": "param_name" } },
-              { "op": "match_identifier_role", "args": { "role": "for_name" } },
-              { "op": "match_identifier_role", "args": { "role": "tuple_target_decl" } },
-              { "op": "if_bound", "args": { "fact": {"kind":"fact","node":{"kind":"currentNode"},"table":"resolvedSymbol"} } }
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "let_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "var_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "def_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "param_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "for_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "tuple_target_decl"
+                }
+              },
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "node": {
+                      "kind": "currentNode"
+                    },
+                    "table": "resolvedSymbol"
+                  }
+                }
+              }
             ]
           },
           "steps": [
-            { "op": "bind_identifier", "args": { "scope": {"kind":"fact","node":{"kind":"currentNode"},"table":"owningScope"}, "target": {"kind":"currentNode"} } }
+            {
+              "op": "bind_identifier",
+              "args": {
+                "scope": {
+                  "kind": "fact",
+                  "node": {
+                    "kind": "currentNode"
+                  },
+                  "table": "owningScope"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "resolve_builtins",
       "kind": "binding",
-      "requires": ["resolve_names"],
-      "reads": ["resolvedSymbol"],
-      "writes": ["resolvedCall", "resolvedSymbol"],
+      "requires": [
+        "resolve_names"
+      ],
+      "reads": [
+        "resolvedSymbol"
+      ],
+      "writes": [
+        "resolvedCall",
+        "resolvedSymbol"
+      ],
       "traversal": {
         "strategy": "walk",
         "order": "preorder",
-        "roots": [{ "kind": "root" }]
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
       },
       "rules": [
         {
           "name": "bind_builtin_call",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "CallASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "bind_builtin", "args": { "builtinTable": {"kind":"table","name":"builtins"}, "callee": {"kind":"field","name":"CALLEE"}, "onlyIfNoResolvedSymbol": {"kind":"literal","value":true} } }
+            {
+              "op": "bind_builtin",
+              "args": {
+                "builtinTable": {
+                  "kind": "table",
+                  "name": "builtins"
+                },
+                "callee": {
+                  "kind": "field",
+                  "name": "CALLEE"
+                },
+                "onlyIfNoResolvedSymbol": {
+                  "kind": "literal",
+                  "value": true
+                }
+              }
+            }
           ]
         }
       ]
     },
-
     {
       "name": "resolve_types",
       "kind": "typing",
-      "requires": ["collect_decls", "resolve_names", "resolve_builtins"],
-      "reads": ["resolvedSymbol", "resolvedCall"],
-      "writes": ["resolvedType", "valueCategory", "constValue"],
+      "requires": [
+        "collect_decls",
+        "resolve_names",
+        "resolve_builtins"
+      ],
+      "reads": [
+        "resolvedSymbol",
+        "resolvedCall"
+      ],
+      "writes": [
+        "resolvedType",
+        "valueCategory",
+        "constValue"
+      ],
       "traversal": {
         "strategy": "walk",
         "order": "postorder",
-        "roots": [{ "kind": "root" }]
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
       },
       "rules": [
         {
           "name": "let_value_decl_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_propagate_name_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_propagate_name_type"
+              }
+            }
           ]
         },
         {
           "name": "var_value_decl_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "VarValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_propagate_name_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_propagate_name_type"
+              }
+            }
           ]
         },
         {
           "name": "grouped_value_decl_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "GroupedValueDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "GroupedValueDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_grouped_value_types" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_grouped_value_types"
+              }
+            }
           ]
         },
         {
           "name": "def_param_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefParamASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefParamASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_propagate_name_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_propagate_name_type"
+              }
+            }
           ]
         },
         {
           "name": "def_function_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefFunctionDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_def_fn_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_def_fn_type"
+              }
+            }
           ]
         },
         {
           "name": "for_var_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ForASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_set_for_var_int_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_set_for_var_int_type"
+              }
+            }
           ]
         },
         {
           "name": "quantity_array_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "QuantityArrayTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "QuantityArrayTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_quantity_array_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_quantity_array_type"
+              }
+            }
           ]
         },
         {
           "name": "static_array_type_resolve",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "StaticArrayTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "StaticArrayTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_static_array_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_static_array_type"
+              }
+            }
           ]
         },
         {
           "name": "expression_type_resolve",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "ExpressionTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ExpressionTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_expression_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_expression_type"
+              }
+            }
           ]
         },
         {
           "name": "tuple_type_resolve",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TupleTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_tuple_type"
+              }
+            }
           ]
         },
         {
           "name": "tuple_literal_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleLiteralASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TupleLiteralASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_literal_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_tuple_literal_type"
+              }
+            }
           ]
         },
         {
           "name": "tuple_unpack_types",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "TupleUnpackASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TupleUnpackASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_tuple_unpack_types" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_tuple_unpack_types"
+              }
+            }
           ]
         },
         {
           "name": "integer_promotion_warn",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BinaryOpASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BinaryOpASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_integer_promotion_warn" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_integer_promotion_warn"
+              }
+            }
           ]
         },
         {
           "name": "primitive_type_node",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "PrimitiveTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "PrimitiveTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "set_type_from_scalar_field", "args": { "field": "name" } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
+            {
+              "op": "set_type_from_scalar_field",
+              "args": {
+                "field": "name"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
           ]
         },
         {
           "name": "number_literal",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "NumberLiteralASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "NumberLiteralASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "infer_number_type_and_const", "args": { "valueField": "value" } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
+            {
+              "op": "infer_number_type_and_const",
+              "args": {
+                "valueField": "value"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
           ]
         },
         {
           "name": "bool_literal",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BoolLiteralASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BoolLiteralASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "set_type", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"builtinType","name":"bool"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
-            { "op": "set_const_literal", "args": { "target": {"kind":"currentNode"}, "constKind": {"kind":"literal","value":"Bool"}, "value": {"kind":"field","name":"text"} } }
+            {
+              "op": "set_type",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "builtinType",
+                  "name": "bool"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "set_const_literal",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "constKind": {
+                  "kind": "literal",
+                  "value": "Bool"
+                },
+                "value": {
+                  "kind": "field",
+                  "name": "text"
+                }
+              }
+            }
           ]
         },
         {
           "name": "string_literal",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "StringLiteralASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "StringLiteralASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "set_type", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"builtinType","name":"string"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } }
+            {
+              "op": "set_type",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "builtinType",
+                  "name": "string"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
           ]
         },
         {
           "name": "identifier_type_from_symbol",
           "control": "continue",
           "match": {
-            "all": [{ "op": "match_node_type", "args": { "nodeType": "IdentifierASTNode" } }],
-            "none": [{ "op": "if_bound", "args": { "fact": {"kind":"fact","node":{"kind":"currentNode"},"table":"resolvedCall"} } }]
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ],
+            "none": [
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "node": {
+                      "kind": "currentNode"
+                    },
+                    "table": "resolvedCall"
+                  }
+                }
+              }
+            ]
           },
           "steps": [
-            { "op": "set_type_and_category_from_symbol", "args": {} }
+            {
+              "op": "set_type_and_category_from_symbol",
+              "args": {}
+            }
           ]
         },
         {
           "name": "unary_operator_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "UnaryOpASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UnaryOpASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "apply_unary_operator_typing", "args": { "operand": {"kind":"field","name":"OPERAND"}, "operatorField": {"kind":"field","name":"op"}, "table": {"kind":"table","name":"unaryOperatorTyping"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
-            { "op": "hook_call", "args": { "fn": "hook_buchar_quantity_unary_op" } }
+            {
+              "op": "apply_unary_operator_typing",
+              "args": {
+                "operand": {
+                  "kind": "field",
+                  "name": "OPERAND"
+                },
+                "operatorField": {
+                  "kind": "field",
+                  "name": "op"
+                },
+                "table": {
+                  "kind": "table",
+                  "name": "unaryOperatorTyping"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_quantity_unary_op"
+              }
+            }
           ]
         },
         {
           "name": "binary_operator_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "BinaryOpASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "BinaryOpASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "apply_binary_operator_typing", "args": { "lhs": {"kind":"field","name":"LHS"}, "operatorField": {"kind":"field","name":"op"}, "rhs": {"kind":"field","name":"RHS"}, "table": {"kind":"table","name":"binaryOperatorTyping"} } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
-            { "op": "hook_call", "args": { "fn": "hook_buchar_quantity_binary_op" } }
+            {
+              "op": "apply_binary_operator_typing",
+              "args": {
+                "lhs": {
+                  "kind": "field",
+                  "name": "LHS"
+                },
+                "operatorField": {
+                  "kind": "field",
+                  "name": "op"
+                },
+                "rhs": {
+                  "kind": "field",
+                  "name": "RHS"
+                },
+                "table": {
+                  "kind": "table",
+                  "name": "binaryOperatorTyping"
+                }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_quantity_binary_op"
+              }
+            }
           ]
         },
         {
           "name": "call_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "CallASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "set_type_from_callee_return_type", "args": { "calleeField": "CALLEE" } },
-            { "op": "set_type_from_builtin_call_table", "args": { "argumentsField": "ARGS", "table": "builtinReturnTypes" } },
-            { "op": "set_value_category", "args": { "target": {"kind":"currentNode"}, "value": {"kind":"literal","value":"RValue"} } },
-            { "op": "validate_call_arguments", "args": { "argumentsField": "ARGS", "calleeField": "CALLEE" } }
+            {
+              "op": "set_type_from_callee_return_type",
+              "args": {
+                "calleeField": "CALLEE"
+              }
+            },
+            {
+              "op": "set_type_from_builtin_call_table",
+              "args": {
+                "argumentsField": "ARGS",
+                "table": "builtinReturnTypes"
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            },
+            {
+              "op": "validate_call_arguments",
+              "args": {
+                "argumentsField": "ARGS",
+                "calleeField": "CALLEE"
+              }
+            }
           ]
         },
         {
           "name": "dim_name_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimNameASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DimNameASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dim_type"
+              }
+            }
           ]
         },
         {
           "name": "dim_binary_op_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimBinaryOpASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DimBinaryOpASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dim_type"
+              }
+            }
           ]
         },
         {
           "name": "dim_power_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimPowerASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DimPowerASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dim_type"
+              }
+            }
           ]
         },
         {
           "name": "quantity_type_node",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "QuantityTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "QuantityTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_dim_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dim_type"
+              }
+            }
           ]
         },
         {
           "name": "primitive_type_as_dim",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "PrimitiveTypeASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "PrimitiveTypeASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_primitive_as_dim" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_primitive_as_dim"
+              }
+            }
           ]
         },
         {
           "name": "formal_param_type",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "FormalParamASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FormalParamASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_propagate_formal_type" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_propagate_formal_type"
+              }
+            }
+          ]
+        },
+        {
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "args": {
+                  "nodeType": "SubscriptASTNode"
+                },
+                "op": "match_node_type"
+              }
+            ]
+          },
+          "name": "subscript_type",
+          "steps": [
+            {
+              "args": {
+                "fn": "hook_buchar_resolve_subscript_type"
+              },
+              "op": "hook_call"
+            }
           ]
         },
         {
           "name": "let_symbolic_decl_check",
           "control": "continue",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "LetSymbolicDeclASTNode" } }] },
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetSymbolicDeclASTNode"
+                }
+              }
+            ]
+          },
           "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_check_let_symbolic_decl" } }
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_let_symbolic_decl"
+              }
+            }
           ]
         }
       ]

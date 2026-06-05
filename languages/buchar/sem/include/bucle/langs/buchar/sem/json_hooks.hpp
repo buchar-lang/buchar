@@ -82,6 +82,7 @@ void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s);
 
 } // namespace bucle::langs::buchar::sem
 

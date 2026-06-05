@@ -1,9 +1,5 @@
 var M: array[float, 2, 3] = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]];
-var v00: float = M[0, 0];
-var v02: float = M[0, 2];
-var v10: float = M[1, 0];
-var v12: float = M[1, 2];
-print(v00);
-print(v02);
-print(v10);
-print(v12);
+print(M[0, 0]);
+print(M[0, 2]);
+print(M[1, 0]);
+print(M[1, 2]);

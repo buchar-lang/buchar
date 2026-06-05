@@ -13,7 +13,7 @@ types:
   t9: kind=Word name=word
   t10: kind=Longword name=longword
 scopes:
-  s0: kind=Unknown parent=- owner=-
+  s0: kind=Unit parent=- owner=-
     name GetVal -> y1
     name Greet -> y0
     name MAGIC -> y2

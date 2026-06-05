@@ -1177,6 +1177,41 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     s.sem.valueCategory[nameNode] = ::bucle::sem::ValueCategory::LValue;
 }
 
+// Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
+// Sets resolvedType[node] = element_type and valueCategory = LValue.
+// Runs postorder after the OBJECT identifier has already been typed.
+void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    s.currentNode->getField("OBJECT", objNode);
+    if (!objNode) return;
+
+    // Prefer the type already resolved on the OBJECT node itself.
+    const ::bucle::sem::Type* objTy = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(objNode);
+        if (it != s.sem.resolvedType.end()) objTy = it->second;
+    }
+    // Fallback: symbol's declared type (covers cases where resolvedType is
+    // not yet populated for the identifier, e.g. during subscript-on-array
+    // reference before the full postorder walk has set identifier types).
+    if (!objTy) {
+        auto sit = s.sem.resolvedSymbol.find(objNode);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+            objTy = sit->second->declaredType;
+    }
+
+    if (!objTy || objTy->kind != ::bucle::sem::TypeKind::StaticArray
+        || objTy->params.empty())
+        return;
+
+    const ::bucle::sem::Type* elemTy = objTy->params[0];
+    s.sem.resolvedType[s.currentNode] = elemTy;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1258,6 +1293,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_tuple_unpack_types",
         &hook_buchar_resolve_tuple_unpack_types);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_subscript_type",
+        &hook_buchar_resolve_subscript_type);
 }
 
 } // namespace bucle::langs::buchar::sem

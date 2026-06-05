@@ -1,6 +1,6 @@
 var a: array[float, 4] = [10.0, 20.0, 30.0, 40.0];
 var M: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
-var s: float = a[0] + a[3];
-var t: int = M[0, 0] + M[1, 2];
-print(s);
-print(t);
+print(a[0]);
+print(a[3]);
+print(M[0, 0]);
+print(M[1, 2]);

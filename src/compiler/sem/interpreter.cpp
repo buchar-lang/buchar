@@ -107,6 +107,7 @@ bool fact_exists(const Json& operand, const SemOpState& state) {
 
 ScopeKind parse_scope_kind(const std::string& text) {
   if (text == "Global")      return ScopeKind::Global;
+  if (text == "Unit")        return ScopeKind::Unit;
   if (text == "Routine")     return ScopeKind::Routine;
   if (text == "Loop")        return ScopeKind::Loop;
   if (text == "Conditional") return ScopeKind::Conditional;
