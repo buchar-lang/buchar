@@ -1,8 +1,5 @@
-var T: array[int, 2, 3, 4];
-var i: int = 0;
-while i < 24:
-    T[i] = i + 1;
-    i = i + 1;
-.
-var v: int = T[0] + T[23];
-print(v);
+var T: array[int, 2, 3, 4] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+var first: int = T[0, 0, 0];
+var last: int = T[1, 2, 3];
+print(first);
+print(last);

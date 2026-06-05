@@ -126,14 +126,26 @@ public:
 
 class SubscriptASTNode : public ::bucle::ast::ReflectableASTNode<SubscriptASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT;
-    std::unique_ptr<::bucle::ast::BaseASTNode> INDEX;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INDICES;
 public:
-    SubscriptASTNode() : OBJECT(nullptr), INDEX(nullptr) {}
-    SubscriptASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX);
+    SubscriptASTNode() : OBJECT(nullptr), INDICES(nullptr) {}
+    SubscriptASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> INDICES);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_OBJECT() const noexcept { return OBJECT.get(); }
-    const ::bucle::ast::BaseASTNode* get_INDEX() const noexcept { return INDEX.get(); }
+    const ::bucle::ast::BaseASTNode* get_INDICES() const noexcept { return INDICES.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ArrayLiteralASTNode : public ::bucle::ast::ReflectableASTNode<ArrayLiteralASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS;
+public:
+    ArrayLiteralASTNode() : ELEMENTS(nullptr) {}
+    explicit ArrayLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENTS() const noexcept { return ELEMENTS.get(); }
 
     BUCHAR_ACCEPT()
 };

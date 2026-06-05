@@ -51,6 +51,10 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   }
   if (t->kind == ::bucle::sem::TypeKind::Expression)
     return C.B.typePtr(C.B.typeI8()); // AST pointer — opaque for now (BUCHAR-3)
+  if (t->kind == ::bucle::sem::TypeKind::StaticArray) {
+    if (!t->params.empty()) return C.B.typePtr(sem_to_bir(C, t->params[0]));
+    return C.B.typePtr(C.B.typeI8());
+  }
   if (t->kind == ::bucle::sem::TypeKind::Tuple) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->params.size());
@@ -178,18 +182,54 @@ void impl_buchar_lower_value_decl(
   if (!semType && sym->declaredType) semType = sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
-  // StaticArray: allocate the backing contiguous buffer (N × elemType) in the
-  // entry block and let C.slots[sym] point at element 0.
+  // StaticArray: allocate a contiguous buffer in the entry block.
+  // Use alloca_array_const so the count is embedded in immI64 — avoids the
+  // forward-reference problem that occurs when a const_i64 ValueId is used as
+  // the alloca count inside a hoisted instruction.
   if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
       && !semType->params.empty()) {
     ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
     long long total = semType->arraySize > 0 ? semType->arraySize : 1;
-    ValueId countV  = C.B.const_i64(total);
-    ValueId slot = C.B.alloca_array_hoisted(elemTy, countV,
-                                             &C.currentFn->blocks.front(),
-                                             C.allocaInsertIdx);
+    ValueId slot = C.B.alloca_array_const(elemTy, total,
+                                          &C.currentFn->blocks.front(),
+                                          C.allocaInsertIdx);
     C.slots[sym] = slot;
-    // Static arrays start uninitialised (like C). No VALUE node to lower.
+
+    // If there is an ArrayLiteralASTNode initializer, flatten it and store
+    // each leaf element at the corresponding row-major GEP offset.
+    const auto* valNode = child_field(node, valueField);
+    if (valNode && C.lowerExprCallback) {
+      // Collect all scalar leaf expressions in row-major order.
+      std::vector<const ::bucle::ast::BaseASTNode*> leafExprs;
+      std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
+          [&](const ::bucle::ast::BaseASTNode* n) {
+        std::string tn;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tn);
+        if (tn.find("ArrayLiteralASTNode") != std::string::npos) {
+          const ::bucle::ast::BaseASTNode* head = nullptr;
+          n->getField("ELEMENTS", head);
+          for (const auto* item : collect_sequence_items(head))
+            flatten(item);
+        } else {
+          leafExprs.push_back(n);
+        }
+      };
+      flatten(valNode);
+
+      if (!leafExprs.empty() && static_cast<long long>(leafExprs.size()) <= total) {
+        long long idx = 0;
+        for (const auto* leaf : leafExprs) {
+          C.lowerExprCallback(leaf);
+          auto vit = C.val.find(leaf);
+          if (vit != C.val.end() && vit->second != kNoValue) {
+            ValueId idxV = C.B.const_i64(idx);
+            ValueId elemPtr = C.B.gep(elemTy, slot, idxV);
+            C.B.store_ty(elemTy, elemPtr, vit->second);
+          }
+          ++idx;
+        }
+      }
+    }
     return;
   }
 
@@ -629,20 +669,35 @@ void impl_buchar_lower_subscript(
   }
   if (basePtr == kNoValue) return;
 
-  // Lower index expression.
+  // Lower indices — idxNode is a SequenceItemASTNode chain whose ITEM children
+  // are the actual index expressions. lowerExprCallback processes all sub-nodes
+  // in postorder, leaving each ITEM expression's value in C.val.
   C.lowerExprCallback(idxNode);
-  ValueId idxV = kNoValue;
-  {
-    auto iit = C.val.find(idxNode);
-    if (iit != C.val.end()) idxV = iit->second;
-  }
-  if (idxV == kNoValue) return;
 
-  // For N-D arrays, the caller already provides a flat scalar index
-  // (multi-dimensional indexing is desugared via the grammar into chained
-  // SubscriptASTNode or a pre-computed flat offset by the language user).
-  // Simple GEP: base[idxV].
-  ValueId elemPtr = C.B.gep(elemTy, basePtr, idxV);
+  // Collect per-dimension index values from the ITEM children.
+  auto idxItems = collect_sequence_items(idxNode);
+  if (idxItems.empty()) return;
+
+  std::vector<ValueId> idxVals;
+  idxVals.reserve(idxItems.size());
+  for (const auto* item : idxItems) {
+    auto iit = C.val.find(item);
+    if (iit == C.val.end() || iit->second == kNoValue) return;
+    idxVals.push_back(iit->second);
+  }
+
+  // Compute flat row-major offset:
+  //   offset = ((i0 * d1 + i1) * d2 + i2) * ... * dN + iN
+  ValueId flatIdx = idxVals[0];
+  const auto& dims = objSemTy->arrayDims;
+  if (idxVals.size() > 1 && idxVals.size() == dims.size()) {
+    for (std::size_t k = 1; k < idxVals.size(); ++k) {
+      ValueId dimK = C.B.const_i64(dims[k]);
+      flatIdx = C.B.add_i64(C.B.mul_i64(flatIdx, dimK), idxVals[k]);
+    }
+  }
+
+  ValueId elemPtr = C.B.gep(elemTy, basePtr, flatIdx);
 
   // Expose both the address (for assignment target) and the loaded value.
   C.addr[&node] = elemPtr;

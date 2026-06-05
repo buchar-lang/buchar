@@ -106,20 +106,6 @@ public:
     BUCHAR_ACCEPT()
 };
 
-class DimSizeASTNode : public ::bucle::ast::ReflectableASTNode<DimSizeASTNode> {
-    std::string size;
-    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
-public:
-    DimSizeASTNode() : size(""), NEXT(nullptr) {}
-    DimSizeASTNode(const std::string& size, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
-    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
-
-    const std::string& get_size() const noexcept { return size; }
-    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
-
-    BUCHAR_ACCEPT()
-};
-
 class ViewTypeASTNode : public ::bucle::ast::ReflectableASTNode<ViewTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
 public:

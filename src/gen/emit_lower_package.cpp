@@ -473,7 +473,7 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
   if (op == "buchar_lower_subscript") {
     os << I << BNS << "impl_buchar_lower_subscript(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("objectField", "OBJECT")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("indexField",  "INDEX"))  << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("indexField",  "INDICES"))  << ");\n";
     return true;
   }
 

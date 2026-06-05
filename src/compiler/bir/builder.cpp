@@ -369,6 +369,19 @@ ValueId Builder::alloca_array_hoisted(Type* elemTy, ValueId countVal,
   return I.id;
 }
 
+ValueId Builder::alloca_array_const(Type* elemTy, long long count,
+                                     BasicBlock* targetBB, std::size_t& idx) {
+  Instr I;
+  I.op = Op::Alloca;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);
+  I.id = fresh();
+  I.immI64 = count;           // count embedded; ops left empty (no ValueId reference)
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), I);
+  ++idx;
+  return I.id;
+}
+
 ValueId Builder::gep(Type* elemTy, ValueId ptr, ValueId idx) {
   Instr I;
   I.op = Op::GEP;

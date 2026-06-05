@@ -605,6 +605,22 @@ void impl_load_symbol_value(LoweringContext& C,
     }
   }
 
+  // StaticArray-typed variable: the alloca slot IS the pointer to element-zero.
+  // Expose it directly rather than loading a pointer through it.
+  if (sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::StaticArray) {
+    std::string role;
+    node.getFieldStr(roleField, role);
+    ensure_slot(C, sym);
+    ValueId slot = slot_for(C, sym);
+    if (slot == kNoValue) return;
+    if (role == addrRole)
+      C.addr[&node] = slot;
+    else
+      C.val[&node] = slot;  // slot is already the base pointer to element-zero
+    return;
+  }
+
   // Set-typed variable: the alloca slot IS the word-array pointer; expose it directly.
   // Never load through the slot — the pointer itself is the set value.
   if (sym->declaredType &&

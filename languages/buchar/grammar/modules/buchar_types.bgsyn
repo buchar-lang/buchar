@@ -43,6 +43,7 @@
 // multi-alternative rule that the generator NEVER inlines, and its
 // `# : { ... SETA text #; ... }` alternative fires at the NUMBER token correctly.
 // Each dimension appears as a NumberLiteralASTNode in the DIMS chain.
+// The source value is the maximum zero-based index, not the element count.
 <array_size_opt> =
     ']' : {
             POP RA;
@@ -69,7 +70,7 @@
             PUSH RD;
             PUSH RB
         }
-    ]
+    ]*
     : {
             POP RB;
         }

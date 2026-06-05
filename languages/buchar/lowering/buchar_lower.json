@@ -288,7 +288,6 @@
     "TupleTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ArrayTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "StaticArrayTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "DimSizeASTNode":          { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ViewTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ListTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "SetTypeASTNode":          { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
@@ -363,9 +362,10 @@
       "mode": "expr",
       "steps": [{
         "op": "buchar_lower_subscript",
-        "args": { "objectField": "OBJECT", "indexField": "INDEX" }
+        "args": { "objectField": "OBJECT", "indexField": "INDICES" }
       }]
     },
+    "ArrayLiteralASTNode":     { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ArrayConstructorASTNode":{ "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ListConstructorASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "SetConstructorASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },

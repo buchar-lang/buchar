@@ -95,6 +95,7 @@ private:
   int parse_expr();
   int parse_member_call_opt();
   int parse_ctor_call_opt();
+  int parse_expr_sequence();
   int parse_postfix_suffix();
   int parse_postfix_expr();
   int parse_after_ident_primary();
@@ -133,6 +134,8 @@ private:
   int parse_ident();
   int parse_ident_led_fork();
   int parse_ident_led_stmt();
+  int parse_postfix_stmt_tail();
+  int parse_postfix_stmt();
   int parse_rebase_stmt();
   int parse_case_selector_list();
   int parse_case_item();

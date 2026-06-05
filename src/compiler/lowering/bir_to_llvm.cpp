@@ -509,7 +509,11 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               if (I.ty && I.ty->kind == bucle::bir::TypeKind::Ptr && !I.ty->params.empty()) {
                 elemTy = lowerType(I.ty->params[0], C);
               }
-              llvm::Value* countV = I.ops.empty() ? nullptr : valueOrNull(I.ops[0]);
+              // Count from runtime ValueId (alloca_array_hoisted path)
+              llvm::Value* countV = (!I.ops.empty()) ? valueOrNull(I.ops[0]) : nullptr;
+              // Count from embedded literal (alloca_array_const path — avoids forward refs)
+              if (!countV && I.ops.empty() && I.immI64 > 1)
+                countV = llvm::ConstantInt::getSigned(llvm::Type::getInt64Ty(C), I.immI64);
               llvm::Value* V = countV ? B.CreateAlloca(elemTy, countV)
                                       : B.CreateAlloca(elemTy);
               putIfHasResult(I, V);

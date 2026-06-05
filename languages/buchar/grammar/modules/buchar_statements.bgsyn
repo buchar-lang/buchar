@@ -227,6 +227,96 @@
     <ident> <ident_led_fork>
     ;
 
+// Postfix-led statements: assignment to an assignable expression, augmented
+// assignment, tuple unpack assignment, or call/expression statement.
+<postfix_stmt_tail> =
+    '=' <expr> ';' : {
+            POP RA;
+            POP RB;
+            CREATE RC AssignmentASTNode;
+            SETNODEC TARGET RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ,
+    '+=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '+='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '-=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '-='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '*=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '*='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '/=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '/='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    '%=' <expr> ';' : {
+            POP RA; POP RB;
+            CREATE RC AugAssignASTNode;
+            SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
+        }
+    ,
+    ',' : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB; POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    '=' <expr> ';' : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    ';' : {
+        }
+    ;
+
+<postfix_stmt> =
+    <postfix_expr> <postfix_stmt_tail>
+    ;
+
 // ── rebase statement ─────────────────────────────────────────────────────────
 // rebase CGS: ... .  — converts tracked quantities to CGS for the block body.
 // Conversion rules must be pre-loaded via `rules SI -> CGS:` at top level.
@@ -369,7 +459,7 @@
             SETA type 'continue';
             PUSH RA
         }
-    , <ident_led_stmt>
+    , <postfix_stmt>
     ;
 
 // ── Statement list: one or more statements ────────────────────────────────────

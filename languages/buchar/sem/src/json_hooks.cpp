@@ -933,8 +933,10 @@ void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s) {
 }
 
 // Resolve `array[T, n]` or `array[T, n1, n2, ...]` static fixed-size array type.
-// Walks the DimSizeASTNode chain under DIMS, collects each size integer, builds
-// a StaticArray type with params[0] = element type and arrayDims = shape.
+// Walks the SequenceItemASTNode chain under DIMS, collects each max-index
+// integer, builds a StaticArray type with params[0] = element type and
+// arrayDims = shape. Phase 2 will switch this from draft length semantics to
+// max-index semantics with diagnostics.
 void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -961,7 +963,7 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
         cur->getField("ITEM", itemNode);
         if (itemNode) {
             std::string sizeStr;
-            // Try "text" first (NumberLiteralASTNode), fall back to "size" (DimSizeASTNode)
+            // Try "text" first (NumberLiteralASTNode), fall back to old draft "size".
             if (!itemNode->getField("text", sizeStr) || sizeStr.empty())
                 itemNode->getField("size", sizeStr);
             long long sz = 1;

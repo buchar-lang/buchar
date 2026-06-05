@@ -124,7 +124,13 @@
           "name": "SubscriptASTNode",
           "fields": [
             { "name": "OBJECT", "kind": "child" },
-            { "name": "INDEX",  "kind": "child" }
+            { "name": "INDICES", "kind": "child" }
+          ]
+        },
+        {
+          "name": "ArrayLiteralASTNode",
+          "fields": [
+            { "name": "ELEMENTS", "kind": "child" }
           ]
         },
         {
@@ -196,13 +202,6 @@
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" },
             { "name": "DIMS",         "kind": "child" }
-          ]
-        },
-        {
-          "name": "DimSizeASTNode",
-          "fields": [
-            { "name": "size", "kind": "scalar", "type": "string" },
-            { "name": "NEXT", "kind": "child" }
           ]
         },
         {

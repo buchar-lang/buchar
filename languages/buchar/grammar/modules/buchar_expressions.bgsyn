@@ -80,6 +80,33 @@
         }
     ;
 
+// Comma-separated expression sequence used by array literals and subscript
+// indices. The result is a SequenceItemASTNode chain.
+<expr_sequence> =
+    <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
 // ── Postfix suffix (one step): function call, member access, or subscript ─────
 // No 'empty' alternative — callers use [<postfix_suffix>]* to loop.
 
@@ -104,13 +131,13 @@
         }
     <member_call_opt>
     ,
-    // Subscript: object[index]
-    '[' <expr> ']' : {
-            POP RA;                    // RA = index expression
+    // Subscript: object[index] or object[index1, index2, ...]
+    '[' <expr_sequence> ']' : {
+            POP RA;                    // RA = indices chain
             POP RB;                    // RB = object expression
             CREATE RC SubscriptASTNode;
             SETNODEC OBJECT RB;
-            SETNODEC INDEX RA;
+            SETNODEC INDICES RA;
             PUSH RC
         }
     ;
@@ -175,6 +202,15 @@
     // Symbolic operators: @d, @simplify, @eval, etc.
     // Must appear before '$' so @-prefixed tokens are not misrouted.
     <sym_op>
+    ,
+    // Flat row-major array literal. Phase 1 only guarantees parse shape;
+    // semantic element count/type validation belongs to static-array phase 2.
+    '[' <expr_sequence> ']' : {
+            POP RA;
+            CREATE RB ArrayLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
     ,
     // Collection constructors: array[T]([args]), list[T]([args]), set[T]([args])
     // Parsed entirely in <primary_expr> so the postfix chain sees the finished node.

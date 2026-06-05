@@ -23,18 +23,18 @@ struct _Node_sym_op {
 	const char* expected; 
 };
 static const _Node_sym_op g_nodes_sym_op[] = {
-  { 2, 0, -1, 1, nullptr, 0, 46, "<sym_diff_op>" },
-  { 2, 0, -1, 2, nullptr, 0, 47, "<sym_simplify_op>" },
-  { 2, 0, -1, 3, nullptr, 0, 44, "<sym_expand_op>" },
-  { 2, 0, -1, 4, nullptr, 0, 48, "<sym_factor_op>" },
-  { 2, 0, -1, 5, nullptr, 0, 50, "<sym_canonical_op>" },
-  { 2, 0, -1, 6, nullptr, 0, 51, "<sym_text_op>" },
+  { 2, 0, -1, 1, nullptr, 0, 48, "<sym_diff_op>" },
+  { 2, 0, -1, 2, nullptr, 0, 50, "<sym_simplify_op>" },
+  { 2, 0, -1, 3, nullptr, 0, 46, "<sym_expand_op>" },
+  { 2, 0, -1, 4, nullptr, 0, 51, "<sym_factor_op>" },
+  { 2, 0, -1, 5, nullptr, 0, 53, "<sym_canonical_op>" },
+  { 2, 0, -1, 6, nullptr, 0, 54, "<sym_text_op>" },
   { 2, 0, -1, 7, nullptr, 0, 2, "<sym_latex_op>" },
-  { 2, 0, -1, 8, nullptr, 0, 52, "<sym_units_op>" },
+  { 2, 0, -1, 8, nullptr, 0, 55, "<sym_units_op>" },
   { 2, 0, -1, 9, nullptr, 0, 0, "<sym_dimension_op>" },
-  { 2, 0, -1, 10, nullptr, 0, 55, "<sym_int_op>" },
-  { 2, 0, -1, 11, nullptr, 0, 19, "<sym_substitute_op>" },
-  { 2, 0, -1, 12, nullptr, 0, 57, "<sym_series_op>" },
+  { 2, 0, -1, 10, nullptr, 0, 58, "<sym_int_op>" },
+  { 2, 0, -1, 11, nullptr, 0, 20, "<sym_substitute_op>" },
+  { 2, 0, -1, 12, nullptr, 0, 60, "<sym_series_op>" },
   { 2, 0, -1, -1, nullptr, 0, 9, "<sym_eval_op>" },
 };
 
@@ -62,18 +62,18 @@ int BucharParser::parse_sym_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 46: mr = this->parse_sym_diff_op(); break;
-          case 47: mr = this->parse_sym_simplify_op(); break;
-          case 44: mr = this->parse_sym_expand_op(); break;
-          case 48: mr = this->parse_sym_factor_op(); break;
-          case 50: mr = this->parse_sym_canonical_op(); break;
-          case 51: mr = this->parse_sym_text_op(); break;
+          case 48: mr = this->parse_sym_diff_op(); break;
+          case 50: mr = this->parse_sym_simplify_op(); break;
+          case 46: mr = this->parse_sym_expand_op(); break;
+          case 51: mr = this->parse_sym_factor_op(); break;
+          case 53: mr = this->parse_sym_canonical_op(); break;
+          case 54: mr = this->parse_sym_text_op(); break;
           case 2: mr = this->parse_sym_latex_op(); break;
-          case 52: mr = this->parse_sym_units_op(); break;
+          case 55: mr = this->parse_sym_units_op(); break;
           case 0: mr = this->parse_sym_dimension_op(); break;
-          case 55: mr = this->parse_sym_int_op(); break;
-          case 19: mr = this->parse_sym_substitute_op(); break;
-          case 57: mr = this->parse_sym_series_op(); break;
+          case 58: mr = this->parse_sym_int_op(); break;
+          case 20: mr = this->parse_sym_substitute_op(); break;
+          case 60: mr = this->parse_sym_series_op(); break;
           case 9: mr = this->parse_sym_eval_op(); break;
           default: mr = 1; break;
         }
@@ -1130,9 +1130,9 @@ static const _Node_sym_int_op g_nodes_sym_int_op[] = {
   { 1, 2020, 2, -1, nullptr, 0, -1, "'['" },
   { 1, 1004, 3, -1, g_code_sym_int_op_2, (int)(sizeof(g_code_sym_int_op_2)/sizeof(g_code_sym_int_op_2[0])), -1, nullptr },
   { 1, 2056, 4, 7, nullptr, 0, -1, "'='" },
-  { 2, 0, 5, -1, nullptr, 0, 22, "<expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 23, "<expr>" },
   { 1, 2057, 6, -1, nullptr, 0, -1, "'..'" },
-  { 2, 0, 3, -1, g_code_sym_int_op_6, (int)(sizeof(g_code_sym_int_op_6)/sizeof(g_code_sym_int_op_6[0])), 22, "<expr>" },
+  { 2, 0, 3, -1, g_code_sym_int_op_6, (int)(sizeof(g_code_sym_int_op_6)/sizeof(g_code_sym_int_op_6[0])), 23, "<expr>" },
   { 0, 0, 8, -1, nullptr, 0, -1, nullptr },
   { 1, 2006, 9, -1, nullptr, 0, -1, "']'" },
   { 2, 0, -1, -1, g_code_sym_int_op_9, (int)(sizeof(g_code_sym_int_op_9)/sizeof(g_code_sym_int_op_9[0])), 7, "<primary_expr>" },
@@ -1162,7 +1162,7 @@ int BucharParser::parse_sym_int_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 22: mr = this->parse_expr(); break;
+          case 23: mr = this->parse_expr(); break;
           case 7: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }
@@ -1398,11 +1398,11 @@ struct _Node_sym_bindings_list {
 static const _Node_sym_bindings_list g_nodes_sym_bindings_list[] = {
   { 1, 1004, 1, -1, g_code_sym_bindings_list_0, (int)(sizeof(g_code_sym_bindings_list_0)/sizeof(g_code_sym_bindings_list_0[0])), -1, nullptr },
   { 1, 2056, 2, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 3, -1, g_code_sym_bindings_list_2, (int)(sizeof(g_code_sym_bindings_list_2)/sizeof(g_code_sym_bindings_list_2[0])), 22, "<expr>" },
+  { 2, 0, 3, -1, g_code_sym_bindings_list_2, (int)(sizeof(g_code_sym_bindings_list_2)/sizeof(g_code_sym_bindings_list_2[0])), 23, "<expr>" },
   { 1, 2005, 4, 7, nullptr, 0, -1, "','" },
   { 1, 1004, 5, -1, g_code_sym_bindings_list_4, (int)(sizeof(g_code_sym_bindings_list_4)/sizeof(g_code_sym_bindings_list_4[0])), -1, nullptr },
   { 1, 2056, 6, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 3, -1, g_code_sym_bindings_list_6, (int)(sizeof(g_code_sym_bindings_list_6)/sizeof(g_code_sym_bindings_list_6[0])), 22, "<expr>" },
+  { 2, 0, 3, -1, g_code_sym_bindings_list_6, (int)(sizeof(g_code_sym_bindings_list_6)/sizeof(g_code_sym_bindings_list_6[0])), 23, "<expr>" },
   { 0, 0, -1, -1, g_code_sym_bindings_list_7, (int)(sizeof(g_code_sym_bindings_list_7)/sizeof(g_code_sym_bindings_list_7[0])), -1, nullptr },
 };
 
@@ -1430,7 +1430,7 @@ int BucharParser::parse_sym_bindings_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 22: mr = this->parse_expr(); break;
+          case 23: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1513,7 +1513,7 @@ struct _Node_sym_substitute_op {
 static const _Node_sym_substitute_op g_nodes_sym_substitute_op[] = {
   { 1, 2058, 1, -1, nullptr, 0, -1, "'@substitute'" },
   { 1, 2020, 2, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 3, -1, nullptr, 0, 56, "<sym_bindings_list>" },
+  { 2, 0, 3, -1, nullptr, 0, 59, "<sym_bindings_list>" },
   { 1, 2006, 4, -1, nullptr, 0, -1, "']'" },
   { 2, 0, -1, -1, g_code_sym_substitute_op_4, (int)(sizeof(g_code_sym_substitute_op_4)/sizeof(g_code_sym_substitute_op_4[0])), 7, "<primary_expr>" },
 };
@@ -1542,7 +1542,7 @@ int BucharParser::parse_sym_substitute_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 56: mr = this->parse_sym_bindings_list(); break;
+          case 59: mr = this->parse_sym_bindings_list(); break;
           case 7: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }
@@ -1698,7 +1698,7 @@ static const _Node_sym_series_op g_nodes_sym_series_op[] = {
   { 1, 2020, 2, -1, nullptr, 0, -1, "'['" },
   { 1, 1004, 3, -1, g_code_sym_series_op_2, (int)(sizeof(g_code_sym_series_op_2)/sizeof(g_code_sym_series_op_2[0])), -1, nullptr },
   { 1, 2056, 4, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 5, -1, g_code_sym_series_op_4, (int)(sizeof(g_code_sym_series_op_4)/sizeof(g_code_sym_series_op_4[0])), 22, "<expr>" },
+  { 2, 0, 5, -1, g_code_sym_series_op_4, (int)(sizeof(g_code_sym_series_op_4)/sizeof(g_code_sym_series_op_4[0])), 23, "<expr>" },
   { 1, 2005, 6, -1, nullptr, 0, -1, "','" },
   { 1, 2060, 7, -1, nullptr, 0, -1, "'order'" },
   { 1, 2056, 8, -1, nullptr, 0, -1, "'='" },
@@ -1731,7 +1731,7 @@ int BucharParser::parse_sym_series_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 22: mr = this->parse_expr(); break;
+          case 23: mr = this->parse_expr(); break;
           case 7: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }
@@ -1815,7 +1815,7 @@ struct _Node_sym_eval_op {
 static const _Node_sym_eval_op g_nodes_sym_eval_op[] = {
   { 1, 2061, 1, -1, nullptr, 0, -1, "'@eval'" },
   { 1, 2020, 2, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 3, -1, nullptr, 0, 56, "<sym_bindings_list>" },
+  { 2, 0, 3, -1, nullptr, 0, 59, "<sym_bindings_list>" },
   { 1, 2006, 4, -1, nullptr, 0, -1, "']'" },
   { 2, 0, -1, -1, g_code_sym_eval_op_4, (int)(sizeof(g_code_sym_eval_op_4)/sizeof(g_code_sym_eval_op_4[0])), 7, "<primary_expr>" },
 };
@@ -1844,7 +1844,7 @@ int BucharParser::parse_sym_eval_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 56: mr = this->parse_sym_bindings_list(); break;
+          case 59: mr = this->parse_sym_bindings_list(); break;
           case 7: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }

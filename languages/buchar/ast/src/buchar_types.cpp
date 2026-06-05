@@ -211,48 +211,6 @@ void StaticArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
-DimSizeASTNode::DimSizeASTNode(const std::string& size, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
-    : size(size), NEXT(std::move(NEXT)) {}
-
-void DimSizeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "size",
-        [](void* obj, const std::string& txt) {
-            static_cast<DimSizeASTNode*>(obj)->size = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<DimSizeASTNode*>(obj)->size;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<DimSizeASTNode*>(obj)->size = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<DimSizeASTNode*>(obj)->size;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-    _fields.push_back({
-        "NEXT",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<DimSizeASTNode*>(obj)->NEXT;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<DimSizeASTNode*>(obj)->NEXT;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
 ViewTypeASTNode::ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
     : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
 
@@ -331,7 +289,6 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<TupleTypeASTNode>("TupleTypeASTNode");
     reg->add<ArrayTypeASTNode>("ArrayTypeASTNode");
     reg->add<StaticArrayTypeASTNode>("StaticArrayTypeASTNode");
-    reg->add<DimSizeASTNode>("DimSizeASTNode");
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");

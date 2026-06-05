@@ -77,6 +77,11 @@ struct Builder {
   // Hoisted counted alloca — same as alloca_ty_hoisted but with a count operand.
   ValueId alloca_array_hoisted(Type* elemTy, ValueId countVal,
                                 BasicBlock* targetBB, std::size_t& idx);
+  // Hoisted counted alloca with a compile-time constant count (stored in immI64).
+  // Avoids the forward-reference problem of alloca_array_hoisted: the count
+  // literal is embedded in the instruction rather than referenced by ValueId.
+  ValueId alloca_array_const(Type* elemTy, long long count,
+                              BasicBlock* targetBB, std::size_t& idx);
   ValueId gep(Type* elemTy, ValueId ptr, ValueId idx);
   ValueId gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx);
   ValueId load_ty(Type* valTy, ValueId ptr);

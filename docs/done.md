@@ -1,6 +1,74 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
 
+## BUCHAR 5-2: static array lowering, flat and nested initializers
+
+**Commit:** pending
+
+Implemented operational static arrays (`array[T, n]`, `array[T, n1, n2, ...]`) in
+both hardcoded and dynamic compile paths.
+
+Root cause of the broken alloca: `alloca_array_hoisted` stored the element count
+as a `ValueId` referencing a `const_i64` instruction emitted *after* the hoisted
+alloca, so the LLVM backend saw `countV = null` and produced a scalar alloca
+instead of an array alloca. Fixed by adding `alloca_array_const` to the BIR
+builder, which embeds the count in `immI64` and requires no forward reference.
+Updated `bir_to_llvm.cpp` to read `immI64` when `ops` is empty.
+
+`impl_load_symbol_value` was treating static array slots as pointer-to-pointer
+(loading through the slot) instead of exposing the slot directly as the base
+pointer. Fixed with a `StaticArray` case matching the existing `Set` pattern.
+
+`impl_buchar_lower_value_decl` now uses `alloca_array_const` and recursively
+flattens `ArrayLiteralASTNode` trees (flat `[a,b,c]` and nested `[[a,b],[c,d]]`)
+to row-major order, storing each leaf expression at the corresponding GEP offset.
+
+`impl_buchar_lower_subscript` now reads the `INDICES` `SequenceItemASTNode` chain
+and computes the row-major flat offset for multi-dimensional access:
+`offset = ((i0 * d1 + i1) * d2 + i2) * ...`
+
+Tests t60–t63 rewritten with initializer syntax and golden files added.
+
+**Validation:** release/stable build passed. `python tests/buchar/harness/run_compile.py`
+— 56/56 BUCHAR tests pass including new t60–t63.
+
+---
+
+## BUCHAR grammar cleanup: remove `unsafe` and `setbase`
+
+**Commit:** `a51f839` (`BUCHAR/GRAMMAR: Remove unsafe and setbase.`)
+
+Removed the `unsafe` statement form and the obsolete `setbase(...)`
+declaration from BUCHAR grammar, AST, semantic passes, validation, and lowering
+contracts. Regenerated and submitted BUCHAR stable artifacts. `SIUnits.bu` now
+uses the current `using`-based dimensional model without `setbase`.
+
+**Validation:** release/stable build passed. Targeted BUCHAR parity checks for
+unit scoping/rebase and declaration cases passed (`t17`, `t18`, `t19`, `t20`,
+`t22`, `t23`, `t48`, `t52`, `t53`, `t54`, `t64`-`t68`).
+
+---
+
+## BUCHAR declarations: grouped typed declarations and tuple let unpack
+
+**Commit:** `31bc52b` (`BUCHAR/DECL: Grouped typed declarations and tuple let unpack.`)
+
+Implemented grouped typed declarations for `var` and `let`, plus immutable tuple
+unpack declaration and typed tuple unpack declaration forms. The implementation
+extends BUCHAR grammar, AST, semantic hooks, validation, and lowering so grouped
+declarations allocate and initialize one slot per declared name while preserving
+explicit mutability.
+
+**Accepted forms:** `var a, b: T = va, vb;`, `let a, b: T = va, vb;`,
+`let (a, b) := tuple_value;`, `var (a, b): tuple[T1, T2] = tuple_value;`,
+and `let (a, b): tuple[T1, T2] = tuple_value;`.
+
+**Validation:** release/stable build passed. New BUCHAR parity tests
+`t64_grouped_var_typed` through `t68_tuple_let_typed_decl` passed in both
+hardcoded and dynamic modes.
+
+---
+
 ## Session 2026-06-04/05 — Bugfixes, BUCHAR-5 roadmap, BUCHAR-5/2a partial work
 
 **Commit:** pending (includes examples 05/06, all fixes below).

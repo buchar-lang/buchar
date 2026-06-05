@@ -372,8 +372,8 @@ void MemberExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
 
 }
 
-SubscriptASTNode::SubscriptASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> INDEX)
-    : OBJECT(std::move(OBJECT)), INDEX(std::move(INDEX)) {}
+SubscriptASTNode::SubscriptASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> INDICES)
+    : OBJECT(std::move(OBJECT)), INDICES(std::move(INDICES)) {}
 
 void SubscriptASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -394,15 +394,38 @@ void SubscriptASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescr
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
-        "INDEX",
+        "INDICES",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SubscriptASTNode*>(obj)->INDEX;
+            auto& fieldPtr = static_cast<SubscriptASTNode*>(obj)->INDICES;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SubscriptASTNode*>(obj)->INDEX;
+            auto& fieldPtr = static_cast<SubscriptASTNode*>(obj)->INDICES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+ArrayLiteralASTNode::ArrayLiteralASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENTS)
+    : ELEMENTS(std::move(ELEMENTS)) {}
+
+void ArrayLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENTS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ArrayLiteralASTNode*>(obj)->ELEMENTS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ArrayLiteralASTNode*>(obj)->ELEMENTS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -542,6 +565,7 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<TupleUnpackASTNode>("TupleUnpackASTNode");
     reg->add<MemberExprASTNode>("MemberExprASTNode");
     reg->add<SubscriptASTNode>("SubscriptASTNode");
+    reg->add<ArrayLiteralASTNode>("ArrayLiteralASTNode");
     reg->add<ArrayConstructorASTNode>("ArrayConstructorASTNode");
     reg->add<ListConstructorASTNode>("ListConstructorASTNode");
     reg->add<SetConstructorASTNode>("SetConstructorASTNode");
