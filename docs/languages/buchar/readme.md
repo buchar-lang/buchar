@@ -1,77 +1,59 @@
 # BUCHAR Documentation
 
-BUCHAR (BUCHAR's Universal Computational Hammer for Analysis and Research) is a
-statically-typed scientific computing language implemented on BUCLE. It targets
-numeric and symbolic computation with physical dimension checking.
+BUCHAR is BUCLE's statically typed scientific-computing language. Its current
+implementation covers the generated frontend, semantic package, language
+provider, Tier C lowering layer, runtime helpers, physical-dimension semantics,
+tuples, grouped declarations, and a compile parity harness.
 
-## Current implementation status
+## Navigation
 
-- **BUCHAR-0** (complete): grammar, AST, lexer/parser provider
-- **BUCHAR-1** (complete): core types (`bool`, `int`, `float`), `let`/`var`
-  declarations, `def` functions, `if`/`while` control flow, `print` builtin,
-  compile parity harness (`tests/buchar/harness/run_compile.py`), 8 test cases
-- **BUCHAR-1b** (planned): `let` immutability enforcement (BU5 from audit)
-- **BUCHAR-2** (planned): physical dimension system (`basedim`, `dim`, `quantity[D]`)
-- **BUCHAR-3** (planned): symbolic expressions and Symbolic VM
+* [Language Contract](language_contract.md)
+* [Materialization Roadmap](materialization_roadmap.md)
+* [Design Visions and Plans](design_visions_and_plans.md)
+* [Dynamic Arrays Concept](dynamic_arrays_concept.md)
+* [Lists Concept](lists_concept.md)
+* [Physical Units Concept](physical_units_concept.md)
+* [Language Overview](overview/language_overview.md)
+* [Implementation Status](overview/implementation_status.md)
+* [Pipeline Overview](overview/pipeline_overview.md)
+* [Source Map](overview/source_map.md)
+* [Generated and Handmade Files](overview/generated_and_handmade_files.md)
+* [Grammar Overview](grammar/grammar_overview.md)
+* [Grammar Reference](grammar/grammar_reference.md)
+* [Grammar Rules Reference](grammar/grammar_rules_reference.md)
+* [Includes and Modules](grammar/includes_and_modules.md)
+* [Lexical Conventions](grammar/lexical_conventions.md)
+* [Syntax to AST Mapping](grammar/syntax_to_ast_mapping.md)
+* [AST Overview](ast/ast_overview.md)
+* [AST Node Reference](ast/ast_node_reference.md)
+* [AST Construction Patterns](ast/ast_construction_patterns.md)
+* [Semantic Overview](semantics/semantic_overview.md)
+* [Semantic Passes Reference](semantics/semantic_passes_reference.md)
+* [Semantic Context Usage](semantics/semantic_context_usage.md)
+* [Semantic Rules Reference](semantics/semantic_rules_reference.md)
+* [Semantic Hooks Reference](semantics/semantic_hooks_reference.md)
+* [Dynamic vs Hardcoded Semantics](semantics/dynamic_vs_hardcoded_semantics.md)
+* [Lowering Overview](lowering/lowering_overview.md)
+* [AST to BIR Rules Reference](lowering/ast_to_bir_rules_reference.md)
+* [Lowering Opcode Reference](lowering/lowering_opcode_reference.md)
+* [Lowering Hooks Reference](lowering/lowering_hooks_reference.md)
+* [Hardcoded Lowering Reference](lowering/hardcoded_lowering_reference.md)
+* [Dynamic Lowering Reference](lowering/dynamic_lowering_reference.md)
+* [Dynamic vs Hardcoded Lowering](lowering/dynamic_vs_hardcoded_lowering.md)
+* [Runtime Helpers](runtime/runtime_helpers.md)
+* [Builtin Procedures and Functions](runtime/builtin_procedures_and_functions.md)
+* [Units and Linkage](runtime/units_and_linkage.md)
+* [Validation Reference](tests/validation_reference.md)
+* [Golden Harness Reference](tests/golden_harness_reference.md)
+* [Known Limitations](tests/known_limitations.md)
 
-## Language source tree
+## Status Inputs
 
-```
-languages/buchar/
-  grammar/          — bgsyn grammar files
-  ast/              — buchar_ast.json + generated AST classes
-  sem/              — buchar_sem.json + semantic passes
-  lowering/         — buchar_lower.json + Tier C ops, context, runtime
-  interface/        — provider adapter, control panel, lowering entrypoint
-  cmake/            — buchar_init.cmake (manifest-driven, generated)
-  tools/            — cut CLI (buchar.exe)
-```
+Implementation status must be derived from:
 
-## Key contracts
-
-| Contract | Path |
-|---|---|
-| Grammar | `languages/buchar/grammar/buchar.bgsyn` |
-| AST nodes | `languages/buchar/ast/buchar_ast.json` |
-| Sem contract | `languages/buchar/sem/buchar_sem.json` |
-| Lowering contract | `languages/buchar/lowering/buchar_lower.json` |
-| Ownership manifest | `languages/buchar/manifest.json` |
-
-## Safe regeneration
-
-BUCHAR uses schema-v2 indexed ownership. Regenerate and promote every generated
-artifact while preserving handwritten semantic hooks, Tier C lowering,
-runtime, interface, and grammar files with:
-
-```text
-bucle gen --language buchar
-bucle submit --language buchar --what all
-```
-
-BUCHAR intentionally has no formatter artifact until a canonical formatter
-JSON contract is added.
-
-## Builtin type names
-
-| BUCHAR name | TypeKind | Notes |
-|---|---|---|
-| `bool` | Boolean | Literals: `true`, `false`; print: `buchar_print_bool` |
-| `int` / `int64` | Integer | 64-bit signed; print: `buchar_print_i64` |
-| `float` | Real | 64-bit IEEE-754; print: `buchar_print_f64` |
-| `int8`–`int32`, `uint8`–`uint64` | Integer / Longword | Fixed-width; mapped to shared TypeKinds |
-
-## Test cases
-
-Located in `tests/buchar/sem/`. Run the parity harness:
-
-```
-python tests/buchar/harness/run_compile.py
-```
-
-Cases are discovered automatically. Add `harness.skip` to exclude a case.
-
-## Known limitations (open issues)
-
-- `let` bindings are not enforced as immutable (BU5 — see `docs/to-do.md` BUCHAR-1b)
-- `basedim`, `dim`, `quantity[D]`, `for`, `unsafe`, and symbolic expressions are
-  parsed but produce no BIR output (pending BUCHAR-2/3)
+* `docs/done.md`
+* `docs/to-do.md`
+* `languages/buchar/manifest.json`
+* `languages/buchar/`
+* `tests/buchar/`
+* `tests/harness/python/`

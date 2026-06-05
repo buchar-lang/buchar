@@ -56,12 +56,12 @@ The safe indexing form is always:
 a[i]
 ```
 
-Unchecked access, if introduced later, should be explicit and allowed only in unsafe code:
+Unchecked access, if introduced later, must be introduced through a separate
+language decision. It is not part of the current BUCHAR grammar:
 
 ```buchar
-unsafe:
-    unchecked a[i] = value;
-.
+# placeholder only; no current unchecked-access grammar
+unchecked_set(a, i, value);
 ```
 
 ### 2. Semantic passes
@@ -130,7 +130,9 @@ The validator should guarantee:
 * Views cannot outlive the array storage they reference.
 * Arrays cannot be reallocated while live views exist.
 * Record field access is type-checked and lowered using fixed field offsets.
-* Normal numerical code does not require raw pointers or `unsafe`.
-* `unsafe` is reserved for raw pointers, foreign buffers, manual allocation, unchecked indexing, pointer casts, and low-level interop.
+* Normal numerical code does not require raw pointers or unchecked indexing.
+* Raw pointers, foreign buffers, manual allocation, unchecked indexing, pointer
+  casts, and low-level interop need a separate language decision before grammar
+  or lowering support is added.
 
 The intended result is a safe source-level model with Python-like syntax and Pascal/C-like memory efficiency. Normal BUCHAR array operations should compile to direct LLVM memory access while preserving bounds safety, lifetime consistency, and type correctness.

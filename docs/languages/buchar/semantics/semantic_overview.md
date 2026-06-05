@@ -44,7 +44,7 @@ It is a transpilation of the JSON rules into direct C++ calls. The interpreter
 
 ## Pass Plan
 
-BUCHAR runs four passes in this order:
+BUCHAR runs five passes in this order:
 
 1. `build_scopes` — pre-order scope creation
 2. `collect_decls` — pre-order symbol declaration

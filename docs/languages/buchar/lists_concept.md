@@ -99,7 +99,7 @@ The validator should guarantee:
   the source.
 - `pop()` on an empty list is a runtime error.
 - `remove(x)` on a list that does not contain `x` is a runtime error.
-- Normal list operations do not require `unsafe`.
+- Normal list operations do not require unchecked or low-level access.
 
 ### 7. Relationship to `array[T]`
 

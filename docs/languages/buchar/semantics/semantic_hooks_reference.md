@@ -60,7 +60,7 @@ Run the generator and promote to stable:
 ```powershell
 bucle gen --language buchar
 bucle submit --language buchar --what sem
-cmake --build out/build/clang-release-win -- -j 1
+cmake --build --preset "build-clang-cl-release-(buchar/stable)"
 python tests/buchar/harness/run_compile.py
 ```
 

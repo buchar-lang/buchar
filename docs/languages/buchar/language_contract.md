@@ -32,7 +32,7 @@ Python clone. Its design priorities are:
 | Symbolic operator prefix | `@` |
 | Pipeline operator | `\|>` |
 | Type-inferred declaration operator | `:=` |
-| Assignment (existing mutable) | `=` |
+| Assignment to an existing mutable binding | `=` |
 
 The lexer does not distinguish whether `.` appears on the same line as the last
 statement or on the following line.
@@ -93,14 +93,18 @@ a new symbolic expression. Full semantics defined in Section 8.
 ### Type-inferred declarations
 
 ```buchar
-name := expr;          # immutable, type inferred
 var name := expr;      # mutable, type inferred
+let name := expr;      # immutable, type inferred
 ```
+
+BUCHAR does not support keyword-free declarations. A statement beginning with
+`name = expr;` is always assignment to an existing mutable binding, never an
+implicit declaration.
 
 ### Grouped declarations
 
 ```buchar
-i, j, k: int = 1, 2, 3;
+let i, j, k: int = 1, 2, 3;
 var a, b, d: float = 2., 3., 4.;
 ```
 
@@ -167,17 +171,10 @@ for var in range:
 with binding := expr:
     body
 .
-
-unsafe:
-    body
-.
 ```
 
 `with name := expr:` introduces a scoped binding, similar to Python's `with` but
 without a protocol requirement in the initial implementation.
-
-`unsafe:` allows direct pointer operations. Raw pointer access is only legal
-inside an `unsafe` block.
 
 ---
 
@@ -447,8 +444,6 @@ Safe mutable value access:
 with values := K.values_view(mut=True):
     values[slot] = compute_value(slot, state).
 ```
-
-Raw pointer access only inside `unsafe` blocks.
 
 ---
 

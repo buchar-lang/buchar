@@ -1,0 +1,31 @@
+# BUCHAR Builtin Procedures and Functions
+
+BUCHAR builtin names are declared in `languages/buchar/sem/buchar_sem.json` and
+lowered through the builtin function map in `languages/buchar/lowering/buchar_lower.json`.
+
+## Current Builtin Names
+
+* `print`
+* `input`
+* `int`
+* `float`
+* `str`
+* `bool`
+* `len`
+* `sqrt`
+* `sin`
+* `cos`
+* `tan`
+* `exp`
+* `ln`
+* `log10`
+* `abs`
+* `min`
+* `max`
+* `round`
+* `floor`
+* `ceil`
+* `trunc`
+
+The semantic package maps these source names to builtin IDs and return-type
+rules. Lowering maps those IDs to runtime helper or C math function names.
