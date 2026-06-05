@@ -192,11 +192,6 @@ static bool buchar_collect_decls_process(
       hook_buchar_declare_basedim(_s);
       return true;
   }
-  // rule: declare_setbase
-  if (nmatch(node, "SetbaseDeclASTNode")) {
-      hook_buchar_declare_setbase(_s);
-      return true;
-  }
   // rule: declare_dim
   if (nmatch(node, "DimDeclASTNode")) {
       hook_buchar_declare_dim(_s);

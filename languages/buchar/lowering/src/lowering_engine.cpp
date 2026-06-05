@@ -142,7 +142,6 @@ public:
     if (node_type_matches(node,"ProgramASTNode")) { exec_ProgramASTNode(node); return; }
     if (node_type_matches(node,"RebaseDeclASTNode")) { exec_RebaseDeclASTNode(node); return; }
     if (node_type_matches(node,"SequenceItemASTNode")) { exec_SequenceItemASTNode(node); return; }
-    if (node_type_matches(node,"SetbaseDeclASTNode")) { exec_SetbaseDeclASTNode(node); return; }
     if (node_type_matches(node,"StmtItemASTNode")) { exec_StmtItemASTNode(node); return; }
     if (node_type_matches(node,"TupleUnpackASTNode")) { exec_TupleUnpackASTNode(node); return; }
   }
@@ -302,10 +301,6 @@ public:
   }
 
   void exec_SetConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
-  }
-
-  void exec_SetbaseDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 

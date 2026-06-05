@@ -379,12 +379,6 @@
           ]
         },
         {
-          "name": "SetbaseDeclASTNode",
-          "fields": [
-            { "name": "system_name", "kind": "scalar", "type": "string" }
-          ]
-        },
-        {
           "name": "DimDeclASTNode",
           "fields": [
             { "name": "name",    "kind": "scalar", "type": "string" },
@@ -536,12 +530,6 @@
             { "name": "name",  "kind": "scalar", "type": "string" },
             { "name": "VALUE", "kind": "child" },
             { "name": "BODY",  "kind": "child" }
-          ]
-        },
-        {
-          "name": "UnsafeASTNode",
-          "fields": [
-            { "name": "BODY", "kind": "child" }
           ]
         },
         {

@@ -267,29 +267,6 @@ void WithASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor
 
 }
 
-UnsafeASTNode::UnsafeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
-    : BODY(std::move(BODY)) {}
-
-void UnsafeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "BODY",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<UnsafeASTNode*>(obj)->BODY;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<UnsafeASTNode*>(obj)->BODY;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
 ReturnASTNode::ReturnASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
     : VALUE(std::move(VALUE)) {}
 
@@ -581,7 +558,6 @@ void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<WhileASTNode>("WhileASTNode");
     reg->add<ForASTNode>("ForASTNode");
     reg->add<WithASTNode>("WithASTNode");
-    reg->add<UnsafeASTNode>("UnsafeASTNode");
     reg->add<ReturnASTNode>("ReturnASTNode");
     reg->add<StmtItemASTNode>("StmtItemASTNode");
     reg->add<RangeExprASTNode>("RangeExprASTNode");

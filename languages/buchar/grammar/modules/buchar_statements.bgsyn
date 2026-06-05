@@ -125,17 +125,6 @@
         }
     ;
 
-// ── unsafe block ─────────────────────────────────────────────────────────────
-
-<unsafe_stmt> =
-    'unsafe' ':' <stmt_list> '.' : {
-            POP RA;                    // RA = body
-            CREATE RB UnsafeASTNode;
-            SETNODEB BODY RA;
-            PUSH RB
-        }
-    ;
-
 // ── Identifier-led statements: assignment or call-as-statement ────────────────
 // Both `name = expr;` and `name(args);` start with an identifier.
 // An <ident> subrule is consumed first; the fork decides which form follows.
@@ -368,7 +357,6 @@
     , <using_decl>
     , <rebase_stmt>
     , <match_stmt>
-    , <unsafe_stmt>
     , <var_decl>
     , <let_decl>
     , 'break' ';' : {

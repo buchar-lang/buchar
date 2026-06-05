@@ -312,14 +312,6 @@
           ]
         },
         {
-          "name": "declare_setbase",
-          "control": "break_node_rules",
-          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "SetbaseDeclASTNode" } }] },
-          "steps": [
-            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_setbase" } }
-          ]
-        },
-        {
           "name": "declare_dim",
           "control": "break_node_rules",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DimDeclASTNode" } }] },

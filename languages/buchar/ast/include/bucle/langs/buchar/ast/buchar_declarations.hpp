@@ -164,18 +164,6 @@ public:
     BUCHAR_ACCEPT()
 };
 
-class SetbaseDeclASTNode : public ::bucle::ast::ReflectableASTNode<SetbaseDeclASTNode> {
-    std::string system_name;
-public:
-    SetbaseDeclASTNode() : system_name("") {}
-    explicit SetbaseDeclASTNode(const std::string& system_name);
-    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
-
-    const std::string& get_system_name() const noexcept { return system_name; }
-
-    BUCHAR_ACCEPT()
-};
-
 class DimDeclASTNode : public ::bucle::ast::ReflectableASTNode<DimDeclASTNode> {
     std::string name;
     std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;

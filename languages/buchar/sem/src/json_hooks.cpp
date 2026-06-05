@@ -407,18 +407,6 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
     s.sem.dimSystems[sysName] = std::move(bases);
 }
 
-void hook_buchar_declare_setbase(::bucle::sem::SemOpState& s) {
-    if (!s.currentNode) return;
-    std::string sysName;
-    s.currentNode->getField("system_name", sysName);
-    if (s.sem.dimSystems.find(sysName) == s.sem.dimSystems.end()) {
-        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "setbase: unknown dimensional system '" + sysName + "'"});
-        return;
-    }
-    s.sem.activeDimSystem = sysName;
-}
-
 void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string dimName;
@@ -1201,9 +1189,6 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_basedim",
         &hook_buchar_declare_basedim);
-    ::bucle::sem::registerSemStateHook(
-        "buchar", "hook_buchar_declare_setbase",
-        &hook_buchar_declare_setbase);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_dim",
         &hook_buchar_declare_dim);

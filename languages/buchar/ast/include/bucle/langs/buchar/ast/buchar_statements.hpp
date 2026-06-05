@@ -94,18 +94,6 @@ public:
     BUCHAR_ACCEPT()
 };
 
-class UnsafeASTNode : public ::bucle::ast::ReflectableASTNode<UnsafeASTNode> {
-    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
-public:
-    UnsafeASTNode() : BODY(nullptr) {}
-    explicit UnsafeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
-    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
-
-    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
-
-    BUCHAR_ACCEPT()
-};
-
 class ReturnASTNode : public ::bucle::ast::ReflectableASTNode<ReturnASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
 public:

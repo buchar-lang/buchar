@@ -1046,26 +1046,26 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2018, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'string'" },
   { 1, 2019, 13, 19, nullptr, 0, -1, "'tuple'" },
   { 1, 2020, 14, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 15, -1, g_code_type_expr_14, (int)(sizeof(g_code_type_expr_14)/sizeof(g_code_type_expr_14[0])), 21, "<type_expr>" },
+  { 2, 0, 15, -1, g_code_type_expr_14, (int)(sizeof(g_code_type_expr_14)/sizeof(g_code_type_expr_14[0])), 20, "<type_expr>" },
   { 1, 2005, 16, 17, nullptr, 0, -1, "','" },
-  { 2, 0, 15, -1, g_code_type_expr_16, (int)(sizeof(g_code_type_expr_16)/sizeof(g_code_type_expr_16[0])), 21, "<type_expr>" },
+  { 2, 0, 15, -1, g_code_type_expr_16, (int)(sizeof(g_code_type_expr_16)/sizeof(g_code_type_expr_16[0])), 20, "<type_expr>" },
   { 0, 0, 18, -1, g_code_type_expr_17, (int)(sizeof(g_code_type_expr_17)/sizeof(g_code_type_expr_17[0])), -1, nullptr },
   { 1, 2006, -1, -1, nullptr, 0, -1, "']'" },
   { 1, 2021, 20, 23, nullptr, 0, -1, "'array'" },
   { 1, 2020, 21, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 22, -1, nullptr, 0, 21, "<type_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 17, "<array_size_opt>" },
+  { 2, 0, 22, -1, nullptr, 0, 20, "<type_expr>" },
+  { 2, 0, -1, -1, nullptr, 0, 16, "<array_size_opt>" },
   { 1, 2022, 24, 27, nullptr, 0, -1, "'view'" },
   { 1, 2020, 25, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 26, -1, nullptr, 0, 21, "<type_expr>" },
+  { 2, 0, 26, -1, nullptr, 0, 20, "<type_expr>" },
   { 1, 2006, -1, -1, g_code_type_expr_26, (int)(sizeof(g_code_type_expr_26)/sizeof(g_code_type_expr_26[0])), -1, "']'" },
   { 1, 2023, 28, 31, nullptr, 0, -1, "'list'" },
   { 1, 2020, 29, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 30, -1, nullptr, 0, 21, "<type_expr>" },
+  { 2, 0, 30, -1, nullptr, 0, 20, "<type_expr>" },
   { 1, 2006, -1, -1, g_code_type_expr_30, (int)(sizeof(g_code_type_expr_30)/sizeof(g_code_type_expr_30[0])), -1, "']'" },
   { 1, 2024, 32, 35, nullptr, 0, -1, "'set'" },
   { 1, 2020, 33, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 34, -1, nullptr, 0, 21, "<type_expr>" },
+  { 2, 0, 34, -1, nullptr, 0, 20, "<type_expr>" },
   { 1, 2006, -1, -1, g_code_type_expr_34, (int)(sizeof(g_code_type_expr_34)/sizeof(g_code_type_expr_34[0])), -1, "']'" },
   { 1, 2025, 36, 39, nullptr, 0, -1, "'expression'" },
   { 1, 2020, 37, -1, nullptr, 0, -1, "'['" },
@@ -1102,8 +1102,8 @@ int BucharParser::parse_type_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 21: mr = this->parse_type_expr(); break;
-          case 17: mr = this->parse_array_size_opt(); break;
+          case 20: mr = this->parse_type_expr(); break;
+          case 16: mr = this->parse_array_size_opt(); break;
           case 8: mr = this->parse_dim_expr(); break;
           case 12: mr = this->parse_quantity_size_opt(); break;
           default: mr = 1; break;

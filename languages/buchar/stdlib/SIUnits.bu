@@ -3,7 +3,6 @@
 # Import with: uses SIUnits;
 
 basedim SI = meter kilogram second ampere kelvin mole candela;
-setbase(SI);
 
 # Mechanics
 dim newton  = kilogram * meter / second^2;

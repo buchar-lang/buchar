@@ -131,7 +131,6 @@ private:
   int parse_while_stmt();
   int parse_for_stmt();
   int parse_ident();
-  int parse_unsafe_stmt();
   int parse_ident_led_fork();
   int parse_ident_led_stmt();
   int parse_rebase_stmt();
@@ -153,7 +152,6 @@ private:
   int parse_rules_decl();
   int parse_base_name_list();
   int parse_basedim_decl();
-  int parse_setbase_decl();
   int parse_dim_decl();
   int parse_formal_list();
   int parse_let_decl_fork();

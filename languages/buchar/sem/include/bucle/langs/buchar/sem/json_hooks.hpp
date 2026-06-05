@@ -32,10 +32,6 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s);
 // BasedimDeclASTNode; populates sem.dimSystems and sem.dimVectors.
 void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s);
 
-// Activate a dimensional system: reads system_name from SetbaseDeclASTNode;
-// sets sem.activeDimSystem. Errors if the system was not declared.
-void hook_buchar_declare_setbase(::bucle::sem::SemOpState& s);
-
 // Register a compound dimension alias: reads name and DIM_EXPR from DimDeclASTNode;
 // evaluates the dim expression to a DimVector and registers it in sem.dimVectors.
 void hook_buchar_declare_dim(::bucle::sem::SemOpState& s);

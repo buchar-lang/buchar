@@ -552,31 +552,6 @@ void BaseNameItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
-SetbaseDeclASTNode::SetbaseDeclASTNode(const std::string& system_name)
-    : system_name(system_name) {}
-
-void SetbaseDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "system_name",
-        [](void* obj, const std::string& txt) {
-            static_cast<SetbaseDeclASTNode*>(obj)->system_name = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<SetbaseDeclASTNode*>(obj)->system_name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<SetbaseDeclASTNode*>(obj)->system_name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SetbaseDeclASTNode*>(obj)->system_name;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-}
-
 DimDeclASTNode::DimDeclASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR)
     : name(name), DIM_EXPR(std::move(DIM_EXPR)) {}
 
@@ -630,7 +605,6 @@ void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<DefParamASTNode>("DefParamASTNode");
     reg->add<BasedimDeclASTNode>("BasedimDeclASTNode");
     reg->add<BaseNameItemASTNode>("BaseNameItemASTNode");
-    reg->add<SetbaseDeclASTNode>("SetbaseDeclASTNode");
     reg->add<DimDeclASTNode>("DimDeclASTNode");
 }
 

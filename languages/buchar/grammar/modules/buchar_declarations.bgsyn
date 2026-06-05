@@ -220,14 +220,11 @@
     '.'
     ;
 
-// ── basedim / setbase / dim declarations ─────────────────────────────────────
+// ── basedim / dim declarations ───────────────────────────────────────────────
 //
 // basedim SI = meter kilogram second ampere kelvin mole candela;
 //   Defines a dimensional system named SI with the listed base dimension atoms.
 //   Each atom gets a unit exponent vector in the sem pass.
-//
-// setbase(SI);
-//   Activates SI as the current dimensional context for this compilation unit.
 //
 // dim newton = kilogram * meter / second^2;
 //   Registers a named compound dimension alias in the active system.
@@ -270,15 +267,6 @@
             SETNODEB BASES RA;
             PUSH RB
         }
-    ;
-
-<setbase_decl> =
-    'setbase' '(' $ : {
-            CREATE RA SetbaseDeclASTNode;
-            SETA system_name $;        // capture system name ✓
-            PUSH RA
-        }
-    ')' ';'
     ;
 
 <dim_decl> =
@@ -642,7 +630,6 @@
 <top_decl> =
     <uses_decl>
     , <basedim_decl>
-    , <setbase_decl>
     , <dim_decl>
     , <prefix_decl>
     , <rules_decl>
