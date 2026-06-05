@@ -218,8 +218,8 @@ void TupleLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
-TupleUnpackASTNode::TupleUnpackASTNode(const std::string& declare, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
-    : declare(declare), TARGETS(std::move(TARGETS)), VALUE(std::move(VALUE)) {}
+TupleUnpackASTNode::TupleUnpackASTNode(const std::string& declare, const std::string& mutability, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
+    : declare(declare), mutability(mutability), TARGETS(std::move(TARGETS)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)) {}
 
 void TupleUnpackASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -242,6 +242,25 @@ void TupleUnpackASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
+        "mutability",
+        [](void* obj, const std::string& txt) {
+            static_cast<TupleUnpackASTNode*>(obj)->mutability = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<TupleUnpackASTNode*>(obj)->mutability;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<TupleUnpackASTNode*>(obj)->mutability = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<TupleUnpackASTNode*>(obj)->mutability;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
         "TARGETS",
         {}, {},
         [](void* obj, void* ValuePtr) {
@@ -251,6 +270,23 @@ void TupleUnpackASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->TARGETS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<TupleUnpackASTNode*>(obj)->TYPE;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

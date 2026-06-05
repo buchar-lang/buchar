@@ -152,6 +152,10 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       return (ty->arraySize > 0) ? C.B.typePtr(C.B.typeF64()) : C.B.typeF64();
     case ::bucle::sem::TypeKind::Expression:
       return C.B.typePtr(C.B.typeI8()); // opaque AST pointer (BUCHAR-3)
+    case ::bucle::sem::TypeKind::StaticArray:
+      // Static array: pointer to element-zero of a contiguous alloca.
+      if (!ty->params.empty()) return C.B.typePtr(bir_type(C, ty->params[0]));
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::Tuple: {
       std::vector<Type*> elemBirTypes;
       elemBirTypes.reserve(ty->params.size());

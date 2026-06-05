@@ -90,15 +90,19 @@ public:
 
 class TupleUnpackASTNode : public ::bucle::ast::ReflectableASTNode<TupleUnpackASTNode> {
     std::string declare;
+    std::string mutability;
     std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
 public:
-    TupleUnpackASTNode() : declare(""), TARGETS(nullptr), VALUE(nullptr) {}
-    TupleUnpackASTNode(const std::string& declare, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    TupleUnpackASTNode() : declare(""), mutability(""), TARGETS(nullptr), TYPE(nullptr), VALUE(nullptr) {}
+    TupleUnpackASTNode(const std::string& declare, const std::string& mutability, std::unique_ptr<::bucle::ast::BaseASTNode> TARGETS, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_declare() const noexcept { return declare; }
+    const std::string& get_mutability() const noexcept { return mutability; }
     const ::bucle::ast::BaseASTNode* get_TARGETS() const noexcept { return TARGETS.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
 
     BUCHAR_ACCEPT()

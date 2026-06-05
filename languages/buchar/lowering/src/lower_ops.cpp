@@ -15,8 +15,10 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
+#include <algorithm>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 using namespace bucle::bir;
 
@@ -69,6 +71,21 @@ static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
   for (auto& f : M.funcs)
     if (f.name == name) return const_cast<::bucle::bir::Function*>(&f);
   return nullptr;
+}
+
+static std::vector<const ::bucle::ast::BaseASTNode*> collect_sequence_items(
+    const ::bucle::ast::BaseASTNode* head) {
+  std::vector<const ::bucle::ast::BaseASTNode*> items;
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const auto* cur = head;
+  while (cur && seen.insert(cur).second) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    cur->getField("ITEM", item);
+    if (!item) cur->getField("VALUE", item);
+    if (item) items.push_back(item);
+    cur = child_field(*cur, "NEXT");
+  }
+  return items;
 }
 
 // Check whether a node is an expression (routes to lowerExprCallback).
@@ -161,6 +178,21 @@ void impl_buchar_lower_value_decl(
   if (!semType && sym->declaredType) semType = sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
+  // StaticArray: allocate the backing contiguous buffer (N × elemType) in the
+  // entry block and let C.slots[sym] point at element 0.
+  if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
+      && !semType->params.empty()) {
+    ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
+    long long total = semType->arraySize > 0 ? semType->arraySize : 1;
+    ValueId countV  = C.B.const_i64(total);
+    ValueId slot = C.B.alloca_array_hoisted(elemTy, countV,
+                                             &C.currentFn->blocks.front(),
+                                             C.allocaInsertIdx);
+    C.slots[sym] = slot;
+    // Static arrays start uninitialised (like C). No VALUE node to lower.
+    return;
+  }
+
   // Hoist alloca into the entry block at the tracked insertion index so that
   // variable declarations after control-flow statements (while/for/if) still
   // produce valid IR (allocas must precede any branch or phi).
@@ -175,6 +207,47 @@ void impl_buchar_lower_value_decl(
     auto it = C.val.find(valNode);
     if (it != C.val.end() && it->second != kNoValue)
       C.B.store_ty(birType, slot, it->second);
+  }
+}
+
+void impl_buchar_lower_grouped_value_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& namesField,
+    const std::string& typeField,
+    const std::string& valuesField) {
+
+  if (!C.S || !C.currentFn || !C.B.BB) return;
+
+  const auto names = collect_sequence_items(child_field(node, namesField));
+  const auto values = collect_sequence_items(child_field(node, valuesField));
+  const auto* typeNode = child_field(node, typeField);
+  const ::bucle::sem::Type* fallbackType = nullptr;
+  if (typeNode) {
+    auto tit = C.S->resolvedType.find(typeNode);
+    if (tit != C.S->resolvedType.end()) fallbackType = tit->second;
+  }
+
+  const std::size_t count = std::min(names.size(), values.size());
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto* nameNode = names[i];
+    const auto* valueNode = values[i];
+    if (!nameNode || !valueNode) continue;
+
+    auto symIt = C.S->resolvedSymbol.find(nameNode);
+    if (symIt == C.S->resolvedSymbol.end() || !symIt->second) continue;
+    const auto* sym = symIt->second;
+    const ::bucle::sem::Type* semType = sym->declaredType ? sym->declaredType : fallbackType;
+    ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+
+    ValueId slot = C.B.alloca_ty_hoisted(
+        birType, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    C.slots[sym] = slot;
+
+    if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+    auto vit = C.val.find(valueNode);
+    if (vit != C.val.end() && vit->second != kNoValue)
+      C.B.store_ty(birType, slot, vit->second);
   }
 }
 
@@ -500,6 +573,82 @@ void impl_buchar_lower_using(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_subscript
+// Handles a[i] for 1-D static arrays, and a[i, j, ...] (via multiple
+// chained subscript nodes) for N-D. Computes a flat GEP offset, stores the
+// element address in C.addr[node] (for LHS use) and the loaded value in
+// C.val[node] (for RHS use). Non-static-array objects fall through as noops.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_subscript(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& objectField,
+    const std::string& indexField) {
+
+  if (!C.S || !C.lowerExprCallback) return;
+
+  const auto* objNode   = child_field(node, objectField);
+  const auto* idxNode   = child_field(node, indexField);
+  if (!objNode || !idxNode) return;
+
+  // Determine the element type and base pointer from the object.
+  // The object's sem type must be StaticArray.
+  const ::bucle::sem::Type* objSemTy = nullptr;
+  {
+    // Resolve via the symbol's declared type (covers identifier references).
+    const ::bucle::sem::Symbol* sym = nullptr;
+    auto sit = C.S->resolvedSymbol.find(objNode);
+    if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
+    if (sym) objSemTy = sym->declaredType;
+    if (!objSemTy) {
+        auto tit = C.S->resolvedType.find(objNode);
+        if (tit != C.S->resolvedType.end()) objSemTy = tit->second;
+    }
+  }
+
+  if (!objSemTy || objSemTy->kind != ::bucle::sem::TypeKind::StaticArray
+      || objSemTy->params.empty()) {
+    // Not a static array — leave noop (C.val[node] unset).
+    return;
+  }
+
+  ::bucle::bir::Type* elemTy = sem_to_bir(C, objSemTy->params[0]);
+
+  // Lower the object to obtain the base pointer from C.slots (do NOT load it).
+  const ::bucle::sem::Symbol* arrSym = nullptr;
+  {
+    auto sit = C.S->resolvedSymbol.find(objNode);
+    if (sit != C.S->resolvedSymbol.end()) arrSym = sit->second;
+  }
+  ValueId basePtr = (arrSym && C.slots.count(arrSym)) ? C.slots.at(arrSym) : kNoValue;
+  if (basePtr == kNoValue) {
+    // Fallback: lower the object expression and use its value as a pointer.
+    C.lowerExprCallback(objNode);
+    auto vit = C.val.find(objNode);
+    if (vit != C.val.end()) basePtr = vit->second;
+  }
+  if (basePtr == kNoValue) return;
+
+  // Lower index expression.
+  C.lowerExprCallback(idxNode);
+  ValueId idxV = kNoValue;
+  {
+    auto iit = C.val.find(idxNode);
+    if (iit != C.val.end()) idxV = iit->second;
+  }
+  if (idxV == kNoValue) return;
+
+  // For N-D arrays, the caller already provides a flat scalar index
+  // (multi-dimensional indexing is desugared via the grammar into chained
+  // SubscriptASTNode or a pre-computed flat offset by the language user).
+  // Simple GEP: base[idxV].
+  ValueId elemPtr = C.B.gep(elemTy, basePtr, idxV);
+
+  // Expose both the address (for assignment target) and the loaded value.
+  C.addr[&node] = elemPtr;
+  C.val[&node]  = C.B.load_ty(elemTy, elemPtr);
+}
+
 // impl_buchar_lower_rebase
 // Shadow-variable approach: for each tracked quantity in the using-scope
 // inventory, compute the conversion factor, store the converted value in a

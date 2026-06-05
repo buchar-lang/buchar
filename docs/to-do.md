@@ -5,6 +5,307 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ---
 
+## Ongoing
+
+---
+
+### BUCHAR declarations completion - grouped declarations and tuple unpack variants
+
+Scope: complete the explicit declaration forms that preserve clear mutability
+and avoid assignment/declaration ambiguity. Do not introduce default immutable
+declarations without `let`; BUCHAR declarations must state mutability through
+`let` or `var`.
+
+Canonical sources:
+- Grammar: `languages/buchar/grammar/modules/buchar_declarations.bgsyn`
+- Statement fallback interactions: `languages/buchar/grammar/modules/buchar_statements.bgsyn`
+- Tuple literal expression grammar: `languages/buchar/grammar/modules/buchar_expressions.bgsyn`
+- AST contract: `languages/buchar/ast/buchar_ast.json`
+- Semantic contract: `languages/buchar/sem/buchar_sem.json`
+- Semantic hooks: `languages/buchar/sem/src/json_hooks.cpp`
+- Semantic hook declarations: `languages/buchar/sem/include/bucle/langs/buchar/sem/json_hooks.hpp`
+- Lowering contract: `languages/buchar/lowering/buchar_lower.json`
+- BUCHAR Tier C lowering ops: `languages/buchar/lowering/src/lower_ops.cpp`
+- BUCHAR dynamic lowering dispatcher: `languages/buchar/lowering/src/dynamic_lowerer.cpp`
+- BUCHAR lowering declarations: `languages/buchar/lowering/include/bucle/langs/buchar/lowering/lower_ops.hpp`
+- Hardcoded lowerer emitter supplement: `src/gen/emit_lower_package.cpp`
+- Tests: `tests/buchar/sem/` and `tests/buchar/harness/run_compile.py`
+
+Accepted declaration forms for this phase:
+
+```buchar
+var a, b, c: T = va, vb, vc;
+let a, b, c: T = va, vb, vc;
+let (a, b) := tuple_value;
+var (a, b): tuple[T1, T2] = tuple_value;
+let (a, b): tuple[T1, T2] = tuple_value;
+```
+
+Rejected forms for this phase:
+
+```buchar
+a: T = v;
+a := v;
+a, b: T = va, vb;
+a, b := va, vb;
+var a, b := va, vb;
+let a, b := va, vb;
+var a, b := tuple_value;
+let a, b := tuple_value;
+var a, b: T = single_value;
+let a, b: T = single_value;
+```
+
+Rationale:
+- `name = expr;` is assignment to an existing mutable variable.
+- Declarations must not be visually confusable with assignment.
+- Grouped typed declarations require one initializer per declared name.
+- Tuple unpacking remains syntactically explicit through parentheses.
+- Grouped type inference without parentheses is rejected to prevent confusion
+  with tuple unpacking and multi-value expression syntax.
+
+#### Implementation Plan
+
+1. Grammar substrate
+
+Add a BUCHAR identifier-sequence helper modeled after PASCALLI's
+`<variables_sequence>`, but using BUCHAR `IdentifierASTNode` and roles:
+
+- `let` grouped names: mark identifiers with role `let_name`.
+- `var` grouped names: mark identifiers with role `var_name`.
+- tuple declaration targets: keep or extend role `tuple_target_decl` so
+  `resolve_names` skips declaration targets.
+
+Add an expression-sequence helper for grouped initializers:
+
+- parse `<expr> [ ',' <expr> ]*`
+- build a `SequenceItemASTNode` chain under a `VALUES` child
+- do not reinterpret a single expression as a tuple unpack source
+
+Keep the existing single declaration forms intact:
+
+```buchar
+var a: T = v;
+let a: T = v;
+var a := v;
+let a := v;
+var (a, b) := tuple_value;
+```
+
+Extend grammar dispatch:
+
+- after `var <ident>`, fork on `,`, `:`, or `:=`
+- after `let <ident>`, fork on `,`, `(`, `:`, or `:=`
+- after `var (` / `let (`, parse tuple declaration forms separately
+- do not add `<ident_led_stmt>` alternatives for bare default immutable
+  declarations
+
+2. AST contract
+
+Add one grouped declaration node:
+
+```text
+GroupedValueDeclASTNode
+  mutability: scalar string
+  NAMES: child
+  TYPE: child
+  VALUES: child
+```
+
+Use `mutability = "true"` for `var` and `"false"` for `let`.
+
+For typed tuple unpack declarations, extend `TupleUnpackASTNode` rather than
+introducing a second tuple-unpack node:
+
+```text
+TupleUnpackASTNode
+  declare: scalar string
+  mutability: scalar string
+  TARGETS: child
+  TYPE: child
+  VALUE: child
+```
+
+Existing `var (a, b) := expr;` should set:
+
+```text
+declare = "true"
+mutability = "true"
+TYPE = null
+```
+
+New `let (a, b) := expr;` should set:
+
+```text
+declare = "true"
+mutability = "false"
+TYPE = null
+```
+
+New typed tuple declaration forms should set `TYPE` to the parsed
+`TupleTypeASTNode`.
+
+3. Semantic declaration collection
+
+Add a `collect_decls` rule for `GroupedValueDeclASTNode` that calls a new
+BUCHAR hook:
+
+```text
+hook_buchar_declare_grouped_value
+```
+
+The hook must:
+
+- collect `NAMES`
+- declare each name in the enclosing scope
+- use `SymbolKind::Variable` for both `var` and `let`
+- set each symbol's `isMutable` flag to match the declaration
+- bind each identifier node to its declared symbol in `resolvedSymbol`
+- report duplicate declaration errors through existing semantic helper behavior
+  where possible
+
+Update `hook_buchar_declare_tuple_unpack`:
+
+- keep `declare != "true"` as non-declaration assignment
+- read `mutability`
+- declare targets as mutable variables for `var`
+- declare targets as immutable variables for `let` by setting `isMutable=false`
+- preserve existing behavior for older generated ASTs where `mutability` is absent
+  by treating absent mutability as `"true"` for compatibility with current
+  `var (a, b) := expr;`
+
+4. Semantic type resolution and validation
+
+Add a `resolve_types` rule for `GroupedValueDeclASTNode` that calls:
+
+```text
+hook_buchar_resolve_grouped_value_types
+```
+
+The hook must:
+
+- collect `NAMES` and `VALUES`
+- require `names.size() == values.size()`
+- emit a semantic error when counts differ
+- require `TYPE` to be present in this phase
+- propagate the resolved `TYPE` to every name and symbol
+- record the grouped declaration node's type if useful for diagnostics
+- compare every initializer's resolved type with the declared type using the
+  same compatibility policy already used by BUCHAR assignments/declarations
+
+Update `hook_buchar_resolve_tuple_unpack_types`:
+
+- if `TYPE` is present, require it to resolve to `TypeKind::Tuple`
+- if `VALUE` is present, require its resolved type to be `TypeKind::Tuple`
+- require target count to equal tuple element count
+- if both declared tuple type and value tuple type are present, require equal
+  arity and compatible element types
+- propagate each tuple element type to the matching target and symbol
+- report semantic errors for non-tuple RHS, non-tuple annotation, or arity
+  mismatch
+
+5. Lowering contract and Tier C op coverage
+
+Add a BUCHAR Tier C statement opcode:
+
+```text
+buchar_lower_grouped_value_decl
+```
+
+Update all required Tier C sites atomically:
+
+- `languages/buchar/lowering/buchar_lower.json`
+- `languages/buchar/lowering/src/lower_ops.cpp`
+- `languages/buchar/lowering/src/dynamic_lowerer.cpp`
+- `languages/buchar/lowering/include/bucle/langs/buchar/lowering/lower_ops.hpp`
+- `src/gen/emit_lower_package.cpp`
+
+The lowering op should:
+
+- iterate `NAMES` and `VALUES` in lockstep
+- get each target symbol from `sem.resolvedSymbol`
+- use the resolved symbol type, falling back to the declaration `TYPE`
+- allocate one hoisted slot per symbol
+- lower each value expression independently
+- store each value into its corresponding slot
+- stop lowering after semantic validation errors are already reported
+
+Update tuple-unpack lowering only if needed:
+
+- current `impl_buchar_lower_tuple_unpack` already allocates missing slots for
+  declaration form
+- ensure typed tuple declarations work because semantics assigned each target
+  symbol a concrete tuple element type before lowering
+- no runtime distinction is required between mutable and immutable targets
+
+6. Regeneration
+
+After changing grammar, AST, sem JSON, or lower JSON:
+
+```powershell
+bucle gen --language buchar
+bucle submit --language buchar --what all
+```
+
+Do not leave final fixes only in `out/generated/`.
+
+7. Tests
+
+Add positive compile parity tests under `tests/buchar/sem/`:
+
+- grouped mutable typed declaration:
+  `var a, b, c: int = 1, 2, 3;`
+- grouped immutable typed declaration:
+  `let a, b, c: int = 1, 2, 3;`
+- tuple immutable inferred unpack:
+  `let (a, b) := returns_tuple();`
+- tuple mutable typed unpack:
+  `var (a, b): tuple[int, int] = returns_tuple();`
+- tuple immutable typed unpack:
+  `let (a, b): tuple[int, int] = returns_tuple();`
+
+Add negative or compile-error coverage if the current harness supports it
+without broad infrastructure work; otherwise document as follow-up:
+
+- grouped typed declaration with count mismatch
+- grouped inferred declaration without parentheses
+- default immutable declaration without `let`
+- typed tuple annotation with wrong arity
+- typed tuple annotation with incompatible element type
+
+8. Validation
+
+Run the narrow BUCHAR parity harness:
+
+```powershell
+python tests/buchar/harness/run_compile.py
+```
+
+For parser-only failures while developing grammar, first use the narrow parse or
+compile case through `bucle` in both modes. Final validation must prove
+dynamic == hardcoded behavior for all added positive cases.
+
+If generator or JSON behavior changes unexpectedly, run the full schema-v2
+idempotence check:
+
+```powershell
+python tests/harness/python/check_regen_idempotence.py
+```
+
+#### Locked Decisions
+
+- No default immutable declaration syntax in this phase.
+- No grouped type-inferred declaration syntax in this phase.
+- Grouped typed declarations require equal name and initializer counts.
+- Tuple unpack declaration syntax uses parentheses and may be mutable or
+  immutable.
+- Typed tuple unpack declarations are accepted when the annotation is a tuple
+  type and arity/type checks pass.
+- Dynamic and hardcoded paths must remain equivalent from the first submitted
+  implementation.
+
+---
+
 ## Planned
 
 ---
@@ -30,329 +331,82 @@ BUCHAR-2a complete — see `done.md`.
 
 ---
 
-#### BUCHAR-2a — (complete — see `done.md`)
+#### BUCHAR-2a — complete — see `done.md`
 
 Concept document: `docs/languages/buchar/physical_units_concept.md`
-
-**Design decisions locked:**
-
-- DG-1 (scope): `using NAME:` is a true lexical scope. Variables declared inside are not accessible outside.
-- DG-2 (rebase): `rebase TARGET:` is bidirectional. On entry, shadow variables hold the converted values. On exit, shadow values are back-converted to the source system and written to the original slots — modifications made inside the block persist.
-- DG-3 (rule syntax): Inside `rebase TARGET:`, left-hand side is the bare source dimension name; right-hand side uses the qualified `TARGET.dim_name` form.
-- DG-4 (expression): `expression[D]` variables require an active `using` scope.
-- DG-5 (conversion completeness): Missing conversion rules are compile-time errors.
-- DG-6 (quantity arrays): `quantity[D, n]` 1-D array type is included in BUCHAR-2a, backed by `array[f64]`.
-- Keywords: `using` / `rebase` / `rule` / `prefix` / `rules SRC -> DST:`.
-- `print(quantity)` inside `using` always shows the canonical unit: `5. [kg]`.
-- `dim` and `prefix` declarations are top-level — they do NOT require a `using` block.
-- `rules SRC -> DST:` is a top-level declaration; `rebase` uses pre-loaded rules implicitly.
+Design decisions DG-1 through DG-6 locked; all 8 sub-phases (2a-1 through 2a-8) implemented and validated. Tests t48–t57 pass.
 
 ---
 
-##### 2a-1 — `prefix` declaration and scale factors in `PhysicalQuantity` type
-
-Introduce `prefix NAME = FACTOR;` as a new top-level declaration. Extend the
-`PhysicalQuantity` type to carry a `scale` factor and `canonicalName` string.
-These additions enable prefixed units (`km`, `mm`, `mg`) and proper unit printing.
-
-**Grammar:**
-
-```text
-'prefix' <ident> '=' # ';'  →  PrefixDeclASTNode { name:scalar, factor:scalar }
-```
-
-Extend `<dim_expr>` to allow a prefix name or a numeric literal as a scale
-multiplier at the left of a multiplication:
-
-```text
-kilo * meter   →  DimScaleASTNode { SCALE:PrefixRef or NumLit, BASE:dim_expr }
-3600 * second  →  DimScaleASTNode { SCALE:NumLit(3600), BASE:DimNameASTNode }
-```
-
-New AST nodes: `PrefixDeclASTNode { name:scalar, factor:scalar }`,
-`DimScaleASTNode { SCALE:child, BASE:child }`.
-
-**`sem::Type` changes:**
-
-Add two fields to `sem::Type` (or to the PhysicalQuantity-specific data):
-
-- `scale: double` — scale factor relative to the base units of the active system (default 1.0).
-- `canonicalName: std::string` — the human-readable alias used for printing (e.g. `"km"`, `"newton"`).
-
-`hook_buchar_declare_dim` updated: if the dim expression contains a `DimScaleASTNode`, evaluate the numeric factor and store it in the resulting PhysicalQuantity type's `scale` field.
-
-`hook_buchar_resolve_dim_type` / `hook_buchar_resolve_primitive_as_dim` updated: propagate `scale` and `canonicalName` from the named alias into the resolved type.
-
-**Sem context:**
-
-New `sem::Context` field: `dimPrefixes: map<string, double>` (populated by `hook_buchar_declare_prefix`).
-
-New sem hook: `hook_buchar_declare_prefix` called from `collect_decls` for `PrefixDeclASTNode`.
-
-New test case: `t48_prefix_dim` — declare `prefix kilo = 1e3; dim km = kilo * meter;` and verify `km` resolves with scale 1000 and canonical name `"km"`.
+BUCHAR-CORE complete — see `done.md`.
 
 ---
 
-##### 2a-2 — Replace `setbase` with `using NAME: body .`
+#### BUCHAR-3 — Symbolic expressions and Symbolic VM (milestone 1 complete)
 
-Remove `setbase` from the grammar and introduce `using` as the dimensional scope.
-`basedim`, `dim`, and `prefix` declarations remain top-level and are NOT restricted
-to `using` blocks — they are available file-wide once declared.
+Scope: symbolic expression declarations, symbolic operators (`@d`, `@simplify`),
+Symbolic VM stage (S2), numeric evaluation. Milestone 1 reference program
+compiles and produces correct output.
 
-**Grammar:**
+- `let name(formals): dim_type = expr;` — symbolic expression declaration
+- Formal variable vs. captured constant distinction in the semantic pass
+- Symbolic VM stage (S2): dedicated pre-lowering pass that walks the AST,
+  eliminates `@...` nodes by computing their symbolic results, and produces
+  a clean AST for BIR lowering
+  - `@d[x]` — partial derivative (polynomial and product/chain rule)
+  - `@d[x:n]` — nth derivative
+  - `@simplify` — algebraic simplification to canonical polynomial form
+- Symbolic call as substitution: `name(arg_exprs)` where callee is a symbolic
+  expression resolves as symbolic substitution, not runtime call
+- Zero-argument symbolic expressions lower to compile-time constants
+- Numeric evaluation: `f(concrete_values)` evaluates a symbolic expression
+  numerically (result is `float` / `quantity`)
+- Pipeline operator `|>` desugared to nested prefix application in the parser
 
-```text
-using <ident> ':' <stmt_list> '.'  →  UsingDeclASTNode { system_name:scalar, BODY:child }
-```
-
-New AST node: `UsingDeclASTNode { system_name:scalar, BODY:child }`.
-Remove `SetbaseDeclASTNode` (or keep as noop stub for a deprecation cycle).
-
-**Sem:**
-
-- `build_scopes`: `using_scope` rule creates a block scope for `UsingDeclASTNode`.
-- `collect_decls` rule `declare_using_context`: validates `system_name` refers to a declared `basedim`; pushes onto `sem.activeDimSystemStack` (replaces the current single `activeDimSystem` field — stack supports nested `using` blocks).
-- `var`/`let` with a PhysicalQuantity type annotation outside any active `using` scope → compile-time error.
-- `rebase` outside a `using` scope → compile-time error.
-- `expression[D]` outside a `using` scope → compile-time error.
-
-**Lowering:**
-
-`UsingDeclASTNode` → body lowered normally; no BIR emitted for the scope boundary.
-
-New test cases:
-
-- `t49_using_scope_basic` — `using SI:` wrapping; verify dim checking works; existing t17–t23 patterns must pass.
-- `t50_using_scope_boundary` — `harness.skip`; quantity variable declared inside `using` not accessible outside fires a compile error.
-
-Validation: update t17–t23 to use `using SI:` instead of `setbase(SI)`.
+Validation: reference program (contract Section 12) compiles, runs, and produces
+the correct numeric values for `equilibriumForce` and `effectiveStiffness`.
+Parity harness passes (dynamic == hardcoded).
 
 ---
 
-##### 2a-3 — `quantity[D, n]` 1-D array type
+#### BUCHAR-4 — Full symbolic operator set and @eval
 
-Extend the `quantity` type to support an optional fixed-size 1-D shape parameter,
-backed by `array[f64]`.
+Scope: remaining symbolic operators; `@eval` partial application.
 
-**Grammar:**
-
-```text
-'quantity' '[' <dim_expr> ',' # ']'  →  QuantityArrayTypeASTNode { DIM_EXPR:child, size:scalar }
-```
-
-New AST node: `QuantityArrayTypeASTNode { DIM_EXPR:child, size:scalar }`.
-
-**Sem:**
-
-Add `arraySize: long long` field to `sem::Type` (0 = scalar). New hook
-`hook_buchar_resolve_quantity_array_type` sets `arraySize` and evaluates the
-dimension expression as for scalar quantities. Binary op dimension checking:
-element-wise; both operands must have the same shape and the same dimension.
-
-**Lowering:**
-
-`sem_to_bir` for PhysicalQuantity with `arraySize > 0` → `typePtr(typeF64())`
-backed by ARC-managed `array[f64]` of the given size.
-
-New test case: `t51_quantity_array` — compile-only; `var vel: quantity[meter/second, 3]` inside `using SI:`.
+- `@int[x]`, `@int[x=a..b]` — indefinite and definite integral
+- `@expand`, `@factor`, `@canonical`
+- `@substitute[x=a, ...]` — explicit substitution
+- `@series[x=p, order=n]` — Taylor expansion
+- `@text`, `@latex` — symbolic expression → string
+- `@units`, `@dimension` — infer/check unit/dimension
+- `@eval[bindings] expr` — named full evaluation (Form B) and partial
+  application (Form C): partial subset of free variables → new symbolic expression
 
 ---
 
-##### 2a-4 — `expression[D]` first-class type
+#### BUCHAR-5 — Collections, module system, and scientific stdlib
 
-Introduce `TypeKind::Expression` so symbolic expressions are a first-class
-typed value, not just a declaration form. Required by BUCHAR-3's Symbolic VM.
+Concept documents:
+- `docs/languages/buchar/dynamic_arrays_concept.md`
+- `docs/languages/buchar/lists_concept.md`
+- Language contract Sections 9, 10, 11
 
-**Grammar:**
+**Note:** `unsafe: <block> .` is intentionally excluded from this phase.
 
-```text
-'expression' '[' <dim_expr> ']'  →  ExpressionTypeASTNode { DIM_EXPR:child }
-```
+Sub-phases and recommended implementation order:
+5-1 → 5-2 → 5-3 → 5-3b → 5-7 → 5-4 → 5-5 → 5-6 → 5-8 → 5-9 → 5-10
 
-New AST node: `ExpressionTypeASTNode { DIM_EXPR:child }`.
-
-**Sem:**
-
-`TypeKind::Expression` added to `sem/type.hpp`. `params[0]` = result PhysicalQuantity
-type; `params[1..n]` = formal parameter types. New rule `expression_type_resolve`
-with `hook_buchar_resolve_expression_type`. `LetSymbolicDeclASTNode` gets
-`TypeKind::Expression` instead of `TypeKind::Function`.
-
-**Lowering:**
-
-`ExpressionTypeASTNode` → noop; symbolic computation is BUCHAR-3.
-
-New test case: `t52_expression_type` — compile-only; `let f: expression[joule]` inside `using SI:`.
+Grammar substrate from BUCHAR-CORE-G already provides: `array[T]`, `view[T]`,
+`list[T]`, `set[T]` type syntax and constructor expressions as AST stubs that
+lower to noop. Each sub-phase below upgrades the relevant stubs to real
+implementations.
 
 ---
 
-##### 2a-5 — `rules SRC -> DST:` top-level conversion declaration
+##### 5-1 — `uses` module system
 
-Introduce a top-level declaration that pre-registers unit-conversion factors
-between two dimensional systems. These rules are used implicitly by `rebase`.
-
-**Semantics:** `SRC` = what you know (on the **right-hand side** of each rule);
-`DST` = where you are going (on the **left-hand side**). Each rule defines
-one DST base dimension in terms of SRC:
-
-```text
-rule DST.base_dim = factor * SRC.base_dim
-```
-
-**Grammar:**
-
-```text
-'rules' <ident> '->' <ident> ':' <rule_list> '.'
-  →  RulesDeclASTNode { source_name:scalar, target_name:scalar, RULES:child }
-
-rule <ident> '=' <expr> ';'
-  →  ConversionRuleASTNode { dst_dim:scalar, FACTOR:child }
-```
-
-`<ident>` on the LHS names a DST base dimension. The RHS `<expr>` is a
-constant-foldable expression using numeric literals, `prefix` names, and
-qualified `SRC_system.dim_name` references. Example: inside `rules SI -> CGS:`,
-`SI.meter` and `SI.kilogram` are valid RHS references.
-
-New AST nodes: `RulesDeclASTNode { source_name:scalar, target_name:scalar, RULES:child }`,
-`ConversionRuleASTNode { dst_dim:scalar, FACTOR:child }`.
-
-**Sem:**
-
-New `sem::Context` field: `conversionRules: map<(src,dst), map<string,double>>` —
-keyed by `(source_system, target_system)`, maps each **DST** base dimension name
-to the numeric `factor` such that `1 DST.dim = factor × SRC.base_unit`.
-
-New hook `hook_buchar_declare_rules`: validates `source_name` and `target_name` are
-known `basedim` systems; evaluates each rule's FACTOR using constant folding;
-populates `sem.conversionRules[(source_name, target_name)]`.
-
-**Lowering:** `RulesDeclASTNode` → noop; rules are compile-time only.
-
-New test case: `t53_rules_decl` — compile-only; declares `rules SI -> CGS:` with
-full rules, verify no errors.
-
----
-
-##### 2a-6 — `rebase DST:` with implicit rule lookup and shadow variables
-
-Implement the unit-conversion scope. Rules come from imported `rules` declarations
-(implicit lookup); inline `rule` overrides are also accepted and take precedence.
-
-**Grammar:**
-
-```text
-rebase <ident> ':' <inline_rule_list_opt> <stmt_list> '.'
-  →  RebaseDeclASTNode { target_name:scalar, RULES:child, BODY:child }
-```
-
-`RULES` is null when no inline overrides are present.
-
-New AST node: `RebaseDeclASTNode { target_name:scalar, RULES:child, BODY:child }`.
-
-**Sem:**
-
-`collect_decls` rule `declare_rebase`:
-
-1. Validates `target_name` refers to a declared `basedim`.
-2. Looks up `sem.conversionRules[(active_system, target_name)]`. If missing and no inline rules provided → compile-time error ("no conversion rules defined for SRC → DST").
-3. Merges inline `rule` overrides on top of the pre-loaded rules.
-4. Validates that ALL base dimensions of the active system have a rule (DG-5: strict).
-5. Stores the merged rule set on the `RebaseDeclASTNode`'s sem annotation for use by the lowering.
-
-**Lowering — shadow variable approach:**
-
-New Tier C op `buchar_lower_rebase`:
-
-1. Before the BODY: for each `quantity` symbol in the enclosing `using` inventory, compute the total conversion factor using the rule direction `1 DST.dim = rule_factor × SRC.dim`, which gives a SRC→DST multiplier of `1/rule_factor` per base dim. Total factor = `symbol.type.scale × product_over_base_dims((1/rule_factor_i)^exponent_i)`. Alloca a shadow f64 slot, store `original_val × total_factor` into it, set the shadow's canonical unit name to the DST rule's LHS dim name, and replace `C.slots[sym]` with the shadow slot.
-2. Lower BODY normally with shadow slots in effect.
-3. After BODY: restore all `C.slots[sym]` to the original slots. Shadow allocas are simply abandoned (they were hoisted; LLVM discards the alloca via DCE).
-4. For `quantity[D, n]` arrays: element-wise multiplication on the backing `array[f64]`.
-
-**Sem context for shadow unit names:**
-
-During the `rebase` block, the canonical unit name of each quantity switches to
-the target system's alias. `print(mass)` inside `rebase CGS:` outputs `5000. [gram]`.
-After the block, the original name is restored.
-
-New test cases:
-
-- `t54_rebase_basic` — functional: `using SI:` declares mass (5 kg) and distance (3 m); `rebase CGS:` block prints 5000 [gram] and 300 [centimeter]; after block prints 5 [kilogram] and 3 [meter].
-- `t55_rebase_missing_rule` — `harness.skip`; `rebase` with no loaded rules fires a compile error.
-
----
-
-##### 2a-7 — `print(quantity)` with unit display
-
-Inside a `using` block, `print(x)` where `x` has a `PhysicalQuantity` type
-emits the value followed by the canonical unit name in brackets.
-
-**Sem:**
-
-`set_type_from_builtin_call_table` and `builtinReturnTypes` require no change
-(Print → void). The `print` dispatch in `emit_std_function` gains a new branch:
-when `argTy->kind == TypeKind::PhysicalQuantity`, dispatch to a new keyed function
-`"PrintQuantity"` with two arguments: the f64 value and a compile-time string
-constant containing the canonical unit name.
-
-**BIR/Lowering:**
-
-New BUCHAR runtime helper `buchar_print_quantity(f64 value, ptr unit_name_cstr)`:
-emits `printf("%g [%s]\n", value, unit_name_cstr)`.
-
-The unit name string is resolved at compile time from `argTy->canonicalName` and
-embedded as a `const_cstr` literal in the BIR call.
-
-For compound expression results (e.g. `mass / time` → dimension but no alias):
-the canonical name falls back to the formatted dim-vector string, e.g. `"kilogram*second^-1"`.
-
-**Lowering JSON / buchar_lower.json:**
-
-Add `"PrintQuantity": "buchar_print_quantity"` to `builtinFns` in `CallASTNode`.
-
-New test case: `t56_print_quantity` — `using SI:` prints `5. [kilogram]` and `10. [newton]`.
-
----
-
-##### 2a-8 — Scope protection and quantity inventory
-
-Enforce that `var`/`let` with a quantity-type annotation can only appear inside
-a `using` block. `dim`, `prefix`, and `rules` remain freely top-level.
-
-Each `using` block maintains a `quantityInventory`: the ordered list of
-`quantity`-typed symbols declared directly within it (not in nested `rebase`
-sub-scopes). This is what `rebase` converts.
-
-**Sem context changes:**
-
-New `sem::Context` fields:
-
-- `activeDimSystemStack: vector<string>` — replaces the current single `activeDimSystem` field.
-- `usingInventoryStack: vector<vector<Symbol*>>` — one entry per active `using` scope; each entry grows as `var`/`let` quantity declarations are processed.
-
-`hook_buchar_propagate_name_type` updated: when the declared type resolves to
-`TypeKind::PhysicalQuantity` and `usingInventoryStack` is non-empty, append
-`sym` to `usingInventoryStack.back()`.
-
-Validation in `collect_decls`:
-
-- `VarValueDeclASTNode`/`LetValueDeclASTNode` with a PhysicalQuantity type outside any active `using` scope → error.
-- `RebaseDeclASTNode` outside any active `using` scope → error.
-- `ExpressionTypeASTNode` outside any active `using` scope → error.
-
-New test case: `t57_scope_protection` — `harness.skip`; quantity declared outside `using` fires a compile error.
-
----
-
-##### Validation for BUCHAR-2a
-
-Run order: 2a-1 → 2a-2 → 2a-3 → 2a-4 → 2a-5 → 2a-6 → 2a-7 → 2a-8.
-
-After each sub-phase, run `python tests/buchar/harness/run_compile.py`.
-All existing t17–t23 physical-unit tests must pass throughout (updated to use
-`using` instead of `setbase` at the start of 2a-2).
-
-Final validation: all 55+ harness cases pass; zero drift on `bucle gen` + `bucle submit`.
+Introduce `uses ModuleName;` as BUCHAR's file-based module import statement.
+All top-level names in the imported `.bu` file become visible in the importing
 
 ---
 
@@ -418,6 +472,247 @@ Grammar substrate from BUCHAR-CORE-G already provides: `array[T]`, `view[T]`,
 `list[T]`, `set[T]` type syntax and constructor expressions as AST stubs that
 lower to noop. Each sub-phase below upgrades the relevant stubs to real
 implementations.
+
+---
+
+### BUCHAR-5 roadmap — finalized
+
+11 sub-phases designed, 7 design gates confirmed (DG-5-A through DG-5-G). Full specification in `docs/to-do.md`. Test numbering t58–t93.
+
+| Gate | Decision |
+|---|---|
+| DG-5-A | `array[T,n]` fork-on-comma syntax |
+| DG-5-B | Open-addressing hash table for `set[T]` |
+| DG-5-C | Named keyword `storage=S` for `Matrix[T, storage=S]` |
+| DG-5-D | Compile-time name-based argument reorder |
+| DG-5-E | Export-all module model; `_` prefix = private |
+| DG-5-F | Opaque ARC ptr now; GEP transparent lowering in BUCHAR-6 |
+| DG-5-G | `array[T,n1,n2,...]` static + `ndarray[T,N]` dynamic |
+
+---
+
+### BUCHAR-5 sub-phase 5-2 — partial infrastructure (BLOCKED, not complete)
+
+**Infrastructure already in place (build is clean):**
+
+| Component | Status |
+|---|---|
+| `TypeKind::StaticArray` in `sem/type.hpp`; `arrayDims: vector<long long>` on `sem::Type` | ✓ done |
+| `StaticArrayTypeASTNode { ELEMENT_TYPE, DIMS }`, `DimSizeASTNode { size, NEXT }` in `buchar_ast.json` | ✓ done |
+| `alloca_array_hoisted()` in BIR builder (`builder.hpp`/`.cpp`) | ✓ done |
+| `TypeKind::StaticArray` in core `bir_type()` | ✓ done |
+| `hook_buchar_resolve_static_array_type` in `json_hooks.cpp`; `static_array_type_resolve` in `buchar_sem.json` | ✓ done |
+| `impl_buchar_lower_subscript` — GEP element access, sets `C.addr`+`C.val`; registered Tier C expr op in all three lowering triplets | ✓ done |
+| `impl_buchar_lower_value_decl` — `StaticArray` allocates hoisted contiguous buffer | ✓ done |
+| `<var_type_init_opt>` grammar rule — allows `var a: array[int, 4];` without `= expr` | ✓ done |
+| `QuantityArrayTypeASTNode.SIZE_NODE` child; hook reads `SIZE_NODE.text` | ✓ done |
+
+---
+
+**Blocker 1 — `emit_lower_package.cpp` missing Tier C case**
+
+`bucle gen --language buchar` exits with code 2 during the LOWER generation phase
+because `buchar_lower_subscript` appears in `buchar_lower.json` as a Tier C op
+but `src/gen/emit_lower_package.cpp` has no emitter case for it. This prevents
+the parser rule files (`languages/buchar/parser/src/rules/buchar_types.cpp` etc.)
+from being regenerated — the stable parser is stale from the previous gen run.
+
+**Fix for Blocker 1:**
+
+Open `src/gen/emit_lower_package.cpp`. Find where other BUCHAR Tier C ops are
+emitted (search for `"buchar_lower_aug_assign"` to locate the pattern). Add:
+
+```cpp
+if (opName == "buchar_lower_subscript") {
+    os << "ops::impl_buchar_lower_subscript(C_, node, "
+       << quoted(args.value("objectField", "OBJECT")) << ", "
+       << quoted(args.value("indexField",  "INDEX"))  << ");\n";
+    return;
+}
+```
+
+After adding, rebuild `bucle`. Confirm `bucle gen --language buchar` completes
+without exit code 2 and generates updated `buchar_types.cpp` with a fresh
+timestamp.
+
+---
+
+**Blocker 2 — grammar dimension capture (BGSYN `#` timing)**
+
+**Root cause (confirmed by code inspection):**
+
+In the BGSYN assembler, `PlaceholderHash` resolves to `currentLexeme()` — the
+CURRENT token text BEFORE it is consumed. The code attached to a terminal node
+fires when that terminal matches (before `consume()`).
+
+For the sequence `',' # ']' : { SETA size #; }`:
+- The generator attaches the action to `']'` (the LAST terminal).
+- When the action fires, `currentLexeme()` = `"]"` — not the number.
+
+For `# : { SETA size #; }` as the ONLY terminal in an alternative:
+- The action fires when `#` is current.
+- `currentLexeme()` = the number text — CORRECT.
+
+This is why PASCALLI's `<number> = # : { ... SETA value #; ... }` works: `#` IS
+the last (and only) terminal in the alternative.
+
+**Why previous approaches failed:**
+
+1. `<dim_size_item>` sub-rule — the BGSYN compiler inlines trivial single-terminal
+   rules from Kleene star bodies into the auto-generated `<dim_size_list>` recursive
+   rule, where the action ends up on `']'` instead of `#`.
+
+2. Cross-file reference — the compiler still inlines `<dim_size_item>` in Kleene
+   star bodies regardless of which file it is defined in.
+
+3. `<primary_expr>` in a Kleene star — `<primary_expr>` is also inlined into
+   `<dim_size_list>` when used inside `[ ',' <primary_expr> ]*`.
+
+4. Explicit depth-limited rules (`<array_size_rest>`, etc.) with `<dim_size_item>`
+   — the compiler still recognizes the recursive structure and generates a
+   `<dim_size_list>` that inlines `<dim_size_item>`.
+
+**Fix for Blocker 2 — explicit depth rules WITH `<primary_expr>`:**
+
+The key: `<primary_expr>` is a COMPLEX multi-alternative rule (numbers, strings,
+identifiers, etc.) that the compiler CANNOT inline. Explicit depth-limited rules
+(`<array_size_rest>`, etc.) with `<primary_expr>` as the element parser produce
+proper non-terminal calls (`parse_primary_expr()`) in each depth rule, NOT the
+`<dim_size_list>` pattern.
+
+The grammar change in `buchar_types.bgsyn`:
+
+```bgsyn
+<array_size_opt> =
+    ']' : { ... ArrayTypeASTNode ... }
+    ,
+    ',' <primary_expr> <array_size_rest>
+    ;
+
+<array_size_rest> =
+    ']' : {
+        // 1-D: [elem_type, NumberLiteralASTNode]
+        POP RA;                          // RA = NumberLiteralASTNode
+        CREATE RB SequenceItemASTNode;
+        SETNODEB ITEM RA;
+        POP RC;                          // RC = elem_type
+        CREATE RD StaticArrayTypeASTNode;
+        SETNODED ELEMENT_TYPE RC;
+        SETNODED DIMS RB;
+        PUSH RD
+    }
+    ,
+    ',' <primary_expr> <array_size_rest2>
+    ;
+
+<array_size_rest2> =
+    ']' : {
+        // 2-D: [elem_type, num1, num2]
+        POP RA;                          // dim2
+        CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;
+        POP RA;                          // dim1
+        CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
+        POP RA;                          // elem_type
+        CREATE RD StaticArrayTypeASTNode;
+        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RC;
+        PUSH RD
+    }
+    ,
+    ',' <primary_expr> <array_size_rest3>
+    ;
+
+<array_size_rest3> =
+    ']' : {
+        // 3-D: [elem_type, num1, num2, num3]
+        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;    // seq3
+        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;  // seq2
+        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA; SETNODEB NEXT RC;  // seq1
+        POP RA;
+        CREATE RD StaticArrayTypeASTNode;
+        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RB;
+        PUSH RD
+    }
+    ,
+    ',' <primary_expr> ']' : {
+        // 4-D: [elem_type, num1, num2, num3, num4]
+        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;
+        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
+        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA; SETNODEB NEXT RC;
+        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
+        POP RA;
+        CREATE RD StaticArrayTypeASTNode;
+        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RC;
+        PUSH RD
+    }
+    ;
+```
+
+Why this works:
+- `<primary_expr>` is called as a NON-TERMINAL at each depth level.
+- Inside `parse_primary_expr()`, the number alternative `# : { CREATE NumberLiteralASTNode; SETA value #; PUSH }` fires correctly AT the number token.
+- No Kleene star → no `<dim_size_list>` → no inlining of the action.
+- `NumberLiteralASTNode.text` (or `.value`) gives the actual integer.
+
+Same pattern for `<quantity_size_opt>`:
+```bgsyn
+<quantity_size_opt> =
+    ',' <primary_expr> ']' : {
+        POP RB;   // RB = NumberLiteralASTNode
+        POP RA;   // RA = dim_expr
+        CREATE RC QuantityArrayTypeASTNode;
+        SETNODEC DIM_EXPR RA;
+        SETNODEC SIZE_NODE RB;
+        PUSH RC
+    }
+    ,
+    ']' : { ... QuantityTypeASTNode ... }
+    ;
+```
+
+**Updated sem hooks:**
+
+`hook_buchar_resolve_static_array_type` — walk `SequenceItemASTNode.ITEM`:
+```cpp
+const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+cur->getField("ITEM", itemNode);
+if (itemNode) {
+    std::string sizeStr;
+    // NumberLiteralASTNode.text holds the lexeme ("4", "3", etc.)
+    if (!itemNode->getField("text", sizeStr) || sizeStr.empty())
+        itemNode->getField("value", sizeStr);  // fallback to double string
+    long long sz = 1;
+    try { sz = llroundl(std::stold(sizeStr)); } catch (...) {}
+    dims.push_back(sz > 0 ? sz : 1);
+}
+```
+
+`hook_buchar_resolve_quantity_array_type` — read `SIZE_NODE.text`:
+```cpp
+const ::bucle::ast::BaseASTNode* sizeNode = nullptr;
+s.currentNode->getField("SIZE_NODE", sizeNode);
+std::string sizeStr;
+if (sizeNode) {
+    if (!sizeNode->getField("text", sizeStr) || sizeStr.empty())
+        sizeNode->getField("value", sizeStr);
+}
+```
+
+---
+
+**Complete unblocking sequence:**
+
+1. Fix `src/gen/emit_lower_package.cpp` (Blocker 1 above) → rebuild `bucle`.
+2. Update `buchar_types.bgsyn` with explicit depth rules + `<primary_expr>` (Blocker 2 above).
+3. Run `bucle gen --language buchar` — verify no exit code 2 and parser files get new timestamps.
+4. Run `bucle submit --language buchar --what all` — promote stable parser.
+5. Update sem hooks in `json_hooks.cpp` (read `NumberLiteralASTNode.text`).
+6. Rebuild `cmake --build out/build/clang-release-win -- -j 1`.
+7. Parse-test: `buchar parse tests/buchar/sem/t60_static_array_1d/main.bu` — verify `StaticArrayTypeASTNode.DIMS` chain has `SequenceItemASTNode { ITEM: NumberLiteralASTNode { text="4" } }`.
+8. Compile-test all t60–t64 tests.
+9. Run `python tests/harness/python/run_sem.py` — all existing tests must pass, no regressions.
+10. Capture goldens: `python tests/harness/python/update_golden_sem.py --write-missing tests/buchar/sem/`.
+
+Once 5-2 is unblocked, proceed to 5-7 (`with` binding) as the next simplest sub-phase.
 
 ---
 

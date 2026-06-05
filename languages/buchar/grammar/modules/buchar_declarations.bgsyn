@@ -35,6 +35,91 @@
 // ── uses declaration ─────────────────────────────────────────────────────────
 // Action immediately after '$' so currentIdentifier() returns the module name.
 
+<grouped_names_after_first_comma> =
+    ',' : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<tuple_decl_targets> =
+    <ident> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <ident> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
+<grouped_values> =
+    <expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <expr> : {
+            POP RA;
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;
+            POP RC;
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD
+        }
+    ]* : {
+            POP RB;
+            POP RA;
+            PUSH RA
+        }
+    ;
+
 <uses_decl> =
     'uses' $ : {
             CREATE RA UsesDeclarationASTNode;
@@ -257,6 +342,19 @@
 // First token of each alternative is distinct: '('  ':='  ':'
 
 <let_decl_fork> =
+    // Grouped typed immutable value: let a, b: type = expr_a, expr_b;
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> ';' : {
+            POP RA;                    // RA = values chain
+            POP RB;                    // RB = type
+            POP RC;                    // RC = names chain
+            CREATE RD GroupedValueDeclASTNode;
+            SETD mutability 'false';
+            SETNODED NAMES RC;
+            SETNODED TYPE RB;
+            SETNODED VALUES RA;
+            PUSH RD
+        }
+    ,
     // Symbolic form: let name(formals) [: result_type] = body;
     '(' : {
             POP RA;                    // RA = IdentifierASTNode (the name)
@@ -326,13 +424,39 @@
 
 // ── let declaration ───────────────────────────────────────────────────────────
 
+<let_decl_tail> =
+    '(' <tuple_decl_targets> ')' : {
+            POP RA;
+            CREATE RB TupleUnpackASTNode;
+            SETB declare 'true';
+            SETB mutability 'false';
+            SETNODEB TARGETS RA;
+            PUSH RB
+        }
+    <tuple_decl_value_tail>
+    ,
+    <ident> <let_decl_fork>
+    ;
+
 <let_decl> =
-    'let' <ident> <let_decl_fork>
+    'let' <let_decl_tail>
     ;
 
 // ── var declaration fork ──────────────────────────────────────────────────────
 
 <var_decl_fork> =
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> ';' : {
+            POP RA;                    // RA = values chain
+            POP RB;                    // RB = type
+            POP RC;                    // RC = names chain
+            CREATE RD GroupedValueDeclASTNode;
+            SETD mutability 'true';
+            SETNODED NAMES RC;
+            SETNODED TYPE RB;
+            SETNODED VALUES RA;
+            PUSH RD
+        }
+    ,
     ':=' : {
             POP RA;                    // RA = IdentifierASTNode
             CREATE RB VarValueDeclASTNode;
@@ -352,7 +476,43 @@
             SETNODEB NAME RA;
             PUSH RB
         }
-    <type_expr> '=' <expr> ';' : {
+    <type_expr> <var_type_init_opt>
+    ;
+
+// After 'var name: type' — optional '= EXPR' initializer.
+// Without initializer the VALUE field is left null (e.g. static arrays).
+<var_type_init_opt> =
+    '=' <expr> ';' : {
+            POP RA;                    // RA = expr value
+            POP RB;                    // RB = type
+            POP RC;                    // RC = VarValueDeclASTNode
+            SETNODEC TYPE RB;
+            SETNODEC VALUE RA;
+            PUSH RC
+        }
+    ,
+    ';' : {
+            POP RA;                    // RA = type
+            POP RB;                    // RB = VarValueDeclASTNode
+            SETNODEB TYPE RA;
+            PUSH RB                    // VALUE stays null — uninitialised
+        }
+    ;
+
+// ── var declaration (and var tuple-unpack declaration) ───────────────────────
+// After 'var', the next token determines the form:
+//   '('      → var (a, b) := expr;   tuple-unpack declaration
+//   identifier → var name :=/: ...   regular single declaration
+
+<tuple_decl_value_tail> =
+    ':=' <expr> ';' : {
+            POP RA;
+            POP RB;
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    ':' <type_expr> '=' <expr> ';' : {
             POP RA;
             POP RB;
             POP RC;
@@ -362,42 +522,16 @@
         }
     ;
 
-// ── var declaration (and var tuple-unpack declaration) ───────────────────────
-// After 'var', the next token determines the form:
-//   '('      → var (a, b) := expr;   tuple-unpack declaration
-//   identifier → var name :=/: ...   regular single declaration
-
 <var_decl_tuple_tail> =
-    '(' <ident> : {
-            POP RA;
-            CREATE RB SequenceItemASTNode;
-            SETNODEB ITEM RA;
-            PUSH RB;
-            DUP
-        }
-    [ ',' <ident> : {
-            POP RA;
-            CREATE RD SequenceItemASTNode;
-            SETNODED ITEM RA;
-            POP RB; POP RC;
-            SETNODEB NEXT RD;
-            PUSH RC;
-            PUSH RD
-        }
-    ]* : {
-            POP RB;
+    '(' <tuple_decl_targets> ')' : {
             POP RA;
             CREATE RB TupleUnpackASTNode;
             SETB declare 'true';
+            SETB mutability 'true';
             SETNODEB TARGETS RA;
             PUSH RB
         }
-    ')' ':=' <expr> ';' : {
-            POP RA;
-            POP RB;
-            SETNODEB VALUE RA;
-            PUSH RB
-        }
+    <tuple_decl_value_tail>
     ,
     <ident> <var_decl_fork>
     ;

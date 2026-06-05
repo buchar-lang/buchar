@@ -264,6 +264,14 @@
           ]
         },
         {
+          "name": "declare_grouped_value",
+          "control": "break_node_rules",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "GroupedValueDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_declare_grouped_value" } }
+          ]
+        },
+        {
           "name": "declare_def_function",
           "control": "break_node_rules",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefFunctionDeclASTNode" } }] },
@@ -456,6 +464,14 @@
           ]
         },
         {
+          "name": "grouped_value_decl_type",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "GroupedValueDeclASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_grouped_value_types" } }
+          ]
+        },
+        {
           "name": "def_param_type",
           "control": "continue",
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "DefParamASTNode" } }] },
@@ -485,6 +501,14 @@
           "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "QuantityArrayTypeASTNode" } }] },
           "steps": [
             { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_quantity_array_type" } }
+          ]
+        },
+        {
+          "name": "static_array_type_resolve",
+          "control": "continue",
+          "match": { "all": [{ "op": "match_node_type", "args": { "nodeType": "StaticArrayTypeASTNode" } }] },
+          "steps": [
+            { "op": "hook_call", "args": { "fn": "hook_buchar_resolve_static_array_type" } }
           ]
         },
         {

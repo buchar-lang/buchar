@@ -20,6 +20,7 @@
     { "name": "buchar_lower_rebase",        "kind": "stmt" },
     { "name": "buchar_lower_program",       "kind": "stmt" },
     { "name": "buchar_lower_value_decl",    "kind": "stmt" },
+    { "name": "buchar_lower_grouped_value_decl", "kind": "stmt" },
     { "name": "buchar_lower_def_fn",        "kind": "stmt" },
     { "name": "buchar_lower_return",        "kind": "stmt" },
     { "name": "buchar_lower_stmt_sequence", "kind": "stmt" },
@@ -28,7 +29,8 @@
     { "name": "buchar_lower_noop",          "kind": "expr" },
     { "name": "buchar_lower_aug_assign",    "kind": "stmt" },
     { "name": "buchar_lower_tuple_literal", "kind": "expr" },
-    { "name": "buchar_lower_tuple_unpack",  "kind": "stmt" }
+    { "name": "buchar_lower_tuple_unpack",  "kind": "stmt" },
+    { "name": "buchar_lower_subscript",     "kind": "expr" }
   ],
 
   "hooks": {},
@@ -176,6 +178,18 @@
       ]
     },
 
+    "GroupedValueDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        { "op": "buchar_lower_grouped_value_decl", "args": {
+            "namesField":  "NAMES",
+            "typeField":   "TYPE",
+            "valuesField": "VALUES"
+          }
+        }
+      ]
+    },
+
     "DefFunctionDeclASTNode": {
       "mode": "stmt",
       "steps": [
@@ -271,11 +285,13 @@
       ]
     },
 
-    "TupleTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ArrayTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ViewTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ListTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "SetTypeASTNode":    { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "TupleTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ArrayTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "StaticArrayTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "DimSizeASTNode":          { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ViewTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "ListTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SetTypeASTNode":          { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
 
     "AugAssignASTNode": {
       "mode": "stmt",
@@ -343,7 +359,13 @@
     },
 
     "MemberExprASTNode":      { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "SubscriptASTNode":       { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "SubscriptASTNode": {
+      "mode": "expr",
+      "steps": [{
+        "op": "buchar_lower_subscript",
+        "args": { "objectField": "OBJECT", "indexField": "INDEX" }
+      }]
+    },
     "ArrayConstructorASTNode":{ "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ListConstructorASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "SetConstructorASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },

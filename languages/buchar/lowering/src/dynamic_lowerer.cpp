@@ -53,6 +53,14 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_grouped_value_decl") {
+    ops::impl_buchar_lower_grouped_value_decl(C, node,
+        args.value("namesField",  "NAMES"),
+        args.value("typeField",   "TYPE"),
+        args.value("valuesField", "VALUES"));
+    return true;
+  }
+
   if (opName == "buchar_lower_def_fn") {
     ops::impl_buchar_lower_def_fn(C, node,
         args.value("nameField",       "NAME"),
@@ -115,6 +123,13 @@ bool buchar_stmt_dispatcher(
         args.value("opField",     "op"),
         args.value("targetField", "TARGET"),
         args.value("valueField",  "VALUE"));
+    return true;
+  }
+
+  if (opName == "buchar_lower_subscript") {
+    ops::impl_buchar_lower_subscript(C, node,
+        args.value("objectField", "OBJECT"),
+        args.value("indexField",  "INDEX"));
     return true;
   }
 

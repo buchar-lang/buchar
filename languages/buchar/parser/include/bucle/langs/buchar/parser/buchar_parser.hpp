@@ -88,6 +88,8 @@ private:
   int parse_dim_power();
   int parse_dim_mul_op();
   int parse_quantity_size_opt();
+  int parse_primary_expr();
+  int parse_array_size_opt();
   int parse_type_expr();
   int parse_arg_list_body();
   int parse_expr();
@@ -95,7 +97,6 @@ private:
   int parse_ctor_call_opt();
   int parse_postfix_suffix();
   int parse_postfix_expr();
-  int parse_primary_expr();
   int parse_after_ident_primary();
   int parse_sym_op();
   int parse_tuple_or_paren_tail();
@@ -143,6 +144,9 @@ private:
   int parse_using_decl();
   int parse_var_decl();
   int parse_let_decl();
+  int parse_grouped_names_after_first_comma();
+  int parse_tuple_decl_targets();
+  int parse_grouped_values();
   int parse_uses_decl();
   int parse_prefix_decl();
   int parse_rule_item();
@@ -154,7 +158,10 @@ private:
   int parse_formal_list();
   int parse_let_decl_fork();
   int parse_let_sym_result_type_opt();
+  int parse_let_decl_tail();
+  int parse_tuple_decl_value_tail();
   int parse_var_decl_fork();
+  int parse_var_type_init_opt();
   int parse_var_decl_tuple_tail();
   int parse_def_param_list();
   int parse_def_param_list_or_empty();

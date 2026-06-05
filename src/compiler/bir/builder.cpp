@@ -356,6 +356,19 @@ ValueId Builder::alloca_array(Type* elemTy, ValueId countVal) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::alloca_array_hoisted(Type* elemTy, ValueId countVal,
+                                       BasicBlock* targetBB, std::size_t& idx) {
+  Instr I;
+  I.op = Op::Alloca;
+  I.hasResult = true;
+  I.ty = typePtr(elemTy);
+  I.id = fresh();
+  I.ops = {countVal};
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), I);
+  ++idx;
+  return I.id;
+}
+
 ValueId Builder::gep(Type* elemTy, ValueId ptr, ValueId idx) {
   Instr I;
   I.op = Op::GEP;

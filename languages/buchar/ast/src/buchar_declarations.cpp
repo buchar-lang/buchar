@@ -202,6 +202,82 @@ void VarValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
 
 }
 
+GroupedValueDeclASTNode::GroupedValueDeclASTNode(const std::string& mutability, std::unique_ptr<::bucle::ast::BaseASTNode> NAMES, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUES)
+    : mutability(mutability), NAMES(std::move(NAMES)), TYPE(std::move(TYPE)), VALUES(std::move(VALUES)) {}
+
+void GroupedValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "mutability",
+        [](void* obj, const std::string& txt) {
+            static_cast<GroupedValueDeclASTNode*>(obj)->mutability = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<GroupedValueDeclASTNode*>(obj)->mutability;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<GroupedValueDeclASTNode*>(obj)->mutability = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<GroupedValueDeclASTNode*>(obj)->mutability;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "NAMES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->NAMES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->NAMES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "VALUES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->VALUES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<GroupedValueDeclASTNode*>(obj)->VALUES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 DefFunctionDeclASTNode::DefFunctionDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
     : NAME(std::move(NAME)), PARAMS(std::move(PARAMS)), RETURN_TYPE(std::move(RETURN_TYPE)), BODY(std::move(BODY)) {}
 
@@ -548,6 +624,7 @@ void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<LetValueDeclASTNode>("LetValueDeclASTNode");
     reg->add<LetSymbolicDeclASTNode>("LetSymbolicDeclASTNode");
     reg->add<VarValueDeclASTNode>("VarValueDeclASTNode");
+    reg->add<GroupedValueDeclASTNode>("GroupedValueDeclASTNode");
     reg->add<DefFunctionDeclASTNode>("DefFunctionDeclASTNode");
     reg->add<FormalParamASTNode>("FormalParamASTNode");
     reg->add<DefParamASTNode>("DefParamASTNode");

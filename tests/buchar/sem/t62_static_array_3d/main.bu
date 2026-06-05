@@ -1,0 +1,8 @@
+var T: array[int, 2, 3, 4];
+var i: int = 0;
+while i < 24:
+    T[i] = i + 1;
+    i = i + 1;
+.
+var v: int = T[0] + T[23];
+print(v);

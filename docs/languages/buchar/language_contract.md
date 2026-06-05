@@ -26,7 +26,7 @@ Python clone. Its design priorities are:
 | Rule | Value |
 |---|---|
 | Simple statement terminator | `;` (optional on the last statement of a compound block) |
-| Compound block opener | `:` (after `def`, `if`, `while`, `for`, `with`, `unsafe`) |
+| Compound block opener | `:` (after `def`, `if`, `while`, `for`, `using`, `rules`, `rebase`) |
 | Compound block closer | `.` (on the same line as the last statement, or on its own line) |
 | No `end` keyword | `.` is universal; `end` is not part of the language |
 | Symbolic operator prefix | `@` |

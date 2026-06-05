@@ -36,6 +36,13 @@ void impl_buchar_lower_value_decl(
     const std::string& typeField,
     const std::string& valueField);
 
+void impl_buchar_lower_grouped_value_decl(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& namesField,
+    const std::string& typeField,
+    const std::string& valuesField);
+
 // Lower a def function declaration:
 //   - Creates a BIR function with parameter types and return type.
 //   - Allocates alloca slots for parameters.
@@ -110,6 +117,14 @@ void impl_buchar_lower_aug_assign(
     const std::string& opField,
     const std::string& targetField,
     const std::string& valueField);
+
+// Subscript indexing a[i] for StaticArray. Sets C.addr[node] = GEP address
+// and C.val[node] = loaded element value.
+void impl_buchar_lower_subscript(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& objectField,
+    const std::string& indexField);
 
 } // namespace bucle::langs::buchar::lowering::ops
 

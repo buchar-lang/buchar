@@ -13,14 +13,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Fork after <dim_expr> inside quantity[...]: ',' n ']' → array, ']' → scalar.
+// Uses <primary_expr> to parse the size integer so the action fires inside
+// parse_primary_expr() when # is the current token — correctly captures the number.
+// <primary_expr> creates a NumberLiteralASTNode; SIZE_NODE holds it as a child.
 <quantity_size_opt> =
-    ',' # ']' : {
-            // RA = dim_expr already on stack (from 'quantity' '[' <dim_expr>)
-            POP RA;
-            CREATE RB QuantityArrayTypeASTNode;
-            SETNODEB DIM_EXPR RA;
-            SETB size #;               // integer size captured by #
-            PUSH RB
+    ',' <primary_expr> ']' : {
+            // Stack: [dim_expr, NumberLiteralASTNode (value/text set correctly)]
+            POP RB;                    // RB = NumberLiteralASTNode with correct text
+            POP RA;                    // RA = dim_expr
+            CREATE RC QuantityArrayTypeASTNode;
+            SETNODEC DIM_EXPR RA;
+            SETNODEC SIZE_NODE RB;     // size is in NumberLiteralASTNode.text
+            PUSH RC
         }
     ,
     ']' : {
@@ -28,6 +32,54 @@
             CREATE RB QuantityTypeASTNode;
             SETNODEB DIM_EXPR RA;
             PUSH RB
+        }
+    ;
+
+// Fork after element type inside array[T ...]:
+//   ']'       → ArrayTypeASTNode (dynamic, unchanged)
+//   ',' dims  → StaticArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+//
+// Uses <primary_expr> for each dimension integer. <primary_expr> is a complex
+// multi-alternative rule that the generator NEVER inlines, and its
+// `# : { ... SETA text #; ... }` alternative fires at the NUMBER token correctly.
+// Each dimension appears as a NumberLiteralASTNode in the DIMS chain.
+<array_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB ArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> : {
+            // First NumberLiteralASTNode on top. Wrap in SequenceItemASTNode; DUP.
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD StaticArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
         }
     ;
 
@@ -131,12 +183,9 @@
         }
     ']'
     ,
-    'array' '[' <type_expr> ']' : {
-            POP RA;                        // RA = element type
-            CREATE RB ArrayTypeASTNode;
-            SETNODEB ELEMENT_TYPE RA;
-            PUSH RB
-        }
+    // array[T] → dynamic; array[T, n] or array[T, n1, n2, ...] → static.
+    // Fork after element type: ']' = dynamic, ',' = start of size list = static.
+    'array' '[' <type_expr> <array_size_opt>
     ,
     'view' '[' <type_expr> ']' : {
             POP RA;

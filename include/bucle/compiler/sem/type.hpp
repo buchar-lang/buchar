@@ -47,7 +47,10 @@ enum class TypeKind {
   Tuple,
   // Expression: symbolic function of quantities. result type in params[0];
   // formal parameter types in params[1..n]. AST-backed; lowered by Symbolic VM.
-  Expression
+  Expression,
+  // StaticArray: compile-time-shaped N-D array; element type in params[0];
+  // shape stored in arrayDims. Stack-allocated ([n1*n2*...*nN x T] alloca).
+  StaticArray
 };
 
 struct Type {
@@ -83,6 +86,9 @@ struct Type {
   std::string canonicalName;
   // Fixed 1-D array size for quantity[D, n] types (0 = scalar).
   long long arraySize = 0;
+  // Shape for StaticArray types: arrayDims[0]*arrayDims[1]*...*arrayDims[N-1] elements.
+  // Empty for non-StaticArray types. params[0] = element type.
+  std::vector<long long> arrayDims;
 };
 
 } // namespace bucle::sem

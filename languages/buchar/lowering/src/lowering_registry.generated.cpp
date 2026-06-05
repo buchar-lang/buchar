@@ -25,12 +25,14 @@ void registerBucharLoweringExtensions() {
       {
         "buchar_lower_noop",
         "buchar_lower_tuple_literal",
+        "buchar_lower_subscript",
       },
       {
         "buchar_lower_using",
         "buchar_lower_rebase",
         "buchar_lower_program",
         "buchar_lower_value_decl",
+        "buchar_lower_grouped_value_decl",
         "buchar_lower_def_fn",
         "buchar_lower_return",
         "buchar_lower_stmt_sequence",

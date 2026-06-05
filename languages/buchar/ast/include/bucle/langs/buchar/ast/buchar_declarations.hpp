@@ -68,6 +68,24 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class GroupedValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<GroupedValueDeclASTNode> {
+    std::string mutability;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAMES;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> VALUES;
+public:
+    GroupedValueDeclASTNode() : mutability(""), NAMES(nullptr), TYPE(nullptr), VALUES(nullptr) {}
+    GroupedValueDeclASTNode(const std::string& mutability, std::unique_ptr<::bucle::ast::BaseASTNode> NAMES, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUES);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_mutability() const noexcept { return mutability; }
+    const ::bucle::ast::BaseASTNode* get_NAMES() const noexcept { return NAMES.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_VALUES() const noexcept { return VALUES.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class DefFunctionDeclASTNode : public ::bucle::ast::ReflectableASTNode<DefFunctionDeclASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS;

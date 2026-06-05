@@ -5,6 +5,8 @@ def ArcTanTaylor(x : float, terms : int) -> float:
     var power : float = x;
     var x2 : float = x * x;
     var sign : float = 1.0;
+
+    #var (k, sum, power, x2, sign) := (0, 0., x, x * x, 1.0);
     while k < terms:
         sum = sum + sign * power / (2 * k + 1);
         power = power * x2;

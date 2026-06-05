@@ -395,6 +395,14 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_grouped_value_decl") {
+    os << I << BNS << "impl_buchar_lower_grouped_value_decl(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("namesField",  "NAMES"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("typeField",   "TYPE"))   << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("valuesField", "VALUES")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_def_fn") {
     os << I << BNS << "impl_buchar_lower_def_fn(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("nameField",       "NAME"))        << ", "
@@ -459,6 +467,13 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
        << ::bucle::gen::cxx_string_literal(A.value("opField",     "op"))     << ", "
        << ::bucle::gen::cxx_string_literal(A.value("targetField", "TARGET")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE"))  << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_subscript") {
+    os << I << BNS << "impl_buchar_lower_subscript(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("objectField", "OBJECT")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("indexField",  "INDEX"))  << ");\n";
     return true;
   }
 

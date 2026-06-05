@@ -18,8 +18,9 @@ using SI:
         print(mass);
         print(dist);
 
-        mass = 1.5 * mass;
-        dist = 1.5 * dist;
+        # mass = 1.5 * mass;
+        # dist = 1.5 * dist;
+        mass, dist = 1.5 * mass, 1.5 * dist;
 
         print(mass);
         print(dist);

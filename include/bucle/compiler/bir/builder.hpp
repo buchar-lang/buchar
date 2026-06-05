@@ -74,6 +74,9 @@ struct Builder {
   // allocas to the function entry block even after control flow has been emitted.
   ValueId alloca_ty_hoisted(Type* elemTy, BasicBlock* targetBB, std::size_t& idx);
   ValueId alloca_array(Type* elemTy, ValueId countVal);
+  // Hoisted counted alloca — same as alloca_ty_hoisted but with a count operand.
+  ValueId alloca_array_hoisted(Type* elemTy, ValueId countVal,
+                                BasicBlock* targetBB, std::size_t& idx);
   ValueId gep(Type* elemTy, ValueId ptr, ValueId idx);
   ValueId gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx);
   ValueId load_ty(Type* valTy, ValueId ptr);

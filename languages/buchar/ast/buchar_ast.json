@@ -106,7 +106,9 @@
           "name": "TupleUnpackASTNode",
           "fields": [
             { "name": "declare", "kind": "scalar", "type": "string" },
+            { "name": "mutability", "kind": "scalar", "type": "string" },
             { "name": "TARGETS", "kind": "child" },
+            { "name": "TYPE",    "kind": "child" },
             { "name": "VALUE",   "kind": "child" }
           ]
         },
@@ -167,8 +169,8 @@
         {
           "name": "QuantityArrayTypeASTNode",
           "fields": [
-            { "name": "DIM_EXPR", "kind": "child" },
-            { "name": "size",     "kind": "scalar", "type": "string" }
+            { "name": "DIM_EXPR",  "kind": "child" },
+            { "name": "SIZE_NODE", "kind": "child" }
           ]
         },
         {
@@ -187,6 +189,20 @@
           "name": "ArrayTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "StaticArrayTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "DIMS",         "kind": "child" }
+          ]
+        },
+        {
+          "name": "DimSizeASTNode",
+          "fields": [
+            { "name": "size", "kind": "scalar", "type": "string" },
+            { "name": "NEXT", "kind": "child" }
           ]
         },
         {
@@ -312,6 +328,15 @@
             { "name": "NAME",  "kind": "child" },
             { "name": "TYPE",  "kind": "child" },
             { "name": "VALUE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "GroupedValueDeclASTNode",
+          "fields": [
+            { "name": "mutability", "kind": "scalar", "type": "string" },
+            { "name": "NAMES",   "kind": "child" },
+            { "name": "TYPE",    "kind": "child" },
+            { "name": "VALUES",  "kind": "child" }
           ]
         },
         {

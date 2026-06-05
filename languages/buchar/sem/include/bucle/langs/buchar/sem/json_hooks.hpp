@@ -74,6 +74,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_prefix(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_using_context(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
@@ -81,6 +82,8 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
 // Tuple support hooks.
 void hook_buchar_resolve_tuple_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_tuple_literal_type(::bucle::sem::SemOpState& s);
+void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s);
 

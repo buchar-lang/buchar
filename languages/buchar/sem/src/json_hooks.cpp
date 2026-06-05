@@ -16,11 +16,13 @@
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <map>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace bucle::langs::buchar::sem {
 
@@ -677,13 +679,128 @@ void hook_buchar_resolve_tuple_literal_type(::bucle::sem::SemOpState& s) {
     ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
 
-// Declare TARGETS as mutable variables when declare=="true".
+static bool buchar_types_compatible(
+    const ::bucle::sem::Type* expected,
+    const ::bucle::sem::Type* actual) {
+    if (!expected || !actual) return true;
+    if (expected->kind == ::bucle::sem::TypeKind::Error
+        || actual->kind == ::bucle::sem::TypeKind::Error) return true;
+    if (expected == actual) return true;
+    if (expected->kind == ::bucle::sem::TypeKind::Integer
+        && actual->kind == ::bucle::sem::TypeKind::Integer)
+        return true;
+    if (expected->kind != actual->kind) return false;
+    if (expected->name != actual->name) return false;
+    if (expected->params.size() != actual->params.size()) return false;
+    for (std::size_t i = 0; i < expected->params.size(); ++i) {
+        if (!buchar_types_compatible(expected->params[i], actual->params[i]))
+            return false;
+    }
+    if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        return expected->dimVec == actual->dimVec
+            && std::abs(expected->scale - actual->scale) < 1e-12
+            && expected->arraySize == actual->arraySize;
+    }
+    return true;
+}
+
+static void buchar_report_type_mismatch(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::sem::Type* actual) {
+    const std::string expectedName = expected ? expected->name : "<unknown>";
+    const std::string actualName = actual ? actual->name : "<unknown>";
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, node,
+        "type mismatch: cannot initialize '" + expectedName
+            + "' from '" + actualName + "'");
+}
+
+void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !s.enclosingScope) return;
+    std::string mut;
+    s.currentNode->getFieldStr("mutability", mut);
+    const bool isMutable = (mut == "true");
+    const auto kind = ::bucle::sem::SymbolKind::Variable;
+    const ::bucle::ast::BaseASTNode* namesHead = nullptr;
+    s.currentNode->getField("NAMES", namesHead);
+    for (const auto* item : collect_seq_items(namesHead)) {
+        std::string name;
+        if (!item || !item->getField("name", name)) continue;
+        if (name.empty()) item->getField("identifier", name);
+        if (name.empty()) continue;
+        const auto* sym = ::bucle::sem::helpers::declareSymbol(
+            s.sem, s.enclosingScope, kind, name, item, isMutable, s.package);
+        if (sym) {
+            auto* mutableSym = const_cast<::bucle::sem::Symbol*>(sym);
+            mutableSym->isMutable = isMutable;
+            mutableSym->declNode = item;
+            s.sem.resolvedSymbol[item] = sym;
+        }
+    }
+}
+
+void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* namesHead = nullptr;
+    const ::bucle::ast::BaseASTNode* valuesHead = nullptr;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("NAMES", namesHead);
+    s.currentNode->getField("VALUES", valuesHead);
+    s.currentNode->getField("TYPE", typeNode);
+
+    auto names = collect_seq_items(namesHead);
+    auto values = collect_seq_items(valuesHead);
+    if (names.size() != values.size()) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "grouped declaration requires the same number of names and initializers");
+    }
+
+    const ::bucle::sem::Type* declaredType = nullptr;
+    if (typeNode) {
+        auto tit = s.sem.resolvedType.find(typeNode);
+        if (tit != s.sem.resolvedType.end()) declaredType = tit->second;
+    }
+    if (!declaredType)
+        declaredType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+    s.sem.resolvedType[s.currentNode] = declaredType;
+    const std::size_t count = std::min(names.size(), values.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto* nameNode = names[i];
+        const auto* valueNode = values[i];
+        s.sem.resolvedType[nameNode] = declaredType;
+        s.sem.valueCategory[nameNode] = ::bucle::sem::ValueCategory::LValue;
+        auto symIt = s.sem.resolvedSymbol.find(nameNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+            auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
+            sym->declaredType = declaredType;
+            if (declaredType->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+                && !s.sem.usingInventoryStack.empty()) {
+                s.sem.usingInventoryStack.back().push_back(sym);
+            }
+        }
+        auto vit = s.sem.resolvedType.find(valueNode);
+        const ::bucle::sem::Type* valueType =
+            (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+        if (!buchar_types_compatible(declaredType, valueType))
+            buchar_report_type_mismatch(s, valueNode, declaredType, valueType);
+    }
+}
+
+// Declare TARGETS when declare=="true".
 void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string decl;
     s.currentNode->getFieldStr("declare", decl);
     if (decl != "true") return;
     if (!s.enclosingScope) return;
+    std::string mut;
+    s.currentNode->getFieldStr("mutability", mut);
+    const bool isMutable = mut.empty() || mut == "true";
+    const auto kind = ::bucle::sem::SymbolKind::Variable;
     const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
     s.currentNode->getField("TARGETS", targetsHead);
     for (const auto* item : collect_seq_items(targetsHead)) {
@@ -692,9 +809,8 @@ void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s) {
         if (name.empty()) item->getField("identifier", name);
         if (name.empty()) continue;
         const auto* sym = ::bucle::sem::helpers::declareSymbol(
-            s.sem, s.enclosingScope,
-            ::bucle::sem::SymbolKind::Variable, name, item, /*isMutable=*/true, s.package);
-        if (sym) const_cast<::bucle::sem::Symbol*>(sym)->isMutable = true;
+            s.sem, s.enclosingScope, kind, name, item, isMutable, s.package);
+        if (sym) const_cast<::bucle::sem::Symbol*>(sym)->isMutable = isMutable;
         if (sym && item) {
             const_cast<::bucle::sem::Symbol*>(sym)->declNode = item;
             s.sem.resolvedSymbol[item] = sym;
@@ -710,21 +826,55 @@ void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
     if (!valueNode) return;
     auto tyIt = s.sem.resolvedType.find(valueNode);
     if (tyIt == s.sem.resolvedType.end() || !tyIt->second) return;
-    const ::bucle::sem::Type* tupleTy = tyIt->second;
-    if (tupleTy->kind != ::bucle::sem::TypeKind::Tuple) return;
+    const ::bucle::sem::Type* valueTupleTy = tyIt->second;
+    if (valueTupleTy->kind != ::bucle::sem::TypeKind::Tuple) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode, "tuple unpack declaration requires a tuple value");
+        return;
+    }
+    const ::bucle::sem::Type* tupleTy = valueTupleTy;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    if (typeNode) {
+        auto dit = s.sem.resolvedType.find(typeNode);
+        if (dit != s.sem.resolvedType.end() && dit->second) {
+            if (dit->second->kind != ::bucle::sem::TypeKind::Tuple) {
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, typeNode,
+                    "tuple unpack annotation must be a tuple type");
+            } else {
+                tupleTy = dit->second;
+            }
+        }
+    }
     const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
     s.currentNode->getField("TARGETS", targetsHead);
     auto targets = collect_seq_items(targetsHead);
-    for (std::size_t i = 0; i < targets.size() && i < tupleTy->params.size(); ++i) {
+    if (targets.size() != tupleTy->params.size()) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            "tuple unpack target count does not match tuple element count");
+    }
+    if (valueTupleTy->params.size() != tupleTy->params.size()) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, valueNode,
+            "tuple unpack value arity does not match declared tuple type");
+    }
+    const std::size_t count = std::min(targets.size(), tupleTy->params.size());
+    for (std::size_t i = 0; i < count; ++i) {
         const auto* tgt = targets[i];
         if (!tgt) continue;
         const ::bucle::sem::Type* elemTy = tupleTy->params[i];
+        if (i < valueTupleTy->params.size()
+            && !buchar_types_compatible(elemTy, valueTupleTy->params[i])) {
+            buchar_report_type_mismatch(s, valueNode, elemTy, valueTupleTy->params[i]);
+        }
         s.sem.resolvedType[tgt] = elemTy;
         s.sem.valueCategory[tgt] = ::bucle::sem::ValueCategory::LValue;
         auto symIt = s.sem.resolvedSymbol.find(tgt);
         if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
             auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
-            if (!sym->declaredType) sym->declaredType = elemTy;
+            sym->declaredType = elemTy;
         }
     }
 }
@@ -766,8 +916,11 @@ void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* dimNode = nullptr;
     s.currentNode->getField("DIM_EXPR", dimNode);
     DimResult dr = evalDimResult(dimNode, s);
+    // SIZE_NODE is a NumberLiteralASTNode; read its "text" scalar.
+    const ::bucle::ast::BaseASTNode* sizeNode = nullptr;
+    s.currentNode->getField("SIZE_NODE", sizeNode);
     std::string sizeStr;
-    s.currentNode->getField("size", sizeStr);
+    if (sizeNode) sizeNode->getField("text", sizeStr);
     long long sz = 1;
     try { sz = std::stoll(sizeStr); } catch (...) {}
     const ::bucle::sem::Type* base = ensureQuantityType(s.sem, dr);
@@ -789,6 +942,76 @@ void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s) {
     t->arraySize = sz;
     s.sem.resolvedType[s.currentNode] = t;
     (void)base;
+}
+
+// Resolve `array[T, n]` or `array[T, n1, n2, ...]` static fixed-size array type.
+// Walks the DimSizeASTNode chain under DIMS, collects each size integer, builds
+// a StaticArray type with params[0] = element type and arrayDims = shape.
+void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* elemNode = nullptr;
+    s.currentNode->getField("ELEMENT_TYPE", elemNode);
+    const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
+    s.currentNode->getField("DIMS", dimsNode);
+
+    // Resolve element type.
+    const ::bucle::sem::Type* elemTy = nullptr;
+    if (elemNode) {
+        auto it = s.sem.resolvedType.find(elemNode);
+        if (it != s.sem.resolvedType.end()) elemTy = it->second;
+    }
+    if (!elemTy) elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+    // Collect dimensions from SequenceItemASTNode { ITEM: NumberLiteralASTNode } chain.
+    // The grammar builds using <primary_expr> which creates NumberLiteralASTNode
+    // with correctly captured "text" (the number lexeme, e.g. "4").
+    std::vector<long long> dims;
+    const ::bucle::ast::BaseASTNode* cur = dimsNode;
+    while (cur) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            std::string sizeStr;
+            // Try "text" first (NumberLiteralASTNode), fall back to "size" (DimSizeASTNode)
+            if (!itemNode->getField("text", sizeStr) || sizeStr.empty())
+                itemNode->getField("size", sizeStr);
+            long long sz = 1;
+            try { sz = std::stoll(sizeStr); } catch (...) {}
+            if (sz < 1) sz = 1;
+            dims.push_back(sz);
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (dims.empty()) dims.push_back(1);
+
+    // Build shape name, e.g. "array<float>[4]" or "array<float>[3,3]".
+    std::string shapeName = "array<" + elemTy->name + ">[";
+    for (std::size_t i = 0; i < dims.size(); ++i) {
+        if (i) shapeName += ",";
+        shapeName += std::to_string(dims[i]);
+    }
+    shapeName += "]";
+
+    // Reuse existing type if shape already interned.
+    for (const auto& t : s.sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::StaticArray
+            && !t->params.empty() && t->params[0] == elemTy
+            && t->arrayDims == dims) {
+            s.sem.resolvedType[s.currentNode] = t.get();
+            return;
+        }
+    }
+    auto* t = s.sem.createType(::bucle::sem::TypeKind::StaticArray, shapeName);
+    t->params.push_back(elemTy);
+    t->arrayDims = dims;
+    // arraySize = product of all dimensions.
+    long long total = 1;
+    for (long long d : dims) total *= d;
+    t->arraySize = total;
+    s.sem.resolvedType[s.currentNode] = t;
 }
 
 // Resolve `expression[D]` type.
@@ -1019,6 +1242,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_resolve_quantity_array_type",
         &hook_buchar_resolve_quantity_array_type);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_static_array_type",
+        &hook_buchar_resolve_static_array_type);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_expression_type",
         &hook_buchar_resolve_expression_type);
     ::bucle::sem::registerSemStateHook(
@@ -1033,6 +1259,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_tuple_literal_type",
         &hook_buchar_resolve_tuple_literal_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_grouped_value",
+        &hook_buchar_declare_grouped_value);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_grouped_value_types",
+        &hook_buchar_resolve_grouped_value_types);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_tuple_unpack",
         &hook_buchar_declare_tuple_unpack);

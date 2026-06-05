@@ -161,6 +161,11 @@ static bool buchar_collect_decls_process(
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true);
       return true;
   }
+  // rule: declare_grouped_value
+  if (nmatch(node, "GroupedValueDeclASTNode")) {
+      hook_buchar_declare_grouped_value(_s);
+      return true;
+  }
   // rule: declare_def_function
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Function, encl, true);
@@ -325,6 +330,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "VarValueDeclASTNode")) {
       hook_buchar_propagate_name_type(_s);
   }
+  // rule: grouped_value_decl_type
+  if (nmatch(node, "GroupedValueDeclASTNode")) {
+      hook_buchar_resolve_grouped_value_types(_s);
+  }
   // rule: def_param_type
   if (nmatch(node, "DefParamASTNode")) {
       hook_buchar_propagate_name_type(_s);
@@ -340,6 +349,10 @@ static bool buchar_resolve_types_process(
   // rule: quantity_array_type
   if (nmatch(node, "QuantityArrayTypeASTNode")) {
       hook_buchar_resolve_quantity_array_type(_s);
+  }
+  // rule: static_array_type_resolve
+  if (nmatch(node, "StaticArrayTypeASTNode")) {
+      hook_buchar_resolve_static_array_type(_s);
   }
   // rule: expression_type_resolve
   if (nmatch(node, "ExpressionTypeASTNode")) {

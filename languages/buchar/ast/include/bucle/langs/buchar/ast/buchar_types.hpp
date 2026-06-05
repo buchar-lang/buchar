@@ -44,14 +44,14 @@ public:
 
 class QuantityArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<QuantityArrayTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;
-    std::string size;
+    std::unique_ptr<::bucle::ast::BaseASTNode> SIZE_NODE;
 public:
-    QuantityArrayTypeASTNode() : DIM_EXPR(nullptr), size("") {}
-    QuantityArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR, const std::string& size);
+    QuantityArrayTypeASTNode() : DIM_EXPR(nullptr), SIZE_NODE(nullptr) {}
+    QuantityArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR, std::unique_ptr<::bucle::ast::BaseASTNode> SIZE_NODE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_DIM_EXPR() const noexcept { return DIM_EXPR.get(); }
-    const std::string& get_size() const noexcept { return size; }
+    const ::bucle::ast::BaseASTNode* get_SIZE_NODE() const noexcept { return SIZE_NODE.get(); }
 
     BUCHAR_ACCEPT()
 };
@@ -88,6 +88,34 @@ public:
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class StaticArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<StaticArrayTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;
+public:
+    StaticArrayTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr) {}
+    StaticArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_DIMS() const noexcept { return DIMS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DimSizeASTNode : public ::bucle::ast::ReflectableASTNode<DimSizeASTNode> {
+    std::string size;
+    std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
+public:
+    DimSizeASTNode() : size(""), NEXT(nullptr) {}
+    DimSizeASTNode(const std::string& size, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_size() const noexcept { return size; }
+    const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
 
     BUCHAR_ACCEPT()
 };
