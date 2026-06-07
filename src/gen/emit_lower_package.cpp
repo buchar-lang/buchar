@@ -477,6 +477,13 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_member_expr") {
+    os << I << BNS << "impl_buchar_lower_member_expr(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("objectField", "OBJECT")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("memberField", "member_name")) << ");\n";
+    return true;
+  }
+
   return false;
 }
 

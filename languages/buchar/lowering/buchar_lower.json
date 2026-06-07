@@ -30,7 +30,8 @@
     { "name": "buchar_lower_aug_assign",    "kind": "stmt" },
     { "name": "buchar_lower_tuple_literal", "kind": "expr" },
     { "name": "buchar_lower_tuple_unpack",  "kind": "stmt" },
-    { "name": "buchar_lower_subscript",     "kind": "expr" }
+    { "name": "buchar_lower_subscript",     "kind": "expr" },
+    { "name": "buchar_lower_member_expr",   "kind": "expr" }
   ],
 
   "hooks": {},
@@ -357,7 +358,13 @@
       ]
     },
 
-    "MemberExprASTNode":      { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "MemberExprASTNode": {
+      "mode": "expr",
+      "steps": [{
+        "op": "buchar_lower_member_expr",
+        "args": { "objectField": "OBJECT", "memberField": "member_name" }
+      }]
+    },
     "SubscriptASTNode": {
       "mode": "expr",
       "steps": [{

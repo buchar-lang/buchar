@@ -600,6 +600,65 @@ void impl_buchar_lower_noop(Context& C, const ::bucle::ast::BaseASTNode&) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_member_expr
+// Handles MemberExprASTNode when the object is a StaticArray.
+//   "rank"       → C.val[node] = const_i64(N)
+//   "dimensions" → C.val[node] = ptr to hoisted i64[N] array filled with
+//                  each dimension size. The subscript lowering then uses this
+//                  ptr via the existing StaticArray GEP path.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_member_expr(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& objectField,
+    const std::string& memberField) {
+
+  if (!C.S || !C.currentFn) return;
+
+  const auto* objNode = child_field(node, objectField);
+  if (!objNode) return;
+
+  std::string memberName;
+  node.getFieldStr(memberField, memberName);
+  if (memberName.empty()) return;
+
+  // Resolve the object's StaticArray type.
+  const ::bucle::sem::Type* arrTy = nullptr;
+  {
+    auto sit = C.S->resolvedSymbol.find(objNode);
+    if (sit != C.S->resolvedSymbol.end() && sit->second)
+      arrTy = sit->second->declaredType;
+  }
+  if (!arrTy) {
+    auto tit = C.S->resolvedType.find(objNode);
+    if (tit != C.S->resolvedType.end()) arrTy = tit->second;
+  }
+  if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
+
+  const auto& dims = arrTy->arrayDims;
+  long long N = static_cast<long long>(dims.size());
+
+  if (memberName == "rank") {
+    C.val[&node] = C.B.const_i64(N);
+    return;
+  }
+
+  if (memberName == "dimensions") {
+    // Hoist an i64[N] array in the entry block and fill it with compile-time
+    // dimension sizes. The subscript lowering reuses this pointer via the
+    // StaticArray GEP path (no symbol slot needed; C.val[node] holds the ptr).
+    ValueId dimsPtr = C.B.alloca_array_const(
+        C.B.typeI64(), N, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    for (long long k = 0; k < N; ++k) {
+      ValueId kptr = C.B.gep(C.B.typeI64(), dimsPtr, C.B.const_i64(k));
+      C.B.store_ty(C.B.typeI64(), kptr, C.B.const_i64(dims[k]));
+    }
+    C.val[&node] = dimsPtr;
+    return;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_using
 // Lower UsingDeclASTNode: just lower the BODY child; the scope itself has no
 // runtime representation.
@@ -662,10 +721,16 @@ void impl_buchar_lower_subscript(
   }
   ValueId basePtr = (arrSym && C.slots.count(arrSym)) ? C.slots.at(arrSym) : kNoValue;
   if (basePtr == kNoValue) {
-    // Fallback: lower the object expression and use its value as a pointer.
-    C.lowerExprCallback(objNode);
+    // Check if the object was already lowered (e.g. MemberExprASTNode in
+    // postorder before this SubscriptASTNode) — avoids double-lowering.
     auto vit = C.val.find(objNode);
-    if (vit != C.val.end()) basePtr = vit->second;
+    if (vit != C.val.end() && vit->second != kNoValue) {
+      basePtr = vit->second;
+    } else {
+      C.lowerExprCallback(objNode);
+      vit = C.val.find(objNode);
+      if (vit != C.val.end()) basePtr = vit->second;
+    }
   }
   if (basePtr == kNoValue) return;
 

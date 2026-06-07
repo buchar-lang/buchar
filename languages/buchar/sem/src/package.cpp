@@ -506,6 +506,12 @@ namespace {
         step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_propagate_name_type\"}");
         rule.steps.push_back(std::move(step));
       }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "hook_call";
+        step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_validate_static_array_decl\"}");
+        rule.steps.push_back(std::move(step));
+      }
       pass.rules.push_back(std::move(rule));
     }
     {
@@ -517,6 +523,12 @@ namespace {
         ::bucle::sem::SemanticInstruction step;
         step.op = "hook_call";
         step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_propagate_name_type\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "hook_call";
+        step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_validate_static_array_decl\"}");
         rule.steps.push_back(std::move(step));
       }
       pass.rules.push_back(std::move(rule));
@@ -914,6 +926,19 @@ namespace {
         ::bucle::sem::SemanticInstruction step;
         step.op = "hook_call";
         step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_propagate_formal_type\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "member_expr_type";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"MemberExprASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "hook_call";
+        step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_resolve_member_expr_type\"}");
         rule.steps.push_back(std::move(step));
       }
       pass.rules.push_back(std::move(rule));

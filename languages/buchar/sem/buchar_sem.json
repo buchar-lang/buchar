@@ -1404,6 +1404,12 @@
               "args": {
                 "fn": "hook_buchar_propagate_name_type"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_static_array_decl"
+              }
             }
           ]
         },
@@ -1425,6 +1431,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_propagate_name_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_static_array_decl"
               }
             }
           ]
@@ -2151,6 +2163,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_propagate_formal_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "member_expr_type",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "MemberExprASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_member_expr_type"
               }
             }
           ]

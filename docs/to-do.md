@@ -11,43 +11,17 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 ### BUCHAR static arrays — remaining Phase 2 work
 
-**Status:** alloca fix, initializers, row-major subscript lowering, and
-`SubscriptASTNode` type propagation are complete (see `done.md`).
-Remaining items below.
+**Status:** alloca fix, initializers, row-major subscript lowering,
+`SubscriptASTNode` type propagation, semantic validation of initialisers and
+subscript indices, and `.rank`/`.dimensions[k]` member properties are all
+complete (see `done.md`). One item remains below.
 
-#### 1. Semantic validation of initialisers and subscript indices
+Note: the originally planned `.len` member property (item 2 in the prior
+version of this entry) was superseded during implementation by `.rank` plus
+a subscriptable `.dimensions` array — `.len` was not added; revisit only if
+a concrete need for it surfaces.
 
-- `ArrayLiteralASTNode`: validate element count == `arraySize`; validate
-  each leaf expression is assignment-compatible with the declared element
-  type. Report a compile error for mismatches instead of silently truncating.
-- `SubscriptASTNode`: validate index count == rank; validate every index
-  expression has integer type. Constant out-of-range indices are compile
-  errors (`0 <= i < dim[k]`).
-- Use existing `s.sem.errors.push_back(...)` to surface both.
-- No new lowering ops required; validation is purely in `json_hooks.cpp`.
-
-#### 2. `.rank` and `.len` member properties
-
-Lower `a.rank` and `a.len` as compile-time `const_i64` values for
-`TypeKind::StaticArray` objects. Implement in `impl_buchar_lower_noop`'s
-current placeholder slot for `MemberExprASTNode` by adding a
-`impl_buchar_lower_member_expr` BUCHAR Tier C op that:
-- reads `member_name` from the `MemberExprASTNode` scalar field;
-- for `"rank"`: emits `const_i64(arrayDims.size())`;
-- for `"len"`: emits `const_i64(arraySize)`;
-- for unknown names on static arrays: leaves noop (or error).
-
-Sem: add a `member_expr_type` rule matching `MemberExprASTNode` with a hook
-that, when the OBJECT is a StaticArray and `member_name` is `"rank"` or
-`"len"`, sets result type to `int` and category to `RValue`.
-
-Wire the new op in all three definition sites (validator, interpreter,
-`emit_lower_package.cpp`).
-
-Test: add `t63` assertions for `a.rank == 1`, `a.len == 4`,
-`M.rank == 2`, `M.len == 6`.
-
-#### 3. `let` static array immutability
+#### 1. `let` static array immutability
 
 `let a: array[int, 4] = [1, 2, 3, 4];` should allocate the same contiguous
 buffer as `var`, but element assignment `a[0] = x;` must be rejected.
@@ -59,9 +33,14 @@ is not a named symbol, the check is currently bypassed. Add a sem-level
 validation that emits an error when a subscript target resolves to an immutable
 array symbol.
 
-Test: add `t64_static_array_let` (compile-error case; `harness.skip`).
+Test: `t69_static_array_let_immutable` already exists as a documented
+`harness.skip` placeholder (`tests/buchar/sem/t69_static_array_let_immutable/`)
+describing the expected diagnostic; implement the validation, then move it
+into the active suite (remove `harness.skip`, add `expected.stdout`/error
+golden) once an expected-compile-error harness path exists — or capture it as
+a compile-error case per the harness's existing conventions.
 
-#### 4. Validation command sequence (after each sub-item)
+#### 2. Validation command sequence (after this item)
 
 ```powershell
 cmake --build out/build/clang-release-win -- -j 1

@@ -133,6 +133,13 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_member_expr") {
+    ops::impl_buchar_lower_member_expr(C, node,
+        args.value("objectField", "OBJECT"),
+        args.value("memberField", "member_name"));
+    return true;
+  }
+
   return false;
 }
 

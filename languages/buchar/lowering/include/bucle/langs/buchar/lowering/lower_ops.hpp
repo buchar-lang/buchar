@@ -126,6 +126,16 @@ void impl_buchar_lower_subscript(
     const std::string& objectField,
     const std::string& indexField);
 
+// MemberExprASTNode on a StaticArray object:
+//   "rank"       → C.val[node] = const_i64(N) (number of dimensions)
+//   "dimensions" → C.val[node] = ptr to a hoisted i64[N] array of dim sizes
+//                  (subscriptable via impl_buchar_lower_subscript fallback)
+void impl_buchar_lower_member_expr(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& objectField,
+    const std::string& memberField);
+
 } // namespace bucle::langs::buchar::lowering::ops
 
 #endif // LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP

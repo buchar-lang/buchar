@@ -320,10 +320,12 @@ static bool buchar_resolve_types_process(
   // rule: let_value_decl_type
   if (nmatch(node, "LetValueDeclASTNode")) {
       hook_buchar_propagate_name_type(_s);
+      hook_buchar_validate_static_array_decl(_s);
   }
   // rule: var_value_decl_type
   if (nmatch(node, "VarValueDeclASTNode")) {
       hook_buchar_propagate_name_type(_s);
+      hook_buchar_validate_static_array_decl(_s);
   }
   // rule: grouped_value_decl_type
   if (nmatch(node, "GroupedValueDeclASTNode")) {
@@ -436,6 +438,10 @@ static bool buchar_resolve_types_process(
   // rule: formal_param_type
   if (nmatch(node, "FormalParamASTNode")) {
       hook_buchar_propagate_formal_type(_s);
+  }
+  // rule: member_expr_type
+  if (nmatch(node, "MemberExprASTNode")) {
+      hook_buchar_resolve_member_expr_type(_s);
   }
   // rule: subscript_type
   if (nmatch(node, "SubscriptASTNode")) {

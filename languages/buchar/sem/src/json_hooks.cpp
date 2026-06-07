@@ -1210,6 +1210,165 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = elemTy;
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
+
+    // Validate that index count matches rank and every index is integer-typed.
+    long long rank = static_cast<long long>(objTy->arrayDims.size());
+    const ::bucle::ast::BaseASTNode* idxHead = nullptr;
+    s.currentNode->getField("INDICES", idxHead);
+    long long indexCount = 0;
+    const ::bucle::ast::BaseASTNode* idxCur = idxHead;
+    while (idxCur) {
+        const ::bucle::ast::BaseASTNode* idxItem = nullptr;
+        idxCur->getField("ITEM", idxItem);
+        if (idxItem) {
+            ++indexCount;
+            auto tit = s.sem.resolvedType.find(idxItem);
+            if (tit != s.sem.resolvedType.end() && tit->second) {
+                const auto k = tit->second->kind;
+                const bool isInt = (k == ::bucle::sem::TypeKind::Integer
+                                 || k == ::bucle::sem::TypeKind::Longword);
+                if (!isInt) {
+                    s.sem.errors.push_back({idxItem->getToken().loc, 1,
+                        "subscript index must be an integer"});
+                }
+            }
+        }
+        const ::bucle::ast::BaseASTNode* idxNext = nullptr;
+        idxCur->getField("NEXT", idxNext);
+        idxCur = idxNext;
+    }
+    if (indexCount != rank) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "wrong number of indices: expected " + std::to_string(rank)
+            + " but got " + std::to_string(indexCount)});
+    }
+}
+
+// Resolve MemberExprASTNode when the OBJECT has TypeKind::StaticArray.
+//   "rank"       → int (compile-time scalar: number of dimensions)
+//   "dimensions" → array<int>[N] (a 1-D static array of N ints, subscriptable)
+// All other member names on static arrays are silently ignored (leave untyped).
+void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    s.currentNode->getField("OBJECT", objNode);
+    if (!objNode) return;
+
+    std::string memberName;
+    s.currentNode->getField("member_name", memberName);
+    if (memberName.empty()) return;
+
+    // Resolve the object's type.
+    const ::bucle::sem::Type* objTy = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(objNode);
+        if (it != s.sem.resolvedType.end()) objTy = it->second;
+    }
+    if (!objTy) {
+        auto sit = s.sem.resolvedSymbol.find(objNode);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+            objTy = sit->second->declaredType;
+    }
+    if (!objTy || objTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
+
+    const auto& dims = objTy->arrayDims;
+    long long N = static_cast<long long>(dims.size());
+
+    if (memberName == "rank") {
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        s.sem.resolvedType[s.currentNode] = intTy;
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
+    if (memberName == "dimensions") {
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        std::vector<long long> dimsDims = {N};
+        std::string shapeName = "array<int>[" + std::to_string(N) + "]";
+        for (const auto& t : s.sem.types) {
+            if (t && t->kind == ::bucle::sem::TypeKind::StaticArray
+                && !t->params.empty() && t->params[0] == intTy
+                && t->arrayDims == dimsDims) {
+                s.sem.resolvedType[s.currentNode] = t.get();
+                ::bucle::sem::helpers::setValueCategory(
+                    s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+                return;
+            }
+        }
+        auto* dimsTy = s.sem.createType(
+            ::bucle::sem::TypeKind::StaticArray, shapeName);
+        dimsTy->params.push_back(intTy);
+        dimsTy->arrayDims = dimsDims;
+        dimsTy->arraySize = N;
+        s.sem.resolvedType[s.currentNode] = dimsTy;
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+}
+
+// Validate an ArrayLiteralASTNode initializer against the declared StaticArray
+// size. Called as a second step on VarValueDeclASTNode / LetValueDeclASTNode
+// after hook_buchar_propagate_name_type has set the TYPE child's resolved type.
+// Reports a compile error when the flat leaf-element count does not equal
+// arraySize (i.e., the product of all declared dimensions).
+void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+    s.currentNode->getField("TYPE", typeChild);
+    if (!typeChild) return;
+
+    const ::bucle::sem::Type* declTy = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(typeChild);
+        if (it != s.sem.resolvedType.end()) declTy = it->second;
+    }
+    if (!declTy || declTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
+
+    const long long expected = declTy->arraySize > 0 ? declTy->arraySize : 1;
+
+    const ::bucle::ast::BaseASTNode* valNode = nullptr;
+    s.currentNode->getField("VALUE", valNode);
+    if (!valNode) return;
+
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
+    if (tn.find("ArrayLiteralASTNode") == std::string::npos) return;
+
+    // Recursively count scalar leaf elements (flattening nested ArrayLiterals).
+    long long leafCount = 0;
+    std::function<void(const ::bucle::ast::BaseASTNode*)> countLeaves =
+        [&](const ::bucle::ast::BaseASTNode* n) {
+        std::string tname;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tname);
+        if (tname.find("ArrayLiteralASTNode") != std::string::npos) {
+            const ::bucle::ast::BaseASTNode* head = nullptr;
+            n->getField("ELEMENTS", head);
+            const ::bucle::ast::BaseASTNode* cur = head;
+            while (cur) {
+                const ::bucle::ast::BaseASTNode* item = nullptr;
+                cur->getField("ITEM", item);
+                if (item) countLeaves(item);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+        } else {
+            ++leafCount;
+        }
+    };
+    countLeaves(valNode);
+
+    if (leafCount != expected) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "array initializer has " + std::to_string(leafCount)
+            + " element(s) but declared size is " + std::to_string(expected)});
+    }
 }
 
 void registerBucharSemExtensions() {
@@ -1296,6 +1455,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_subscript_type",
         &hook_buchar_resolve_subscript_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_member_expr_type",
+        &hook_buchar_resolve_member_expr_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_static_array_decl",
+        &hook_buchar_validate_static_array_decl);
 }
 
 } // namespace bucle::langs::buchar::sem

@@ -273,7 +273,7 @@ public:
   }
 
   void exec_MemberExprASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_member_expr(C_, node, "OBJECT", "member_name");
   }
 
   void exec_ReturnASTNode(const ::bucle::ast::BaseASTNode& node) {

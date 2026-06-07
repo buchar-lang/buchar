@@ -84,6 +84,15 @@ void hook_buchar_declare_tuple_unpack(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s);
 
+// Resolve MemberExprASTNode on a StaticArray object.
+// "rank" → int (RValue); "dimensions" → array<int>[N] (RValue).
+void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s);
+
+// Validate the ArrayLiteralASTNode initializer for a let/var StaticArray decl.
+// Counts flattened leaf elements and reports an error if count != arraySize.
+// Called as a second step on LetValueDeclASTNode and VarValueDeclASTNode.
+void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

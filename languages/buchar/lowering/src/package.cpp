@@ -398,8 +398,8 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_noop";
-      step.args = ::nlohmann::json::parse("{}");
+      step.op = "buchar_lower_member_expr";
+      step.args = ::nlohmann::json::parse("{\"objectField\":\"OBJECT\",\"memberField\":\"member_name\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["MemberExprASTNode"] = std::move(hook);
