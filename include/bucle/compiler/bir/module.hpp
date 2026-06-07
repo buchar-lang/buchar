@@ -16,16 +16,51 @@
 
 namespace bucle::bir {
 
-// funcs is a std::deque so that push_back (e.g. adding runtime-hook stubs)
-// never invalidates existing Function* pointers held by Builder::F or
-// the lowering context's currentFn.
+// Optional scalar constant initializer for a Global, materialized directly
+// into the LLVM data section (no runtime code). Kind::None means the storage
+// is zero-initialized; non-trivial initializers (strings, arrays, calls,
+// ARC-managed values) are constructed at runtime in the unit's init function
+// instead and never populate this field. Tier A (LA2): purely structural,
+// the kinds are generic scalar primitives with no language policy encoded.
+enum class GlobalInitKind { None, I64, F64, Bool, CString };
+
+struct GlobalInit {
+  GlobalInitKind kind = GlobalInitKind::None;
+  long long i64Value = 0;
+  double f64Value = 0.0;
+  bool boolValue = false;
+  std::string strValue;
+};
+
+// A named, typed, linkable storage location — BUCLE's equivalent of an LLVM
+// global variable. `type` is the storage's pointee (value) type, not a
+// pointer type. `isConst` distinguishes immutable (`let`) from mutable
+// (`var`) storage; LLVM materialization and cross-module reference linkage
+// follow from this plus the module's `exportedFunctions`-style export set.
+struct Global {
+  std::string name;
+  Type* type = nullptr;
+  bool isConst = false;
+  GlobalInit init;
+  // True for a reference to another module's global (no definition emitted
+  // here — ExternalLinkage declaration only, mirrors how predeclared external
+  // function stubs are realized as bodiless Functions). `init`/`isConst` are
+  // ignored when set.
+  bool isExternalDecl = false;
+};
+
+// funcs/globals are std::deque so that push_back (e.g. adding runtime-hook
+// stubs) never invalidates existing Function*/Global* pointers held by
+// Builder::F or the lowering context's currentFn.
 struct Module {
   std::string name = "bucle-module";
   bool isUnit = false;
   std::unordered_set<std::string> exportedFunctions;
+  std::unordered_set<std::string> exportedGlobals;
   std::vector<Type*> types;     // optional; for uniqueing later
   std::deque<Function> funcs;
-  // TODO: globals, data layout, attrs
+  std::deque<Global> globals;
+  // TODO: data layout, attrs
 };
 
 } // namespace bucle::bir

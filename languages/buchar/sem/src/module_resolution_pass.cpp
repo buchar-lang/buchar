@@ -86,33 +86,26 @@ void inject_symbol(::bucle::sem::Scope* us,
 // Declaration-shaped top-level node types legal inside a module file (besides
 // `module Name;` and the `initialization:`/`finalization:` lifecycle blocks,
 // which are tracked separately by validate_module_structure). Mirrors the
-// declaration alternatives of <top_decl> minus the bare-<stmt> fallback and
-// minus value declarations (see is_unsupported_module_value_declaration:
-// those need a dedicated, more specific diagnostic). `using:` is included as
-// a declaration-shaped construct (it is grammared alongside
-// basedim/dim/prefix/rules, not as a statement); its body is not recursively
-// inspected - that stays out of this phase's scope.
+// declaration alternatives of <top_decl> minus the bare-<stmt> fallback.
+// `using:` is included as a declaration-shaped construct (it is grammared
+// alongside basedim/dim/prefix/rules, not as a statement); its body is not
+// recursively inspected - that stays out of this phase's scope.
+//
+// `let`/`var`/grouped value declarations are legal here as of phase 5-1b
+// (docs/to-do.md): they lower to BIR globals - persistent, addressable,
+// linkable storage shared by every module function and (for non-`_`-prefixed
+// names) cross-module importers, mirroring Python's `module.attr` access.
 bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
-  return node_is(n, "UsesDeclarationASTNode") ||
-         node_is(n, "BasedimDeclASTNode")     ||
-         node_is(n, "DimDeclASTNode")         ||
-         node_is(n, "PrefixDeclASTNode")      ||
-         node_is(n, "RulesDeclASTNode")       ||
-         node_is(n, "UsingDeclASTNode")       ||
-         node_is(n, "DefFunctionDeclASTNode");
-}
-
-// `let`/`var`/grouped value declarations need persistent, addressable storage
-// to mean anything at module scope (every module function that referenced them
-// would need to share that storage, not just cross-module importers). BIR has
-// no global-variable construct yet (see phase 5-1b, docs/to-do.md) - rather
-// than silently miscompile, reject them now with a diagnostic naming the
-// missing infrastructure. `def` (functions, each its own top-level routine)
-// remains fully supported and is the recommended shape for module exports.
-bool is_unsupported_module_value_declaration(const ::bucle::ast::BaseASTNode& n) {
-  return node_is(n, "LetValueDeclASTNode")    ||
-         node_is(n, "VarValueDeclASTNode")    ||
-         node_is(n, "LetSymbolicDeclASTNode") ||
+  return node_is(n, "UsesDeclarationASTNode")  ||
+         node_is(n, "BasedimDeclASTNode")      ||
+         node_is(n, "DimDeclASTNode")          ||
+         node_is(n, "PrefixDeclASTNode")       ||
+         node_is(n, "RulesDeclASTNode")        ||
+         node_is(n, "UsingDeclASTNode")        ||
+         node_is(n, "DefFunctionDeclASTNode")  ||
+         node_is(n, "LetValueDeclASTNode")     ||
+         node_is(n, "VarValueDeclASTNode")     ||
+         node_is(n, "LetSymbolicDeclASTNode")  ||
          node_is(n, "GroupedValueDeclASTNode");
 }
 
@@ -185,14 +178,21 @@ bool validate_module_structure(const std::string&               moduleName,
             "'initialization:'/'finalization:' blocks"});
         ok = false;
       }
-
-    } else if (is_unsupported_module_value_declaration(*item)) {
-      sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-          "module '" + moduleName + "': 'let'/'var' declarations are not yet "
-          "supported at module scope (requires global-variable infrastructure "
-          "- see phase 5-1b in docs/to-do.md); declare functions with 'def' "
-          "instead"});
-      ok = false;
+      // Module-level `let`/`var`/grouped value declarations lower to BIR
+      // globals (5-1b). Their construction/release runs once per process via
+      // `<module>_init`/`<module>_final`, regardless of whether the module
+      // text also declares explicit 'initialization:'/'finalization:' blocks
+      // - so the lifecycle-function gate (already driving whether importers
+      // call these functions and whether lowering emits them) must also fire
+      // here. Reusing unitInitSet/unitFinalSet keeps the gate single-sourced
+      // (Decision 3 = A, confirmed 2026-06-07).
+      if (node_is(*item, "LetValueDeclASTNode")    ||
+          node_is(*item, "VarValueDeclASTNode")    ||
+          node_is(*item, "LetSymbolicDeclASTNode") ||
+          node_is(*item, "GroupedValueDeclASTNode")) {
+        sem.unitInitSet.insert(moduleName);
+        sem.unitFinalSet.insert(moduleName);
+      }
 
     } else {
       sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,

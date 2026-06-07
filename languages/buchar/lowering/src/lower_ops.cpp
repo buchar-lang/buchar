@@ -16,6 +16,7 @@
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
 
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -77,6 +78,31 @@ static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
   return nullptr;
 }
 
+static ::bucle::bir::Global* find_global(const ::bucle::bir::Module& M,
+                                          const std::string& name) {
+  for (auto& g : M.globals)
+    if (g.name == name) return const_cast<::bucle::bir::Global*>(&g);
+  return nullptr;
+}
+
+// Module export contract (5-1b, mirrors the `def` rule in
+// impl_buchar_lower_def_fn): every top-level name is exported except those
+// starting with `_`.
+static bool is_exported_name(const std::string& name) {
+  return !name.empty() && name.front() != '_';
+}
+
+static void set_lower_error(Context& C, const ::bucle::ast::BaseASTNode* node,
+                            const std::string& msg) {
+  if (!C.sourcePath.empty() && node && node->hasToken()) {
+    const auto& loc = node->getToken().loc;
+    C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                 + ":" + std::to_string(loc.column) + ": error: " + msg;
+  } else {
+    C.lowerError = "error: " + msg;
+  }
+}
+
 static std::vector<const ::bucle::ast::BaseASTNode*> collect_sequence_items(
     const ::bucle::ast::BaseASTNode* head) {
   std::vector<const ::bucle::ast::BaseASTNode*> items;
@@ -125,25 +151,41 @@ static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
 }
 
 // Predeclare BIR stubs for symbols imported from this file's `import`ed
-// modules, so call sites can resolve them via C.symToFn (mirrors core's
-// unit-symbol bridging in impl_lower_program, used by PASCALLI; rule P1).
-// Shared by both the `module`-file path (lower_module_program) and the
-// regular program "main" path (impl_buchar_lower_program) — an importing
-// program needs the same stubs as an importing module.
+// modules, so call/use sites can resolve them via C.symToFn / C.symToGlobal
+// (mirrors core's unit-symbol bridging in impl_lower_program, used by
+// PASCALLI; rule P1). Shared by both the `module`-file path
+// (lower_module_program) and the regular program "main" path
+// (impl_buchar_lower_program) — an importing program needs the same stubs as
+// an importing module.
+//
+// Variable/Let symbols (5-1b: cross-module global access, Decision 1 = B)
+// bridge to external Global declarations — ExternalLinkage references
+// resolved at link time against the owning module's definition. ensure_slot
+// (core lower_ops.cpp) consults C.symToGlobal to turn such a symbol's use
+// into an Op::GlobalAddr, so load/store/assign work unchanged through the
+// existing slot abstraction.
 static void predeclare_external_function_stubs(Context& C) {
   if (!C.S) return;
   for (const auto* us : C.S->unitScopes) {
     for (const auto& kv : us->names) {
       const ::bucle::sem::Symbol* sym = kv.second;
       if (!sym || !sym->isExternal) continue;
-      if (sym->kind != ::bucle::sem::SymbolKind::Function) continue;
-      if (C.symToFn.count(sym)) continue;
-      ::bucle::bir::Function* fn = find_function(C.M, sym->name);
-      if (!fn) {
-        auto* ft = C.B.typeFn(C.B.typeI64(), {});
-        fn = &C.B.createFunction(sym->name, ft);
+
+      if (sym->kind == ::bucle::sem::SymbolKind::Function) {
+        if (C.symToFn.count(sym)) continue;
+        ::bucle::bir::Function* fn = find_function(C.M, sym->name);
+        if (!fn) {
+          auto* ft = C.B.typeFn(C.B.typeI64(), {});
+          fn = &C.B.createFunction(sym->name, ft);
+        }
+        C.symToFn[sym] = fn;
+
+      } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
+        if (C.symToGlobal.count(sym)) continue;
+        ::bucle::bir::Global* g = find_global(C.M, sym->name);
+        if (!g) g = &C.B.createExternalGlobal(sym->name, sem_to_bir(C, sym->declaredType));
+        C.symToGlobal[sym] = g;
       }
-      C.symToFn[sym] = fn;
     }
   }
 }
@@ -166,6 +208,22 @@ static void call_unit_lifecycle_fns(Context& C,
   }
 }
 
+// A module-level `let`/`var` whose initializer cannot be folded into a
+// data-section constant (Decision 2 = A, decision gate confirmed 2026-06-07).
+// The global starts zero/null-initialized; `valueNode` is lowered once into
+// `<module>_init`, before the user's own initialization body — DECLS order
+// guarantees every value declaration precedes any init/final block (enforced
+// by validate_module_structure's stage check), so plain declaration order is
+// also construction order. ARC-managed (string) globals are *always*
+// deferred this way and additionally released once in `<module>_final`
+// (`isString` gates the epilogue release).
+struct DeferredGlobalInit {
+  ::bucle::bir::Global* global = nullptr;
+  ::bucle::bir::Type* birType = nullptr;
+  const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+  bool isString = false;
+};
+
 // Lower a `module Name;` file: the program never gets a `main`. The BIR
 // module is marked isUnit so bir_to_llvm.cpp applies InternalLinkage (P5) to
 // every def function not named in exportedFunctions; non-`_`-prefixed `def`
@@ -173,6 +231,15 @@ static void call_unit_lifecycle_fns(Context& C,
 // `initialization:`/`finalization:` blocks lower into `<name>_init`/
 // `<name>_final` void functions, mirroring PASCALLI's impl_lower_unit
 // section-fn pattern (P1/P5 reuse — see phase 5-1 in docs/to-do.md).
+//
+// Module-level `let`/`var`/grouped value declarations lower to BIR globals
+// (5-1b, Decision 1 = B): persistent, linkable storage shared by every module
+// function and, for non-`_`-prefixed names, cross-module importers — mirrors
+// Python's `module.attr` access. validate_module_structure (sem) inserts the
+// module name into unitInitSet/unitFinalSet whenever such a declaration is
+// present, so the existing lifecycle-function gate (Decision 3 = A) already
+// covers global construction/release even when the module text has no
+// explicit 'initialization:'/'finalization:' blocks.
 static void lower_module_program(
     Context& C,
     const ::bucle::ast::BaseASTNode* declsHead,
@@ -181,12 +248,136 @@ static void lower_module_program(
   C.M.isUnit = true;
   predeclare_external_function_stubs(C);
 
-  // Emit a void function for an initialization/finalization block, saving and
-  // restoring the full lowering context so the module's outer state
-  // (currentFn, slot map, loop/label stacks, alloca insertion point) is
-  // undisturbed — mirrors lower_section_fn in core's impl_lower_unit.
+  std::vector<DeferredGlobalInit> deferredInits;
+
+  // Classify a module-level value declaration's resolved type for global
+  // storage purposes: 0 = scalar (data-section foldable candidate),
+  // 1 = string (always ARC-managed — runtime construction + release),
+  // -1 = unsupported (composite/aggregate types are out of scope for 5-1b;
+  // sharing those across modules needs layout/ARC infrastructure this phase
+  // does not build).
+  std::function<int(const ::bucle::sem::Type*)> classify =
+      [&](const ::bucle::sem::Type* semType) -> int {
+    if (!semType) return -1;
+    switch (semType->kind) {
+      case ::bucle::sem::TypeKind::Integer:
+      case ::bucle::sem::TypeKind::Real:
+      case ::bucle::sem::TypeKind::Boolean:
+      case ::bucle::sem::TypeKind::Char:
+      case ::bucle::sem::TypeKind::Byte:
+      case ::bucle::sem::TypeKind::Shortint:
+      case ::bucle::sem::TypeKind::Word:
+      case ::bucle::sem::TypeKind::Longword:
+      case ::bucle::sem::TypeKind::Enum:
+        return 0;
+      case ::bucle::sem::TypeKind::String:
+        return 1;
+      case ::bucle::sem::TypeKind::Subrange:
+        return classify(semType->subrangeBase);
+      default:
+        return -1;
+    }
+  };
+
+  // Decision 2 = A: try to read a literal/constant-foldable scalar value out
+  // of sem's constValue side table (populated for number/bool literals — see
+  // buchar_sem.json's number_literal/bool_literal typing rules; string
+  // literals are deliberately absent, which keeps strings out of this path).
+  auto fold_const_init = [&](const ::bucle::ast::BaseASTNode* valueNode,
+                             ::bucle::bir::Type* scalarBirType,
+                             ::bucle::bir::GlobalInit& out) -> bool {
+    if (!valueNode || !C.S) return false;
+    auto it = C.S->constValue.find(valueNode);
+    if (it == C.S->constValue.end()) return false;
+    const auto& cv = it->second;
+    using CK = ::bucle::sem::ConstValue::Kind;
+    using GK = ::bucle::bir::GlobalInitKind;
+    if (cv.kind == CK::Int && scalarBirType == C.B.typeI64()) {
+      out.kind = GK::I64; out.i64Value = cv.intValue; return true;
+    }
+    if (cv.kind == CK::Real && scalarBirType == C.B.typeF64()) {
+      out.kind = GK::F64; out.f64Value = cv.realValue; return true;
+    }
+    if (cv.kind == CK::Bool && scalarBirType == C.B.typeI1()) {
+      out.kind = GK::Bool; out.boolValue = cv.boolValue; return true;
+    }
+    return false;
+  };
+
+  // Create the BIR global for one `name [: type] = value` binding, register
+  // it for cross-function/cross-module resolution (C.symToGlobal — consulted
+  // by ensure_slot in core lower_ops.cpp), and queue runtime construction
+  // when the initializer cannot be folded.
+  auto lower_global_value = [&](const ::bucle::ast::BaseASTNode* nameNode,
+                                const ::bucle::ast::BaseASTNode* declNode,
+                                const ::bucle::sem::Type* fallbackType,
+                                const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!nameNode || !C.S) return;
+    auto symIt = C.S->resolvedSymbol.find(nameNode);
+    if (symIt == C.S->resolvedSymbol.end() || !symIt->second) return;
+    const auto* sym = symIt->second;
+    const ::bucle::sem::Type* semType = sym->declaredType ? sym->declaredType : fallbackType;
+
+    const int cls = classify(semType);
+    if (cls < 0) {
+      set_lower_error(C, declNode,
+          "module '" + moduleName + "': global '" + sym->name +
+          "' has a type that is not yet supported for cross-module storage "
+          "(phase 5-1b supports scalar and string values only)");
+      return;
+    }
+
+    ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+    const bool isString = (cls == 1);
+
+    ::bucle::bir::GlobalInit init;
+    const bool folded = !isString && fold_const_init(valueNode, birType, init);
+
+    ::bucle::bir::Global& global =
+        C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
+    C.symToGlobal[sym] = &global;
+    if (is_exported_name(sym->name))
+      C.M.exportedGlobals.insert(sym->name);
+
+    if (!folded)
+      deferredInits.push_back({&global, birType, valueNode, isString});
+  };
+
+  // Emit deferred-init thunks at the top of `<module>_init` — global_addr
+  // (constant address; valid for the function's whole lifetime, mirrors how
+  // ensure_slot caches it) followed by the lowered initializer expression.
+  auto emit_deferred_inits = [&]() {
+    for (const auto& d : deferredInits) {
+      ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+      if (!d.valueNode || !C.lowerExprCallback) continue;
+      C.lowerExprCallback(d.valueNode);
+      auto it = C.val.find(d.valueNode);
+      if (it != C.val.end() && it->second != kNoValue)
+        C.B.store_ty(d.birType, ptr, it->second);
+    }
+  };
+
+  // Emit ARC releases at the end of `<module>_final` for every ARC-managed
+  // (string) global — symmetric with the construction in `<module>_init`.
+  auto emit_deferred_releases = [&]() {
+    for (const auto& d : deferredInits) {
+      if (!d.isString) continue;
+      ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+      C.B.arc_release(C.B.load_ty(d.birType, ptr));
+    }
+  };
+
+  // Emit a void function for an initialization/finalization block (or a
+  // synthetic empty one — see below), saving and restoring the full lowering
+  // context so the module's outer state (currentFn, slot map, loop/label
+  // stacks, alloca insertion point) is undisturbed — mirrors lower_section_fn
+  // in core's impl_lower_unit. `prelude`/`epilogue` splice deferred
+  // global-lifecycle code immediately inside the entry block, before/after
+  // the user-authored section body.
   auto lower_section_fn = [&](const std::string& fnName,
-                              const ::bucle::ast::BaseASTNode* sectionNode) {
+                              const ::bucle::ast::BaseASTNode* sectionNode,
+                              const std::function<void()>& prelude,
+                              const std::function<void()>& epilogue) {
     ::bucle::bir::Function& fn =
         C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
     auto* savedBB         = C.B.BB;
@@ -211,7 +402,9 @@ static void lower_module_program(
     C.B.positionAtEnd(&entry);
     C.currentFn = &fn;
 
+    if (prelude) prelude();
     if (sectionNode && C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
+    if (epilogue) epilogue();
     if (!has_terminator(C.B.BB)) C.B.ret_void();
 
     C.B.BB        = savedBB;
@@ -226,27 +419,83 @@ static void lower_module_program(
     C.allocaInsertIdx = savedAllocaIdx;
   };
 
+  bool initEmitted = false;
+  bool finalEmitted = false;
+
   // Walk DECLS — skip the module declaration itself (already consumed by the
-  // caller); lower def/decls normally; lower initialization/finalization
-  // block bodies into their dedicated functions.
+  // caller); lower value declarations to globals, def/other decls normally,
+  // and initialization/finalization block bodies into their dedicated
+  // functions (splicing in deferred global lifecycle code).
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
   const auto* cur = declsHead;
   while (cur && seen.insert(cur).second) {
+    if (!C.lowerError.empty()) break; // halt on first fatal lowering error
     const auto* item = child_field(*cur, "ITEM");
     if (item) {
       if (node_type_is(*item, "ModuleDeclarationASTNode")) {
         // already handled by the caller — nothing to lower
+
+      } else if (node_type_is(*item, "LetValueDeclASTNode") ||
+                 node_type_is(*item, "VarValueDeclASTNode")) {
+        lower_global_value(child_field(*item, "NAME"), item, nullptr,
+                           child_field(*item, "VALUE"));
+
+      } else if (node_type_is(*item, "GroupedValueDeclASTNode")) {
+        const auto* typeNode = child_field(*item, "TYPE");
+        const ::bucle::sem::Type* fallbackType = nullptr;
+        if (typeNode) {
+          auto tit = C.S->resolvedType.find(typeNode);
+          if (tit != C.S->resolvedType.end()) fallbackType = tit->second;
+        }
+        const auto names  = collect_sequence_items(child_field(*item, "NAMES"));
+        const auto values = collect_sequence_items(child_field(*item, "VALUES"));
+        const std::size_t count = std::min(names.size(), values.size());
+        for (std::size_t i = 0; i < count; ++i)
+          lower_global_value(names[i], item, fallbackType, values[i]);
+
+      } else if (node_type_is(*item, "LetSymbolicDeclASTNode")) {
+        // Symbolic declarations are Expression-typed (opaque AST pointers
+        // resolved by the Symbolic VM at use sites, not addressable storage)
+        // and already lower to a no-op (buchar_lower_noop) inside function
+        // bodies — out of scope for global storage in this phase.
+
       } else if (node_type_is(*item, "InitializationBlockASTNode")) {
         C.M.exportedFunctions.insert(moduleName + "_init");
-        lower_section_fn(moduleName + "_init", child_field(*item, "BODY"));
+        const std::function<void()> prelude =
+            deferredInits.empty() ? std::function<void()>{} : emit_deferred_inits;
+        lower_section_fn(moduleName + "_init", child_field(*item, "BODY"), prelude, {});
+        initEmitted = true;
+
       } else if (node_type_is(*item, "FinalizationBlockASTNode")) {
         C.M.exportedFunctions.insert(moduleName + "_final");
-        lower_section_fn(moduleName + "_final", child_field(*item, "BODY"));
+        const std::function<void()> epilogue =
+            deferredInits.empty() ? std::function<void()>{} : emit_deferred_releases;
+        lower_section_fn(moduleName + "_final", child_field(*item, "BODY"), {}, epilogue);
+        finalEmitted = true;
+
       } else {
         lower_item(C, item);
       }
     }
     cur = child_field(*cur, "NEXT");
+  }
+
+  // Module-level globals always need construction/release once per process,
+  // independent of whether the module text declares explicit
+  // 'initialization:'/'finalization:' blocks (validate_module_structure
+  // already widened unitInitSet/unitFinalSet to cover this — Decision 3 = A).
+  // Synthesize empty section functions when no explicit block supplied one.
+  if (!initEmitted && C.S && C.S->unitInitSet.count(moduleName)) {
+    C.M.exportedFunctions.insert(moduleName + "_init");
+    const std::function<void()> prelude =
+        deferredInits.empty() ? std::function<void()>{} : emit_deferred_inits;
+    lower_section_fn(moduleName + "_init", nullptr, prelude, {});
+  }
+  if (!finalEmitted && C.S && C.S->unitFinalSet.count(moduleName)) {
+    C.M.exportedFunctions.insert(moduleName + "_final");
+    const std::function<void()> epilogue =
+        deferredInits.empty() ? std::function<void()>{} : emit_deferred_releases;
+    lower_section_fn(moduleName + "_final", nullptr, {}, epilogue);
   }
 }
 

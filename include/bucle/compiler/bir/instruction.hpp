@@ -27,7 +27,7 @@ enum class Op {
   PtrNull, New, Dispose,
   ArcRetain, ArcRelease,
   Call, CallIndirect,
-  FnAddr,
+  FnAddr, GlobalAddr,
   Ret, Br, CondBr, Phi,
   Select, Cast
 };
@@ -50,7 +50,8 @@ struct Instr {
   long long immI64 = 0;     // valid iff op == Op::ConstI64
   double immF64 = 0.0;      // valid iff op == Op::ConstF64
   std::string immStr;       // valid iff op == Op::ConstCString
-  // valid when op == Op::Call or Op::FnAddr (function name)
+  // valid when op == Op::Call, Op::FnAddr (function name), or
+  // Op::GlobalAddr (global name)
   std::string callee;
   // valid iff op == Op::Icmp (ignored otherwise)
   ICmpPred icmpPred = ICmpPred::EQ;

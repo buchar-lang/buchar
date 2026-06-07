@@ -1,0 +1,6 @@
+import counters;
+
+print(scale);
+print(bump(3));
+print(bump(4));
+print(total);

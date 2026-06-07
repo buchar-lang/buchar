@@ -1,0 +1,18 @@
+module counters;
+
+let scale: int = 10;
+var total: int = 0;
+let label: string = "counter";
+
+def bump(n: int) -> int:
+    total = total + n;
+    return total;
+.
+
+initialization:
+    print(label);
+.
+
+finalization:
+    print(total);
+.

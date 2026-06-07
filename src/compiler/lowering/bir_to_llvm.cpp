@@ -157,6 +157,34 @@ static llvm::GlobalVariable* getOrCreateCString(llvm::Module& M,
   return G;
 }
 
+// Materialize a BIR GlobalInit into an llvm::Constant of the global's value
+// type. Kind::None (and any kind/type mismatch) yields a zero-initializer —
+// the storage is then populated at runtime in the unit's init function.
+static llvm::Constant* lowerGlobalInit(const bucle::bir::GlobalInit& init,
+                                       llvm::Type* valTy,
+                                       llvm::LLVMContext& C) {
+  using Kind = bucle::bir::GlobalInitKind;
+  switch (init.kind) {
+    case Kind::I64:
+      if (valTy->isIntegerTy())
+        return llvm::ConstantInt::get(valTy, static_cast<uint64_t>(init.i64Value), /*isSigned*/ true);
+      break;
+    case Kind::F64:
+      if (valTy->isFloatingPointTy())
+        return llvm::ConstantFP::get(valTy, init.f64Value);
+      break;
+    case Kind::Bool:
+      if (valTy->isIntegerTy())
+        return llvm::ConstantInt::get(valTy, init.boolValue ? 1 : 0);
+      break;
+    case Kind::CString:
+    case Kind::None:
+    default:
+      break;
+  }
+  return llvm::Constant::getNullValue(valTy);
+}
+
 static llvm::Value* cStringPtr(llvm::IRBuilder<>& B, llvm::GlobalVariable* G) {
   auto& C = B.getContext();
   auto* zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
@@ -191,6 +219,31 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
         FTy, linkage,
         F.name.empty() ? "fn" : F.name, &M);
     FMap[&F] = LF;
+  }
+
+  // (1.5) Create all llvm::GlobalVariable definitions/declarations.
+  // Linkage follows the established P5 rule: InternalLinkage for
+  // non-exported names in unit modules, ExternalLinkage for exported names
+  // and (via the GlobalAddr stub path below) the importing side's externs.
+  for (auto& G : BM.globals) {
+    llvm::Type* valTy = lowerType(G.type, C);
+    if (!valTy) valTy = llvm::Type::getInt64Ty(C);
+    if (G.isExternalDecl) {
+      // Reference to another module's definition: declaration only — no
+      // initializer (an initializer would make this a definition and collide
+      // with the owning module's at link time).
+      new llvm::GlobalVariable(M, valTy, /*isConstant=*/false,
+                               llvm::GlobalValue::ExternalLinkage,
+                               /*Initializer=*/nullptr,
+                               G.name.empty() ? "g" : G.name);
+      continue;
+    }
+    llvm::Constant* init = lowerGlobalInit(G.init, valTy, C);
+    const bool isExported = !BM.isUnit || BM.exportedGlobals.count(G.name);
+    auto linkage = isExported ? llvm::GlobalValue::ExternalLinkage
+                              : llvm::GlobalValue::InternalLinkage;
+    new llvm::GlobalVariable(
+        M, valTy, G.isConst, linkage, init, G.name.empty() ? "g" : G.name);
   }
 
   // (2) Create all basic blocks
@@ -322,6 +375,26 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                   llvm::Function::ExternalLinkage, I.callee, &M);
             }
             putIfHasResult(I, F);
+            break;
+          }
+
+          case Op::GlobalAddr: {
+            // Produce a pointer value for the address of a named global.
+            // LLVM: GlobalVariable* is-a Value*; use it directly as the result.
+            llvm::GlobalVariable* G = M.getNamedGlobal(I.callee);
+            if (!G) {
+              // External reference whose definition lives in another module
+              // (e.g. an imported unit's exported `let`/`var`); the linker
+              // resolves it. Pointee (value) type comes from I.ty.params[0]
+              // — the BIR Ptr type's element type (I.ty is ptr-to-value-type).
+              llvm::Type* valTy = (I.ty && !I.ty->params.empty())
+                                  ? lowerType(I.ty->params[0], C)
+                                  : llvm::Type::getInt64Ty(C);
+              G = new llvm::GlobalVariable(
+                  M, valTy, /*isConstant*/ false,
+                  llvm::GlobalValue::ExternalLinkage, nullptr, I.callee);
+            }
+            putIfHasResult(I, G);
             break;
           }
 

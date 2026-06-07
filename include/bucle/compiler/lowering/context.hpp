@@ -71,6 +71,12 @@ struct LoweringContext {
   // Symbol → BIR function mapping used for call resolution.
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::Function*> symToFn;
 
+  // Symbol → BIR global mapping (mirrors symToFn). Consulted by ensure_slot
+  // to resolve a Variable/Let symbol's storage to a named global's address
+  // (via Op::GlobalAddr) instead of allocating a fresh local — used for
+  // module-level declarations and cross-module imports of `let`/`var` values.
+  std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::Global*> symToGlobal;
+
   // Label name → basic block (for goto support; cleared on subroutine entry).
   std::unordered_map<std::string, ::bucle::bir::BasicBlock*> labelBlocks;
 

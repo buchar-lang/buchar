@@ -24,6 +24,15 @@ struct Builder {
   explicit Builder(Module* m) : M(m) {}
 
   Function& createFunction(const std::string& name, Type* fnTy);
+  // Declare or define a named global storage location (Tier A — purely
+  // structural). `valTy` is the storage's value (pointee) type; `init`
+  // optionally supplies a scalar constant materialized into the data section.
+  Global& createGlobal(const std::string& name, Type* valTy, bool isConst,
+                       GlobalInit init = {});
+  // Declare a reference to another module's global — no definition emitted
+  // (ExternalLinkage declaration only). Mirrors createFunction's bodiless
+  // external-stub convention for cross-module symbol bridging.
+  Global& createExternalGlobal(const std::string& name, Type* valTy);
   BasicBlock& createBlock(Function& f, const std::string& name);
   Instr& emit(Instr I);
   ValueId fresh() { return nextId++; }
@@ -94,6 +103,9 @@ struct Builder {
   // Produce a pointer value holding the address of a named function.
   // fnPtrTy should be typePtr(typeFnV(...)).
   ValueId fn_addr(const std::string& name, Type* fnPtrTy);
+  // Produce a pointer value holding the address of a named global.
+  // ptrTy should be typePtr(<global's value type>).
+  ValueId global_addr(const std::string& name, Type* ptrTy);
   // Emit an indirect call through a function pointer.
   // fnTy must be TypeKind::Function (the callee's signature, not the ptr).
   // fnPtr is ops[0]; args follow in ops[1..].

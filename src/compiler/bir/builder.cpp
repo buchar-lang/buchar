@@ -16,6 +16,21 @@ Function& Builder::createFunction(const std::string& name, Type* fnTy) {
   return f;
 }
 
+Global& Builder::createGlobal(const std::string& name, Type* valTy, bool isConst,
+                              GlobalInit init) {
+  M->globals.push_back(Global{});
+  auto& g = M->globals.back();
+  g.name = name; g.type = valTy; g.isConst = isConst; g.init = std::move(init);
+  return g;
+}
+
+Global& Builder::createExternalGlobal(const std::string& name, Type* valTy) {
+  M->globals.push_back(Global{});
+  auto& g = M->globals.back();
+  g.name = name; g.type = valTy; g.isExternalDecl = true;
+  return g;
+}
+
 BasicBlock& Builder::createBlock(Function& f, const std::string& name) {
   f.blocks.push_back(BasicBlock{});
   auto& bb = f.blocks.back();
@@ -232,6 +247,15 @@ ValueId Builder::fn_addr(const std::string& name, Type* fnPtrTy) {
   I.op = Op::FnAddr;
   I.hasResult = true;
   I.ty = fnPtrTy;
+  I.callee = name;
+  return emit(std::move(I)).id;
+}
+
+ValueId Builder::global_addr(const std::string& name, Type* ptrTy) {
+  Instr I;
+  I.op = Op::GlobalAddr;
+  I.hasResult = true;
+  I.ty = ptrTy;
   I.callee = name;
   return emit(std::move(I)).id;
 }
