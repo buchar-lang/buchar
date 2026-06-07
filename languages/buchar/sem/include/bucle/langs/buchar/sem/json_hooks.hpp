@@ -93,6 +93,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s);
 // Called as a second step on LetValueDeclASTNode and VarValueDeclASTNode.
 void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 
+// Reject assignment to an element of an immutable ('let'-bound) static array.
+// Called on AssignmentASTNode and AugAssignASTNode; reports an error when
+// TARGET is a SubscriptASTNode whose base object is a non-mutable StaticArray.
+void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

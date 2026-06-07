@@ -447,6 +447,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "SubscriptASTNode")) {
       hook_buchar_resolve_subscript_type(_s);
   }
+  // rule: assignment_immutable_array_check
+  if (nmatch(node, "AssignmentASTNode")) {
+      hook_buchar_check_subscript_assignment_target(_s);
+  }
+  // rule: aug_assignment_immutable_array_check
+  if (nmatch(node, "AugAssignASTNode")) {
+      hook_buchar_check_subscript_assignment_target(_s);
+  }
   // rule: let_symbolic_decl_check
   if (nmatch(node, "LetSymbolicDeclASTNode")) {
       hook_buchar_check_let_symbolic_decl(_s);

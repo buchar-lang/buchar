@@ -1371,6 +1371,39 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
     }
 }
 
+// Reject assignment to an element of an immutable ('let'-bound) static array.
+// Called on AssignmentASTNode / AugAssignASTNode. When TARGET is a
+// SubscriptASTNode whose OBJECT identifier resolves to a non-mutable
+// StaticArray symbol, reports a compile error at the TARGET's location.
+void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* targetNode = nullptr;
+    s.currentNode->getField("TARGET", targetNode);
+    if (!targetNode) return;
+
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(targetNode->nodeTypeId(), tn);
+    if (tn.find("SubscriptASTNode") == std::string::npos) return;
+
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    targetNode->getField("OBJECT", objNode);
+    if (!objNode) return;
+
+    const ::bucle::sem::Symbol* sym = nullptr;
+    {
+        auto sit = s.sem.resolvedSymbol.find(objNode);
+        if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;
+    }
+    if (!sym || sym->isMutable) return;
+    if (!sym->declaredType
+        || sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray)
+        return;
+
+    s.sem.errors.push_back({targetNode->getToken().loc, 1,
+        "assignment to element of immutable array '" + sym->name + "'"});
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1461,6 +1494,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_static_array_decl",
         &hook_buchar_validate_static_array_decl);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_subscript_assignment_target",
+        &hook_buchar_check_subscript_assignment_target);
 }
 
 } // namespace bucle::langs::buchar::sem

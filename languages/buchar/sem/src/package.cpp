@@ -958,6 +958,32 @@ namespace {
     }
     {
       ::bucle::sem::SemanticRule rule;
+      rule.name = "assignment_immutable_array_check";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"AssignmentASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "hook_call";
+        step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_check_subscript_assignment_target\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
+      rule.name = "aug_assignment_immutable_array_check";
+      rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"AugAssignASTNode\"},\"op\":\"match_node_type\"}]}");
+      rule.control = "continue";
+      {
+        ::bucle::sem::SemanticInstruction step;
+        step.op = "hook_call";
+        step.args = ::nlohmann::json::parse("{\"fn\":\"hook_buchar_check_subscript_assignment_target\"}");
+        rule.steps.push_back(std::move(step));
+      }
+      pass.rules.push_back(std::move(rule));
+    }
+    {
+      ::bucle::sem::SemanticRule rule;
       rule.name = "let_symbolic_decl_check";
       rule.match = ::nlohmann::json::parse("{\"all\":[{\"args\":{\"nodeType\":\"LetSymbolicDeclASTNode\"},\"op\":\"match_node_type\"}]}");
       rule.control = "continue";
