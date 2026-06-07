@@ -8,8 +8,10 @@
 
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
@@ -62,17 +64,52 @@ static void collect_unit_names(const ::bucle::ast::BaseASTNode& usesNode,
   }
 }
 
+// Resolves the scalar type name carried by a unit's own (unanalyzed) type-spec
+// AST node, e.g. `Integer`/`String` in `RunCount: Integer`. Only the simple
+// named-type shape (`TypeSpecificationItemASTNode.tname`) is handled here -
+// records/arrays/pointers/sets/aliases have no scalar name and are left for a
+// future, larger cross-unit type-materialization mechanism (declaredType stays
+// nullptr for those, exactly as before this fix).
+static std::string scalar_type_name_from_spec(const ::bucle::ast::BaseASTNode* typeNode) {
+  if (!typeNode) return {};
+  std::string tname;
+  if (typeNode->getFieldStr("tname", tname)) return tname;
+  return {};
+}
+
+// Resolves a unit-owned type annotation to its equivalent Type* in the
+// IMPORTING context. Each sem::Context owns its own Type instances - cross-
+// context Type* sharing is impossible by construction - so the correct
+// mechanism is a name+kind equivalence lookup, exactly what
+// helpers::ensureBuiltinType already performs for in-file resolution.
+static const ::bucle::sem::Type*
+resolve_external_type(::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* typeNode) {
+  const std::string tname = scalar_type_name_from_spec(typeNode);
+  if (tname.empty()) return nullptr;
+  // builtin_type_kind() recognizes only canonical lowercase spellings
+  // ("integer", "string", ...) - this is a fixed internal convention,
+  // independent of the language's identifier case-sensitivity policy (the
+  // same reasoning canonical_operator() applies to operator tokens). Source
+  // text such as "Integer" must be lowered to "integer" before the lookup so
+  // it resolves to the same seeded canonical Type as in-file declarations.
+  const std::string key = ::bucle::sem::canonicalize_name(tname, /*case_sensitive=*/false);
+  return ::bucle::sem::helpers::ensureBuiltinType(sem, key);
+}
+
 static void inject_symbol(::bucle::sem::Scope* us,
                            ::bucle::sem::Context& sem,
                            const std::string& name,
                            ::bucle::sem::SymbolKind kind,
-                           const ::bucle::ast::BaseASTNode* declNode) {
+                           const ::bucle::ast::BaseASTNode* declNode,
+                           const ::bucle::sem::Type* declaredType = nullptr) {
   const std::string key = ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
   if (key.empty()) return;
   ::bucle::sem::Symbol* sym = sem.createSymbol(kind, name);
-  sym->isExternal = true;
-  sym->declNode   = declNode;
-  us->names[key]  = sym;
+  sym->isExternal   = true;
+  sym->isMutable    = (kind == ::bucle::sem::SymbolKind::Variable);
+  sym->declNode     = declNode;
+  sym->declaredType = declaredType;
+  us->names[key]    = sym;
 }
 
 static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
@@ -89,19 +126,21 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
 
       } else if (node_is(*item, "FunctionDeclarationASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "IDENT"));
-        if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item);
+        const auto* retTy = resolve_external_type(sem, get_child(*item, "RETURNTYPE"));
+        if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, retTy);
 
       } else if (node_is(*item, "VarDeclarationBlockASTNode")) {
         for (const auto* vc = get_child(*item, "VARIABLES"); vc; ) {
           const auto* vi   = get_child(*vc, "ITEM");
           const auto* vnxt = get_child(*vc, "NEXT");
           if (vi && node_is(*vi, "VarDeclarationItemASTNode")) {
+            const auto* varTy = resolve_external_type(sem, get_child(*vi, "TYPE"));
             for (const auto* ic = get_child(*vi, "IDENTIFIERS"); ic; ) {
               const auto* ii   = get_child(*ic, "ITEM");
               const auto* inxt = get_child(*ic, "NEXT");
               if (ii) {
                 const std::string name = get_ident_text(ii);
-                if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, vi);
+                if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, vi, varTy);
               }
               ic = inxt;
             }

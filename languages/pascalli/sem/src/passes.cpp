@@ -81,6 +81,12 @@ static bool pascalli_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: unit_global_scope
+  if (nmatch(node, "UnitDeclarationASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Global, nullptr);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: procedure_routine_scope
   if (nmatch(node, "ProcedureDeclarationASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Routine, encl);

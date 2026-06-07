@@ -11,8 +11,10 @@
 
 #include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/ops/sem_op_state.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
@@ -70,17 +72,51 @@ void collect_uses_names(const ::bucle::ast::BaseASTNode* declHead,
   }
 }
 
+// Resolves the scalar type name carried by a module's own (unanalyzed) type
+// annotation, e.g. `int`/`string` in `let scale: int = 10;`. Only the simple
+// named-type shape (`PrimitiveTypeASTNode.name`) is handled here - composite
+// type specs (arrays, tuples, records, quantities, ...) have no scalar name
+// and are left for a future, larger cross-module type-materialization
+// mechanism (declaredType stays nullptr for those, exactly as before this fix).
+std::string scalar_type_name_from_spec(const ::bucle::ast::BaseASTNode* typeNode) {
+  if (!typeNode) return {};
+  if (!node_is(*typeNode, "PrimitiveTypeASTNode")) return {};
+  std::string name;
+  typeNode->getFieldStr("name", name);
+  return name;
+}
+
+// Resolves a module-owned type annotation to its equivalent Type* in the
+// IMPORTING context. Each sem::Context owns its own Type instances - cross-
+// context Type* sharing is impossible by construction - so the correct
+// mechanism is a name+kind equivalence lookup, exactly what
+// helpers::ensureBuiltinType already performs for in-file resolution.
+const ::bucle::sem::Type*
+resolve_external_type(::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* typeNode) {
+  const std::string tname = scalar_type_name_from_spec(typeNode);
+  if (tname.empty()) return nullptr;
+  // builtin_type_kind() recognizes only canonical lowercase spellings - a
+  // fixed internal convention independent of identifier case-sensitivity
+  // policy (mirrors canonical_operator()'s treatment of operator tokens).
+  // BUCHAR source conventionally uses lowercase type keywords already, but
+  // normalizing here keeps cross-module Type* equivalence robust by design.
+  const std::string key = ::bucle::sem::canonicalize_name(tname, /*case_sensitive=*/false);
+  return ::bucle::sem::helpers::ensureBuiltinType(sem, key);
+}
+
 void inject_symbol(::bucle::sem::Scope* us,
                     ::bucle::sem::Context& sem,
                     const std::string& name,
                     ::bucle::sem::SymbolKind kind,
-                    const ::bucle::ast::BaseASTNode* declNode) {
+                    const ::bucle::ast::BaseASTNode* declNode,
+                    const ::bucle::sem::Type* declaredType = nullptr) {
   const std::string key = ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
   if (key.empty()) return;
   ::bucle::sem::Symbol* sym = sem.createSymbol(kind, name);
-  sym->isExternal = true;
-  sym->declNode   = declNode;
-  us->names[key]  = sym;
+  sym->isExternal   = true;
+  sym->declNode     = declNode;
+  sym->declaredType = declaredType;
+  us->names[key]    = sym;
 }
 
 // Declaration-shaped top-level node types legal inside a module file (besides
@@ -241,25 +277,33 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
 
     if (item) {
       if (node_is(*item, "LetValueDeclASTNode") ||
-          node_is(*item, "VarValueDeclASTNode") ||
-          node_is(*item, "LetSymbolicDeclASTNode")) {
+          node_is(*item, "VarValueDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
+        const auto* ty = resolve_external_type(sem, get_child(*item, "TYPE"));
         if (is_exported_name(name))
-          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item);
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item, ty);
+
+      } else if (node_is(*item, "LetSymbolicDeclASTNode")) {
+        const std::string name = get_ident_text(get_child(*item, "NAME"));
+        const auto* ty = resolve_external_type(sem, get_child(*item, "RESULT_TYPE"));
+        if (is_exported_name(name))
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item, ty);
 
       } else if (node_is(*item, "DefFunctionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
+        const auto* retTy = resolve_external_type(sem, get_child(*item, "RETURN_TYPE"));
         if (is_exported_name(name))
-          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item);
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, retTy);
 
       } else if (node_is(*item, "GroupedValueDeclASTNode")) {
+        const auto* groupTy = resolve_external_type(sem, get_child(*item, "TYPE"));
         for (const auto* nc = get_child(*item, "NAMES"); nc; ) {
           const auto* ni   = get_child(*nc, "ITEM");
           const auto* nnxt = get_child(*nc, "NEXT");
           if (ni) {
             const std::string name = get_ident_text(ni);
             if (is_exported_name(name))
-              inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item);
+              inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item, groupTy);
           }
           nc = nnxt;
         }

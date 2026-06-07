@@ -1,4 +1,6 @@
 mylib init
 hello from mylib
 ok
+0
+1
 mylib final

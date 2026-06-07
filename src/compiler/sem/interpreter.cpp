@@ -628,12 +628,16 @@ bool interpretSemanticPackage(const SemanticPackage& package,
                               const std::vector<const SemanticPass*>& executionOrder,
                               std::string& err) {
   // Save any unit metadata populated by bridge pre-passes (e.g. resolve-uses)
-  // before the full context reset below. The owned Scope/Symbol objects must be
-  // saved alongside the raw Scope* references so pointers remain valid. Dimensional
-  // system tables are included because BUCHAR's module-resolution bridge replays
+  // before the full context reset below. The owned Scope/Symbol/Type objects
+  // must be saved alongside the raw Scope*/Type* references so pointers remain
+  // valid - e.g. injected external symbols' declaredType is resolved to a Type*
+  // during the bridge pass (cross-unit type propagation) and would otherwise
+  // dangle once `sem = {}` destroys the owning vector. Dimensional system
+  // tables are included because BUCHAR's module-resolution bridge replays
   // imported modules' basedim/dim declarations into these tables (rule P2).
   auto bridgeScopes     = std::move(sem.scopes);
   auto bridgeSymbols    = std::move(sem.symbols);
+  auto bridgeTypes      = std::move(sem.types);
   auto bridgeUnitScopes    = std::move(sem.unitScopes);
   auto bridgeUnitFilePaths = std::move(sem.unitFilePaths);
   auto bridgeUnitInitNames = std::move(sem.unitInitNames);
@@ -652,6 +656,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.sourceFilePath = savedSourceFilePath;
   for (auto& s : bridgeScopes)  sem.scopes.push_back(std::move(s));
   for (auto& s : bridgeSymbols) sem.symbols.push_back(std::move(s));
+  for (auto& t : bridgeTypes)   sem.types.push_back(std::move(t));
   sem.unitScopes    = std::move(bridgeUnitScopes);
   sem.unitFilePaths = std::move(bridgeUnitFilePaths);
   sem.unitInitNames = std::move(bridgeUnitInitNames);

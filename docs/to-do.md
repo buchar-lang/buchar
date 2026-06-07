@@ -485,6 +485,87 @@ a compiler rebuild is not required.
 
 ### Pascalli language completeness
 
+#### L9c - Unit-level shared global variables (planned, recorded 2026-06-07)
+
+Goal: complete the unit-system feature set L9/L9b built - exported
+(`interface`-section) and internal (`implementation`-section) unit-level `var`
+declarations become real, addressable, linkable BIR globals, so importing
+units (and the program) can read and write them across translation units -
+giving PASCALLI the same cross-module shared-storage capability BUCHAR's 5-1b
+just delivered, reusing the now-proven generic infrastructure it built.
+
+Architecture decision (confirmed 2026-06-07): the lowering logic lives in the
+**shared, generic `impl_lower_unit`/`impl_lower_program`** in
+`src/compiler/lowering/ops/lower_ops.cpp`, not in a PASCALLI-specific override.
+Rationale - PASCALLI already relies on these shared functions for all other
+unit structure (unlike BUCHAR, which has its own language-specific
+`lower_module_program` because its module model differs structurally from
+Pascal units), and PASCALLI's case requires **zero language policy**: `var`
+declarations carry no initializer (`VarDeclarationItemASTNode` has only
+`IDENTIFIERS`/`TYPE` - always zero-initialized) and `const` is already
+constant-folded/inlined at use-sites (`SymbolKind::Constant`, `lower_ops.cpp:581`
+- never needs storage). The added logic is therefore purely structural -
+classify the symbol, create a zero-initialized `Global`, cache in
+`symToGlobal` - true Tier A / LA2 generic infrastructure that benefits any
+future unit-based language for free, with no risk of language-policy
+contamination (no const-folding split, no deferred-init thunks, no ARC
+release to encode).
+
+Confirmed existing gap (concrete fixture already in the tree):
+`tests/pascalli/sem/uses_basic/mylib.pas` declares `var RunCount: Integer;` in
+its `interface` and assigns `RunCount := 0;` in its `initialization` block -
+but `impl_lower_unit` never lowers interface/implementation-level `var`
+declarations to any storage at all, so that assignment silently creates a
+phantom local alloca inside `mylib_init` that is discarded on return. The
+existing test only "passes" because nothing ever reads `RunCount` back - this
+is the bug L9c fixes, not a separate concern (the fix is the same mechanism).
+
+Scope:
+
+- **Cross-unit bridging** (`impl_lower_unit` line ~2148 and `impl_lower_program`
+  line ~2094, currently `Procedure`/`Function`-only): extend both predeclare
+  loops to also bridge `SymbolKind::Variable` external symbols into
+  `C.symToGlobal` via `C.B.createExternalGlobal` (mirrors the existing
+  `symToFn` bridging pattern - fully generic, parallels BUCHAR's
+  `predeclare_external_function_stubs` extension from 5-1b).
+- **Unit-level var lowering**: `impl_lower_unit` currently only walks
+  `IMPLEMENTATION.DECLARATIONS` for routine bodies and never touches
+  `INTERFACE.DECLARATIONS` `var`/`const` blocks. Add a walk over both
+  `INTERFACE` and `IMPLEMENTATION` declaration sequences that intercepts
+  `VarDeclarationBlockASTNode`/`VarDeclarationItemASTNode` (before the generic
+  `lowerStmtCallback` alloca-based dispatch reaches them), resolves each
+  identifier's `Symbol`, and creates a zero-initialized `Global` via
+  `C.B.createGlobal` - `isConst = false` always (no `let`-equivalent for unit
+  vars in Pascal), type from the existing `bir_type`/`sem_to_bir` machinery
+  (parity with however local `var` types already lower). `const` blocks remain
+  untouched (already correctly inlined, no storage). Exported vs. internal
+  linkage follows the existing P5-established rule: names declared in
+  `INTERFACE` go into `C.M.exportedGlobals` (mirrors the existing
+  `exportedFunctions` collection from `INTERFACE.DECLARATIONS`); names declared
+  only in `IMPLEMENTATION` get `InternalLinkage` at the LLVM materialization
+  layer (already implemented generically in `bir_to_llvm.cpp` from 5-1b - no
+  further core change needed there).
+- **`impl_lower_program`**: top-level program `var` declarations are
+  intentionally out of scope - they are not exportable (programs cannot be
+  `uses`d) and correctly remain `main`-local allocas; no change needed there
+  beyond the cross-unit bridging extension above (so the program can read/write
+  `var`s exported by units it uses).
+
+Tests: extend `uses_basic` (`mylib.pas`'s existing `RunCount` fixture is ready
+- add a read/write of `RunCount` from `main.pas` to turn the latent gap into an
+explicit, golden-validated case) and/or add a new `uses_shared_var` case
+covering: cross-unit `var` read, cross-unit `var` write observed by the
+exporting unit's own code (and vice versa), and an internal
+(`implementation`-only) unit-level `var` that must NOT be visible/exported.
+
+Validate: rebuild, parity-check both pipelines (`run_sem.py`), full
+`run_compile.py`-equivalent for PASCALLI if one exists, `check_regen_idempotence.py`.
+No `buchar_lower.json`/`pascalli_lower.json` regeneration is expected - this is
+a change to the generic C++ lowering routine, not to op contracts (P3 does not
+apply; no new op is introduced).
+
+---
+
 #### L8 - Nested procedures and static links (optional)
 
 Implement only if real use cases require it.

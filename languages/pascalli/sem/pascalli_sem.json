@@ -492,6 +492,49 @@
           "control": "break_node_rules"
         },
         {
+          "name": "unit_global_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UnitDeclarationASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Global"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "literal",
+                  "value": null
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
           "name": "procedure_routine_scope",
           "match": {
             "all": [

@@ -60,6 +60,15 @@ child_field(const ::bucle::ast::BaseASTNode& node, const std::string& field) {
   return child;
 }
 
+static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& suffix) {
+  std::string tn;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), tn);
+  // Type names are namespace-qualified (e.g. "pascalli::VarDeclarationBlockASTNode"),
+  // so match by suffix rather than equality.
+  return tn.size() >= suffix.size() &&
+         tn.compare(tn.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
 static bool block_has_terminator(const BasicBlock* BB) {
   if (!BB || BB->insts.empty()) return false;
   const auto op = BB->insts.back().op;
@@ -232,6 +241,11 @@ static Function* ensure_fn(LoweringContext& C, const std::string& name,
                             Type* ret, std::initializer_list<Type*> params) {
   for (auto& f : C.M.funcs) if (f.name == name) return &f;
   return &C.B.createFunction(name, C.B.typeFn(ret, params));
+}
+
+static Global* ensure_external_global(LoweringContext& C, const std::string& name, Type* ty) {
+  for (auto& g : C.M.globals) if (g.name == name) return &g;
+  return &C.B.createExternalGlobal(name, ty);
 }
 
 static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
@@ -2096,14 +2110,18 @@ void impl_lower_program(LoweringContext& C,
       for (const auto& kv : us->names) {
         const ::bucle::sem::Symbol* sym = kv.second;
         if (!sym || !sym->isExternal) continue;
-        if (sym->kind != ::bucle::sem::SymbolKind::Procedure &&
-            sym->kind != ::bucle::sem::SymbolKind::Function) continue;
-        if (C.symToFn.count(sym)) continue;
-        const std::string fnName = ::bucle::sem::canonicalize_name(
+        const std::string extName = ::bucle::sem::canonicalize_name(
             sym->name, C.identifiersCaseSensitive());
-        Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
-                      ? C.B.typeI64() : C.B.typeVoid();
-        C.symToFn[sym] = ensure_fn(C, fnName, retTy, {});
+        if (sym->kind == ::bucle::sem::SymbolKind::Procedure ||
+            sym->kind == ::bucle::sem::SymbolKind::Function) {
+          if (C.symToFn.count(sym)) continue;
+          Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
+                        ? C.B.typeI64() : C.B.typeVoid();
+          C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
+        } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
+          if (C.symToGlobal.count(sym)) continue;
+          C.symToGlobal[sym] = ensure_external_global(C, extName, bir_type(C, sym->declaredType));
+        }
       }
     }
   }
@@ -2150,17 +2168,57 @@ void impl_lower_unit(LoweringContext& C,
       for (const auto& kv : us->names) {
         const ::bucle::sem::Symbol* sym = kv.second;
         if (!sym || !sym->isExternal) continue;
-        if (sym->kind != ::bucle::sem::SymbolKind::Procedure &&
-            sym->kind != ::bucle::sem::SymbolKind::Function) continue;
-        if (C.symToFn.count(sym)) continue;
-        const std::string fnName = ::bucle::sem::canonicalize_name(
+        const std::string extName = ::bucle::sem::canonicalize_name(
             sym->name, C.identifiersCaseSensitive());
-        Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
-                      ? C.B.typeI64() : C.B.typeVoid();
-        C.symToFn[sym] = ensure_fn(C, fnName, retTy, {});
+        if (sym->kind == ::bucle::sem::SymbolKind::Procedure ||
+            sym->kind == ::bucle::sem::SymbolKind::Function) {
+          if (C.symToFn.count(sym)) continue;
+          Type* retTy = (sym->kind == ::bucle::sem::SymbolKind::Function)
+                        ? C.B.typeI64() : C.B.typeVoid();
+          C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
+        } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
+          if (C.symToGlobal.count(sym)) continue;
+          C.symToGlobal[sym] = ensure_external_global(C, extName, bir_type(C, sym->declaredType));
+        }
       }
     }
   }
+
+  // Create zero-initialised BIR globals for unit-level `var` declarations, in
+  // both INTERFACE (exported — visible to importing units) and IMPLEMENTATION
+  // (internal — `InternalLinkage` applied generically at the LLVM layer per
+  // the P5 rule). Registered in C.symToGlobal so ensure_slot resolves reads
+  // and writes to the global's address rather than allocating a phantom local.
+  // PASCALLI's `var` declarations carry no initializer, so every such global
+  // is always zero-initialised — no constant-folding or deferred-init thunks
+  // are needed (unlike BUCHAR's module-level `let`/`var`, phase 5-1b).
+  auto lower_unit_level_vars = [&](const ::bucle::ast::BaseASTNode* sectionNode, bool exported) {
+    if (!sectionNode) return;
+    const ::bucle::ast::BaseASTNode* declHead = nullptr;
+    sectionNode->getField("DECLARATIONS", declHead);
+    for (const auto* block : collect_sequence_items(declHead)) {
+      if (!block || !node_type_is(*block, "VarDeclarationBlockASTNode")) continue;
+      const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
+      block->getField("VARIABLES", itemsHead);
+      for (const auto* item : collect_sequence_items(itemsHead)) {
+        if (!item || !node_type_is(*item, "VarDeclarationItemASTNode")) continue;
+        const ::bucle::ast::BaseASTNode* identsHead = nullptr;
+        item->getField("IDENTIFIERS", identsHead);
+        for (const auto* ident : collect_sequence_items(identsHead)) {
+          const auto* sym = resolved_symbol(C, ident);
+          if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
+          if (C.symToGlobal.count(sym)) continue;
+          const std::string gName = ::bucle::sem::canonicalize_name(
+              sym->name, C.identifiersCaseSensitive());
+          Global& g = C.B.createGlobal(gName, bir_type(C, sym->declaredType), /*isConst=*/false);
+          C.symToGlobal[sym] = &g;
+          if (exported) C.M.exportedGlobals.insert(gName);
+        }
+      }
+    }
+  };
+  lower_unit_level_vars(child_field(node, "INTERFACE"), /*exported=*/true);
+  lower_unit_level_vars(child_field(node, implField), /*exported=*/false);
 
   // Collect exported function names from INTERFACE.DECLARATIONS.
   {
@@ -2178,12 +2236,17 @@ void impl_lower_unit(LoweringContext& C,
   }
 
   // Lower implementation declarations (bodies of procedures/functions).
+  // Unit-level `var` blocks were already lowered to globals above (and must be
+  // skipped here — at this point no function context exists yet, so handing
+  // them to lowerStmtCallback would either alloca into a null block or crash).
   {
     const auto* implSection = child_field(node, implField);
     const ::bucle::ast::BaseASTNode* declHead = nullptr;
     if (implSection) implSection->getField("DECLARATIONS", declHead);
-    for (const auto* decl : collect_sequence_items(declHead))
+    for (const auto* decl : collect_sequence_items(declHead)) {
+      if (decl && node_type_is(*decl, "VarDeclarationBlockASTNode")) continue;
       if (C.lowerStmtCallback) C.lowerStmtCallback(decl);
+    }
   }
 
   // Emit a void function for an init or final section. Saves/restores the full

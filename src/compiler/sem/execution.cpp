@@ -93,9 +93,12 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
       result.error = "semantic bridge pre-pass failed";
       return false;
     }
-    // Transfer owned scopes/symbols first so the raw Scope* in unitScopes stay valid.
+    // Transfer owned scopes/symbols/types first so the raw Scope*/Type*
+    // references (unitScopes, and Symbol::declaredType for cross-unit type
+    // propagation) stay valid once `pre` is destroyed at the end of this block.
     for (auto& s : pre.scopes)   result.sem.scopes.push_back(std::move(s));
     for (auto& s : pre.symbols)  result.sem.symbols.push_back(std::move(s));
+    for (auto& t : pre.types)    result.sem.types.push_back(std::move(t));
     result.sem.unitScopes    = std::move(pre.unitScopes);
     result.sem.unitFilePaths = std::move(pre.unitFilePaths);
     result.sem.unitInitNames = std::move(pre.unitInitNames);
