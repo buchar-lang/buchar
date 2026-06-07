@@ -150,6 +150,9 @@ private:
   int parse_tuple_decl_targets();
   int parse_grouped_values();
   int parse_uses_decl();
+  int parse_module_decl();
+  int parse_initialization_block();
+  int parse_finalization_block();
   int parse_prefix_decl();
   int parse_rule_item();
   int parse_rules_decl();

@@ -629,7 +629,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
                               std::string& err) {
   // Save any unit metadata populated by bridge pre-passes (e.g. resolve-uses)
   // before the full context reset below. The owned Scope/Symbol objects must be
-  // saved alongside the raw Scope* references so pointers remain valid.
+  // saved alongside the raw Scope* references so pointers remain valid. Dimensional
+  // system tables are included because BUCHAR's module-resolution bridge replays
+  // imported modules' basedim/dim declarations into these tables (rule P2).
   auto bridgeScopes     = std::move(sem.scopes);
   auto bridgeSymbols    = std::move(sem.symbols);
   auto bridgeUnitScopes    = std::move(sem.unitScopes);
@@ -638,6 +640,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeUnitFinalNames= std::move(sem.unitFinalNames);
   auto bridgeUnitInitSet   = std::move(sem.unitInitSet);
   auto bridgeUnitFinalSet  = std::move(sem.unitFinalSet);
+  auto bridgeDimSystems    = std::move(sem.dimSystems);
+  auto bridgeDimVectors    = std::move(sem.dimVectors);
+  auto bridgeDimScales     = std::move(sem.dimScales);
   const std::string savedSourceFilePath = sem.sourceFilePath;
 
   sem = {};  // Full context reset for a clean JSON-driven interpretation pass.
@@ -653,6 +658,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.unitFinalNames= std::move(bridgeUnitFinalNames);
   sem.unitInitSet   = std::move(bridgeUnitInitSet);
   sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
+  sem.dimSystems    = std::move(bridgeDimSystems);
+  sem.dimVectors    = std::move(bridgeDimVectors);
+  sem.dimScales     = std::move(bridgeDimScales);
 
   prepareSemanticContextForPackage(package, sem);
   return executeSemanticPassOrder(package, root, sem, executionOrder, err);

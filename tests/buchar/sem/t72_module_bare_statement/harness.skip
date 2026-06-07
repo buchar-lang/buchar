@@ -1,0 +1,12 @@
+A bare top-level statement outside 'initialization:'/'finalization:' inside a
+module file is a semantic error.
+Expected: sem reports
+  "module 'noisy': statements are not allowed at the top level of a module
+   outside 'initialization:'/'finalization:' blocks"
+via BucharModuleResolutionPass::validate_module_structure.
+Skipped from the automatic harness because the harness expects rc=0 and
+comparable stdout; an expected-compile-error harness path is not yet added.
+
+import noisy;
+
+print(1);

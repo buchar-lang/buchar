@@ -1,0 +1,376 @@
+// =============================================
+// File: languages\buchar\sem\src\module_resolution_pass.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/sem/module_resolution_pass.hpp>
+
+#include <bucle/langs/buchar/sem/json_hooks.hpp>
+#include <bucle/langs/buchar/sem/package.hpp>
+
+#include <bucle/compiler/sem/passes/registry.hpp>
+#include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/scope.hpp>
+#include <bucle/compiler/sem/symbol.hpp>
+#include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/ops/sem_op_state.hpp>
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
+
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <unordered_set>
+#include <vector>
+
+namespace bucle::langs::buchar::sem {
+namespace {
+
+bool node_is(const ::bucle::ast::BaseASTNode& n, const char* expected) {
+  std::string typeName;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
+  if (typeName == expected) return true;
+  const std::string needle = std::string("::") + expected;
+  return typeName.size() >= needle.size() &&
+         typeName.compare(typeName.size() - needle.size(),
+                          needle.size(), needle) == 0;
+}
+
+const ::bucle::ast::BaseASTNode*
+get_child(const ::bucle::ast::BaseASTNode& n, const char* field) {
+  const ::bucle::ast::BaseASTNode* child = nullptr;
+  n.getField(field, child);
+  return child;
+}
+
+std::string get_ident_text(const ::bucle::ast::BaseASTNode* identNode) {
+  if (!identNode) return {};
+  std::string text;
+  identNode->getFieldStr("name", text);
+  return text;
+}
+
+bool is_exported_name(const std::string& name) {
+  return !name.empty() && name.front() != '_';
+}
+
+void collect_uses_names(const ::bucle::ast::BaseASTNode* declHead,
+                         std::vector<std::string>& out) {
+  for (const auto* cur = declHead; cur; ) {
+    const auto* item = get_child(*cur, "ITEM");
+    const auto* next = get_child(*cur, "NEXT");
+    if (item && node_is(*item, "UsesDeclarationASTNode")) {
+      std::string name;
+      item->getFieldStr("module_name", name);
+      if (!name.empty()) out.push_back(name);
+    }
+    cur = next;
+  }
+}
+
+void inject_symbol(::bucle::sem::Scope* us,
+                    ::bucle::sem::Context& sem,
+                    const std::string& name,
+                    ::bucle::sem::SymbolKind kind,
+                    const ::bucle::ast::BaseASTNode* declNode) {
+  const std::string key = ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
+  if (key.empty()) return;
+  ::bucle::sem::Symbol* sym = sem.createSymbol(kind, name);
+  sym->isExternal = true;
+  sym->declNode   = declNode;
+  us->names[key]  = sym;
+}
+
+// Declaration-shaped top-level node types legal inside a module file (besides
+// `module Name;` and the `initialization:`/`finalization:` lifecycle blocks,
+// which are tracked separately by validate_module_structure). Mirrors the
+// declaration alternatives of <top_decl> minus the bare-<stmt> fallback and
+// minus value declarations (see is_unsupported_module_value_declaration:
+// those need a dedicated, more specific diagnostic). `using:` is included as
+// a declaration-shaped construct (it is grammared alongside
+// basedim/dim/prefix/rules, not as a statement); its body is not recursively
+// inspected - that stays out of this phase's scope.
+bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
+  return node_is(n, "UsesDeclarationASTNode") ||
+         node_is(n, "BasedimDeclASTNode")     ||
+         node_is(n, "DimDeclASTNode")         ||
+         node_is(n, "PrefixDeclASTNode")      ||
+         node_is(n, "RulesDeclASTNode")       ||
+         node_is(n, "UsingDeclASTNode")       ||
+         node_is(n, "DefFunctionDeclASTNode");
+}
+
+// `let`/`var`/grouped value declarations need persistent, addressable storage
+// to mean anything at module scope (every module function that referenced them
+// would need to share that storage, not just cross-module importers). BIR has
+// no global-variable construct yet (see phase 5-1b, docs/to-do.md) - rather
+// than silently miscompile, reject them now with a diagnostic naming the
+// missing infrastructure. `def` (functions, each its own top-level routine)
+// remains fully supported and is the recommended shape for module exports.
+bool is_unsupported_module_value_declaration(const ::bucle::ast::BaseASTNode& n) {
+  return node_is(n, "LetValueDeclASTNode")    ||
+         node_is(n, "VarValueDeclASTNode")    ||
+         node_is(n, "LetSymbolicDeclASTNode") ||
+         node_is(n, "GroupedValueDeclASTNode");
+}
+
+// Enforces the strict module-file shape (decision gate, confirmed 2026-06-07):
+// `module Name;` must be the declared file's first declaration and its name
+// must match the resolved module name; only declarations are allowed, in
+// canonical order, followed by an optional `initialization:` then an optional
+// `finalization:` block (each at most once); bare top-level statements are a
+// semantic error. Populates unitInitSet/unitFinalSet from block presence.
+bool validate_module_structure(const std::string&               moduleName,
+                                 const ::bucle::ast::BaseASTNode* declHead,
+                                 ::bucle::sem::Context&           sem) {
+  enum class Stage { Declarations, Initialization, Finalization };
+  Stage stage = Stage::Declarations;
+  bool sawModuleDecl = false;
+  bool ok = true;
+  bool first = true;
+
+  for (const auto* cur = declHead; cur; cur = get_child(*cur, "NEXT")) {
+    const auto* item = get_child(*cur, "ITEM");
+    if (!item) continue;
+    const bool isFirst = first;
+    first = false;
+
+    if (node_is(*item, "ModuleDeclarationASTNode")) {
+      std::string declaredName;
+      item->getFieldStr("name", declaredName);
+      if (!isFirst) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "': 'module' declaration must be the "
+            "first top-level declaration"});
+        ok = false;
+      }
+      if (declaredName != moduleName) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "' declares itself as '" + declaredName +
+            "' - expected 'module " + moduleName +
+            ";' to match the imported module name"});
+        ok = false;
+      }
+      sawModuleDecl = true;
+
+    } else if (node_is(*item, "InitializationBlockASTNode")) {
+      if (stage == Stage::Finalization) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "': 'initialization:' must appear "
+            "before 'finalization:'"});
+        ok = false;
+      } else if (stage == Stage::Initialization) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "': duplicate 'initialization:' block"});
+        ok = false;
+      }
+      stage = Stage::Initialization;
+      sem.unitInitSet.insert(moduleName);
+
+    } else if (node_is(*item, "FinalizationBlockASTNode")) {
+      if (stage == Stage::Finalization) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "': duplicate 'finalization:' block"});
+        ok = false;
+      }
+      stage = Stage::Finalization;
+      sem.unitFinalSet.insert(moduleName);
+
+    } else if (is_module_level_declaration(*item)) {
+      if (stage != Stage::Declarations) {
+        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+            "module '" + moduleName + "': declarations must precede "
+            "'initialization:'/'finalization:' blocks"});
+        ok = false;
+      }
+
+    } else if (is_unsupported_module_value_declaration(*item)) {
+      sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+          "module '" + moduleName + "': 'let'/'var' declarations are not yet "
+          "supported at module scope (requires global-variable infrastructure "
+          "- see phase 5-1b in docs/to-do.md); declare functions with 'def' "
+          "instead"});
+      ok = false;
+
+    } else {
+      sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+          "module '" + moduleName + "': statements are not allowed at the "
+          "top level of a module outside 'initialization:'/'finalization:' "
+          "blocks"});
+      ok = false;
+    }
+  }
+
+  if (!sawModuleDecl) {
+    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+        "module '" + moduleName + "' must declare itself with 'module " +
+        moduleName + ";' as its first declaration"});
+    ok = false;
+  }
+  return ok;
+}
+
+void replay_dim_decl(const ::bucle::ast::BaseASTNode& declNode,
+                      ::bucle::sem::Context& sem) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState s{pkg, sem, &declNode, nullptr};
+
+  if (node_is(declNode, "BasedimDeclASTNode")) {
+    std::string sysName;
+    declNode.getFieldStr("system_name", sysName);
+    if (is_exported_name(sysName)) hook_buchar_declare_basedim(s);
+  } else if (node_is(declNode, "DimDeclASTNode")) {
+    std::string dimName;
+    declNode.getFieldStr("name", dimName);
+    if (is_exported_name(dimName)) hook_buchar_declare_dim(s);
+  } else if (node_is(declNode, "PrefixDeclASTNode")) {
+    std::string name;
+    declNode.getFieldStr("name", name);
+    if (is_exported_name(name)) hook_buchar_declare_prefix(s);
+  }
+}
+
+void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
+                             ::bucle::sem::Scope* us,
+                             ::bucle::sem::Context& sem) {
+  for (const auto* cur = declHead; cur; ) {
+    const auto* item = get_child(*cur, "ITEM");
+    const auto* next = get_child(*cur, "NEXT");
+
+    if (item) {
+      if (node_is(*item, "LetValueDeclASTNode") ||
+          node_is(*item, "VarValueDeclASTNode") ||
+          node_is(*item, "LetSymbolicDeclASTNode")) {
+        const std::string name = get_ident_text(get_child(*item, "NAME"));
+        if (is_exported_name(name))
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item);
+
+      } else if (node_is(*item, "DefFunctionDeclASTNode")) {
+        const std::string name = get_ident_text(get_child(*item, "NAME"));
+        if (is_exported_name(name))
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item);
+
+      } else if (node_is(*item, "GroupedValueDeclASTNode")) {
+        for (const auto* nc = get_child(*item, "NAMES"); nc; ) {
+          const auto* ni   = get_child(*nc, "ITEM");
+          const auto* nnxt = get_child(*nc, "NEXT");
+          if (ni) {
+            const std::string name = get_ident_text(ni);
+            if (is_exported_name(name))
+              inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item);
+          }
+          nc = nnxt;
+        }
+
+      } else if (node_is(*item, "BasedimDeclASTNode") ||
+                 node_is(*item, "DimDeclASTNode") ||
+                 node_is(*item, "PrefixDeclASTNode")) {
+        replay_dim_decl(*item, sem);
+      }
+    }
+    cur = next;
+  }
+}
+
+void resolve_module(const std::string&               name,
+                     ::bucle::sem::Context&           sem,
+                     std::unordered_set<std::string>& inProgress,
+                     std::unordered_set<std::string>& resolved) {
+  if (resolved.count(name)) return;
+  if (inProgress.count(name)) {
+    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                          "circular dependency: " + name});
+    return;
+  }
+  inProgress.insert(name);
+
+  namespace fs = std::filesystem;
+  const fs::path sourceDir = fs::path(sem.sourceFilePath).parent_path();
+  const fs::path stdlibDir = fs::current_path() / "languages" / "buchar" / "stdlib";
+
+  fs::path file = sourceDir / (name + ".bu");
+  if (!fs::exists(file)) file = stdlibDir / (name + ".bu");
+
+  if (!fs::exists(file)) {
+    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                          "module not found: " + name});
+    inProgress.erase(name);
+    resolved.insert(name);
+    return;
+  }
+
+  auto provider = ::bucle::lang::ProviderRegistry::instance().make("buchar");
+  if (!provider) {
+    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                          "buchar provider unavailable while resolving module: " + name});
+    inProgress.erase(name);
+    return;
+  }
+
+  const auto& spec = provider->lexer_spec();
+  std::unique_ptr<::bucle::ast::BaseASTNode> moduleRoot;
+  if (!provider->parse_file_with_spec(file.string(), moduleRoot, spec) || !moduleRoot) {
+    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+                          "failed to parse module: " + name});
+    inProgress.erase(name);
+    resolved.insert(name);
+    return;
+  }
+
+  const auto* declHead = get_child(*moduleRoot, "DECLS");
+
+  if (!validate_module_structure(name, declHead, sem)) {
+    inProgress.erase(name);
+    resolved.insert(name);
+    return;
+  }
+
+  // Recurse into transitive imports first (DFS order, mirrors PASCALLI).
+  std::vector<std::string> subNames;
+  collect_uses_names(declHead, subNames);
+  for (const auto& sub : subNames)
+    resolve_module(sub, sem, inProgress, resolved);
+
+  ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
+  extract_decls_from_seq(declHead, us, sem);
+  sem.unitScopes.push_back(us);
+
+  sem.unitFilePaths.push_back(file.string());
+  sem.unitInitNames.push_back(name);
+  sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
+
+  inProgress.erase(name);
+  resolved.insert(name);
+}
+
+} // namespace
+
+bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
+                                ::bucle::passes::ASTPassContext& ctx) {
+  if (!ctx.sem) return true;
+  auto& sem = *ctx.sem;
+
+  const auto* declHead = get_child(root, "DECLS");
+  if (!declHead) return true;
+
+  std::vector<std::string> moduleNames;
+  collect_uses_names(declHead, moduleNames);
+  if (moduleNames.empty()) return true;
+
+  std::unordered_set<std::string> inProgress;
+  std::unordered_set<std::string> resolved;
+  for (const auto& name : moduleNames)
+    resolve_module(name, sem, inProgress, resolved);
+
+  return true;
+}
+
+void ModuleResolutionPass::registerFactory() {
+  ::bucle::passes::registerAstPassFactory(
+      "BucharModuleResolutionAST",
+      []() { return std::make_unique<ModuleResolutionPass>(); });
+}
+
+} // namespace bucle::langs::buchar::sem

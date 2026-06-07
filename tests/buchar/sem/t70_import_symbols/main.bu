@@ -1,0 +1,4 @@
+import mathutil;
+
+let base: int = 4;
+print(scale(base));

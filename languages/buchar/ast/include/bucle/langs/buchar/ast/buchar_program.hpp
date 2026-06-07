@@ -42,6 +42,42 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class ModuleDeclarationASTNode : public ::bucle::ast::ReflectableASTNode<ModuleDeclarationASTNode> {
+    std::string name;
+public:
+    ModuleDeclarationASTNode() : name("") {}
+    explicit ModuleDeclarationASTNode(const std::string& name);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+
+    BUCHAR_ACCEPT()
+};
+
+class InitializationBlockASTNode : public ::bucle::ast::ReflectableASTNode<InitializationBlockASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    InitializationBlockASTNode() : BODY(nullptr) {}
+    explicit InitializationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class FinalizationBlockASTNode : public ::bucle::ast::ReflectableASTNode<FinalizationBlockASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    FinalizationBlockASTNode() : BODY(nullptr) {}
+    explicit FinalizationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class SequenceItemASTNode : public ::bucle::ast::ReflectableASTNode<SequenceItemASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ITEM;
     std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;

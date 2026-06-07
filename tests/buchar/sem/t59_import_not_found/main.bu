@@ -1,0 +1,3 @@
+import NoSuchModule;
+
+print(1);

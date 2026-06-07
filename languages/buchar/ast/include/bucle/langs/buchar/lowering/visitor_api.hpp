@@ -12,6 +12,9 @@
 namespace bucle::langs::buchar::ast {
 class ProgramASTNode;
 class UsesDeclarationASTNode;
+class ModuleDeclarationASTNode;
+class InitializationBlockASTNode;
+class FinalizationBlockASTNode;
 class SequenceItemASTNode;
 class NumberLiteralASTNode;
 class StringLiteralASTNode;
@@ -91,6 +94,9 @@ namespace bucle::langs::buchar::lowering {
 struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ProgramASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::UsesDeclarationASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ModuleDeclarationASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::InitializationBlockASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::FinalizationBlockASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SequenceItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::NumberLiteralASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::StringLiteralASTNode&) = 0;

@@ -1,0 +1,10 @@
+import SIUnits;
+
+using SI:
+    let mass: kilogram = 5.;
+    let dist: meter    = 3.;
+    let frc:  newton   = 10.;
+    print(mass);
+    print(dist);
+    print(frc);
+.

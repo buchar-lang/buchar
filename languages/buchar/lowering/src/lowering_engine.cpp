@@ -129,6 +129,7 @@ public:
     if (node_type_matches(node,"RulesDeclASTNode")) { exec_RulesDeclASTNode(node); return; }
     if (node_type_matches(node,"LoopControlASTNode")) { exec_LoopControlASTNode(node); return; }
     if (node_type_matches(node,"DimDeclASTNode")) { exec_DimDeclASTNode(node); return; }
+    if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ConversionRuleASTNode")) { exec_ConversionRuleASTNode(node); return; }
     if (node_type_matches(node,"DefFunctionDeclASTNode")) { exec_DefFunctionDeclASTNode(node); return; }
     if (node_type_matches(node,"ForASTNode")) { exec_ForASTNode(node); return; }
@@ -221,6 +222,10 @@ public:
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_call(C_, node, "CALLEE", "ARGS",
         {{"Abs", "buchar_abs_i64"}, {"AbsReal", "fabs"}, {"CastFloat", "buchar_cast_to_f64"}, {"CastInt", "buchar_cast_to_i64"}, {"CastStrF64", "buchar_cast_f64_to_str"}, {"CastStrI64", "buchar_cast_i64_to_str"}, {"Ceil", "ceil"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Floor", "floor"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintQuantity", "buchar_print_quantity"}, {"PrintQuantityNoEol", "buchar_print_quantity_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"Round", "buchar_round_to_i64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}, {"Trunc", "buchar_trunc_to_i64"}});
+  }
+
+  void exec_UsesDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
   }
 
   void exec_ConversionRuleASTNode(const ::bucle::ast::BaseASTNode& node) {

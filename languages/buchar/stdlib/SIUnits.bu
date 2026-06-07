@@ -1,6 +1,8 @@
 # SIUnits.bu — International System of Units for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: uses SIUnits;
+# Import with: import SIUnits;
+
+module SIUnits;
 
 basedim SI = meter kilogram second ampere kelvin mole candela;
 
@@ -20,4 +22,4 @@ dim tesla   = kilogram / ampere / second^2;
 dim weber   = volt * second;
 
 # Frequency and angle
-dim hertz   = second^-1;
+dim hertz   = 1 / second;

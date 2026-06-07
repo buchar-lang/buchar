@@ -32,7 +32,7 @@
         }
     ;
 
-// ── uses declaration ─────────────────────────────────────────────────────────
+// ── import declaration ───────────────────────────────────────────────────────
 // Action immediately after '$' so currentIdentifier() returns the module name.
 
 <grouped_names_after_first_comma> =
@@ -121,12 +121,59 @@
     ;
 
 <uses_decl> =
-    'uses' $ : {
+    'import' $ : {
             CREATE RA UsesDeclarationASTNode;
             SETA module_name $;        // current token IS the identifier ✓
             PUSH RA
         }
     ';'
+    ;
+
+// ── module declaration ────────────────────────────────────────────────────────
+// module Name;  — declares this file as an importable module: it can never be
+// the program entry point (compile-time error if it is). Must be the first
+// top-level declaration when present; declared Name is cross-checked against
+// the resolved filename in semantic analysis.
+
+<module_decl> =
+    'module' $ : {
+            CREATE RA ModuleDeclarationASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    ';'
+    ;
+
+// ── module lifecycle blocks ───────────────────────────────────────────────────
+// initialization: <stmts> .   — runs once when the module is first imported.
+// finalization:   <stmts> .   — runs once when the program shuts down.
+// Legal only inside module-declared files (enforced in semantic analysis, not
+// the grammar — see BucharModuleResolutionPass).
+
+<initialization_block> =
+    'initialization' : {
+            CREATE RA InitializationBlockASTNode;
+            PUSH RA
+        }
+    ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = InitializationBlockASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+<finalization_block> =
+    'finalization' : {
+            CREATE RA FinalizationBlockASTNode;
+            PUSH RA
+        }
+    ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body (StmtItemASTNode chain)
+            POP RB;                    // RB = FinalizationBlockASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
     ;
 
 // ── prefix declaration ────────────────────────────────────────────────────────
@@ -628,12 +675,15 @@
 // <stmt> is the fallback for expression statements (print(x)), control flow, etc.
 
 <top_decl> =
-    <uses_decl>
+    <module_decl>
+    , <uses_decl>
     , <basedim_decl>
     , <dim_decl>
     , <prefix_decl>
     , <rules_decl>
     , <using_decl>
+    , <initialization_block>
+    , <finalization_block>
     , <let_decl>
     , <var_decl>
     , <def_decl>

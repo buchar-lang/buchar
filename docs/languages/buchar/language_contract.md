@@ -240,7 +240,7 @@ var force:    quantity[kilogram*meter/second^2] = mass * 9.81;
 ### SI standard library
 
 SI base dimensions and derived units are declared in `SIUnits.bu` and imported
-with `uses SIUnits;`. They are not language keywords. Other dimension systems
+with `import SIUnits;`. They are not language keywords. Other dimension systems
 (CGS, imperial, domain-specific) can be provided as separate library modules.
 
 ---
@@ -373,11 +373,11 @@ produces a modified AST that re-enters the existing lowering pipeline unchanged.
 ## 9. Module System
 
 ```buchar
-uses ModuleName;
+import ModuleName;
 ```
 
 Imports all exported names from `ModuleName.bu` into the current scope.
-Multiple `uses` declarations are allowed; order does not affect semantics.
+Multiple `import` declarations are allowed; order does not affect semantics.
 
 Module file resolution: search the directory of the source file, then the
 standard library directory.
@@ -453,7 +453,7 @@ The following program is the target for milestone 1 completion. It exercises
 the complete milestone 1 feature set.
 
 ```buchar
-uses SIUnits;
+import SIUnits;
 
 # Captured constants (compile-time numeric values with physical dimension)
 let k: quantity[newton / meter] = 10.;

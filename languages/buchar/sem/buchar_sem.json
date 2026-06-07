@@ -5,7 +5,26 @@
   "generatedOutRoot": "out/generated/languages/buchar/sem",
   "extensions": {
     "hookHeader": "bucle/langs/buchar/sem/json_hooks.hpp",
-    "hookRegistrar": "registerBucharSemExtensions"
+    "hookRegistrar": "registerBucharSemExtensions",
+    "bridgePasses": [
+      {
+        "name": "resolve-uses",
+        "phase": "pre-package",
+        "preserveContextFields": [
+          "scopes",
+          "symbols",
+          "unitScopes",
+          "unitFilePaths",
+          "unitInitNames",
+          "unitFinalNames",
+          "unitInitSet",
+          "unitFinalSet",
+          "dimSystems",
+          "dimVectors",
+          "dimScales"
+        ]
+      }
+    ]
   },
   "namePolicy": {
     "caseSensitive": true,

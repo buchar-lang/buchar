@@ -1,0 +1,6 @@
+Importing a module that cannot be found is a compile error.
+Expected: sem reports "module not found: NoSuchModule" via BucharModuleResolutionPass
+(searches the source file's directory, then languages/buchar/stdlib/, for
+NoSuchModule.bu and fails to find it).
+Skipped from the automatic harness because the harness expects rc=0 and
+comparable stdout; an expected-compile-error harness path is not yet added.

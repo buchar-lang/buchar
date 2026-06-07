@@ -258,6 +258,18 @@ namespace {
       step.args = ::nlohmann::json::parse("{}");
       hook.steps.push_back(std::move(step));
     }
+    package.nodeHooks["UsesDeclarationASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
     package.nodeHooks["ConversionRuleASTNode"] = std::move(hook);
   }
   {
@@ -399,7 +411,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_member_expr";
-      step.args = ::nlohmann::json::parse("{\"objectField\":\"OBJECT\",\"memberField\":\"member_name\"}");
+      step.args = ::nlohmann::json::parse("{\"memberField\":\"member_name\",\"objectField\":\"OBJECT\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["MemberExprASTNode"] = std::move(hook);

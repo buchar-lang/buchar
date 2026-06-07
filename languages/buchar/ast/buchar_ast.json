@@ -23,6 +23,24 @@
           ]
         },
         {
+          "name": "ModuleDeclarationASTNode",
+          "fields": [
+            { "name": "name", "kind": "scalar", "type": "string" }
+          ]
+        },
+        {
+          "name": "InitializationBlockASTNode",
+          "fields": [
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FinalizationBlockASTNode",
+          "fields": [
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
           "name": "SequenceItemASTNode",
           "fields": [
             { "name": "ITEM", "kind": "child" },

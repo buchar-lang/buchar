@@ -92,6 +92,15 @@ static std::vector<const ::bucle::ast::BaseASTNode*> collect_sequence_items(
   return items;
 }
 
+static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& typeName) {
+  std::string tn;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), tn);
+  // Type names are namespace-qualified (e.g. "buchar::ModuleDeclarationASTNode"),
+  // so match by suffix rather than equality (mirrors is_expr_node's convention).
+  return tn.size() >= typeName.size() &&
+         tn.compare(tn.size() - typeName.size(), typeName.size(), typeName) == 0;
+}
+
 // Check whether a node is an expression (routes to lowerExprCallback).
 static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
   std::string typeName;
@@ -115,6 +124,132 @@ static void lower_item(Context& C, const ::bucle::ast::BaseASTNode* item) {
   }
 }
 
+// Predeclare BIR stubs for symbols imported from this file's `import`ed
+// modules, so call sites can resolve them via C.symToFn (mirrors core's
+// unit-symbol bridging in impl_lower_program, used by PASCALLI; rule P1).
+// Shared by both the `module`-file path (lower_module_program) and the
+// regular program "main" path (impl_buchar_lower_program) — an importing
+// program needs the same stubs as an importing module.
+static void predeclare_external_function_stubs(Context& C) {
+  if (!C.S) return;
+  for (const auto* us : C.S->unitScopes) {
+    for (const auto& kv : us->names) {
+      const ::bucle::sem::Symbol* sym = kv.second;
+      if (!sym || !sym->isExternal) continue;
+      if (sym->kind != ::bucle::sem::SymbolKind::Function) continue;
+      if (C.symToFn.count(sym)) continue;
+      ::bucle::bir::Function* fn = find_function(C.M, sym->name);
+      if (!fn) {
+        auto* ft = C.B.typeFn(C.B.typeI64(), {});
+        fn = &C.B.createFunction(sym->name, ft);
+      }
+      C.symToFn[sym] = fn;
+    }
+  }
+}
+
+// Call each imported module's `<name>_init`/`<name>_final` function, predeclaring
+// a stub if needed — only for modules that actually declared the corresponding
+// section (tracked by unitInitSet/unitFinalSet during resolution). Mirrors
+// core's impl_lower_program unit init/final invocation (rule P1).
+static void call_unit_lifecycle_fns(Context& C,
+                                    const std::vector<std::string>& names,
+                                    const std::unordered_set<std::string>& gate,
+                                    const char* suffix) {
+  if (!C.S) return;
+  for (const auto& uName : names) {
+    if (!gate.count(uName)) continue;
+    const std::string fnName = uName + suffix;
+    ::bucle::bir::Function* fn = find_function(C.M, fnName);
+    if (!fn) fn = &C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
+    C.B.call_v(*fn, {}, C.B.typeVoid());
+  }
+}
+
+// Lower a `module Name;` file: the program never gets a `main`. The BIR
+// module is marked isUnit so bir_to_llvm.cpp applies InternalLinkage (P5) to
+// every def function not named in exportedFunctions; non-`_`-prefixed `def`
+// functions are added to exportedFunctions in impl_buchar_lower_def_fn.
+// `initialization:`/`finalization:` blocks lower into `<name>_init`/
+// `<name>_final` void functions, mirroring PASCALLI's impl_lower_unit
+// section-fn pattern (P1/P5 reuse — see phase 5-1 in docs/to-do.md).
+static void lower_module_program(
+    Context& C,
+    const ::bucle::ast::BaseASTNode* declsHead,
+    const std::string& moduleName) {
+
+  C.M.isUnit = true;
+  predeclare_external_function_stubs(C);
+
+  // Emit a void function for an initialization/finalization block, saving and
+  // restoring the full lowering context so the module's outer state
+  // (currentFn, slot map, loop/label stacks, alloca insertion point) is
+  // undisturbed — mirrors lower_section_fn in core's impl_lower_unit.
+  auto lower_section_fn = [&](const std::string& fnName,
+                              const ::bucle::ast::BaseASTNode* sectionNode) {
+    ::bucle::bir::Function& fn =
+        C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
+    auto* savedBB         = C.B.BB;
+    auto* savedF          = C.B.F;
+    auto* savedFn         = C.currentFn;
+    auto  savedLoops      = std::move(C.loopStack);
+    auto  savedLabels     = std::move(C.labelBlocks);
+    auto  savedRS         = C.resultSlot;
+    auto* savedRT         = C.resultType;
+    const unsigned savedCnt = C.blockCounter;
+    auto  savedSlots      = std::move(C.slots);
+    auto  savedAllocaIdx  = C.allocaInsertIdx;
+    C.loopStack.clear();
+    C.labelBlocks.clear();
+    C.resultSlot   = kNoValue;
+    C.resultType   = nullptr;
+    C.blockCounter = 0;
+    C.slots.clear();
+    C.allocaInsertIdx = 0;
+
+    ::bucle::bir::BasicBlock& entry = C.B.createBlock(fn, "entry");
+    C.B.positionAtEnd(&entry);
+    C.currentFn = &fn;
+
+    if (sectionNode && C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
+    if (!has_terminator(C.B.BB)) C.B.ret_void();
+
+    C.B.BB        = savedBB;
+    C.B.F         = savedF;
+    C.currentFn   = savedFn;
+    C.loopStack   = std::move(savedLoops);
+    C.labelBlocks = std::move(savedLabels);
+    C.resultSlot  = savedRS;
+    C.resultType  = savedRT;
+    C.blockCounter    = savedCnt;
+    C.slots           = std::move(savedSlots);
+    C.allocaInsertIdx = savedAllocaIdx;
+  };
+
+  // Walk DECLS — skip the module declaration itself (already consumed by the
+  // caller); lower def/decls normally; lower initialization/finalization
+  // block bodies into their dedicated functions.
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  const auto* cur = declsHead;
+  while (cur && seen.insert(cur).second) {
+    const auto* item = child_field(*cur, "ITEM");
+    if (item) {
+      if (node_type_is(*item, "ModuleDeclarationASTNode")) {
+        // already handled by the caller — nothing to lower
+      } else if (node_type_is(*item, "InitializationBlockASTNode")) {
+        C.M.exportedFunctions.insert(moduleName + "_init");
+        lower_section_fn(moduleName + "_init", child_field(*item, "BODY"));
+      } else if (node_type_is(*item, "FinalizationBlockASTNode")) {
+        C.M.exportedFunctions.insert(moduleName + "_final");
+        lower_section_fn(moduleName + "_final", child_field(*item, "BODY"));
+      } else {
+        lower_item(C, item);
+      }
+    }
+    cur = child_field(*cur, "NEXT");
+  }
+}
+
 } // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -125,6 +260,21 @@ void impl_buchar_lower_program(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& declsField,
     const std::vector<std::string>& runtimeInitFns) {
+
+  // `module Name;` (when present) must be the first DECLS item — enforced by
+  // BucharModuleResolutionPass::validate_module_structure. A module file is
+  // import-only and never an entry point, so it gets no `main`.
+  const auto* declsHead = child_field(node, declsField);
+  if (declsHead) {
+    const ::bucle::ast::BaseASTNode* firstItem = nullptr;
+    declsHead->getField("ITEM", firstItem);
+    if (firstItem && node_type_is(*firstItem, "ModuleDeclarationASTNode")) {
+      std::string moduleName;
+      firstItem->getFieldStr("name", moduleName);
+      lower_module_program(C, declsHead, moduleName);
+      return;
+    }
+  }
 
   ::bucle::bir::Type*     retTy  = C.B.typeI64();
   ::bucle::bir::Type*     fnType = C.B.typeFn(retTy, {});
@@ -138,6 +288,13 @@ void impl_buchar_lower_program(
       C.B.call_v(*f, {}, C.B.typeVoid());
   }
 
+  // Bridge cross-module symbols (rule P1): predeclare BIR stubs for functions
+  // imported via `import`, then run each imported module's `initialization:`
+  // section (DFS dependency order, gated by unitInitSet) before user code.
+  predeclare_external_function_stubs(C);
+  if (C.S)
+    call_unit_lifecycle_fns(C, C.S->unitInitNames, C.S->unitInitSet, "_init");
+
   // Walk DECLS (SequenceItemASTNode ITEM/NEXT chain).
   // Declarations (let/var/def) use lowerStmtCallback; expression statements
   // (top-level calls like print(x)) use lowerExprCallback.
@@ -148,8 +305,13 @@ void impl_buchar_lower_program(
     cur = child_field(*cur, "NEXT");
   }
 
-  if (!has_terminator(C.B.BB))
+  if (!has_terminator(C.B.BB)) {
+    // Run each imported module's `finalization:` section in reverse DFS order
+    // (gated by unitFinalSet) before returning from `main`.
+    if (C.S)
+      call_unit_lifecycle_fns(C, C.S->unitFinalNames, C.S->unitFinalSet, "_final");
     C.B.ret_val(retTy, C.B.const_i64(0));
+  }
 
   C.currentFn = nullptr;
 }
@@ -355,6 +517,13 @@ void impl_buchar_lower_def_fn(
     fn = &C.B.createFunction(fnSym->name, ft);
   }
   C.symToFn[fnSym] = fn;
+
+  // Module export contract: everything is exported except names starting
+  // with `_`. bir_to_llvm.cpp applies InternalLinkage (P5) to every function
+  // not in exportedFunctions when C.M.isUnit is set.
+  if (C.M.isUnit && !fnSym->name.empty() && fnSym->name.front() != '_')
+    C.M.exportedFunctions.insert(fnSym->name);
+
   if (!fn->blocks.empty()) return; // forward decl already defined
 
   // Save outer state

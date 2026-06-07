@@ -19,8 +19,14 @@
 // until EOF (no more top-level declarations match).
 //
 // Top-level declarations begin with one of these keywords:
-//   uses  basedim  dim  let  var  def
+//   module  import  basedim  dim  prefix  rules  using  initialization
+//   finalization  let  var  def
 // These are all distinct, so <top_decl> is LL(1) unambiguous.
+// `module Name;` (when present) must be the first top-level declaration; it
+// marks the file as an importable module that can never be the program entry
+// point. `initialization:`/`finalization:` blocks are legal only inside
+// module-declared files — both restrictions are enforced in semantic analysis
+// (BucharModuleResolutionPass), not here, since BGSYN is context-free.
 // ─────────────────────────────────────────────────────────────────────────────
 
 <program_body> =

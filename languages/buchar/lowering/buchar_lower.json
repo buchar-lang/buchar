@@ -306,6 +306,7 @@
     },
 
     "PrefixDeclASTNode":          { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
+    "UsesDeclarationASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "RulesDeclASTNode":           { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "ConversionRuleASTNode":      { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
     "QuantityArrayTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },

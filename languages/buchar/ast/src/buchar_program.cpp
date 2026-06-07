@@ -62,6 +62,77 @@ void UsesDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
+ModuleDeclarationASTNode::ModuleDeclarationASTNode(const std::string& name)
+    : name(name) {}
+
+void ModuleDeclarationASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "name",
+        [](void* obj, const std::string& txt) {
+            static_cast<ModuleDeclarationASTNode*>(obj)->name = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<ModuleDeclarationASTNode*>(obj)->name;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<ModuleDeclarationASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<ModuleDeclarationASTNode*>(obj)->name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+}
+
+InitializationBlockASTNode::InitializationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : BODY(std::move(BODY)) {}
+
+void InitializationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "BODY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<InitializationBlockASTNode*>(obj)->BODY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<InitializationBlockASTNode*>(obj)->BODY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+FinalizationBlockASTNode::FinalizationBlockASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : BODY(std::move(BODY)) {}
+
+void FinalizationBlockASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "BODY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FinalizationBlockASTNode*>(obj)->BODY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FinalizationBlockASTNode*>(obj)->BODY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 SequenceItemASTNode::SequenceItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ITEM, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
     : ITEM(std::move(ITEM)), NEXT(std::move(NEXT)) {}
 
@@ -106,6 +177,9 @@ void registerProgramNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<ProgramASTNode>("ProgramASTNode");
     reg->add<UsesDeclarationASTNode>("UsesDeclarationASTNode");
+    reg->add<ModuleDeclarationASTNode>("ModuleDeclarationASTNode");
+    reg->add<InitializationBlockASTNode>("InitializationBlockASTNode");
+    reg->add<FinalizationBlockASTNode>("FinalizationBlockASTNode");
     reg->add<SequenceItemASTNode>("SequenceItemASTNode");
 }
 

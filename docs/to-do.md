@@ -1,7 +1,8 @@
-# BUCLE / BUCHAR / PASCALLI — To-Do
+# BUCLE / BUCHAR / PASCALLI - To-Do
 
 Active tracking of planned engineering work.
-Completed items live in `done.md`. Long-term vision lives in `visions.md`.
+Completed implementation history lives in `docs/done.md`. Long-term vision
+lives in `docs/visions.md`.
 
 ---
 
@@ -17,1033 +18,648 @@ Completed items live in `done.md`. Long-term vision lives in `visions.md`.
 
 Language contract: `docs/languages/buchar/language_contract.md`
 Design rationale: `docs/languages/buchar/design_visions_and_plans.md`
+Current status: `docs/languages/buchar/overview/implementation_status.md`
 
-BUCHAR-0 complete — see `done.md`.
+BUCHAR's current baseline includes schema-v2 generation/submit, generated
+frontend/AST/semantic/lowering packages, Tier C lowering registration, runtime
+helpers, physical dimensions, tuples, grouped declarations, static arrays, and
+the BUCHAR compile parity harness.
 
-BUCHAR-1 complete — see `done.md`.
+#### BUCHAR-3 follow-up - Symbolic VM completion
 
-BUCHAR-1a complete — see `done.md`.
+Symbolic syntax and the first symbolic declaration/evaluation path exist, but
+the full Symbolic VM stage is still incomplete. Finish the pre-lowering stage
+that rewrites or eliminates symbolic operator nodes before BIR lowering.
 
-BUCHAR-1b complete — see `done.md`.
+Remaining scope:
 
-BUCHAR-1c complete — see `done.md`.
+- Complete the S2 pre-lowering pass over symbolic AST forms.
+- Ensure symbolic calls used as substitution never fall through to ordinary
+  runtime calls.
+- Preserve dynamic == hardcoded behavior for symbolic transformations.
+- Add or update BUCHAR harness cases for symbolic lowering results.
 
-BUCHAR-2 complete — see `done.md`.
+#### BUCHAR-4 - Full symbolic operator set and `@eval`
 
-BUCHAR-2a complete — see `done.md`.
+Scope: remaining symbolic operators and `@eval` partial application.
 
----
+- `@int[x]`, `@int[x=a..b]` - indefinite and definite integral.
+- `@expand`, `@factor`, `@canonical`.
+- `@substitute[x=a, ...]` - explicit substitution.
+- `@series[x=p, order=n]` - Taylor expansion.
+- `@text`, `@latex` - symbolic expression to string.
+- `@units`, `@dimension` - infer/check unit/dimension.
+- `@eval[bindings] expr` - named full evaluation and partial application.
 
-#### BUCHAR-2a — complete — see `done.md`
-
-Concept document: `docs/languages/buchar/physical_units_concept.md`
-Design decisions DG-1 through DG-6 locked; all 8 sub-phases (2a-1 through 2a-8) implemented and validated. Tests t48–t57 pass.
-
----
-
-BUCHAR-CORE complete — see `done.md`.
-
----
-
-#### BUCHAR-3 — Symbolic expressions and Symbolic VM (milestone 1 complete)
-
-Scope: symbolic expression declarations, symbolic operators (`@d`, `@simplify`),
-Symbolic VM stage (S2), numeric evaluation. Milestone 1 reference program
-compiles and produces correct output.
-
-- `let name(formals): dim_type = expr;` — symbolic expression declaration
-- Formal variable vs. captured constant distinction in the semantic pass
-- Symbolic VM stage (S2): dedicated pre-lowering pass that walks the AST,
-  eliminates `@...` nodes by computing their symbolic results, and produces
-  a clean AST for BIR lowering
-  - `@d[x]` — partial derivative (polynomial and product/chain rule)
-  - `@d[x:n]` — nth derivative
-  - `@simplify` — algebraic simplification to canonical polynomial form
-- Symbolic call as substitution: `name(arg_exprs)` where callee is a symbolic
-  expression resolves as symbolic substitution, not runtime call
-- Zero-argument symbolic expressions lower to compile-time constants
-- Numeric evaluation: `f(concrete_values)` evaluates a symbolic expression
-  numerically (result is `float` / `quantity`)
-- Pipeline operator `|>` desugared to nested prefix application in the parser
-
-Validation: reference program (contract Section 12) compiles, runs, and produces
-the correct numeric values for `equilibriumForce` and `effectiveStiffness`.
-Parity harness passes (dynamic == hardcoded).
-
----
-
-#### BUCHAR-4 — Full symbolic operator set and @eval
-
-Scope: remaining symbolic operators; `@eval` partial application.
-
-- `@int[x]`, `@int[x=a..b]` — indefinite and definite integral
-- `@expand`, `@factor`, `@canonical`
-- `@substitute[x=a, ...]` — explicit substitution
-- `@series[x=p, order=n]` — Taylor expansion
-- `@text`, `@latex` — symbolic expression → string
-- `@units`, `@dimension` — infer/check unit/dimension
-- `@eval[bindings] expr` — named full evaluation (Form B) and partial
-  application (Form C): partial subset of free variables → new symbolic expression
-
----
-
-#### BUCHAR-5 — Collections, module system, and scientific stdlib
+#### BUCHAR-5 - Collections, module system, and scientific stdlib
 
 Concept documents:
+
 - `docs/languages/buchar/dynamic_arrays_concept.md`
 - `docs/languages/buchar/lists_concept.md`
 - Language contract Sections 9, 10, 11
 
-**Note:** `unsafe: <block> .` is intentionally excluded from this phase.
+`unsafe: <block> .` is intentionally excluded from this phase.
 
-Sub-phases and recommended implementation order:
-5-1 → 5-2 → 5-3 → 5-3b → 5-7 → 5-4 → 5-5 → 5-6 → 5-8 → 5-9 → 5-10
-
-Grammar substrate from BUCHAR-CORE-G already provides: `array[T]`, `view[T]`,
-`list[T]`, `set[T]` type syntax and constructor expressions as AST stubs that
-lower to noop. Each sub-phase below upgrades the relevant stubs to real
-implementations.
-
----
-
-##### 5-1 — `uses` module system
-
-Introduce `uses ModuleName;` as BUCHAR's file-based module import statement.
-All top-level names in the imported `.bu` file become visible in the importing
-
----
-
-BUCHAR-CORE complete (CORE-1 through CORE-13, CORE-G, CORE-10, CORE-11) — see `done.md`.
-
----
-
-#### BUCHAR-3 — Symbolic expressions and Symbolic VM (milestone 1 complete)
-
-Scope: symbolic expression declarations, symbolic operators (`@d`, `@simplify`),
-Symbolic VM stage (S2), numeric evaluation. Milestone 1 reference program
-compiles and produces correct output.
-
-- `let name(formals): dim_type = expr;` — symbolic expression declaration
-- Formal variable vs. captured constant distinction in the semantic pass
-- Symbolic VM stage (S2): dedicated pre-lowering pass that walks the AST,
-  eliminates `@...` nodes by computing their symbolic results, and produces
-  a clean AST for BIR lowering
-  - `@d[x]` — partial derivative (polynomial and product/chain rule)
-  - `@d[x:n]` — nth derivative
-  - `@simplify` — algebraic simplification to canonical polynomial form
-- Symbolic call as substitution: `name(arg_exprs)` where callee is a symbolic
-  expression resolves as symbolic substitution, not runtime call
-- Zero-argument symbolic expressions lower to compile-time constants
-- Numeric evaluation: `f(concrete_values)` evaluates a symbolic expression
-  numerically (result is `float` / `quantity`)
-- Pipeline operator `|>` desugared to nested prefix application in the parser
-
-Validation: reference program (contract Section 12) compiles, runs, and produces
-the correct numeric values for `equilibriumForce` and `effectiveStiffness`.
-Parity harness passes (dynamic == hardcoded).
-
----
-
-#### BUCHAR-4 — Full symbolic operator set and @eval
-
-Scope: remaining symbolic operators; `@eval` partial application.
-
-- `@int[x]`, `@int[x=a..b]` — indefinite and definite integral
-- `@expand`, `@factor`, `@canonical`
-- `@substitute[x=a, ...]` — explicit substitution
-- `@series[x=p, order=n]` — Taylor expansion
-- `@text`, `@latex` — symbolic expression → string
-- `@units`, `@dimension` — infer/check unit/dimension
-- `@eval[bindings] expr` — named full evaluation (Form B) and partial
-  application (Form C): partial subset of free variables → new symbolic expression
-
----
-
-#### BUCHAR-5 — Collections, module system, and scientific stdlib
-
-Concept documents:
-- `docs/languages/buchar/dynamic_arrays_concept.md`
-- `docs/languages/buchar/lists_concept.md`
-- Language contract Sections 9, 10, 11
-
-**Note:** `unsafe: <block> .` is intentionally excluded from this phase.
-
-Sub-phases and recommended implementation order:
-5-1 → 5-2 → 5-3 → 5-3b → 5-7 → 5-4 → 5-5 → 5-6 → 5-8 → 5-9 → 5-10
-
-Grammar substrate from BUCHAR-CORE-G already provides: `array[T]`, `view[T]`,
-`list[T]`, `set[T]` type syntax and constructor expressions as AST stubs that
-lower to noop. Each sub-phase below upgrades the relevant stubs to real
-implementations.
-
----
-
-### BUCHAR-5 roadmap — finalized
-
-11 sub-phases designed, 7 design gates confirmed (DG-5-A through DG-5-G). Full specification in `docs/to-do.md`. Test numbering t58–t93.
-
-| Gate | Decision |
-|---|---|
-| DG-5-A | `array[T,n]` fork-on-comma syntax |
-| DG-5-B | Open-addressing hash table for `set[T]` |
-| DG-5-C | Named keyword `storage=S` for `Matrix[T, storage=S]` |
-| DG-5-D | Compile-time name-based argument reorder |
-| DG-5-E | Export-all module model; `_` prefix = private |
-| DG-5-F | Opaque ARC ptr now; GEP transparent lowering in BUCHAR-6 |
-| DG-5-G | `array[T,n1,n2,...]` static + `ndarray[T,N]` dynamic |
-
----
-
-### BUCHAR-5 sub-phase 5-2 — partial infrastructure (BLOCKED, not complete)
-
-**Infrastructure already in place (build is clean):**
-
-| Component | Status |
-|---|---|
-| `TypeKind::StaticArray` in `sem/type.hpp`; `arrayDims: vector<long long>` on `sem::Type` | ✓ done |
-| `StaticArrayTypeASTNode { ELEMENT_TYPE, DIMS }`, `DimSizeASTNode { size, NEXT }` in `buchar_ast.json` | ✓ done |
-| `alloca_array_hoisted()` in BIR builder (`builder.hpp`/`.cpp`) | ✓ done |
-| `TypeKind::StaticArray` in core `bir_type()` | ✓ done |
-| `hook_buchar_resolve_static_array_type` in `json_hooks.cpp`; `static_array_type_resolve` in `buchar_sem.json` | ✓ done |
-| `impl_buchar_lower_subscript` — GEP element access, sets `C.addr`+`C.val`; registered Tier C expr op in all three lowering triplets | ✓ done |
-| `impl_buchar_lower_value_decl` — `StaticArray` allocates hoisted contiguous buffer | ✓ done |
-| `<var_type_init_opt>` grammar rule — allows `var a: array[int, 4];` without `= expr` | ✓ done |
-| `QuantityArrayTypeASTNode.SIZE_NODE` child; hook reads `SIZE_NODE.text` | ✓ done |
-
----
-
-**Blocker 1 — `emit_lower_package.cpp` missing Tier C case**
-
-`bucle gen --language buchar` exits with code 2 during the LOWER generation phase
-because `buchar_lower_subscript` appears in `buchar_lower.json` as a Tier C op
-but `src/gen/emit_lower_package.cpp` has no emitter case for it. This prevents
-the parser rule files (`languages/buchar/parser/src/rules/buchar_types.cpp` etc.)
-from being regenerated — the stable parser is stale from the previous gen run.
-
-**Fix for Blocker 1:**
-
-Open `src/gen/emit_lower_package.cpp`. Find where other BUCHAR Tier C ops are
-emitted (search for `"buchar_lower_aug_assign"` to locate the pattern). Add:
-
-```cpp
-if (opName == "buchar_lower_subscript") {
-    os << "ops::impl_buchar_lower_subscript(C_, node, "
-       << quoted(args.value("objectField", "OBJECT")) << ", "
-       << quoted(args.value("indexField",  "INDEX"))  << ");\n";
-    return;
-}
-```
-
-After adding, rebuild `bucle`. Confirm `bucle gen --language buchar` completes
-without exit code 2 and generates updated `buchar_types.cpp` with a fresh
-timestamp.
-
----
-
-**Blocker 2 — grammar dimension capture (BGSYN `#` timing)**
-
-**Root cause (confirmed by code inspection):**
-
-In the BGSYN assembler, `PlaceholderHash` resolves to `currentLexeme()` — the
-CURRENT token text BEFORE it is consumed. The code attached to a terminal node
-fires when that terminal matches (before `consume()`).
-
-For the sequence `',' # ']' : { SETA size #; }`:
-- The generator attaches the action to `']'` (the LAST terminal).
-- When the action fires, `currentLexeme()` = `"]"` — not the number.
-
-For `# : { SETA size #; }` as the ONLY terminal in an alternative:
-- The action fires when `#` is current.
-- `currentLexeme()` = the number text — CORRECT.
-
-This is why PASCALLI's `<number> = # : { ... SETA value #; ... }` works: `#` IS
-the last (and only) terminal in the alternative.
-
-**Why previous approaches failed:**
-
-1. `<dim_size_item>` sub-rule — the BGSYN compiler inlines trivial single-terminal
-   rules from Kleene star bodies into the auto-generated `<dim_size_list>` recursive
-   rule, where the action ends up on `']'` instead of `#`.
-
-2. Cross-file reference — the compiler still inlines `<dim_size_item>` in Kleene
-   star bodies regardless of which file it is defined in.
-
-3. `<primary_expr>` in a Kleene star — `<primary_expr>` is also inlined into
-   `<dim_size_list>` when used inside `[ ',' <primary_expr> ]*`.
-
-4. Explicit depth-limited rules (`<array_size_rest>`, etc.) with `<dim_size_item>`
-   — the compiler still recognizes the recursive structure and generates a
-   `<dim_size_list>` that inlines `<dim_size_item>`.
-
-**Fix for Blocker 2 — explicit depth rules WITH `<primary_expr>`:**
-
-The key: `<primary_expr>` is a COMPLEX multi-alternative rule (numbers, strings,
-identifiers, etc.) that the compiler CANNOT inline. Explicit depth-limited rules
-(`<array_size_rest>`, etc.) with `<primary_expr>` as the element parser produce
-proper non-terminal calls (`parse_primary_expr()`) in each depth rule, NOT the
-`<dim_size_list>` pattern.
-
-The grammar change in `buchar_types.bgsyn`:
-
-```bgsyn
-<array_size_opt> =
-    ']' : { ... ArrayTypeASTNode ... }
-    ,
-    ',' <primary_expr> <array_size_rest>
-    ;
-
-<array_size_rest> =
-    ']' : {
-        // 1-D: [elem_type, NumberLiteralASTNode]
-        POP RA;                          // RA = NumberLiteralASTNode
-        CREATE RB SequenceItemASTNode;
-        SETNODEB ITEM RA;
-        POP RC;                          // RC = elem_type
-        CREATE RD StaticArrayTypeASTNode;
-        SETNODED ELEMENT_TYPE RC;
-        SETNODED DIMS RB;
-        PUSH RD
-    }
-    ,
-    ',' <primary_expr> <array_size_rest2>
-    ;
-
-<array_size_rest2> =
-    ']' : {
-        // 2-D: [elem_type, num1, num2]
-        POP RA;                          // dim2
-        CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;
-        POP RA;                          // dim1
-        CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
-        POP RA;                          // elem_type
-        CREATE RD StaticArrayTypeASTNode;
-        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RC;
-        PUSH RD
-    }
-    ,
-    ',' <primary_expr> <array_size_rest3>
-    ;
-
-<array_size_rest3> =
-    ']' : {
-        // 3-D: [elem_type, num1, num2, num3]
-        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;    // seq3
-        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;  // seq2
-        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA; SETNODEB NEXT RC;  // seq1
-        POP RA;
-        CREATE RD StaticArrayTypeASTNode;
-        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RB;
-        PUSH RD
-    }
-    ,
-    ',' <primary_expr> ']' : {
-        // 4-D: [elem_type, num1, num2, num3, num4]
-        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA;
-        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
-        POP RA; CREATE RB SequenceItemASTNode; SETNODEB ITEM RA; SETNODEB NEXT RC;
-        POP RA; CREATE RC SequenceItemASTNode; SETNODEC ITEM RA; SETNODEC NEXT RB;
-        POP RA;
-        CREATE RD StaticArrayTypeASTNode;
-        SETNODED ELEMENT_TYPE RA; SETNODED DIMS RC;
-        PUSH RD
-    }
-    ;
-```
-
-Why this works:
-- `<primary_expr>` is called as a NON-TERMINAL at each depth level.
-- Inside `parse_primary_expr()`, the number alternative `# : { CREATE NumberLiteralASTNode; SETA value #; PUSH }` fires correctly AT the number token.
-- No Kleene star → no `<dim_size_list>` → no inlining of the action.
-- `NumberLiteralASTNode.text` (or `.value`) gives the actual integer.
-
-Same pattern for `<quantity_size_opt>`:
-```bgsyn
-<quantity_size_opt> =
-    ',' <primary_expr> ']' : {
-        POP RB;   // RB = NumberLiteralASTNode
-        POP RA;   // RA = dim_expr
-        CREATE RC QuantityArrayTypeASTNode;
-        SETNODEC DIM_EXPR RA;
-        SETNODEC SIZE_NODE RB;
-        PUSH RC
-    }
-    ,
-    ']' : { ... QuantityTypeASTNode ... }
-    ;
-```
-
-**Updated sem hooks:**
-
-`hook_buchar_resolve_static_array_type` — walk `SequenceItemASTNode.ITEM`:
-```cpp
-const ::bucle::ast::BaseASTNode* itemNode = nullptr;
-cur->getField("ITEM", itemNode);
-if (itemNode) {
-    std::string sizeStr;
-    // NumberLiteralASTNode.text holds the lexeme ("4", "3", etc.)
-    if (!itemNode->getField("text", sizeStr) || sizeStr.empty())
-        itemNode->getField("value", sizeStr);  // fallback to double string
-    long long sz = 1;
-    try { sz = llroundl(std::stold(sizeStr)); } catch (...) {}
-    dims.push_back(sz > 0 ? sz : 1);
-}
-```
-
-`hook_buchar_resolve_quantity_array_type` — read `SIZE_NODE.text`:
-```cpp
-const ::bucle::ast::BaseASTNode* sizeNode = nullptr;
-s.currentNode->getField("SIZE_NODE", sizeNode);
-std::string sizeStr;
-if (sizeNode) {
-    if (!sizeNode->getField("text", sizeStr) || sizeStr.empty())
-        sizeNode->getField("value", sizeStr);
-}
-```
-
----
-
-**Complete unblocking sequence:**
-
-1. Fix `src/gen/emit_lower_package.cpp` (Blocker 1 above) → rebuild `bucle`.
-2. Update `buchar_types.bgsyn` with explicit depth rules + `<primary_expr>` (Blocker 2 above).
-3. Run `bucle gen --language buchar` — verify no exit code 2 and parser files get new timestamps.
-4. Run `bucle submit --language buchar --what all` — promote stable parser.
-5. Update sem hooks in `json_hooks.cpp` (read `NumberLiteralASTNode.text`).
-6. Rebuild `cmake --build out/build/clang-release-win -- -j 1`.
-7. Parse-test: `buchar parse tests/buchar/sem/t60_static_array_1d/main.bu` — verify `StaticArrayTypeASTNode.DIMS` chain has `SequenceItemASTNode { ITEM: NumberLiteralASTNode { text="4" } }`.
-8. Compile-test all t60–t64 tests.
-9. Run `python tests/harness/python/run_sem.py` — all existing tests must pass, no regressions.
-10. Capture goldens: `python tests/harness/python/update_golden_sem.py --write-missing tests/buchar/sem/`.
-
-Once 5-2 is unblocked, proceed to 5-7 (`with` binding) as the next simplest sub-phase.
-
----
-
-##### 5-1 — `uses` module system
-
-Introduce `uses ModuleName;` as BUCHAR's file-based module import statement.
-All top-level names in the imported `.bu` file become visible in the importing
-scope. This is deliberately simpler than PASCALLI's `unit/interface/implementation`
-model: BUCHAR has no separate interface section — all top-level names are exported.
-Names beginning with `_` are private by convention (not exported).
-
-**Grammar:**
+Recommended remaining order:
 
 ```text
-'uses' $ ';'  →  UsesDeclarationASTNode { module_name: scalar }
+5-1 completion -> 5-1b -> 5-3 -> 5-3b -> 5-7 -> 5-4 -> 5-5 -> 5-6 -> 5-8 -> 5-9 -> 5-10
 ```
 
-New AST node: `UsesDeclarationASTNode { module_name: scalar }`.
-Must appear at the top of a file before any `def`/`let`/`var` declarations.
-Wire into `<top_decl>` in `buchar_declarations.bgsyn`.
+Grammar substrate already provides `array[T]`, `view[T]`, `list[T]`, and
+`set[T]` type syntax and constructor expressions as AST stubs. Static
+multi-dimensional arrays (`array[T, n1, n2, ...]`) are implemented separately
+and are no longer a blocker for the rest of BUCHAR-5.
 
-**Sem:**
+##### BUCHAR-5 audit status
 
-`collect_decls` rule `declare_uses` → `hook_buchar_declare_uses`.
-The hook records the module name in `sem::Context::unitFilePaths`.
-`ModuleResolutionPass` must be registered in the BUCHAR provider's
-`run_dynamic_pipeline` (P1 rule) and its hardcoded equivalent (P4 rule).
-Module file search order: directory of the source file, then the BUCHAR stdlib
-directory at `languages/buchar/stdlib/`.
+Audited against the current tree:
 
-Scope injection: when the module AST is compiled (always via hardcoded pipeline,
-P4 rule), its exported `Scope` is merged into the importing file's root scope.
+| Area | Current status | Remaining action |
+|---|---|---|
+| 5-1 `uses` grammar/AST | `UsesDeclarationASTNode` and grammar rule exist. | Finish semantic/module-resolution behavior or document the intentional limit. |
+| 5-1 stdlib | `languages/buchar/stdlib/SIUnits.bu` exists. | Decide whether to split into the planned multi-file BaseSI/BaseCGS/Rules layout. |
+| 5-2 static arrays | Implemented and tested through t60-t69 coverage. | Keep compile-error cases manual or extend the harness with expected-error support. |
+| Dynamic arrays/views | Type and constructor stubs exist. | Implement runtime, sem, lowering, and ARC behavior. |
+| Lists/sets | Type and constructor stubs exist. | Implement runtime-backed operations. |
+| Records/keyword args | Not implemented as BUCHAR record/keyword feature. | Add grammar, AST, sem, lowering, and tests. |
+| `with` binding | Not implemented. | Add scoped binding AST, sem, lowering, and tests. |
+| Vector/matrix/linalg/sparse | Not implemented. | Depends on collection/runtime foundations. |
 
-**Lowering:**
+##### 5-1 completion - `import` module system (complete - validated 2026-06-07, pending commit + done.md move)
 
-`UsesDeclarationASTNode` → noop. All module resolution is compile-time.
-Unit object files are linked with `InternalLinkage` on runtime helpers (P5 rule).
+Goal: `import ModuleName;` imports exported top-level names from another `.bu`
+file. BUCHAR has no separate interface section and no `unit` keyword; all
+top-level names are exported except names beginning with `_`.
 
-**Standard library — `languages/buchar/stdlib/` (multi-file, per Section 12 of `physical_units_concept.md`):**
+Decision-gate outcomes (confirmed 2026-06-07):
 
-`BaseSI.bu`:
-```buchar
-basedim SI = meter kilogram second ampere kelvin mole candela;
+- Keyword: rename the grammar terminal spelling from `'uses'` to `'import'`
+  (the internal `UsesDeclarationASTNode` AST type name is retained - this is a
+  surface-syntax rename only, no AST shape change).
+- Syntax shape: keep the existing one-module-per-statement form
+  (`UsesDeclarationASTNode { module_name: string }`), matching the documented
+  contract ("multiple import lines allowed; order does not matter"). No
+  comma-separated list (PASCALLI's `UNITS` sequence shape was rejected as
+  unnecessary scope growth).
+- Architecture: a BUCHAR-specific `BucharModuleResolutionPass` mirroring
+  PASCALLI's `ModuleResolutionPass` pattern (bridge pass per P1, same
+  `sem::Context` fields/lifecycle), not a shared/generic core abstraction.
 
-prefix yotta = 1e24;   prefix yocto = 1e-24;
-prefix zetta = 1e21;   prefix zepto = 1e-21;
-prefix exa   = 1e18;   prefix atto  = 1e-18;
-prefix peta  = 1e15;   prefix femto = 1e-15;
-prefix tera  = 1e12;   prefix pico  = 1e-12;
-prefix giga  = 1e9;    prefix nano  = 1e-9;
-prefix mega  = 1e6;    prefix micro = 1e-6;
-prefix kilo  = 1e3;    prefix milli = 1e-3;
-prefix hecto = 1e2;    prefix centi = 1e-2;
-prefix deka  = 1e1;    prefix deci  = 1e-1;
+##### Module-vs-program architecture (decision gate, confirmed 2026-06-07)
 
-dim hertz   = 1 / second;
-dim newton  = kilogram * meter / second^2;
-dim pascal  = newton / meter^2;
-dim joule   = newton * meter;
-dim watt    = joule / second;
-dim coulomb = ampere * second;
-dim volt    = watt / ampere;
-dim ohm     = volt / ampere;
+Validating `import` surfaced a genuine architectural gap: BUCHAR's flat-package
+grammar has no syntactic way to tell "compile as importable module" from
+"compile as entry program" (both parse as `ProgramASTNode`), which produced a
+`duplicate symbol: main` link error once a `.bu` dependency file was compiled
+alongside the program. Resolving this required a real design decision, not a
+workaround. Outcome - explicit, declared, compile-time-checked module identity
+(the Go `package main` vs `package foo` model), not Python's runtime
+`__name__ == "__main__"` heuristic and not an inferred/structural
+classification:
 
-dim minute  = 60 * second;
-dim hour    = 3600 * second;
-dim day     = 24 * hour;
+- New leading declaration `module Name;` marks a `.bu` file as a module file.
+  It must be the first top-level declaration when present (mirrors Pascal's
+  `unit X;` convention). The declared `Name` is cross-checked against the
+  filename `import` resolves by (mismatch is a sem error).
+- A module file can be `import`ed but can **never** sensibly be the program
+  entry point. This is enforced **structurally** by lowering, not by a
+  sem-level "entry file cannot carry `module Name;`" diagnostic (that check
+  was attempted and removed - decision gate, confirmed 2026-06-07, see note
+  below): `module`-declared files always lower to `isUnit = true` BIR with no
+  `main`, in every compile context, so the original `duplicate symbol: main`
+  link error is now structurally impossible. Directly compiling a
+  `module`-declared file as the program produces a link-time
+  "undefined symbol: main"-class diagnostic - a narrow misuse case left
+  unrefined by design choice, not oversight.
+- A file **without** a `module` clause keeps today's loose, Python-style
+  top-level-statement freedom and may be the program entry point. Such a file,
+  when reached only as an `import` dependency, is itself an error under the
+  rule above only if it carries `module Name;` - a plain program-shaped file is
+  simply not expected to be imported as a dependency in this design (no
+  "compile a script as a library" duality is supported).
+- Rejected alternatives: (a) the user's original `run:`/`export:`/
+  `initialization:`/`finalization:` four-construct proposal - rejected as
+  larger surface than needed and because `export:` would duplicate the
+  already-decided `_`-prefix export rule (DG-5-E); (b) "structural
+  classification" (infer module-vs-program from absence of top-level
+  statements) - rejected because it is inferred rather than declared, leaving
+  a seam ("this file could in principle be compiled standalone someday");
+  (c) Python's `__name__ == "__main__"` runtime-check style - rejected outright
+  as contrary to BUCHAR's clarity goal ("Buchar must be much cleaner in this").
 
-dim km      = kilo * meter;
-dim cm      = centi * meter;
-dim mm      = milli * meter;
-dim nm      = nano * meter;
-dim gram    = milli * kilogram;
-dim mg      = milli * gram;
-dim tonne   = kilo * kilogram;
-dim km_per_h = km / hour;
-```
+##### Module lifecycle - `initialization:` / `finalization:` (decision gate, confirmed 2026-06-07)
 
-`BaseCGS.bu`:
-```buchar
-basedim CGS = centimeter gram second statampere kelvin mole candela;
-```
+A module needs a place to run setup/teardown code on import/unload. Outcome:
 
-`RulesSI2CGS.bu`:
-```buchar
-uses BaseSI;
-uses BaseCGS;
+- `initialization: <stmts> .` and `finalization: <stmts> .` are new optional
+  named blocks, legal **only** inside `module`-declared files, in canonical
+  order (declarations, then optional `initialization:`, then optional
+  `finalization:`, each at most once). Block body shape reuses the existing
+  colon-body-terminated statement-sequence pattern (`using:`/`def:`).
+- Inside a `module`-declared file, **only declarations and these two named
+  blocks are legal at the top level** - any bare top-level executable
+  statement is an error. This is intentionally stricter than program files,
+  for clarity: a module reads top-to-bottom as "what it provides / what
+  happens on load / what happens on unload", with no third, implicit,
+  Python-style "module-level code runs on import" channel competing with the
+  explicit blocks.
+- Enforcement of the "declarations + named blocks only" restriction is pushed
+  to **semantic analysis** (in `BucharModuleResolutionPass` or a small
+  dedicated check), not the grammar/parser. Rationale: BGSYN is
+  context-free, and making `<top_decl>` exclude `<stmt>` conditionally on an
+  earlier `module` clause would be parser-state contextuality the grammar does
+  not use anywhere else. Parsing stays permissive (existing `<top_decl>`
+  shape); sem walks `DECLS` and flags any bare `<stmt>` outside
+  `INITIALIZATION`/`FINALIZATION` as a semantic error.
+- `initialization:`/`finalization:` are **not** legal in program (non-module)
+  files - a program has no "load" event distinct from running its own body,
+  and no natural "unload" event beyond process exit. Keeping the two grammars
+  disjoint (module: strict/declared-lifecycle; program: loose/Python-style)
+  is what keeps the design unambiguous.
+- Rejected alternative: a single combined load/unload construct (D-style
+  `static this()`/`static ~this()`) - two separate named blocks map directly
+  onto the already-existing, separate `unitInitNames`/`unitFinalNames`
+  `sem::Context` fields and read more explicitly; no reason to invent
+  something less direct than what the infrastructure already expects.
+- Maximizes PASCALLI-infrastructure reuse (the phase's founding goal): a
+  BUCHAR module becomes structurally homologous to a PASCALLI unit
+  (declarations -> `initialization:` -> `finalization:`), differing only in
+  dropping the `interface`/`implementation` split - which DG-5-E's `_`-prefix
+  export rule already replaces. Reuses, with no new core fields:
+  `sem::Context::unitInitNames`/`unitFinalNames`/`unitInitSet`/`unitFinalSet`,
+  `BIR::Module::isUnit`/`exportedFunctions`, the `<name>_init`/`<name>_final`
+  DFS-ordered call generation in `lower_ops.cpp`, and the P5 `InternalLinkage`
+  rule for unit-module runtime helpers.
 
-rules SI -> CGS:
-    rule centimeter  = 1/100  * SI.meter;
-    rule gram        = 1/1000 * SI.kilogram;
-    rule second      = SI.second;
-    rule statampere  = 1/3e9  * SI.ampere;
-    rule kelvin      = SI.kelvin;
-    rule mole        = SI.mole;
-    rule candela     = SI.candela;
-.
-```
+Already present:
 
-**Test cases:**
+- Grammar rule for `uses Name;` (being renamed to `import Name;`).
+- `UsesDeclarationASTNode`.
+- Stable generated AST/parser artifacts for the node.
+- Generic core fields for unit lifecycle (`unitInitNames`/`unitFinalNames`/
+  `unitInitSet`/`unitFinalSet`, `BIR.isUnit`/`exportedFunctions`) - populated
+  today only by PASCALLI; BUCHAR will populate the same fields via its own
+  pass, per P1.
 
-- `t58_uses_basesi` — `uses BaseSI;` followed by `using SI:` with `kilogram`,
-  `meter`, `newton`; verify dim names resolve from the imported module.
-- `t59_uses_not_found` — `harness.skip`; `uses NonExistent;` fires a compile error.
+Phase plan:
 
----
+1. Grammar: rename `'uses'` keyword spelling to `'import'` in
+   `buchar_declarations.bgsyn` (+ doc comment in `buchar.bgsyn`); add the
+   `module Name;` leading-declaration rule and `initialization:`/
+   `finalization:` block rules (new `ModuleDeclarationASTNode` and lifecycle
+   block AST shapes, reusing the colon-body-terminated block pattern);
+   regenerate and submit lexer/parser/AST artifacts.
+2. New `BucharModuleResolutionPass` (`languages/buchar/sem/`): resolves
+   `import Name;`, searches the source file's directory first then
+   `languages/buchar/stdlib/`, parses `Name.bu`, injects exported top-level
+   symbols (skipping `_`-prefixed names) into a `Unit` scope, and replays
+   `basedim`/`dim`/`prefix` declarations through the existing hooks
+   (`hook_buchar_declare_basedim`/`_dim`/`_prefix`) so the dimension side
+   tables (`dimSystems`/`dimVectors`/`dimScales`/`dimPrefixes`) propagate.
+   Cycle detection and "module not found" diagnostics mirror PASCALLI's
+   `resolve_unit`. Also: populate `unitInitNames`/`unitFinalNames`/
+   `unitInitSet`/`unitFinalSet` from presence of `INITIALIZATION`/
+   `FINALIZATION` children (mirrors `resolve_unit` lines 197-210), and run the
+   "declarations + named blocks only" structural check for `module`-declared
+   files (sem-level enforcement per the lifecycle decision gate above), plus
+   the declared-name-vs-filename cross-check. (A sem-level "entry file cannot
+   carry `module Name;`" check was attempted and removed - see the
+   module-vs-program decision gate above for why; entry-point safety is
+   structural, via lowering, not a sem diagnostic.)
+3. Wire the bridge pass: `buchar_sem.json` `extensions.bridgePasses`
+   (`pre-package`, `preserveContextFields` matching PASCALLI's set), plus
+   `buchar_control_panel.cpp` (`registerFactory`, `resolve-uses` alias, and
+   default AST pass plan ordering with `resolve-uses` first).
+4. Lowering: map `UsesDeclarationASTNode` to `buchar_lower_noop` in
+   `buchar_lower.json`; add lowering for `ModuleDeclarationASTNode` (sets
+   `C.M.isUnit = true`, suppresses `main` emission, applies `InternalLinkage`
+   per P5) and for `initialization:`/`finalization:` blocks (lower into
+   `<name>_init`/`<name>_final`, mirroring `impl_lower_unit`); regenerate and
+   submit lowering artifacts.
+5. Tests: `t58_import_basesi` (`import SIUnits; using SI: ...` resolves
+   imported dimensions - requires `SIUnits.bu` to gain a `module SIUnits;`
+   declaration), `t59_import_not_found` (expected-error case, manual
+   verification via `harness.skip` like `t69`), `t70_import_symbols`
+   (cross-file `def` function import and `_`-prefix export filtering -
+   **scoped to functions only in this phase**; cross-file `let`/`var`
+   *variable* reference is deferred to 5-1b, see decision gate below), plus
+   new cases for: a module with `initialization:`/`finalization:` whose side
+   effects are observable on import; a module file with an illegal bare
+   top-level statement (sem error); a declared-name/filename mismatch (sem
+   error).
+6. Validate: rebuild, parity-check both pipelines, `run_compile.py`,
+   `check_regen_idempotence.py`.
 
-##### 5-2 — Static fixed-size arrays `array[T, n]` and `array[T, n1, n2, ...]`
+Completion notes (2026-06-07):
 
-**Decision DG-5-A = A + DG-5-G = B (confirmed).**
+- All six phase-plan steps implemented as specified above. Lowering for
+  `ModuleDeclarationASTNode`/`InitializationBlockASTNode`/
+  `FinalizationBlockASTNode` lives in `lower_module_program` (BUCHAR
+  `lower_ops.cpp`), gated by a `node_type_is` suffix-match dispatch at the top
+  of `impl_buchar_lower_program` (no `buchar_lower.json` entries needed - these
+  nodes are intercepted before the generic dispatch chain, confirmed against
+  `lowering_engine.cpp::dispatchStmt`).
+- A second cross-module bridging gap surfaced beyond the deferred-to-5-1b
+  variable-export gap: the regular program "main" lowering path
+  (`impl_buchar_lower_program`) had no predeclare step for imported *function*
+  symbols and never invoked imported modules' `_init`/`_final` lifecycle
+  functions - only `lower_module_program` (a module importing another module)
+  had this. Fixed by factoring `predeclare_external_function_stubs` and
+  `call_unit_lifecycle_fns` into shared helpers used by both paths, mirroring
+  core's `impl_lower_program` predeclare/lifecycle-call blocks
+  (`lower_ops.cpp:2077-2113`).
+- A third parity gap (P2 violation) surfaced in dynamic mode: `dimSystems`/
+  `dimVectors`/`dimScales` populated by `replay_dim_decl` during the
+  `resolve-uses` bridge pre-pass were dropped twice before
+  `interpretSemanticPackage` ran its JSON-driven pass - first because
+  `run_dynamic_pipeline` (`src/compiler/sem/execution.cpp`) never copied them
+  from the bridge pre-pass context (`pre`) into `result.sem` (alongside
+  `unitScopes` etc.), and second because `interpretSemanticPackage`'s
+  save/restore-around-`sem = {}` block (`src/compiler/sem/interpreter.cpp`)
+  didn't carry them either. Both fixed; `dimSystems`/`dimVectors`/`dimScales`
+  added to `buchar_sem.json`'s `preserveContextFields` (descriptive contract
+  metadata) and regenerated/submitted.
+- `t58_import_basesi`/`t59_import_not_found`/`t70_import_symbols` updated for
+  the new strict module-file shape; `t70`'s `mathutil.bu` rewritten
+  function-only (the old `let factor`/`var _hidden` shape is now a sem error -
+  `is_unsupported_module_value_declaration`). New cases added:
+  `t71_import_lifecycle` (observable `initialization:`/`finalization:` side
+  effects through `import`), `t72_module_bare_statement` and
+  `t73_module_name_mismatch` (sem-error cases, `harness.skip`-documented per
+  the `t09`/`t69` convention - error messages verified to match verbatim).
+- Validated: `run_compile.py` (65/65 OK, full dynamic==hardcoded parity
+  including new `t71`/goldens bootstrapped for `t58`/`t70`), `run_sem.py`
+  (PASCALLI parity harness - OK, confirming the core `execution.cpp`/
+  `interpreter.cpp` changes preserve PASCALLI behavior), and
+  `check_regen_idempotence.py` (OK for buchar/pascalli/bubas, dev==stable).
 
-The existing `array[T]` grammar stub (CORE-G) is the dynamic 1-D type. 5-2
-introduces static fixed-size arrays — both 1-D and multi-dimensional. The grammar
-uses a single fork-on-comma rule that collects a comma-separated list of positive
-integer size literals after the element type.
+##### Cross-module variable export (decision gate, confirmed 2026-06-07) - deferred to 5-1b
 
-**Grammar:**
+While wiring module lowering, validating `t70_import_symbols`'s
+`import mathutil; ... print(factor);` (referencing an exported `let factor` from
+another file) surfaced a second, larger architectural gap: **BIR has no
+global-variable construct at all** (`include/bucle/compiler/bir/module.hpp:28`
+is a literal `// TODO: globals, data layout, attrs`). Core's existing
+cross-unit symbol bridging (`lower_ops.cpp:2084,2138`, used by PASCALLI)
+pre-declares stub *functions* for external `Procedure`/`Function` symbols only
+- there is no mechanism at any layer (BIR, lowering, LLVM materialization,
+linkage) for an external `Variable` symbol to resolve to persistent,
+cross-translation-unit storage. `print(factor)` in `main.obj` needs to read a
+value living in `mathutil.obj` - exactly what a global variable is.
 
-```text
-array[T]             →  ArrayTypeASTNode { ELEM_TYPE: child }   (dynamic, unchanged)
-array[T, n1]         →  StaticArrayTypeASTNode { ELEM_TYPE: child, DIMS: child }
-array[T, n1, n2]     →  same node, DIMS is a 2-element chain
-array[T, n1, n2, n3] →  same node, DIMS is a 3-element chain
-```
+Outcome - **option 1 chosen**: this is a separate, larger phase
+(`5-1b`, below), not part of `5-1`. `5-1` ships with cross-module *function*
+import working (the use case that motivated `import` - `SIUnits` dimensions and
+shared `def` helpers); `t70_import_symbols` is scoped to function-only import
+and `_`-prefix filtering for this phase. Rejected alternatives: (a) implement
+minimal BIR globals now as part of `5-1` - rejected as scope creep, this is a
+multi-layer infrastructure project in its own right; (b) inline exported `let`
+constants at the import site (constant substitution, sidestepping storage
+entirely for immutable bindings) - rejected for now because it would make
+cross-module `let` access semantically different from same-module access
+("inlined value" vs. "loaded value", with its own P6 parity obligations) -
+worth reconsidering as a complementary optimization once 5-1b lands proper
+global storage, but not as a substitute for it.
 
-New rules in `buchar_types.bgsyn`:
+##### 5-1b - BIR global variables and cross-module variable access
 
-```text
-<array_size_opt>
-    = ']'                   →  ArrayTypeASTNode (dynamic)
-    | ',' <dim_size_list>   →  StaticArrayTypeASTNode { ELEM_TYPE: inherit, DIMS: child }
+Goal: complete the cross-module symbol story that `5-1` deliberately deferred -
+let exported `let`/`var` top-level declarations resolve to real, addressable,
+linkable storage so importing modules can read (and, if allowed, write) them.
 
-<dim_size_list>
-    = # ']'                 →  DimSizeASTNode { size: scalar }
-    | # ',' <dim_size_list> →  DimSizeASTNode { size: scalar, NEXT: child }
-```
+Scope:
 
-New AST nodes:
-- `StaticArrayTypeASTNode { ELEM_TYPE: child, DIMS: child }` — replaces the
-  earlier single-`size` design.
-- `DimSizeASTNode { size: scalar, NEXT: child? }` — linked-list element.
+- **BIR core** (`include/bucle/compiler/bir/module.hpp`): replace the
+  `// TODO: globals` placeholder with a generic `Global` construct - name,
+  type, mutability (`const`/`var`), optional constant initializer. Tier A
+  (LA2): purely structural, no language policy.
+- **Lowering** (Tier A op in `bucle_lower_ops`, parity rules P3/P6 apply):
+  a generic declare/reference-global op. Module-level `let`/`var` declarations
+  lower to BIR globals (instead of today's `main`-local allocas) when
+  `C.M.isUnit` is set; the existing external-symbol bridging
+  (`lower_ops.cpp:2084,2138`, currently function-only) extends to `Variable`
+  symbols, declaring an external reference to the exporting module's global.
+- **Initialization-order semantics** (decision point - resolve at phase start):
+  trivial constant initializers go directly into the global's LLVM initializer
+  (data-section, no runtime code); non-constant initializers become assignment
+  statements run once at module load - which dovetails directly with the
+  `initialization:` infrastructure `5-1` just built (no separate "implicit
+  global-init" mechanism needed). ARC-managed global values (string/array/list)
+  release in `finalization:`.
+- **LLVM materialization** (`bir_to_llvm.cpp`): emit `llvm::GlobalVariable` per
+  BIR global; linkage follows the already-established P5 rule
+  (`InternalLinkage` for non-exported names in unit modules, `ExternalLinkage`
+  for exported names and the importing side's extern declarations).
 
-**Sem:**
+Open decision points to resolve when this phase starts (do not pre-decide
+here - flag at the phase's own decision gate):
 
-New `TypeKind::StaticArray` in `include/bucle/compiler/sem/type.hpp`.
-`params[0]` = element type. New field `arrayDims: std::vector<int64_t>` on
-`sem::Type` (distinct from the existing `arraySize` used by `quantity[D, n]`;
-`arraySize` remains for backward compatibility).
+- Should mutable `var` be exportable/shared across modules at all, or should
+  cross-module shared mutable state be restricted/disallowed as a language
+  policy choice (with consequences for future concurrency semantics)?
+- The exact rule for "trivial enough to be a data-section constant initializer"
+  vs. "needs runtime `initialization:` code".
+- Multi-import safety for ARC-managed globals - a module imported from many
+  places must initialize/finalize exactly once; the existing `unitInitSet`/
+  `resolved`-set dedup machinery (already in `BucharModuleResolutionPass`)
+  looks like the natural fit, but must be confirmed against the BIR/LLVM
+  materialization side too (P6).
 
-`hook_buchar_resolve_static_array_type`:
-- Walks the `DimSizeASTNode` chain; fills `type->arrayDims`.
-- Validates all sizes are positive integer literals.
-- Sets `type->arraySize` = product of all dims (total element count).
+Tests: extend `t70_import_symbols` (or add `t70b_import_variable`) once globals
+land, covering live cross-module `let` read (and `var` read/write if allowed),
+plus an ARC-managed exported value (string/array) to validate init/final
+release ordering across multiple importers.
 
-Properties visible on the type:
-- `a.rank` → `arrayDims.size()` (compile-time; folds to `const_i64`)
-- `a.shape` → tuple `(n1, n2, ...)` (compile-time; all elements `const_i64`)
-- `a.len` → total element count = n1 × n2 × … × nN (compile-time `const_i64`)
+Potential stdlib split from the original roadmap (not part of this phase):
 
-**Lowering:**
+- `BaseSI.bu` - SI base dimensions, prefixes, and derived dimensions.
+- `BaseCGS.bu` - CGS base dimensions.
+- `RulesSI2CGS.bu` - conversion rules between SI and CGS.
 
-Storage: single flat contiguous alloca `[n1 × n2 × … × nN x T]` in row-major
-order. The BIR slot holds a `T*` to element zero.
+##### 5-2 status - Static fixed-size arrays
 
-`sem_to_bir` → `typePtr(elemBirType)` backed by `alloca_ty_hoisted`.
+Static fixed-size arrays are implemented, including 1-D and multi-dimensional
+forms, row-major indexing, `.rank`/`.dimensions` member support, static-array
+initializer validation, and immutable `let` array element-assignment checking.
 
-Multi-dimensional indexing `a[i1, i2, ..., iN]`:
-offset = `i1×n2×…×nN + i2×n3×…×nN + … + iN`
-This is entirely computed at compile time as a sequence of `mul_i64` + `add_i64`
-BIR ops (all constants are folded), then a single GEP.
-For 1-D, reduces to the existing `getelementptr [n x T]*, i64 i` path.
+Current implementation points:
 
-Bounds check: each `ik` compared against `nk` at compile time if `ik` is
-constant; emitted as a runtime check otherwise.
+- `TypeKind::StaticArray` and `sem::Type::arrayDims`.
+- `StaticArrayTypeASTNode` with a `DIMS` sequence.
+- `hook_buchar_resolve_static_array_type`.
+- `impl_buchar_lower_value_decl`, `impl_buchar_lower_subscript`, and
+  `impl_buchar_lower_member_expr`.
+- `buchar_lower_subscript` and `buchar_lower_member_expr` covered by dynamic and
+  generated hardcoded lowering paths.
+- Tests t60-t69 cover static arrays and adjacent grouped declaration behavior.
 
-`bir_type` in core: add `TypeKind::StaticArray` case → `typePtr(elemBirType)`.
+Remaining risk:
 
-**Runtime helpers:** none — stack-allocated; ARC not required.
+- Some compile-error behavior is manually verified because the BUCHAR harness
+  currently skips expected-error cases.
+- After future generator changes, run a regeneration/idempotence check so stable
+  driver files keep matching the JSON contracts.
 
-**Test cases:**
+##### 5-3 - Dynamic arrays `array[T]` and `view[T]`
 
-- `t60_static_array_1d` — `var a: array[float, 4]`; assign all elements; read back.
-- `t61_static_array_2d` — `var M: array[float, 3, 3]`; assign `M[i, j]`; read back;
-  verify `M.rank == 2`, `M.len == 9`.
-- `t62_static_array_3d` — `var T: array[int, 2, 3, 4]`; write and read random
-  `T[i, j, k]`; verify `T.len == 24`.
-- `t63_static_array_len` — `a.len` and `M.shape` return correct compile-time values.
-- `t64_static_array_bounds` — `harness.skip`; `a[4]` on `array[float, 4]` fires
-  compile error.
+Upgrade the `array[T]` and `view[T]` stubs to real heap-allocated types with ARC
+integration. See `docs/languages/buchar/dynamic_arrays_concept.md`.
 
----
-
-##### 5-3 — Dynamic arrays `array[T]` and `view[T]`
-
-Upgrade the `array[T]` and `view[T]` CORE-G stubs to real heap-allocated types
-with ARC integration. See `docs/languages/buchar/dynamic_arrays_concept.md`.
-
-**Runtime struct (materialized in `buchar_runtime.cpp`):**
+Runtime model:
 
 ```c
 struct BucharArray {
-    void*   data;    /* heap-allocated element buffer */
-    int64_t len;     /* number of live elements */
-    int64_t delta;   /* growth increment (elements) */
-    int64_t cap;     /* allocated capacity */
+    void*   data;
+    int64_t len;
+    int64_t delta;
+    int64_t cap;
 };
 ```
 
-BIR type: `typePtr(typeI8())` — ARC-managed opaque pointer.
+Sem/lowering requirements:
 
-**Sem:**
+- Add or complete `TypeKind::Array` and `TypeKind::View` handling.
+- `array[T]` lowers to ARC-managed opaque pointer (`typePtr(typeI8())`).
+- `view[T]` is non-owning slice state `{ T* data, int64_t len }`.
+- Implement member/method behavior for `.len`, `.delta`, `.capacity`,
+  `.append`, `.extend`, `.resize`, `.reserve`, `.clear`, indexing, and slicing.
+- Register runtime destructors through BUCLE ARC.
 
-New `TypeKind::Array` (upgrades stub) and `TypeKind::View` in `sem/type.hpp`.
-`params[0]` = element type. New resolve rules and hooks.
+Runtime helpers: `buchar_array_new`, `buchar_array_new_with_cap`,
+`buchar_array_append`, `buchar_array_extend`, `buchar_array_resize`,
+`buchar_array_resize_fill`, `buchar_array_reserve`, `buchar_array_clear`,
+`buchar_array_free`, `buchar_array_get`, `buchar_array_set`,
+`buchar_array_slice`.
 
-`TypeKind::View`: non-owning slice `{ T* data, int64_t len }`. ARC count not
-incremented on copy. BIR type: inline struct `{ ptr(T), i64 }`.
+Tests:
 
-**Operations (all via method dispatch on `MemberExprASTNode`):**
+- `t70_array_basic`
+- `t71_array_resize`
+- `t72_array_view`
+- `t73_array_arc`
 
-| Method | Semantics |
-|---|---|
-| `a.len` | load `BucharArray.len` |
-| `a.delta` | load `BucharArray.delta` |
-| `a.capacity` | load `BucharArray.cap` |
-| `a.append(x)` | amortised push: `buchar_array_append` |
-| `a.extend(b)` | bulk copy: `buchar_array_extend` |
-| `a.resize(n)` | resize with zero-init: `buchar_array_resize` |
-| `a.resize(n, fill=v)` | resize with fill value |
-| `a.reserve(n)` | ensure capacity ≥ n |
-| `a.clear()` | set len = 0 |
-| `a[i]` | bounds-checked element load/store |
-| `a[i ..< j]` | produce `view[T]` |
+##### 5-3b - Dynamic N-dimensional arrays `ndarray[T, N]`
 
-**ARC integration:** register `BucharArray` destructor via
-`bucle_arc_register_type`; on scope exit `buchar_array_free` releases element
-ARC refs (if element type is reference-counted) and frees the data buffer.
+Decision DG-5-G: static multi-dimensional arrays use
+`array[T, n1, n2, ...]`; dynamic rank-N arrays use `ndarray[T, N]`.
 
-**Runtime helpers** (all in `buchar_runtime.cpp`): `buchar_array_new`,
-`buchar_array_new_with_cap`, `buchar_array_append`, `buchar_array_extend`,
-`buchar_array_resize`, `buchar_array_resize_fill`, `buchar_array_reserve`,
-`buchar_array_clear`, `buchar_array_free`, `buchar_array_get`,
-`buchar_array_set`, `buchar_array_slice`.
-
-**Test cases:**
-
-- `t65_array_basic` — construct, append, index read/write, len.
-- `t66_array_resize` — resize with/without fill; verify len and values.
-- `t67_array_view` — slice `a[2 ..< 5]`; verify view len and element access.
-- `t68_array_arc` — array out of scope; AddressSanitizer shows no leak.
-
----
-
-##### 5-3b — Dynamic N-dimensional arrays `ndarray[T, N]`
-
-**Decision DG-5-G = B (confirmed).**
-
-`ndarray[T, N]` is a heap-allocated N-dimensional array whose shape is specified
-at construction time. `N` (the rank) is a compile-time constant embedded in the
-type; the size of each dimension is a runtime value stored in a shape header.
-This is the NumPy/array model for PDE grids, neural network activations, and
-general multi-dimensional numerical data.
-
-**Grammar:**
+Grammar:
 
 ```text
-'ndarray' '[' <type> ',' # ']'  →  NdarrayTypeASTNode { ELEM_TYPE: child, rank: scalar }
+ndarray[T, N] -> NdarrayTypeASTNode { ELEM_TYPE: child, rank: scalar }
 ```
 
-New AST node: `NdarrayTypeASTNode { ELEM_TYPE: child, rank: scalar }`.
-Wire into `<type>` in `buchar_types.bgsyn` alongside the existing array rules.
-
-Construction:
-```buchar
-var grid: ndarray[float, 2] = ndarray[float, 2](nx, ny);
-var cube: ndarray[float, 3] = ndarray[float, 3](Nx, Ny, Nz);
-```
-
-Constructor takes exactly `N` integer arguments (rank mismatch is a compile error).
-
-**Runtime struct:**
+Runtime model:
 
 ```c
 struct BucharNdarray {
-    void*    data;      /* heap-allocated element buffer: total × sizeof(T) */
-    int64_t* shape;     /* heap-allocated int64_t[N]: size of each dimension */
-    int64_t* strides;   /* heap-allocated int64_t[N]: stride in elements (row-major) */
-    int64_t  rank;      /* == N (redundant with type; kept for runtime checks) */
-    int64_t  total;     /* product of shape[0..N-1] = total element count */
+    void*    data;
+    int64_t* shape;
+    int64_t* strides;
+    int64_t  rank;
+    int64_t  total;
 };
 ```
 
-Strides are row-major by default: `strides[N-1] = 1`,
-`strides[k] = strides[k+1] * shape[k+1]`.
+Sem/lowering requirements:
 
-**Sem:**
+- Add `TypeKind::Ndarray`; `params[0]` is the element type.
+- Store compile-time rank on the semantic type.
+- Constructor takes exactly `N` integer dimensions.
+- `.rank` is compile-time constant; `.shape` and `.len` read runtime header.
+- Multi-index subscript validates index count against rank.
+- ARC destructor releases `data`, `shape`, and `strides`.
 
-New `TypeKind::Ndarray` in `sem/type.hpp`. `params[0]` = element type;
-new `ndarrayRank: int` field on `sem::Type`. BIR type: `typePtr(typeI8())`.
-New resolve rule `ndarray_type_resolve` → `hook_buchar_resolve_ndarray_type`.
-Validates that `rank` is a positive integer literal (1, 2, 3, …).
-
-**Operations:**
-
-| Method / Indexing | Semantics |
-|---|---|
-| `a[i]` (rank-1) | bounds-checked load/store: `data[i]` |
-| `a[i, j]` (rank-2) | `data[i*strides[0] + j]` via `buchar_ndarray_get2` |
-| `a[i, j, k]` (rank-3) | `data[i*s0 + j*s1 + k]` via `buchar_ndarray_get3` |
-| `a.shape` | returns runtime tuple `(shape[0], shape[1], ...)` |
-| `a.rank` | compile-time constant `N` |
-| `a.len` | `total` (product of all dims) |
-| `a.reshape(n1, n2, ...)` | validate same total; update shape/strides; returns same `ndarray` |
-| `a[i ..< j, :]` | deferred to BUCHAR-6 (slice semantics require stride views) |
-
-Multi-index subscript `a[i, j]` is parsed via the existing `SubscriptASTNode`
-postfix chain; the compiler counts the comma-separated arguments and matches them
-to the rank in the type. Rank mismatch at index site is a compile error.
-
-**ARC integration:** register `BucharNdarray` destructor via
-`bucle_arc_register_type`. `buchar_ndarray_free` releases the `data`, `shape`,
-and `strides` heap blocks.
-
-**Runtime helpers** (in `buchar_runtime.cpp`): `buchar_ndarray_new` (takes rank
-+ variadic shape args), `buchar_ndarray_free`, `buchar_ndarray_get1/2/3/4`
-(rank-specific for performance), `buchar_ndarray_set1/2/3/4`,
+Runtime helpers: `buchar_ndarray_new`, `buchar_ndarray_free`,
+`buchar_ndarray_get1/2/3/4`, `buchar_ndarray_set1/2/3/4`,
 `buchar_ndarray_reshape`.
 
-**`bir_type` in core:** add `TypeKind::Ndarray` case → `typePtr(typeI8())`.
+Tests:
 
-**Test cases:**
+- `t74_ndarray_2d`
+- `t75_ndarray_3d`
+- `t76_ndarray_reshape`
+- `t77_ndarray_arc`
 
-- `t69_ndarray_2d` — `var M: ndarray[float, 2] = ndarray[float, 2](4, 4)`;
-  write `M[i, j] = i * 4 + j`; read back; verify `M.len == 16`.
-- `t70_ndarray_3d` — `var C: ndarray[float, 3] = ndarray[float, 3](2, 3, 4)`;
-  write `C[1, 2, 3]`; read back; verify `C.rank == 3` and `C.len == 24`.
-- `t71_ndarray_reshape` — create `ndarray[float, 1](12)`, reshape to `(3, 4)`,
-  verify element access unchanged.
-- `t72_ndarray_arc` — ndarray out of scope; AddressSanitizer shows no leak
-  (data, shape, and strides buffers all freed).
+##### 5-4 - Lists `list[T]`
 
----
+Upgrade the `list[T]` stub. Lists are distinct from arrays, have no `view[T]`
+companion, grow by doubling, and expose Python-style mutation APIs.
 
-##### 5-4 — Lists `list[T]`
-
-Upgrade the `list[T]` CORE-G stub. Design contract: distinct from `array[T]`;
-no `view[T]` companion; 2× growth; Python-style manipulation API.
-See `docs/languages/buchar/lists_concept.md`.
-
-**Runtime struct:**
+Runtime model:
 
 ```c
 struct BucharList {
     void*   data;
     int64_t len;
-    int64_t cap;  /* no delta; doubles on growth */
+    int64_t cap;
 };
 ```
 
-**Operations:**
+Operations:
 
 | Method | Semantics |
 |---|---|
 | `lst.len` | load len |
 | `lst.capacity` | load cap |
-| `lst.append(x)` | push; 2× growth if needed |
+| `lst.append(x)` | push; double capacity if needed |
 | `lst.insert(i, x)` | shift-right then store |
-| `lst.pop()` | return + remove last element |
-| `lst.pop(i)` | return + remove element at `i` |
-| `lst.remove(x)` | remove first occurrence (runtime error if absent) |
+| `lst.pop()` | return and remove last element |
+| `lst.pop(i)` | return and remove element at `i` |
+| `lst.remove(x)` | remove first occurrence |
 | `lst.extend(other)` | bulk append |
 | `lst.reverse()` | in-place reverse |
-| `lst.clear()` | set len = 0 |
+| `lst.clear()` | set len to zero |
 | `lst[i]` | bounds-checked load/store |
-| `lst[i ..< j]` | returns new `list[T]` copy (not a view) |
+| `lst[i ..< j]` | independent list copy |
 
-**Sem:** `TypeKind::List` in `sem/type.hpp`. `params[0]` = element type.
-BIR type: `typePtr(typeI8())`. Runtime helpers named `buchar_list_*`.
+Sem/lowering: `TypeKind::List`, element type in `params[0]`, BIR
+`typePtr(typeI8())`, runtime helpers named `buchar_list_*`.
 
-**Test cases:**
+Tests:
 
-- `t73_list_basic` — append, len, index read/write.
-- `t74_list_insert_remove` — insert at index, remove by value.
-- `t75_list_pop_reverse` — pop() and pop(i), reverse.
-- `t76_list_slice` — slice produces an independent copy; mutation does not
-  affect source.
+- `t78_list_basic`
+- `t79_list_insert_remove`
+- `t80_list_pop_reverse`
+- `t81_list_slice`
 
----
+##### 5-5 - Sets `set[T]`
 
-##### 5-5 — Sets `set[T]`
+Decision DG-5-B: open-addressing hash table. No duplicate elements.
 
-Upgrade the `set[T]` CORE-G stub. Unordered; no duplicate elements.
-
-**Decision DG-5-B = A (confirmed): open-addressing hash table.**
-
-Full O(1)-average runtime in BUCHAR-5. No deferred stub.
-
-**Runtime struct:**
+Runtime model:
 
 ```c
 struct BucharSet {
-    void*   buckets;   /* array of (hash, key) pairs; NULL = empty slot */
-    int64_t count;     /* number of live elements */
-    int64_t cap;       /* number of bucket slots (always a power of 2) */
+    void*   buckets;
+    int64_t count;
+    int64_t cap;
 };
 ```
 
-Load factor threshold: 0.75 — when `count / cap >= 0.75`, rehash to `cap * 2`.
-Tombstone slots used for deletion (marked with a sentinel hash value).
+Load factor threshold: 0.75. Use tombstones for deletion. Initial hash support:
+integer and string keys. Non-primitive element types are compile-time errors in
+this phase.
 
-**Operations:**
+Operations:
 
-| Method | Semantics | Complexity |
-|---|---|---|
-| `s.len` | load `count` | O(1) |
-| `s.add(x)` | hash and insert; rehash if above threshold | O(1) amortised |
-| `s.remove(x)` | mark tombstone; shrink if load < 0.25 | O(1) amortised |
-| `s.contains(x)` | probe for x | O(1) |
-| `s.clear()` | zero all buckets, set count = 0 | O(cap) |
+| Method | Semantics |
+|---|---|
+| `s.len` | load count |
+| `s.add(x)` | hash and insert |
+| `s.remove(x)` | mark tombstone, shrink when appropriate |
+| `s.contains(x)` | probe for key |
+| `s.clear()` | clear all buckets |
 
-Hash function: FNV-1a for integer and string keys (initial element types).
-`T` must be a primitive type (`int`, `float`, `string`) to be hashable.
-Non-primitive element type is a compile-time error in this phase.
+Sem/lowering: `TypeKind::Set`, element type in `params[0]`, BIR
+`typePtr(typeI8())`, runtime helpers named `buchar_set_*`.
 
-**Runtime helpers** (in `buchar_runtime.cpp`): `buchar_set_new`,
-`buchar_set_add`, `buchar_set_remove`, `buchar_set_contains`,
-`buchar_set_len`, `buchar_set_clear`, `buchar_set_free`,
-`buchar_set_rehash` (internal).
+Tests:
 
-**Sem:** `TypeKind::Set` in `sem/type.hpp`. `params[0]` = element type.
-BIR type: `typePtr(typeI8())`.
+- `t82_set_add_contains`
+- `t83_set_remove`
+- `t84_set_rehash`
 
-**Test cases:**
+##### 5-6 - Typed option records and keyword arguments
 
-- `t77_set_add_contains` — add integers, check `contains`, verify `len`.
-- `t78_set_remove` — add three elements, remove one, verify `contains` and `len`.
-- `t79_set_rehash` — add enough elements to trigger a rehash; verify all still
-  `contains` correctly afterwards.
+Introduce record-like option types and compile-time keyword argument matching.
 
----
-
-##### 5-6 — Typed option records and keyword arguments
-
-Introduce `type Name: fields .` and wire up keyword-argument passing.
-
-**Grammar — type declaration:**
+Grammar:
 
 ```text
-'type' $ ':' <field_list> '.'  →  TypeDeclASTNode { name: scalar, FIELDS: child }
-<field>  ::= $ ':' <type> ['=' <expr>] ';'
-  →  FieldDeclASTNode { name: scalar, TYPE: child, DEFAULT: child? }
+type Name: fields .
+field: name ':' type ['=' expr] ';'
+record literal: '{' key ':' expr, ... '}'
+call args: expr | name '=' expr | '**' expr
 ```
 
-New AST nodes: `TypeDeclASTNode`, `FieldDeclASTNode`.
-Wire `TypeDeclASTNode` into `<top_decl>` in `buchar_declarations.bgsyn`.
+AST nodes:
 
-**Grammar — record literal:**
+- `TypeDeclASTNode`
+- `FieldDeclASTNode`
+- `RecordLiteralASTNode`
+- `RecordFieldASTNode`
+- `RecordUnpackArgASTNode`
+
+Sem/lowering:
+
+- `TypeKind::Record`; `params` are ordered field types.
+- Store field names on the semantic type.
+- Reorder keyword arguments at compile time against callee parameters.
+- Lower record literals as structs; lower `**opts` as field-by-field expansion.
+
+Tests:
+
+- `t85_type_record_decl`
+- `t86_keyword_args`
+- `t87_record_unpack`
+
+##### 5-7 - `with name := expr:` scope binding
+
+Introduce scoped immutable binding:
 
 ```text
-'{' <kv_list> '}'  →  RecordLiteralASTNode { FIELDS: child }
-<kv_item>  ::= $ ':' <expr>  →  RecordFieldASTNode { key: scalar, VALUE: child }
+with name := expr:
+    body
+.
 ```
 
-**Grammar — keyword argument at call site:**
+AST: `WithBindingASTNode { name, INIT, BODY }`.
+
+Sem/lowering:
+
+- Create a block scope for the binding.
+- Declare `name` as immutable inside the block only.
+- Lower initializer into a hoisted slot and lower the body.
+- Release ARC-managed values on scope exit where applicable.
+
+Full view-invalidation analysis is deferred to BUCHAR-6.
+
+Tests:
+
+- `t88_with_basic`
+- `t89_with_view`
+
+##### 5-8 - `Vector[T]` and `Matrix[T, storage=S]`
+
+Decision DG-5-C: `Matrix[T, storage=S]` is a special-cased named type
+parameter, not a general generic type system.
+
+Grammar:
 
 ```text
-<arg>  ::= <expr>           (positional, existing)
-         | $ '=' <expr>     (keyword; lookahead fork after ident)
-         | '**' <expr>      →  RecordUnpackArgASTNode { EXPR: child }
+Vector[T]
+Matrix[T, storage=dense|csr|csc|coo|lil|bsr]
 ```
 
-**Decision gate DG-5-D: keyword argument matching**
+Sem/lowering:
 
-Names are matched at compile time against the callee's parameter list and
-re-ordered into positional BIR calls. No runtime name lookup. `**opts` requires
-`opts` to be a `TypeKind::Record` type-compatible with the callee's keyword
-parameters; mismatch is a compile error.
+- Add `TypeKind::Vector` and `TypeKind::Matrix`.
+- Store matrix storage format on the semantic type.
+- Enforce storage-format constraints: dense permits arbitrary assignment;
+  CSR/CSC assignment is limited to existing structural nonzeros; COO/LIL can
+  assemble new entries.
+- In BUCHAR-5, lower vectors/matrices to ARC-managed opaque pointers.
 
-**Sem:** `TypeKind::Record` in `sem/type.hpp`. `params` = ordered field types;
-field names in a companion `fieldNames: vector<string>` on `sem::Type`.
-BIR type: `typeStruct(fieldBirTypes)`.
+BUCHAR-6 follow-up: replace hot-path helper calls with direct field-aware BIR
+GEP lowering once collection layouts are stable.
 
-**Lowering:** `RecordLiteralASTNode` → alloca struct, fill fields.
-Keyword args → positional in BIR after compile-time reordering.
-`RecordUnpackArgASTNode` → load each field and pass positionally.
+Tests:
 
-**Test cases:**
+- `t90_vector_basic`
+- `t91_matrix_dense`
+- `t92_matrix_csr_read`
+- `t93_matrix_csr_assign_error`
 
-- `t80_type_record_decl` — declare `type Point: x: float; y: float .`; create
-  record literal `{x: 1., y: 2.}`; access fields.
-- `t81_keyword_args` — `def f(a: float, b: float, c: float=1.0) -> float:`; call
-  `f(2., c=3., b=4.)`; verify argument reordering and default value.
-- `t82_record_unpack` — declare `type Opts: tol: float; .`; call
-  `f(x, **opts)`; verify field-by-field expansion.
+##### 5-9 - Linear algebra standard library
 
----
+Create `languages/buchar/stdlib/linalg.bu` with dense and sparse linear algebra
+operations. C-level backing belongs in `languages/buchar/lowering/src/`, with
+BLAS/LAPACK optional and reference implementations available by default.
 
-##### 5-7 — `with name := expr:` scope binding
-
-Introduce `with name := expr: body .` as a scoped binding statement.
-The binding is immutable within the block. On block exit it goes out of scope
-(ARC release if reference type). Used primarily for safe mutable value views.
-
-**Grammar:**
-
-```text
-'with' $ ':=' <expr> ':' <stmt_list> '.'
-  →  WithBindingASTNode { name: scalar, INIT: child, BODY: child }
-```
-
-New AST node: `WithBindingASTNode { name: scalar, INIT: child, BODY: child }`.
-Wire into `<stmt>` in `buchar_statements.bgsyn`.
-
-**Sem:**
-
-`build_scopes`: `with_scope` rule creates a block scope for `WithBindingASTNode`.
-`collect_decls`: `declare_with_binding` — declares `name` as an immutable
-(`let`-like) symbol in the inner scope, typed to the result of the `INIT`
-expression. `name` is not accessible outside the block.
-
-Note: full view-invalidation analysis (preventing array reallocation while a
-mutable view is live) is deferred to BUCHAR-6. In BUCHAR-5, `with` is a clean
-lexical scope binding without invalidation checks.
-
-**Lowering:**
-
-Lower `INIT`, store result in a hoisted alloca slot for `name`; lower `BODY`;
-on scope exit, emit ARC release if `name` is a reference type. No special BIR
-instruction needed; the scope closes naturally at `.`.
-
-**Test cases:**
-
-- `t83_with_basic` — `with x := compute():` uses `x` inside block; verify `x`
-  is not accessible after the closing `.`.
-- `t84_with_view` — `with v := a[1 ..< 4]:` writes through view; reads back
-  via original array.
-
----
-
-##### 5-8 — `Vector[T]` and `Matrix[T, storage=S]` type system
-
-**Decision gate DG-5-C: generic type parameter model**
-
-`Matrix[T, storage=S]` requires a named keyword type parameter. Treat this as a
-special case wired directly into the grammar — not a general generic type system.
-
-```text
-'Vector' '[' <type> ']'
-  →  VectorTypeASTNode { ELEM_TYPE: child }
-
-'Matrix' '[' <type> ',' 'storage' '=' <storage_format> ']'
-  →  MatrixTypeASTNode { ELEM_TYPE: child, storage_format: scalar }
-
-<storage_format>  ::=  'dense' | 'csr' | 'csc' | 'coo' | 'lil' | 'bsr'
-```
-
-Type aliases at sem level: `DenseMatrix[T]` = `Matrix[T, storage=dense]`;
-`SparseMatrix[T, F]` = `Matrix[T, storage=F]`.
-
-**Sem:**
-
-`TypeKind::Vector`, `TypeKind::Matrix` in `sem/type.hpp`.
-`Matrix`: `params[0]` = element type; new `matrixStorage` field on `sem::Type`
-(small enum: `{Dense, CSR, CSC, COO, LIL, BSR}`).
-
-Storage-format–dependent constraints:
-- `dense`: arbitrary element assignment `M[i, j] = v`.
-- `csr`/`csc`: read any; assignment only to existing structural nonzeros.
-- `coo`/`lil`: assignment anywhere (assembly formats).
-
-Structural nonzero insertion into `csr`/`csc` is a compile error.
-
-**Lowering — BUCHAR-5 (Decision DG-5-F = C confirmed):**
-
-All matrix and vector types lower to `typePtr(typeI8())` — an ARC-managed opaque
-pointer. Struct layouts are known only to the C-level runtime helpers
-(`buchar_matrix_dense_*`, `buchar_matrix_csr_*`, etc.). This keeps BUCHAR-5
-implementation tractable and correct.
-
-`Vector[T]` backed by `array[T]` internally. BIR type: `typePtr(typeI8())`.
-
-**Long-term goal (BUCHAR-6): LLVM-transparent GEP lowering.**
-
-The opaque-pointer model is a deliberate first step, not a final architecture.
-Once correctness is established, BUCHAR-6 will replace it with direct struct
-lowering: the compiler will know the concrete field layout of each collection
-and matrix type and will lower element access to `getelementptr` + `load`/`store`
-directly in BIR — eliminating the C helper call overhead for hot paths such as
-inner loops over CSR values or dense matrix rows. This is the same progression
-LLVM itself underwent (typed pointers → opaque pointers for correctness, then
-re-introduced optimization passes on top).
-
-The ARC ownership model is orthogonal to GEP transparency and will not change
-between BUCHAR-5 and BUCHAR-6: the struct header (ARC ref-count block) is
-allocated once; the GEP changes concern only the field accesses *inside* the
-already-owned struct.
-
-Safe mutable value view (requires 5-7):
-
-```buchar
-with values := K.values_view(mut=True):
-    values[slot] = compute_value(slot, state).
-```
-
-`values_view(mut=True)` returns `view[T]` over the CSR values array.
-Type-checked at compile time; `T` must match the matrix element type.
-
-**Runtime helpers:** `buchar_vector_*`, `buchar_matrix_dense_*`,
-`buchar_matrix_csr_*`, etc. in `buchar_runtime.cpp`.
-
-**Test cases:**
-
-- `t85_vector_basic` — `var v: Vector[float]`; fill, access elements.
-- `t86_matrix_dense` — `var M: Matrix[float, storage=dense]`; assign, read.
-- `t87_matrix_csr_read` — `var K: Matrix[float, storage=csr]`; read values.
-- `t88_matrix_csr_assign_error` — `harness.skip`; new-position assignment to
-  CSR fires compile error.
-
----
-
-##### 5-9 — Linear algebra standard library
-
-Create `languages/buchar/stdlib/linalg.bu` exposing dense and sparse linear
-algebra operations. C-level backing in
-`languages/buchar/lowering/src/buchar_linalg.cpp`; calls BLAS/LAPACK when
-available, falls back to reference implementations otherwise.
-
-**Initial function set:**
+Initial functions:
 
 ```buchar
 def zeros(n: int) -> Vector[float];
@@ -1062,27 +678,25 @@ def to_csr(A: Matrix[float, storage=coo]) -> Matrix[float, storage=csr];
 def to_dense(A: Matrix[float, storage=csr]) -> Matrix[float, storage=dense];
 ```
 
-**Test cases:**
+Tests:
 
-- `t89_linalg_dot` — `uses linalg; dot(zeros(3), ones(3))` → `0.0`.
-- `t90_linalg_matvec` — identity matrix × vector equals the vector.
-- `t91_linalg_spmv` — sparse CSR × vector; verify result.
+- `t94_linalg_dot`
+- `t95_linalg_matvec`
+- `t96_linalg_spmv`
 
----
-
-##### 5-10 — Sparse solver interface
+##### 5-10 - Sparse solver interface
 
 Create `languages/buchar/stdlib/sparse.bu` exposing a sparse linear system
-solver. Initial methods (`"cg"`, `"gmres"`) implemented in pure BUCHAR over
-`spmv` and `dot` — no external solver dependency.
+solver. Initial methods (`"cg"`, `"gmres"`) should be pure BUCHAR over `spmv`
+and `dot`, with no mandatory external solver dependency.
 
-**Interface:**
+Interface:
 
 ```buchar
 type SolverOptions:
-    method:   string = "cg";
-    tolerance: float  = 1e-10;
-    max_iter:  int    = 1000;
+    method: string = "cg";
+    tolerance: float = 1e-10;
+    max_iter: int = 1000;
 .
 
 def solve(A: Matrix[float, storage=csr],
@@ -1090,13 +704,13 @@ def solve(A: Matrix[float, storage=csr],
           **opts: SolverOptions) -> Vector[float];
 ```
 
-**SparsePattern support:**
+Sparse pattern support:
 
 ```buchar
 type SparsePattern:
-    row_ptrs:    array[int];
+    row_ptrs: array[int];
     col_indices: array[int];
-    nnz:         int;
+    nnz: int;
 .
 
 def build_pattern(num_rows: int, num_cols: int,
@@ -1105,134 +719,88 @@ def build_pattern(num_rows: int, num_cols: int,
 def allocate_sparse(pattern: SparsePattern) -> Matrix[float, storage=csr];
 ```
 
-The mutable-values iteration idiom (FEM nonlinear assembly):
+Tests:
 
-```buchar
-with values := K.values_view(mut=True):
-    for slot in active_slots:
-        values[slot] = compute_value(slot, state).
+- `t97_solve_cg`
+- `t98_sparse_pattern`
+
+##### BUCHAR-5 decision gates
+
+| ID | Decision | Chosen |
+|---|---|---|
+| DG-5-A | Static array size syntax | `array[T,n]` fork |
+| DG-5-B | Set runtime implementation | Open-addressing hash table |
+| DG-5-C | Matrix type parameter model | Named `storage=S` parameter |
+| DG-5-D | Keyword argument matching | Compile-time name-based reorder |
+| DG-5-E | Module export model | Export all except `_`-prefixed private names |
+| DG-5-F | ARC/lowering model | Opaque ARC pointer in BUCHAR-5; transparent GEP in BUCHAR-6 |
+| DG-5-G | Multidimensional arrays | Static `array[T,n...]`; dynamic `ndarray[T,N]` |
+
+##### BUCHAR validation
+
+After BUCHAR roadmap work:
+
+```powershell
+cmake --build --preset "build-clang-cl-debug-(buchar/dev)"
+python tests/buchar/harness/run_compile.py
+python tests/harness/python/check_regen_idempotence.py
 ```
 
-**Test cases:**
-
-- `t92_solve_cg` — `uses sparse; uses linalg;` solve 2×2 diagonal system with CG.
-- `t93_sparse_pattern` — build pattern, allocate sparse matrix, update values,
-  verify nonzero structure.
-
----
-
-##### Decision gates summary for BUCHAR-5
-
-| ID | Decision | Chosen | Notes |
-|---|---|---|---|
-| DG-5-A | Static array size syntax | **A — `array[T,n]` fork** | Same fork-on-comma pattern as `quantity[D,n]` |
-| DG-5-B | Set runtime implementation | **A — open-addressing hash table** | FNV-1a hash; load factor 0.75; tombstone delete |
-| DG-5-C | Generic type params for Matrix | **A — named keyword `storage=S`** | Special-cased grammar; not a general generics system |
-| DG-5-D | Keyword argument matching | **A — compile-time name-based reorder** | No runtime overhead; mismatch = compile error |
-| DG-5-E | Module export model | **A — export all** | `_`-prefix names are private by convention |
-| DG-5-F | ARC / lowering model | **C — opaque ARC ptr now; GEP in BUCHAR-6** | See long-term goal note in 5-8 |
-| DG-5-G | Multidimensional arrays | **B — `array[T,n1,n2,...]` + `ndarray[T,N]`** | Static multi-dim in 5-2; dynamic rank-N in 5-3b |
-
-**DG-5-G confirmed = B.** Static multi-dimensional arrays implemented in 5-2
-(`array[T, n1, n2, ...]`). Dynamic rank-N arrays implemented in 5-3b
-(`ndarray[T, N]`). See those sub-phases for full specifications.
-
----
-
-##### Validation for BUCHAR-5
-
-Run `python tests/harness/python/run_sem.py` after each sub-phase.
-All existing t1–t57 cases must continue to pass throughout (regression check).
-Target at phase completion: all t58–t93 functional tests pass; `harness.skip`
-cases produce expected compile errors; zero drift on `bucle gen` + `bucle submit`.
-BLAS/LAPACK linkage is optional; fallback reference implementations must allow
-CI to pass without external library dependencies.
-
----
-
-### Semantic generation
-
-- Implement semantic dump / inspection tools for `bucle::sem`; expose in CLI commands.
+Use narrower filters first when touching one case. For docs-only roadmap edits,
+a compiler rebuild is not required.
 
 ---
 
 ### Pascalli language completeness
 
-#### L8 — Nested procedures and static links (optional, last)
+#### L8 - Nested procedures and static links (optional)
 
-Hardest phase; conflicts with the performance goal due to added indirection.
 Implement only if real use cases require it.
 
 - Nested procedure declarations inside a procedure body.
-- Static link (parent frame pointer) passed as hidden first argument.
+- Static link parent-frame pointer passed as a hidden first argument.
 - Access to enclosing scope variables through the static link.
-- Changes calling convention; requires the scope chain to carry frame addresses.
+- Calling convention changes and scope-chain frame address tracking.
 
 ---
 
 ### BUCLE infrastructure phases
 
-#### B1 — Runtime ownership decision
+#### B1 - Runtime ownership decision
 
-Decide whether the BUCLE/PASCALLI runtime stays LLVM-materialized (current model,
-implemented via `llvm_runtime.cpp`) or is externalized as a separately compiled
-and linked library. Decision must account for PASCALLI distribution and the
-longer-term BUCHAR deployment model.
+Decide whether the BUCLE/PASCALLI runtime stays LLVM-materialized or is
+externalized as a separately compiled and linked library. The decision must
+account for PASCALLI distribution and the longer-term BUCHAR deployment model.
 
-Note: SEP-2 is complete — runtime is now organised with language runtimes
-registered via `registerLanguageRuntime`. B1 can now be evaluated with that
-clean foundation.
-
----
-
-### BUCHAR preparation
-
-- ARC framework (B0) is the primary shared infrastructure step toward BUCHAR.
-  BUCHAR object types will register with `bucle_arc_register_type` the same way
-  Pascalli strings do in L1b.
-- The SEP refactoring (SEP-1 through SEP-3c, see `done.md`) addressed the open
-  item "Identify which Pascalli semantic/lowering helpers are genuinely
-  language-agnostic." Tier A ops are immediately reusable; Tier B ops are
-  reusable via JSON parameterisation. BUCHAR will use both without modification,
-  providing only its own function names in `buchar_lower.json`.
-- Design a clearer long-term runtime ABI naming and ownership strategy (see B1).
+SEP-2 completed the language runtime registration foundation via
+`registerLanguageRuntime`, so B1 can now be evaluated without the previous core
+runtime contamination.
 
 ---
 
-### Source formatter — `bucle fmt`, `pascalli fmt`, `bubas fmt`
+### Source formatter - `bucle fmt`, `pascalli fmt`, `bubas fmt`
 
-FMT-1 through FMT-4 are complete — see `done.md`. Architecture and opcode reference:
-[`docs/references/architecture/fmt_system_reference.md`](references/architecture/fmt_system_reference.md).
+Architecture and opcode reference:
+`docs/references/architecture/fmt_system_reference.md`.
 
-#### FMT-5 — Grammar annotation support for `fmt.json` skeleton generation (deferred)
+#### FMT-5 - Grammar annotation support for `fmt.json` skeleton generation
 
-The prerequisite (real `fmt.json` authoring experience for two languages) is now satisfied
-by FMT-2 (Pascalli) and FMT-3 (BUBAS). Implementation may proceed when prioritized.
+Deferred until prioritized.
 
-When ready:
-
-- Extend the `.bgsyn` grammar parser to recognise optional `fmt:{}` annotation blocks
-  (additive change; existing grammars remain valid)
-- `bucle gen` gains the ability to produce a `<lang>_fmt.json` skeleton from annotated grammar
-  rules; language developer starts from the skeleton and refines
-- Reduces `fmt.json` authoring cost for future languages; does not replace `fmt.json` as the
-  canonical source of truth
+- Extend the `.bgsyn` grammar parser to recognize optional `fmt:{}` annotation
+  blocks without changing existing grammar behavior.
+- Let `bucle gen` produce a `<lang>_fmt.json` skeleton from annotated grammar
+  rules.
+- Keep `fmt.json` as the canonical source of truth; annotations only reduce
+  initial authoring cost.
 
 ---
 
 ## Notes
 
-- PASCALLI remains the active proving ground; work done here should prepare
-  reusable infrastructure for BUCHAR.
 - Final fixes must remain in canonical sources, not only in generated outputs.
-- The `run_sem.py` harness is the gating validation path for any lowering change.
-- Correct build command: `cmake --build out\build\clang-release-win -- -j 1`
-- Correct sem harness: `python tests/harness/python/run_sem.py`
-- Correct test cases root: `tests/pascalli/sem/`
-- Open question: `src/cli/` eventual home — stays at `src/cli/` for now; revisit
-  if a second tool is added.
-- **Future (post-B1):** Extract a shared `BucleString { i64 len, i64 cap, i8* data }`
-  into `llvm_runtime.cpp` so PASCALLI and BUCHAR share one ARC-managed string struct.
-  BUCHAR-1a uses its own `BucharString` (identical layout, fully independent) as a
-  deliberate interim step. The extraction belongs in the B1 runtime ownership decision.
-  See `docs/visions.md` for the architectural rationale.
+- BUCHAR compile parity harness: `python tests/buchar/harness/run_compile.py`.
+- Pascalli semantic/lowering parity harness: `python tests/harness/python/run_sem.py`.
+- Regeneration audit: `python tests/harness/python/check_regen_idempotence.py`.
+- Preferred development build preset: `build-clang-cl-debug-(buchar/dev)`.
+- Runtime ABI naming and shared string ownership remain part of B1.
