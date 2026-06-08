@@ -1,0 +1,4 @@
+A `def` function whose `return <expr>;` expression type is incompatible with
+the declared return type must fail compilation (BUCHAR-RET step 3: checked via
+the existing buchar_types_compatible/buchar_report_type_mismatch "type
+mismatch: cannot initialize 'X' from 'Y'" diagnostic).

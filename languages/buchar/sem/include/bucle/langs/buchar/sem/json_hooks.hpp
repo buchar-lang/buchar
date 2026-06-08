@@ -104,6 +104,12 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
 // a `return`.
 void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s);
 
+// BUCHAR-RET step 3: `return`-statement type checking. Called on
+// ReturnASTNode; locates the enclosing function via the scope-parent chain
+// and validates `return;`/`return <expr>;` legality and type against the
+// function's declared return type.
+void hook_buchar_check_return_type(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

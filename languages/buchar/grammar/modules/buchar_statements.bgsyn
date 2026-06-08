@@ -18,7 +18,26 @@
 // ── return statement ─────────────────────────────────────────────────────────
 
 <return_stmt> =
-    'return' <expr> <return_tail> ';' : {
+    'return' <return_stmt_tail>
+    ;
+
+// Forked on the token following 'return': 'void' and ';' both produce a
+// valueless ReturnASTNode (VALUE left unset) — `return;` is sugar for the
+// explicit `return void;`. Anything else is parsed as a value expression.
+// The three lead tokens ('void', ';', <expr>'s first set) are disjoint, so
+// this is a plain LL(1) fork.
+<return_stmt_tail> =
+    'void' ';' : {
+            CREATE RB ReturnASTNode;
+            PUSH RB
+        }
+    ,
+    ';' : {
+            CREATE RB ReturnASTNode;
+            PUSH RB
+        }
+    ,
+    <expr> <return_tail> ';' : {
             POP RA;                    // RA = value (expr or TupleLiteralASTNode)
             CREATE RB ReturnASTNode;
             SETNODEB VALUE RA;

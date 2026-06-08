@@ -1518,6 +1518,70 @@ void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s) {
         "' must return a value on all paths"});
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_return_type  (BUCHAR-RET step 3)
+//
+// Called on ReturnASTNode. Locates the enclosing function by walking the
+// scope-parent chain for the nearest Routine scope owned by a
+// DefFunctionDeclASTNode (Scope::owner/parent already carry this — no new
+// side-table needed), then checks the `return` statement's legality and type
+// against the function's declared return type:
+//   - declared `void`:     `return;` is fine; `return <expr>;` is an error.
+//   - declared non-`void`: `return;` is an error; `return <expr>;` is checked
+//     against the declared type via buchar_types_compatible /
+//     buchar_report_type_mismatch (same diagnostic as grouped decls / tuple
+//     unpacking).
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::sem::Scope* scope = s.enclosingScope;
+    const ::bucle::ast::BaseASTNode* fnNode = nullptr;
+    while (scope) {
+        if (scope->kind == ::bucle::sem::ScopeKind::Routine && scope->owner) {
+            std::string ownerTn;
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(scope->owner->nodeTypeId(), ownerTn);
+            if (ownerTn.find("DefFunctionDeclASTNode") != std::string::npos) {
+                fnNode = scope->owner;
+                break;
+            }
+        }
+        scope = scope->parent;
+    }
+    if (!fnNode) return;
+
+    const ::bucle::ast::BaseASTNode* retTypeNode = nullptr;
+    fnNode->getField("RETURN_TYPE", retTypeNode);
+    const ::bucle::sem::Type* retType = nullptr;
+    if (retTypeNode) {
+        auto it = s.sem.resolvedType.find(retTypeNode);
+        if (it != s.sem.resolvedType.end()) retType = it->second;
+    }
+    if (!retType) retType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("VALUE", valueNode);
+
+    if (retType->name == "void") {
+        if (valueNode) {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "function declared to return 'void' cannot return a value"});
+        }
+        return;
+    }
+
+    if (!valueNode) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "function declared to return '" + retType->name + "' must return a value"});
+        return;
+    }
+
+    auto vit = s.sem.resolvedType.find(valueNode);
+    const ::bucle::sem::Type* valueType = (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+    if (!buchar_types_compatible(retType, valueType))
+        buchar_report_type_mismatch(s, valueNode, retType, valueType);
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1614,6 +1678,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_function_returns",
         &hook_buchar_check_function_returns);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_return_type",
+        &hook_buchar_check_return_type);
 
     // Hardcoded mode reads the name policy from this registry rather than the
     // JSON contract, so it stays free of semantic-contract I/O at runtime. The

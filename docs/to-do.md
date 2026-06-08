@@ -583,20 +583,64 @@ already used by e.g. `hook_buchar_check_subscript_assignment_target`):
    path), both passing `tests/buchar/harness/run_compile.py`; full BUCHAR
    compile-harness run (76 cases) and PASCALLI `run_sem.py` parity harness both OK.
 
-3. **`return`-statement type checking (options 2A+B combined).** New hook
-   (e.g. `hook_buchar_check_return_type`) triggered on `ReturnASTNode`: locate
-   the enclosing function by walking the scope-parent chain for the nearest
-   `Scope` with `kind == ScopeKind::Routine` whose `owner` is a
-   `DefFunctionDeclASTNode` (no new side-table needed - `Scope::owner`/`parent`
-   already carry this), then:
-   - declared return type `void`: `return;` (no `VALUE`) is fine; `return <expr>;`
-     is an error ("function declared to return 'void' cannot return a value").
-   - declared return type non-`void`: `return;` is an error ("function declared
-     to return 'X' must return a value"); `return <expr>;` is checked against
-     the declared type via the existing `buchar_types_compatible` /
-     `buchar_report_type_mismatch` helpers (same "type mismatch: cannot
-     initialize 'X' from 'Y'" diagnostic already used by grouped decls and
-     tuple unpacking).
+3. **DONE (2026-06-08). `return`-statement type checking (options 2A+B
+   combined).** Added `hook_buchar_check_return_type`
+   (`languages/buchar/sem/src/json_hooks.cpp`), wired onto `ReturnASTNode` via
+   the new `return_statement_type_check` rule in the `resolve_types` pass
+   (`buchar_sem.json`, placed immediately before `def_function_returns_check`).
+   The hook walks the scope-parent chain for the nearest `Scope` with
+   `kind == ScopeKind::Routine` whose `owner` is a `DefFunctionDeclASTNode`,
+   then enforces: declared `void` + `return <expr>;` -> "function declared to
+   return 'void' cannot return a value"; declared non-`void` + bare `return;`
+   -> "function declared to return 'X' must return a value"; declared
+   non-`void` + `return <expr>;` -> checked via the existing
+   `buchar_types_compatible`/`buchar_report_type_mismatch` "type mismatch:
+   cannot initialize 'X' from 'Y'" diagnostic.
+
+   Two blocking issues surfaced during implementation were resolved as a
+   decision gate (both per developer direction, "1A"/"2A"):
+
+   - **Grammar gap - bare `return;` was unparseable.** BUCHAR's grammar had no
+     production for a valueless `return`. Per developer's refinement of option
+     1A, `<return_stmt>` was factored into `'return' <return_stmt_tail>` with
+     a new `<return_stmt_tail>` LL(1) fork on `'void' ';'` / `';'` / `<expr>
+     <return_tail> ';'` (`languages/buchar/grammar/modules/buchar_statements.bgsyn`):
+     **`return;` is defined as sugar for `return void;`** - both alternatives
+     produce an identical `ReturnASTNode` with `VALUE` left unset, so the new
+     hook needs no extra "which spelling" branching. Regenerated + resubmitted
+     parser/lexer (`bucle gen --language buchar --parser on` / `bucle submit
+     --language buchar --what parser`); rebuilt; smoke-tested both spellings
+     with full dynamic == hardcoded parity (compile + run).
+
+   - **Latent core bug - `<int literal> op <int variable>` inferred as
+     `float`.** The new return-type check was the first consumer to compare an
+     expression's `resolvedType` against a declared type, exposing a
+     pre-existing defect in shared `helpers::type_matches_name`
+     (`src/compiler/sem/helpers.cpp`): `"integer"`/`"real"` were matched as
+     *literal type names* rather than *type-kind categories* (unlike
+     `"numeric"`/`"ordinal"`/`"set"`, which are kind-based). Untyped integer
+     literals carry the abstract category name `"integer"` (assigned by
+     `infer_number_type_and_const`), while BUCHAR's concrete declared type is
+     named `"int"` - so e.g. `n * 2` (param `n: int`) failed the
+     `{"lhsType":"integer","rhsType":"integer"}` row, fell through to the
+     generic `{"lhsType":"numeric","rhsType":"numeric","resultType":"float"}`
+     row, and was silently mistyped `float` (masked until now because lowering
+     doesn't consult `resolvedType` for binary-op codegen). Fixed (option 2A)
+     by making `type_matches_name` treat `"integer"`/`"real"` as kind-based
+     categories (`TypeKind::Integer`/`TypeKind::Real`), mirroring
+     `builtin_type_kind`'s existing synonym handling - a small, language-
+     agnostic core fix (confirmed harmless to PASCALLI, whose concrete
+     `integer`/`real` types already carry the matching `TypeKind`, via a full
+     `run_sem.py` pass).
+
+   Validated dynamic == hardcoded via five new goldens under
+   `tests/buchar/sem/`: `t77_return_void_legal` (positive, both `return;` and
+   `return void;` spellings), `t78_return_value_arith` (positive, regression
+   coverage for the literal/variable arithmetic typing fix - `n * 2`, `0 - n`),
+   `t79_return_missing_value`, `t80_return_unexpected_value`,
+   `t81_return_type_mismatch` (expect-error, one per diagnostic). Full BUCHAR
+   compile-harness run (72 cases) and PASCALLI `run_sem.py` parity harness both
+   OK.
 
 4. **Caller-side assignment type check (option 3A - close the general gap).**
    `hook_buchar_propagate_name_type` (used by plain `let`/`var` declarations)

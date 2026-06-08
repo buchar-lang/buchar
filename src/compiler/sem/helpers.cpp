@@ -46,6 +46,15 @@ bool type_matches_name(const Type* type, const std::string& name) {
   if (name == "numeric") {
     return type->kind == TypeKind::Integer || type->kind == TypeKind::Real;
   }
+  // "integer"/"real" are type-kind categories, not literal type names — they
+  // must match any type of that kind (e.g. BUCHAR's concretely-named "int"),
+  // not just types whose name happens to be the literal string "integer"/
+  // "real" (the abstract category name assigned to untyped numeric literals
+  // by infer_number_type_and_const). This mirrors builtin_type_kind(), which
+  // already treats "integer"/"int"/"int8".../"real"/"float" as synonyms
+  // mapping to the same TypeKind.
+  if (name == "integer") return type->kind == TypeKind::Integer;
+  if (name == "real")    return type->kind == TypeKind::Real;
   if (name == "ordinal") {
     return type->kind == TypeKind::Integer
         || type->kind == TypeKind::Byte

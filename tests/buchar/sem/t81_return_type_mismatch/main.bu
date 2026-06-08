@@ -1,0 +1,5 @@
+def h() -> int:
+    return "oops";
+.
+
+print(h());

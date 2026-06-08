@@ -1,0 +1,3 @@
+A `void`-returning `def` function with `return <expr>;` must fail compilation
+(BUCHAR-RET step 3: a function declared to return `void` cannot return a
+value).

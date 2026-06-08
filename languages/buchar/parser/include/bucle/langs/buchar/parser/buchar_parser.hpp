@@ -126,6 +126,7 @@ private:
   int parse_sym_series_op();
   int parse_sym_eval_op();
   int parse_return_stmt();
+  int parse_return_stmt_tail();
   int parse_return_tail();
   int parse_if_stmt();
   int parse_stmt_list();

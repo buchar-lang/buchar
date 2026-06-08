@@ -35,7 +35,7 @@ static const _Node_sym_op g_nodes_sym_op[] = {
   { 2, 0, -1, 10, nullptr, 0, 59, "<sym_int_op>" },
   { 2, 0, -1, 11, nullptr, 0, 21, "<sym_substitute_op>" },
   { 2, 0, -1, 12, nullptr, 0, 61, "<sym_series_op>" },
-  { 2, 0, -1, -1, nullptr, 0, 9, "<sym_eval_op>" },
+  { 2, 0, -1, -1, nullptr, 0, 10, "<sym_eval_op>" },
 };
 
 int BucharParser::parse_sym_op() {
@@ -74,7 +74,7 @@ int BucharParser::parse_sym_op() {
           case 59: mr = this->parse_sym_int_op(); break;
           case 21: mr = this->parse_sym_substitute_op(); break;
           case 61: mr = this->parse_sym_series_op(); break;
-          case 9: mr = this->parse_sym_eval_op(); break;
+          case 10: mr = this->parse_sym_eval_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

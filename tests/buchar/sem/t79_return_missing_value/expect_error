@@ -1,0 +1,3 @@
+A non-void `def` function with a bare `return;` (no VALUE) must fail
+compilation (BUCHAR-RET step 3: `return;` is illegal when the declared return
+type is not `void`).

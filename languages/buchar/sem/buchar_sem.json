@@ -2297,6 +2297,28 @@
           ]
         },
         {
+          "name": "return_statement_type_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ReturnASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_return_type"
+              }
+            }
+          ]
+        },
+        {
           "name": "def_function_returns_check",
           "control": "continue",
           "match": {
