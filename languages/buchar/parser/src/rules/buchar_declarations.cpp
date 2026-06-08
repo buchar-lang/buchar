@@ -4139,6 +4139,40 @@ int BucharParser::parse_def_param_list() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_def_param_list_or_empty_0[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "PARAMS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_def_param_list_or_empty {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -4150,7 +4184,7 @@ struct _Node_def_param_list_or_empty {
 	const char* expected; 
 };
 static const _Node_def_param_list_or_empty g_nodes_def_param_list_or_empty[] = {
-  { 2, 0, -1, 1, nullptr, 0, 86, "<def_param_list>" },
+  { 2, 0, -1, 1, g_code_def_param_list_or_empty_0, (int)(sizeof(g_code_def_param_list_or_empty_0)/sizeof(g_code_def_param_list_or_empty_0[0])), 86, "<def_param_list>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -4385,40 +4419,6 @@ static const ::bucle::ast::assembler::Instr g_code_def_decl_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_def_decl_4[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "PARAMS",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
 static const ::bucle::ast::assembler::Instr g_code_def_decl_7[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -4468,7 +4468,7 @@ static const _Node_def_decl g_nodes_def_decl[] = {
   { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 6, "<ident>" },
   { 1, 2000, 3, -1, nullptr, 0, -1, "'('" },
   { 2, 0, 4, -1, nullptr, 0, 87, "<def_param_list_or_empty>" },
-  { 1, 2001, 5, -1, g_code_def_decl_4, (int)(sizeof(g_code_def_decl_4)/sizeof(g_code_def_decl_4[0])), -1, "')'" },
+  { 1, 2001, 5, -1, nullptr, 0, -1, "')'" },
   { 2, 0, 6, -1, nullptr, 0, 89, "<def_return_type_opt>" },
   { 1, 2046, 7, -1, nullptr, 0, -1, "':'" },
   { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 88, "<block_body>" },

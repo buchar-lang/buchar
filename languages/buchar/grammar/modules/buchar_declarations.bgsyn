@@ -619,7 +619,19 @@
     ;
 
 <def_param_list_or_empty> =
-    <def_param_list>
+    // Entered with DefFunctionDeclASTNode already on the stack (pushed by
+    // <def_decl>'s 'def' <ident> action). Both alternatives must leave only
+    // that node on the stack — mirroring <arg_list_body>'s "wire fields on the
+    // owner node already on stack" idiom — so the caller never needs to POP an
+    // optionally-absent value (the assembler has no null-push primitive, and a
+    // bare `empty : {}` branch leaves the stack one entry short, causing a
+    // POP-from-empty-stack exception in the caller's action).
+    <def_param_list> : {
+            POP RA;                    // RA = params head
+            POP RB;                    // RB = DefFunctionDeclASTNode
+            SETNODEB PARAMS RA;
+            PUSH RB
+        }
     ,
     empty : {
         }
@@ -654,12 +666,10 @@
             SETNODEB NAME RA;
             PUSH RB
         }
-    '(' <def_param_list_or_empty> ')' : {
-            POP RA;                    // RA = params head (may be null)
-            POP RB;                    // RB = DefFunctionDeclASTNode
-            SETNODEB PARAMS RA;
-            PUSH RB
-        }
+    // PARAMS is now wired inside <def_param_list_or_empty> itself (it owns the
+    // DefFunctionDeclASTNode on the stack for the duration of the params
+    // clause), so no action is needed here — see that rule's comment.
+    '(' <def_param_list_or_empty> ')'
     <def_return_type_opt>
     ':' <block_body> : {
             POP RA;                    // RA = body (StmtItemASTNode head)
