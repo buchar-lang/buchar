@@ -566,13 +566,22 @@ already used by e.g. `hook_buchar_check_subscript_assignment_target`):
    `languages/buchar/grammar/modules/buchar_types.bgsyn`); regenerate + submit
    lexer/parser, rebuild, smoke-test `def f() -> void: ...`.
 
-2. **Missing-`return` reachability check (option 1B - full analysis, not just
-   syntactic presence).** New hook (e.g. `hook_buchar_check_function_returns`)
-   triggered post-order on `DefFunctionDeclASTNode`: walk the `BODY`
-   `StmtItemASTNode`/control-flow chain (`if`/`match`/`while`/...) and verify
-   every reachable path ends in `return` when the declared return type is not
-   `void`. Skip the check entirely when the declared return type is `void`
-   (a void function need not `return`).
+2. **DONE (2026-06-08). Missing-`return` reachability check (option 1B - full
+   analysis, not just syntactic presence).** Added `hook_buchar_check_function_returns`
+   (`languages/buchar/sem/src/json_hooks.cpp`), wired postorder onto
+   `DefFunctionDeclASTNode` via the new `def_function_returns_check` rule in the
+   `resolve_types` pass (`buchar_sem.json`). A recursive `buchar_stmt_always_returns`
+   /`buchar_stmt_chain_always_returns` pair walks the `BODY` `StmtItemASTNode`
+   chain and `if`/`match`/`with` control flow (treating `while`/`for` as never
+   guaranteeing a return, since their bodies may run zero times); the check is
+   skipped entirely when the resolved `RETURN_TYPE` is `void` (including the
+   implicit no-clause case). Regenerated + resubmitted
+   (`bucle gen --language buchar --sem on` / `bucle submit --language buchar
+   --what sem`); rebuilt `clang-release-win`. Validated dynamic == hardcoded via
+   new goldens `tests/buchar/sem/t75_def_fn_missing_return` (expect_error) and
+   `tests/buchar/sem/t76_def_fn_exhaustive_return` (positive `if`/fallthrough
+   path), both passing `tests/buchar/harness/run_compile.py`; full BUCHAR
+   compile-harness run (76 cases) and PASCALLI `run_sem.py` parity harness both OK.
 
 3. **`return`-statement type checking (options 2A+B combined).** New hook
    (e.g. `hook_buchar_check_return_type`) triggered on `ReturnASTNode`: locate

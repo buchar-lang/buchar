@@ -1,0 +1,2 @@
+A non-void `def` function with a path through BODY that does not end in
+`return` must fail compilation (BUCHAR-RET step 2 reachability check).

@@ -98,6 +98,12 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 // TARGET is a SubscriptASTNode whose base object is a non-mutable StaticArray.
 void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
 
+// BUCHAR-RET step 2: missing-`return` reachability check. Called postorder on
+// DefFunctionDeclASTNode; reports an error when the declared return type is
+// not `void` and some reachable execution path through BODY does not end in
+// a `return`.
+void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

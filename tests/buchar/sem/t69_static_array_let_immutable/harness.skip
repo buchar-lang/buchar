@@ -1,6 +1,0 @@
-Assignment to an element of a 'let' static array is a compile error.
-Expected: sem or lowering emits an error for `a[0] = 99` when `a` is declared
-with `let`. The sem pass must detect that the subscript base is an immutable
-array symbol and report an error before lowering proceeds.
-Skipped from the automatic harness because the harness expects rc=0 and
-comparable stdout; an expected-compile-error harness path is not yet added.

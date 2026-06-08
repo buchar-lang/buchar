@@ -2295,6 +2295,28 @@
               }
             }
           ]
+        },
+        {
+          "name": "def_function_returns_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_function_returns"
+              }
+            }
+          ]
         }
       ]
     }

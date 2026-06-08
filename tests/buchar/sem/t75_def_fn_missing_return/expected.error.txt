@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t75_def_fn_missing_return\main.bu:1:6: error: function 'f' declared to return 'int' must return a value on all paths
+def f(x: int) -> int:
+     ^

@@ -459,6 +459,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "LetSymbolicDeclASTNode")) {
       hook_buchar_check_let_symbolic_decl(_s);
   }
+  // rule: def_function_returns_check
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      hook_buchar_check_function_returns(_s);
+  }
   return true;
 }
 

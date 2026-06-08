@@ -1405,6 +1405,119 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
         "assignment to element of immutable array '" + sym->name + "'"});
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_function_returns  (BUCHAR-RET step 2)
+//
+// Called postorder on DefFunctionDeclASTNode. When the declared return type is
+// not `void`, walks the BODY statement/control-flow chain and verifies that
+// every reachable execution path ends in a `return`. Skipped entirely when the
+// declared return type is `void` (a void function need not return).
+// ─────────────────────────────────────────────────────────────────────────────
+
+static bool buchar_stmt_chain_always_returns(const ::bucle::ast::BaseASTNode* head);
+
+// True iff every reachable execution path through `node` (a single statement,
+// or the head of a StmtItemASTNode chain) ends in a `return`. Statements after
+// a guaranteed-return are unreachable and are not separately diagnosed here.
+static bool buchar_stmt_always_returns(const ::bucle::ast::BaseASTNode* node) {
+    if (!node) return false;
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), tn);
+
+    if (tn.find("StmtItemASTNode") != std::string::npos)
+        return buchar_stmt_chain_always_returns(node);
+
+    if (tn.find("ReturnASTNode") != std::string::npos)
+        return true;
+
+    if (tn.find("IfASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* thenBody = nullptr;
+        const ::bucle::ast::BaseASTNode* elseBody = nullptr;
+        node->getField("THEN_BODY", thenBody);
+        node->getField("ELSE_BODY", elseBody);
+        if (!elseBody) return false;
+        return buchar_stmt_always_returns(thenBody) && buchar_stmt_always_returns(elseBody);
+    }
+
+    if (tn.find("MatchASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* otherwise = nullptr;
+        node->getField("OTHERWISE", otherwise);
+        if (!otherwise || !buchar_stmt_always_returns(otherwise)) return false;
+
+        const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
+        node->getField("ITEMS", itemsHead);
+        std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+        const ::bucle::ast::BaseASTNode* cur = itemsHead;
+        while (cur && seen.insert(cur).second) {
+            const ::bucle::ast::BaseASTNode* caseItem = nullptr;
+            cur->getField("ITEM", caseItem);
+            if (caseItem) {
+                const ::bucle::ast::BaseASTNode* body = nullptr;
+                caseItem->getField("BODY", body);
+                if (!buchar_stmt_always_returns(body)) return false;
+            }
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            cur->getField("NEXT", next);
+            cur = next;
+        }
+        return true;
+    }
+
+    if (tn.find("WithASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* body = nullptr;
+        node->getField("BODY", body);
+        return buchar_stmt_always_returns(body);
+    }
+
+    // WhileASTNode / ForASTNode may run their body zero times or exit
+    // normally; LoopControlASTNode (break/continue) and plain statements
+    // (assignment, call, ...) never guarantee a function-level return.
+    return false;
+}
+
+static bool buchar_stmt_chain_always_returns(const ::bucle::ast::BaseASTNode* head) {
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* cur = head;
+    while (cur && seen.insert(cur).second) {
+        const ::bucle::ast::BaseASTNode* stmt = nullptr;
+        cur->getField("STMT", stmt);
+        if (buchar_stmt_always_returns(stmt)) return true;
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    return false;
+}
+
+void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const auto& node = *s.currentNode;
+
+    const ::bucle::ast::BaseASTNode* retTypeNode = nullptr;
+    node.getField("RETURN_TYPE", retTypeNode);
+    const ::bucle::sem::Type* retType = nullptr;
+    if (retTypeNode) {
+        auto it = s.sem.resolvedType.find(retTypeNode);
+        if (it != s.sem.resolvedType.end()) retType = it->second;
+    }
+    // No RETURN_TYPE clause resolves to `void` (see hook_buchar_resolve_def_fn_type);
+    // a void-returning function need not return on every path.
+    if (!retType || retType->name == "void") return;
+
+    const ::bucle::ast::BaseASTNode* body = nullptr;
+    node.getField("BODY", body);
+    if (buchar_stmt_chain_always_returns(body)) return;
+
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    node.getField("NAME", nameNode);
+    std::string fnName;
+    if (nameNode) nameNode->getField("name", fnName);
+
+    s.sem.errors.push_back({node.getToken().loc, 1,
+        "function '" + fnName + "' declared to return '" + retType->name +
+        "' must return a value on all paths"});
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1498,6 +1611,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_subscript_assignment_target",
         &hook_buchar_check_subscript_assignment_target);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_function_returns",
+        &hook_buchar_check_function_returns);
 
     // Hardcoded mode reads the name policy from this registry rather than the
     // JSON contract, so it stays free of semantic-contract I/O at runtime. The
