@@ -11,6 +11,7 @@
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/hook_registry.hpp>
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
+#include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
@@ -1497,6 +1498,13 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_subscript_assignment_target",
         &hook_buchar_check_subscript_assignment_target);
+
+    // Hardcoded mode reads the name policy from this registry rather than the
+    // JSON contract, so it stays free of semantic-contract I/O at runtime. The
+    // generated SemanticPackage (sourced from buchar_sem.json) is the single
+    // source of truth; this just makes it reachable by language key.
+    ::bucle::sem::registerLanguageNamePolicy("buchar",
+        get_buchar_semantic_package().namePolicy);
 }
 
 } // namespace bucle::langs::buchar::sem

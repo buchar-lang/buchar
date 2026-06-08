@@ -64,3 +64,23 @@ slicing:
 * `tests/bubas/compile/t13_string_array/harness.skip`
 * `tests/bubas/compile/t14_string_slice/harness.skip`
 * `tests/bubas/compile/t15_string_array_slice/harness.skip`
+
+## Known risk: name-policy parity (`sem.enabled: false`)
+
+`sem.enabled` is `false` in `languages/bubas/manifest.json`, so `bucle gen`
+never produces a compiled-in `SemanticPackage`/`get_bubas_semantic_package()`
+for BUBAS — unlike BUCHAR and PASCALLI, which always have a generated,
+single-source-of-truth package to read `namePolicy` from at hardcoded-compile
+time. As a stopgap, BUBAS's identifier case-sensitivity registration
+(`registerLanguageNamePolicy("bubas", ...)` in
+`languages/bubas/sem/src/json_hooks.cpp`) is a **hand-maintained literal**,
+deliberately UNLINKED from `languages/bubas/sem/bubas_sem.json`'s
+`namePolicy.caseSensitive`. The two must be kept equal by hand; letting them
+drift silently breaks dynamic == hardcoded parity (P6). See the
+"Case Sensitivity — name-policy parity risk" section in
+[Lexical Conventions](../grammar/lexical_conventions.md) and the comment block
+in `json_hooks.cpp` for the full rationale, and the "Pascalli L10" follow-up
+entry in `docs/done.md` for how the same gap was closed properly for
+BUCHAR/PASCALLI. The durable fix is enabling BUBAS sem generation
+(`sem.enabled: true`) so the registration can be sourced from a real
+compiled-in package.

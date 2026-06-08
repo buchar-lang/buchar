@@ -47,6 +47,26 @@ Validated: rebuilt (`clang-release-win`); `update_golden_sem.py` regeneration
 of all PASCALLI sem goldens produced zero dynamic/hardcoded parity warnings;
 full `run_sem.py` returns `OK`.
 
+**Follow-up — closed the same gap in BUCHAR and BUBAS:**
+
+- **BUCHAR**: registered its compiled-in policy
+  (`get_buchar_semantic_package().namePolicy`) in
+  `registerBucharSemExtensions()` (`languages/buchar/sem/src/json_hooks.cpp`),
+  identical to PASCALLI — BUCHAR already has a generated `package.cpp`/
+  `get_buchar_semantic_package()`. Validated: rebuilt; full
+  `tests/buchar/harness/run_compile.py` parity harness returns `OK`.
+- **BUBAS**: `sem.enabled` is `false` in `languages/bubas/manifest.json`, so
+  `bucle gen` never produces a compiled-in `SemanticPackage` for it (no
+  `get_bubas_semantic_package()` exists). Per the developer's chosen approach
+  (Option 1), registered a hand-maintained literal —
+  `registerLanguageNamePolicy("bubas", {false, "ascii"})` — directly in
+  `languages/bubas/sem/src/json_hooks.cpp`, with an explicit comment marking
+  it as deliberately UNLINKED from `languages/bubas/sem/bubas_sem.json`'s
+  `namePolicy.caseSensitive` and warning that the two must be kept in sync by
+  hand to preserve dynamic == hardcoded parity, until BUBAS sem generation is
+  enabled and this can be sourced from a real compiled-in package the same way
+  BUCHAR/PASCALLI do. Validated: rebuilt; `run_bubas_compile.py` returns `OK`.
+
 ## Pascalli L9c-pre — Cross-unit declared-type propagation
 
 **Commit:** pending
