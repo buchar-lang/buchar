@@ -82,6 +82,14 @@ bool loadSemanticPackageFromFile(const std::string& path,
                                  SemanticPackage& out,
                                  std::string* err);
 
+// Registry of each language's compiled-in name policy, keyed by language key.
+// Hardcoded-mode pipelines read this instead of loading the JSON contract at
+// runtime, so that hardcoded compilation has no semantic-contract I/O dependency.
+// Languages register their policy (sourced from their generated SemanticPackage,
+// the single source of truth) during language initialization.
+void registerLanguageNamePolicy(const std::string& language, const SemanticNamePolicy& policy);
+const SemanticNamePolicy* findLanguageNamePolicy(const std::string& language);
+
 } // namespace bucle::sem
 
 #endif // BUCLE_SEM_PACKAGE_HPP

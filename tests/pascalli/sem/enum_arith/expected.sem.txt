@@ -15,12 +15,12 @@ types:
   t11: kind=Enum name=enum
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Dir -> y0
-    name East -> y2
-    name North -> y1
-    name South -> y3
-    name West -> y4
+    name dir -> y0
+    name east -> y2
+    name north -> y1
     name ord -> y6
+    name south -> y3
+    name west -> y4
     name writeln -> y5
   s1: kind=Block parent=s0 owner=n20
 symbols:

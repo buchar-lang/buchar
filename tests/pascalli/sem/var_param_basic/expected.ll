@@ -18,7 +18,7 @@ entry:
   %0 = alloca i64, align 8
   store i64 10, ptr %0, align 4
   %1 = load i64, ptr %0, align 4
-  call void @Increment(ptr %0)
+  call void @increment(ptr %0)
   %2 = load i64, ptr %0, align 4
   call void @write_i64(i64 %2)
   call void @write_newline()
@@ -40,7 +40,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @Increment(ptr %0) {
+define void @increment(ptr %0) {
 entry:
   %1 = load i64, ptr %0, align 4
   %2 = add i64 %1, 1

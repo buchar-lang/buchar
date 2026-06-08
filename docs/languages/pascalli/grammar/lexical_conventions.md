@@ -17,7 +17,7 @@ emitted into generated lexer sources.
 | factory | `makePascalliLexerSpec` |
 | token enum prefix | `TK_` |
 | token id base | `1000` |
-| identifiers case-sensitive | `true` |
+| identifiers case-sensitive | `false` |
 | comments skipped to whitespace | `true` |
 | directives handled | `true` |
 | emitted newline token | not enabled in manifest |
@@ -39,6 +39,12 @@ the lexer/parser outputs before validation.
 
 ## Case Sensitivity
 
-Pascalli identifiers are case-sensitive by manifest configuration. The AST node
+Pascalli identifiers are case-insensitive by manifest configuration, matching
+traditional Pascal — `RunCount`, `runcount`, and `RUNCOUNT` denote the same
+identifier. This is a deliberate contrast with BUCHAR (case-sensitive),
+demonstrating BUCLE's per-language name-policy flexibility. The lexer's
+`identifiersCaseSensitive = false` setting and the semantic contract's
+`namePolicy.caseSensitive = false` must agree; both are sourced from
+`pascalli_sem.json` / `manifest.json` and regenerated together. The AST node
 factory still uses language-scoped node names; identifier case policy here is
-about source identifiers and lexer matching, not AST node registration.
+about source identifiers and symbol-table lookups, not AST node registration.

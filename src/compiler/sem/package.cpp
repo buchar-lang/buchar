@@ -8,10 +8,17 @@
 
 #include <bucle/util/json_wrapper.hpp>
 
+#include <unordered_map>
+
 namespace bucle::sem {
 namespace {
 
 using Json = nlohmann::json;
+
+std::unordered_map<std::string, SemanticNamePolicy>& language_name_policy_registry() {
+  static std::unordered_map<std::string, SemanticNamePolicy> reg;
+  return reg;
+}
 
 std::vector<std::string> string_array(const Json& json) {
   std::vector<std::string> values;
@@ -183,6 +190,16 @@ bool loadSemanticPackageFromFile(const std::string& path,
     return false;
   }
   return loadSemanticPackage(source, out, err);
+}
+
+void registerLanguageNamePolicy(const std::string& language, const SemanticNamePolicy& policy) {
+  language_name_policy_registry()[language] = policy;
+}
+
+const SemanticNamePolicy* findLanguageNamePolicy(const std::string& language) {
+  auto it = language_name_policy_registry().find(language);
+  if (it == language_name_policy_registry().end()) return nullptr;
+  return &it->second;
 }
 
 } // namespace bucle::sem

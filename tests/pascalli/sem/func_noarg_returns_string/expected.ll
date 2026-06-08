@@ -19,7 +19,7 @@ entry:
   call void @pascal_strings_init()
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8
-  %1 = call ptr @GetMessage()
+  %1 = call ptr @getmessage()
   %2 = call ptr @bucle_arc_retain(ptr %1)
   %3 = load ptr, ptr %0, align 8
   call void @bucle_arc_release(ptr %3)
@@ -47,7 +47,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define ptr @GetMessage() {
+define ptr @getmessage() {
 entry:
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8

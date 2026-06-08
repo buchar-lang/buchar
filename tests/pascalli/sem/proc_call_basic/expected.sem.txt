@@ -15,7 +15,7 @@ types:
   t11: kind=Procedure name=procedure params=[t2]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name PrintNum -> y0
+    name printnum -> y0
     name writeln -> y2
   s1: kind=Routine parent=s0 owner=n3
     name n -> y1

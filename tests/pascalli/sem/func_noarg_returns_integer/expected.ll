@@ -16,7 +16,7 @@ define i32 @main() {
 entry:
   call void @pascal_strings_init()
   %0 = alloca i64, align 8
-  %1 = call i64 @GetAnswer()
+  %1 = call i64 @getanswer()
   store i64 %1, ptr %0, align 4
   %2 = load i64, ptr %0, align 4
   call void @write_i64(i64 %2)
@@ -39,7 +39,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define i64 @GetAnswer() {
+define i64 @getanswer() {
 entry:
   %0 = alloca i64, align 8
   store i64 42, ptr %0, align 4

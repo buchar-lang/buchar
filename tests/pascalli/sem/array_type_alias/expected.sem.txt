@@ -13,10 +13,10 @@ types:
   t9: kind=Word name=word
   t10: kind=Longword name=longword
   t11: kind=Array name=array
-  t12: kind=Error name=IntRow
+  t12: kind=Error name=introw
 scopes:
   s0: kind=Global parent=- owner=n0
-    name IntRow -> y0
+    name introw -> y0
     name n -> y2
     name row -> y1
     name writeln -> y3

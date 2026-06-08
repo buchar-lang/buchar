@@ -62,14 +62,9 @@ facts:
     n28 pascalli::SequenceItemASTNode -> s2
     n29 pascalli::IdentifierASTNode -> s2
   resolvedSymbol:
-    n8 pascalli::IdentifierASTNode -> y0
     n11 pascalli::IdentifierASTNode -> y5
     n16 pascalli::IdentifierASTNode -> y5
-    n18 pascalli::IdentifierASTNode -> y4
-    n21 pascalli::IdentifierASTNode -> y4
-    n23 pascalli::IdentifierASTNode -> y4
     n27 pascalli::IdentifierASTNode -> y5
-    n29 pascalli::IdentifierASTNode -> y4
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t1
     n4 pascalli::IdentifierASTNode -> t1
@@ -80,32 +75,32 @@ facts:
     n13 pascalli::StringASTNode -> t5
     n15 pascalli::ProcedureCallStatementASTNode -> t2
     n16 pascalli::IdentifierASTNode -> t1
-    n18 pascalli::IdentifierASTNode -> t0
-    n21 pascalli::IdentifierASTNode -> t0
-    n22 pascalli::BinaryOperatorASTNode -> t0
-    n23 pascalli::IdentifierASTNode -> t0
+    n18 pascalli::IdentifierASTNode -> t1
+    n21 pascalli::IdentifierASTNode -> t1
+    n22 pascalli::BinaryOperatorASTNode -> t1
+    n23 pascalli::IdentifierASTNode -> t1
     n24 pascalli::NumberASTNode -> t0
     n26 pascalli::ProcedureCallStatementASTNode -> t2
     n27 pascalli::IdentifierASTNode -> t1
-    n29 pascalli::IdentifierASTNode -> t0
+    n29 pascalli::IdentifierASTNode -> t1
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n4 pascalli::IdentifierASTNode -> Invalid
     n7 pascalli::ProcedureCallStatementASTNode -> RValue
-    n8 pascalli::IdentifierASTNode -> RValue
+    n8 pascalli::IdentifierASTNode -> Invalid
     n10 pascalli::ProcedureCallStatementASTNode -> RValue
     n11 pascalli::IdentifierASTNode -> RValue
     n13 pascalli::StringASTNode -> RValue
     n15 pascalli::ProcedureCallStatementASTNode -> RValue
     n16 pascalli::IdentifierASTNode -> RValue
-    n18 pascalli::IdentifierASTNode -> LValue
-    n21 pascalli::IdentifierASTNode -> LValue
+    n18 pascalli::IdentifierASTNode -> Invalid
+    n21 pascalli::IdentifierASTNode -> Invalid
     n22 pascalli::BinaryOperatorASTNode -> RValue
-    n23 pascalli::IdentifierASTNode -> LValue
+    n23 pascalli::IdentifierASTNode -> Invalid
     n24 pascalli::NumberASTNode -> RValue
     n26 pascalli::ProcedureCallStatementASTNode -> RValue
     n27 pascalli::IdentifierASTNode -> RValue
-    n29 pascalli::IdentifierASTNode -> LValue
+    n29 pascalli::IdentifierASTNode -> Invalid
   constValue:
     n13 pascalli::StringASTNode -> String("ok")
     n24 pascalli::NumberASTNode -> Int(1)

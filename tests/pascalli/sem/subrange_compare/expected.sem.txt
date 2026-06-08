@@ -13,10 +13,10 @@ types:
   t9: kind=Word name=word
   t10: kind=Longword name=longword
   t11: kind=Subrange name=subrange
-  t12: kind=Error name=Range
+  t12: kind=Error name=range
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Range -> y0
+    name range -> y0
     name writeln -> y2
     name x -> y1
   s1: kind=Block parent=s0 owner=n17

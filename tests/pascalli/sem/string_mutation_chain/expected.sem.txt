@@ -14,8 +14,8 @@ types:
   t10: kind=Longword name=longword
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Delete -> y1
-    name Insert -> y3
+    name delete -> y1
+    name insert -> y3
     name s -> y0
     name writeln -> y2
   s1: kind=Block parent=s0 owner=n9

@@ -12,16 +12,16 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=Error name=Meters
+  t11: kind=Error name=meters
   t12: kind=Record name=record
-  t13: kind=Error name=Box
+  t13: kind=Error name=box
   t14: kind=Function name=function params=[t2, t2, t2]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Box -> y1
-    name Meters -> y0
     name area -> y3
     name b -> y2
+    name box -> y1
+    name meters -> y0
     name writeln -> y6
   s1: kind=Routine parent=s0 owner=n28
     name h -> y5

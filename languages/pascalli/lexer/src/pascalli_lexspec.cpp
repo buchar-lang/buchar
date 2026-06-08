@@ -15,7 +15,7 @@
 namespace bucle::langs::pascalli::lexer {
 ::bucle::lex::LexerSpec makePascalliLexerSpec() {
   ::bucle::lex::LexerSpec spec{};
-  spec.identifiersCaseSensitive = true;
+  spec.identifiersCaseSensitive = false;
   spec.skipCommentsToWhitespace = true;
   spec.handleDirectives = true;
   spec.emitNewline = false;

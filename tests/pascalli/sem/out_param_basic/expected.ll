@@ -18,7 +18,7 @@ entry:
   %0 = alloca i64, align 8
   store i64 0, ptr %0, align 4
   %1 = load i64, ptr %0, align 4
-  call void @GetValue(ptr %0)
+  call void @getvalue(ptr %0)
   %2 = load i64, ptr %0, align 4
   call void @write_i64(i64 %2)
   call void @write_newline()
@@ -40,7 +40,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @GetValue(ptr %0) {
+define void @getvalue(ptr %0) {
 entry:
   store i64 42, ptr %0, align 4
   ret void

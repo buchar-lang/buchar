@@ -16,10 +16,10 @@ define i32 @main() {
 entry:
   call void @pascal_strings_init()
   %0 = alloca ptr, align 8
-  store ptr @PrintOne, ptr %0, align 8
+  store ptr @printone, ptr %0, align 8
   %1 = load ptr, ptr %0, align 8
   call void %1()
-  store ptr @PrintTwo, ptr %0, align 8
+  store ptr @printtwo, ptr %0, align 8
   %2 = load ptr, ptr %0, align 8
   call void %2()
   ret i32 0
@@ -40,7 +40,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @PrintOne() {
+define void @printone() {
 entry:
   call void @write_i64(i64 1)
   call void @write_newline()
@@ -59,7 +59,7 @@ entry:
   ret void
 }
 
-define void @PrintTwo() {
+define void @printtwo() {
 entry:
   call void @write_i64(i64 2)
   call void @write_newline()

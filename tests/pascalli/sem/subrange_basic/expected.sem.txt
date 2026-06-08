@@ -13,11 +13,11 @@ types:
   t9: kind=Word name=word
   t10: kind=Longword name=longword
   t11: kind=Subrange name=subrange
-  t12: kind=Error name=Digits
+  t12: kind=Error name=digits
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Digits -> y0
     name d -> y1
+    name digits -> y0
     name writeln -> y2
   s1: kind=Block parent=s0 owner=n17
 symbols:

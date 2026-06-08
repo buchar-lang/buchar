@@ -3,11 +3,11 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       %8 = const.i64 5
-      %9 = call i64 @Double(%8)
+      %9 = call i64 @double(%8)
       call void @write_i64(%9)
       call void @write_newline()
       %10 = const.i64 21
-      %11 = call i64 @Double(%10)
+      %11 = call i64 @double(%10)
       call void @write_i64(%11)
       call void @write_newline()
       %12 = const.i64 0
@@ -15,7 +15,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func Double(): i64 {
+  func double(): i64 {
     entry:
       %1 = arg 0
       %2 = alloca.ptr()

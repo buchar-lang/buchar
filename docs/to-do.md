@@ -481,6 +481,58 @@ python tests/harness/python/check_regen_idempotence.py
 Use narrower filters first when touching one case. For docs-only roadmap edits,
 a compiler rebuild is not required.
 
+##### 5-11 - Cross-module non-scalar declared-type propagation (planned, recorded 2026-06-08)
+
+Schedule once BUCHAR's full type inventory exists - i.e., after the
+type-introducing phases of BUCHAR-5 land (5-3/5-3b dynamic & N-dimensional
+arrays, 5-4 lists, 5-5 sets, 5-6 typed option records, 5-8 Vector/Matrix).
+Only at that point is there a real, representative set of composite shapes to
+design and validate the mechanism against.
+
+Origin: a documented, scoped limitation surfaced by L9c-pre (`docs/done.md`,
+2026-06-07). `inject_symbol` in `module_resolution_pass.cpp` (mirrored in both
+PASCALLI and BUCHAR) now populates `declaredType` for cross-unit/cross-module
+`Variable`/`Function` symbols whose type spec is a simple named scalar
+(`integer`, `string`, ... via `helpers::ensureBuiltinType` name+kind
+equivalence lookup - the correct mechanism given each `sem::Context` owns its
+own `Type` instances). Symbols whose exported type is a record, array, list,
+set, option type, pointer, `Vector`/`Matrix`, or user-defined alias still get
+`declaredType == nullptr` -> `Error`, because no scalar type-name field exists
+to resolve. That is currently harmless only because no test fixture exports a
+non-scalar global/function across a module boundary yet.
+
+Risk if left unaddressed once such fixtures appear: an `Error`-typed cross-
+module symbol can fall through to whatever default codegen path handles
+unknown types (the same "accidentally correct only because the test data is
+all `int`" failure mode already identified in `t74_module_globals` for
+scalars) - for composites this means wrong field offsets, wrong element
+strides, or misinterpreted pointee layouts: silent type confusion at the
+memory level, not just a missing `print`.
+
+Goal: extend the cross-context type-resolution mechanism beyond the scalar
+name+kind lookup to materialize equivalent composite `Type*` shapes
+(element/member types, array dimensions, record field layouts, etc.) in the
+importing context - or explicitly and deliberately decide the scoped
+limitation should remain (e.g. require non-scalar cross-module values to be
+accessed only through functions, never as raw globals) and encode that as a
+real, diagnosed semantic error instead of a silent `Error`/`nullptr` fallback.
+This is a decision-gate question - the right shape of "cross-context composite
+type materialization" is an architecture choice, not a small patch, and must
+be presented with options before implementation begins (rule 8 / dynamic vs.
+hardcoded parity applies in full: both pipelines must materialize identical
+composite `Type*` shapes).
+
+Scope (mirror in both languages, identical structural gap):
+- `languages/pascalli/sem/src/module_resolution_pass.cpp`
+- `languages/buchar/sem/src/module_resolution_pass.cpp`
+- possibly `src/compiler/sem/helpers.cpp` (`ensureBuiltinType` is scalar-only
+  by design; a composite equivalent would be new shared infrastructure)
+
+Tests: extend `t74_module_globals` (or add a new BUCHAR fixture) and
+`uses_basic`/a new PASCALLI fixture to export and read back at least one
+array, one record/option type, and one collection type across a module/unit
+boundary; full `run_sem.py` and `run_compile.py` parity.
+
 ---
 
 ### Pascalli language completeness

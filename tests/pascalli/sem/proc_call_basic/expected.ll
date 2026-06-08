@@ -15,8 +15,8 @@ source_filename = "bucle-module"
 define i32 @main() {
 entry:
   call void @pascal_strings_init()
-  call void @PrintNum(i64 7)
-  call void @PrintNum(i64 42)
+  call void @printnum(i64 7)
+  call void @printnum(i64 42)
   ret i32 0
 }
 
@@ -35,7 +35,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @PrintNum(i64 %0) {
+define void @printnum(i64 %0) {
 entry:
   %1 = alloca i64, align 8
   store i64 %0, ptr %1, align 4

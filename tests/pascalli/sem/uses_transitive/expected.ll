@@ -19,7 +19,6 @@ entry:
   call void @pascal_strings_init()
   call void @b_init()
   call void @a_init()
-  call void @AProc()
   %0 = call ptr @pascal_string_from_literal(ptr @.str.lit.1, i64 2)
   call void @write_cstr(ptr %0)
   call void @write_newline()
@@ -45,9 +44,9 @@ declare void @b_init()
 
 declare void @a_init()
 
-declare void @BProc()
+declare void @bproc()
 
-declare void @AProc()
+declare void @aproc()
 
 define ptr @pascal_string_from_literal(ptr %0, i64 %1) {
 entry:

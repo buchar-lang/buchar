@@ -17,8 +17,8 @@ source_filename = "bucle-module"
 define i32 @main() {
 entry:
   call void @pascal_strings_init()
-  call void @Greet()
-  call void @Greet()
+  call void @greet()
+  call void @greet()
   ret i32 0
 }
 
@@ -37,7 +37,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @Greet() {
+define void @greet() {
 entry:
   %0 = call ptr @pascal_string_from_literal(ptr @.str.lit.1, i64 9)
   call void @write_cstr(ptr %0)

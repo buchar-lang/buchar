@@ -10,7 +10,7 @@ module bucle-module {
       store.i64(%8, %10)
       %11 = load.i64(%7)
       %12 = load.i64(%8)
-      call void @Swap(%7, %8)
+      call void @swap(%7, %8)
       %13 = load.i64(%7)
       call void @write_i64(%13)
       call void @write_newline()
@@ -22,7 +22,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func Swap(): void {
+  func swap(): void {
     entry:
       %1 = arg 0
       %2 = arg 1

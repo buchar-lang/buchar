@@ -16,7 +16,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func PrintOne(): void {
+  func printone(): void {
     entry:
       %1 = const.i64 1
       call void @write_i64(%1)
@@ -27,7 +27,7 @@ module bucle-module {
   }
   func write_newline(): void {
   }
-  func PrintTwo(): void {
+  func printtwo(): void {
     entry:
       %2 = const.i64 2
       call void @write_i64(%2)

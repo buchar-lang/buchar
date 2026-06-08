@@ -16,9 +16,9 @@ types:
   t12: kind=Procedure name=procedure params=[t11]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name GetAnswer -> y0
-    name Use -> y2
     name f -> y1
+    name getanswer -> y0
+    name use -> y2
     name writeln -> y4
   s1: kind=Routine parent=s0 owner=n3
   s2: kind=Block parent=s1 owner=n9

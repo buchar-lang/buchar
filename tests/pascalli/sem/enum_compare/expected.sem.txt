@@ -13,14 +13,14 @@ types:
   t9: kind=Word name=word
   t10: kind=Longword name=longword
   t11: kind=Enum name=enum
-  t12: kind=Error name=Color
+  t12: kind=Error name=color
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Blue -> y3
-    name Color -> y0
-    name Green -> y2
-    name Red -> y1
+    name blue -> y3
     name c -> y4
+    name color -> y0
+    name green -> y2
+    name red -> y1
     name writeln -> y5
   s1: kind=Block parent=s0 owner=n24
 symbols:

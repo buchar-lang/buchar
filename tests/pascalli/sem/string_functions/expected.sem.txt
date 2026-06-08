@@ -14,11 +14,11 @@ types:
   t10: kind=Longword name=longword
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Concat -> y4
-    name Copy -> y5
-    name Length -> y2
-    name Pos -> y6
+    name concat -> y4
+    name copy -> y5
+    name length -> y2
     name n -> y1
+    name pos -> y6
     name s -> y0
     name writeln -> y3
   s1: kind=Block parent=s0 owner=n14

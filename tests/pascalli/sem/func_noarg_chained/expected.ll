@@ -19,7 +19,7 @@ entry:
   call void @pascal_strings_init()
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8
-  %1 = call ptr @Outer()
+  %1 = call ptr @outer()
   %2 = call ptr @bucle_arc_retain(ptr %1)
   %3 = load ptr, ptr %0, align 8
   call void @bucle_arc_release(ptr %3)
@@ -47,7 +47,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define ptr @Inner() {
+define ptr @inner() {
 entry:
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8
@@ -73,11 +73,11 @@ entry:
   ret ptr %s
 }
 
-define ptr @Outer() {
+define ptr @outer() {
 entry:
   %0 = alloca ptr, align 8
   store ptr null, ptr %0, align 8
-  %1 = call ptr @Inner()
+  %1 = call ptr @inner()
   %2 = call ptr @bucle_arc_retain(ptr %1)
   %3 = load ptr, ptr %0, align 8
   call void @bucle_arc_release(ptr %3)

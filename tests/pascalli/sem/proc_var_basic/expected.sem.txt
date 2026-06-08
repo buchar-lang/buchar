@@ -15,8 +15,8 @@ types:
   t11: kind=Procedure name=procedure
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Say -> y0
     name p -> y1
+    name say -> y0
     name writeln -> y2
   s1: kind=Routine parent=s0 owner=n3
   s2: kind=Block parent=s1 owner=n8

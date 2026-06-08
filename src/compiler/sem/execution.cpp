@@ -31,12 +31,11 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
   if (!pm.runOnAST(root)) return false;
 
   result.sem = pm.takeSemanticContext();
-  if (!options.semanticContractPath.empty()) {
-    SemanticPackage pkg;
-    std::string e;
-    if (loadSemanticPackageFromFile(options.semanticContractPath.string(), pkg, &e))
-      result.sem.identifiersCaseSensitive = pkg.namePolicy.caseSensitive;
-  }
+  // Hardcoded mode has no semantic-contract I/O dependency at runtime: the
+  // language's compiled-in name policy (registered from its generated
+  // SemanticPackage during language init) is the source of truth here.
+  if (const auto* policy = findLanguageNamePolicy(options.languageKey))
+    result.sem.identifiersCaseSensitive = policy->caseSensitive;
   result.error.clear();
   return true;
 }

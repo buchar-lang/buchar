@@ -14,12 +14,12 @@ types:
   t10: kind=Longword name=longword
   t11: kind=Array name=array
   t12: kind=Array name=array
-  t13: kind=Error name=Matrix
+  t13: kind=Error name=matrix
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Matrix -> y0
     name i -> y3
     name m -> y1
+    name matrix -> y0
     name s -> y2
     name writeln -> y4
   s1: kind=Block parent=s0 owner=n31

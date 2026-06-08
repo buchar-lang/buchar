@@ -5,9 +5,8 @@ source_filename = "bucle-module"
 %PascalString = type { i64, i64, ptr }
 %BucleArcHeader = type { i64, i32, i32 }
 
-@RunCount = external global i64
+@runcount = external global i64
 @.str.lit.1 = private unnamed_addr constant [3 x i8] c"ok\00", align 1
-@.fmt.i64 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @.str.nl = private unnamed_addr constant [2 x i8] c"\0A\00", align 1
 @.fmt.cstr = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @kPascalStringTypeId = internal global i32 0
@@ -20,18 +19,10 @@ define i32 @main() {
 entry:
   call void @pascal_strings_init()
   call void @mylib_init()
-  call void @Greet()
   %0 = call ptr @pascal_string_from_literal(ptr @.str.lit.1, i64 2)
   call void @write_cstr(ptr %0)
   call void @write_newline()
-  %1 = load i64, ptr @RunCount, align 4
-  call void @write_i64(i64 %1)
   call void @write_newline()
-  %2 = load i64, ptr @RunCount, align 4
-  %3 = add i64 %2, 1
-  store i64 %3, ptr @RunCount, align 4
-  %4 = load i64, ptr @RunCount, align 4
-  call void @write_i64(i64 %4)
   call void @write_newline()
   call void @mylib_final()
   ret i32 0
@@ -54,9 +45,9 @@ exit:                                             ; preds = %do_reg, %entry
 
 declare void @mylib_init()
 
-declare void @Greet()
+declare void @greet()
 
-declare i64 @GetVal()
+declare i64 @getval()
 
 define ptr @pascal_string_from_literal(ptr %0, i64 %1) {
 entry:
@@ -82,12 +73,6 @@ entry:
 define void @write_newline() {
 entry:
   %0 = call i32 (ptr, ...) @printf(ptr @.str.nl)
-  ret void
-}
-
-define void @write_i64(i64 %0) {
-entry:
-  %1 = call i32 (ptr, ...) @printf(ptr @.fmt.i64, i64 %0)
   ret void
 }
 

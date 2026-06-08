@@ -21,7 +21,7 @@ entry:
   store i64 7, ptr %1, align 4
   %2 = load i64, ptr %0, align 4
   %3 = load i64, ptr %1, align 4
-  call void @Swap(ptr %0, ptr %1)
+  call void @swap(ptr %0, ptr %1)
   %4 = load i64, ptr %0, align 4
   call void @write_i64(i64 %4)
   call void @write_newline()
@@ -46,7 +46,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @Swap(ptr %0, ptr %1) {
+define void @swap(ptr %0, ptr %1) {
 entry:
   %2 = alloca i64, align 8
   %3 = load i64, ptr %0, align 4

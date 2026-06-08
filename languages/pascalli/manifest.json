@@ -54,7 +54,7 @@
       "header_guard": "BUCLE_LANGS_PASCALLI_LEXER_HPP",
       "enum_prefix": "TK_",
       "ids_base": 1000,
-      "identifiersCaseSensitive": true,
+      "identifiersCaseSensitive": false,
       "emit_banner": true,
       "out": {
         "cpp": "${outRoot}/lexer/src/pascalli_lexspec.cpp",
@@ -62,7 +62,7 @@
         "ini": ""
       },
       "spec": {
-        "identifiersCaseSensitive": true,
+        "identifiersCaseSensitive": false,
         "skipCommentsToWhitespace": true,
         "handleDirectives": true,
         "includePaths": ["."],

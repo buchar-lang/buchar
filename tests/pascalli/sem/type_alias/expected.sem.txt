@@ -12,15 +12,15 @@ types:
   t8: kind=Shortint name=shortint
   t9: kind=Word name=word
   t10: kind=Longword name=longword
-  t11: kind=Error name=MyInt
-  t12: kind=Error name=MyReal
-  t13: kind=Error name=Count
+  t11: kind=Error name=myint
+  t12: kind=Error name=myreal
+  t13: kind=Error name=count
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Count -> y2
-    name MyInt -> y0
-    name MyReal -> y1
+    name count -> y2
     name k -> y5
+    name myint -> y0
+    name myreal -> y1
     name n -> y3
     name writeln -> y6
     name x -> y4

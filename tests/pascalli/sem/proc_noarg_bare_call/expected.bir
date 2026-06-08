@@ -2,14 +2,14 @@ module bucle-module {
   func main(): i32 {
     entry:
       call void @pascal_strings_init()
-      call void @SayHello()
-      call void @SayBye()
+      call void @sayhello()
+      call void @saybye()
       %7 = const.i64 0
       ret.i32 %7
   }
   func pascal_strings_init(): void {
   }
-  func SayHello(): void {
+  func sayhello(): void {
     entry:
       %1 = const.cstr "Hello from bare call"
       %2 = const.i64 20
@@ -24,7 +24,7 @@ module bucle-module {
   }
   func write_newline(): void {
   }
-  func SayBye(): void {
+  func saybye(): void {
     entry:
       %4 = const.cstr "Goodbye from bare call"
       %5 = const.i64 22

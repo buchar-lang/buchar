@@ -43,7 +43,6 @@ facts:
     n12 pascalli::SequenceItemASTNode -> s3
     n13 pascalli::StringASTNode -> s3
   resolvedSymbol:
-    n8 pascalli::IdentifierASTNode -> y2
     n11 pascalli::IdentifierASTNode -> y3
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
@@ -57,7 +56,7 @@ facts:
     n1 pascalli::IdentifierASTNode -> Invalid
     n4 pascalli::IdentifierASTNode -> Invalid
     n7 pascalli::ProcedureCallStatementASTNode -> RValue
-    n8 pascalli::IdentifierASTNode -> RValue
+    n8 pascalli::IdentifierASTNode -> Invalid
     n10 pascalli::ProcedureCallStatementASTNode -> RValue
     n11 pascalli::IdentifierASTNode -> RValue
     n13 pascalli::StringASTNode -> RValue

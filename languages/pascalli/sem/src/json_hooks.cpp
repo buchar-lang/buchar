@@ -13,9 +13,11 @@
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/names.hpp>
+#include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+#include <bucle/langs/pascalli/sem/package.hpp>
 
 #include <string>
 
@@ -254,6 +256,13 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_function_decl_type",
         &::bucle::langs::pascalli::sem::hook_function_decl_type);
+
+    // Hardcoded mode reads the name policy from this registry rather than the
+    // JSON contract, so it stays free of semantic-contract I/O at runtime. The
+    // generated SemanticPackage (sourced from pascalli_sem.json) is the single
+    // source of truth; this just makes it reachable by language key.
+    ::bucle::sem::registerLanguageNamePolicy("pascalli",
+        get_pascalli_semantic_package().namePolicy);
 }
 
 } // namespace bucle::langs::pascalli::sem

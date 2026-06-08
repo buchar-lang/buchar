@@ -32,6 +32,11 @@ reference language for:
 * built-in runtime helper materialization
 * multi-file unit compilation and linkage
 * golden-based semantic, BIR, LLVM IR, and executable stdout validation
+* per-language identifier name-policy flexibility: Pascalli is
+  case-insensitive (traditional Pascal), deliberately contrasting with
+  case-sensitive BUCHAR — a worked example of how a language's compiled-in
+  `SemanticPackage.namePolicy` drives both lexing and symbol-table folding
+  identically across the dynamic and hardcoded pipelines
 
 Work done for Pascalli should remain reusable where the abstraction is real.
 Language-specific Pascal policy belongs in `languages/pascalli/`; reusable

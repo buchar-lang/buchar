@@ -5,7 +5,7 @@ module bucle-module {
       %1 = alloca.ptr()
       %2 = ptr.null.ptr()
       store.ptr(%1, %2)
-      %11 = call ptr @GetMessage()
+      %11 = call ptr @getmessage()
       %12 = arc.retain.ptr(%11)
       %13 = load.ptr(%1)
       arc.release(%13)
@@ -20,7 +20,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func GetMessage(): ptr {
+  func getmessage(): ptr {
     entry:
       %3 = alloca.ptr()
       %4 = ptr.null.ptr()

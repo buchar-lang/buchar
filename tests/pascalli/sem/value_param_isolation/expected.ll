@@ -18,7 +18,7 @@ entry:
   %0 = alloca i64, align 8
   store i64 5, ptr %0, align 4
   %1 = load i64, ptr %0, align 4
-  call void @TryModify(i64 %1)
+  call void @trymodify(i64 %1)
   %2 = load i64, ptr %0, align 4
   call void @write_i64(i64 %2)
   call void @write_newline()
@@ -40,7 +40,7 @@ exit:                                             ; preds = %do_reg, %entry
   ret void
 }
 
-define void @TryModify(i64 %0) {
+define void @trymodify(i64 %0) {
 entry:
   %1 = alloca i64, align 8
   store i64 %0, ptr %1, align 4

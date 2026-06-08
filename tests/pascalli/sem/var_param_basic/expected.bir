@@ -6,7 +6,7 @@ module bucle-module {
       %6 = const.i64 10
       store.i64(%5, %6)
       %7 = load.i64(%5)
-      call void @Increment(%5)
+      call void @increment(%5)
       %8 = load.i64(%5)
       call void @write_i64(%8)
       call void @write_newline()
@@ -15,7 +15,7 @@ module bucle-module {
   }
   func pascal_strings_init(): void {
   }
-  func Increment(): void {
+  func increment(): void {
     entry:
       %1 = arg 0
       %2 = load.i64(%1)

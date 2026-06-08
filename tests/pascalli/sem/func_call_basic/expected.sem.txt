@@ -15,7 +15,7 @@ types:
   t11: kind=Function name=function params=[t2, t2, t2]
 scopes:
   s0: kind=Global parent=- owner=n0
-    name Add -> y1
+    name add -> y1
     name r -> y0
     name writeln -> y4
   s1: kind=Routine parent=s0 owner=n10
