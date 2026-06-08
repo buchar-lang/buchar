@@ -789,8 +789,11 @@ void impl_buchar_lower_def_fn(
   C.B.positionAtEnd(&fnEntry);
 
   // Return slot
+  // NOTE: Builder::typeVoid() allocates a fresh Type instance on every call
+  // (no interning), so `retBirType != C.B.typeVoid()` is a pointer-identity
+  // comparison that is always true. Compare by `kind` instead.
   C.resultType = retSemType;
-  if (retBirType != C.B.typeVoid()) {
+  if (retBirType->kind != ::bucle::bir::TypeKind::Void) {
     C.resultSlot = C.B.alloca_ty(retBirType);
   } else {
     C.resultSlot = kNoValue;
@@ -811,7 +814,7 @@ void impl_buchar_lower_def_fn(
 
   // Default return
   if (!has_terminator(C.B.BB)) {
-    if (C.resultSlot != kNoValue && retBirType != C.B.typeVoid())
+    if (C.resultSlot != kNoValue && retBirType->kind != ::bucle::bir::TypeKind::Void)
       C.B.ret_val(retBirType, C.B.load_ty(retBirType, C.resultSlot));
     else
       C.B.ret_void();

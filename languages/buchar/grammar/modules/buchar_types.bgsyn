@@ -91,6 +91,12 @@
             PUSH RA
         }
     ,
+    'void' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'void';
+            PUSH RA
+        }
+    ,
     'int' : {
             CREATE RA PrimitiveTypeASTNode;
             SETA name 'int';

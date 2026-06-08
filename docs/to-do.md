@@ -535,6 +535,86 @@ boundary; full `run_sem.py` and `run_compile.py` parity.
 
 ---
 
+##### BUCHAR-RET - `void` as a declarable return type and `return` strictness (planned, recorded 2026-06-08)
+
+Origin: developer noticed BUCHAR has zero semantic analysis of `return`
+statements (`ReturnASTNode` appears nowhere in `buchar_sem.json`/`json_hooks.cpp`)
+and that `void` is currently an internal-only type used solely as `print`'s
+return type (`builtinReturnTypes`) - it cannot be written in source. Decision
+gate held 2026-06-08: confirmed scope and design choices below before any code
+changes.
+
+Design decisions (confirmed):
+- `void` is extended from a `print`-only internal concept into a real,
+  user-declarable return type: `def f() -> void: ...` becomes valid grammar
+  and semantics. The implicit return type for `def f():` (no `-> T` clause)
+  remains `void` - explicit `-> void` and the omitted clause resolve to the
+  *same* `Type*` (option "(a)": one concept, two spellings; no new
+  type-compatibility surface to design).
+- The `none` type/value concept raised in the same discussion is explicitly
+  **deferred** - out of scope for this phase, to be revisited later as its own
+  decision gate.
+
+Scope (three independent strictness rules, each follows the established
+`hook_call` -> `hook_buchar_check_*` -> `s.sem.errors.push_back(...)` idiom
+already used by e.g. `hook_buchar_check_subscript_assignment_target`):
+
+1. **Grammar - make `void` declarable.** Add a `void` keyword token to the
+   BUCHAR lexer (`languages/buchar/manifest.json` / lexer spec) and a `'void'`
+   alternative to `<type_expr>` producing `PrimitiveTypeASTNode{name:'void'}`
+   (mirrors the existing `'bool'`/`'int'`/... alternatives in
+   `languages/buchar/grammar/modules/buchar_types.bgsyn`); regenerate + submit
+   lexer/parser, rebuild, smoke-test `def f() -> void: ...`.
+
+2. **Missing-`return` reachability check (option 1B - full analysis, not just
+   syntactic presence).** New hook (e.g. `hook_buchar_check_function_returns`)
+   triggered post-order on `DefFunctionDeclASTNode`: walk the `BODY`
+   `StmtItemASTNode`/control-flow chain (`if`/`match`/`while`/...) and verify
+   every reachable path ends in `return` when the declared return type is not
+   `void`. Skip the check entirely when the declared return type is `void`
+   (a void function need not `return`).
+
+3. **`return`-statement type checking (options 2A+B combined).** New hook
+   (e.g. `hook_buchar_check_return_type`) triggered on `ReturnASTNode`: locate
+   the enclosing function by walking the scope-parent chain for the nearest
+   `Scope` with `kind == ScopeKind::Routine` whose `owner` is a
+   `DefFunctionDeclASTNode` (no new side-table needed - `Scope::owner`/`parent`
+   already carry this), then:
+   - declared return type `void`: `return;` (no `VALUE`) is fine; `return <expr>;`
+     is an error ("function declared to return 'void' cannot return a value").
+   - declared return type non-`void`: `return;` is an error ("function declared
+     to return 'X' must return a value"); `return <expr>;` is checked against
+     the declared type via the existing `buchar_types_compatible` /
+     `buchar_report_type_mismatch` helpers (same "type mismatch: cannot
+     initialize 'X' from 'Y'" diagnostic already used by grouped decls and
+     tuple unpacking).
+
+4. **Caller-side assignment type check (option 3A - close the general gap).**
+   `hook_buchar_propagate_name_type` (used by plain `let`/`var` declarations)
+   currently assigns the declared type to the symbol *without* ever calling
+   `buchar_types_compatible`/`buchar_report_type_mismatch` - unlike grouped
+   declarations (`hook_buchar_resolve_grouped_value_types`,
+   `json_hooks.cpp:777-778`) and tuple unpacking (`json_hooks.cpp:858-859`),
+   which already do this check. `let x: int = "str";` is silently accepted
+   today. Extend `hook_buchar_propagate_name_type` (or wire a sibling hook into
+   `let_value_decl_type`/`var_value_decl_type`) to perform the same check, so
+   `let result: int = some_fn_returning_string();` (and any other initializer
+   type mismatch) is caught uniformly - not just function-call results.
+
+Pipeline parity (P6/LA6): every new rule/hook must be exercised through
+`run_sem.py`/`run_compile.py` with goldens captured from the dynamic pipeline;
+both positive cases (`def f() -> void:` compiles and runs) and each new
+diagnostic (missing return, return type mismatch, void-with-value,
+non-void-without-value, caller assignment mismatch) need dedicated test cases
+proving dynamic == hardcoded for both the AST/sem/diagnostic shape and (for the
+positive cases) the executable output.
+
+Tests: new cases under `tests/buchar/sem/` (and `tests/buchar/compile/` for the
+positive `-> void` path) - at minimum one golden per diagnostic plus the
+`def f() -> void:` happy path; bootstrap via `update_golden_sem.py --write-missing`.
+
+---
+
 ### Pascalli language completeness
 
 #### L9c - Unit-level shared global variables (planned, recorded 2026-06-07)

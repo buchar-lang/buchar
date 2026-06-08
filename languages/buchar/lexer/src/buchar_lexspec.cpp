@@ -185,6 +185,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_VOID; d.name="TOK_VOID"; d.spelling="void";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_INT8; d.name="TOK_INT8"; d.spelling="int8";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

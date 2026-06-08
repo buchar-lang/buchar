@@ -129,7 +129,6 @@
         "${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
         //"${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
         //"${workspaceFolder}/languages/pascalli/tests/legacy/sources/pascalli_pass.025.pas"
-        //"${workspaceFolder}/languages/buchar/tests/sources/buchar_pass.008.buchar"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
@@ -194,7 +193,8 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
+        "${workspaceFolder}/local/playground/buchar/experimento_mortale/main.bu"
+        //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,
