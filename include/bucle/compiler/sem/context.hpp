@@ -37,6 +37,12 @@ struct Context {
   // Identifier case policy: true = case-sensitive (Pascalli default).
   // Set by runSemanticPipeline from the language's namePolicy in its sem JSON.
   bool identifiersCaseSensitive = true;
+  // Language-specific names stamped onto integer/real number literals by
+  // impl_sem_infer_number_type_and_const. Sourced from SemanticNamePolicy;
+  // defaults match the neutral category names ("integer"/"real") so languages
+  // that do not register custom names continue to work unchanged.
+  std::string literalIntTypeName  = "integer";
+  std::string literalRealTypeName = "real";
   std::vector<SemDiagnostic> errors;
 
   // Set by the compile engine; used by ModuleResolutionPass to locate unit files.

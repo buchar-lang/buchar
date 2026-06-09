@@ -642,17 +642,32 @@ already used by e.g. `hook_buchar_check_subscript_assignment_target`):
    compile-harness run (72 cases) and PASCALLI `run_sem.py` parity harness both
    OK.
 
-4. **Caller-side assignment type check (option 3A - close the general gap).**
-   `hook_buchar_propagate_name_type` (used by plain `let`/`var` declarations)
-   currently assigns the declared type to the symbol *without* ever calling
-   `buchar_types_compatible`/`buchar_report_type_mismatch` - unlike grouped
-   declarations (`hook_buchar_resolve_grouped_value_types`,
-   `json_hooks.cpp:777-778`) and tuple unpacking (`json_hooks.cpp:858-859`),
-   which already do this check. `let x: int = "str";` is silently accepted
-   today. Extend `hook_buchar_propagate_name_type` (or wire a sibling hook into
-   `let_value_decl_type`/`var_value_decl_type`) to perform the same check, so
-   `let result: int = some_fn_returning_string();` (and any other initializer
-   type mismatch) is caught uniformly - not just function-call results.
+4. **UNBLOCKED — Caller-side assignment type check (option 3A - close the
+   general gap).** The `buchar_types_compatible` gaps that previously blocked
+   this step are now fixed (see infrastructure fix committed 2026-06-09):
+   - Gap 1 (Real literal `"real"` vs declared type `"float"` name mismatch):
+     resolved by making `impl_sem_infer_number_type_and_const` stamp literals
+     with language-specific names from `SemanticNamePolicy.literalIntTypeName`/
+     `literalRealTypeName` (sourced from `namePolicy` in each language's
+     sem.json, baked into generated `semantic_registry.generated.cpp` at codegen
+     time - zero JSON I/O in the hardcoded pipeline). BUCHAR declares `"int"` /
+     `"float"`; PASCALLI keeps `"integer"` / `"real"`. The `Integer&&Integer`
+     shortcut in `buchar_types_compatible` was removed as now redundant.
+   - Gap 2 (numeric literal → PhysicalQuantity coercion): resolved by adding
+     an explicit `PhysicalQuantity ← Integer/Real → true` rule in
+     `buchar_types_compatible` (before the kind-gate), consistent with the
+     language-semantics decision that a bare numeric literal takes on its
+     declared unit by contract.
+   - Gap 3 (tuple cascade from Gap 1): resolved by Gap 1 fix.
+   Full harness (`run_sem.py`): OK after the infrastructure fix.
+
+   **Remaining work**: implement the step 4 check itself: extend
+   `hook_buchar_propagate_name_type` (or wire a sibling hook into
+   `let_value_decl_type`/`var_value_decl_type`) to call
+   `buchar_types_compatible`/`buchar_report_type_mismatch`, so
+   `let x: int = "str";` and any other initializer type mismatch is caught
+   uniformly. Test with new goldens proving both the diagnostic (expect_error)
+   and the happy path (typed/inferred declarations compile and run).
 
 Pipeline parity (P6/LA6): every new rule/hook must be exercised through
 `run_sem.py`/`run_compile.py` with goldens captured from the dynamic pipeline;

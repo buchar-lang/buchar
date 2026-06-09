@@ -24,6 +24,16 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
   pm.configureForLanguage(options.languageKey);
   if (!options.sourceFilePath.empty())
     pm.semanticContext().sourceFilePath = options.sourceFilePath;
+  // Populate literal type names BEFORE passes run so number-type inference
+  // (impl_sem_infer_number_type_and_const) stamps literals with the correct
+  // language-specific names from the start. The hardcoded pipeline reads these
+  // from the compiled-in registry — zero JSON I/O at runtime.
+  // Note: identifiersCaseSensitive is set on result.sem as post-pass metadata
+  // for the lowering pipeline; it does not need to be set here.
+  if (const auto* policy = findLanguageNamePolicy(options.languageKey)) {
+    pm.semanticContext().literalIntTypeName  = policy->literalIntTypeName;
+    pm.semanticContext().literalRealTypeName = policy->literalRealTypeName;
+  }
   for (const auto& name : options.astPasses) {
     if (name.empty()) continue;
     (void)pm.addASTByName(name);
@@ -31,9 +41,7 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
   if (!pm.runOnAST(root)) return false;
 
   result.sem = pm.takeSemanticContext();
-  // Hardcoded mode has no semantic-contract I/O dependency at runtime: the
-  // language's compiled-in name policy (registered from its generated
-  // SemanticPackage during language init) is the source of truth here.
+  // Set post-pass metadata for the lowering pipeline.
   if (const auto* policy = findLanguageNamePolicy(options.languageKey))
     result.sem.identifiersCaseSensitive = policy->caseSensitive;
   result.error.clear();
@@ -112,12 +120,22 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     result.sem.dimScales     = std::move(pre.dimScales);
   }
 
+  // Populate literal type names BEFORE interpretSemanticPackage so the
+  // save/restore block in the interpreter survives the `sem = {}` reset and
+  // number-type inference uses the correct language-specific names. The
+  // post-call overwrite is kept as a safety net for any post-reset paths.
+  result.sem.identifiersCaseSensitive = package.namePolicy.caseSensitive;
+  result.sem.literalIntTypeName       = package.namePolicy.literalIntTypeName;
+  result.sem.literalRealTypeName      = package.namePolicy.literalRealTypeName;
   if (!interpretSemanticPackage(package, root, result.sem, executionOrder, err)) {
     result.error = err;
     return false;
   }
   if (result.sem.languageKey.empty()) result.sem.languageKey = options.languageKey;
+  // Re-assert after interpret in case the reset wiped them (belt-and-suspenders).
   result.sem.identifiersCaseSensitive = package.namePolicy.caseSensitive;
+  result.sem.literalIntTypeName       = package.namePolicy.literalIntTypeName;
+  result.sem.literalRealTypeName      = package.namePolicy.literalRealTypeName;
   result.error.clear();
   return true;
 }

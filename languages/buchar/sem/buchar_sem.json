@@ -28,7 +28,9 @@
   },
   "namePolicy": {
     "caseSensitive": true,
-    "canonicalization": "ascii"
+    "canonicalization": "ascii",
+    "literalIntTypeName": "int",
+    "literalRealTypeName": "float"
   },
   "builtinTypes": [
     "error",

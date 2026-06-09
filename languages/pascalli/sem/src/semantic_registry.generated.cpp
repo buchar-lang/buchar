@@ -8,11 +8,18 @@
 // Regenerate: bucle gen init --language pascalli
 
 #include <bucle/langs/pascalli/sem/semantic_registry.generated.hpp>
+#include <bucle/compiler/sem/package.hpp>
 #include "bucle/langs/pascalli/sem/json_hooks.hpp"
 
 namespace bucle::langs::pascalli::sem {
 
 void register_pascalli_semantic_extensions() {
+  ::bucle::sem::registerLanguageNamePolicy("pascalli", {
+    /*caseSensitive*/      false,
+    /*canonicalization*/   "ascii",
+    /*literalIntTypeName*/ "integer",
+    /*literalRealTypeName*/"real"
+  });
   registerPascalliSemExtensions();
 }
 

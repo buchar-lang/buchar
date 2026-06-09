@@ -675,8 +675,12 @@ static bool buchar_types_compatible(
     if (expected->kind == ::bucle::sem::TypeKind::Error
         || actual->kind == ::bucle::sem::TypeKind::Error) return true;
     if (expected == actual) return true;
-    if (expected->kind == ::bucle::sem::TypeKind::Integer
-        && actual->kind == ::bucle::sem::TypeKind::Integer)
+    // A numeric literal (integer or real kind) is generically correct as an
+    // initializer for a PhysicalQuantity slot: the magnitude is dimensionless
+    // and takes on the declared unit by contract (Gap 2 fix).
+    if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+        && (actual->kind == ::bucle::sem::TypeKind::Integer
+            || actual->kind == ::bucle::sem::TypeKind::Real))
         return true;
     if (expected->kind != actual->kind) return false;
     if (expected->name != actual->name) return false;
@@ -1681,13 +1685,6 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_return_type",
         &hook_buchar_check_return_type);
-
-    // Hardcoded mode reads the name policy from this registry rather than the
-    // JSON contract, so it stays free of semantic-contract I/O at runtime. The
-    // generated SemanticPackage (sourced from buchar_sem.json) is the single
-    // source of truth; this just makes it reachable by language key.
-    ::bucle::sem::registerLanguageNamePolicy("buchar",
-        get_buchar_semantic_package().namePolicy);
 }
 
 } // namespace bucle::langs::buchar::sem

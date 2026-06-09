@@ -134,6 +134,8 @@ bool loadSemanticPackage(const nlohmann::json& source,
     const auto& namePolicy = source["namePolicy"];
     out.namePolicy.caseSensitive = namePolicy.value("caseSensitive", true);
     out.namePolicy.canonicalization = namePolicy.value("canonicalization", "ascii");
+    out.namePolicy.literalIntTypeName  = namePolicy.value("literalIntTypeName",  "integer");
+    out.namePolicy.literalRealTypeName = namePolicy.value("literalRealTypeName", "real");
   }
 
   out.builtinTypes = string_array(source.value("builtinTypes", Json::array()));

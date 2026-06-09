@@ -661,18 +661,32 @@ static std::string emit_sem_registry_wrapper(const InitEmitOptions& opt) {
                               + "\\sem\\src\\semantic_registry.generated.cpp";
 
   std::string hookHeader, hookRegistrar;
+  // Name-policy values to bake into the generated C++ registration call.
+  // Read from the sem JSON at code-generation time so the hardcoded pipeline
+  // requires zero JSON parsing at runtime for these fields.
+  bool   policyCs        = true;
+  std::string policyCan  = "ascii";
+  std::string policyLitInt  = "integer";
+  std::string policyLitReal = "real";
   if (opt.manifest.contains("sem") && opt.manifest.at("sem").contains("main")
       && opt.manifest.at("sem").at("main").is_string())
   {
     nlohmann::json semJson;
-    if (load_json_file(opt.manifest.at("sem").at("main").get<std::string>(), semJson)
-        && semJson.contains("extensions") && semJson.at("extensions").is_object())
-    {
-      const auto& ext = semJson.at("extensions");
-      if (ext.contains("hookHeader")    && ext.at("hookHeader").is_string())
-        hookHeader    = ext.at("hookHeader").get<std::string>();
-      if (ext.contains("hookRegistrar") && ext.at("hookRegistrar").is_string())
-        hookRegistrar = ext.at("hookRegistrar").get<std::string>();
+    if (load_json_file(opt.manifest.at("sem").at("main").get<std::string>(), semJson)) {
+      if (semJson.contains("extensions") && semJson.at("extensions").is_object()) {
+        const auto& ext = semJson.at("extensions");
+        if (ext.contains("hookHeader")    && ext.at("hookHeader").is_string())
+          hookHeader    = ext.at("hookHeader").get<std::string>();
+        if (ext.contains("hookRegistrar") && ext.at("hookRegistrar").is_string())
+          hookRegistrar = ext.at("hookRegistrar").get<std::string>();
+      }
+      if (semJson.contains("namePolicy") && semJson.at("namePolicy").is_object()) {
+        const auto& np = semJson.at("namePolicy");
+        policyCs       = np.value("caseSensitive",      true);
+        policyCan      = np.value("canonicalization",   "ascii");
+        policyLitInt   = np.value("literalIntTypeName",  "integer");
+        policyLitReal  = np.value("literalRealTypeName", "real");
+      }
     }
   }
 
@@ -683,12 +697,21 @@ static std::string emit_sem_registry_wrapper(const InitEmitOptions& opt) {
   os << "// Regenerate: bucle gen init --language " << lang << "\n\n";
   os << "#include <bucle/langs/" << lang
      << "/sem/semantic_registry.generated.hpp>\n";
+  os << "#include <bucle/compiler/sem/package.hpp>\n";
   if (!hookHeader.empty())
     os << "#include \"" << hookHeader << "\"\n";
   else
     os << "// No hookHeader declared in extensions block.\n";
   os << "\nnamespace bucle::langs::" << lang << "::sem {\n\n";
   os << "void register_" << lang << "_semantic_extensions() {\n";
+  // Name policy registration: values are baked in at code-generation time so
+  // the hardcoded pipeline reads a plain C++ struct with no JSON I/O at runtime.
+  os << "  ::bucle::sem::registerLanguageNamePolicy(" << ::bucle::gen::cxx_string_literal(lang) << ", {\n";
+  os << "    /*caseSensitive*/      " << (policyCs ? "true" : "false") << ",\n";
+  os << "    /*canonicalization*/   " << ::bucle::gen::cxx_string_literal(policyCan) << ",\n";
+  os << "    /*literalIntTypeName*/ " << ::bucle::gen::cxx_string_literal(policyLitInt) << ",\n";
+  os << "    /*literalRealTypeName*/" << ::bucle::gen::cxx_string_literal(policyLitReal) << "\n";
+  os << "  });\n";
   if (!hookRegistrar.empty())
     os << "  " << hookRegistrar << "();\n";
   os << "}\n\n";

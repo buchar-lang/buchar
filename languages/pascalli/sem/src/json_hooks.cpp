@@ -257,12 +257,6 @@ void registerPascalliSemExtensions() {
         "hook_function_decl_type",
         &::bucle::langs::pascalli::sem::hook_function_decl_type);
 
-    // Hardcoded mode reads the name policy from this registry rather than the
-    // JSON contract, so it stays free of semantic-contract I/O at runtime. The
-    // generated SemanticPackage (sourced from pascalli_sem.json) is the single
-    // source of truth; this just makes it reachable by language key.
-    ::bucle::sem::registerLanguageNamePolicy("pascalli",
-        get_pascalli_semantic_package().namePolicy);
 }
 
 } // namespace bucle::langs::pascalli::sem

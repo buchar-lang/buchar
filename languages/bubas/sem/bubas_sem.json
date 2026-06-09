@@ -11,7 +11,9 @@
 
   "namePolicy": {
     "caseSensitive": false,
-    "canonicalization": "ascii"
+    "canonicalization": "ascii",
+    "literalIntTypeName": "integer",
+    "literalRealTypeName": "real"
   },
   "passes": []
 }

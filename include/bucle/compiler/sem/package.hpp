@@ -17,6 +17,14 @@ namespace bucle::sem {
 struct SemanticNamePolicy {
   bool caseSensitive = true;
   std::string canonicalization = "ascii";
+  // Language-specific names for the abstract literal type categories produced
+  // by impl_sem_infer_number_type_and_const. Defaults to the neutral category
+  // names ("integer", "real") which happen to be PASCALLI's actual type names.
+  // Each language that uses different concrete names (e.g. BUCHAR: "int"/"float")
+  // registers its own values here so literals are stamped with the right name
+  // from the start — no name-mismatch patching needed downstream.
+  std::string literalIntTypeName  = "integer";
+  std::string literalRealTypeName = "real";
 };
 
 struct SemanticOperand {

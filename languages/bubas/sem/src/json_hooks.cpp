@@ -33,7 +33,12 @@ void registerBubasSemExtensions() {
     // (`sem.enabled: true` + `bucle gen`/`submit --what sem`) and source this
     // from get_bubas_semantic_package().namePolicy the same way BUCHAR and
     // PASCALLI do — see registerBucharSemExtensions() / registerPascalliSemExtensions().
-    ::bucle::sem::registerLanguageNamePolicy("bubas", {/*caseSensitive=*/false, "ascii"});
+    ::bucle::sem::registerLanguageNamePolicy("bubas", {
+        /*caseSensitive*/      false,
+        /*canonicalization*/   "ascii",
+        /*literalIntTypeName*/ "integer",
+        /*literalRealTypeName*/"real"
+    });
 }
 
 } // namespace bucle::langs::bubas::sem

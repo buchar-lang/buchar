@@ -272,11 +272,15 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
   const bool isIntegral = (std::floor(d) == d) && !hasDecimalPoint;
   ConstValue cv;
   if (isIntegral) {
-    helpers::setBuiltinType(s.sem, s.currentNode, "integer");
+    const std::string& intName = s.sem.literalIntTypeName.empty()
+                                     ? "integer" : s.sem.literalIntTypeName;
+    helpers::setBuiltinType(s.sem, s.currentNode, intName);
     cv.kind     = ConstValue::Kind::Int;
     cv.intValue = static_cast<long long>(d);
   } else {
-    helpers::setBuiltinType(s.sem, s.currentNode, "real");
+    const std::string& realName = s.sem.literalRealTypeName.empty()
+                                      ? "real" : s.sem.literalRealTypeName;
+    helpers::setBuiltinType(s.sem, s.currentNode, realName);
     cv.kind      = ConstValue::Kind::Real;
     cv.realValue = d;
   }

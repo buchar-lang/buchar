@@ -8,11 +8,18 @@
 // Regenerate: bucle gen init --language bubas
 
 #include <bucle/langs/bubas/sem/semantic_registry.generated.hpp>
+#include <bucle/compiler/sem/package.hpp>
 #include "bucle/langs/bubas/sem/json_hooks.hpp"
 
 namespace bucle::langs::bubas::sem {
 
 void register_bubas_semantic_extensions() {
+  ::bucle::sem::registerLanguageNamePolicy("bubas", {
+    /*caseSensitive*/      false,
+    /*canonicalization*/   "ascii",
+    /*literalIntTypeName*/ "integer",
+    /*literalRealTypeName*/"real"
+  });
   registerBubasSemExtensions();
 }
 

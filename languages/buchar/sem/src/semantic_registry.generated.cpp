@@ -8,11 +8,18 @@
 // Regenerate: bucle gen init --language buchar
 
 #include <bucle/langs/buchar/sem/semantic_registry.generated.hpp>
+#include <bucle/compiler/sem/package.hpp>
 #include "bucle/langs/buchar/sem/json_hooks.hpp"
 
 namespace bucle::langs::buchar::sem {
 
 void register_buchar_semantic_extensions() {
+  ::bucle::sem::registerLanguageNamePolicy("buchar", {
+    /*caseSensitive*/      true,
+    /*canonicalization*/   "ascii",
+    /*literalIntTypeName*/ "int",
+    /*literalRealTypeName*/"float"
+  });
   registerBucharSemExtensions();
 }
 

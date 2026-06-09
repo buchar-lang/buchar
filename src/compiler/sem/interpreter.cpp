@@ -647,13 +647,22 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeDimSystems    = std::move(sem.dimSystems);
   auto bridgeDimVectors    = std::move(sem.dimVectors);
   auto bridgeDimScales     = std::move(sem.dimScales);
-  const std::string savedSourceFilePath = sem.sourceFilePath;
+  const std::string savedSourceFilePath    = sem.sourceFilePath;
+  // Literal type names must survive the reset so number-type inference inside
+  // the JSON-driven passes stamps literals with the correct language-specific
+  // names (e.g. "int"/"float" for BUCHAR, "integer"/"real" for PASCALLI).
+  // Rule P2: save before reset, restore after.
+  const std::string savedLiteralIntTypeName  = sem.literalIntTypeName;
+  const std::string savedLiteralRealTypeName = sem.literalRealTypeName;
 
   sem = {};  // Full context reset for a clean JSON-driven interpretation pass.
 
-  // Restore: source path, owned objects, and unit metadata so bindIdentifier
-  // can resolve imported unit symbols during the JSON name-resolution pass.
-  sem.sourceFilePath = savedSourceFilePath;
+  // Restore: source path, literal type names, owned objects, and unit metadata
+  // so bindIdentifier can resolve imported unit symbols during the JSON
+  // name-resolution pass.
+  sem.sourceFilePath    = savedSourceFilePath;
+  sem.literalIntTypeName  = savedLiteralIntTypeName;
+  sem.literalRealTypeName = savedLiteralRealTypeName;
   for (auto& s : bridgeScopes)  sem.scopes.push_back(std::move(s));
   for (auto& s : bridgeSymbols) sem.symbols.push_back(std::move(s));
   for (auto& t : bridgeTypes)   sem.types.push_back(std::move(t));
