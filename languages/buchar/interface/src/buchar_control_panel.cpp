@@ -30,16 +30,17 @@ static void register_buchar_language() {
   ::bucle::lowering::registerAstToBirLowerer(
       "buchar", &buchar_lower_ast_to_bir_entrypoint);
 
-  ::bucle::passes::registerAstPassAlias("buchar", "resolve-uses",     "BucharModuleResolutionAST");
-  ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",     "BucharBuildScopesAST");
-  ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",    "BucharCollectDeclsAST");
-  ::bucle::passes::registerAstPassAlias("buchar", "resolve-names",    "BucharResolveNamesAST");
-  ::bucle::passes::registerAstPassAlias("buchar", "resolve-builtins", "BucharResolveBuiltinsAST");
-  ::bucle::passes::registerAstPassAlias("buchar", "resolve-types",    "BucharResolveTypesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-uses",        "BucharModuleResolutionAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",        "BucharBuildScopesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",       "BucharCollectDeclsAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-names",       "BucharResolveNamesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "check-forward-refs",  "BucharCheckForwardRefsAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-builtins",    "BucharResolveBuiltinsAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "resolve-types",       "BucharResolveTypesAST");
 
   ::bucle::passes::registerDefaultAstPassPlan("buchar", {
       "resolve-uses", "build-scopes", "collect-decls", "resolve-names",
-      "resolve-builtins", "resolve-types"
+      "check-forward-refs", "resolve-builtins", "resolve-types"
   });
 }
 

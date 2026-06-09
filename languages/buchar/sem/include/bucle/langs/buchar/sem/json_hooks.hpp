@@ -114,6 +114,14 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);
 
+// BUCHAR-DIM3: forward-reference and self-reference detection for variable decls.
+// Walks the AST from the ProgramASTNode, stamps declOrder on Variable symbols as
+// their declaration nodes are reached (preorder), and reports an error when an
+// identifier is resolved to a Variable whose declOrder has not been set yet (forward
+// reference) or whose declOrder is set but the symbol is still being initialised
+// (self-reference).
+void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

@@ -285,6 +285,38 @@ static bool buchar_resolve_names_walk(
   return true;
 }
 
+static bool buchar_check_forward_refs_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: check_variable_forward_refs
+  if (nmatch(node, "ProgramASTNode")) {
+      hook_buchar_check_forward_refs(_s);
+      return true;
+  }
+  return true;
+}
+
+static bool buchar_check_forward_refs_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_check_forward_refs_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_check_forward_refs_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
 static bool buchar_resolve_builtins_process(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
@@ -544,6 +576,21 @@ public:
   }
 };
 
+class BucharCheckForwardRefsAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharCheckForwardRefsAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_check_forward_refs_walk(root, sem, nullptr);
+  }
+};
+
 class BucharResolveBuiltinsAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "BucharResolveBuiltinsAST"; }
@@ -586,6 +633,9 @@ void register_buchar_semantic_passes() {
   ::bucle::passes::registerAstPassFactory(
     "BucharResolveNamesAST",
     []() { return std::make_unique<BucharResolveNamesAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharCheckForwardRefsAST",
+    []() { return std::make_unique<BucharCheckForwardRefsAST>(); });
   ::bucle::passes::registerAstPassFactory(
     "BucharResolveBuiltinsAST",
     []() { return std::make_unique<BucharResolveBuiltinsAST>(); });

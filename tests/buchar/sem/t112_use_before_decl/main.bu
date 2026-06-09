@@ -1,0 +1,4 @@
+let x: float = k / m;
+let k: float = 4.0;
+let m: float = 1.0;
+print(x);

@@ -1823,6 +1823,199 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
     }
 }
 
+// ── BUCHAR-DIM3: forward/self-reference check helpers ────────────────────────
+
+static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {
+    std::string typeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), typeName);
+    if (typeName == expected) return true;
+    const std::string needle = std::string("::") + expected;
+    return typeName.size() >= needle.size() &&
+           typeName.compare(typeName.size() - needle.size(),
+                            needle.size(), needle) == 0;
+}
+
+static const ::bucle::ast::BaseASTNode* fwd_child(
+    const ::bucle::ast::BaseASTNode& n, const char* field) {
+    const ::bucle::ast::BaseASTNode* ch = nullptr;
+    n.getField(field, ch);
+    return ch;
+}
+
+static void fwd_collect_children(
+    const ::bucle::ast::BaseASTNode& n,
+    std::vector<const ::bucle::ast::BaseASTNode*>& out) {
+    for (const auto& fd : n.getFieldDescriptors()) {
+        ::bucle::ast::FieldRole role = fd.role;
+        if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+            role = ::bucle::ast::FieldRole::Child;
+        if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+        void* raw = nullptr;
+        if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&n), raw) || !raw)
+            continue;
+        out.push_back(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
+    }
+}
+
+// Forward declaration — fwd_stamp_and_walk calls check_forward_refs_walk.
+static void check_forward_refs_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    int& nextOrder,
+    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress);
+
+// Stamp declOrder on the Variable symbol named by nameField, add it to
+// inProgress, recurse each of childFields, then remove it from inProgress.
+static void fwd_stamp_and_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    int& nextOrder,
+    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress,
+    const char* nameField,
+    std::initializer_list<const char*> childFields) {
+    const auto* nameNode = fwd_child(node, nameField);
+    ::bucle::sem::Symbol* sym = nullptr;
+    if (nameNode) {
+        auto it = sem.resolvedSymbol.find(nameNode);
+        if (it != sem.resolvedSymbol.end() && it->second &&
+            it->second->kind == ::bucle::sem::SymbolKind::Variable)
+            sym = const_cast<::bucle::sem::Symbol*>(it->second);
+    }
+    if (sym && sym->declOrder < 0) sym->declOrder = nextOrder++;
+    if (sym) inProgress.insert(sym);
+    for (const char* cf : childFields) {
+        const auto* ch = fwd_child(node, cf);
+        if (ch) check_forward_refs_walk(*ch, sem, nextOrder, inProgress);
+    }
+    if (sym) inProgress.erase(sym);
+}
+
+static void check_forward_refs_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    int& nextOrder,
+    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress) {
+
+    // let/var value declarations — stamp before visiting TYPE and VALUE.
+    if (fwd_nmatch(node, "LetValueDeclASTNode") ||
+        fwd_nmatch(node, "VarValueDeclASTNode")) {
+        fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME", {"TYPE", "VALUE"});
+        return;
+    }
+
+    // let symbolic declarations — same pattern over FORMALS, RESULT_TYPE, BODY.
+    if (fwd_nmatch(node, "LetSymbolicDeclASTNode")) {
+        fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME",
+                           {"FORMALS", "RESULT_TYPE", "BODY"});
+        return;
+    }
+
+    // for loop — loop variable is in scope for BODY but not for RANGE.
+    if (fwd_nmatch(node, "ForASTNode")) {
+        const auto* nameNode = fwd_child(node, "NAME");
+        ::bucle::sem::Symbol* sym = nullptr;
+        if (nameNode) {
+            auto it = sem.resolvedSymbol.find(nameNode);
+            if (it != sem.resolvedSymbol.end() && it->second &&
+                it->second->kind == ::bucle::sem::SymbolKind::Variable)
+                sym = const_cast<::bucle::sem::Symbol*>(it->second);
+        }
+        if (sym && sym->declOrder < 0) sym->declOrder = nextOrder++;
+        if (sym) inProgress.insert(sym);
+        const auto* rangeNode = fwd_child(node, "RANGE");
+        if (rangeNode) check_forward_refs_walk(*rangeNode, sem, nextOrder, inProgress);
+        if (sym) inProgress.erase(sym);
+        const auto* bodyNode = fwd_child(node, "BODY");
+        if (bodyNode) check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress);
+        return;
+    }
+
+    // Tuple unpack declaration — stamp all targets before visiting VALUE.
+    if (fwd_nmatch(node, "TupleUnpackASTNode")) {
+        std::string decl;
+        node.getFieldStr("declare", decl);
+        std::vector<::bucle::sem::Symbol*> declaredSyms;
+        if (decl == "true") {
+            const ::bucle::ast::BaseASTNode* targetsHead = nullptr;
+            node.getField("TARGETS", targetsHead);
+            for (const auto* item : collect_seq_items(targetsHead)) {
+                if (!item) continue;
+                auto it = sem.resolvedSymbol.find(item);
+                if (it != sem.resolvedSymbol.end() && it->second &&
+                    it->second->kind == ::bucle::sem::SymbolKind::Variable) {
+                    auto* s = const_cast<::bucle::sem::Symbol*>(it->second);
+                    if (s->declOrder < 0) s->declOrder = nextOrder++;
+                    inProgress.insert(s);
+                    declaredSyms.push_back(s);
+                }
+            }
+        }
+        const auto* typeNode  = fwd_child(node, "TYPE");
+        const auto* valueNode = fwd_child(node, "VALUE");
+        if (typeNode)  check_forward_refs_walk(*typeNode,  sem, nextOrder, inProgress);
+        if (valueNode) check_forward_refs_walk(*valueNode, sem, nextOrder, inProgress);
+        for (auto* s : declaredSyms) inProgress.erase(s);
+        return;
+    }
+
+    // Grouped value declaration — stamp all names before visiting VALUES.
+    if (fwd_nmatch(node, "GroupedValueDeclASTNode")) {
+        std::vector<::bucle::sem::Symbol*> declaredSyms;
+        const ::bucle::ast::BaseASTNode* namesHead = nullptr;
+        node.getField("NAMES", namesHead);
+        for (const auto* item : collect_seq_items(namesHead)) {
+            if (!item) continue;
+            auto it = sem.resolvedSymbol.find(item);
+            if (it != sem.resolvedSymbol.end() && it->second &&
+                it->second->kind == ::bucle::sem::SymbolKind::Variable) {
+                auto* s = const_cast<::bucle::sem::Symbol*>(it->second);
+                if (s->declOrder < 0) s->declOrder = nextOrder++;
+                inProgress.insert(s);
+                declaredSyms.push_back(s);
+            }
+        }
+        const auto* typeNode   = fwd_child(node, "TYPE");
+        const auto* valuesNode = fwd_child(node, "VALUES");
+        if (typeNode)   check_forward_refs_walk(*typeNode,   sem, nextOrder, inProgress);
+        if (valuesNode) check_forward_refs_walk(*valuesNode, sem, nextOrder, inProgress);
+        for (auto* s : declaredSyms) inProgress.erase(s);
+        return;
+    }
+
+    // Identifier use — check declOrder and inProgress.
+    if (fwd_nmatch(node, "IdentifierASTNode")) {
+        auto it = sem.resolvedSymbol.find(&node);
+        if (it != sem.resolvedSymbol.end() && it->second &&
+            it->second->kind == ::bucle::sem::SymbolKind::Variable) {
+            const ::bucle::sem::Symbol* sym = it->second;
+            if (sym->isExternal) return;
+            if (sym->declOrder < 0) {
+                ::bucle::sem::helpers::addDiagnostic(sem, &node,
+                    "use of '" + sym->name + "' before its declaration");
+            } else if (inProgress.count(sym)) {
+                ::bucle::sem::helpers::addDiagnostic(sem, &node,
+                    "use of '" + sym->name + "' in its own initializer");
+            }
+        }
+        return;
+    }
+
+    // General case — recurse all children.
+    std::vector<const ::bucle::ast::BaseASTNode*> children;
+    fwd_collect_children(node, children);
+    for (const auto* ch : children)
+        check_forward_refs_walk(*ch, sem, nextOrder, inProgress);
+}
+
+void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    int nextOrder = 0;
+    std::unordered_set<const ::bucle::sem::Symbol*> inProgress;
+    check_forward_refs_walk(*s.currentNode, s.sem, nextOrder, inProgress);
+}
+
+// ── End BUCHAR-DIM3 ───────────────────────────────────────────────────────────
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1929,6 +2122,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_record_construct",
         &hook_buchar_resolve_record_construct);
+    // BUCHAR-DIM3 forward/self-reference check
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_forward_refs",
+        &hook_buchar_check_forward_refs);
 }
 
 } // namespace bucle::langs::buchar::sem

@@ -1362,6 +1362,50 @@
       ]
     },
     {
+      "name": "check_forward_refs",
+      "kind": "binding",
+      "requires": [
+        "resolve_names"
+      ],
+      "reads": [
+        "resolvedSymbol"
+      ],
+      "writes": [],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "check_variable_forward_refs",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_forward_refs"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "resolve_builtins",
       "kind": "binding",
       "requires": [

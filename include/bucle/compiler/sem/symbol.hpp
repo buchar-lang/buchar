@@ -39,6 +39,11 @@ struct Symbol {
   bool isExternal = false;
   bool isForward = false;
   ParamMode paramMode = ParamMode::Value;
+
+  // Set by check_forward_refs pass (BUCHAR-DIM3).
+  // -1 = declaration not yet reached in program order.
+  // >= 0 = declaration order stamp (set when the pass first visits the decl node).
+  int declOrder = -1;
 };
 
 } // namespace bucle::sem
