@@ -27,6 +27,14 @@
 
 namespace bucle::langs::buchar::sem {
 
+// Forward declarations for helpers defined later in this file.
+static bool buchar_types_compatible(const ::bucle::sem::Type* expected,
+                                    const ::bucle::sem::Type* actual);
+static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
+                                        const ::bucle::ast::BaseASTNode* node,
+                                        const ::bucle::sem::Type* expected,
+                                        const ::bucle::sem::Type* actual);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_propagate_name_type
 //
@@ -47,13 +55,13 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* typeNode = nullptr;
     s.currentNode->getField("TYPE", typeNode);
     const ::bucle::sem::Type* t = nullptr;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("VALUE", valueNode);
     if (typeNode) {
         auto tit = s.sem.resolvedType.find(typeNode);
         if (tit != s.sem.resolvedType.end()) t = tit->second;
     } else {
         // Type-inferred (:= form): infer from the VALUE expression.
-        const ::bucle::ast::BaseASTNode* valueNode = nullptr;
-        s.currentNode->getField("VALUE", valueNode);
         if (valueNode) {
             auto vit = s.sem.resolvedType.find(valueNode);
             if (vit != s.sem.resolvedType.end()) t = vit->second;
@@ -72,6 +80,16 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             && !s.sem.usingInventoryStack.empty()) {
             s.sem.usingInventoryStack.back().push_back(sym);
         }
+    }
+    // Type-compatibility check: only for typed declarations (typeNode present)
+    // that also have an initializer value. Type-inferred (:= form) and
+    // parameter declarations (no VALUE) are intentionally excluded.
+    if (typeNode && valueNode) {
+        auto vit = s.sem.resolvedType.find(valueNode);
+        const ::bucle::sem::Type* valueType =
+            (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+        if (!buchar_types_compatible(t, valueType))
+            buchar_report_type_mismatch(s, valueNode, t, valueType);
     }
 }
 
@@ -683,16 +701,20 @@ static bool buchar_types_compatible(
             || actual->kind == ::bucle::sem::TypeKind::Real))
         return true;
     if (expected->kind != actual->kind) return false;
+    // Physical quantities are compatible when they share the same dimensional
+    // vector, scale, and array size — regardless of their surface names.
+    // A named unit ('joule') and an anonymous compound ('quantity[kg*m^2*s^-2]')
+    // with identical dimensions are assignment-compatible.
+    if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        return expected->dimVec == actual->dimVec
+            && std::abs(expected->scale - actual->scale) < 1e-12
+            && expected->arraySize == actual->arraySize;
+    }
     if (expected->name != actual->name) return false;
     if (expected->params.size() != actual->params.size()) return false;
     for (std::size_t i = 0; i < expected->params.size(); ++i) {
         if (!buchar_types_compatible(expected->params[i], actual->params[i]))
             return false;
-    }
-    if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
-        return expected->dimVec == actual->dimVec
-            && std::abs(expected->scale - actual->scale) < 1e-12
-            && expected->arraySize == actual->arraySize;
     }
     return true;
 }
