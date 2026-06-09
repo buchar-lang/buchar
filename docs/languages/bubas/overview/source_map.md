@@ -5,7 +5,7 @@ This page is the first source-of-truth index for BUBAS-specific work.
 ## Status Sources
 
 * `docs/done.md` - completed BUBAS and shared infrastructure work
-* `docs/to-do.md` - remaining BUBAS work and risks
+* `docs/todo.md` - remaining BUBAS work and risks
 
 ## Language Tree
 

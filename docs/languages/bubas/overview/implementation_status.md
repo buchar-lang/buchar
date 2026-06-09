@@ -8,7 +8,7 @@ remaining open items are string slice and string array operations (`t13`–`t15`
 ## Status Sources
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`
 * `tests/bubas/harness/run_parse.py`

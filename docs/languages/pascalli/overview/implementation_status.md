@@ -2,13 +2,13 @@
 
 Pascalli is implemented end-to-end across grammar, AST, semantic passes,
 lowering, runtime helper usage, and validation. It is not described as
-"finished" here because `docs/to-do.md` still tracks optional and infrastructure
+"finished" here because `docs/todo.md` still tracks optional and infrastructure
 follow-up work.
 
 ## Status Sources
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/pascalli/`
 * `tests/pascalli/`
 * `tests/harness/python/run_sem.py`
@@ -48,9 +48,9 @@ and I/O cases.
 
 | Topic | Status | Source |
 | --- | --- | --- |
-| nested procedures and static links | optional, last | `docs/to-do.md` L8 |
-| runtime ownership model | infrastructure decision pending | `docs/to-do.md` B1 |
-| promotion of reusable Pascalli helpers | BUCHAR-preparation task | `docs/to-do.md` BUCHAR preparation |
+| nested procedures and static links | optional, last | `docs/todo.md` L8 |
+| runtime ownership model | infrastructure decision pending | `docs/todo.md` B1 |
+| promotion of reusable Pascalli helpers | BUCHAR-preparation task | `docs/todo.md` BUCHAR preparation |
 
 ## Validation Expectation
 

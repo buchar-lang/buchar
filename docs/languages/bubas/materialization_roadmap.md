@@ -20,7 +20,7 @@ Materialize BUBAS-specific references for:
 Use these sources before writing status or implementation claims:
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/bubas/manifest.json`
 * `languages/bubas/readme.md`
 * `languages/bubas/grammar/`
@@ -43,9 +43,9 @@ Fill:
 * `overview/source_map.md`
 * `overview/generated_and_handmade_files.md`
 
-The status page must reconcile `docs/done.md`, `docs/to-do.md`, test coverage,
+The status page must reconcile `docs/done.md`, `docs/todo.md`, test coverage,
 and the current language tree. BUBAS is not to be described as complete unless
-the remaining BUBAS work in `docs/to-do.md` is resolved.
+the remaining BUBAS work in `docs/todo.md` is resolved.
 
 ## Phase 2: Grammar and AST
 
@@ -159,4 +159,4 @@ Each materialized page must:
 * identify dynamic and hardcoded behavior where both exist
 * document the state-machine lowering model for control flow
 * describe validation commands or harnesses
-* avoid claims not supported by source, tests, `docs/done.md`, or `docs/to-do.md`
+* avoid claims not supported by source, tests, `docs/done.md`, or `docs/todo.md`

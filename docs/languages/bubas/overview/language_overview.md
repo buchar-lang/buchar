@@ -14,7 +14,7 @@ programs, BASIC-style control flow, and state-machine native-code lowering.
 * `languages/bubas/lowering/`
 * `languages/bubas/runtime/`
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `tests/bubas/`
 
 ## Role in BUCLE
@@ -52,7 +52,7 @@ Completed work recorded in `docs/done.md` includes:
 ## Current Position
 
 BUBAS is substantial but not complete. The user-facing project status is roughly
-80 percent complete. `docs/to-do.md` still tracks:
+80 percent complete. `docs/todo.md` still tracks:
 
 * BIR-7 user-defined functions (`DEF FN`)
 * BIR-8 `INPUT` and runtime polish

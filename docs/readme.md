@@ -73,4 +73,4 @@ source text
 
 For current planned, ongoing, and completed work, see:
 
-* [`to-do.md`](./to-do.md)
+* [`todo.md`](./todo.md)

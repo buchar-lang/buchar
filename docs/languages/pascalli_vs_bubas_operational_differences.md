@@ -12,7 +12,7 @@ units, source formatting, and parity validation.
 BUBAS is substantial. All core statement types are implemented end-to-end,
 including `DEF FN`, `INPUT`, math library functions, `RND`, and runtime error
 guards. Source formatting is also implemented. String slice and array/string
-compile tests (`t13`, `t14`, `t15`) remain skipped; see `docs/to-do.md`.
+compile tests (`t13`, `t14`, `t15`) remain skipped; see `docs/todo.md`.
 
 ## Semantic Layer
 

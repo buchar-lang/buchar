@@ -1,6 +1,6 @@
 # BUCHAR Known Limitations
 
-Current limitations should be confirmed against `docs/to-do.md` before starting
+Current limitations should be confirmed against `docs/todo.md` before starting
 implementation work.
 
 ## Static Arrays

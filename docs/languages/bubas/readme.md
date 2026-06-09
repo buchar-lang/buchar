@@ -3,7 +3,7 @@
 BUBAS is a ZX Spectrum-flavoured Tiny BASIC language implemented on BUCLE. It
 has grammar, AST, provider, semantic stub, lowering, runtime, parser harness,
 and compile parity harness infrastructure. The current implementation is
-substantial but still has remaining work tracked in `docs/to-do.md`.
+substantial but still has remaining work tracked in `docs/todo.md`.
 
 ## Navigation
 
@@ -48,7 +48,7 @@ substantial but still has remaining work tracked in `docs/to-do.md`.
 Implementation status must be derived from:
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`
 * `tests/harness/python/`

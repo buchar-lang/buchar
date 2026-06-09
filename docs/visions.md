@@ -2,7 +2,7 @@
 
 This document captures the long-term architectural vision for the project.
 It records the *why* behind design decisions, not implementation roadmaps.
-Roadmaps belong in `to-do.md`; completed phases belong in `done.md`.
+Roadmaps belong in `todo.md`; completed phases belong in `done.md`.
 
 ---
 

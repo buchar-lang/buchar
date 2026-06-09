@@ -5,7 +5,7 @@ This page is the first source-of-truth index for BUCHAR-specific work.
 ## Status Sources
 
 * `docs/done.md` - completed BUCHAR and shared infrastructure work.
-* `docs/to-do.md` - current BUCHAR roadmap, risks, and ongoing work.
+* `docs/todo.md` - current BUCHAR roadmap, risks, and ongoing work.
 
 ## Language Tree
 

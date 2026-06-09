@@ -16,7 +16,7 @@ executable linking, and dynamic/hardcoded parity validation.
 * `languages/pascalli/lowering/pascalli_lower.json`
 * `languages/pascalli/interface/src/pascalli_control_panel.cpp`
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `tests/pascalli/`
 * `tests/harness/python/`
 
@@ -66,7 +66,7 @@ include:
 ## Current Position
 
 Pascalli is nearly finished as a BUCLE proving-ground language. The active
-remaining work in `docs/to-do.md` lists nested procedures/static links as
+remaining work in `docs/todo.md` lists nested procedures/static links as
 optional and last, plus broader BUCLE runtime ownership and BUCHAR-preparation
 questions.
 

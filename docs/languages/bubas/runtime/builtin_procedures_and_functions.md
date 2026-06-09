@@ -8,7 +8,7 @@
 * `languages/bubas/lowering/src/package.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
-* `docs/to-do.md`
+* `docs/todo.md`
 
 ## Statement-Level Builtins
 

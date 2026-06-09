@@ -5,7 +5,7 @@ This page is the first source-of-truth index for Pascalli-specific work.
 ## Status Sources
 
 * `docs/done.md` - completed Pascalli and shared infrastructure work
-* `docs/to-do.md` - remaining Pascalli work and risks
+* `docs/todo.md` - remaining Pascalli work and risks
 
 ## Language Tree
 

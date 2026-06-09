@@ -14,7 +14,7 @@ prefer the source files listed here over this reference.
 * `languages/pascalli/interface/src/pascalli_control_panel.cpp` - pass aliases
   and default pass plan.
 * `include/bucle/sem/context.hpp` - shared semantic context data model.
-* `docs/done.md` and `docs/to-do.md` - current implementation status.
+* `docs/done.md` and `docs/todo.md` - current implementation status.
 
 ## Contract
 

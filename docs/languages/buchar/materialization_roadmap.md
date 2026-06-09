@@ -6,7 +6,7 @@ from language design into working compiler behavior.
 ## Source of Truth Order
 
 1. `docs/languages/buchar/language_contract.md` for settled language decisions.
-2. `docs/to-do.md` for active implementation phases and risks.
+2. `docs/todo.md` for active implementation phases and risks.
 3. `languages/buchar/grammar/`, `ast/buchar_ast.json`, `sem/buchar_sem.json`,
    and `lowering/buchar_lower.json` for current compiler contracts.
 4. `tests/buchar/sem/` and `tests/buchar/harness/run_compile.py` for accepted

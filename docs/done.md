@@ -547,7 +547,7 @@ hardcoded and dynamic modes.
 
 **Fix:** `impl_buchar_lower_rebase` now stores `totalFactor` alongside each shadow entry. On exit, reads the (possibly modified) shadow value, multiplies by `1/totalFactor` (back-conversion), stores the result into the original slot — modifications persist back-converted.
 
-**DG-2 revised:** `rebase` is now bidirectional. `docs/languages/buchar/physical_units_concept.md` updated; DG-2 entry in `docs/to-do.md` updated.
+**DG-2 revised:** `rebase` is now bidirectional. `docs/languages/buchar/physical_units_concept.md` updated; DG-2 entry in `docs/todo.md` updated.
 
 **Example added:** `examples/buchar/06_unit_conversion/main.bu` demonstrates bidirectional rebase (mass 5 kg → CGS → ×1.5 → 7500 g → back to 7.5 kg on exit).
 
@@ -1290,7 +1290,7 @@ documentation and two new test cases. BU5 (let immutability) deferred to BUCHAR-
   via `buchar_print_f64` with `%g` format
 - `docs/languages/buchar/readme.md` — BUCHAR language documentation (overview, type
   table, test instructions, known limitations)
-- `docs/to-do.md` — BUCHAR-1b task added for BU5 (let immutability)
+- `docs/todo.md` — BUCHAR-1b task added for BU5 (let immutability)
 
 **Validated:**
 
@@ -1952,7 +1952,7 @@ expression-statements (e.g. `print(1)` inside `if`/`while` bodies) route to
 - `languages/buchar/lowering/src/lowering_engine.cpp` — updated to 7-arg + `exec_StringLiteralASTNode`
 - `tests/buchar/sem/t10_string_literal/`, `t11_string_concat/`, `t12_string_comparison/`,
   `t13_string_len/` — 4 new test cases with goldens
-- `docs/to-do.md`, `docs/visions.md` — A1/B1 decisions recorded; A3 vision note added
+- `docs/todo.md`, `docs/visions.md` — A1/B1 decisions recorded; A3 vision note added
 
 **Validated:** `python tests/buchar/harness/run_compile.py` — 12/12 OK (8 existing + 4 new).
 Dynamic == hardcoded parity confirmed for all string cases.
@@ -5574,7 +5574,7 @@ Final gate: zero-warning release build; `run_sem.py` → OK (23 tests, all modes
 
 
 This file is the historical record of finished engineering tasks.
-Active tracking lives in `to-do.md`. Long-term vision lives in `visions.md`.
+Active tracking lives in `todo.md`. Long-term vision lives in `visions.md`.
 
 ---
 

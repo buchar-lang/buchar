@@ -2,14 +2,14 @@
 
 ## Sources of Truth
 
-* `docs/to-do.md`
+* `docs/todo.md`
 * `docs/done.md`
 * `tests/bubas/compile/*/harness.skip`
 * `tests/bubas/compile/*/compile_only`
 
 ## Open Feature Phases
 
-`docs/to-do.md` lists these remaining BUBAS implementation phases:
+`docs/todo.md` lists these remaining BUBAS implementation phases:
 
 * BIR-7 `DEF FN` user-defined functions;
 * BIR-8 `INPUT` and runtime polish;

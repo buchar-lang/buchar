@@ -6,7 +6,7 @@
 * `include/bucle/sem/context.hpp`
 * `languages/pascalli/lowering/pascalli_lower.json`
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
-* `docs/to-do.md`
+* `docs/todo.md`
 
 ## Unit Resolution
 
@@ -41,5 +41,5 @@ object.
 ## Current Limitation
 
 Nested procedures and static links are still planned as optional Pascalli L8 work
-in `docs/to-do.md`. Unit linkage should not be redesigned to compensate for that
+in `docs/todo.md`. Unit linkage should not be redesigned to compensate for that
 future feature before the static-link model is actually implemented.

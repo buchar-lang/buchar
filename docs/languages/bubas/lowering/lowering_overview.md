@@ -17,7 +17,7 @@ flow statements update a program counter before branching back to dispatch.
 * `include/bucle/compiler/lowering/context.hpp`
 * `docs/languages/bubas/bubas_state_machine.md`
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 
 ## Source of Truth Model
 
@@ -44,7 +44,7 @@ BUBAS lowering currently covers:
 * `DIM` and numeric array access;
 * `CHR$`, `STR$`, `CODE`, and `VAL`.
 
-Open compile-test items from `docs/to-do.md` are string arrays and slices.
+Open compile-test items from `docs/todo.md` are string arrays and slices.
 
 ## Opcode Registration
 

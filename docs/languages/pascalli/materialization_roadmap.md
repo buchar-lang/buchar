@@ -20,7 +20,7 @@ Materialize Pascalli-specific references for:
 Use these sources before writing status or implementation claims:
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/pascalli/manifest.json`
 * `languages/pascalli/readme.md`
 * `languages/pascalli/grammar/`
@@ -42,7 +42,7 @@ Fill:
 * `overview/source_map.md`
 * `overview/generated_and_handmade_files.md`
 
-The status page must reconcile `docs/done.md`, `docs/to-do.md`, test coverage,
+The status page must reconcile `docs/done.md`, `docs/todo.md`, test coverage,
 and the current language tree.
 
 ## Phase 2: Grammar and AST
@@ -149,4 +149,4 @@ Each materialized page must:
 * distinguish generated canonical files from handmade language-specific files
 * identify dynamic and hardcoded behavior where both exist
 * describe validation commands or harnesses
-* avoid claims not supported by source, tests, `docs/done.md`, or `docs/to-do.md`
+* avoid claims not supported by source, tests, `docs/done.md`, or `docs/todo.md`

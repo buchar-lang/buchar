@@ -12,7 +12,7 @@ For any PASCALLI, BUBAS, or BUCHAR task, first read:
 
 Then read in this order:
 
-1. `docs/to-do.md` and `docs/done.md` for current implementation status.
+1. `docs/todo.md` and `docs/done.md` for current implementation status.
 2. `docs/languages/<language>/overview/implementation_status.md`.
 3. `docs/languages/<language>/overview/source_map.md`.
 4. The narrow topic page for the work:

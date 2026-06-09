@@ -8,7 +8,7 @@ mistaking generated artifacts or convenience wrappers for canonical inputs.
 Highest-level implementation status comes from:
 
 1. `docs/done.md`
-2. `docs/to-do.md`
+2. `docs/todo.md`
 3. `docs/languages/<language>/overview/implementation_status.md`
 4. current tests and harnesses
 

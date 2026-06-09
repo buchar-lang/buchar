@@ -48,6 +48,6 @@ Use:
 python tests/harness/python/test.py bubas compile
 ```
 
-The remaining compile-test work from `docs/to-do.md` is string arrays and
+The remaining compile-test work from `docs/todo.md` is string arrays and
 slices. New work must preserve dynamic and hardcoded equivalence from the first
 implementation step.

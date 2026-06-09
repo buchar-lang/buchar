@@ -9,7 +9,7 @@
 * `tests/harness/python/sem_common.py`
 * `tests/harness/python/update_golden_sem.py`
 * `tests/pascalli/sem/`
-* `docs/to-do.md`
+* `docs/todo.md`
 
 ## Primary Harness
 

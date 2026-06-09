@@ -52,7 +52,7 @@ tuples, grouped declarations, and a compile parity harness.
 Implementation status must be derived from:
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/buchar/manifest.json`
 * `languages/buchar/`
 * `tests/buchar/`

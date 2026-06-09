@@ -47,7 +47,7 @@ lowering, BIR-to-LLVM, runtime helpers, units, and parity validation.
 Implementation status must be derived from:
 
 * `docs/done.md`
-* `docs/to-do.md`
+* `docs/todo.md`
 * `languages/pascalli/`
 * `tests/pascalli/`
 * `tests/harness/python/`
