@@ -1410,6 +1410,30 @@ void impl_lower_assign(LoweringContext& C,
     return;
   }
 
+  // Reject field-write to an immutable (let-bound) object: `let p.field = v` is illegal.
+  // When the direct LHS has no symbol (e.g. it is a member expression), walk up to the
+  // OBJECT child and check immutability there.
+  if (!lhsSym) {
+    const ::bucle::ast::BaseASTNode* objNode = nullptr;
+    (void)lhsNode->getField("OBJECT", objNode);
+    if (objNode) {
+      const auto* objSym = resolved_symbol(C, objNode);
+      if (objSym && !objSym->isMutable &&
+          objSym->kind != ::bucle::sem::SymbolKind::Function) {
+        const std::string msg = "error: assignment to field of immutable binding '"
+                              + objSym->name + "'";
+        if (!C.sourcePath.empty() && lhsNode && lhsNode->hasToken()) {
+          const auto& loc = lhsNode->getToken().loc;
+          C.lowerError = C.sourcePath + ":" + std::to_string(loc.line)
+                       + ":" + std::to_string(loc.column) + ": " + msg;
+        } else {
+          C.lowerError = msg;
+        }
+        return;
+      }
+    }
+  }
+
   // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
   const bool isProcVarLhs =
       (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&

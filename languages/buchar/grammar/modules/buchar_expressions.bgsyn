@@ -31,26 +31,64 @@
 // Wires CallASTNode.ARGS to the head of an ArgItemASTNode chain, then leaves
 // only the CallASTNode on the stack when done.
 
-<arg_list_body> =
-    // Non-empty: wire first arg to ARGS; remaining args extend the chain.
-    <expr> : {
-            POP RA;                    // RA = first expr
+// Tail rule after parsing the potential "name" expression for the FIRST arg.
+// If '=' follows, it's a named arg (record construct field); otherwise positional.
+// Stack on entry: [..., CallASTNode, name_or_positional_expr]
+<first_name_or_value_tail> =
+    '=' <expr> : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = name (IdentifierASTNode)
+            POP RC;                    // RC = CallASTNode
+            CREATE RD ArgItemASTNode;
+            SETNODED NAME RB;          // record field name node
+            SETNODED VALUE RA;
+            SETNODEC ARGS RD;
+            PUSH RC;                   // [CallASTNode]
+            PUSH RD                    // [CallASTNode, tail]
+        }
+    ,
+    // Positional arg: just the expression, no '='
+    empty : {
+            POP RA;                    // RA = positional expression
+            POP RB;                    // RB = CallASTNode
+            CREATE RC ArgItemASTNode;
+            SETNODEC VALUE RA;         // NAME stays null
+            SETNODEB ARGS RC;
+            PUSH RB;                   // [CallASTNode]
+            PUSH RC                    // [CallASTNode, tail]
+        }
+    ;
+
+// Tail rule after parsing the potential "name" expression for SUBSEQUENT args.
+// Stack on entry: [..., CallASTNode, current_tail, name_or_positional_expr]
+<rest_name_or_value_tail> =
+    '=' <expr> : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = name (IdentifierASTNode)
+            POP RC;                    // RC = current tail
+            CREATE RD ArgItemASTNode;
+            SETNODED NAME RB;
+            SETNODED VALUE RA;
+            SETNODEC NEXT RD;          // old_tail.NEXT = new_arg
+            PUSH RD                    // [CallASTNode, new_tail]
+        }
+    ,
+    empty : {
+            POP RA;                    // RA = positional expression
             CREATE RB ArgItemASTNode;
             SETNODEB VALUE RA;
-            POP RC;                    // RC = CallASTNode
-            SETNODEC ARGS RB;          // CallASTNode.ARGS = first arg
-            PUSH RC;                   // [CallASTNode]
-            PUSH RB                    // [CallASTNode, arg1(tail)]  — no DUP needed
-        }
-    [ ',' <expr> : {
-            CREATE RA ArgItemASTNode;
-            POP RB; SETNODEA VALUE RB; // new_arg.VALUE = expr
             POP RC;                    // RC = current tail
-            SETNODEC NEXT RA;          // tail.NEXT = new_arg
-            PUSH RA                    // [CallASTNode, new_tail]
+            SETNODEC NEXT RB;
+            PUSH RB                    // [CallASTNode, new_tail]
         }
-    ]* : {
-            POP RA;                    // drop last tail (head already wired via ARGS)
+    ;
+
+<arg_list_body> =
+    // Non-empty: handle first arg (positional or named).
+    <expr> <first_name_or_value_tail>
+    [ ',' <expr> <rest_name_or_value_tail> ]*
+    : {
+            POP RA;                    // drop last tail
             // CallASTNode is now the only item on stack
         }
     ,

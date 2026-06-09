@@ -91,8 +91,10 @@ private:
   int parse_primary_expr();
   int parse_array_size_opt();
   int parse_type_expr();
-  int parse_arg_list_body();
+  int parse_first_name_or_value_tail();
   int parse_expr();
+  int parse_rest_name_or_value_tail();
+  int parse_arg_list_body();
   int parse_member_call_opt();
   int parse_ctor_call_opt();
   int parse_expr_sequence();
@@ -173,6 +175,11 @@ private:
   int parse_block_body();
   int parse_def_return_type_opt();
   int parse_def_decl();
+  int parse_field_default_opt();
+  int parse_field_decl();
+  int parse_field_decl_list();
+  int parse_type_decl_body();
+  int parse_type_decl();
   int parse_top_decl();
   int parse_program_body();
 };

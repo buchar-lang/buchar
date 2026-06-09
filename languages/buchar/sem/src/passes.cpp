@@ -166,6 +166,12 @@ static bool buchar_collect_decls_process(
       hook_buchar_declare_grouped_value(_s);
       return true;
   }
+  // rule: declare_type_decl
+  if (nmatch(node, "TypeDeclASTNode")) {
+      { static constexpr bool kMut_NAME = false;
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::TypeName, encl, true, &kMut_NAME); }
+      return true;
+  }
   // rule: declare_def_function
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Function, encl, true);
@@ -339,6 +345,11 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       hook_buchar_resolve_def_fn_type(_s);
   }
+  // rule: type_decl_resolve
+  if (nmatch(node, "TypeDeclASTNode")) {
+      hook_buchar_resolve_type_decl(_s);
+      return true;
+  }
   // rule: for_var_type
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_set_for_var_int_type(_s);
@@ -414,6 +425,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE");
+      hook_buchar_resolve_record_construct(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {

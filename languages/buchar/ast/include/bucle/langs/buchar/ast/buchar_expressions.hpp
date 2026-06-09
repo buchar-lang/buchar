@@ -63,13 +63,15 @@ public:
 };
 
 class ArgItemASTNode : public ::bucle::ast::ReflectableASTNode<ArgItemASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
     std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
 public:
-    ArgItemASTNode() : VALUE(nullptr), NEXT(nullptr) {}
-    ArgItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    ArgItemASTNode() : NAME(nullptr), VALUE(nullptr), NEXT(nullptr) {}
+    ArgItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
+    const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
     const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
 

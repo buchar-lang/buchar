@@ -484,6 +484,23 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_call") {
+    const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
+    os << I << BNS << "impl_buchar_lower_call(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("calleeField",    "CALLEE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS"))   << ",\n";
+    os << I << "    {";
+    bool firstBF = true;
+    for (const auto& [k, v] : builtinFns.items()) {
+      if (!firstBF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstBF = false;
+    }
+    os << "});\n";
+    return true;
+  }
+
   return false;
 }
 

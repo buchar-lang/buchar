@@ -123,6 +123,7 @@ SymbolKind parse_symbol_kind(const std::string& text) {
   if (text == "Parameter") return SymbolKind::Parameter;
   if (text == "Constant")  return SymbolKind::Constant;
   if (text == "Label")     return SymbolKind::Label;
+  if (text == "TypeName")  return SymbolKind::TypeName;
   return SymbolKind::Variable;
 }
 

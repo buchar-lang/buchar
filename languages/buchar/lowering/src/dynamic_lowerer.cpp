@@ -140,6 +140,20 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_call") {
+    const auto& builtinFns_json = args.contains("builtinFns") ? args["builtinFns"] : nlohmann::json{};
+    std::vector<std::pair<std::string, std::string>> builtinFns;
+    if (builtinFns_json.is_object()) {
+      for (auto& [k, v] : builtinFns_json.items())
+        if (v.is_string()) builtinFns.emplace_back(k, v.get<std::string>());
+    }
+    ops::impl_buchar_lower_call(C, node,
+        args.value("calleeField",    "CALLEE"),
+        args.value("argumentsField", "ARGS"),
+        builtinFns);
+    return true;
+  }
+
   return false;
 }
 

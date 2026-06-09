@@ -442,6 +442,38 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
 
 void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
+
+    // If this DimNameASTNode names a declared record type, resolve it as that
+    // type directly — it is not a physical dimension.
+    {
+        std::string tnClass;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(s.currentNode->nodeTypeId(), tnClass);
+        if (tnClass.find("DimNameASTNode") != std::string::npos) {
+            std::string name;
+            s.currentNode->getField("name", name);
+            // Walk the scope chain from the node's owning scope (fall back to global).
+            const ::bucle::sem::Scope* scope = s.sem.globalScope;
+            {
+                auto oit = s.sem.owningScope.find(s.currentNode);
+                if (oit != s.sem.owningScope.end() && oit->second)
+                    scope = oit->second;
+            }
+            while (scope) {
+                auto nit = scope->names.find(name);
+                if (nit != scope->names.end() && nit->second &&
+                    nit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
+                    nit->second->declaredType &&
+                    nit->second->declaredType->kind == ::bucle::sem::TypeKind::Record) {
+                    s.sem.resolvedType[s.currentNode] = nit->second->declaredType;
+                    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+                        ::bucle::sem::ValueCategory::RValue);
+                    return;
+                }
+                scope = scope->parent;
+            }
+        }
+    }
+
     DimResult dr = evalDimResult(s.currentNode, s);
     const ::bucle::sem::Type* qt = ensureQuantityType(s.sem, dr);
     s.sem.resolvedType[s.currentNode] = qt;
@@ -1297,7 +1329,23 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         if (sit != s.sem.resolvedSymbol.end() && sit->second)
             objTy = sit->second->declaredType;
     }
-    if (!objTy || objTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
+    if (!objTy) return;
+
+    if (objTy->kind == ::bucle::sem::TypeKind::Record) {
+        for (std::size_t i = 0; i < objTy->fieldNames.size(); ++i) {
+            if (objTy->fieldNames[i] == memberName) {
+                s.sem.resolvedType[s.currentNode] = objTy->fieldTypes[i];
+                ::bucle::sem::helpers::setValueCategory(
+                    s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
+                return;
+            }
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "record type '" + objTy->name + "' has no field '" + memberName + "'");
+        return;
+    }
+
+    if (objTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
 
     const auto& dims = objTy->arrayDims;
     long long N = static_cast<long long>(dims.size());
@@ -1608,6 +1656,138 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
         buchar_report_type_mismatch(s, valueNode, retType, valueType);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_resolve_type_decl  (BUCHAR-5-6 Sub-phase B)
+//
+// Called postorder on TypeDeclASTNode. If BODY is a RecordTypeBodyASTNode,
+// walks the FIELDS chain (FieldDeclASTNode linked by NEXT), collects each
+// field's name and already-resolved type, and creates a TypeKind::Record type.
+// For plain type aliases (BODY is a resolved type expression), forwards the
+// symbol's declaredType to the resolved type directly.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    if (!nameNode) return;
+
+    auto sit = s.sem.resolvedSymbol.find(nameNode);
+    if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
+    auto* sym = const_cast<::bucle::sem::Symbol*>(sit->second);
+
+    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+    s.currentNode->getField("BODY", bodyNode);
+    if (!bodyNode) return;
+
+    std::string bodyTypeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(bodyNode->nodeTypeId(), bodyTypeName);
+
+    if (bodyTypeName.find("RecordTypeBodyASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* fieldNode = nullptr;
+        bodyNode->getField("FIELDS", fieldNode);
+
+        std::vector<std::string> fieldNames;
+        std::vector<const ::bucle::sem::Type*> fieldTypes;
+        std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+
+        while (fieldNode && seen.insert(fieldNode).second) {
+            const ::bucle::ast::BaseASTNode* fieldNameNode = nullptr;
+            fieldNode->getField("NAME", fieldNameNode);
+            std::string fieldName;
+            if (fieldNameNode) fieldNameNode->getFieldStr("name", fieldName);
+
+            const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+            fieldNode->getField("TYPE", typeNode);
+            const ::bucle::sem::Type* fieldType = nullptr;
+            if (typeNode) {
+                auto tyIt = s.sem.resolvedType.find(typeNode);
+                if (tyIt != s.sem.resolvedType.end()) fieldType = tyIt->second;
+            }
+            if (!fieldType)
+                fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+            if (!fieldName.empty()) {
+                fieldNames.push_back(fieldName);
+                fieldTypes.push_back(fieldType);
+            }
+
+            const ::bucle::ast::BaseASTNode* nextNode = nullptr;
+            fieldNode->getField("NEXT", nextNode);
+            fieldNode = nextNode;
+        }
+
+        std::string typeName;
+        nameNode->getFieldStr("name", typeName);
+        auto* recTy = s.sem.createType(::bucle::sem::TypeKind::Record, typeName);
+        recTy->fieldNames = std::move(fieldNames);
+        recTy->fieldTypes = std::move(fieldTypes);
+        sym->declaredType = recTy;
+        // Store the TypeDeclASTNode so the lowering layer can walk field defaults.
+        sym->declNode = s.currentNode;
+    } else {
+        auto tyIt = s.sem.resolvedType.find(bodyNode);
+        if (tyIt != s.sem.resolvedType.end() && tyIt->second)
+            sym->declaredType = tyIt->second;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_resolve_record_construct  (BUCHAR-5-6 Sub-phase B)
+//
+// Called on CallASTNode after set_type_from_callee_return_type. When the
+// callee resolves to a TypeName symbol whose declaredType is a Record, this
+// hook overrides the call's type to the record type and validates that every
+// named argument refers to a real field of the record.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+
+    auto sit = s.sem.resolvedSymbol.find(calleeNode);
+    if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
+    const auto* sym = sit->second;
+    if (sym->kind != ::bucle::sem::SymbolKind::TypeName) return;
+    if (!sym->declaredType || sym->declaredType->kind != ::bucle::sem::TypeKind::Record) return;
+
+    const auto* recTy = sym->declaredType;
+    s.sem.resolvedType[s.currentNode] = recTy;
+
+    const ::bucle::ast::BaseASTNode* argNode = nullptr;
+    s.currentNode->getField("ARGS", argNode);
+
+    std::unordered_set<std::string> usedFields;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (argNode && seen.insert(argNode).second) {
+        const ::bucle::ast::BaseASTNode* argNameNode = nullptr;
+        argNode->getField("NAME", argNameNode);
+
+        if (argNameNode) {
+            std::string argFieldName;
+            argNameNode->getFieldStr("name", argFieldName);
+
+            bool found = false;
+            for (const auto& fn : recTy->fieldNames) {
+                if (fn == argFieldName) { found = true; break; }
+            }
+            if (!found) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, argNode,
+                    "record type '" + recTy->name + "' has no field '" + argFieldName + "'");
+            } else if (!usedFields.insert(argFieldName).second) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, argNode,
+                    "duplicate field '" + argFieldName + "' in record constructor");
+            }
+        }
+
+        const ::bucle::ast::BaseASTNode* nextNode = nullptr;
+        argNode->getField("NEXT", nextNode);
+        argNode = nextNode;
+    }
+}
+
 void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
@@ -1707,6 +1887,13 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_return_type",
         &hook_buchar_check_return_type);
+    // BUCHAR-5-6 record types
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_type_decl",
+        &hook_buchar_resolve_type_decl);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_record_construct",
+        &hook_buchar_resolve_record_construct);
 }
 
 } // namespace bucle::langs::buchar::sem

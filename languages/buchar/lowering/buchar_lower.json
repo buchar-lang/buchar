@@ -3,7 +3,6 @@
   "contractVersion": 1,
   "cppNamespace": "bucle::langs::buchar::lowering",
   "generatedOutRoot": "out/generated/languages/buchar/lowering",
-
   "extensions": {
     "contextType": "::bucle::langs::buchar::lowering::Context",
     "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",
@@ -14,55 +13,124 @@
     "dynamicLowererHeader": "bucle/langs/buchar/lowering/dynamic_lowerer.hpp",
     "dispatcherFn": "buchar_stmt_dispatcher"
   },
-
   "tierCOpcodes": [
-    { "name": "buchar_lower_using",         "kind": "stmt" },
-    { "name": "buchar_lower_rebase",        "kind": "stmt" },
-    { "name": "buchar_lower_program",       "kind": "stmt" },
-    { "name": "buchar_lower_value_decl",    "kind": "stmt" },
-    { "name": "buchar_lower_grouped_value_decl", "kind": "stmt" },
-    { "name": "buchar_lower_def_fn",        "kind": "stmt" },
-    { "name": "buchar_lower_return",        "kind": "stmt" },
-    { "name": "buchar_lower_stmt_sequence", "kind": "stmt" },
-    { "name": "buchar_lower_seq_item_decl", "kind": "stmt" },
-    { "name": "buchar_lower_noop",          "kind": "stmt" },
-    { "name": "buchar_lower_noop",          "kind": "expr" },
-    { "name": "buchar_lower_aug_assign",    "kind": "stmt" },
-    { "name": "buchar_lower_tuple_literal", "kind": "expr" },
-    { "name": "buchar_lower_tuple_unpack",  "kind": "stmt" },
-    { "name": "buchar_lower_subscript",     "kind": "expr" },
-    { "name": "buchar_lower_member_expr",   "kind": "expr" }
+    {
+      "name": "buchar_lower_using",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_rebase",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_program",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_value_decl",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_grouped_value_decl",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_def_fn",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_return",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_stmt_sequence",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_seq_item_decl",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_noop",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_noop",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_aug_assign",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_tuple_literal",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_tuple_unpack",
+      "kind": "stmt"
+    },
+    {
+      "name": "buchar_lower_subscript",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_member_expr",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_call",
+      "kind": "expr"
+    }
   ],
-
   "hooks": {},
-
   "nodeHooks": {
-
     "NumberLiteralASTNode": {
       "mode": "expr",
-      "steps": [{ "op": "emit_number_const", "args": { "valueField": "value" } }]
+      "steps": [
+        {
+          "op": "emit_number_const",
+          "args": {
+            "valueField": "value"
+          }
+        }
+      ]
     },
-
     "StringLiteralASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_const_cstr", "args": {
-            "value": { "kind": "scalar_field", "name": "text" },
+        {
+          "op": "emit_const_cstr",
+          "args": {
+            "value": {
+              "kind": "scalar_field",
+              "name": "text"
+            },
             "stringFromLiteralFn": "buchar_string_from_literal"
           }
         }
       ]
     },
-
     "BoolLiteralASTNode": {
       "mode": "expr",
-      "steps": [{ "op": "emit_const_i1", "args": { "value": { "kind": "scalar_field", "name": "text" } } }]
+      "steps": [
+        {
+          "op": "emit_const_i1",
+          "args": {
+            "value": {
+              "kind": "scalar_field",
+              "name": "text"
+            }
+          }
+        }
+      ]
     },
-
     "IdentifierASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "load_symbol_value", "args": {
+        {
+          "op": "load_symbol_value",
+          "args": {
             "roleField": "role",
             "addrRole": "assignment_target",
             "inputFns": []
@@ -70,144 +138,153 @@
         }
       ]
     },
-
     "UnaryOpASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_unary_op", "args": {
+        {
+          "op": "emit_unary_op",
+          "args": {
             "operField": "op",
             "operandField": "OPERAND"
           }
         }
       ]
     },
-
     "BinaryOpASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_binary_op", "args": {
-            "operField":      "op",
-            "lhsField":       "LHS",
-            "rhsField":       "RHS",
+        {
+          "op": "emit_binary_op",
+          "args": {
+            "operField": "op",
+            "lhsField": "LHS",
+            "rhsField": "RHS",
             "stringConcatFn": "buchar_string_concat",
-            "stringEqFn":     "buchar_string_eq"
+            "stringEqFn": "buchar_string_eq"
           }
         }
       ]
     },
-
     "CallASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "emit_call", "args": {
+        {
+          "op": "buchar_lower_call",
+          "args": {
             "calleeField": "CALLEE",
             "argumentsField": "ARGS",
             "builtinFns": {
-              "Print":              "buchar_print_i64",
-              "PrintF64":           "buchar_print_f64",
-              "PrintBool":          "buchar_print_bool",
-              "PrintString":        "buchar_print_string",
-              "PrintNoEol":         "buchar_print_i64_noeol",
-              "PrintF64NoEol":      "buchar_print_f64_noeol",
-              "PrintBoolNoEol":     "buchar_print_bool_noeol",
-              "PrintStringNoEol":   "buchar_print_string_noeol",
-              "PrintSep":           "buchar_print_sep",
-              "PrintNewline":       "write_newline",
-              "Input":              "buchar_input",
-              "CastInt":            "buchar_cast_to_i64",
-              "CastFloat":          "buchar_cast_to_f64",
-              "CastStrI64":         "buchar_cast_i64_to_str",
-              "CastStrF64":         "buchar_cast_f64_to_str",
-              "Length":             "buchar_string_length",
-              "Sqrt":   "sqrt",
-              "Sin":    "sin",
-              "Cos":    "cos",
-              "Tan":    "tan",
-              "Exp":    "exp",
-              "Ln":     "log",
-              "Log10":  "log10",
-              "Abs":     "buchar_abs_i64",
+              "Print": "buchar_print_i64",
+              "PrintF64": "buchar_print_f64",
+              "PrintBool": "buchar_print_bool",
+              "PrintString": "buchar_print_string",
+              "PrintNoEol": "buchar_print_i64_noeol",
+              "PrintF64NoEol": "buchar_print_f64_noeol",
+              "PrintBoolNoEol": "buchar_print_bool_noeol",
+              "PrintStringNoEol": "buchar_print_string_noeol",
+              "PrintSep": "buchar_print_sep",
+              "PrintNewline": "write_newline",
+              "Input": "buchar_input",
+              "CastInt": "buchar_cast_to_i64",
+              "CastFloat": "buchar_cast_to_f64",
+              "CastStrI64": "buchar_cast_i64_to_str",
+              "CastStrF64": "buchar_cast_f64_to_str",
+              "Length": "buchar_string_length",
+              "Sqrt": "sqrt",
+              "Sin": "sin",
+              "Cos": "cos",
+              "Tan": "tan",
+              "Exp": "exp",
+              "Ln": "log",
+              "Log10": "log10",
+              "Abs": "buchar_abs_i64",
               "AbsReal": "fabs",
-              "Min":    "fmin",
-              "Max":    "fmax",
-              "Round":         "buchar_round_to_i64",
-              "Trunc":         "buchar_trunc_to_i64",
-              "Floor":         "floor",
-              "Ceil":          "ceil",
-              "PrintQuantity":      "buchar_print_quantity",
+              "Min": "fmin",
+              "Max": "fmax",
+              "Round": "buchar_round_to_i64",
+              "Trunc": "buchar_trunc_to_i64",
+              "Floor": "floor",
+              "Ceil": "ceil",
+              "PrintQuantity": "buchar_print_quantity",
               "PrintQuantityNoEol": "buchar_print_quantity_noeol"
             }
           }
         }
       ]
     },
-
     "ProgramASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_program", "args": {
+        {
+          "op": "buchar_lower_program",
+          "args": {
             "declsField": "DECLS",
             "runtimeInitFns": []
           }
         }
       ]
     },
-
     "LetValueDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_value_decl", "args": {
+        {
+          "op": "buchar_lower_value_decl",
+          "args": {
             "nameField": "NAME",
-            "typeField":  "TYPE",
+            "typeField": "TYPE",
             "valueField": "VALUE",
             "mutable": false
           }
         }
       ]
     },
-
     "VarValueDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_value_decl", "args": {
+        {
+          "op": "buchar_lower_value_decl",
+          "args": {
             "nameField": "NAME",
-            "typeField":  "TYPE",
+            "typeField": "TYPE",
             "valueField": "VALUE",
             "mutable": true
           }
         }
       ]
     },
-
     "GroupedValueDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_grouped_value_decl", "args": {
-            "namesField":  "NAMES",
-            "typeField":   "TYPE",
+        {
+          "op": "buchar_lower_grouped_value_decl",
+          "args": {
+            "namesField": "NAMES",
+            "typeField": "TYPE",
             "valuesField": "VALUES"
           }
         }
       ]
     },
-
     "DefFunctionDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_def_fn", "args": {
-            "nameField":       "NAME",
-            "paramsField":     "PARAMS",
+        {
+          "op": "buchar_lower_def_fn",
+          "args": {
+            "nameField": "NAME",
+            "paramsField": "PARAMS",
             "returnTypeField": "RETURN_TYPE",
-            "bodyField":       "BODY"
+            "bodyField": "BODY"
           }
         }
       ]
     },
-
     "AssignmentASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_assign", "args": {
+        {
+          "op": "lower_assign",
+          "args": {
             "lhsField": "TARGET",
             "rhsField": "VALUE",
             "setFillRangeFn": ""
@@ -215,122 +292,239 @@
         }
       ]
     },
-
     "IfASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_if", "args": {
+        {
+          "op": "lower_if",
+          "args": {
             "conditionField": "COND",
-            "thenField":      "THEN_BODY",
-            "elseField":      "ELSE_BODY"
+            "thenField": "THEN_BODY",
+            "elseField": "ELSE_BODY"
           }
         }
       ]
     },
-
     "WhileASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_while", "args": {
+        {
+          "op": "lower_while",
+          "args": {
             "conditionField": "COND",
-            "bodyField":      "BODY"
+            "bodyField": "BODY"
           }
         }
       ]
     },
-
     "ReturnASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_return", "args": { "valueField": "VALUE" } }
+        {
+          "op": "buchar_lower_return",
+          "args": {
+            "valueField": "VALUE"
+          }
+        }
       ]
     },
-
     "StmtItemASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_stmt_sequence", "args": {
+        {
+          "op": "buchar_lower_stmt_sequence",
+          "args": {
             "stmtField": "STMT",
             "nextField": "NEXT"
           }
         }
       ]
     },
-
     "SequenceItemASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_seq_item_decl", "args": {
+        {
+          "op": "buchar_lower_seq_item_decl",
+          "args": {
             "itemField": "ITEM",
             "nextField": "NEXT"
           }
         }
       ]
     },
-
     "TupleLiteralASTNode": {
       "mode": "expr",
       "steps": [
-        { "op": "buchar_lower_tuple_literal", "args": { "elemsField": "ELEMENTS" } }
+        {
+          "op": "buchar_lower_tuple_literal",
+          "args": {
+            "elemsField": "ELEMENTS"
+          }
+        }
       ]
     },
-
     "TupleUnpackASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_tuple_unpack", "args": {
+        {
+          "op": "buchar_lower_tuple_unpack",
+          "args": {
             "targetsField": "TARGETS",
-            "valueField":   "VALUE"
+            "valueField": "VALUE"
           }
         }
       ]
     },
-
-    "TupleTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ArrayTypeASTNode":        { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "StaticArrayTypeASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ViewTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ListTypeASTNode":         { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "SetTypeASTNode":          { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-
+    "TupleTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ArrayTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "StaticArrayTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ViewTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ListTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "SetTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
     "AugAssignASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_aug_assign", "args": {
-            "opField":     "op",
+        {
+          "op": "buchar_lower_aug_assign",
+          "args": {
+            "opField": "op",
             "targetField": "TARGET",
-            "valueField":  "VALUE"
+            "valueField": "VALUE"
           }
         }
       ]
     },
-
-    "PrefixDeclASTNode":          { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "UsesDeclarationASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "RulesDeclASTNode":           { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ConversionRuleASTNode":      { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "QuantityArrayTypeASTNode":   { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ExpressionTypeASTNode":      { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-
+    "PrefixDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "UsesDeclarationASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "RulesDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ConversionRuleASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "QuantityArrayTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ExpressionTypeASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
     "UsingDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_using", "args": { "bodyField": "BODY" } }
+        {
+          "op": "buchar_lower_using",
+          "args": {
+            "bodyField": "BODY"
+          }
+        }
       ]
     },
-
     "RebaseDeclASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "buchar_lower_rebase", "args": { "bodyField": "BODY" } }
+        {
+          "op": "buchar_lower_rebase",
+          "args": {
+            "bodyField": "BODY"
+          }
+        }
       ]
     },
-
     "MatchASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_case", "args": {
-            "valueField":     "VALUE",
+        {
+          "op": "lower_case",
+          "args": {
+            "valueField": "VALUE",
             "caseItemsField": "ITEMS",
             "selectorsField": "SELECTORS",
             "statementField": "BODY",
@@ -339,46 +533,143 @@
         }
       ]
     },
-
     "ForASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_for_range", "args": {
-            "varField":   "NAME",
+        {
+          "op": "lower_for_range",
+          "args": {
+            "varField": "NAME",
             "rangeField": "RANGE",
-            "bodyField":  "BODY"
+            "bodyField": "BODY"
           }
         }
       ]
     },
-
     "LoopControlASTNode": {
       "mode": "stmt",
       "steps": [
-        { "op": "lower_loop_ctrl", "args": { "typeField": "type" } }
+        {
+          "op": "lower_loop_ctrl",
+          "args": {
+            "typeField": "type"
+          }
+        }
       ]
     },
-
     "MemberExprASTNode": {
       "mode": "expr",
-      "steps": [{
-        "op": "buchar_lower_member_expr",
-        "args": { "objectField": "OBJECT", "memberField": "member_name" }
-      }]
+      "steps": [
+        {
+          "op": "buchar_lower_member_expr",
+          "args": {
+            "objectField": "OBJECT",
+            "memberField": "member_name"
+          }
+        }
+      ]
     },
     "SubscriptASTNode": {
       "mode": "expr",
-      "steps": [{
-        "op": "buchar_lower_subscript",
-        "args": { "objectField": "OBJECT", "indexField": "INDICES" }
-      }]
+      "steps": [
+        {
+          "op": "buchar_lower_subscript",
+          "args": {
+            "objectField": "OBJECT",
+            "indexField": "INDICES"
+          }
+        }
+      ]
     },
-    "ArrayLiteralASTNode":     { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ArrayConstructorASTNode":{ "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "ListConstructorASTNode": { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "SetConstructorASTNode":  { "mode": "expr", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "BasedimDeclASTNode":     { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "DimDeclASTNode":         { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] },
-    "LetSymbolicDeclASTNode": { "mode": "stmt", "steps": [{ "op": "buchar_lower_noop", "args": {} }] }
+    "ArrayLiteralASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ArrayConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "ListConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "SetConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "BasedimDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "DimDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "LetSymbolicDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "TypeDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "RecordTypeBodyASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    },
+    "FieldDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_noop",
+          "args": {}
+        }
+      ]
+    }
   }
 }

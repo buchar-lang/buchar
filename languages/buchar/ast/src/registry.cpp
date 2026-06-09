@@ -13,6 +13,7 @@
 #include <bucle/langs/buchar/ast/buchar_units.hpp>
 #include <bucle/langs/buchar/ast/buchar_declarations.hpp>
 #include <bucle/langs/buchar/ast/buchar_symbolic.hpp>
+#include <bucle/langs/buchar/ast/buchar_record_types.hpp>
 #include <bucle/langs/buchar/ast/buchar_statements.hpp>
 
 namespace bucle::langs::buchar::ast {
@@ -26,6 +27,7 @@ void register_buchar_nodes(::bucle::ast::LangRegistrar* reg) {
     registerUnitNodes(reg);
     registerDeclarationNodes(reg);
     registerSymbolicNodes(reg);
+    registerRecordTypeNodes(reg);
     registerStatementNodes(reg);
 }
 

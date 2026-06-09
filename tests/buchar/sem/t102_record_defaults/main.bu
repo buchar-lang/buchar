@@ -1,0 +1,8 @@
+type Counter = record:
+    value: int = 0;
+    step: int = 1;
+.
+
+let c: Counter = Counter();
+print(c.value);
+print(c.step);

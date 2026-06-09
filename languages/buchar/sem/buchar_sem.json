@@ -880,6 +880,46 @@
           ]
         },
         {
+          "name": "declare_type_decl",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "declare_symbol",
+              "args": {
+                "name": {
+                  "kind": "field",
+                  "name": "NAME"
+                },
+                "scope": {
+                  "kind": "enclosingScope"
+                },
+                "symbolKind": {
+                  "kind": "literal",
+                  "value": "TypeName"
+                },
+                "recordDeclIdentifier": {
+                  "kind": "literal",
+                  "value": true
+                },
+                "mutable": {
+                  "kind": "literal",
+                  "value": false
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "declare_def_function",
           "control": "break_node_rules",
           "match": {
@@ -1529,6 +1569,28 @@
           ]
         },
         {
+          "name": "type_decl_resolve",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_type_decl"
+              }
+            }
+          ]
+        },
+        {
           "name": "for_var_type",
           "control": "continue",
           "match": {
@@ -2053,6 +2115,12 @@
                 "argumentsField": "ARGS",
                 "calleeField": "CALLEE",
                 "argumentItemField": "VALUE"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_record_construct"
               }
             }
           ]

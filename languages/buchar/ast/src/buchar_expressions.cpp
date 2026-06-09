@@ -155,10 +155,27 @@ void CallASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor
 
 }
 
-ArgItemASTNode::ArgItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
-    : VALUE(std::move(VALUE)), NEXT(std::move(NEXT)) {}
+ArgItemASTNode::ArgItemASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
+    : NAME(std::move(NAME)), VALUE(std::move(VALUE)), NEXT(std::move(NEXT)) {}
 
 void ArgItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "NAME",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ArgItemASTNode*>(obj)->NAME;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ArgItemASTNode*>(obj)->NAME;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
     _fields.push_back({
         "VALUE",
         {}, {},

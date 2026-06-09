@@ -1,0 +1,10 @@
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+.
+
+let p: Point = Point(x=3.0, y=4.0);
+var q: Point = p;
+q.x = 9.0;
+print(p.x);
+print(q.x);

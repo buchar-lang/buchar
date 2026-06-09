@@ -325,6 +325,7 @@ std::string emit_symbol_kind(const std::string& kind) {
   if (kind == "Variable")  return "::bucle::sem::SymbolKind::Variable";
   if (kind == "Constant")  return "::bucle::sem::SymbolKind::Constant";
   if (kind == "Label")     return "::bucle::sem::SymbolKind::Label";
+  if (kind == "TypeName")  return "::bucle::sem::SymbolKind::TypeName";
   return "::bucle::sem::SymbolKind::Variable";
 }
 

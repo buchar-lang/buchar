@@ -110,6 +110,7 @@
         {
           "name": "ArgItemASTNode",
           "fields": [
+            { "name": "NAME",  "kind": "child" },
             { "name": "VALUE", "kind": "child" },
             { "name": "NEXT",  "kind": "child" }
           ]
@@ -503,6 +504,34 @@
             { "name": "name",  "kind": "scalar", "type": "string" },
             { "name": "VALUE", "kind": "child" },
             { "name": "NEXT",  "kind": "child" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "buchar_record_types",
+      "registerFunction": "registerRecordTypeNodes",
+      "nodes": [
+        {
+          "name": "TypeDeclASTNode",
+          "fields": [
+            { "name": "NAME", "kind": "child" },
+            { "name": "BODY", "kind": "child" }
+          ]
+        },
+        {
+          "name": "RecordTypeBodyASTNode",
+          "fields": [
+            { "name": "FIELDS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "FieldDeclASTNode",
+          "fields": [
+            { "name": "NAME",    "kind": "child" },
+            { "name": "TYPE",    "kind": "child" },
+            { "name": "DEFAULT", "kind": "child" },
+            { "name": "NEXT",    "kind": "child" }
           ]
         }
       ]

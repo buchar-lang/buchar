@@ -679,6 +679,94 @@
         }
     ;
 
+// ── type declaration (record type or type alias) ──────────────────────────────
+//
+// type Name = record:
+//     field1: type1 [= default1];
+//     ...
+// .
+//
+// type Name = type_expr;    — type alias (no body)
+//
+// The fork after '=' is LL(1): 'record' → record body; anything else → alias.
+
+<field_default_opt> =
+    '=' <expr> : {
+            POP RA;                    // RA = default expression
+            POP RB;                    // RB = FieldDeclASTNode
+            SETNODEB DEFAULT RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+<field_decl> =
+    <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (field name)
+            CREATE RB FieldDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ':' <type_expr> : {
+            POP RA;                    // RA = type expression
+            POP RB;                    // RB = FieldDeclASTNode
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <field_default_opt>
+    ';'
+    ;
+
+<field_decl_list> =
+    <field_decl> : {
+            DUP                        // [field1, tail=field1]
+        }
+    [ <field_decl> : {
+            POP RA;                    // RA = new FieldDeclASTNode (from <field_decl>)
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new_field
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of FieldDeclASTNode chain
+            PUSH RA
+        }
+    ;
+
+<type_decl_body> =
+    // Record type body: 'record' ':' field_decl_list '.'
+    'record' ':' <field_decl_list> '.' : {
+            POP RA;                    // RA = head of FieldDeclASTNode chain
+            POP RB;                    // RB = TypeDeclASTNode
+            CREATE RC RecordTypeBodyASTNode;
+            SETNODEC FIELDS RA;
+            SETNODEB BODY RC;
+            PUSH RB
+        }
+    ,
+    // Type alias: type_expr ';'
+    <type_expr> ';' : {
+            POP RA;                    // RA = type expression node
+            POP RB;                    // RB = TypeDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+<type_decl> =
+    'type' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (type name)
+            CREATE RB TypeDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    '=' <type_decl_body>
+    ;
+
 // ── Top-level declaration dispatch ────────────────────────────────────────────
 // BUCHAR is Python-inspired: arbitrary statements are allowed at the top level.
 // Declaration alternatives are tried first (all start with distinct keywords).
@@ -694,6 +782,7 @@
     , <using_decl>
     , <initialization_block>
     , <finalization_block>
+    , <type_decl>
     , <let_decl>
     , <var_decl>
     , <def_decl>

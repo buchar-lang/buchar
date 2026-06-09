@@ -126,15 +126,21 @@ void impl_buchar_lower_subscript(
     const std::string& objectField,
     const std::string& indexField);
 
-// MemberExprASTNode on a StaticArray object:
-//   "rank"       → C.val[node] = const_i64(N) (number of dimensions)
-//   "dimensions" → C.val[node] = ptr to a hoisted i64[N] array of dim sizes
-//                  (subscriptable via impl_buchar_lower_subscript fallback)
+// MemberExprASTNode: StaticArray rank/dimensions; Record field GEP+load.
 void impl_buchar_lower_member_expr(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& objectField,
     const std::string& memberField);
+
+// CallASTNode: detects record constructors (TypeName callee) and dispatches
+// to record struct initialization; otherwise falls through to impl_emit_call.
+void impl_buchar_lower_call(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns);
 
 } // namespace bucle::langs::buchar::lowering::ops
 

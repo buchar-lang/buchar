@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/lowering/lower_ops.hpp>
 
+#include <bucle/compiler/lowering/ops/lower_ops.hpp>
 #include <bucle/compiler/bir/builder.hpp>
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
@@ -62,6 +63,13 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
     for (const auto* p : t->params)
       elems.push_back(sem_to_bir(C, p));
     return C.B.typeStruct("tuple_" + std::to_string(t->params.size()), elems);
+  }
+  if (t->kind == ::bucle::sem::TypeKind::Record) {
+    std::vector<::bucle::bir::Type*> elems;
+    elems.reserve(t->fieldTypes.size());
+    for (const auto* ft : t->fieldTypes)
+      elems.push_back(sem_to_bir(C, ft));
+    return C.B.typeStruct(t->name, elems);
   }
   // All integer types (D4=C: arithmetic promotes to int/i64).
   // Storage uses the declared width where the BIR has it; otherwise i64.
@@ -1054,6 +1062,38 @@ void impl_buchar_lower_member_expr(
     auto tit = C.S->resolvedType.find(objNode);
     if (tit != C.S->resolvedType.end()) arrTy = tit->second;
   }
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::Record) {
+    // Find field index by name.
+    std::size_t fieldIdx = arrTy->fieldNames.size();
+    for (std::size_t i = 0; i < arrTy->fieldNames.size(); ++i) {
+      if (arrTy->fieldNames[i] == memberName) { fieldIdx = i; break; }
+    }
+    if (fieldIdx >= arrTy->fieldNames.size()) return;
+
+    // Need the object's stack slot (pointer to the struct).
+    auto slotIt = C.slots.find(
+        C.S ? [&]() -> const ::bucle::sem::Symbol* {
+          auto sit = C.S->resolvedSymbol.find(objNode);
+          return sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
+        }() : nullptr);
+    if (!C.S) return;
+    auto sit = C.S->resolvedSymbol.find(objNode);
+    const auto* objSym = (sit != C.S->resolvedSymbol.end()) ? sit->second : nullptr;
+    if (!objSym) return;
+
+    auto slit = C.slots.find(objSym);
+    if (slit == C.slots.end()) return;
+    ValueId structPtr = slit->second;
+
+    ::bucle::bir::Type* recBirTy = sem_to_bir(C, arrTy);
+    ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fieldIdx));
+    ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, arrTy->fieldTypes[fieldIdx]);
+
+    C.addr[&node] = fieldPtr;
+    C.val[&node]  = C.B.load_ty(fieldBirTy, fieldPtr);
+    return;
+  }
+
   if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
 
   const auto& dims = arrTy->arrayDims;
@@ -1077,6 +1117,134 @@ void impl_buchar_lower_member_expr(
     C.val[&node] = dimsPtr;
     return;
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_record_construct  (BUCHAR-5-6 Sub-phase C)
+//
+// Lowers Point(x=1.0, y=2.0) when the callee is a TypeName with Record type:
+//   1. Alloca a struct of the record type in the entry block.
+//   2. For each named arg: find the field index by name, lower the value,
+//      GEP to the field pointer, and store the value.
+//   3. C.val[node] = load the struct value from the alloca.
+// Positional args are matched left-to-right against the field order.
+// ─────────────────────────────────────────────────────────────────────────────
+static void impl_buchar_lower_record_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField) {
+
+    if (!C.S || !C.currentFn) return;
+
+    const auto* calleeNode = child_field(node, calleeField);
+    if (!calleeNode) return;
+    auto sit = C.S->resolvedSymbol.find(calleeNode);
+    if (sit == C.S->resolvedSymbol.end() || !sit->second) return;
+    const auto* recTy = sit->second->declaredType;
+    if (!recTy || recTy->kind != ::bucle::sem::TypeKind::Record) return;
+
+    ::bucle::bir::Type* recBirTy = sem_to_bir(C, recTy);
+    ValueId structPtr = C.B.alloca_ty_hoisted(
+        recBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+
+    // Emit default values for all fields first; provided args will overwrite later.
+    if (C.lowerExprCallback && sit->second->declNode) {
+        const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+        sit->second->declNode->getField("BODY", bodyNode);
+        if (bodyNode) {
+            const ::bucle::ast::BaseASTNode* fdn = nullptr;
+            bodyNode->getField("FIELDS", fdn);
+            std::size_t fi = 0;
+            std::unordered_set<const ::bucle::ast::BaseASTNode*> seenFd;
+            while (fdn && seenFd.insert(fdn).second && fi < recTy->fieldNames.size()) {
+                const ::bucle::ast::BaseASTNode* defNode = nullptr;
+                fdn->getField("DEFAULT", defNode);
+                if (defNode) {
+                    C.lowerExprCallback(defNode);
+                    auto dv = C.val.find(defNode);
+                    if (dv != C.val.end() && dv->second != kNoValue) {
+                        ::bucle::bir::Type* ft = sem_to_bir(C, recTy->fieldTypes[fi]);
+                        ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
+                        C.B.store_ty(ft, fp, dv->second);
+                    }
+                }
+                const ::bucle::ast::BaseASTNode* nxt = nullptr;
+                fdn->getField("NEXT", nxt);
+                fdn = nxt;
+                ++fi;
+            }
+        }
+    }
+
+    const auto* argNode = child_field(node, argumentsField);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    std::size_t positionalIdx = 0;
+    while (argNode && seen.insert(argNode).second) {
+        const auto* argNameNode = child_field(*argNode, "NAME");
+        const auto* valueNode   = child_field(*argNode, "VALUE");
+
+        std::size_t fieldIdx = recTy->fieldNames.size(); // sentinel = not found
+        if (argNameNode) {
+            // Named argument: look up by name
+            std::string argName;
+            argNameNode->getFieldStr("name", argName);
+            for (std::size_t i = 0; i < recTy->fieldNames.size(); ++i) {
+                if (recTy->fieldNames[i] == argName) { fieldIdx = i; break; }
+            }
+        } else {
+            // Positional argument
+            if (positionalIdx < recTy->fieldNames.size())
+                fieldIdx = positionalIdx;
+            ++positionalIdx;
+        }
+
+        if (fieldIdx < recTy->fieldNames.size() && valueNode) {
+            if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+            auto vit = C.val.find(valueNode);
+            if (vit != C.val.end() && vit->second != kNoValue) {
+                ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, recTy->fieldTypes[fieldIdx]);
+                ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr,
+                    static_cast<unsigned>(fieldIdx));
+                C.B.store_ty(fieldBirTy, fieldPtr, vit->second);
+            }
+        }
+
+        argNode = child_field(*argNode, "NEXT");
+    }
+
+    C.val[&node] = C.B.load_ty(recBirTy, structPtr);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_call  (BUCHAR-5-6 Sub-phase C)
+//
+// Tier C wrapper around the generic impl_emit_call. Detects record constructor
+// calls (callee resolves to a TypeName symbol with Record declaredType) and
+// dispatches to impl_buchar_lower_record_construct; otherwise forwards to the
+// generic call lowering path unchanged.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_call(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns) {
+
+    if (C.S) {
+        const auto* calleeNode = child_field(node, calleeField);
+        if (calleeNode) {
+            auto sit = C.S->resolvedSymbol.find(calleeNode);
+            if (sit != C.S->resolvedSymbol.end() && sit->second &&
+                sit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
+                sit->second->declaredType &&
+                sit->second->declaredType->kind == ::bucle::sem::TypeKind::Record) {
+                impl_buchar_lower_record_construct(C, node, calleeField, argumentsField);
+                return;
+            }
+        }
+    }
+    ::bucle::lower::ops::impl_emit_call(C, node, calleeField, argumentsField, builtinFns);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

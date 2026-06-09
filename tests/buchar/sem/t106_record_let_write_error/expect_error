@@ -1,0 +1,1 @@
+Field write to a let-bound record must fail at compile time.

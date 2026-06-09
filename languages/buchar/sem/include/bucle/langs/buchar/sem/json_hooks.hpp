@@ -110,6 +110,10 @@ void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s);
 // function's declared return type.
 void hook_buchar_check_return_type(::bucle::sem::SemOpState& s);
 
+// BUCHAR-5-6: record type declarations and record constructor calls.
+void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

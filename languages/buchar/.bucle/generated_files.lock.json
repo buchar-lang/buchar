@@ -32,6 +32,11 @@
     },
     {
       "artifact": "ast",
+      "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_record_types.hpp",
+      "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_record_types.hpp"
+    },
+    {
+      "artifact": "ast",
       "dst": "languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_statements.hpp",
       "src": "out/generated/languages/buchar/ast/include/bucle/langs/buchar/ast/buchar_statements.hpp"
     },
@@ -84,6 +89,11 @@
       "artifact": "ast",
       "dst": "languages/buchar/ast/src/buchar_program.cpp",
       "src": "out/generated/languages/buchar/ast/src/buchar_program.cpp"
+    },
+    {
+      "artifact": "ast",
+      "dst": "languages/buchar/ast/src/buchar_record_types.cpp",
+      "src": "out/generated/languages/buchar/ast/src/buchar_record_types.cpp"
     },
     {
       "artifact": "ast",
