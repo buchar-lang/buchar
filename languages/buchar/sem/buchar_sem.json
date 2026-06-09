@@ -2051,7 +2051,8 @@
               "op": "validate_call_arguments",
               "args": {
                 "argumentsField": "ARGS",
-                "calleeField": "CALLEE"
+                "calleeField": "CALLEE",
+                "argumentItemField": "VALUE"
               }
             }
           ]

@@ -352,8 +352,9 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
 
   if (op == "validate_call_arguments") {
     semops::impl_sem_validate_call_arguments(s,
-        args.value("calleeField", ""),
-        args.value("argumentsField", ""));
+        args.value("calleeField",       ""),
+        args.value("argumentsField",    ""),
+        args.value("argumentItemField", "ITEM"));
     return true;
   }
 

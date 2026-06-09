@@ -112,11 +112,14 @@ void impl_sem_set_type_from_callee_return_type(SemOpState& s,
 
 // calleeField: AST field name of the callee child.
 // argumentsField: AST field name of the argument sequence head.
+// argumentItemField: field name inside each arg-list node that holds the argument
+//   expression; "ITEM" (default, PASCALLI convention) or "VALUE" (BUCHAR convention).
 // For each argument position i where paramModes[i] is Var or Out, verifies the
 // argument node has LValue category; marks argument as error-typed if not.
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
-                                       const std::string& argumentsField);
+                                       const std::string& argumentsField,
+                                       const std::string& argumentItemField = "ITEM");
 
 // lhsField: AST field name of the assignment left-hand-side child.
 // If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.

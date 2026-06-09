@@ -1,9 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-Call parameter type does not match function signature!
-double 3.140000e+00
- i64  %0 = call i64 @expects_int(double 3.140000e+00)
-Call parameter type does not match function signature!
-double 3.140000e+00
- i64  %0 = call i64 @expects_int(double 3.140000e+00)
-IR verification failed.
+<repo>\tests\buchar\sem\t94_fn_arg_float_as_int\main.bu:5:19: error: argument 1 type mismatch: 'float' cannot be passed as 'int'
+print(expects_int(3.14));
+                  ^

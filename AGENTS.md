@@ -478,6 +478,13 @@ For current BUCLE direction, prefer the pipeline:
 
 Do not collapse semantic interpretation directly into ad hoc backend logic if the same meaning should be reusable by multiple frontends.
 
+#### SG1 — The semantic layer is the exclusive gate for semantic errors (e.g. type errors). No ill-typed construct may reach LLVM IR emission.
+
+- Every type mismatch, kind incompatibility, dimension inconsistency or other ill-posed semantic construct must be detected and reported by semantic analysis with a source-location diagnostic before LLVM IR construction or emission begins.  
+- The lowering pipeline and the LLVM IR verifier are not diagnostic fallbacks. 
+- If an ill-posed semantic construct reaches LLVM IR emission and is first caught by IR verification, that is a semantic pass defect. 
+- A test case whose golden error contains raw LLVM fragments (i64, ptr, bare call instructions) or the text IR verification failed is evidence of a leaked semantic error, not a passing type-error test.
+
 ### Frontend strategy and language roles
 
 Keep the broader project intent visible when changing infrastructure:
