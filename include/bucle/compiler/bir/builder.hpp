@@ -120,7 +120,8 @@ struct Builder {
   ValueId mul_f64(ValueId a, ValueId b);
   ValueId fdiv_f64(ValueId a, ValueId b);
   ValueId fcmp_f64(ICmpPred p, ValueId a, ValueId b);
-  ValueId fptosi(ValueId v);   // f64 → i64 (used for array index conversion)
+  ValueId fptosi(ValueId v);   // f64 → i64
+  ValueId sitofp(ValueId v);   // i64 → f64
 
   // ---- function parameter value ----
   ValueId arg(int index, Type* ty = nullptr);

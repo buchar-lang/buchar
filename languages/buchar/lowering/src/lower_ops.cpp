@@ -1435,12 +1435,12 @@ void impl_buchar_lower_rebase(
         const std::string& dstBase = dstBases[i];
         auto expIt = qty->dimVec.find(srcBase);
         if (expIt == qty->dimVec.end()) continue;
-        int exp = expIt->second;
+        double exp = expIt->second.to_double();
         auto ruleIt = ruleMap.find(dstBase);
         if (ruleIt == ruleMap.end()) continue;
         double ruleFactor = ruleIt->second;
         if (ruleFactor != 0.0)
-          totalFactor *= std::pow(1.0 / ruleFactor, static_cast<double>(exp));
+          totalFactor *= std::pow(1.0 / ruleFactor, exp);
       }
     }
 
@@ -1454,7 +1454,7 @@ void impl_buchar_lower_rebase(
       std::size_t nSys = std::min(srcBases.size(), dstBases.size());
       // Count how many base dims are in this quantity's dimVec.
       int nonZeroCount = 0;
-      for (const auto& [k, e] : qty->dimVec) { if (e != 0) ++nonZeroCount; }
+      for (const auto& [k, e] : qty->dimVec) { if (!e.is_zero()) ++nonZeroCount; }
       if (nonZeroCount == 1) {
         // Simple single-base dim: find the direct correspondence.
         const std::string& srcBase = qty->dimVec.begin()->first;
@@ -1468,7 +1468,7 @@ void impl_buchar_lower_rebase(
         // Compound dim: build formula from per-base correspondences.
         std::string formula;
         for (const auto& [srcBase, exp] : qty->dimVec) {
-          if (exp == 0) continue;
+          if (exp.is_zero()) continue;
           std::string dstBase = srcBase; // fallback: same name
           for (std::size_t i = 0; i < nSys; ++i) {
             if (srcBases[i] == srcBase && i < dstBases.size()) {
@@ -1477,7 +1477,10 @@ void impl_buchar_lower_rebase(
           }
           if (!formula.empty()) formula += "*";
           formula += dstBase;
-          if (exp != 1) formula += "^" + std::to_string(exp);
+          if (exp != ::bucle::sem::Rational(1)) {
+            formula += "^" + (exp.is_integer() ? std::to_string(exp.num)
+                                               : "(" + exp.to_string() + ")");
+          }
         }
         if (!formula.empty()) targetUnitName = formula;
       }

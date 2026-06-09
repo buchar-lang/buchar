@@ -66,7 +66,7 @@ struct Context {
   // Named dimensional systems: system_name → ordered list of base dim names.
   std::map<std::string, std::vector<std::string>> dimSystems;
   // All registered dimension vectors (base + compound): dim_name → exponent map.
-  std::map<std::string, std::map<std::string, int>> dimVectors;
+  std::map<std::string, std::map<std::string, Rational>> dimVectors;
   // Scale factors for named derived units (dim km = kilo*meter → scale 1000).
   std::map<std::string, double> dimScales;
   // Declared prefix multipliers: kilo → 1e3, milli → 1e-3, etc.

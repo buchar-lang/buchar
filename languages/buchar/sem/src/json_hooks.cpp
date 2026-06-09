@@ -187,7 +187,7 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s) {
 // BUCHAR-2 / BUCHAR-2a: Physical dimension system helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-using DimVector = std::map<std::string, int>;
+using DimVector = std::map<std::string, ::bucle::sem::Rational>;
 
 // Extended result of evalDimExpr: dimension exponents + magnitude scale + alias name.
 struct DimResult {
@@ -199,13 +199,11 @@ struct DimResult {
 static DimResult dimResultMul(const DimResult& a, const DimResult& b) {
     DimResult r;
     r.scale = a.scale * b.scale;
-    // Merge dim vectors
     r.vec = a.vec;
     for (const auto& [k, v] : b.vec) {
-        r.vec[k] += v;
-        if (r.vec[k] == 0) r.vec.erase(k);
+        r.vec[k] = r.vec[k] + v;
+        if (r.vec[k].is_zero()) r.vec.erase(k);
     }
-    // Composite product — no single canonical name
     return r;
 }
 
@@ -214,27 +212,27 @@ static DimResult dimResultDiv(const DimResult& a, const DimResult& b) {
     r.scale = (b.scale != 0.0) ? a.scale / b.scale : a.scale;
     r.vec = a.vec;
     for (const auto& [k, v] : b.vec) {
-        r.vec[k] -= v;
-        if (r.vec[k] == 0) r.vec.erase(k);
+        r.vec[k] = r.vec[k] - v;
+        if (r.vec[k].is_zero()) r.vec.erase(k);
     }
     return r;
 }
 
-static DimResult dimResultPow(const DimResult& v, int n) {
-    DimResult r;
-    r.scale = std::pow(v.scale, static_cast<double>(n));
+static DimResult dimResultPow(const DimResult& v, ::bucle::sem::Rational r) {
+    DimResult result;
+    result.scale = std::pow(v.scale, r.to_double());
     for (const auto& [k, e] : v.vec) {
-        int ne = e * n;
-        if (ne != 0) r.vec[k] = ne;
+        ::bucle::sem::Rational ne = e * r;
+        if (!ne.is_zero()) result.vec[k] = ne;
     }
-    return r;
+    return result;
 }
 
 static DimVector dimMul(const DimVector& a, const DimVector& b) {
     DimVector r = a;
     for (const auto& [k, v] : b) {
-        r[k] += v;
-        if (r[k] == 0) r.erase(k);
+        r[k] = r[k] + v;
+        if (r[k].is_zero()) r.erase(k);
     }
     return r;
 }
@@ -242,19 +240,19 @@ static DimVector dimMul(const DimVector& a, const DimVector& b) {
 static DimVector dimDiv(const DimVector& a, const DimVector& b) {
     DimVector r = a;
     for (const auto& [k, v] : b) {
-        r[k] -= v;
-        if (r[k] == 0) r.erase(k);
+        r[k] = r[k] - v;
+        if (r[k].is_zero()) r.erase(k);
     }
     return r;
 }
 
-static DimVector dimPow(const DimVector& v, int n) {
-    DimVector r;
+static DimVector dimPow(const DimVector& v, ::bucle::sem::Rational r) {
+    DimVector result;
     for (const auto& [k, e] : v) {
-        int ne = e * n;
-        if (ne != 0) r[k] = ne;
+        ::bucle::sem::Rational ne = e * r;
+        if (!ne.is_zero()) result[k] = ne;
     }
-    return r;
+    return result;
 }
 
 static bool dimEq(const DimVector& a, const DimVector& b) { return a == b; }
@@ -265,7 +263,13 @@ static std::string dimStr(const DimVector& v) {
     for (const auto& [k, e] : v) {
         if (!s.empty()) s += '*';
         s += k;
-        if (e != 1) s += '^' + std::to_string(e);
+        if (e != ::bucle::sem::Rational(1)) {
+            if (e.is_integer()) {
+                s += '^' + std::to_string(e.num);
+            } else {
+                s += "^(" + e.to_string() + ')';
+            }
+        }
     }
     return "quantity[" + s + "]";
 }
@@ -351,7 +355,7 @@ static DimResult evalDimResult(
         try { exp = std::stoi(expStr); } catch (...) {}
         const ::bucle::ast::BaseASTNode* base = nullptr;
         node->getField("BASE", base);
-        return dimResultPow(evalDimResult(base, s), exp);
+        return dimResultPow(evalDimResult(base, s), ::bucle::sem::Rational(exp));
     }
     if (typeName.find("QuantityTypeASTNode") != std::string::npos ||
         typeName.find("QuantityArrayTypeASTNode") != std::string::npos) {
@@ -417,7 +421,7 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
         if (!dimName.empty()) {
             bases.push_back(dimName);
             // Unit vector for this base dimension.
-            s.sem.dimVectors[dimName] = {{dimName, 1}};
+            s.sem.dimVectors[dimName] = {{dimName, ::bucle::sem::Rational(1)}};
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         item->getField("NEXT", next);
@@ -546,15 +550,46 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     } else if (op == "/") {
         result = dimDiv(lv, rv);
     } else if (op == "^") {
-        // Raise a quantity to a numeric power: q^n.
-        // The exponent must be an integer literal.
+        // Raise a quantity to a rational power: q^n or q^(p/q).
+        // Accept: an integer literal, or a (p/q) expression of two integer literals.
+        ::bucle::sem::Rational expR(1);
+        bool gotExp = false;
         auto expIt = s.sem.constValue.find(rhsNode);
         if (expIt != s.sem.constValue.end() &&
             expIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
-            result = dimPow(lv, static_cast<int>(expIt->second.intValue));
+            expR = ::bucle::sem::Rational(static_cast<int>(expIt->second.intValue));
+            gotExp = true;
+        }
+        // Also accept (p/q) where both p and q are integer literals.
+        if (!gotExp && rhsNode) {
+            std::string rhsClass;
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rhsNode->nodeTypeId(), rhsClass);
+            if (rhsClass.find("BinaryOpASTNode") != std::string::npos) {
+                std::string rhsOp;
+                rhsNode->getField("op", rhsOp);
+                if (rhsOp == "/") {
+                    const ::bucle::ast::BaseASTNode* pn = nullptr;
+                    const ::bucle::ast::BaseASTNode* qn = nullptr;
+                    rhsNode->getField("LHS", pn);
+                    rhsNode->getField("RHS", qn);
+                    auto pit = pn ? s.sem.constValue.find(pn) : s.sem.constValue.end();
+                    auto qit = qn ? s.sem.constValue.find(qn) : s.sem.constValue.end();
+                    if (pit != s.sem.constValue.end() &&
+                        pit->second.kind == ::bucle::sem::ConstValue::Kind::Int &&
+                        qit != s.sem.constValue.end() &&
+                        qit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+                        int p = static_cast<int>(pit->second.intValue);
+                        int q = static_cast<int>(qit->second.intValue);
+                        if (q != 0) { expR = ::bucle::sem::Rational(p, q); gotExp = true; }
+                    }
+                }
+            }
+        }
+        if (gotExp) {
+            result = dimPow(lv, expR);
         } else {
             s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "exponent for a quantity must be an integer literal"});
+                "exponent for a quantity must be an integer literal or a (p/q) rational of integer literals"});
             ok = false;
         }
     } else {

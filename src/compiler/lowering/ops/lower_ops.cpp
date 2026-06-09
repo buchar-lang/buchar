@@ -828,6 +828,67 @@ void impl_emit_binary_op(LoweringContext& C,
     return;
   }
   if (oper == "xor") { C.val[&node] = C.B.xor_i64(L,R);  return; }
+  if (oper == "^") {
+    // Power operator.  For float results always call pow(base_f64, exp_f64).
+    // When the exponent is a (p/q) BinaryOpASTNode, integer division would give
+    // the wrong runtime value (e.g. 1/2 = 0).  Detect the pattern and emit the
+    // exact double at compile time.  For plain integer literals do the same.
+    double expDouble = 1.0;
+    bool   expKnown  = false;
+    if (rhsNode && C.S) {
+      if (node_type_is(*rhsNode, "BinaryOpASTNode")) {
+        std::string rhsOp;
+        rhsNode->getField("op", rhsOp);
+        if (rhsOp == "/") {
+          const auto* pn = child_field(*rhsNode, "LHS");
+          const auto* qn = child_field(*rhsNode, "RHS");
+          auto pit = pn ? C.S->constValue.find(pn) : C.S->constValue.end();
+          auto qit = qn ? C.S->constValue.find(qn) : C.S->constValue.end();
+          if (pit != C.S->constValue.end() &&
+              pit->second.kind == ::bucle::sem::ConstValue::Kind::Int &&
+              qit != C.S->constValue.end() &&
+              qit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+            long long q = qit->second.intValue;
+            if (q != 0) {
+              expDouble = static_cast<double>(pit->second.intValue)
+                        / static_cast<double>(q);
+              expKnown = true;
+            }
+          }
+        }
+      }
+      if (!expKnown) {
+        auto expIt = C.S->constValue.find(rhsNode);
+        if (expIt != C.S->constValue.end() &&
+            expIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+          expDouble = static_cast<double>(expIt->second.intValue);
+          expKnown  = true;
+        }
+      }
+    }
+    // If the exponent is a compile-time double, emit a direct pow call.
+    if (L != kNoValue && expKnown) {
+      ValueId baseF64 = fp ? L : C.B.sitofp(L);
+      ValueId expF64  = C.B.const_f64(expDouble);
+      auto* powFn = ensure_fn(C, "pow", C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
+      ValueId res = C.B.call_v(*powFn, std::vector<ValueId>{baseF64, expF64}, C.B.typeF64());
+      const bool intResult = nTy && nTy->kind == ::bucle::sem::TypeKind::Integer;
+      C.val[&node] = intResult ? C.B.fptosi(res) : res;
+      return;
+    }
+    // General case: both operands available, cast to f64 and call pow.
+    if (L != kNoValue && R != kNoValue) {
+      ValueId baseF64 = fp ? L : C.B.sitofp(L);
+      ValueId expF64  = fp ? R : C.B.sitofp(R);
+      auto* powFn = ensure_fn(C, "pow", C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()});
+      ValueId res = C.B.call_v(*powFn, std::vector<ValueId>{baseF64, expF64}, C.B.typeF64());
+      const bool intResult = nTy && nTy->kind == ::bucle::sem::TypeKind::Integer;
+      C.val[&node] = intResult ? C.B.fptosi(res) : res;
+      return;
+    }
+    C.val[&node] = L;
+    return;
+  }
   if (fpCmp) {
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }

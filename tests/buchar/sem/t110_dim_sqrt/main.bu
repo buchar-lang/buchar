@@ -1,0 +1,12 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim hertz = 1 / second;
+
+using SI:
+    let k: newton / meter = 4.;
+    let m: kilogram = 1.;
+    let omega2: hertz^2 = k / m;
+    let omega: hertz = (k / m)^(1/2);
+    print(omega2);
+    print(omega);
+.

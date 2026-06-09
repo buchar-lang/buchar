@@ -7,6 +7,7 @@
 #ifndef BUCLE_SEM_TYPE_HPP
 #define BUCLE_SEM_TYPE_HPP
 
+#include <bucle/compiler/sem/rational.hpp>
 #include <map>
 #include <string>
 #include <vector>
@@ -76,8 +77,8 @@ struct Type {
   long long   subrangeLow  = 0;
   long long   subrangeHigh = 0;
   // Physical dimension exponent vector (valid iff kind == TypeKind::PhysicalQuantity).
-  // Maps base-dimension-name → integer exponent; absent entries are zero.
-  std::map<std::string, int> dimVec;
+  // Maps base-dimension-name → rational exponent; absent entries are zero.
+  std::map<std::string, Rational> dimVec;
   // Scale factor relative to the base units of the active basedim system.
   // 1.0 for base units; e.g. 1000.0 for km, 1/100.0 for centimeter.
   double scale = 1.0;
