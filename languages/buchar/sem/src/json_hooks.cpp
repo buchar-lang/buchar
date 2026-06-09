@@ -349,13 +349,17 @@ static DimResult evalDimResult(
         return result;
     }
     if (typeName.find("DimPowerASTNode") != std::string::npos) {
-        std::string expStr;
-        node->getField("exponent", expStr);
-        int exp = 1;
-        try { exp = std::stoi(expStr); } catch (...) {}
+        std::string numStr, denStr, signStr;
+        node->getField("exponent_num",  numStr);
+        node->getField("exponent_den",  denStr);
+        node->getField("exponent_sign", signStr);
+        int num = 1, den = 1;
+        try { num = std::stoi(numStr); } catch (...) {}
+        try { den = std::stoi(denStr); } catch (...) {}
+        if (signStr == "-") num = -num;
         const ::bucle::ast::BaseASTNode* base = nullptr;
         node->getField("BASE", base);
-        return dimResultPow(evalDimResult(base, s), ::bucle::sem::Rational(exp));
+        return dimResultPow(evalDimResult(base, s), ::bucle::sem::Rational(num, den));
     }
     if (typeName.find("QuantityTypeASTNode") != std::string::npos ||
         typeName.find("QuantityArrayTypeASTNode") != std::string::npos) {

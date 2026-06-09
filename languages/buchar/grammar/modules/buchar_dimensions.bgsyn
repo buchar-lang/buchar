@@ -13,8 +13,16 @@
 //
 // Precedence (low to high):
 //   dim_expr  : multiplication / division  (left-assoc)
-//   dim_power : exponentiation by integer literal  (atom^n)
+//   dim_power : exponentiation by signed integer or rational  (atom^n)
 //   dim_atom  : named dimension or parenthesised expression
+//
+// Supported exponent forms (Decision 1=C, DIM4):
+//   ^2        bare positive integer
+//   ^-2       bare negative integer
+//   ^(2)      parenthesised positive integer
+//   ^(-2)     parenthesised negative integer
+//   ^(1/2)    positive fraction
+//   ^(-1/2)   negative fraction
 // ─────────────────────────────────────────────────────────────────────────────
 
 <dim_atom> =
@@ -37,16 +45,74 @@
     '(' <dim_expr> ')'
     ;
 
-<dim_power> =
-    <dim_atom>
-    [ '^' # : {
-            POP RA;                        // RA = base DimNameASTNode (or parens result)
+// dim_pow_paren_body handles the content between '(' and ')' in a parenthesised
+// exponent. BASE is already on the stack. Produces a DimPowerASTNode on the stack.
+<dim_pow_paren_body> =
+    // positive integer or fraction: (n) or (n/m)
+    # : {
+            POP RA;
             CREATE RB DimPowerASTNode;
-            SETB exponent #;
+            SETB exponent_num #;
+            SETB exponent_den "1";
             SETNODEB BASE RA;
             PUSH RB
         }
+    [ '/' # : {
+            POP RA;
+            SETA exponent_den #;
+            PUSH RA
+        }
     ]
+    ,
+    // negative integer or fraction: (-n) or (-n/m)
+    '-' # : {
+            POP RA;
+            CREATE RB DimPowerASTNode;
+            SETB exponent_sign "-";
+            SETB exponent_num #;
+            SETB exponent_den "1";
+            SETNODEB BASE RA;
+            PUSH RB
+        }
+    [ '/' # : {
+            POP RA;
+            SETA exponent_den #;
+            PUSH RA
+        }
+    ]
+    ;
+
+// dim_pow_rhs handles everything after '^'. BASE is already on the stack.
+// Produces a DimPowerASTNode on the stack.
+<dim_pow_rhs> =
+    // bare positive integer: 2
+    # : {
+            POP RA;
+            CREATE RB DimPowerASTNode;
+            SETB exponent_num #;
+            SETB exponent_den "1";
+            SETNODEB BASE RA;
+            PUSH RB
+        }
+    ,
+    // bare negative integer: -2
+    '-' # : {
+            POP RA;
+            CREATE RB DimPowerASTNode;
+            SETB exponent_sign "-";
+            SETB exponent_num #;
+            SETB exponent_den "1";
+            SETNODEB BASE RA;
+            PUSH RB
+        }
+    ,
+    // parenthesised: (n), (-n), (n/m), (-n/m)
+    '(' <dim_pow_paren_body> ')'
+    ;
+
+<dim_power> =
+    <dim_atom>
+    [ '^' <dim_pow_rhs> ]
     ;
 
 <dim_mul_op> =

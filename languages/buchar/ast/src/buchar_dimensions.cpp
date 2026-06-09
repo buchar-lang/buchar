@@ -98,24 +98,62 @@ void DimBinaryOpASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
-DimPowerASTNode::DimPowerASTNode(const std::string& exponent, std::unique_ptr<::bucle::ast::BaseASTNode> BASE)
-    : exponent(exponent), BASE(std::move(BASE)) {}
+DimPowerASTNode::DimPowerASTNode(const std::string& exponent_num, const std::string& exponent_den, const std::string& exponent_sign, std::unique_ptr<::bucle::ast::BaseASTNode> BASE)
+    : exponent_num(exponent_num), exponent_den(exponent_den), exponent_sign(exponent_sign), BASE(std::move(BASE)) {}
 
 void DimPowerASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "exponent",
+        "exponent_num",
         [](void* obj, const std::string& txt) {
-            static_cast<DimPowerASTNode*>(obj)->exponent = txt;
+            static_cast<DimPowerASTNode*>(obj)->exponent_num = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<DimPowerASTNode*>(obj)->exponent;
+            out = static_cast<DimPowerASTNode*>(obj)->exponent_num;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<DimPowerASTNode*>(obj)->exponent = *static_cast<std::string*>(vptr);
+            static_cast<DimPowerASTNode*>(obj)->exponent_num = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<DimPowerASTNode*>(obj)->exponent;
+            vptr = &static_cast<DimPowerASTNode*>(obj)->exponent_num;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "exponent_den",
+        [](void* obj, const std::string& txt) {
+            static_cast<DimPowerASTNode*>(obj)->exponent_den = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<DimPowerASTNode*>(obj)->exponent_den;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<DimPowerASTNode*>(obj)->exponent_den = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<DimPowerASTNode*>(obj)->exponent_den;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "exponent_sign",
+        [](void* obj, const std::string& txt) {
+            static_cast<DimPowerASTNode*>(obj)->exponent_sign = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<DimPowerASTNode*>(obj)->exponent_sign;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<DimPowerASTNode*>(obj)->exponent_sign = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<DimPowerASTNode*>(obj)->exponent_sign;
             return true;
         }
     });

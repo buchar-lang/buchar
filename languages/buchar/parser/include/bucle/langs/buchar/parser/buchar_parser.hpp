@@ -85,6 +85,8 @@ private:
   int parse_start();
   int parse_dim_atom();
   int parse_dim_expr();
+  int parse_dim_pow_paren_body();
+  int parse_dim_pow_rhs();
   int parse_dim_power();
   int parse_dim_mul_op();
   int parse_quantity_size_opt();

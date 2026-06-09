@@ -47,14 +47,18 @@ public:
 };
 
 class DimPowerASTNode : public ::bucle::ast::ReflectableASTNode<DimPowerASTNode> {
-    std::string exponent;
+    std::string exponent_num;
+    std::string exponent_den;
+    std::string exponent_sign;
     std::unique_ptr<::bucle::ast::BaseASTNode> BASE;
 public:
-    DimPowerASTNode() : exponent(""), BASE(nullptr) {}
-    DimPowerASTNode(const std::string& exponent, std::unique_ptr<::bucle::ast::BaseASTNode> BASE);
+    DimPowerASTNode() : exponent_num(""), exponent_den(""), exponent_sign(""), BASE(nullptr) {}
+    DimPowerASTNode(const std::string& exponent_num, const std::string& exponent_den, const std::string& exponent_sign, std::unique_ptr<::bucle::ast::BaseASTNode> BASE);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_exponent() const noexcept { return exponent; }
+    const std::string& get_exponent_num() const noexcept { return exponent_num; }
+    const std::string& get_exponent_den() const noexcept { return exponent_den; }
+    const std::string& get_exponent_sign() const noexcept { return exponent_sign; }
     const ::bucle::ast::BaseASTNode* get_BASE() const noexcept { return BASE.get(); }
 
     BUCHAR_ACCEPT()

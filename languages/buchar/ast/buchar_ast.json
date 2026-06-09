@@ -264,8 +264,10 @@
         {
           "name": "DimPowerASTNode",
           "fields": [
-            { "name": "exponent", "kind": "scalar", "type": "string" },
-            { "name": "BASE",     "kind": "child" }
+            { "name": "exponent_num",  "kind": "scalar", "type": "string" },
+            { "name": "exponent_den",  "kind": "scalar", "type": "string" },
+            { "name": "exponent_sign", "kind": "scalar", "type": "string" },
+            { "name": "BASE",          "kind": "child" }
           ]
         }
       ]
