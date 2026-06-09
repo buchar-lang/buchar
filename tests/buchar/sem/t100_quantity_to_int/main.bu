@@ -1,0 +1,7 @@
+basedim SI = meter;
+
+using SI:
+    let m: meter = 5.;
+    let n: int   = m;
+    print(n);
+.

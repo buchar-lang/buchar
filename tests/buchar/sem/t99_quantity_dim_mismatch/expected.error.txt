@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t99_quantity_dim_mismatch\main.bu:5:24: error: type mismatch: cannot initialize 'kilogram' from 'meter'
+    let kg: kilogram = m;
+                       ^

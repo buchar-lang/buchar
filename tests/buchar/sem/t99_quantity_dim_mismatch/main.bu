@@ -1,0 +1,7 @@
+basedim SI = meter kilogram;
+
+using SI:
+    let m: meter     = 5.;
+    let kg: kilogram = m;
+    print(kg);
+.

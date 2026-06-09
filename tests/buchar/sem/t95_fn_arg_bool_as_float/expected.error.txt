@@ -1,0 +1,9 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Call parameter type does not match function signature!
+i1 true
+ double  %0 = call double @expects_float(i1 true)
+Call parameter type does not match function signature!
+i1 true
+ double  %0 = call double @expects_float(i1 true)
+IR verification failed.

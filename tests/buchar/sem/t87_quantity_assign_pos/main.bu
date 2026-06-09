@@ -1,0 +1,17 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let m: meter     = 5.;
+    let kg: kilogram = 3.;
+    let f: newton    = 10.;
+    let d: meter     = 2.;
+    let e: joule     = f * d;
+    let n: newton    = 7;
+    print(m);
+    print(kg);
+    print(f);
+    print(e);
+    print(n);
+.

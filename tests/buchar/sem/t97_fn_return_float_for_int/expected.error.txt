@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t97_fn_return_float_for_int\main.bu:2:10: error: type mismatch: cannot initialize 'int' from 'float'
+  return 3.14;
+         ^

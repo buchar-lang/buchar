@@ -1,0 +1,6 @@
+def get_string() -> string:
+  return "hello";
+.
+
+let x: int = get_string();
+print(x);

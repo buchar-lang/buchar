@@ -1,0 +1,9 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Call parameter type does not match function signature!
+  %0 = call ptr @buchar_string_from_literal(ptr @.str.lit.6, i64 5)
+ i64  %1 = call i64 @expects_int(ptr %0)
+Call parameter type does not match function signature!
+  %0 = call ptr @buchar_string_from_literal(ptr @.str.lit.6, i64 5)
+ i64  %1 = call i64 @expects_int(ptr %0)
+IR verification failed.

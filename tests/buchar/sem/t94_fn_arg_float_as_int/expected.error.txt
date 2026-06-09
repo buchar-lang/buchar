@@ -1,0 +1,9 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+Call parameter type does not match function signature!
+double 3.140000e+00
+ i64  %0 = call i64 @expects_int(double 3.140000e+00)
+Call parameter type does not match function signature!
+double 3.140000e+00
+ i64  %0 = call i64 @expects_int(double 3.140000e+00)
+IR verification failed.
