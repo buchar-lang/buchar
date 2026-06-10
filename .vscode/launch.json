@@ -193,7 +193,7 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/local/playground/buchar/dimensions_mortale/main.bu"
+        "${workspaceFolder}/local/playground/buchar/experimento_mortale/main.bu"
         //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
       ],
       "cwd": "${workspaceFolder}",

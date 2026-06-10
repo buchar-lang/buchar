@@ -8,21 +8,29 @@
 // Dimension expressions
 //
 // A dimension expression is an algebraic expression over named dimensions with
-// integer/rational exponents. Used inside quantity[...] type annotations and
-// in `dim name = dim_expr;` declarations.
+// rational exponents. Used inside quantity[...] type annotations and in
+// `dim name = dim_expr;` declarations.
 //
 // Precedence (low to high):
-//   dim_expr  : multiplication / division  (left-assoc)
-//   dim_power : exponentiation by signed integer or rational  (atom^n)
-//   dim_atom  : named dimension or parenthesised expression
+//   dim_expr         : multiplication / division of dimension atoms  (left-assoc)
+//   dim_power        : exponentiation  (atom ^ exponent)
+//   dim_atom         : named dimension or parenthesised dim_expr
 //
-// Supported exponent forms (Decision 1=C, DIM4):
-//   ^2        bare positive integer
-//   ^-2       bare negative integer
-//   ^(2)      parenthesised positive integer
-//   ^(-2)     parenthesised negative integer
-//   ^(1/2)    positive fraction
-//   ^(-1/2)   negative fraction
+// Exponent grammar (dim_rat_* hierarchy, each producing expression subtrees):
+//   dim_rat_expr     : addition / subtraction of terms  (left-assoc)
+//   dim_rat_term     : multiplication / division of unaries  (reuses dim_mul_op)
+//   dim_rat_unary    : optional unary minus, then an atom
+//   dim_rat_atom     : integer literal  |  '(' dim_rat_expr ')'
+//
+// All exponent forms supported (DIM7):
+//   ^2             ^-2            ^(2)           ^(-2)
+//   ^(1/2)         ^(-1/2)        ^-(2)          ^-(1/2)
+//   ^(1+2/3)       ^((3-1/5)/9)   and any rational arithmetic combination
+//
+// AST nodes produced by exponent grammar:
+//   DimNumberASTNode  (integer literal)
+//   DimUnaryOpASTNode (op "-")
+//   DimBinaryOpASTNode (op "+", "-", "*", "/")
 // ─────────────────────────────────────────────────────────────────────────────
 
 <dim_atom> =
@@ -45,80 +53,139 @@
     '(' <dim_expr> ')'
     ;
 
-// dim_pow_paren_body handles the content between '(' and ')' in a parenthesised
-// exponent. BASE is already on the stack. Produces a DimPowerASTNode on the stack.
-<dim_pow_paren_body> =
-    // positive integer or fraction: (n) or (n/m)
-    # : {
-            POP RA;
-            CREATE RB DimPowerASTNode;
-            SETB exponent_num #;
-            SETB exponent_den "1";
-            SETNODEB BASE RA;
-            PUSH RB
-        }
-    [ '/' # : {
-            POP RA;
-            SETA exponent_den #;
-            PUSH RA
-        }
-    ]
+// Operator nodes for dimension multiplication/division (also reused by dim_rat_term).
+<dim_mul_op> =
+    '*' : { CREATE RA DimBinaryOpASTNode; SETA op '*'; PUSH RA }
     ,
-    // negative integer or fraction: (-n) or (-n/m)
-    '-' # : {
-            POP RA;
-            CREATE RB DimPowerASTNode;
-            SETB exponent_sign "-";
-            SETB exponent_num #;
-            SETB exponent_den "1";
-            SETNODEB BASE RA;
-            PUSH RB
-        }
-    [ '/' # : {
-            POP RA;
-            SETA exponent_den #;
-            PUSH RA
-        }
-    ]
+    '/' : { CREATE RA DimBinaryOpASTNode; SETA op '/'; PUSH RA }
     ;
 
-// dim_pow_rhs handles everything after '^'. BASE is already on the stack.
-// Produces a DimPowerASTNode on the stack.
-<dim_pow_rhs> =
-    // bare positive integer: 2
+// ── Rational arithmetic for exponents ────────────────────────────────────────
+
+// dim_rat_atom: integer literal or parenthesised rational expression.
+<dim_rat_atom> =
+    # : {
+            CREATE RA DimNumberASTNode;
+            SETA value #;
+            PUSH RA
+        }
+    ,
+    '(' <dim_rat_expr> ')'
+    ;
+
+// dim_rat_unary: optional unary minus before an atom.
+<dim_rat_unary> =
+    '-' <dim_rat_atom> : {
+            POP RA;
+            CREATE RB DimUnaryOpASTNode;
+            SETB op "-";
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <dim_rat_atom>
+    ;
+
+// dim_rat_add_op: addition or subtraction operator node.
+<dim_rat_add_op> =
+    '+' : { CREATE RA DimBinaryOpASTNode; SETA op "+"; PUSH RA }
+    ,
+    '-' : { CREATE RA DimBinaryOpASTNode; SETA op "-"; PUSH RA }
+    ;
+
+// dim_rat_term: left-associative * / chain over unaries.
+// Reuses dim_mul_op (creates DimBinaryOpASTNode with op '*' or '/').
+<dim_rat_term> =
+    <dim_rat_unary>
+    [ <dim_mul_op> <dim_rat_unary> : {
+            POP RA;            // RA = rhs
+            POP RB;            // RB = op node
+            POP RC;            // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// dim_rat_expr: left-associative + - chain over terms.
+<dim_rat_expr> =
+    <dim_rat_term>
+    [ <dim_rat_add_op> <dim_rat_term> : {
+            POP RA;            // RA = rhs
+            POP RB;            // RB = op node
+            POP RC;            // RC = lhs
+            SETNODEB LHS RC;
+            SETNODEB RHS RA;
+            PUSH RB
+        }
+    ]*
+    ;
+
+// ── Exponent rules ────────────────────────────────────────────────────────────
+
+// dim_pow_neg_rhs: what follows '-' after '^'. BASE is on top of stack.
+// Handles ^-n (bare negative integer) and ^-(expr) (negated rational expression).
+<dim_pow_neg_rhs> =
+    // ^-n  (bare negative integer)
     # : {
             POP RA;
-            CREATE RB DimPowerASTNode;
-            SETB exponent_num #;
-            SETB exponent_den "1";
-            SETNODEB BASE RA;
-            PUSH RB
+            CREATE RB DimNumberASTNode;
+            SETB value #;
+            CREATE RC DimUnaryOpASTNode;
+            SETC op "-";
+            SETNODEC OPERAND RB;
+            CREATE RD DimPowerASTNode;
+            SETNODED BASE RA;
+            SETNODED EXPONENT RC;
+            PUSH RD
         }
     ,
-    // bare negative integer: -2
-    '-' # : {
+    // ^-(expr)  (negated parenthesised rational expression)
+    '(' <dim_rat_expr> ')' : {
             POP RA;
-            CREATE RB DimPowerASTNode;
-            SETB exponent_sign "-";
-            SETB exponent_num #;
-            SETB exponent_den "1";
-            SETNODEB BASE RA;
-            PUSH RB
+            POP RB;
+            CREATE RC DimUnaryOpASTNode;
+            SETC op "-";
+            SETNODEC OPERAND RA;
+            CREATE RD DimPowerASTNode;
+            SETNODED BASE RB;
+            SETNODED EXPONENT RC;
+            PUSH RD
+        }
+    ;
+
+// dim_pow_rhs: everything after '^'. BASE is on top of stack.
+// Produces a DimPowerASTNode{BASE, EXPONENT} on the stack.
+<dim_pow_rhs> =
+    // bare positive integer: ^2
+    # : {
+            POP RA;
+            CREATE RB DimNumberASTNode;
+            SETB value #;
+            CREATE RC DimPowerASTNode;
+            SETNODEC BASE RA;
+            SETNODEC EXPONENT RB;
+            PUSH RC
         }
     ,
-    // parenthesised: (n), (-n), (n/m), (-n/m)
-    '(' <dim_pow_paren_body> ')'
+    // bare negative integer or negated rational: ^-2  ^-(expr)
+    '-' <dim_pow_neg_rhs>
+    ,
+    // parenthesised rational expression: ^(expr)
+    '(' <dim_rat_expr> ')' : {
+            POP RA;
+            POP RB;
+            CREATE RC DimPowerASTNode;
+            SETNODEC BASE RB;
+            SETNODEC EXPONENT RA;
+            PUSH RC
+        }
     ;
 
 <dim_power> =
     <dim_atom>
     [ '^' <dim_pow_rhs> ]
-    ;
-
-<dim_mul_op> =
-    '*' : { CREATE RA DimBinaryOpASTNode; SETA op '*'; PUSH RA }
-    ,
-    '/' : { CREATE RA DimBinaryOpASTNode; SETA op '/'; PUSH RA }
     ;
 
 <dim_expr> =

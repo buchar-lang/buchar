@@ -46,20 +46,30 @@ public:
     BUCHAR_ACCEPT()
 };
 
-class DimPowerASTNode : public ::bucle::ast::ReflectableASTNode<DimPowerASTNode> {
-    std::string exponent_num;
-    std::string exponent_den;
-    std::string exponent_sign;
-    std::unique_ptr<::bucle::ast::BaseASTNode> BASE;
+class DimUnaryOpASTNode : public ::bucle::ast::ReflectableASTNode<DimUnaryOpASTNode> {
+    std::string op;
+    std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND;
 public:
-    DimPowerASTNode() : exponent_num(""), exponent_den(""), exponent_sign(""), BASE(nullptr) {}
-    DimPowerASTNode(const std::string& exponent_num, const std::string& exponent_den, const std::string& exponent_sign, std::unique_ptr<::bucle::ast::BaseASTNode> BASE);
+    DimUnaryOpASTNode() : op(""), OPERAND(nullptr) {}
+    DimUnaryOpASTNode(const std::string& op, std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_exponent_num() const noexcept { return exponent_num; }
-    const std::string& get_exponent_den() const noexcept { return exponent_den; }
-    const std::string& get_exponent_sign() const noexcept { return exponent_sign; }
+    const std::string& get_op() const noexcept { return op; }
+    const ::bucle::ast::BaseASTNode* get_OPERAND() const noexcept { return OPERAND.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DimPowerASTNode : public ::bucle::ast::ReflectableASTNode<DimPowerASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> BASE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> EXPONENT;
+public:
+    DimPowerASTNode() : BASE(nullptr), EXPONENT(nullptr) {}
+    DimPowerASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BASE, std::unique_ptr<::bucle::ast::BaseASTNode> EXPONENT);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
     const ::bucle::ast::BaseASTNode* get_BASE() const noexcept { return BASE.get(); }
+    const ::bucle::ast::BaseASTNode* get_EXPONENT() const noexcept { return EXPONENT.get(); }
 
     BUCHAR_ACCEPT()
 };

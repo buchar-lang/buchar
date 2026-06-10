@@ -107,10 +107,10 @@ struct _Node_quantity_size_opt {
 	const char* expected; 
 };
 static const _Node_quantity_size_opt g_nodes_quantity_size_opt[] = {
-  { 1, 2006, 1, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 2, -1, nullptr, 0, 20, "<primary_expr>" },
-  { 1, 2007, -1, -1, g_code_quantity_size_opt_2, (int)(sizeof(g_code_quantity_size_opt_2)/sizeof(g_code_quantity_size_opt_2[0])), -1, "']'" },
-  { 1, 2007, -1, -1, g_code_quantity_size_opt_3, (int)(sizeof(g_code_quantity_size_opt_3)/sizeof(g_code_quantity_size_opt_3[0])), -1, "']'" },
+  { 1, 2007, 1, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 2, -1, nullptr, 0, 29, "<primary_expr>" },
+  { 1, 2008, -1, -1, g_code_quantity_size_opt_2, (int)(sizeof(g_code_quantity_size_opt_2)/sizeof(g_code_quantity_size_opt_2[0])), -1, "']'" },
+  { 1, 2008, -1, -1, g_code_quantity_size_opt_3, (int)(sizeof(g_code_quantity_size_opt_3)/sizeof(g_code_quantity_size_opt_3[0])), -1, "']'" },
 };
 
 int BucharParser::parse_quantity_size_opt() {
@@ -137,7 +137,7 @@ int BucharParser::parse_quantity_size_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_primary_expr(); break;
+          case 29: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -370,13 +370,13 @@ struct _Node_array_size_opt {
 	const char* expected; 
 };
 static const _Node_array_size_opt g_nodes_array_size_opt[] = {
-  { 1, 2007, -1, 1, g_code_array_size_opt_0, (int)(sizeof(g_code_array_size_opt_0)/sizeof(g_code_array_size_opt_0[0])), -1, "']'" },
-  { 1, 2006, 2, -1, nullptr, 0, -1, "','" },
-  { 2, 0, 3, -1, g_code_array_size_opt_2, (int)(sizeof(g_code_array_size_opt_2)/sizeof(g_code_array_size_opt_2[0])), 20, "<primary_expr>" },
-  { 1, 2006, 4, 5, nullptr, 0, -1, "','" },
-  { 2, 0, 3, -1, g_code_array_size_opt_4, (int)(sizeof(g_code_array_size_opt_4)/sizeof(g_code_array_size_opt_4[0])), 20, "<primary_expr>" },
+  { 1, 2008, -1, 1, g_code_array_size_opt_0, (int)(sizeof(g_code_array_size_opt_0)/sizeof(g_code_array_size_opt_0[0])), -1, "']'" },
+  { 1, 2007, 2, -1, nullptr, 0, -1, "','" },
+  { 2, 0, 3, -1, g_code_array_size_opt_2, (int)(sizeof(g_code_array_size_opt_2)/sizeof(g_code_array_size_opt_2[0])), 29, "<primary_expr>" },
+  { 1, 2007, 4, 5, nullptr, 0, -1, "','" },
+  { 2, 0, 3, -1, g_code_array_size_opt_4, (int)(sizeof(g_code_array_size_opt_4)/sizeof(g_code_array_size_opt_4[0])), 29, "<primary_expr>" },
   { 0, 0, 6, -1, g_code_array_size_opt_5, (int)(sizeof(g_code_array_size_opt_5)/sizeof(g_code_array_size_opt_5[0])), -1, nullptr },
-  { 1, 2007, -1, -1, g_code_array_size_opt_6, (int)(sizeof(g_code_array_size_opt_6)/sizeof(g_code_array_size_opt_6[0])), -1, "']'" },
+  { 1, 2008, -1, -1, g_code_array_size_opt_6, (int)(sizeof(g_code_array_size_opt_6)/sizeof(g_code_array_size_opt_6[0])), -1, "']'" },
 };
 
 int BucharParser::parse_array_size_opt() {
@@ -403,7 +403,7 @@ int BucharParser::parse_array_size_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_primary_expr(); break;
+          case 29: mr = this->parse_primary_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1058,50 +1058,50 @@ struct _Node_type_expr {
 	const char* expected; 
 };
 static const _Node_type_expr g_nodes_type_expr[] = {
-  { 1, 2008, -1, 1, g_code_type_expr_0, (int)(sizeof(g_code_type_expr_0)/sizeof(g_code_type_expr_0[0])), -1, "'bool'" },
-  { 1, 2009, -1, 2, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'void'" },
-  { 1, 2010, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'int'" },
-  { 1, 2011, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int8'" },
-  { 1, 2012, -1, 5, g_code_type_expr_4, (int)(sizeof(g_code_type_expr_4)/sizeof(g_code_type_expr_4[0])), -1, "'int16'" },
-  { 1, 2013, -1, 6, g_code_type_expr_5, (int)(sizeof(g_code_type_expr_5)/sizeof(g_code_type_expr_5[0])), -1, "'int32'" },
-  { 1, 2014, -1, 7, g_code_type_expr_6, (int)(sizeof(g_code_type_expr_6)/sizeof(g_code_type_expr_6[0])), -1, "'int64'" },
-  { 1, 2015, -1, 8, g_code_type_expr_7, (int)(sizeof(g_code_type_expr_7)/sizeof(g_code_type_expr_7[0])), -1, "'uint8'" },
-  { 1, 2016, -1, 9, g_code_type_expr_8, (int)(sizeof(g_code_type_expr_8)/sizeof(g_code_type_expr_8[0])), -1, "'uint16'" },
-  { 1, 2017, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint32'" },
-  { 1, 2018, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'uint64'" },
-  { 1, 2019, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'float'" },
-  { 1, 2020, -1, 13, g_code_type_expr_12, (int)(sizeof(g_code_type_expr_12)/sizeof(g_code_type_expr_12[0])), -1, "'string'" },
-  { 1, 2021, 14, 20, nullptr, 0, -1, "'tuple'" },
-  { 1, 2022, 15, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 16, -1, g_code_type_expr_15, (int)(sizeof(g_code_type_expr_15)/sizeof(g_code_type_expr_15[0])), 26, "<type_expr>" },
-  { 1, 2006, 17, 18, nullptr, 0, -1, "','" },
-  { 2, 0, 16, -1, g_code_type_expr_17, (int)(sizeof(g_code_type_expr_17)/sizeof(g_code_type_expr_17[0])), 26, "<type_expr>" },
+  { 1, 2009, -1, 1, g_code_type_expr_0, (int)(sizeof(g_code_type_expr_0)/sizeof(g_code_type_expr_0[0])), -1, "'bool'" },
+  { 1, 2010, -1, 2, g_code_type_expr_1, (int)(sizeof(g_code_type_expr_1)/sizeof(g_code_type_expr_1[0])), -1, "'void'" },
+  { 1, 2011, -1, 3, g_code_type_expr_2, (int)(sizeof(g_code_type_expr_2)/sizeof(g_code_type_expr_2[0])), -1, "'int'" },
+  { 1, 2012, -1, 4, g_code_type_expr_3, (int)(sizeof(g_code_type_expr_3)/sizeof(g_code_type_expr_3[0])), -1, "'int8'" },
+  { 1, 2013, -1, 5, g_code_type_expr_4, (int)(sizeof(g_code_type_expr_4)/sizeof(g_code_type_expr_4[0])), -1, "'int16'" },
+  { 1, 2014, -1, 6, g_code_type_expr_5, (int)(sizeof(g_code_type_expr_5)/sizeof(g_code_type_expr_5[0])), -1, "'int32'" },
+  { 1, 2015, -1, 7, g_code_type_expr_6, (int)(sizeof(g_code_type_expr_6)/sizeof(g_code_type_expr_6[0])), -1, "'int64'" },
+  { 1, 2016, -1, 8, g_code_type_expr_7, (int)(sizeof(g_code_type_expr_7)/sizeof(g_code_type_expr_7[0])), -1, "'uint8'" },
+  { 1, 2017, -1, 9, g_code_type_expr_8, (int)(sizeof(g_code_type_expr_8)/sizeof(g_code_type_expr_8[0])), -1, "'uint16'" },
+  { 1, 2018, -1, 10, g_code_type_expr_9, (int)(sizeof(g_code_type_expr_9)/sizeof(g_code_type_expr_9[0])), -1, "'uint32'" },
+  { 1, 2019, -1, 11, g_code_type_expr_10, (int)(sizeof(g_code_type_expr_10)/sizeof(g_code_type_expr_10[0])), -1, "'uint64'" },
+  { 1, 2020, -1, 12, g_code_type_expr_11, (int)(sizeof(g_code_type_expr_11)/sizeof(g_code_type_expr_11[0])), -1, "'float'" },
+  { 1, 2021, -1, 13, g_code_type_expr_12, (int)(sizeof(g_code_type_expr_12)/sizeof(g_code_type_expr_12[0])), -1, "'string'" },
+  { 1, 2022, 14, 20, nullptr, 0, -1, "'tuple'" },
+  { 1, 2023, 15, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 16, -1, g_code_type_expr_15, (int)(sizeof(g_code_type_expr_15)/sizeof(g_code_type_expr_15[0])), 35, "<type_expr>" },
+  { 1, 2007, 17, 18, nullptr, 0, -1, "','" },
+  { 2, 0, 16, -1, g_code_type_expr_17, (int)(sizeof(g_code_type_expr_17)/sizeof(g_code_type_expr_17[0])), 35, "<type_expr>" },
   { 0, 0, 19, -1, g_code_type_expr_18, (int)(sizeof(g_code_type_expr_18)/sizeof(g_code_type_expr_18[0])), -1, nullptr },
-  { 1, 2007, -1, -1, nullptr, 0, -1, "']'" },
-  { 1, 2023, 21, 24, nullptr, 0, -1, "'array'" },
-  { 1, 2022, 22, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 23, -1, nullptr, 0, 26, "<type_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 21, "<array_size_opt>" },
-  { 1, 2024, 25, 28, nullptr, 0, -1, "'view'" },
-  { 1, 2022, 26, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 27, -1, nullptr, 0, 26, "<type_expr>" },
-  { 1, 2007, -1, -1, g_code_type_expr_27, (int)(sizeof(g_code_type_expr_27)/sizeof(g_code_type_expr_27[0])), -1, "']'" },
-  { 1, 2025, 29, 32, nullptr, 0, -1, "'list'" },
-  { 1, 2022, 30, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 31, -1, nullptr, 0, 26, "<type_expr>" },
-  { 1, 2007, -1, -1, g_code_type_expr_31, (int)(sizeof(g_code_type_expr_31)/sizeof(g_code_type_expr_31[0])), -1, "']'" },
-  { 1, 2026, 33, 36, nullptr, 0, -1, "'set'" },
-  { 1, 2022, 34, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 35, -1, nullptr, 0, 26, "<type_expr>" },
-  { 1, 2007, -1, -1, g_code_type_expr_35, (int)(sizeof(g_code_type_expr_35)/sizeof(g_code_type_expr_35[0])), -1, "']'" },
-  { 1, 2027, 37, 40, nullptr, 0, -1, "'expression'" },
-  { 1, 2022, 38, -1, nullptr, 0, -1, "'['" },
+  { 1, 2008, -1, -1, nullptr, 0, -1, "']'" },
+  { 1, 2024, 21, 24, nullptr, 0, -1, "'array'" },
+  { 1, 2023, 22, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 23, -1, nullptr, 0, 35, "<type_expr>" },
+  { 2, 0, -1, -1, nullptr, 0, 30, "<array_size_opt>" },
+  { 1, 2025, 25, 28, nullptr, 0, -1, "'view'" },
+  { 1, 2023, 26, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 27, -1, nullptr, 0, 35, "<type_expr>" },
+  { 1, 2008, -1, -1, g_code_type_expr_27, (int)(sizeof(g_code_type_expr_27)/sizeof(g_code_type_expr_27[0])), -1, "']'" },
+  { 1, 2026, 29, 32, nullptr, 0, -1, "'list'" },
+  { 1, 2023, 30, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 31, -1, nullptr, 0, 35, "<type_expr>" },
+  { 1, 2008, -1, -1, g_code_type_expr_31, (int)(sizeof(g_code_type_expr_31)/sizeof(g_code_type_expr_31[0])), -1, "']'" },
+  { 1, 2027, 33, 36, nullptr, 0, -1, "'set'" },
+  { 1, 2023, 34, -1, nullptr, 0, -1, "'['" },
+  { 2, 0, 35, -1, nullptr, 0, 35, "<type_expr>" },
+  { 1, 2008, -1, -1, g_code_type_expr_35, (int)(sizeof(g_code_type_expr_35)/sizeof(g_code_type_expr_35[0])), -1, "']'" },
+  { 1, 2028, 37, 40, nullptr, 0, -1, "'expression'" },
+  { 1, 2023, 38, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 39, -1, nullptr, 0, 5, "<dim_expr>" },
-  { 1, 2007, -1, -1, g_code_type_expr_39, (int)(sizeof(g_code_type_expr_39)/sizeof(g_code_type_expr_39[0])), -1, "']'" },
-  { 1, 2028, 41, 44, nullptr, 0, -1, "'quantity'" },
-  { 1, 2022, 42, -1, nullptr, 0, -1, "'['" },
+  { 1, 2008, -1, -1, g_code_type_expr_39, (int)(sizeof(g_code_type_expr_39)/sizeof(g_code_type_expr_39[0])), -1, "']'" },
+  { 1, 2029, 41, 44, nullptr, 0, -1, "'quantity'" },
+  { 1, 2023, 42, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 43, -1, nullptr, 0, 5, "<dim_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 15, "<quantity_size_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 26, "<quantity_size_opt>" },
   { 2, 0, -1, -1, nullptr, 0, 5, "<dim_expr>" },
 };
 
@@ -1129,10 +1129,10 @@ int BucharParser::parse_type_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 26: mr = this->parse_type_expr(); break;
-          case 21: mr = this->parse_array_size_opt(); break;
+          case 35: mr = this->parse_type_expr(); break;
+          case 30: mr = this->parse_array_size_opt(); break;
           case 5: mr = this->parse_dim_expr(); break;
-          case 15: mr = this->parse_quantity_size_opt(); break;
+          case 26: mr = this->parse_quantity_size_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

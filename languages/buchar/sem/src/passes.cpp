@@ -458,6 +458,7 @@ static bool buchar_resolve_types_process(
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGS", "VALUE");
       hook_buchar_resolve_record_construct(_s);
+      hook_buchar_math_fn_dimensionless_check(_s);
   }
   // rule: dim_name_type
   if (nmatch(node, "DimNameASTNode")) {

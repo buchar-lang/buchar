@@ -1,5 +1,181 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR-DIM7 — General rational arithmetic in `dim` exponents (symbolic VM bootstrap)
+
+**Commit:** pending
+
+Replaced the three-scalar exponent encoding (`exponent_num/den/sign`) in
+`DimPowerASTNode` with a single `EXPONENT: child` holding a full rational
+arithmetic expression tree. This is the first piece of the symbolic VM
+canonicalization layer.
+
+**AST changes — `buchar_ast.json`:**
+- `DimPowerASTNode`: removed `exponent_num`, `exponent_den`, `exponent_sign`;
+  added `EXPONENT: child` and kept `BASE: child`.
+- New `DimUnaryOpASTNode { op: scalar, OPERAND: child }`.
+- `DimBinaryOpASTNode` extended to hold `+` and `-` ops in addition to the
+  existing `*` and `/` (no schema change, new ops accepted by `evalDimRational`).
+
+**Grammar changes — `buchar_dimensions.bgsyn`:**
+- Removed `dim_pow_paren_body`.
+- Added `dim_rat_atom`, `dim_rat_unary`, `dim_rat_add_op`, `dim_rat_term`,
+  `dim_rat_expr`: full rational arithmetic expression hierarchy.
+- `dim_rat_term` reuses `dim_mul_op`; `dim_rat_expr` uses new `dim_rat_add_op`.
+- `dim_pow_neg_rhs`: handles `^-n` and `^-(expr)` using RD register.
+- `dim_pow_rhs` rewritten: three alternatives — bare integer, `-`-prefixed,
+  and parenthesised rational expression.
+- Covers all six DIM4 forms plus `^-(n)` (previously commented out in playground)
+  and compound forms `^(1+2/3)`, `^((3-1/5)/9)`.
+
+**Semantic changes — `json_hooks.cpp`:**
+- New `evalDimRational(node, s) → Rational`: recursive evaluator for the
+  exponent arithmetic subtree.
+- `evalDimResult` `DimPowerASTNode` branch: replaced three-scalar read with
+  `evalDimRational(EXPONENT)`.
+
+**Generated files regenerated:** Yes (`bucle gen + submit --what all`).
+
+**Validated:**
+- Release build clean.
+- 99/99 harness OK.
+- `meter^(1+2/3)` → `meter^(5/3)`, `meter^((3-1/5)/9)` → `meter^(14/45)`,
+  `meter^-(2)` → `meter^-2`: all correct via `--print-sem`.
+- Playground `main.bu`: same single error (line 35, dimensioned exponent).
+
+---
+
+## BUCHAR-DIM6 — Dimensionless-argument enforcement; sqrt(quantity) sugar
+
+**Commit:** pending
+
+Added `hook_buchar_math_fn_dimensionless_check` to the `resolve_types`
+`call_type` rule. Fires after call argument types are resolved (postorder).
+
+- Transcendental / trig / exp-log functions (`sin`, `cos`, `tan`, `asin`,
+  `acos`, `atan`, `atan2`, `exp`, `ln`, `log`, `log2`, `log10`) emit a
+  semantic error if their argument is a `PhysicalQuantity`.
+- `sqrt(q)` where `q` is a `PhysicalQuantity` is accepted as syntactic sugar
+  for `q^(1/2)`: the hook overrides the return type to `dimPow(q.dim, 1/2)`.
+
+**Files changed:**
+- `languages/buchar/sem/include/bucle/langs/buchar/sem/json_hooks.hpp` — declaration
+- `languages/buchar/sem/buchar_sem.json` — `hook_call` step added to `call_type` rule
+- `languages/buchar/sem/src/json_hooks.cpp` — implementation + registration
+- `languages/buchar/sem/src/passes.cpp` *(generated)* — direct hook call added by regen
+
+**Generated files regenerated:** Yes (`bucle gen + submit --what all`).
+
+**Validated:** Release build clean; 99/99 harness OK; playground unchanged.
+
+---
+
+## BUCHAR-DIM5 — Robust rational detection for `^` in value expressions
+
+**Commit:** pending
+
+Replaced the two-case rational extraction in `hook_buchar_quantity_binary_op`
+with a recursive `tryExtractRational` helper that recognises five forms:
+bare integer, `UnaryOp{"-", n}`, `BinaryOp{"/", p, q}`,
+`BinaryOp{"/", UnaryOp{"-", p}, q}`, `UnaryOp{"-", BinaryOp{"/", p, q}}`.
+
+Improved error messages: dimensional exponents now produce "exponent must be
+dimensionless; quantity [...] is not allowed as an exponent" instead of the
+confusing "integer literal or p/q rational" message.
+
+**Files changed:**
+- `languages/buchar/sem/src/json_hooks.cpp` — `tryExtractRational` helper +
+  replacement of `^` extraction + error message fixes
+
+**Generated files regenerated:** No.
+
+Also refined the `^` dimensional guard: the original check rejected any
+`PhysicalQuantity` exponent unconditionally, including dimensionless ones.
+Reworked into three cases:
+1. Exponent has actual dimensions → error (unchanged).
+2. Dimensioned base ^ dimensionless runtime quantity → error (result dimension
+   unknowable at compile time).
+3. Dimensionless base ^ dimensionless runtime quantity (e.g. `e^(x/lambda)`)
+   → allowed; result type propagated from the base operand.
+
+**Validated:** Release build clean; 99/99 harness OK; playground lines 29 and
+31 no longer produce errors; `e^(-2*pi() * x/lambda)` compiles correctly;
+`float ^ meter` still correctly rejected.
+
+---
+
+## BUCHAR-DIM4 — Rational exponent grammar and AST
+
+**Commit:** 27ae3cd
+
+`dim_power` previously accepted only bare positive integer exponents (`^n`).
+Extended to the full signed-rational set.
+
+**AST change** — `DimPowerASTNode` in `buchar_ast.json`:
+- Removed: `exponent: string` (single scalar, integer only)
+- Added: `exponent_num: string`, `exponent_den: string`, `exponent_sign: string`
+  (`exponent_sign` is empty for positive, `"-"` for negative; BGSYN captures `#`
+  as unsigned text so polarity must be a separate field)
+
+**Grammar change** — `buchar_dimensions.bgsyn`:
+
+BGSYN does not support alternation (`,`) inside `[...]` optionals, so the six
+exponent forms are implemented via two new helper rules:
+
+- `<dim_pow_rhs>` — dispatches on the first token after `^`:
+  bare positive integer (`#`), bare negative (`'-' #`), or parenthesised (`'(' <dim_pow_paren_body> ')'`)
+- `<dim_pow_paren_body>` — handles the content between `(` and `)`:
+  positive or negative, integer or fraction. Two-token fraction capture
+  (`n/m`) uses a split-action pattern: first `#` creates the node and sets
+  `exponent_num`; an optional `[ '/' # : {...} ]` then pops and sets `exponent_den`.
+
+`<dim_power>` simplified to `<dim_atom> [ '^' <dim_pow_rhs> ]`.
+
+**Semantic hook** — `evalDimResult` in `json_hooks.cpp`:
+reads `exponent_num`, `exponent_den`, `exponent_sign` and constructs
+`Rational(sign * num, den)`.
+
+**Validated:** `local/playground/buchar/dimensions_mortale/main.bu` line 6
+(`dim mymeter = (meter^2)^(1/2);`) parses and compiles without error.
+`run_sem.py` passes (113/113).
+
+---
+
+## BUCHAR-DIM3 — Use-before-declaration and self-reference detection
+
+**Commit:** ec055e8
+
+`collect_decls` hoists all declarations in a scope before `resolve_names` runs,
+so `let x = k / m;` placed before `k` and `m` are declared silently compiled.
+
+**Design:** a new `check_forward_refs` pass runs between `resolve_names` and
+`resolve_builtins`. It does its own complete preorder AST walk, stamping each
+declaration with a monotonically increasing `declOrder` counter as it is first
+encountered. An identifier is an error if its symbol's `declOrder == -1`
+(not yet reached) or if the symbol is in the `inProgress` set (own initializer
+cycle — self-reference detection).
+
+**`Symbol::declOrder`** (new field, `include/bucle/compiler/sem/symbol.hpp`):
+`int declOrder = -1`. Set by the check pass; `-1` means unseen.
+
+**Node-type handlers** in `check_forward_refs_walk` (`json_hooks.cpp`):
+- `LetValueDeclASTNode` / `VarValueDeclASTNode` — stamp NAME, recurse TYPE + VALUE
+- `LetSymbolicDeclASTNode` — stamp NAME, recurse FORMALS + RESULT_TYPE + BODY
+- `ForASTNode` — stamp loop variable; recurse RANGE without it in `inProgress`; then recurse BODY with it out of `inProgress`
+- `TupleUnpackASTNode` — walk TARGETS chain via `collect_seq_items`, stamp each symbol, recurse TYPE + VALUE
+- `GroupedValueDeclASTNode` — walk NAMES chain, stamp each symbol, recurse TYPE + VALUES
+- `IdentifierASTNode` — skip `isExternal` symbols (module imports); otherwise check `declOrder` and `inProgress`
+
+**Parity:** `buchar_control_panel.cpp` registers the alias `check-forward-refs`
+and inserts it into the default pass plan between `resolve-names` and
+`resolve-builtins`. Both dynamic and hardcoded pipelines produce identical
+diagnostics.
+
+**Tests:**
+- `t112_use_before_decl` — `let x: float = k / m;` before `k`, `m` declared → two errors
+- `t113_self_ref_decl` — `let x: float = x + 1;` → self-reference error
+
+---
+
 ## BUCHAR-DIM1 + DIM2 — Rational dimension exponent algebra
 
 **Commit:** pending (2026-06-09)

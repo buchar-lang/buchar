@@ -2166,6 +2166,12 @@
               "args": {
                 "fn": "hook_buchar_resolve_record_construct"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_math_fn_dimensionless_check"
+              }
             }
           ]
         },

@@ -23,7 +23,7 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 101, "<program_body>" },
+  { 2, 0, -1, -1, nullptr, 0, 106, "<program_body>" },
 };
 
 int BucharParser::parse_start() {
@@ -50,7 +50,7 @@ int BucharParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 101: mr = this->parse_program_body(); break;
+          case 106: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -231,8 +231,8 @@ struct _Node_program_body {
 	const char* expected; 
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 100, "<top_decl>" },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 100, "<top_decl>" },
+  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 14, "<top_decl>" },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 14, "<top_decl>" },
   { 0, 0, -1, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
 };
 
@@ -260,7 +260,7 @@ int BucharParser::parse_program_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 100: mr = this->parse_top_decl(); break;
+          case 14: mr = this->parse_top_decl(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

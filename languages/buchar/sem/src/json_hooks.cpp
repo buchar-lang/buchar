@@ -274,6 +274,58 @@ static std::string dimStr(const DimVector& v) {
     return "quantity[" + s + "]";
 }
 
+// Recursively evaluate a dim exponent rational arithmetic subtree.
+// Handles DimNumberASTNode, DimUnaryOpASTNode{"-"}, and DimBinaryOpASTNode{+,-,*,/}.
+// Returns Rational(1) and pushes an error on unrecognised forms.
+static ::bucle::sem::Rational evalDimRational(
+    const ::bucle::ast::BaseASTNode* node,
+    ::bucle::sem::SemOpState& s)
+{
+    if (!node) return ::bucle::sem::Rational(1);
+    std::string cls;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), cls);
+
+    if (cls.find("DimNumberASTNode") != std::string::npos) {
+        std::string v;
+        node->getField("value", v);
+        int n = 1;
+        try { n = std::stoi(v); } catch (...) {}
+        return ::bucle::sem::Rational(n);
+    }
+    if (cls.find("DimUnaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        const ::bucle::ast::BaseASTNode* operand = nullptr;
+        node->getField("OPERAND", operand);
+        ::bucle::sem::Rational r = evalDimRational(operand, s);
+        return (op == "-") ? -r : r;
+    }
+    if (cls.find("DimBinaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        const ::bucle::ast::BaseASTNode* lhs = nullptr;
+        const ::bucle::ast::BaseASTNode* rhs = nullptr;
+        node->getField("LHS", lhs);
+        node->getField("RHS", rhs);
+        ::bucle::sem::Rational l = evalDimRational(lhs, s);
+        ::bucle::sem::Rational r = evalDimRational(rhs, s);
+        if (op == "+") return l + r;
+        if (op == "-") return l - r;
+        if (op == "*") return l * r;
+        if (op == "/") {
+            if (r.is_zero()) {
+                s.sem.errors.push_back({node->getToken().loc, 1,
+                    "division by zero in dimension exponent"});
+                return ::bucle::sem::Rational(1);
+            }
+            return l / r;
+        }
+    }
+    s.sem.errors.push_back({node->getToken().loc, 1,
+        "invalid expression in dimension exponent"});
+    return ::bucle::sem::Rational(1);
+}
+
 // Recursively evaluate a dim expression AST subtree to a DimResult
 // (DimVector + scale + canonicalName). Emits errors on unknown names.
 static DimResult evalDimResult(
@@ -349,17 +401,11 @@ static DimResult evalDimResult(
         return result;
     }
     if (typeName.find("DimPowerASTNode") != std::string::npos) {
-        std::string numStr, denStr, signStr;
-        node->getField("exponent_num",  numStr);
-        node->getField("exponent_den",  denStr);
-        node->getField("exponent_sign", signStr);
-        int num = 1, den = 1;
-        try { num = std::stoi(numStr); } catch (...) {}
-        try { den = std::stoi(denStr); } catch (...) {}
-        if (signStr == "-") num = -num;
         const ::bucle::ast::BaseASTNode* base = nullptr;
+        const ::bucle::ast::BaseASTNode* exponent = nullptr;
         node->getField("BASE", base);
-        return dimResultPow(evalDimResult(base, s), ::bucle::sem::Rational(num, den));
+        node->getField("EXPONENT", exponent);
+        return dimResultPow(evalDimResult(base, s), evalDimRational(exponent, s));
     }
     if (typeName.find("QuantityTypeASTNode") != std::string::npos ||
         typeName.find("QuantityArrayTypeASTNode") != std::string::npos) {
@@ -508,6 +554,98 @@ void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s) {
         ::bucle::sem::ValueCategory::RValue);
 }
 
+// Try to extract a compile-time Rational from a value-expression node.
+// Recognises:
+//   (1) bare integer constant in constValue
+//   (2) UnaryOp{"-", n}  where n is case (1)
+//   (3) BinaryOp{"/", p, q}  where p and q are cases (1) or (2)
+//   (4) UnaryOp{"-", BinaryOp{"/", p, q}}  where p, q are case (1)
+// Returns false if none of the above match.
+static bool tryExtractRational(
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Context& sem,
+    ::bucle::sem::Rational& out)
+{
+    if (!node) return false;
+
+    // Helper: integer from constValue, ignoring sign (sign handled by caller).
+    auto intFromConst = [&](const ::bucle::ast::BaseASTNode* n, long long& v) -> bool {
+        auto it = sem.constValue.find(n);
+        return it != sem.constValue.end() &&
+               it->second.kind == ::bucle::sem::ConstValue::Kind::Int &&
+               (v = it->second.intValue, true);
+    };
+
+    std::string cls;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), cls);
+
+    // Case (1): bare integer.
+    {
+        long long v = 0;
+        if (intFromConst(node, v)) {
+            out = ::bucle::sem::Rational(static_cast<int>(v));
+            return true;
+        }
+    }
+
+    if (cls.find("UnaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        if (op == "-") {
+            const ::bucle::ast::BaseASTNode* operand = nullptr;
+            node->getField("OPERAND", operand);
+            std::string innerCls;
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+                operand ? operand->nodeTypeId() : 0, innerCls);
+
+            // Case (2): UnaryOp{"-", integer}.
+            long long v = 0;
+            if (operand && intFromConst(operand, v)) {
+                out = ::bucle::sem::Rational(static_cast<int>(-v));
+                return true;
+            }
+
+            // Case (4): UnaryOp{"-", BinaryOp{"/", p, q}}.
+            if (operand && innerCls.find("BinaryOpASTNode") != std::string::npos) {
+                std::string innerOp;
+                operand->getField("op", innerOp);
+                if (innerOp == "/") {
+                    const ::bucle::ast::BaseASTNode* pn = nullptr;
+                    const ::bucle::ast::BaseASTNode* qn = nullptr;
+                    operand->getField("LHS", pn);
+                    operand->getField("RHS", qn);
+                    long long p = 0, q = 0;
+                    if (pn && intFromConst(pn, p) && qn && intFromConst(qn, q) && q != 0) {
+                        out = ::bucle::sem::Rational(static_cast<int>(-p), static_cast<int>(q));
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // Case (3): BinaryOp{"/", p, q} where p and q may each be integer or UnaryOp{"-", int}.
+    if (cls.find("BinaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        if (op == "/") {
+            const ::bucle::ast::BaseASTNode* pn = nullptr;
+            const ::bucle::ast::BaseASTNode* qn = nullptr;
+            node->getField("LHS", pn);
+            node->getField("RHS", qn);
+            ::bucle::sem::Rational pR, qR;
+            if (tryExtractRational(pn, sem, pR) && tryExtractRational(qn, sem, qR) &&
+                !qR.is_zero()) {
+                out = pR / qR;
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
@@ -554,47 +692,37 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     } else if (op == "/") {
         result = dimDiv(lv, rv);
     } else if (op == "^") {
-        // Raise a quantity to a rational power: q^n or q^(p/q).
-        // Accept: an integer literal, or a (p/q) expression of two integer literals.
-        ::bucle::sem::Rational expR(1);
-        bool gotExp = false;
-        auto expIt = s.sem.constValue.find(rhsNode);
-        if (expIt != s.sem.constValue.end() &&
-            expIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
-            expR = ::bucle::sem::Rational(static_cast<int>(expIt->second.intValue));
-            gotExp = true;
-        }
-        // Also accept (p/q) where both p and q are integer literals.
-        if (!gotExp && rhsNode) {
-            std::string rhsClass;
-            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rhsNode->nodeTypeId(), rhsClass);
-            if (rhsClass.find("BinaryOpASTNode") != std::string::npos) {
-                std::string rhsOp;
-                rhsNode->getField("op", rhsOp);
-                if (rhsOp == "/") {
-                    const ::bucle::ast::BaseASTNode* pn = nullptr;
-                    const ::bucle::ast::BaseASTNode* qn = nullptr;
-                    rhsNode->getField("LHS", pn);
-                    rhsNode->getField("RHS", qn);
-                    auto pit = pn ? s.sem.constValue.find(pn) : s.sem.constValue.end();
-                    auto qit = qn ? s.sem.constValue.find(qn) : s.sem.constValue.end();
-                    if (pit != s.sem.constValue.end() &&
-                        pit->second.kind == ::bucle::sem::ConstValue::Kind::Int &&
-                        qit != s.sem.constValue.end() &&
-                        qit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
-                        int p = static_cast<int>(pit->second.intValue);
-                        int q = static_cast<int>(qit->second.intValue);
-                        if (q != 0) { expR = ::bucle::sem::Rational(p, q); gotExp = true; }
-                    }
-                }
+        if (rhsIsQ) {
+            if (!rv.empty()) {
+                // Exponent carries actual dimensions — always an error.
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "exponent must be dimensionless; quantity [" + dimStr(rv) + "] is not allowed as an exponent"});
+                ok = false;
+            } else if (lhsIsQ) {
+                // Dimensioned base ^ dimensionless runtime quantity:
+                // result dimension cannot be determined at compile time.
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "exponent for a dimensioned quantity must be a compile-time rational "
+                    "(integer or p/q form); a runtime expression cannot determine the result dimension"});
+                ok = false;
+            } else {
+                // Dimensionless base ^ dimensionless runtime quantity (e.g. e^(x/lambda)).
+                // No dimension change; result type is the same as the base.
+                if (lhsTy != s.sem.resolvedType.end() && lhsTy->second)
+                    s.sem.resolvedType[s.currentNode] = lhsTy->second;
+                return;
             }
-        }
-        if (gotExp) {
-            result = dimPow(lv, expR);
-        } else {
-            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "exponent for a quantity must be an integer literal or a (p/q) rational of integer literals"});
-            ok = false;
+        } else if (lhsIsQ) {
+            // Dimensioned base: exponent must reduce to a compile-time rational.
+            ::bucle::sem::Rational expR(1);
+            if (tryExtractRational(rhsNode, s.sem, expR)) {
+                result = dimPow(lv, expR);
+            } else {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "exponent for a dimensioned quantity must be a compile-time rational "
+                    "(integer or p/q form); a runtime expression cannot determine the result dimension"});
+                ok = false;
+            }
         }
     } else {
         // Comparison: both operands must have the same dimension; result is bool.
@@ -699,6 +827,75 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
     auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
         const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = tit->second;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_math_fn_dimensionless_check  (BUCHAR-DIM6)
+//
+// For transcendental / trig / exp-log functions: argument must be dimensionless.
+// For sqrt(q): accepted as syntactic sugar for q^(1/2); result type becomes q^(1/2).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Transcendental/exponential/logarithmic functions that require dimensionless arguments.
+static const std::unordered_set<std::string>& mathFnsRequiringDimensionless() {
+    static const std::unordered_set<std::string> s = {
+        "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+        "exp", "ln", "log", "log2", "log10"
+    };
+    return s;
+}
+
+void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+
+    // Determine function identity: check BuiltinKind for sqrt, name for others.
+    bool isSqrt = false;
+    bool isCheckedMath = false;
+    {
+        auto callIt = s.sem.resolvedCall.find(calleeNode);
+        if (callIt != s.sem.resolvedCall.end() &&
+            callIt->second.builtin == ::bucle::sem::BuiltinKind::Sqrt) {
+            isSqrt = true;
+            isCheckedMath = true;
+        }
+    }
+    if (!isCheckedMath) {
+        std::string calleeName;
+        calleeNode->getField("name", calleeName);
+        if (mathFnsRequiringDimensionless().count(calleeName))
+            isCheckedMath = true;
+    }
+    if (!isCheckedMath) return;
+
+    // Get the first argument value node. Arguments are already typed (postorder).
+    const ::bucle::ast::BaseASTNode* argItem = nullptr;
+    s.currentNode->getField("ARGS", argItem);
+    if (!argItem) return;
+    const ::bucle::ast::BaseASTNode* argValue = nullptr;
+    argItem->getField("VALUE", argValue);
+    if (!argValue) return;
+
+    auto tyIt = s.sem.resolvedType.find(argValue);
+    if (tyIt == s.sem.resolvedType.end() || !tyIt->second) return;
+    const auto* argTy = tyIt->second;
+    if (argTy->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+
+    if (isSqrt) {
+        // sqrt(q) is sugar for q^(1/2): override return type with the half-power dimension.
+        DimResult dr;
+        dr.vec = dimPow(argTy->dimVec, ::bucle::sem::Rational(1, 2));
+        s.sem.resolvedType[s.currentNode] = ensureQuantityType(s.sem, dr);
+    } else {
+        std::string calleeName;
+        calleeNode->getField("name", calleeName);
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "argument to '" + calleeName + "' must be dimensionless; "
+            "quantity [" + dimStr(argTy->dimVec) + "] is not allowed"});
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2130,6 +2327,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_forward_refs",
         &hook_buchar_check_forward_refs);
+    // BUCHAR-DIM6 dimensionless-argument enforcement and sqrt sugar
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_math_fn_dimensionless_check",
+        &hook_buchar_math_fn_dimensionless_check);
 }
 
 } // namespace bucle::langs::buchar::sem

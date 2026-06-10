@@ -44,6 +44,7 @@ class ListTypeASTNode;
 class SetTypeASTNode;
 class DimNameASTNode;
 class DimBinaryOpASTNode;
+class DimUnaryOpASTNode;
 class DimPowerASTNode;
 class PrefixDeclASTNode;
 class DimNumberASTNode;
@@ -129,6 +130,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::SetTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimNameASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimBinaryOpASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::DimUnaryOpASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimPowerASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::PrefixDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimNumberASTNode&) = 0;

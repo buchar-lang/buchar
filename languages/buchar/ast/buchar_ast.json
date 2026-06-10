@@ -262,12 +262,17 @@
           ]
         },
         {
+          "name": "DimUnaryOpASTNode",
+          "fields": [
+            { "name": "op",      "kind": "scalar", "type": "string" },
+            { "name": "OPERAND", "kind": "child" }
+          ]
+        },
+        {
           "name": "DimPowerASTNode",
           "fields": [
-            { "name": "exponent_num",  "kind": "scalar", "type": "string" },
-            { "name": "exponent_den",  "kind": "scalar", "type": "string" },
-            { "name": "exponent_sign", "kind": "scalar", "type": "string" },
-            { "name": "BASE",          "kind": "child" }
+            { "name": "BASE",     "kind": "child" },
+            { "name": "EXPONENT", "kind": "child" }
           ]
         }
       ]
