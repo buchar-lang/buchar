@@ -683,9 +683,16 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
                 result = lv;
             }
         } else {
-            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "cannot mix dimensionless value and " + dimStr(lhsIsQ ? lv : rv)});
-            ok = false;
+            // One operand is plain float, the other is a PhysicalQuantity.
+            // Dimensionless quantities are pure scalars — allow +/- with float.
+            const auto& qDim = lhsIsQ ? lv : rv;
+            if (qDim.empty()) {
+                result = {};  // dimensionless result
+            } else {
+                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                    "cannot mix dimensionless value and " + dimStr(lhsIsQ ? lv : rv)});
+                ok = false;
+            }
         }
     } else if (op == "*") {
         result = dimMul(lv, rv);

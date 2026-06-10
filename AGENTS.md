@@ -97,6 +97,18 @@ as a decision gate and present options before editing code.
    unless the task explicitly asks for documentation cleanup or the issue blocks
    the requested implementation.
 
+10. **NEVER use debug build presets. Release builds only.**
+    The only permitted CMake configure and build presets for any BUCLE / BUCHAR /
+    PASCALLI / BUBAS work are the two release variants:
+    - `clang-cl-release (buchar/dev)` + `build-clang-cl-release-(buchar/dev)`
+    - `clang-cl-release (buchar/stable)` + `build-clang-cl-release-(buchar/stable)`
+    The debug preset `clang-cl-debug (buchar/dev)` / `build-clang-cl-debug-(buchar/dev)`
+    is **permanently forbidden**. Debug builds are not representative of the real
+    compiler, produce different optimisation behaviour and LLVM assertion states, and
+    are not used by any harness or validation workflow. Using a debug preset to satisfy
+    a build validation step is always wrong, even when it appears to be faster or
+    more convenient. There are no exceptions to this rule.
+
 ### Pipeline parity design rules
 
 These rules describe how to design and implement new features so that dynamic and hardcoded pipelines produce identical results from the start. Apply them whenever a new pass, op, or node type is introduced.
@@ -281,19 +293,55 @@ After any `.tpl` change: just rebuild — CMake re-embeds `embedded_templates.hp
 
 ## Preferred build / validation path
 
-Default day-to-day Windows development path:
-- configure with preset: `clang-cl-debug (buchar/dev)`
-- build with preset: `build-clang-cl-debug-(buchar/dev)`
+> **WARNING — DEBUG BUILDS ARE PERMANENTLY FORBIDDEN.**
+> Never use `clang-cl-debug (buchar/dev)` or `build-clang-cl-debug-(buchar/dev)`.
+> See Non-negotiable rule 10.
 
-Important additional paths:
-- release/stable validation:
-  - `clang-cl-release (buchar/stable)`
-  - `build-clang-cl-release-(buchar/stable)`
+### Authoritative build presets
 
+Two release presets are available and are the only legal build paths:
+
+| Purpose | Configure preset | Build preset |
+|---|---|---|
+| Day-to-day development | `clang-cl-release (buchar/dev)` | `build-clang-cl-release-(buchar/dev)` |
+| Stable / submission validation | `clang-cl-release (buchar/stable)` | `build-clang-cl-release-(buchar/stable)` |
+
+The `(buchar/dev)` preset links the **generated** parser/lexer from `out/generated/`.
+The `(buchar/stable)` preset links the **canonical** parser/lexer from `languages/<lang>/`.
+
+**Default for all implementation and validation work: `clang-cl-release (buchar/dev)` +
+`build-clang-cl-release-(buchar/dev)`.**
+
+Use the stable preset only when validating that generated and stable trees are consistent,
+or when preparing a submission.
+
+### How to build the CLI tools
+
+Configure (required once per preset; re-run when `CMakeLists.txt` or `CMakePresets.json`
+changes):
+
+```
+cmake --preset "clang-cl-release (buchar/dev)"
+```
+
+Build (incremental; CMake re-runs configure automatically when needed):
+
+```
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
+```
+
+For stable / submission validation:
+
+```
+cmake --preset "clang-cl-release (buchar/stable)"
+cmake --build --preset "build-clang-cl-release-(buchar/stable)"
+```
+
+Do not use ad hoc `cmake -B / -S` invocations. Always use the preset forms above.
 Do not assume WSL is the primary workflow.
 
 After a change:
-1. run the smallest relevant configure/build step
+1. run the smallest relevant configure/build step using the dev release preset
 2. run the narrowest relevant executable/test path
 3. only then broaden validation if the change touches shared infrastructure
 
@@ -618,6 +666,7 @@ When fixing a bug:
 8. Editor diagnostics are not a work queue. Treat diagnostics as relevant only when they directly concern the requested task or block build, test, generation, or execution.
 
 ## Forbidden shortcuts
+- **using the debug preset** — `clang-cl-debug (buchar/dev)` / `build-clang-cl-debug-(buchar/dev)` are permanently forbidden; all builds use release presets only
 - final fixes only in `out/generated/`
 - header-level `using`
 - `using namespace std;`

@@ -335,7 +335,8 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               } else if (LT->isFloatingPointTy() && RT->isIntegerTy()) {
                 R = B.CreateSIToFP(R, LT);  // integer literal in real context
               } else if (LT->isIntegerTy() && RT->isFloatingPointTy()) {
-                L = B.CreateSIToFP(L, RT);  // integer literal in real context
+                L  = B.CreateSIToFP(L, RT);  // integer literal in real context
+                LT = RT; // arithmetic dispatch below uses LT; must reflect promoted type
               }
             }
 

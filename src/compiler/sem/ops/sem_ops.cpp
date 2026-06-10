@@ -507,6 +507,15 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::CastBool:  kindName = "CastBool";  break;
     case BuiltinKind::Floor:     kindName = "Floor";     break;
     case BuiltinKind::Ceil:      kindName = "Ceil";      break;
+    case BuiltinKind::Pi:        kindName = "Pi";        break;
+    case BuiltinKind::Sin:       kindName = "Sin";       break;
+    case BuiltinKind::Cos:       kindName = "Cos";       break;
+    case BuiltinKind::Tan:       kindName = "Tan";       break;
+    case BuiltinKind::Exp:       kindName = "Exp";       break;
+    case BuiltinKind::Ln:        kindName = "Ln";        break;
+    case BuiltinKind::Log10:     kindName = "Log10";     break;
+    case BuiltinKind::Min:       kindName = "Min";       break;
+    case BuiltinKind::Max:       kindName = "Max";       break;
     default: break;
   }
   if (kindName.empty()) return;

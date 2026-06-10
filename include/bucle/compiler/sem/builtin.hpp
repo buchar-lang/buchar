@@ -50,7 +50,18 @@ enum class BuiltinKind {
   Floor,
   Ceil,
   // Print a PhysicalQuantity with its unit name: "5. [kilogram]".
-  PrintQuantity
+  PrintQuantity,
+  // Math builtins (f64 → f64 unless noted; available to languages that
+  // declare them in their builtins / builtinReturnTypes JSON tables).
+  Pi,      // zero-argument constant
+  Sin,
+  Cos,
+  Tan,
+  Exp,
+  Ln,
+  Log10,
+  Min,     // two-argument: f64 × f64 → f64
+  Max      // two-argument: f64 × f64 → f64
 };
 
 struct CallBinding {

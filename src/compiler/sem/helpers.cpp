@@ -182,6 +182,15 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "CastBool")  return BuiltinKind::CastBool;
   if (value == "Floor")     return BuiltinKind::Floor;
   if (value == "Ceil")      return BuiltinKind::Ceil;
+  if (value == "Pi")        return BuiltinKind::Pi;
+  if (value == "Sin")       return BuiltinKind::Sin;
+  if (value == "Cos")       return BuiltinKind::Cos;
+  if (value == "Tan")       return BuiltinKind::Tan;
+  if (value == "Exp")       return BuiltinKind::Exp;
+  if (value == "Ln")        return BuiltinKind::Ln;
+  if (value == "Log10")     return BuiltinKind::Log10;
+  if (value == "Min")       return BuiltinKind::Min;
+  if (value == "Max")       return BuiltinKind::Max;
   return BuiltinKind::None;
 }
 

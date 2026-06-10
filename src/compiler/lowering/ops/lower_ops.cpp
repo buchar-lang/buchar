@@ -947,6 +947,12 @@ static void emit_std_function(LoweringContext& C,
     return;
   }
 
+  // Pi takes 0 arguments — must be dispatched before the empty-items guard.
+  if (builtin == ::bucle::sem::BuiltinKind::Pi) {
+    C.val[&node] = C.B.const_f64(3.141592653589793238462643383279502884);
+    return;
+  }
+
   if (items.empty()) return;
   const auto* arg0 = items[0];
   ValueId argV = C.val.count(arg0) ? C.val[arg0] : kNoValue;
@@ -1007,6 +1013,72 @@ static void emit_std_function(LoweringContext& C,
       if (fn.empty()) break;
       Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
       C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Sin: {
+      const std::string fn = getFn("Sin");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Cos: {
+      const std::string fn = getFn("Cos");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Tan: {
+      const std::string fn = getFn("Tan");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Exp: {
+      const std::string fn = getFn("Exp");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Ln: {
+      const std::string fn = getFn("Ln");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Log10: {
+      const std::string fn = getFn("Log10");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(), {C.B.typeF64()});
+      C.val[&node] = C.B.call(*fnPtr, {argV}, C.B.typeF64());
+      break;
+    }
+    case Bk::Min: {
+      if (items.size() < 2) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      if (a1 == kNoValue) break;
+      const std::string fn = getFn("Min");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(),
+                                   {C.B.typeF64(), C.B.typeF64()});
+      std::vector<ValueId> args2 = {argV, a1};
+      C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
+      break;
+    }
+    case Bk::Max: {
+      if (items.size() < 2) break;
+      ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
+      if (a1 == kNoValue) break;
+      const std::string fn = getFn("Max");
+      if (fn.empty()) break;
+      Function* fnPtr = ensure_fn(C, fn, C.B.typeF64(),
+                                   {C.B.typeF64(), C.B.typeF64()});
+      std::vector<ValueId> args2 = {argV, a1};
+      C.val[&node] = C.B.call_v(*fnPtr, args2, C.B.typeF64());
       break;
     }
     case Bk::Pred:

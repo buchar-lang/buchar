@@ -2,7 +2,7 @@
 
 ## BUCHAR-DIM7 — General rational arithmetic in `dim` exponents (symbolic VM bootstrap)
 
-**Commit:** pending
+**Commit:** 9edecba
 
 Replaced the three-scalar exponent encoding (`exponent_num/den/sign`) in
 `DimPowerASTNode` with a single `EXPONENT: child` holding a full rational
@@ -46,7 +46,7 @@ canonicalization layer.
 
 ## BUCHAR-DIM6 — Dimensionless-argument enforcement; sqrt(quantity) sugar
 
-**Commit:** pending
+**Commit:** 9edecba
 
 Added `hook_buchar_math_fn_dimensionless_check` to the `resolve_types`
 `call_type` rule. Fires after call argument types are resolved (postorder).
@@ -71,7 +71,7 @@ Added `hook_buchar_math_fn_dimensionless_check` to the `resolve_types`
 
 ## BUCHAR-DIM5 — Robust rational detection for `^` in value expressions
 
-**Commit:** pending
+**Commit:** 9edecba
 
 Replaced the two-case rational extraction in `hook_buchar_quantity_binary_op`
 with a recursive `tryExtractRational` helper that recognises five forms:

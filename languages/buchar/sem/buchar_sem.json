@@ -71,7 +71,8 @@
       "round": "Round",
       "floor": "Floor",
       "ceil": "Ceil",
-      "trunc": "Trunc"
+      "trunc": "Trunc",
+      "pi": "Pi"
     },
     "builtinReturnTypes": {
       "Print": "void",
@@ -94,7 +95,8 @@
       "Round": "int",
       "Floor": "float",
       "Ceil": "float",
-      "Trunc": "int"
+      "Trunc": "int",
+      "Pi": "float"
     },
     "integerTypes": [
       "int",
