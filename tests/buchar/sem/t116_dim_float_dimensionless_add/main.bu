@@ -7,8 +7,8 @@ using SI:
     var ratio := x / lam;
     print(ratio);
     # float + dimensionless quantity — allowed after json_hooks fix
-    var e := 1. + ratio;
-    print(e);
+    var sum := 1. + ratio;
+    print(sum);
     var e2 := ratio + 1.;
     print(e2);
 .

@@ -1260,11 +1260,54 @@
       ]
     },
     {
+      "name": "validate_reserved_names",
+      "kind": "binding",
+      "requires": [
+        "collect_decls"
+      ],
+      "reads": [],
+      "writes": [],
+      "traversal": {
+        "strategy": "walk",
+        "order": "preorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "check_reserved_names",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_reserved_names"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "resolve_names",
       "kind": "binding",
       "requires": [
         "build_scopes",
-        "collect_decls"
+        "collect_decls",
+        "validate_reserved_names"
       ],
       "reads": [
         "owningScope",

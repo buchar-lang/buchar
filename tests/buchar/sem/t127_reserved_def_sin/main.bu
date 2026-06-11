@@ -1,0 +1,5 @@
+def sin(x: float) -> float:
+    return x;
+.
+
+print(sin(1.0));

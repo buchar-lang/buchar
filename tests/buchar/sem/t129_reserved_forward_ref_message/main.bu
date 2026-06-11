@@ -1,0 +1,3 @@
+var one1 := ln(e);
+print(one1);
+var e: float = 4.2;

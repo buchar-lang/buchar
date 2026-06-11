@@ -254,6 +254,38 @@ static bool buchar_collect_decls_walk(
   return true;
 }
 
+static bool buchar_validate_reserved_names_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: check_reserved_names
+  if (nmatch(node, "ProgramASTNode")) {
+      hook_buchar_validate_reserved_names(_s);
+      return true;
+  }
+  return true;
+}
+
+static bool buchar_validate_reserved_names_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  if (!buchar_validate_reserved_names_process(node, sem, encl)) return false;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_validate_reserved_names_walk(*c, sem, childScope)) return false;
+  return true;
+}
+
 static bool buchar_resolve_names_process(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
@@ -571,6 +603,21 @@ public:
   }
 };
 
+class BucharValidateReservedNamesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharValidateReservedNamesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_validate_reserved_names_walk(root, sem, nullptr);
+  }
+};
+
 class BucharResolveNamesAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "BucharResolveNamesAST"; }
@@ -640,6 +687,9 @@ void register_buchar_semantic_passes() {
   ::bucle::passes::registerAstPassFactory(
     "BucharCollectDeclsAST",
     []() { return std::make_unique<BucharCollectDeclsAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharValidateReservedNamesAST",
+    []() { return std::make_unique<BucharValidateReservedNamesAST>(); });
   ::bucle::passes::registerAstPassFactory(
     "BucharResolveNamesAST",
     []() { return std::make_unique<BucharResolveNamesAST>(); });

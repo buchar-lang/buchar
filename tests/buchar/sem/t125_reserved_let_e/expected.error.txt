@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t125_reserved_let_e\main.bu:1:5: error: 'e' is a reserved builtin constant and cannot be redeclared
+let e: float = 4.2;
+    ^

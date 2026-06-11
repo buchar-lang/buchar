@@ -2065,12 +2065,65 @@ static void fwd_collect_children(
     }
 }
 
+// ── BUCHAR-SV: Reserved builtin name enforcement ─────────────────────────────
+
+static void validate_reserved_names_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const std::unordered_set<std::string>& reservedValues,
+    const std::unordered_set<std::string>& reservedFunctions) {
+
+    if (fwd_nmatch(node, "LetValueDeclASTNode") ||
+        fwd_nmatch(node, "VarValueDeclASTNode")) {
+        const auto* nameNode = fwd_child(node, "NAME");
+        if (nameNode) {
+            std::string identName;
+            if (nameNode->getField("name", identName) && reservedValues.count(identName))
+                ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                    "'" + identName + "' is a reserved builtin constant and cannot be redeclared");
+        }
+    }
+
+    if (fwd_nmatch(node, "DefFunctionDeclASTNode")) {
+        const auto* nameNode = fwd_child(node, "NAME");
+        if (nameNode) {
+            std::string identName;
+            if (nameNode->getField("name", identName) && reservedFunctions.count(identName))
+                ::bucle::sem::helpers::addDiagnostic(sem, nameNode,
+                    "'" + identName + "' is a reserved builtin function and cannot be redeclared");
+        }
+    }
+
+    std::vector<const ::bucle::ast::BaseASTNode*> children;
+    fwd_collect_children(node, children);
+    for (const auto* ch : children)
+        validate_reserved_names_walk(*ch, sem, reservedValues, reservedFunctions);
+}
+
+void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::unordered_set<std::string> reservedValues;
+    std::unordered_set<std::string> reservedFunctions;
+    if (s.package.tables.contains("valueBuiltins")) {
+        for (const auto& [k, v] : s.package.tables["valueBuiltins"].items())
+            reservedValues.insert(k);
+    }
+    if (s.package.tables.contains("builtins")) {
+        for (const auto& [k, v] : s.package.tables["builtins"].items())
+            reservedFunctions.insert(k);
+    }
+    validate_reserved_names_walk(*s.currentNode, s.sem, reservedValues, reservedFunctions);
+}
+
+// ── End BUCHAR-SV ─────────────────────────────────────────────────────────────
+
 // Forward declaration — fwd_stamp_and_walk calls check_forward_refs_walk.
 static void check_forward_refs_walk(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
     int& nextOrder,
-    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress);
+    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress,
+    const std::unordered_set<std::string>& reservedValueNames);
 
 // Stamp declOrder on the Variable symbol named by nameField, add it to
 // inProgress, recurse each of childFields, then remove it from inProgress.
@@ -2080,7 +2133,8 @@ static void fwd_stamp_and_walk(
     int& nextOrder,
     std::unordered_set<const ::bucle::sem::Symbol*>& inProgress,
     const char* nameField,
-    std::initializer_list<const char*> childFields) {
+    std::initializer_list<const char*> childFields,
+    const std::unordered_set<std::string>& reservedValueNames) {
     const auto* nameNode = fwd_child(node, nameField);
     ::bucle::sem::Symbol* sym = nullptr;
     if (nameNode) {
@@ -2093,7 +2147,7 @@ static void fwd_stamp_and_walk(
     if (sym) inProgress.insert(sym);
     for (const char* cf : childFields) {
         const auto* ch = fwd_child(node, cf);
-        if (ch) check_forward_refs_walk(*ch, sem, nextOrder, inProgress);
+        if (ch) check_forward_refs_walk(*ch, sem, nextOrder, inProgress, reservedValueNames);
     }
     if (sym) inProgress.erase(sym);
 }
@@ -2102,19 +2156,21 @@ static void check_forward_refs_walk(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
     int& nextOrder,
-    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress) {
+    std::unordered_set<const ::bucle::sem::Symbol*>& inProgress,
+    const std::unordered_set<std::string>& reservedValueNames) {
 
     // let/var value declarations — stamp before visiting TYPE and VALUE.
     if (fwd_nmatch(node, "LetValueDeclASTNode") ||
         fwd_nmatch(node, "VarValueDeclASTNode")) {
-        fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME", {"TYPE", "VALUE"});
+        fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME", {"TYPE", "VALUE"},
+                           reservedValueNames);
         return;
     }
 
     // let symbolic declarations — same pattern over FORMALS, RESULT_TYPE, BODY.
     if (fwd_nmatch(node, "LetSymbolicDeclASTNode")) {
         fwd_stamp_and_walk(node, sem, nextOrder, inProgress, "NAME",
-                           {"FORMALS", "RESULT_TYPE", "BODY"});
+                           {"FORMALS", "RESULT_TYPE", "BODY"}, reservedValueNames);
         return;
     }
 
@@ -2131,10 +2187,12 @@ static void check_forward_refs_walk(
         if (sym && sym->declOrder < 0) sym->declOrder = nextOrder++;
         if (sym) inProgress.insert(sym);
         const auto* rangeNode = fwd_child(node, "RANGE");
-        if (rangeNode) check_forward_refs_walk(*rangeNode, sem, nextOrder, inProgress);
+        if (rangeNode) check_forward_refs_walk(*rangeNode, sem, nextOrder, inProgress,
+                                               reservedValueNames);
         if (sym) inProgress.erase(sym);
         const auto* bodyNode = fwd_child(node, "BODY");
-        if (bodyNode) check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress);
+        if (bodyNode) check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress,
+                                              reservedValueNames);
         return;
     }
 
@@ -2160,8 +2218,10 @@ static void check_forward_refs_walk(
         }
         const auto* typeNode  = fwd_child(node, "TYPE");
         const auto* valueNode = fwd_child(node, "VALUE");
-        if (typeNode)  check_forward_refs_walk(*typeNode,  sem, nextOrder, inProgress);
-        if (valueNode) check_forward_refs_walk(*valueNode, sem, nextOrder, inProgress);
+        if (typeNode)  check_forward_refs_walk(*typeNode,  sem, nextOrder, inProgress,
+                                               reservedValueNames);
+        if (valueNode) check_forward_refs_walk(*valueNode, sem, nextOrder, inProgress,
+                                               reservedValueNames);
         for (auto* s : declaredSyms) inProgress.erase(s);
         return;
     }
@@ -2184,8 +2244,10 @@ static void check_forward_refs_walk(
         }
         const auto* typeNode   = fwd_child(node, "TYPE");
         const auto* valuesNode = fwd_child(node, "VALUES");
-        if (typeNode)   check_forward_refs_walk(*typeNode,   sem, nextOrder, inProgress);
-        if (valuesNode) check_forward_refs_walk(*valuesNode, sem, nextOrder, inProgress);
+        if (typeNode)   check_forward_refs_walk(*typeNode,   sem, nextOrder, inProgress,
+                                                reservedValueNames);
+        if (valuesNode) check_forward_refs_walk(*valuesNode, sem, nextOrder, inProgress,
+                                                reservedValueNames);
         for (auto* s : declaredSyms) inProgress.erase(s);
         return;
     }
@@ -2197,6 +2259,9 @@ static void check_forward_refs_walk(
             it->second->kind == ::bucle::sem::SymbolKind::Variable) {
             const ::bucle::sem::Symbol* sym = it->second;
             if (sym->isExternal) return;
+            // Skip forward-ref report for reserved builtin names — validate_reserved_names
+            // already emitted the canonical error on the declaration site.
+            if (reservedValueNames.count(sym->name)) return;
             if (sym->declOrder < 0) {
                 ::bucle::sem::helpers::addDiagnostic(sem, &node,
                     "use of '" + sym->name + "' before its declaration");
@@ -2212,14 +2277,19 @@ static void check_forward_refs_walk(
     std::vector<const ::bucle::ast::BaseASTNode*> children;
     fwd_collect_children(node, children);
     for (const auto* ch : children)
-        check_forward_refs_walk(*ch, sem, nextOrder, inProgress);
+        check_forward_refs_walk(*ch, sem, nextOrder, inProgress, reservedValueNames);
 }
 
 void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     int nextOrder = 0;
     std::unordered_set<const ::bucle::sem::Symbol*> inProgress;
-    check_forward_refs_walk(*s.currentNode, s.sem, nextOrder, inProgress);
+    std::unordered_set<std::string> reservedValueNames;
+    if (s.package.tables.contains("valueBuiltins")) {
+        for (const auto& [k, v] : s.package.tables["valueBuiltins"].items())
+            reservedValueNames.insert(k);
+    }
+    check_forward_refs_walk(*s.currentNode, s.sem, nextOrder, inProgress, reservedValueNames);
 }
 
 // ── End BUCHAR-DIM3 ───────────────────────────────────────────────────────────
@@ -2330,6 +2400,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_record_construct",
         &hook_buchar_resolve_record_construct);
+    // BUCHAR-SV reserved builtin name enforcement
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_reserved_names",
+        &hook_buchar_validate_reserved_names);
     // BUCHAR-DIM3 forward/self-reference check
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_forward_refs",
