@@ -119,6 +119,11 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);
 
+// BUCHAR-SV-FUNCTYPE: resolve DefTypeSpecASTNode to a TypeKind::Function type.
+// Called postorder on DefTypeSpecASTNode inside resolve_types; reads PARAMS chain
+// and RETURN_TYPE child, calls ensureRoutineType, stores in resolvedType[node].
+void hook_buchar_resolve_def_type_spec(::bucle::sem::SemOpState& s);
+
 // BUCHAR-SV: Reserved builtin name enforcement.
 void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s);
 
@@ -126,7 +131,13 @@ void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s);
 // Fires in resolve_builtins on every CallASTNode after bind_builtin_call.
 // Reports an error when the callee is neither a resolved builtin, a user-
 // defined function, nor a function-typed variable.
+// Defers Variable/Parameter symbols with null declaredType to resolve_types.
 void hook_buchar_validate_call(::bucle::sem::SemOpState& s);
+
+// BUCHAR-SV-FUNCTYPE: Post-type-resolution callability check for variables.
+// Fires in resolve_types after declaredType is set on Variable/Parameter symbols.
+// Reports "not callable" for variables whose declared type is not a Function type.
+void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 
 // BUCHAR-DIM3: forward-reference and self-reference detection for variable decls.
 // Walks the AST from the ProgramASTNode, stamps declOrder on Variable symbols as

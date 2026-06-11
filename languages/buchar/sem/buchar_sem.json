@@ -1768,6 +1768,28 @@
           ]
         },
         {
+          "name": "def_type_spec_type",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefTypeSpecASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_def_type_spec"
+              }
+            }
+          ]
+        },
+        {
           "name": "type_decl_resolve",
           "control": "break_node_rules",
           "match": {
@@ -2659,6 +2681,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_check_function_returns"
+              }
+            }
+          ]
+        },
+        {
+          "name": "validate_typed_call",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_typed_call"
               }
             }
           ]

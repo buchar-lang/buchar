@@ -55,6 +55,73 @@ BUCHAR runs five passes in this order:
 All type and category work belongs in `resolve_types`. Rules run in declared
 order; all matching rules fire for each node (`control: "continue"`).
 
+## Pass Ordering Constraints
+
+The five passes run in a fixed order and each pass can only rely on facts
+produced by earlier passes. Several invariants follow directly from this order;
+violating them causes silent incorrect behavior rather than a build error.
+
+### `sym->declaredType` is a `resolve_types` product
+
+`collect_decls` creates Variable and Parameter symbols with `declaredType = nullptr`.
+`hook_buchar_propagate_name_type` (and related type-setting hooks) populate
+`sym->declaredType` during `resolve_types`. Because `resolve_builtins` runs
+**before** `resolve_types`, any rule in `resolve_builtins` that reads
+`sym->declaredType` for a Variable or Parameter will always see `nullptr`.
+
+**Rule:** never place a Variable/Parameter type-dependent validation in
+`resolve_builtins`. Place it in `resolve_types` so the type is already known.
+
+### Callability validation is deliberately split across two passes
+
+`hook_buchar_validate_call` runs in `resolve_builtins`. It handles the cases
+that do not depend on `declaredType`:
+
+- callee has no `resolvedSymbol` entry (unresolved name) → not callable
+- callee symbol is `Function` or `Procedure` kind → callable, return
+- callee symbol is `TypeName` kind (record constructor) → callable, return
+- callee symbol is `Variable` or `Parameter` with `declaredType = nullptr`
+  → **deferred, no error emitted here**
+
+The deferred case is picked up by `hook_buchar_validate_typed_call` in
+`resolve_types`, where `declaredType` is already populated:
+
+- `declaredType` is `TypeKind::Function` or `TypeKind::Procedure` → callable, return
+- `declaredType` is any other kind → emit `'name' is not callable`
+
+Value builtins (`pi`, `e`) are **not** affected by this split. They carry a
+`resolvedCall` binding (set by `bind_builtin_identifier` in `resolve_builtins`)
+but no `resolvedSymbol` entry. `hook_buchar_validate_call` reaches the
+no-symbol fallthrough for them and emits the error immediately.
+
+**Rule when adding a new non-callable type or kind:** if the type is determined
+by `declaredType` (set during `resolve_types`), add the check to
+`hook_buchar_validate_typed_call`, not to `hook_buchar_validate_call`. If the
+new kind is structurally visible at `resolve_names` time (e.g. a new
+`SymbolKind` that is never callable regardless of its declared type), add it to
+`hook_buchar_validate_call` alongside the existing Function/Procedure/TypeName
+guards.
+
+### TypeName alias resolution requires `resolve_types` ordering
+
+`hook_buchar_resolve_dim_type` handles `DimNameASTNode` nodes in type-annotation
+position. When the name refers to a TypeName symbol (e.g. `type FloatFn = def(float) -> float`),
+it reads `sym->declaredType` from the symbol. This works correctly only because:
+
+1. `type FloatFn = ...` is an earlier statement than `let f: FloatFn = ...` in
+   the source file.
+2. `resolve_types` uses a **postorder** traversal, so all nodes in the
+   `TypeDeclASTNode` for `FloatFn` — including its BODY (`DefTypeSpecASTNode`)
+   and the TypeDeclASTNode itself (which calls `hook_buchar_resolve_type_decl`
+   to set `sym->declaredType`) — are visited before any node in the `let f:`
+   declaration.
+
+If a TypeName alias is used before it is declared in the source, the symbol's
+`declaredType` will be `nullptr` at resolution time and the alias will fail to
+resolve. The forward-reference checker (`check_forward_refs`) catches this at
+the Variable level but does not cover TypeName aliases; a dedicated error for
+forward-referenced type aliases has not been implemented.
+
 ## Handwritten vs Generated Boundary
 
 The generator cannot produce handwritten logic. Everything that cannot be

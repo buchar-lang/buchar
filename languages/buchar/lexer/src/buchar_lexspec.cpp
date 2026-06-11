@@ -237,6 +237,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_DEF; d.name="TOK_DEF"; d.spelling="def";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_STR; d.name="TOK_STR"; d.spelling="str";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
@@ -269,8 +273,8 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
-		::bucle::lex::TerminalDef d; d.id=TK_DEF; d.name="TOK_DEF"; d.spelling="def";
-		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+		::bucle::lex::TerminalDef d; d.id=TK_MINUS_GT; d.name="TOK_MINUS_GT"; d.spelling="->";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_SLASH_SLASH; d.name="TOK_SLASH_SLASH"; d.spelling="//";
@@ -330,10 +334,6 @@ namespace bucle::langs::buchar::lexer {
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_PERCENT_ASSIGN; d.name="TOK_PERCENT_ASSIGN"; d.spelling="%=";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::bucle::lex::TerminalDef d; d.id=TK_MINUS_GT; d.name="TOK_MINUS_GT"; d.spelling="->";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

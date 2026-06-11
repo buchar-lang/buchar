@@ -98,6 +98,7 @@ private:
   int parse_primary_expr();
   int parse_array_size_opt();
   int parse_type_expr();
+  int parse_def_type_spec_rhs();
   int parse_first_name_or_value_tail();
   int parse_expr();
   int parse_rest_name_or_value_tail();

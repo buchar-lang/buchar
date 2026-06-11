@@ -280,6 +280,46 @@ void SetTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
+DefTypeSpecASTNode::DefTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE)
+    : PARAMS(std::move(PARAMS)), RETURN_TYPE(std::move(RETURN_TYPE)) {}
+
+void DefTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "PARAMS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DefTypeSpecASTNode*>(obj)->PARAMS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DefTypeSpecASTNode*>(obj)->PARAMS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "RETURN_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DefTypeSpecASTNode*>(obj)->RETURN_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DefTypeSpecASTNode*>(obj)->RETURN_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<PrimitiveTypeASTNode>("PrimitiveTypeASTNode");
@@ -292,6 +332,7 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");
+    reg->add<DefTypeSpecASTNode>("DefTypeSpecASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast

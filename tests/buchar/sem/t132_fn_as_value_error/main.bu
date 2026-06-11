@@ -1,0 +1,6 @@
+def answer() -> float:
+  return 42.0;
+.
+
+let answ := answer;
+print(answ);

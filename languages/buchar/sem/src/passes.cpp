@@ -417,6 +417,11 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       hook_buchar_resolve_def_fn_type(_s);
   }
+  // rule: def_type_spec_type
+  if (nmatch(node, "DefTypeSpecASTNode")) {
+      hook_buchar_resolve_def_type_spec(_s);
+      return true;
+  }
   // rule: type_decl_resolve
   if (nmatch(node, "TypeDeclASTNode")) {
       hook_buchar_resolve_type_decl(_s);
@@ -556,6 +561,10 @@ static bool buchar_resolve_types_process(
   // rule: def_function_returns_check
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       hook_buchar_check_function_returns(_s);
+  }
+  // rule: validate_typed_call
+  if (nmatch(node, "CallASTNode")) {
+      hook_buchar_validate_typed_call(_s);
   }
   return true;
 }

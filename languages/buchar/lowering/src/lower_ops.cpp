@@ -71,6 +71,15 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
       elems.push_back(sem_to_bir(C, ft));
     return C.B.typeStruct(t->name, elems);
   }
+  if (t->kind == ::bucle::sem::TypeKind::Function) {
+    ::bucle::bir::Type* retTy = t->params.empty() ? C.B.typeVoid()
+                                                   : sem_to_bir(C, t->params[0]);
+    std::vector<::bucle::bir::Type*> paramBirTypes;
+    paramBirTypes.reserve(t->params.size() > 1 ? t->params.size() - 1 : 0);
+    for (std::size_t i = 1; i < t->params.size(); ++i)
+      paramBirTypes.push_back(sem_to_bir(C, t->params[i]));
+    return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
+  }
   // All integer types (D4=C: arithmetic promotes to int/i64).
   // Storage uses the declared width where the BIR has it; otherwise i64.
   if (t->name == "int8"  || t->name == "uint8")  return C.B.typeI8();
@@ -1260,6 +1269,24 @@ void impl_buchar_lower_identifier(
     const std::string& addrRole,
     const std::vector<std::pair<::bucle::sem::BuiltinKind, std::string>>& inputFns) {
   if (C.S) {
+    // BUCHAR: Function symbol in value position (not callee) → take its address.
+    // The generic impl_load_symbol_value emits a zero-arg call (Pascal idiom),
+    // which is wrong for BUCHAR where a function name is a first-class reference.
+    auto sit = C.S->resolvedSymbol.find(&node);
+    if (sit != C.S->resolvedSymbol.end() && sit->second &&
+        sit->second->kind == ::bucle::sem::SymbolKind::Function) {
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role != "func_callee" && role != "procedure_callee") {
+        auto fnIt = C.symToFn.find(sit->second);
+        if (fnIt != C.symToFn.end()) {
+          ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, sit->second->declaredType);
+          C.val[&node] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
+        }
+        return;
+      }
+    }
+
     auto it = C.S->resolvedCall.find(&node);
     if (it != C.S->resolvedCall.end()) {
       if (it->second.builtin == ::bucle::sem::BuiltinKind::Pi) {

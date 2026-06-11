@@ -227,8 +227,54 @@
     // The post-dim fork on ',' vs ']' avoids LL(1) conflict.
     'quantity' '[' <dim_expr> <quantity_size_opt>
     ,
+    // Function type: def(P1, P2, ...) -> R  or  def() -> R
+    // The fork after '(' is delegated to <def_type_spec_rhs> so that only one
+    // token of lookahead is needed at the <type_expr> level ('def' is unique).
+    'def' '(' <def_type_spec_rhs>
+    ,
     // Bare dimension expression — shorthand for quantity[dim_expr] (Decision B1).
     // Tried last so primitive-type keywords are matched first.
     // Examples: meter, kilogram/meter^3, newton*meter, second^-1
     <dim_expr>
+    ;
+
+// Fork after 'def' '(' inside a type expression.
+// Alternative 1: ')' '->' R  — zero-parameter function type.
+// Alternative 2: T [ ',' T ]* ')' '->' R  — one-or-more parameter types.
+<def_type_spec_rhs> =
+    ')' '->' <type_expr> : {
+            POP RA;                        // RA = return type
+            CREATE RB DefTypeSpecASTNode;
+            SETNODEB RETURN_TYPE RA;       // PARAMS = null (zero params)
+            PUSH RB
+        }
+    ,
+    <type_expr> : {
+            POP RA;                        // RA = first param type
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                            // [head, tail=head]
+        }
+    [ ',' <type_expr> : {
+            POP RA;                        // RA = next param type
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                        // RB = current tail
+            POP RC;                        // RC = head
+            SETNODEB NEXT RD;
+            PUSH RC;
+            PUSH RD                        // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                        // drop tail; head remains on stack
+        }
+    ')' '->' <type_expr> : {
+            POP RA;                        // RA = return type
+            POP RB;                        // RB = params chain head
+            CREATE RC DefTypeSpecASTNode;
+            SETNODEC PARAMS RB;
+            SETNODEC RETURN_TYPE RA;
+            PUSH RC
+        }
     ;

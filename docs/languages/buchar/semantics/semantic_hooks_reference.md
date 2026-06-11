@@ -153,3 +153,31 @@ feasible to replace them with proper generated output.
 | `hook_buchar_declare_grouped_value` | `collect_decls` | `GroupedValueDeclASTNode` | Declares all names in a grouped var/let declaration |
 | `hook_buchar_declare_tuple_unpack` | `collect_decls` | `TupleUnpackASTNode` | Declares all unpack target symbols |
 | `hook_buchar_declare_formal_param` | `collect_decls` | `FormalParamASTNode` | Declares symbolic expression formal parameter symbol |
+| `hook_buchar_validate_reserved_names` | `validate_reserved_names` | `ProgramASTNode` | Rejects declarations that shadow builtin function or constant names |
+| `hook_buchar_validate_call` | `resolve_builtins` | `CallASTNode` | Rejects calls to unresolved or non-callable callees; defers Variable/Parameter symbols to `resolve_types` (see note below) |
+| `hook_buchar_resolve_type_decl` | `resolve_types` | `TypeDeclASTNode` | Resolves `type` declaration body to a Record or Function type and assigns it to the TypeName symbol's `declaredType` |
+| `hook_buchar_resolve_record_construct` | `resolve_types` | `CallASTNode` | Overrides call result type to the Record type when callee is a TypeName with a Record `declaredType`; validates named constructor arguments |
+| `hook_buchar_resolve_def_type_spec` | `resolve_types` | `DefTypeSpecASTNode` | Resolves `def(P,...)->R` function-type annotation to a `TypeKind::Function` sem type via `ensureRoutineType`; stores in `resolvedType[node]` |
+| `hook_buchar_validate_typed_call` | `resolve_types` | `CallASTNode` | Post-type-resolution callability check for Variable/Parameter callees: emits `'name' is not callable` when `declaredType` is known and is not Function/Procedure (see note below) |
+| `hook_buchar_check_forward_refs` | `check_forward_refs` | `ProgramASTNode` | Walks the program tree preorder and stamps `declOrder` on Variable symbols; reports an error when a reference resolves to a Variable whose `declOrder` is not yet set (forward reference) or is currently being initialized (self-reference) |
+| `hook_buchar_check_function_returns` | `resolve_types` | `DefFunctionDeclASTNode` | Reports a missing-`return` error when the declared return type is not `void` and some reachable execution path through BODY has no `return` |
+| `hook_buchar_check_return_type` | `resolve_types` | `ReturnASTNode` | Validates return statement legality and type against the enclosing function's declared return type |
+| `hook_buchar_math_fn_dimensionless_check` | `resolve_types` | `CallASTNode` | Enforces dimensionless arguments for transcendental math functions; for `sqrt`, overrides the return type to `q^(1/2)` when the argument is a physical quantity |
+
+## Callability Validation — Two-Pass Design
+
+Callability validation is split across two passes because `sym->declaredType`
+for Variable and Parameter symbols is only populated during `resolve_types`,
+but the primary callability hook runs in `resolve_builtins` (earlier).
+
+See **Pass Ordering Constraints** in
+[`semantic_overview.md`](semantic_overview.md) for the full explanation of this
+invariant and the rule for where to place new callability checks.
+
+Quick reference:
+
+| What to check | Where to add |
+| --- | --- |
+| New `SymbolKind` that is never callable (regardless of type) | `hook_buchar_validate_call`, alongside the existing Function/Procedure/TypeName guards |
+| Existing `SymbolKind` is callable only when `declaredType` is a specific kind | `hook_buchar_validate_typed_call`, after the existing Function/Procedure guard |
+| `resolvedCall`-bound value builtins (pi, e) called as functions | Automatically handled by the no-symbol fallthrough in `hook_buchar_validate_call`; no change needed |

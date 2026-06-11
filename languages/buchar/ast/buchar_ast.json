@@ -240,6 +240,13 @@
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
+        },
+        {
+          "name": "DefTypeSpecASTNode",
+          "fields": [
+            { "name": "PARAMS",      "kind": "child" },
+            { "name": "RETURN_TYPE", "kind": "child" }
+          ]
         }
       ]
     },

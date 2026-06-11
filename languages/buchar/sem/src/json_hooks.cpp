@@ -63,6 +63,19 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     } else {
         // Type-inferred (:= form): infer from the VALUE expression.
         if (valueNode) {
+            // SV-FUNCTYPE/SV4a: a bare function name cannot be assigned to an
+            // inferred-type variable.  The user must write an explicit function
+            // type annotation (e.g. `let f: def(float)->float = sin`).
+            auto vsit = s.sem.resolvedSymbol.find(valueNode);
+            if (vsit != s.sem.resolvedSymbol.end() && vsit->second &&
+                vsit->second->kind == ::bucle::sem::SymbolKind::Function) {
+                std::string fnName;
+                valueNode->getFieldStr("name", fnName);
+                ::bucle::sem::helpers::addDiagnostic(s.sem, valueNode,
+                    "'" + fnName + "' is a function and cannot be used as a "
+                    "plain value; use an explicit function-type annotation");
+                return;
+            }
             auto vit = s.sem.resolvedType.find(valueNode);
             if (vit != s.sem.resolvedType.end()) t = vit->second;
         }
@@ -88,6 +101,13 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
+        // SV-FUNCTYPE: when the VALUE is a Function-kind symbol (a bare function
+        // reference), use the symbol's full Function type for compatibility
+        // checking rather than the return type assigned by set_type_and_category.
+        auto vsit = s.sem.resolvedSymbol.find(valueNode);
+        if (vsit != s.sem.resolvedSymbol.end() && vsit->second &&
+            vsit->second->kind == ::bucle::sem::SymbolKind::Function)
+            valueType = vsit->second->declaredType;
         if (!buchar_types_compatible(t, valueType))
             buchar_report_type_mismatch(s, valueNode, t, valueType);
     }
@@ -517,7 +537,8 @@ void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
                 if (nit != scope->names.end() && nit->second &&
                     nit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
                     nit->second->declaredType &&
-                    nit->second->declaredType->kind == ::bucle::sem::TypeKind::Record) {
+                    (nit->second->declaredType->kind == ::bucle::sem::TypeKind::Record ||
+                     nit->second->declaredType->kind == ::bucle::sem::TypeKind::Function)) {
                     s.sem.resolvedType[s.currentNode] = nit->second->declaredType;
                     ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
                         ::bucle::sem::ValueCategory::RValue);
@@ -1900,6 +1921,56 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_resolve_def_type_spec  (BUCHAR-SV-FUNCTYPE)
+//
+// Called postorder on DefTypeSpecASTNode inside resolve_types.
+// Walks the PARAMS SequenceItemASTNode chain (each ITEM is a type expression
+// node already resolved), then reads RETURN_TYPE, and calls ensureRoutineType
+// to intern a TypeKind::Function type for this node.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_resolve_def_type_spec(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    std::vector<const ::bucle::sem::Type*> paramTypes;
+    std::vector<::bucle::sem::ParamMode>   paramModes;
+
+    // Return type is the first entry in paramTypes (index 0).
+    const ::bucle::ast::BaseASTNode* retTypeNode = nullptr;
+    s.currentNode->getField("RETURN_TYPE", retTypeNode);
+    const ::bucle::sem::Type* retType = nullptr;
+    if (retTypeNode) {
+        auto it = s.sem.resolvedType.find(retTypeNode);
+        if (it != s.sem.resolvedType.end()) retType = it->second;
+    }
+    if (!retType) retType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+    paramTypes.push_back(retType);
+
+    // Walk PARAMS chain (SequenceItemASTNode linked via NEXT; each ITEM is a type node).
+    const ::bucle::ast::BaseASTNode* paramsHead = nullptr;
+    s.currentNode->getField("PARAMS", paramsHead);
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* cur = paramsHead;
+    while (cur && seen.insert(cur).second) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            auto tit = s.sem.resolvedType.find(itemNode);
+            const ::bucle::sem::Type* pt =
+                (tit != s.sem.resolvedType.end()) ? tit->second
+                                                  : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+            paramTypes.push_back(pt);
+            paramModes.push_back(::bucle::sem::ParamMode::Value);
+        }
+        const ::bucle::ast::BaseASTNode* nextNode = nullptr;
+        cur->getField("NEXT", nextNode);
+        cur = nextNode;
+    }
+
+    ::bucle::sem::Type* fnType = ::bucle::sem::helpers::ensureRoutineType(
+        s.sem, ::bucle::sem::TypeKind::Function, paramTypes, paramModes);
+    s.sem.resolvedType[s.currentNode] = fnType;
+}
+
 // hook_buchar_resolve_type_decl  (BUCHAR-5-6 Sub-phase B)
 //
 // Called postorder on TypeDeclASTNode. If BODY is a RecordTypeBodyASTNode,
@@ -2140,6 +2211,11 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
             sym->kind == ::bucle::sem::SymbolKind::Procedure) return;
         // Type-name as constructor (e.g. record constructors) — valid.
         if (sym->kind == ::bucle::sem::SymbolKind::TypeName) return;
+        // Variable/Parameter whose declaredType is not yet resolved — resolve_types
+        // hasn't run yet. Defer to hook_buchar_validate_typed_call (in resolve_types).
+        if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+             sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+            !sym->declaredType) return;
         // Function-typed variable or parameter — valid (post SV-FUNCTYPE).
         if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
              sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
@@ -2155,6 +2231,31 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
         }
     }
     // No resolved symbol or untyped — report as not callable.
+    ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+        "'" + calleeName + "' is not callable");
+}
+
+// hook_buchar_validate_typed_call  (BUCHAR-SV-FUNCTYPE)
+//
+// Called postorder on CallASTNode in resolve_types (after declaredType is set).
+// Validates that Variable/Parameter callees are Function-typed; reports
+// "not callable" for those with a known non-Function declaredType.
+// Complements hook_buchar_validate_call which defers null-declaredType symbols.
+void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    const auto* sym = symIt->second;
+    if (sym->kind != ::bucle::sem::SymbolKind::Variable &&
+        sym->kind != ::bucle::sem::SymbolKind::Parameter) return;
+    if (!sym->declaredType) return;
+    if (sym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
+        sym->declaredType->kind == ::bucle::sem::TypeKind::Procedure) return;
+    std::string calleeName;
+    calleeNode->getField("name", calleeName);
     ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
         "'" + calleeName + "' is not callable");
 }
@@ -2444,6 +2545,13 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_record_construct",
         &hook_buchar_resolve_record_construct);
+    // BUCHAR-SV-FUNCTYPE def-type specifier resolution and typed callability check
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_def_type_spec",
+        &hook_buchar_resolve_def_type_spec);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_typed_call",
+        &hook_buchar_validate_typed_call);
     // BUCHAR-SV reserved builtin name enforcement + unresolvable call detection
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_reserved_names",

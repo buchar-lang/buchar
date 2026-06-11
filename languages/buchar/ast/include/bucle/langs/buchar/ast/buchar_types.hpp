@@ -142,6 +142,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class DefTypeSpecASTNode : public ::bucle::ast::ReflectableASTNode<DefTypeSpecASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE;
+public:
+    DefTypeSpecASTNode() : PARAMS(nullptr), RETURN_TYPE(nullptr) {}
+    DefTypeSpecASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> RETURN_TYPE);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_PARAMS() const noexcept { return PARAMS.get(); }
+    const ::bucle::ast::BaseASTNode* get_RETURN_TYPE() const noexcept { return RETURN_TYPE.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 void registerTypeNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::buchar::ast
