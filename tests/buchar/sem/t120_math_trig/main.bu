@@ -1,0 +1,11 @@
+# sin(0) = 0, cos(0) = 1, tan(0) = 0
+let s0 := sin(0.);
+let c0 := cos(0.);
+let t0 := tan(0.);
+print(s0);
+print(c0);
+print(t0);
+# sin(pi/2) = 1, cos(pi/2) ≈ 0
+let half_pi := pi / 2.;
+let s90 := sin(half_pi);
+print(s90);

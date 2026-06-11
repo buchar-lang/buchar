@@ -1,0 +1,13 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    let f: newton = 4.;
+    let scale: float = 2.5;
+    let f2 := scale * f;
+    print(f2);
+    let f3: newton = f + f2;
+    print(f3);
+    let diff: newton = f3 - f;
+    print(diff);
+.

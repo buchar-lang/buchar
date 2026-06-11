@@ -264,7 +264,7 @@ public:
   }
 
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_load_symbol_value(C_, node, "role", "assignment_target",
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_identifier(C_, node, "role", "assignment_target",
         {});
   }
 

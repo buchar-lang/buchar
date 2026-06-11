@@ -71,8 +71,11 @@
       "round": "Round",
       "floor": "Floor",
       "ceil": "Ceil",
-      "trunc": "Trunc",
-      "pi": "Pi"
+      "trunc": "Trunc"
+    },
+    "valueBuiltins": {
+      "pi": "Pi",
+      "e": "Euler"
     },
     "builtinReturnTypes": {
       "Print": "void",
@@ -96,7 +99,8 @@
       "Floor": "float",
       "Ceil": "float",
       "Trunc": "int",
-      "Pi": "float"
+      "Pi": "float",
+      "Euler": "float"
     },
     "integerTypes": [
       "int",
@@ -1462,6 +1466,90 @@
               }
             }
           ]
+        },
+        {
+          "name": "bind_value_builtin_identifier",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ],
+            "none": [
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "let_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "var_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "def_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "param_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "for_name"
+                }
+              },
+              {
+                "op": "match_identifier_role",
+                "args": {
+                  "role": "tuple_target_decl"
+                }
+              },
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "node": {
+                      "kind": "currentNode"
+                    },
+                    "table": "resolvedCall"
+                  }
+                }
+              },
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "node": {
+                      "kind": "currentNode"
+                    },
+                    "table": "resolvedSymbol"
+                  }
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "bind_builtin_identifier",
+              "args": {
+                "table": "valueBuiltins"
+              }
+            }
+          ]
         }
       ]
     },
@@ -1960,6 +2048,53 @@
                   "kind": "builtinType",
                   "name": "string"
                 }
+              }
+            },
+            {
+              "op": "set_value_category",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "value": {
+                  "kind": "literal",
+                  "value": "RValue"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "identifier_type_from_builtin",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              },
+              {
+                "op": "if_bound",
+                "args": {
+                  "fact": {
+                    "kind": "fact",
+                    "node": {
+                      "kind": "currentNode"
+                    },
+                    "table": "resolvedCall"
+                  }
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "set_type_from_builtin_call_table",
+              "args": {
+                "argumentsField": "",
+                "table": "builtinReturnTypes"
               }
             },
             {

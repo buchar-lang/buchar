@@ -1248,6 +1248,34 @@ void impl_buchar_lower_call(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_identifier
+// IdentifierASTNode: emit compile-time f64 constant for Pi and Euler built-in
+// identifiers bound via the valueBuiltins sem table; delegate to the generic
+// load-from-slot path for all other identifiers.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_identifier(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& roleField,
+    const std::string& addrRole,
+    const std::vector<std::pair<::bucle::sem::BuiltinKind, std::string>>& inputFns) {
+  if (C.S) {
+    auto it = C.S->resolvedCall.find(&node);
+    if (it != C.S->resolvedCall.end()) {
+      if (it->second.builtin == ::bucle::sem::BuiltinKind::Pi) {
+        C.val[&node] = C.B.const_f64(3.141592653589793238462643383279502884);
+        return;
+      }
+      if (it->second.builtin == ::bucle::sem::BuiltinKind::Euler) {
+        C.val[&node] = C.B.const_f64(2.718281828459045235360287471352662498);
+        return;
+      }
+    }
+  }
+  ::bucle::lower::ops::impl_load_symbol_value(C, node, roleField, addrRole, inputFns);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_using
 // Lower UsingDeclASTNode: just lower the BODY child; the scope itself has no
 // runtime representation.

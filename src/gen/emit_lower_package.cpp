@@ -501,6 +501,24 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_identifier") {
+    const std::string rf = A.value("roleField", "role");
+    const std::string ar = A.value("addrRole",  "assignment_target");
+    const Json& inputFns2 = A.contains("inputFns") ? A["inputFns"] : Json::object();
+    os << I << BNS << "impl_buchar_lower_identifier(C_, node, "
+       << ::bucle::gen::cxx_string_literal(rf) << ", " << ::bucle::gen::cxx_string_literal(ar) << ",\n";
+    os << I << "    {";
+    bool firstIF = true;
+    for (const auto& [kind, fn] : inputFns2.items()) {
+      if (!firstIF) os << ", ";
+      os << "{::bucle::sem::BuiltinKind::" << kind << ", "
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
+      firstIF = false;
+    }
+    os << "});\n";
+    return true;
+  }
+
   return false;
 }
 

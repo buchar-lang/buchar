@@ -1,0 +1,7 @@
+basedim SI = meter;
+
+using SI:
+    let d: meter = 1.;
+    let y := sin(d);
+    print(y);
+.

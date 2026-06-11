@@ -362,7 +362,7 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "load_symbol_value";
+      step.op = "buchar_lower_identifier";
       step.args = ::nlohmann::json::parse("{\"addrRole\":\"assignment_target\",\"inputFns\":[],\"roleField\":\"role\"}");
       hook.steps.push_back(std::move(step));
     }

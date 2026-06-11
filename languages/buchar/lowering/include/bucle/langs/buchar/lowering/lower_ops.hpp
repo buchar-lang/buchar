@@ -142,6 +142,15 @@ void impl_buchar_lower_call(
     const std::string& argumentsField,
     const std::vector<std::pair<std::string, std::string>>& builtinFns);
 
+// IdentifierASTNode: emits compile-time constants for Pi and Euler built-in
+// identifiers; otherwise delegates to impl_load_symbol_value.
+void impl_buchar_lower_identifier(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& roleField,
+    const std::string& addrRole,
+    const std::vector<std::pair<::bucle::sem::BuiltinKind, std::string>>& inputFns);
+
 } // namespace bucle::langs::buchar::lowering::ops
 
 #endif // LANGUAGES_BUCHAR_LOWERING_INCLUDE_BUCLE_LANGS_BUCHAR_LOWERING_LOWER_OPS_HPP

@@ -1,0 +1,5 @@
+let p := pi;
+print(p);
+# cos(pi) = -1
+let check := cos(p);
+print(check);

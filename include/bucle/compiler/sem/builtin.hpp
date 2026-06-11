@@ -53,7 +53,8 @@ enum class BuiltinKind {
   PrintQuantity,
   // Math builtins (f64 → f64 unless noted; available to languages that
   // declare them in their builtins / builtinReturnTypes JSON tables).
-  Pi,      // zero-argument constant
+  Pi,      // identifier constant (3.14159...)
+  Euler,   // identifier constant (2.71828...)
   Sin,
   Cos,
   Tan,

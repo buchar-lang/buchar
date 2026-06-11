@@ -1,0 +1,11 @@
+let a: float = 3.;
+let b: float = 7.;
+let mn := min(a, b);
+let mx := max(a, b);
+print(mn);
+print(mx);
+# min/max with same value
+let mn2 := min(5., 5.);
+let mx2 := max(5., 5.);
+print(mn2);
+print(mx2);

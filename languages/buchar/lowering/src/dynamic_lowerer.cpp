@@ -154,6 +154,14 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_identifier") {
+    ops::impl_buchar_lower_identifier(C, node,
+        args.value("roleField", "role"),
+        args.value("addrRole",  "assignment_target"),
+        {});
+    return true;
+  }
+
   return false;
 }
 

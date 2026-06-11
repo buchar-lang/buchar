@@ -328,6 +328,10 @@ static bool buchar_resolve_builtins_process(
   if (nmatch(node, "CallASTNode")) {
       ::bucle::sem::ops::impl_sem_bind_builtin(_s, "CALLEE", true);
   }
+  // rule: bind_value_builtin_identifier
+  if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(sem.resolvedCall.count(&node) > 0) && !(sem.resolvedSymbol.count(&node) > 0)) {
+      ::bucle::sem::ops::impl_sem_bind_builtin_identifier(_s, "valueBuiltins");
+  }
   return true;
 }
 
@@ -433,6 +437,11 @@ static bool buchar_resolve_types_process(
   // rule: string_literal
   if (nmatch(node, "StringLiteralASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type(_s, "string");
+      ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
+  }
+  // rule: identifier_type_from_builtin
+  if (nmatch(node, "IdentifierASTNode") && sem.resolvedCall.count(&node) > 0) {
+      ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: identifier_type_from_symbol

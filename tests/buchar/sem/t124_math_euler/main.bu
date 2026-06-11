@@ -1,0 +1,5 @@
+let euler := e;
+print(euler);
+# ln(e) = 1
+let check := ln(e);
+print(check);

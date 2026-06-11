@@ -1,0 +1,8 @@
+basedim SI = meter second;
+
+using SI:
+    let d: meter  = 5.;
+    let t: second = 2.;
+    let r := d + t;
+    print(r);
+.

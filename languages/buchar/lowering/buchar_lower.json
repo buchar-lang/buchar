@@ -81,6 +81,10 @@
     {
       "name": "buchar_lower_call",
       "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_identifier",
+      "kind": "expr"
     }
   ],
   "hooks": {},
@@ -129,7 +133,7 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "load_symbol_value",
+          "op": "buchar_lower_identifier",
           "args": {
             "roleField": "role",
             "addrRole": "assignment_target",
