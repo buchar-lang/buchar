@@ -1,0 +1,2 @@
+var x := sin(pi()/2);
+print(x);

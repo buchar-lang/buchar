@@ -1593,6 +1593,28 @@
               }
             }
           ]
+        },
+        {
+          "name": "validate_call",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_call"
+              }
+            }
+          ]
         }
       ]
     },

@@ -2115,6 +2115,50 @@ void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s) {
     validate_reserved_names_walk(*s.currentNode, s.sem, reservedValues, reservedFunctions);
 }
 
+// ── BUCHAR-SV: Unresolvable call detection ────────────────────────────────────
+
+void hook_buchar_validate_call(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    // Builtin call already resolved — valid.
+    if (s.sem.resolvedCall.count(s.currentNode)) return;
+
+    const auto* calleeNode = fwd_child(*s.currentNode, "CALLEE");
+    if (!calleeNode) return;
+
+    std::string calleeName;
+    if (!calleeNode->getField("name", calleeName) || calleeName.empty()) return;
+
+    // `range` is a for-loop pseudo-function resolved entirely at the lowering
+    // level via lower_for_range. It is intentionally invisible to the sem layer.
+    if (calleeName == "range") return;
+
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+        const auto* sym = symIt->second;
+        // User-defined function or procedure — valid.
+        if (sym->kind == ::bucle::sem::SymbolKind::Function ||
+            sym->kind == ::bucle::sem::SymbolKind::Procedure) return;
+        // Type-name as constructor (e.g. record constructors) — valid.
+        if (sym->kind == ::bucle::sem::SymbolKind::TypeName) return;
+        // Function-typed variable or parameter — valid (post SV-FUNCTYPE).
+        if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+             sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+            sym->declaredType &&
+            (sym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
+             sym->declaredType->kind == ::bucle::sem::TypeKind::Procedure)) return;
+        // Typed non-callable symbol — report with type name.
+        const ::bucle::sem::Type* dt = sym->declaredType;
+        if (dt && dt->kind != ::bucle::sem::TypeKind::Error && !dt->name.empty()) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+                "'" + calleeName + "' has type " + dt->name + " and is not callable");
+            return;
+        }
+    }
+    // No resolved symbol or untyped — report as not callable.
+    ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+        "'" + calleeName + "' is not callable");
+}
+
 // ── End BUCHAR-SV ─────────────────────────────────────────────────────────────
 
 // Forward declaration — fwd_stamp_and_walk calls check_forward_refs_walk.
@@ -2400,10 +2444,13 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_record_construct",
         &hook_buchar_resolve_record_construct);
-    // BUCHAR-SV reserved builtin name enforcement
+    // BUCHAR-SV reserved builtin name enforcement + unresolvable call detection
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_reserved_names",
         &hook_buchar_validate_reserved_names);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_call",
+        &hook_buchar_validate_call);
     // BUCHAR-DIM3 forward/self-reference check
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_forward_refs",

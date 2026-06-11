@@ -120,11 +120,13 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);
 
 // BUCHAR-SV: Reserved builtin name enforcement.
-// Fires after collect_decls, before resolve_names. Walks the AST from
-// ProgramASTNode and reports an error when a let/var declaration uses a name
-// from the valueBuiltins table or a def declaration uses a name from the
-// builtins table.
 void hook_buchar_validate_reserved_names(::bucle::sem::SemOpState& s);
+
+// BUCHAR-SV: Unresolvable call detection.
+// Fires in resolve_builtins on every CallASTNode after bind_builtin_call.
+// Reports an error when the callee is neither a resolved builtin, a user-
+// defined function, nor a function-typed variable.
+void hook_buchar_validate_call(::bucle::sem::SemOpState& s);
 
 // BUCHAR-DIM3: forward-reference and self-reference detection for variable decls.
 // Walks the AST from the ProgramASTNode, stamps declOrder on Variable symbols as

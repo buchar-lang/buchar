@@ -364,6 +364,10 @@ static bool buchar_resolve_builtins_process(
   if (nmatch(node, "IdentifierASTNode") && !(ident_role_eq(node, "let_name")) && !(ident_role_eq(node, "var_name")) && !(ident_role_eq(node, "def_name")) && !(ident_role_eq(node, "param_name")) && !(ident_role_eq(node, "for_name")) && !(ident_role_eq(node, "tuple_target_decl")) && !(sem.resolvedCall.count(&node) > 0) && !(sem.resolvedSymbol.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_bind_builtin_identifier(_s, "valueBuiltins");
   }
+  // rule: validate_call
+  if (nmatch(node, "CallASTNode")) {
+      hook_buchar_validate_call(_s);
+  }
   return true;
 }
 
