@@ -1,0 +1,9 @@
+def triple(x: float) -> float:
+  return x * 3.0;
+.
+def apply(fn: def(float)->float, x: float) -> float:
+  return fn(x);
+.
+type FloatFn = def(float) -> float;
+let f: FloatFn = triple;
+print(apply(f, 4.0));

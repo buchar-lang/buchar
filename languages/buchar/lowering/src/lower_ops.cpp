@@ -43,6 +43,7 @@ static bool has_terminator(const BasicBlock* BB) {
 
 static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (!t) return C.B.typeF64();
+  if (t->name == "void"   || t->kind == ::bucle::sem::TypeKind::Void)    return C.B.typeVoid();
   if (t->name == "bool"   || t->kind == ::bucle::sem::TypeKind::Boolean) return C.B.typeI1();
   if (t->name == "float"  || t->kind == ::bucle::sem::TypeKind::Real)    return C.B.typeF64();
   if (t->name == "string" || t->kind == ::bucle::sem::TypeKind::String)  return C.B.typePtr(C.B.typeI8());

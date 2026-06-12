@@ -117,6 +117,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Word:
     case ::bucle::sem::TypeKind::Longword:
       return C.B.typeI64();
+    case ::bucle::sem::TypeKind::Void:
+      return C.B.typeVoid();
     case ::bucle::sem::TypeKind::Subrange:
       return bir_type(C, ty->subrangeBase);
     case ::bucle::sem::TypeKind::Set:
@@ -628,6 +630,11 @@ void impl_load_symbol_value(LoweringContext& C,
                     && !fnPtrTy->params.empty())
                    ? fnPtrTy->params[0] : nullptr;
       if (!fnTy || fnTy->kind != TypeKind::Function) return;
+      // Only auto-call zero-parameter function variables (PASCALLI-style).
+      // A function type with parameters (params.size() > 1; ret is at back per
+      // typeFnV convention) must be called explicitly via a CallASTNode with
+      // arguments — auto-calling it with an empty arg list generates invalid IR.
+      if (fnTy->params.size() > 1) return;
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, {});
       return;
     }

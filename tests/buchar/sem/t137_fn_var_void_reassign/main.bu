@@ -1,0 +1,11 @@
+def print_one() -> void:
+  print(1);
+.
+def print_two() -> void:
+  print(2);
+.
+type VoidFn = def() -> void;
+var p: VoidFn = print_one;
+p();
+p = print_two;
+p();

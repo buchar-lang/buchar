@@ -1,0 +1,7 @@
+def triple(x: float) -> float:
+  return x * 3.0;
+.
+def apply(fn: def(float)->float, x: float) -> float:
+  return fn(x);
+.
+print(apply(triple, 4.0));
