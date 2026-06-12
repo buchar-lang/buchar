@@ -18,6 +18,11 @@ void registerBucharSemExtensions();
 // Called for LetValueDeclASTNode, VarValueDeclASTNode, and DefParamASTNode.
 void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s);
 
+// PU-B: validate the optional `in SrcUnit` specifier and record the
+// compile-time scale factor in sem.sourceUnitScales.
+// Called for LetValueDeclASTNode, VarValueDeclASTNode after propagate_name_type.
+void hook_buchar_apply_source_unit(::bucle::sem::SemOpState& s);
+
 // Build a Function type for DefFunctionDeclASTNode.
 // BUCHAR params are linked via NEXT directly on DefParamASTNode.
 void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s);

@@ -82,6 +82,10 @@ struct Context {
   // Quantity inventory per active `using` scope (innermost at back()).
   // Each entry is the list of PhysicalQuantity symbols declared in that scope.
   std::vector<std::vector<const Symbol*>> usingInventoryStack;
+  // Source-unit conversion factors for `var/let x: U = v in SrcUnit;` (BUCHAR-PU-B).
+  // Maps the declaration node (VarValueDeclASTNode / LetValueDeclASTNode) to the
+  // compile-time factor: stored_value = literal × factor = literal × (src_scale / decl_scale).
+  std::unordered_map<const bucle::ast::BaseASTNode*, double> sourceUnitScales;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

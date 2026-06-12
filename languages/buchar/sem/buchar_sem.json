@@ -1690,6 +1690,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_apply_source_unit"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_validate_static_array_decl"
               }
             }
@@ -1713,6 +1719,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_propagate_name_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_apply_source_unit"
               }
             },
             {

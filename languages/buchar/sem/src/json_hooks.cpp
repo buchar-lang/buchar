@@ -473,6 +473,51 @@ static const ::bucle::sem::Type* ensureQuantityType(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_apply_source_unit (PU-B)
+//
+// Validates the `in SrcUnit` specifier on `var/let x: DeclUnit = value in SrcUnit;`
+// and records the compile-time conversion factor in sem.sourceUnitScales.
+//
+// Must run after hook_buchar_propagate_name_type (so the declared type is known)
+// and after the dim tables are fully populated.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_apply_source_unit(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* sourceUnitNode = nullptr;
+    s.currentNode->getField("SOURCE_UNIT", sourceUnitNode);
+    if (!sourceUnitNode) return;
+
+    // Retrieve the declared type (set by hook_buchar_propagate_name_type).
+    auto tit = s.sem.resolvedType.find(s.currentNode);
+    if (tit == s.sem.resolvedType.end() || !tit->second) return;
+    const ::bucle::sem::Type* t = tit->second;
+    if (t->kind != ::bucle::sem::TypeKind::PhysicalQuantity) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, sourceUnitNode,
+            "'in' source unit specifier is only valid for physical quantity declarations");
+        return;
+    }
+
+    auto dvIt = s.sem.dimVectors.find(t->name);
+    if (dvIt == s.sem.dimVectors.end()) return;
+
+    // Base dimensions have no dimScales entry — their scale is 1.0 by definition.
+    auto dsIt = s.sem.dimScales.find(t->name);
+    double declScale = (dsIt != s.sem.dimScales.end()) ? dsIt->second : 1.0;
+
+    DimResult srcDr = evalDimResult(sourceUnitNode, s);
+    if (srcDr.vec != dvIt->second) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, sourceUnitNode,
+            "source unit '" + (srcDr.canonicalName.empty() ? "?" : srcDr.canonicalName)
+            + "' has a different dimension than declared type '" + t->name + "'");
+        return;
+    }
+    if (std::abs(declScale) > 1e-300) {
+        double factor = srcDr.scale / declScale;
+        s.sem.sourceUnitScales[s.currentNode] = factor;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -2467,6 +2512,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_name_type",
         &hook_buchar_propagate_name_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_apply_source_unit",
+        &hook_buchar_apply_source_unit);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_def_fn_type",
         &hook_buchar_resolve_def_fn_type);

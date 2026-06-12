@@ -448,21 +448,14 @@
             PUSH RB
         }
     ,
-    // Typed immutable value: let name: type = expr;
+    // Typed immutable value: let name: type = expr [in source_unit];
     ':' : {
             POP RA;                    // RA = IdentifierASTNode (the name)
             CREATE RB LetValueDeclASTNode;
             SETNODEB NAME RA;
             PUSH RB
         }
-    <type_expr> '=' <expr> ';' : {
-            POP RA;                    // RA = value expression
-            POP RB;                    // RB = type
-            POP RC;                    // RC = LetValueDeclASTNode
-            SETNODEC TYPE RB;
-            SETNODEC VALUE RA;
-            PUSH RC
-        }
+    <type_expr> '=' <expr> <source_unit_opt> ';' : { }
     ;
 
 // Optional result type annotation for symbolic declarations: -> dim_type_expr
@@ -537,17 +530,38 @@
     <type_expr> <var_type_init_opt>
     ;
 
-// After 'var name: type' — optional '= EXPR' initializer.
-// Without initializer the VALUE field is left null (e.g. static arrays).
-<var_type_init_opt> =
-    '=' <expr> ';' : {
+// Optional source-unit specifier for typed initializers:
+//   (empty)              — type + value + decl are wired with TYPE+VALUE
+//   'in' <dim_expr>      — additionally wires SOURCE_UNIT for unit conversion
+//
+// Stack before: [DeclNode, TypeExpr, ValueExpr]    (TOS = ValueExpr)
+// Stack after:  [DeclNode]                         (wired with TYPE+VALUE[+SOURCE_UNIT])
+<source_unit_opt> =
+    'in' <dim_expr> : {
+            POP RA;                    // RA = dim_expr (source unit)
+            POP RB;                    // RB = expr value
+            POP RC;                    // RC = type
+            POP RD;                    // RD = VarValueDeclASTNode or LetValueDeclASTNode
+            SETNODED TYPE RC;
+            SETNODED VALUE RB;
+            SETNODED SOURCE_UNIT RA;
+            PUSH RD
+        }
+    ,
+    empty : {
             POP RA;                    // RA = expr value
             POP RB;                    // RB = type
-            POP RC;                    // RC = VarValueDeclASTNode
+            POP RC;                    // RC = VarValueDeclASTNode or LetValueDeclASTNode
             SETNODEC TYPE RB;
             SETNODEC VALUE RA;
             PUSH RC
         }
+    ;
+
+// After 'var name: type' — optional '= EXPR [in SOURCE_UNIT]' initializer.
+// Without initializer the VALUE field is left null (e.g. static arrays).
+<var_type_init_opt> =
+    '=' <expr> <source_unit_opt> ';' : { }
     ,
     ';' : {
             POP RA;                    // RA = type

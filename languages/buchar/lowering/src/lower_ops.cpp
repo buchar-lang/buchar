@@ -240,6 +240,7 @@ struct DeferredGlobalInit {
   ::bucle::bir::Type* birType = nullptr;
   const ::bucle::ast::BaseASTNode* valueNode = nullptr;
   bool isString = false;
+  double sourceUnitScale = 1.0;
 };
 
 // Lower a `module Name;` file: the program never gets a `main`. The BIR
@@ -348,8 +349,21 @@ static void lower_module_program(
     ::bucle::bir::Type* birType = sem_to_bir(C, semType);
     const bool isString = (cls == 1);
 
+    // PU-B: look up source unit scale factor for this declaration node.
+    double srcScale = 1.0;
+    if (C.S) {
+      auto scaleIt = C.S->sourceUnitScales.find(declNode);
+      if (scaleIt != C.S->sourceUnitScales.end())
+        srcScale = scaleIt->second;
+    }
+
     ::bucle::bir::GlobalInit init;
-    const bool folded = !isString && fold_const_init(valueNode, birType, init);
+    bool folded = !isString && fold_const_init(valueNode, birType, init);
+    if (folded && srcScale != 1.0) {
+      using GK = ::bucle::bir::GlobalInitKind;
+      if (init.kind == GK::F64) init.f64Value *= srcScale;
+      else folded = false; // non-f64 constant with scale: fall to deferred path
+    }
 
     ::bucle::bir::Global& global =
         C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
@@ -358,7 +372,7 @@ static void lower_module_program(
       C.M.exportedGlobals.insert(sym->name);
 
     if (!folded)
-      deferredInits.push_back({&global, birType, valueNode, isString});
+      deferredInits.push_back({&global, birType, valueNode, isString, srcScale});
   };
 
   // Emit deferred-init thunks at the top of `<module>_init` — global_addr
@@ -370,8 +384,14 @@ static void lower_module_program(
       if (!d.valueNode || !C.lowerExprCallback) continue;
       C.lowerExprCallback(d.valueNode);
       auto it = C.val.find(d.valueNode);
-      if (it != C.val.end() && it->second != kNoValue)
-        C.B.store_ty(d.birType, ptr, it->second);
+      if (it != C.val.end() && it->second != kNoValue) {
+        ValueId val = it->second;
+        if (d.sourceUnitScale != 1.0) {
+          ValueId factorV = C.B.const_f64(d.sourceUnitScale);
+          val = C.B.mul_f64(val, factorV);
+        }
+        C.B.store_ty(d.birType, ptr, val);
+      }
     }
   };
 
@@ -669,13 +689,22 @@ void impl_buchar_lower_value_decl(
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
 
-  // Lower VALUE and store
+  // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
     auto it = C.val.find(valNode);
-    if (it != C.val.end() && it->second != kNoValue)
-      C.B.store_ty(birType, slot, it->second);
+    if (it != C.val.end() && it->second != kNoValue) {
+      ValueId storeVal = it->second;
+      if (C.S) {
+        auto scaleIt = C.S->sourceUnitScales.find(&node);
+        if (scaleIt != C.S->sourceUnitScales.end()) {
+          ValueId factorV = C.B.const_f64(scaleIt->second);
+          storeVal = C.B.mul_f64(storeVal, factorV);
+        }
+      }
+      C.B.store_ty(birType, slot, storeVal);
+    }
   }
 }
 

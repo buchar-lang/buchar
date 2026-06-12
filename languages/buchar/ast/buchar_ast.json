@@ -340,9 +340,10 @@
         {
           "name": "LetValueDeclASTNode",
           "fields": [
-            { "name": "NAME",  "kind": "child" },
-            { "name": "TYPE",  "kind": "child" },
-            { "name": "VALUE", "kind": "child" }
+            { "name": "NAME",        "kind": "child" },
+            { "name": "TYPE",        "kind": "child" },
+            { "name": "VALUE",       "kind": "child" },
+            { "name": "SOURCE_UNIT", "kind": "child" }
           ]
         },
         {
@@ -357,9 +358,10 @@
         {
           "name": "VarValueDeclASTNode",
           "fields": [
-            { "name": "NAME",  "kind": "child" },
-            { "name": "TYPE",  "kind": "child" },
-            { "name": "VALUE", "kind": "child" }
+            { "name": "NAME",        "kind": "child" },
+            { "name": "TYPE",        "kind": "child" },
+            { "name": "VALUE",       "kind": "child" },
+            { "name": "SOURCE_UNIT", "kind": "child" }
           ]
         },
         {

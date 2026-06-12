@@ -1,0 +1,8 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+unit electronvolt = 1.602176634e-19 * joule;
+
+using SI:
+    var bad: joule = 1.0 in meter;
+.

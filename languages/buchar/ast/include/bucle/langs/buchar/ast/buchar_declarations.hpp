@@ -22,14 +22,16 @@ class LetValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<LetValueDecl
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT;
 public:
-    LetValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr) {}
-    LetValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    LetValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr), SOURCE_UNIT(nullptr) {}
+    LetValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_SOURCE_UNIT() const noexcept { return SOURCE_UNIT.get(); }
 
     BUCHAR_ACCEPT()
 };
@@ -56,14 +58,16 @@ class VarValueDeclASTNode : public ::bucle::ast::ReflectableASTNode<VarValueDecl
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT;
 public:
-    VarValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr) {}
-    VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE);
+    VarValueDeclASTNode() : NAME(nullptr), TYPE(nullptr), VALUE(nullptr), SOURCE_UNIT(nullptr) {}
+    VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_SOURCE_UNIT() const noexcept { return SOURCE_UNIT.get(); }
 
     BUCHAR_ACCEPT()
 };

@@ -403,11 +403,13 @@ static bool buchar_resolve_types_process(
   // rule: let_value_decl_type
   if (nmatch(node, "LetValueDeclASTNode")) {
       hook_buchar_propagate_name_type(_s);
+      hook_buchar_apply_source_unit(_s);
       hook_buchar_validate_static_array_decl(_s);
   }
   // rule: var_value_decl_type
   if (nmatch(node, "VarValueDeclASTNode")) {
       hook_buchar_propagate_name_type(_s);
+      hook_buchar_apply_source_unit(_s);
       hook_buchar_validate_static_array_decl(_s);
   }
   // rule: grouped_value_decl_type

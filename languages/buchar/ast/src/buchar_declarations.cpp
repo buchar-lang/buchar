@@ -14,8 +14,8 @@
 
 namespace bucle::langs::buchar::ast {
 
-LetValueDeclASTNode::LetValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
-    : NAME(std::move(NAME)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)) {}
+LetValueDeclASTNode::LetValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT)
+    : NAME(std::move(NAME)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)), SOURCE_UNIT(std::move(SOURCE_UNIT)) {}
 
 void LetValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -62,6 +62,23 @@ void LetValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<LetValueDeclASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "SOURCE_UNIT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<LetValueDeclASTNode*>(obj)->SOURCE_UNIT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<LetValueDeclASTNode*>(obj)->SOURCE_UNIT;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -145,8 +162,8 @@ void LetSymbolicDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
-VarValueDeclASTNode::VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE)
-    : NAME(std::move(NAME)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)) {}
+VarValueDeclASTNode::VarValueDeclASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> SOURCE_UNIT)
+    : NAME(std::move(NAME)), TYPE(std::move(TYPE)), VALUE(std::move(VALUE)), SOURCE_UNIT(std::move(SOURCE_UNIT)) {}
 
 void VarValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -193,6 +210,23 @@ void VarValueDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<VarValueDeclASTNode*>(obj)->VALUE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "SOURCE_UNIT",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<VarValueDeclASTNode*>(obj)->SOURCE_UNIT;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<VarValueDeclASTNode*>(obj)->SOURCE_UNIT;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

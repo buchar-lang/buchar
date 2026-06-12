@@ -1,0 +1,17 @@
+basedim SI = meter kilogram second;
+prefix kilo  = 1e3;
+prefix centi = 1e-2;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+unit kilometer   = kilo  * meter;
+unit centimeter  = centi * meter;
+unit electronvolt = 1.602176634e-19 * joule;
+
+using SI:
+    var dist:   kilometer    = 100.0  in centimeter;
+    let energy: joule        = 2.0    in electronvolt;
+    var speed:  meter        = 3.6    in kilometer;
+    print(dist);
+    print(energy);
+    print(speed);
+.
