@@ -1108,6 +1108,28 @@
           ]
         },
         {
+          "name": "declare_unit",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "UnitDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_unit"
+              }
+            }
+          ]
+        },
+        {
           "name": "declare_tuple_unpack",
           "control": "break_node_rules",
           "match": {

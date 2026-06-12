@@ -178,6 +178,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class UnitDeclASTNode : public ::bucle::ast::ReflectableASTNode<UnitDeclASTNode> {
+    std::string name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR;
+public:
+    UnitDeclASTNode() : name(""), DIM_EXPR(nullptr) {}
+    UnitDeclASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_name() const noexcept { return name; }
+    const ::bucle::ast::BaseASTNode* get_DIM_EXPR() const noexcept { return DIM_EXPR.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg);
 
 } // namespace bucle::langs::buchar::ast

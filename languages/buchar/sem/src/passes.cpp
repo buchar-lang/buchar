@@ -203,6 +203,11 @@ static bool buchar_collect_decls_process(
       hook_buchar_declare_dim(_s);
       return true;
   }
+  // rule: declare_unit
+  if (nmatch(node, "UnitDeclASTNode")) {
+      hook_buchar_declare_unit(_s);
+      return true;
+  }
   // rule: declare_tuple_unpack
   if (nmatch(node, "TupleUnpackASTNode")) {
       hook_buchar_declare_tuple_unpack(_s);

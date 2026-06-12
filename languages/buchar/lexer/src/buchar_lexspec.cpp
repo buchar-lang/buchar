@@ -225,6 +225,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_UNIT; d.name="TOK_UNIT"; d.spelling="unit";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_TYPE; d.name="TOK_TYPE"; d.spelling="type";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

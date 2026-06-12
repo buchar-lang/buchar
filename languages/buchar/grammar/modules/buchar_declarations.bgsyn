@@ -186,11 +186,13 @@
             SETA name $;
             PUSH RA
         }
-    '=' # ';' : {
+    '='
+    # : {
             POP RA;
-            SETA factor #;             // numeric literal captured by #
+            SETA factor #;             // # must be captured here, immediately after its terminal
             PUSH RA
         }
+    ';'
     ;
 
 // ── using declaration ─────────────────────────────────────────────────────────
@@ -325,6 +327,27 @@
     '=' <dim_expr> ';' : {
             POP RA;                    // RA = dimension expression
             POP RB;                    // RB = DimDeclASTNode
+            SETNODEB DIM_EXPR RA;
+            PUSH RB
+        }
+    ;
+
+// ── unit declaration ─────────────────────────────────────────────────────────
+// unit electronvolt = 1.602176634e-19 * joule;
+// unit kilometer    = kilo * meter;
+// Declares a concrete scaled unit alias. Unlike `dim`, scale factors and
+// prefixes are permitted. The sem layer stores both the dimension vector
+// and the conversion scale to base-unit normal form.
+
+<unit_decl> =
+    'unit' $ : {
+            CREATE RA UnitDeclASTNode;
+            SETA name $;               // current token IS the identifier ✓
+            PUSH RA
+        }
+    '=' <dim_expr> ';' : {
+            POP RA;                    // RA = unit expression (dim_expr superset)
+            POP RB;                    // RB = UnitDeclASTNode
             SETNODEB DIM_EXPR RA;
             PUSH RB
         }
@@ -777,6 +800,7 @@
     , <uses_decl>
     , <basedim_decl>
     , <dim_decl>
+    , <unit_decl>
     , <prefix_decl>
     , <rules_decl>
     , <using_decl>

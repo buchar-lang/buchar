@@ -33,8 +33,13 @@ void hook_buchar_integer_promotion_warn(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s);
 
 // Register a compound dimension alias: reads name and DIM_EXPR from DimDeclASTNode;
-// evaluates the dim expression to a DimVector and registers it in sem.dimVectors.
+// evaluates the dim expression to a DimVector; enforces scale-free (no prefix/numeric factors).
 void hook_buchar_declare_dim(::bucle::sem::SemOpState& s);
+
+// Register a concrete scaled unit alias: reads name and DIM_EXPR from UnitDeclASTNode;
+// evaluates the unit expression (may include prefix multipliers or numeric scale factors)
+// and registers both the dimension vector and conversion scale in sem.dimVectors/dimScales.
+void hook_buchar_declare_unit(::bucle::sem::SemOpState& s);
 
 // Declare a FormalParamASTNode (name scalar) as a Parameter symbol so that the
 // symbolic expression body can resolve it by name during type propagation.

@@ -170,6 +170,7 @@ private:
   int parse_base_name_list();
   int parse_basedim_decl();
   int parse_dim_decl();
+  int parse_unit_decl();
   int parse_formal_list();
   int parse_let_decl_fork();
   int parse_let_sym_result_type_opt();

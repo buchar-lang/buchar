@@ -508,10 +508,34 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* expr = nullptr;
     s.currentNode->getField("DIM_EXPR", expr);
     DimResult dr = evalDimResult(expr, s);
+    // Strict scale-free enforcement: dim declarations must not carry numeric
+    // scale factors or prefix multipliers. Any scale != 1.0 means the user
+    // wrote something like `dim km = kilo * meter` or `dim hour = 3600 * second`.
+    if (std::abs(dr.scale - 1.0) > 1e-12) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "'" + dimName + "': 'dim' declarations must be scale-free "
+            "(no numeric factors or prefixes). "
+            "Use 'unit " + dimName + " = ...' for a scaled unit alias."});
+        return;
+    }
     // Override canonical name with the declared alias name.
     dr.canonicalName = dimName;
     s.sem.dimVectors[dimName] = dr.vec;
     s.sem.dimScales[dimName]  = dr.scale;
+}
+
+void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string unitName;
+    s.currentNode->getField("name", unitName);
+    if (unitName.empty()) return;
+    const ::bucle::ast::BaseASTNode* expr = nullptr;
+    s.currentNode->getField("DIM_EXPR", expr);
+    DimResult dr = evalDimResult(expr, s);
+    // Override canonical name with the declared unit alias name.
+    dr.canonicalName = unitName;
+    s.sem.dimVectors[unitName] = dr.vec;
+    s.sem.dimScales[unitName]  = dr.scale;
 }
 
 void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
@@ -2456,6 +2480,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_dim",
         &hook_buchar_declare_dim);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_unit",
+        &hook_buchar_declare_unit);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_dim_type",
         &hook_buchar_resolve_dim_type);

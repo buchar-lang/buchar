@@ -1,0 +1,4 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+dim hour   = 3600 * second;

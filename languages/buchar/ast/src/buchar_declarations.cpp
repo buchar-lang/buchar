@@ -594,6 +594,48 @@ void DimDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
+UnitDeclASTNode::UnitDeclASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR)
+    : name(name), DIM_EXPR(std::move(DIM_EXPR)) {}
+
+void UnitDeclASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "name",
+        [](void* obj, const std::string& txt) {
+            static_cast<UnitDeclASTNode*>(obj)->name = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<UnitDeclASTNode*>(obj)->name;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<UnitDeclASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<UnitDeclASTNode*>(obj)->name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "DIM_EXPR",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<UnitDeclASTNode*>(obj)->DIM_EXPR;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<UnitDeclASTNode*>(obj)->DIM_EXPR;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<LetValueDeclASTNode>("LetValueDeclASTNode");
@@ -606,6 +648,7 @@ void registerDeclarationNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<BasedimDeclASTNode>("BasedimDeclASTNode");
     reg->add<BaseNameItemASTNode>("BaseNameItemASTNode");
     reg->add<DimDeclASTNode>("DimDeclASTNode");
+    reg->add<UnitDeclASTNode>("UnitDeclASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast

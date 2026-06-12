@@ -1,9 +1,9 @@
 basedim SI = meter kilogram second;
 prefix kilo  = 1e3;
 prefix milli = 1e-3;
-dim km  = kilo * meter;
-dim mm  = milli * meter;
-dim gram = milli * kilogram;
+unit km   = kilo * meter;
+unit mm   = milli * meter;
+unit gram = milli * kilogram;
 
 using SI:
     let d1: km  = 3.;

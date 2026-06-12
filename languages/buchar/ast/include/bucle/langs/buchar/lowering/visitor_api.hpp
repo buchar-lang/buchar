@@ -63,6 +63,7 @@ class DefParamASTNode;
 class BasedimDeclASTNode;
 class BaseNameItemASTNode;
 class DimDeclASTNode;
+class UnitDeclASTNode;
 class SymDiffASTNode;
 class SymSimplifyASTNode;
 class SymExpandASTNode;
@@ -150,6 +151,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::BasedimDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::BaseNameItemASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::DimDeclASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::UnitDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SymDiffASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SymSimplifyASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SymExpandASTNode&) = 0;

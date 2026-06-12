@@ -416,6 +416,13 @@
             { "name": "name",    "kind": "scalar", "type": "string" },
             { "name": "DIM_EXPR","kind": "child" }
           ]
+        },
+        {
+          "name": "UnitDeclASTNode",
+          "fields": [
+            { "name": "name",    "kind": "scalar", "type": "string" },
+            { "name": "DIM_EXPR","kind": "child" }
+          ]
         }
       ]
     },

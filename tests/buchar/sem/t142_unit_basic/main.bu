@@ -1,0 +1,20 @@
+basedim SI = meter kilogram second;
+prefix kilo  = 1e3;
+prefix milli = 1e-3;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+unit kilometer  = kilo * meter;
+unit gram       = milli * kilogram;
+unit hour       = 3600 * second;
+unit electronvolt = 1.602176634e-19 * joule;
+
+using SI:
+    var dist:   kilometer    = 5.;
+    var mass:   gram         = 250.;
+    var time:   hour         = 2.;
+    var energy: electronvolt = 1.;
+    print(dist);
+    print(mass);
+    print(time);
+    print(energy);
+.
