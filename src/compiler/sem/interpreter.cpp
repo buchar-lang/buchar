@@ -647,9 +647,11 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeUnitFinalNames= std::move(sem.unitFinalNames);
   auto bridgeUnitInitSet   = std::move(sem.unitInitSet);
   auto bridgeUnitFinalSet  = std::move(sem.unitFinalSet);
-  auto bridgeDimSystems    = std::move(sem.dimSystems);
-  auto bridgeDimVectors    = std::move(sem.dimVectors);
-  auto bridgeDimScales     = std::move(sem.dimScales);
+  auto bridgeDimSystems       = std::move(sem.dimSystems);
+  auto bridgeDimVectors       = std::move(sem.dimVectors);
+  auto bridgeDimScales        = std::move(sem.dimScales);
+  auto bridgeDimPrefixes      = std::move(sem.dimPrefixes);
+  auto bridgeConversionRules  = std::move(sem.conversionRules);
   const std::string savedSourceFilePath    = sem.sourceFilePath;
   // Literal type names must survive the reset so number-type inference inside
   // the JSON-driven passes stamps literals with the correct language-specific
@@ -675,9 +677,11 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.unitFinalNames= std::move(bridgeUnitFinalNames);
   sem.unitInitSet   = std::move(bridgeUnitInitSet);
   sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
-  sem.dimSystems    = std::move(bridgeDimSystems);
-  sem.dimVectors    = std::move(bridgeDimVectors);
-  sem.dimScales     = std::move(bridgeDimScales);
+  sem.dimSystems      = std::move(bridgeDimSystems);
+  sem.dimVectors      = std::move(bridgeDimVectors);
+  sem.dimScales       = std::move(bridgeDimScales);
+  sem.dimPrefixes     = std::move(bridgeDimPrefixes);
+  sem.conversionRules = std::move(bridgeConversionRules);
 
   prepareSemanticContextForPackage(package, sem);
   return executeSemanticPassOrder(package, root, sem, executionOrder, err);

@@ -1,0 +1,2 @@
+5 [kilometer]
+250 [gram]

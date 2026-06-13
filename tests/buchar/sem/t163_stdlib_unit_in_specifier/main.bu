@@ -1,0 +1,10 @@
+import SIUnits;
+
+using SI:
+    var d: kilometer = 5000. in meter;
+    var m: gram      = 0.5   in kilogram;
+    var t: hour      = 3600. in second;
+    print(d);
+    print(m);
+    print(t);
+.

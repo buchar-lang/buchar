@@ -21,7 +21,9 @@
           "unitFinalSet",
           "dimSystems",
           "dimVectors",
-          "dimScales"
+          "dimScales",
+          "dimPrefixes",
+          "conversionRules"
         ]
       }
     ]

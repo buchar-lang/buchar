@@ -4,7 +4,13 @@
 
 module SIUnits;
 
+import SIPrefixes;
+
+# ─── SI base dimension system ────────────────────────────────────────────────
+
 basedim SI = meter kilogram second ampere kelvin mole candela;
+
+# ─── Named SI coherent derived dimensions ────────────────────────────────────
 
 # Mechanics
 dim newton  = kilogram * meter / second^2;
@@ -21,5 +27,184 @@ dim henry   = volt * second / ampere;
 dim tesla   = kilogram / ampere / second^2;
 dim weber   = volt * second;
 
-# Frequency and angle
+# Frequency
 dim hertz   = 1 / second;
+
+# Photometry  (steradian treated as dimensionless: sr = 1)
+dim lumen   = candela;
+dim lux     = candela / meter^2;
+
+# Ionising radiation and dose
+dim becquerel = hertz;
+dim gray      = joule / kilogram;
+dim sievert   = joule / kilogram;
+
+# Catalytic activity
+dim katal   = mole / second;
+
+# ─── Length ──────────────────────────────────────────────────────────────────
+
+unit kilometer        = kilo  * meter;
+unit hectometer       = hecto * meter;
+unit decameter        = deca  * meter;
+unit decimeter        = deci  * meter;
+unit centimeter       = centi * meter;
+unit millimeter       = milli * meter;
+unit micrometer       = micro * meter;
+unit nanometer        = nano  * meter;
+unit picometer        = pico  * meter;
+unit femtometer       = femto * meter;
+unit angstrom         = 1e-10 * meter;
+unit astronomical_unit = 1.495978707e11 * meter;
+unit light_year       = 9.4607304725808e15 * meter;
+unit parsec           = 3.085677581491367e16 * meter;
+unit light_second     = 2.99792458e8 * meter;
+unit light_minute     = 1.79875474796e10 * meter;
+
+# ─── Mass ────────────────────────────────────────────────────────────────────
+
+unit gram             = milli  * kilogram;
+unit milligram        = micro  * kilogram;
+unit microgram        = nano   * kilogram;
+unit nanogram         = pico   * kilogram;
+unit picogram         = femto  * kilogram;
+unit tonne            = kilo   * kilogram;
+unit kilotonne        = mega   * kilogram;
+unit megatonne        = giga   * kilogram;
+unit gigatonne        = tera   * kilogram;
+unit atomic_mass_unit = 1.66053906660e-27 * kilogram;
+
+# ─── Time ────────────────────────────────────────────────────────────────────
+
+unit millisecond = milli * second;
+unit microsecond = micro * second;
+unit nanosecond  = nano  * second;
+unit picosecond  = pico  * second;
+unit femtosecond = femto * second;
+unit attosecond  = atto  * second;
+unit minute      = 60         * second;
+unit hour        = 3600       * second;
+unit day         = 86400      * second;
+unit week        = 604800     * second;
+unit year        = 31557600   * second;   # Julian year: 365.25 * 86400 s
+
+# ─── Force ───────────────────────────────────────────────────────────────────
+
+unit nanonewton   = nano  * newton;
+unit micronewton  = micro * newton;
+unit millinewton  = milli * newton;
+unit kilonewton   = kilo  * newton;
+unit meganewton   = mega  * newton;
+unit giganewton   = giga  * newton;
+unit dyne         = 1e-5  * newton;
+
+# ─── Pressure ────────────────────────────────────────────────────────────────
+
+unit millipascal  = milli * pascal;
+unit hectopascal  = hecto * pascal;
+unit kilopascal   = kilo  * pascal;
+unit megapascal   = mega  * pascal;
+unit gigapascal   = giga  * pascal;
+unit bar          = 1e5   * pascal;
+unit millibar     = milli * bar;
+unit decibar      = deci  * bar;
+unit kilobar      = kilo  * bar;
+unit atmosphere   = 101325        * pascal;
+unit torr         = 133.32236842105263 * pascal;   # 101325 / 760
+
+# ─── Energy ──────────────────────────────────────────────────────────────────
+
+unit millijoule   = milli * joule;
+unit kilojoule    = kilo  * joule;
+unit megajoule    = mega  * joule;
+unit gigajoule    = giga  * joule;
+unit terajoule    = tera  * joule;
+unit petajoule    = peta  * joule;
+unit erg          = 1e-7  * joule;
+unit calorie      = 4.184 * joule;
+unit kilocalorie  = kilo  * calorie;
+unit kilowatt_hour  = 3.6e6   * joule;
+unit megawatt_hour  = 3.6e9   * joule;
+unit gigawatt_hour  = 3.6e12  * joule;
+unit electronvolt         = 1.602176634e-19 * joule;
+unit kiloelectronvolt     = kilo  * electronvolt;
+unit megaelectronvolt     = mega  * electronvolt;
+unit gigaelectronvolt     = giga  * electronvolt;
+unit teraelectronvolt     = tera  * electronvolt;
+unit petaelectronvolt     = peta  * electronvolt;
+
+# ─── Power ───────────────────────────────────────────────────────────────────
+
+unit nanowatt     = nano  * watt;
+unit microwatt    = micro * watt;
+unit milliwatt    = milli * watt;
+unit kilowatt     = kilo  * watt;
+unit megawatt     = mega  * watt;
+unit gigawatt     = giga  * watt;
+unit terawatt     = tera  * watt;
+unit petawatt     = peta  * watt;
+unit horsepower   = 745.69987158227022 * watt;
+
+# ─── Frequency ───────────────────────────────────────────────────────────────
+
+unit kilohertz    = kilo * hertz;
+unit megahertz    = mega * hertz;
+unit gigahertz    = giga * hertz;
+unit terahertz    = tera * hertz;
+
+# ─── Electric charge ─────────────────────────────────────────────────────────
+
+unit picocoulomb       = pico  * coulomb;
+unit nanocoulomb       = nano  * coulomb;
+unit microcoulomb      = micro * coulomb;
+unit millicoulomb      = milli * coulomb;
+unit elementary_charge = 1.602176634e-19 * coulomb;
+unit ampere_hour       = 3600  * coulomb;
+unit milliampere_hour  = 3.6   * coulomb;
+
+# ─── Voltage ─────────────────────────────────────────────────────────────────
+
+unit microvolt    = micro * volt;
+unit millivolt    = milli * volt;
+unit kilovolt     = kilo  * volt;
+unit megavolt     = mega  * volt;
+
+# ─── Capacitance ─────────────────────────────────────────────────────────────
+
+unit picofarad    = pico  * farad;
+unit nanofarad    = nano  * farad;
+unit microfarad   = micro * farad;
+unit millifarad   = milli * farad;
+
+# ─── Resistance ──────────────────────────────────────────────────────────────
+
+unit milliohm     = milli * ohm;
+unit kilohm       = kilo  * ohm;
+unit megaohm      = mega  * ohm;
+unit gigaohm      = giga  * ohm;
+
+# ─── Inductance ──────────────────────────────────────────────────────────────
+
+unit picohenry    = pico  * henry;
+unit nanohenry    = nano  * henry;
+unit microhenry   = micro * henry;
+unit millihenry   = milli * henry;
+
+# ─── Magnetic flux density ───────────────────────────────────────────────────
+
+unit nanotesla    = nano  * tesla;
+unit microtesla   = micro * tesla;
+unit millitesla   = milli * tesla;
+unit gauss        = 1e-4  * tesla;
+
+# ─── Magnetic flux ────────────────────────────────────────────────────────────
+
+unit microweber   = micro * weber;
+unit milliweber   = milli * weber;
+
+# ─── Ionising radiation dose ─────────────────────────────────────────────────
+
+unit millisievert = milli * sievert;
+unit microsievert = micro * sievert;
+unit milligray    = milli * gray;
+unit microgray    = micro * gray;

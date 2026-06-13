@@ -1,0 +1,12 @@
+import SIUnits;
+
+using SI:
+    var p1: bar        = 1.;
+    var p2: millibar   = 1013.25;
+    var p3: atmosphere = 1.;
+    var p4: kilopascal = 101.325;
+    print(p1);
+    print(p2);
+    print(p3);
+    print(p4);
+.

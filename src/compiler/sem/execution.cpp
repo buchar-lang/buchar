@@ -115,9 +115,11 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     // Dimensional system tables: BUCHAR's module-resolution bridge replays
     // imported modules' basedim/dim declarations into these tables so that
     // `using <System>:` blocks in the importing file can resolve them (P1).
-    result.sem.dimSystems    = std::move(pre.dimSystems);
-    result.sem.dimVectors    = std::move(pre.dimVectors);
-    result.sem.dimScales     = std::move(pre.dimScales);
+    result.sem.dimSystems      = std::move(pre.dimSystems);
+    result.sem.dimVectors      = std::move(pre.dimVectors);
+    result.sem.dimScales       = std::move(pre.dimScales);
+    result.sem.dimPrefixes     = std::move(pre.dimPrefixes);
+    result.sem.conversionRules = std::move(pre.conversionRules);
   }
 
   // Populate literal type names BEFORE interpretSemanticPackage so the

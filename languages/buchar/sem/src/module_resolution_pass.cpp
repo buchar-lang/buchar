@@ -136,6 +136,7 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "BasedimDeclASTNode")      ||
          node_is(n, "DimDeclASTNode")          ||
          node_is(n, "PrefixDeclASTNode")       ||
+         node_is(n, "UnitDeclASTNode")         ||
          node_is(n, "RulesDeclASTNode")        ||
          node_is(n, "UsingDeclASTNode")        ||
          node_is(n, "DefFunctionDeclASTNode")  ||
@@ -265,6 +266,12 @@ void replay_dim_decl(const ::bucle::ast::BaseASTNode& declNode,
     std::string name;
     declNode.getFieldStr("name", name);
     if (is_exported_name(name)) hook_buchar_declare_prefix(s);
+  } else if (node_is(declNode, "UnitDeclASTNode")) {
+    std::string name;
+    declNode.getFieldStr("name", name);
+    if (is_exported_name(name)) hook_buchar_declare_unit(s);
+  } else if (node_is(declNode, "RulesDeclASTNode")) {
+    hook_buchar_declare_rules(s);
   }
 }
 
@@ -309,8 +316,10 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
         }
 
       } else if (node_is(*item, "BasedimDeclASTNode") ||
-                 node_is(*item, "DimDeclASTNode") ||
-                 node_is(*item, "PrefixDeclASTNode")) {
+                 node_is(*item, "DimDeclASTNode")    ||
+                 node_is(*item, "PrefixDeclASTNode") ||
+                 node_is(*item, "UnitDeclASTNode")   ||
+                 node_is(*item, "RulesDeclASTNode")) {
         replay_dim_decl(*item, sem);
       }
     }
