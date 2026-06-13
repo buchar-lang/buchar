@@ -156,7 +156,7 @@ static const _Node_return_stmt_tail g_nodes_return_stmt_tail[] = {
   { 1, 2066, -1, -1, g_code_return_stmt_tail_1, (int)(sizeof(g_code_return_stmt_tail_1)/sizeof(g_code_return_stmt_tail_1[0])), -1, "';'" },
   { 1, 2066, -1, 3, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), -1, "';'" },
   { 2, 0, 4, -1, nullptr, 0, 35, "<expr>" },
-  { 2, 0, 5, -1, nullptr, 0, 42, "<return_tail>" },
+  { 2, 0, 5, -1, nullptr, 0, 41, "<return_tail>" },
   { 1, 2066, -1, -1, g_code_return_stmt_tail_5, (int)(sizeof(g_code_return_stmt_tail_5)/sizeof(g_code_return_stmt_tail_5[0])), -1, "';'" },
 };
 
@@ -185,7 +185,7 @@ int BucharParser::parse_return_stmt_tail() {
         int mr = 0;
         switch (N.calleeTag) {
           case 35: mr = this->parse_expr(); break;
-          case 42: mr = this->parse_return_tail(); break;
+          case 41: mr = this->parse_return_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

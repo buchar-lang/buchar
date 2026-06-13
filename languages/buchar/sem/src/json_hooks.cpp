@@ -1695,6 +1695,16 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     if (memberName == "dimensions") {
         const ::bucle::sem::Type* intTy =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        // .dimensions(n) — method-call form with explicit index: resolves to int.
+        const ::bucle::ast::BaseASTNode* argsNode = nullptr;
+        s.currentNode->getField("ARGS", argsNode);
+        if (argsNode) {
+            s.sem.resolvedType[s.currentNode] = intTy;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+            return;
+        }
+        // Plain .dimensions (no args) — resolves to array<int>[N] for any further use.
         std::vector<long long> dimsDims = {N};
         std::string shapeName = "array<int>[" + std::to_string(N) + "]";
         for (const auto& t : s.sem.types) {

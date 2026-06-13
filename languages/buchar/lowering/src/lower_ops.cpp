@@ -1144,14 +1144,41 @@ void impl_buchar_lower_member_expr(
   }
 
   if (memberName == "dimensions") {
-    // Hoist an i64[N] array in the entry block and fill it with compile-time
-    // dimension sizes. The subscript lowering reuses this pointer via the
-    // StaticArray GEP path (no symbol slot needed; C.val[node] holds the ptr).
+    const auto* argsNode = child_field(node, "ARGS");
+    if (argsNode) {
+      // .dimensions(n) — method-call form: emit a single compile-time dimension.
+      const auto* argValueNode = child_field(*argsNode, "VALUE");
+      if (argValueNode && C.S) {
+        if (C.lowerExprCallback) C.lowerExprCallback(argValueNode);
+        auto cvIt = C.S->constValue.find(argValueNode);
+        if (cvIt != C.S->constValue.end() &&
+            cvIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+          long long k = cvIt->second.intValue;
+          if (k >= 0 && k < N)
+            C.val[&node] = C.B.const_i64(dims[static_cast<std::size_t>(k)]);
+        } else {
+          // Runtime index: build the array and GEP into it.
+          ValueId dimsPtr = C.B.alloca_array_const(
+              C.B.typeI64(), N, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+          for (long long k = 0; k < N; ++k) {
+            ValueId kptr = C.B.gep(C.B.typeI64(), dimsPtr, C.B.const_i64(k));
+            C.B.store_ty(C.B.typeI64(), kptr, C.B.const_i64(dims[static_cast<std::size_t>(k)]));
+          }
+          auto idxIt = C.val.find(argValueNode);
+          if (idxIt != C.val.end() && idxIt->second != kNoValue) {
+            ValueId elemPtr = C.B.gep(C.B.typeI64(), dimsPtr, idxIt->second);
+            C.val[&node] = C.B.load_ty(C.B.typeI64(), elemPtr);
+          }
+        }
+      }
+      return;
+    }
+    // Plain .dimensions (no args) — hoist an i64[N] array for downstream use.
     ValueId dimsPtr = C.B.alloca_array_const(
         C.B.typeI64(), N, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     for (long long k = 0; k < N; ++k) {
       ValueId kptr = C.B.gep(C.B.typeI64(), dimsPtr, C.B.const_i64(k));
-      C.B.store_ty(C.B.typeI64(), kptr, C.B.const_i64(dims[k]));
+      C.B.store_ty(C.B.typeI64(), kptr, C.B.const_i64(dims[static_cast<std::size_t>(k)]));
     }
     C.val[&node] = dimsPtr;
     return;

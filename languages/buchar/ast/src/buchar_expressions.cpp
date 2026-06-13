@@ -330,8 +330,8 @@ void TupleUnpackASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 
 }
 
-MemberExprASTNode::MemberExprASTNode(const std::string& member_name, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
-    : member_name(member_name), OBJECT(std::move(OBJECT)), ARGS(std::move(ARGS)) {}
+MemberExprASTNode::MemberExprASTNode(const std::string& member_name, const std::string& bracket_kind, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS, std::unique_ptr<::bucle::ast::BaseASTNode> BRACKET_ARGS)
+    : member_name(member_name), bracket_kind(bracket_kind), OBJECT(std::move(OBJECT)), ARGS(std::move(ARGS)), BRACKET_ARGS(std::move(BRACKET_ARGS)) {}
 
 void MemberExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -348,6 +348,25 @@ void MemberExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         },
         [](void* obj, void*& vptr) -> bool {
             vptr = &static_cast<MemberExprASTNode*>(obj)->member_name;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "bracket_kind",
+        [](void* obj, const std::string& txt) {
+            static_cast<MemberExprASTNode*>(obj)->bracket_kind = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<MemberExprASTNode*>(obj)->bracket_kind;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<MemberExprASTNode*>(obj)->bracket_kind = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<MemberExprASTNode*>(obj)->bracket_kind;
             return true;
         }
     });
@@ -380,6 +399,23 @@ void MemberExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDesc
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<MemberExprASTNode*>(obj)->ARGS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "BRACKET_ARGS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<MemberExprASTNode*>(obj)->BRACKET_ARGS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<MemberExprASTNode*>(obj)->BRACKET_ARGS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

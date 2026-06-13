@@ -112,16 +112,20 @@ public:
 
 class MemberExprASTNode : public ::bucle::ast::ReflectableASTNode<MemberExprASTNode> {
     std::string member_name;
+    std::string bracket_kind;
     std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT;
     std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BRACKET_ARGS;
 public:
-    MemberExprASTNode() : member_name(""), OBJECT(nullptr), ARGS(nullptr) {}
-    MemberExprASTNode(const std::string& member_name, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    MemberExprASTNode() : member_name(""), bracket_kind(""), OBJECT(nullptr), ARGS(nullptr), BRACKET_ARGS(nullptr) {}
+    MemberExprASTNode(const std::string& member_name, const std::string& bracket_kind, std::unique_ptr<::bucle::ast::BaseASTNode> OBJECT, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS, std::unique_ptr<::bucle::ast::BaseASTNode> BRACKET_ARGS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const std::string& get_member_name() const noexcept { return member_name; }
+    const std::string& get_bracket_kind() const noexcept { return bracket_kind; }
     const ::bucle::ast::BaseASTNode* get_OBJECT() const noexcept { return OBJECT.get(); }
     const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+    const ::bucle::ast::BaseASTNode* get_BRACKET_ARGS() const noexcept { return BRACKET_ARGS.get(); }
 
     BUCHAR_ACCEPT()
 };

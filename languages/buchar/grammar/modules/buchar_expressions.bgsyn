@@ -97,12 +97,27 @@
         }
     ;
 
-// ── Optional method-call suffix (used after member access) ───────────────────
-// Entered when a MemberExprASTNode is on the stack. If '(' follows, wires
-// ARGS to the MemberExprASTNode via <arg_list_body>; otherwise no-op.
+// ── Optional method-call or bracket-specifier suffix (used after member access) ──
+// Entered when a MemberExprASTNode is on the stack.
+//   '(' args ')' — method call; sets bracket_kind = "()"
+//   '[' args ']' — bracket specifier (e.g. .view[U], .mag[U]); sets bracket_kind = "[]"
+//   empty        — plain property access; bracket_kind left unset
 
 <member_call_opt> =
-    '(' <arg_list_body> ')'
+    '(' <arg_list_body> ')' : {
+            POP RA;                    // RA = MemberExprASTNode (ARGS wired by arg_list_body)
+            SETA bracket_kind '()';
+            PUSH RA
+        }
+    ,
+    // Bracket specifier: .name[expr, ...] — used for .view[U] and .mag[U] (PU-C)
+    '[' <expr_sequence> ']' : {
+            POP RA;                    // RA = bracket args (SequenceItemASTNode head)
+            POP RB;                    // RB = MemberExprASTNode
+            SETNODEB BRACKET_ARGS RA;
+            SETB bracket_kind '[]';
+            PUSH RB
+        }
     ,
     empty : {
         }

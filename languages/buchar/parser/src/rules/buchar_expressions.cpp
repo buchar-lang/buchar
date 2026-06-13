@@ -407,23 +407,23 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 2035, -1, 4, g_code_primary_expr_3, (int)(sizeof(g_code_primary_expr_3)/sizeof(g_code_primary_expr_3[0])), -1, "'false'" },
   { 2, 0, -1, 5, nullptr, 0, 50, "<sym_op>" },
   { 1, 2023, 6, 8, nullptr, 0, -1, "'['" },
-  { 2, 0, 7, -1, nullptr, 0, 43, "<expr_sequence>" },
+  { 2, 0, 7, -1, nullptr, 0, 42, "<expr_sequence>" },
   { 1, 2008, -1, -1, g_code_primary_expr_7, (int)(sizeof(g_code_primary_expr_7)/sizeof(g_code_primary_expr_7[0])), -1, "']'" },
   { 1, 2024, 9, 13, nullptr, 0, -1, "'array'" },
   { 1, 2023, 10, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 11, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2008, 12, -1, g_code_primary_expr_11, (int)(sizeof(g_code_primary_expr_11)/sizeof(g_code_primary_expr_11[0])), -1, "']'" },
-  { 2, 0, -1, -1, nullptr, 0, 40, "<ctor_call_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 43, "<ctor_call_opt>" },
   { 1, 2026, 14, 18, nullptr, 0, -1, "'list'" },
   { 1, 2023, 15, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 16, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2008, 17, -1, g_code_primary_expr_16, (int)(sizeof(g_code_primary_expr_16)/sizeof(g_code_primary_expr_16[0])), -1, "']'" },
-  { 2, 0, -1, -1, nullptr, 0, 40, "<ctor_call_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 43, "<ctor_call_opt>" },
   { 1, 2027, 19, 23, nullptr, 0, -1, "'set'" },
   { 1, 2023, 20, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 21, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2008, 22, -1, g_code_primary_expr_21, (int)(sizeof(g_code_primary_expr_21)/sizeof(g_code_primary_expr_21[0])), -1, "']'" },
-  { 2, 0, -1, -1, nullptr, 0, 40, "<ctor_call_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 43, "<ctor_call_opt>" },
   { 1, 2011, -1, 24, g_code_primary_expr_23, (int)(sizeof(g_code_primary_expr_23)/sizeof(g_code_primary_expr_23[0])), -1, "'int'" },
   { 1, 2020, -1, 25, g_code_primary_expr_24, (int)(sizeof(g_code_primary_expr_24)/sizeof(g_code_primary_expr_24[0])), -1, "'float'" },
   { 1, 2036, -1, 26, g_code_primary_expr_25, (int)(sizeof(g_code_primary_expr_25)/sizeof(g_code_primary_expr_25[0])), -1, "'str'" },
@@ -459,9 +459,9 @@ int BucharParser::parse_primary_expr() {
         int mr = 0;
         switch (N.calleeTag) {
           case 50: mr = this->parse_sym_op(); break;
-          case 43: mr = this->parse_expr_sequence(); break;
+          case 42: mr = this->parse_expr_sequence(); break;
           case 32: mr = this->parse_type_expr(); break;
-          case 40: mr = this->parse_ctor_call_opt(); break;
+          case 43: mr = this->parse_ctor_call_opt(); break;
           case 35: mr = this->parse_expr(); break;
           case 51: mr = this->parse_tuple_or_paren_tail(); break;
           default: mr = 1; break;
@@ -987,6 +987,74 @@ int BucharParser::parse_arg_list_body() {
   } // for
 }
 
+static const ::bucle::ast::assembler::Instr g_code_member_call_opt_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "bracket_kind",
+  { ::bucle::ast::assembler::ValueKind::Literal, "()", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_member_call_opt_5[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "BRACKET_ARGS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "bracket_kind",
+  { ::bucle::ast::assembler::ValueKind::Literal, "[]", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
 struct _Node_member_call_opt {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -1000,7 +1068,10 @@ struct _Node_member_call_opt {
 static const _Node_member_call_opt g_nodes_member_call_opt[] = {
   { 1, 2000, 1, 3, nullptr, 0, -1, "'('" },
   { 2, 0, 2, -1, nullptr, 0, 18, "<arg_list_body>" },
-  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
+  { 1, 2001, -1, -1, g_code_member_call_opt_2, (int)(sizeof(g_code_member_call_opt_2)/sizeof(g_code_member_call_opt_2[0])), -1, "')'" },
+  { 1, 2023, 4, 6, nullptr, 0, -1, "'['" },
+  { 2, 0, 5, -1, nullptr, 0, 42, "<expr_sequence>" },
+  { 1, 2008, -1, -1, g_code_member_call_opt_5, (int)(sizeof(g_code_member_call_opt_5)/sizeof(g_code_member_call_opt_5[0])), -1, "']'" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1029,6 +1100,7 @@ int BucharParser::parse_member_call_opt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 18: mr = this->parse_arg_list_body(); break;
+          case 42: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1039,67 +1111,6 @@ int BucharParser::parse_member_call_opt() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "member_call_opt");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-struct _Node_ctor_call_opt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_ctor_call_opt g_nodes_ctor_call_opt[] = {
-  { 1, 2000, 1, 3, nullptr, 0, -1, "'('" },
-  { 2, 0, 2, -1, nullptr, 0, 18, "<arg_list_body>" },
-  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
-};
-
-int BucharParser::parse_ctor_call_opt() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "ctor_call_opt");
-  for (;;) {
-    const auto& N = g_nodes_ctor_call_opt[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "ctor_call_opt");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 18: mr = this->parse_arg_list_body(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "ctor_call_opt");
           return 0;
         } else {
           return -1;
@@ -1304,6 +1315,67 @@ int BucharParser::parse_expr_sequence() {
   } // for
 }
 
+struct _Node_ctor_call_opt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_ctor_call_opt g_nodes_ctor_call_opt[] = {
+  { 1, 2000, 1, 3, nullptr, 0, -1, "'('" },
+  { 2, 0, 2, -1, nullptr, 0, 18, "<arg_list_body>" },
+  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+};
+
+int BucharParser::parse_ctor_call_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "ctor_call_opt");
+  for (;;) {
+    const auto& N = g_nodes_ctor_call_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "ctor_call_opt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 18: mr = this->parse_arg_list_body(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "ctor_call_opt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 static const ::bucle::ast::assembler::Instr g_code_postfix_suffix_0[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
@@ -1456,7 +1528,7 @@ static const _Node_postfix_suffix g_nodes_postfix_suffix[] = {
   { 1, 1004, 5, -1, g_code_postfix_suffix_4, (int)(sizeof(g_code_postfix_suffix_4)/sizeof(g_code_postfix_suffix_4[0])), -1, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 39, "<member_call_opt>" },
   { 1, 2023, 7, -1, nullptr, 0, -1, "'['" },
-  { 2, 0, 8, -1, nullptr, 0, 43, "<expr_sequence>" },
+  { 2, 0, 8, -1, nullptr, 0, 42, "<expr_sequence>" },
   { 1, 2008, -1, -1, g_code_postfix_suffix_8, (int)(sizeof(g_code_postfix_suffix_8)/sizeof(g_code_postfix_suffix_8[0])), -1, "']'" },
 };
 
@@ -1486,7 +1558,7 @@ int BucharParser::parse_postfix_suffix() {
         switch (N.calleeTag) {
           case 18: mr = this->parse_arg_list_body(); break;
           case 39: mr = this->parse_member_call_opt(); break;
-          case 43: mr = this->parse_expr_sequence(); break;
+          case 42: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1518,7 +1590,7 @@ struct _Node_postfix_expr {
 };
 static const _Node_postfix_expr g_nodes_postfix_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 29, "<primary_expr>" },
-  { 2, 0, 1, 2, nullptr, 0, 41, "<postfix_suffix>" },
+  { 2, 0, 1, 2, nullptr, 0, 40, "<postfix_suffix>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1547,7 +1619,7 @@ int BucharParser::parse_postfix_expr() {
         int mr = 0;
         switch (N.calleeTag) {
           case 29: mr = this->parse_primary_expr(); break;
-          case 41: mr = this->parse_postfix_suffix(); break;
+          case 40: mr = this->parse_postfix_suffix(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

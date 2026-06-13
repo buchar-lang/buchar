@@ -134,9 +134,11 @@
         {
           "name": "MemberExprASTNode",
           "fields": [
-            { "name": "member_name", "kind": "scalar", "type": "string" },
-            { "name": "OBJECT",      "kind": "child" },
-            { "name": "ARGS",        "kind": "child" }
+            { "name": "member_name",  "kind": "scalar", "type": "string" },
+            { "name": "bracket_kind", "kind": "scalar", "type": "string" },
+            { "name": "OBJECT",       "kind": "child" },
+            { "name": "ARGS",         "kind": "child" },
+            { "name": "BRACKET_ARGS", "kind": "child" }
           ]
         },
         {
