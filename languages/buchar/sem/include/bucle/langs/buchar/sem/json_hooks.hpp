@@ -89,6 +89,8 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
+void hook_buchar_declare_show(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_no_pq_assign_in_show(::bucle::sem::SemOpState& s);
 
 // Tuple support hooks.
 void hook_buchar_resolve_tuple_type(::bucle::sem::SemOpState& s);

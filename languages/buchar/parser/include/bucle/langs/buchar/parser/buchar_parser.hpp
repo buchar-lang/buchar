@@ -149,6 +149,7 @@ private:
   int parse_postfix_stmt_tail();
   int parse_postfix_stmt();
   int parse_rebase_stmt();
+  int parse_show_stmt();
   int parse_case_selector_list();
   int parse_case_item();
   int parse_case_list();

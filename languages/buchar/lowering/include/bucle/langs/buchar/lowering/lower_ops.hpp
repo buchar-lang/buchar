@@ -96,6 +96,12 @@ void impl_buchar_lower_rebase(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& bodyField);
 
+// Lower ShowDeclASTNode: shadow variables with converted values, BODY; no back-conversion.
+void impl_buchar_lower_show(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField);
+
 // Tuple literal: alloca a struct, store each element, produce the struct value.
 void impl_buchar_lower_tuple_literal(
     Context& C,

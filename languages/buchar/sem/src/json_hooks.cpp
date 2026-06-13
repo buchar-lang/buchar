@@ -1589,6 +1589,67 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
     }
 }
 
+// Validate `show SYS:` — check a using block is active and conversion rules
+// exist for the target system.
+void hook_buchar_declare_show(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (s.sem.activeDimSystemStack.empty()) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "show: must be used inside a 'using' block"});
+        return;
+    }
+    std::string srcName = s.sem.activeDimSystemStack.back();
+    std::string dstName;
+    s.currentNode->getField("target_name", dstName);
+    if (s.sem.dimSystems.find(dstName) == s.sem.dimSystems.end()) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "show: unknown target system '" + dstName + "'"});
+        return;
+    }
+    auto key = std::make_pair(srcName, dstName);
+    if (s.sem.conversionRules.find(key) == s.sem.conversionRules.end()) {
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "show: no conversion rules defined for '" + srcName + "' → '" + dstName + "'"});
+    }
+}
+
+// Report a compile error when a PhysicalQuantity variable is the target of an
+// assignment inside a `show` block.  The show block is display-only; writes to
+// shadow slots would be silently discarded, so we reject them early.
+void hook_buchar_validate_no_pq_assign_in_show(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    // Walk scope chain; if no Show ancestor exists, nothing to check.
+    bool inShow = false;
+    const ::bucle::sem::Scope* sc = s.enclosingScope;
+    while (sc) {
+        if (sc->kind == ::bucle::sem::ScopeKind::Show) { inShow = true; break; }
+        sc = sc->parent;
+    }
+    if (!inShow) return;
+
+    // Find the TARGET child of the assignment node.
+    const ::bucle::ast::BaseASTNode* targetNode = nullptr;
+    s.currentNode->getField("TARGET", targetNode);
+    if (!targetNode) return;
+
+    // Resolve the type of the target.
+    const ::bucle::sem::Type* ty = nullptr;
+    auto tit = s.sem.resolvedType.find(targetNode);
+    if (tit != s.sem.resolvedType.end()) ty = tit->second;
+    if (!ty) {
+        // Fallback: look up the symbol's declared type.
+        auto sit = s.sem.resolvedSymbol.find(targetNode);
+        if (sit != s.sem.resolvedSymbol.end() && sit->second)
+            ty = sit->second->declaredType;
+    }
+    if (!ty) return;
+    if (ty->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+
+    s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+        "assignment to a physical quantity inside a 'show' block is not allowed"});
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_set_for_var_int_type
 //
@@ -2739,6 +2800,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_rebase",
         &hook_buchar_declare_rebase);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_show",
+        &hook_buchar_declare_show);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_no_pq_assign_in_show",
+        &hook_buchar_validate_no_pq_assign_in_show);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_tuple_type",
         &hook_buchar_resolve_tuple_type);

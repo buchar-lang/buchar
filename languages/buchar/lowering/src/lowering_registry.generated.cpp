@@ -33,6 +33,7 @@ void registerBucharLoweringExtensions() {
       {
         "buchar_lower_using",
         "buchar_lower_rebase",
+        "buchar_lower_show",
         "buchar_lower_program",
         "buchar_lower_value_decl",
         "buchar_lower_grouped_value_decl",

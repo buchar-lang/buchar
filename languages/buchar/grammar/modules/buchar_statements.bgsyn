@@ -354,6 +354,25 @@
         }
     ;
 
+// ── show statement ───────────────────────────────────────────────────────────
+// show CGS: ... .  — display-only scope: print outputs use the target system
+// but stored values are unchanged. Assignments to PhysicalQuantity variables
+// inside a show block are a compile-time error.
+
+<show_stmt> =
+    'show' $ : {
+            CREATE RA ShowDeclASTNode;
+            SETA target_name $;        // capture while $ is current token ✓
+            PUSH RA
+        }
+    ':' <stmt_list> '.' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = ShowDeclASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
 // ── match statement ──────────────────────────────────────────────────────────
 //
 // match expr:
@@ -465,6 +484,7 @@
     , <for_stmt>
     , <using_decl>
     , <rebase_stmt>
+    , <show_stmt>
     , <match_stmt>
     , <var_decl>
     , <let_decl>

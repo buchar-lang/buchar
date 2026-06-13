@@ -114,6 +114,7 @@ ScopeKind parse_scope_kind(const std::string& text) {
   if (text == "Type")        return ScopeKind::Type;
   if (text == "Using")       return ScopeKind::Using;
   if (text == "Rebase")      return ScopeKind::Rebase;
+  if (text == "Show")        return ScopeKind::Show;
   return ScopeKind::Block;
 }
 

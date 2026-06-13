@@ -105,6 +105,11 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_show") {
+    ops::impl_buchar_lower_show(C, node, args.value("bodyField", "BODY"));
+    return true;
+  }
+
   if (opName == "buchar_lower_tuple_literal") {
     ops::impl_buchar_lower_tuple_literal(C, node,
         args.value("elemsField", "ELEMENTS"));

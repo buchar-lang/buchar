@@ -101,13 +101,19 @@ static bool buchar_build_scopes_process(
   }
   // rule: using_scope
   if (nmatch(node, "UsingDeclASTNode")) {
-      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Using, encl);
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
   // rule: rebase_scope
   if (nmatch(node, "RebaseDeclASTNode")) {
-      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Rebase, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: show_scope
+  if (nmatch(node, "ShowDeclASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Show, encl);
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
@@ -231,6 +237,11 @@ static bool buchar_collect_decls_process(
   // rule: declare_rebase_block
   if (nmatch(node, "RebaseDeclASTNode")) {
       hook_buchar_declare_rebase(_s);
+      return true;
+  }
+  // rule: declare_show_block
+  if (nmatch(node, "ShowDeclASTNode")) {
+      hook_buchar_declare_show(_s);
       return true;
   }
   // rule: declare_for_var
@@ -556,6 +567,14 @@ static bool buchar_resolve_types_process(
   // rule: aug_assignment_immutable_array_check
   if (nmatch(node, "AugAssignASTNode")) {
       hook_buchar_check_subscript_assignment_target(_s);
+  }
+  // rule: show_block_assign_check
+  if (nmatch(node, "AssignmentASTNode")) {
+      hook_buchar_validate_no_pq_assign_in_show(_s);
+  }
+  // rule: show_block_aug_assign_check
+  if (nmatch(node, "AugAssignASTNode")) {
+      hook_buchar_validate_no_pq_assign_in_show(_s);
   }
   // rule: let_symbolic_decl_check
   if (nmatch(node, "LetSymbolicDeclASTNode")) {

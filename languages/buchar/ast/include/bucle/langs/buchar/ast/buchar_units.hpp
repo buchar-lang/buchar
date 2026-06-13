@@ -74,6 +74,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class ShowDeclASTNode : public ::bucle::ast::ReflectableASTNode<ShowDeclASTNode> {
+    std::string target_name;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
+public:
+    ShowDeclASTNode() : target_name(""), BODY(nullptr) {}
+    ShowDeclASTNode(const std::string& target_name, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_target_name() const noexcept { return target_name; }
+    const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class RulesDeclASTNode : public ::bucle::ast::ReflectableASTNode<RulesDeclASTNode> {
     std::string source_name;
     std::string target_name;

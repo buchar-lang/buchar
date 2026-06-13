@@ -332,11 +332,15 @@ std::string emit_symbol_kind(const std::string& kind) {
 // Map scopeKind string to the ScopeKind enum expression.
 std::string emit_scope_kind(const std::string& kind) {
   if (kind == "Global")      return "::bucle::sem::ScopeKind::Global";
+  if (kind == "Unit")        return "::bucle::sem::ScopeKind::Unit";
   if (kind == "Routine")     return "::bucle::sem::ScopeKind::Routine";
   if (kind == "Block")       return "::bucle::sem::ScopeKind::Block";
   if (kind == "Loop")        return "::bucle::sem::ScopeKind::Loop";
   if (kind == "Conditional") return "::bucle::sem::ScopeKind::Conditional";
   if (kind == "Type")        return "::bucle::sem::ScopeKind::Type";
+  if (kind == "Using")       return "::bucle::sem::ScopeKind::Using";
+  if (kind == "Rebase")      return "::bucle::sem::ScopeKind::Rebase";
+  if (kind == "Show")        return "::bucle::sem::ScopeKind::Show";
   return "::bucle::sem::ScopeKind::Block";
 }
 

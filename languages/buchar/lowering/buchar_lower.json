@@ -23,6 +23,10 @@
       "kind": "stmt"
     },
     {
+      "name": "buchar_lower_show",
+      "kind": "stmt"
+    },
+    {
       "name": "buchar_lower_program",
       "kind": "stmt"
     },
@@ -516,6 +520,17 @@
       "steps": [
         {
           "op": "buchar_lower_rebase",
+          "args": {
+            "bodyField": "BODY"
+          }
+        }
+      ]
+    },
+    "ShowDeclASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_show",
           "args": {
             "bodyField": "BODY"
           }

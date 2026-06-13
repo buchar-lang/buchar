@@ -25,7 +25,8 @@ enum class ScopeKind {
   Conditional,
   Type,
   Using,
-  Rebase
+  Rebase,
+  Show
 };
 
 struct Scope {

@@ -51,6 +51,7 @@ class PrefixDeclASTNode;
 class DimNumberASTNode;
 class UsingDeclASTNode;
 class RebaseDeclASTNode;
+class ShowDeclASTNode;
 class RulesDeclASTNode;
 class ConversionRuleASTNode;
 class LetValueDeclASTNode;
@@ -139,6 +140,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::DimNumberASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::UsingDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RebaseDeclASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::ShowDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RulesDeclASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ConversionRuleASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::LetValueDeclASTNode&) = 0;

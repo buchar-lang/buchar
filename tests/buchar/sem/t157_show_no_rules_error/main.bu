@@ -1,0 +1,10 @@
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+
+using SI:
+    var mass: kilogram = 5.;
+
+    show CGS:
+        print(mass);
+    .
+.

@@ -319,6 +319,13 @@
           ]
         },
         {
+          "name": "ShowDeclASTNode",
+          "fields": [
+            { "name": "target_name", "kind": "scalar", "type": "string" },
+            { "name": "BODY",        "kind": "child" }
+          ]
+        },
+        {
           "name": "RulesDeclASTNode",
           "fields": [
             { "name": "source_name", "kind": "scalar", "type": "string" },

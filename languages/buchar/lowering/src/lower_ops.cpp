@@ -1720,6 +1720,138 @@ void impl_buchar_lower_rebase(
   }
 }
 
+// impl_buchar_lower_show
+// Display-only variant of rebase: shadow slots are created with converted
+// values so that `write` picks up the correct display unit and numeric value,
+// but values are NOT back-converted on exit — writes inside a show block are
+// intentionally discarded.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_show(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bodyField) {
+
+  const auto* body = child_field(node, bodyField);
+  if (!body || !C.S) {
+    if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+
+  std::string targetName;
+  node.getFieldStr("target_name", targetName);
+
+  const std::string& srcName = C.S->activeDimSystemStack.empty()
+      ? C.S->activeDimSystem
+      : C.S->activeDimSystemStack.back();
+
+  auto ruleKey = std::make_pair(srcName, targetName);
+  auto rit = C.S->conversionRules.find(ruleKey);
+  if (rit == C.S->conversionRules.end()) {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  const auto& ruleMap = rit->second;
+
+  if (C.S->usingInventoryStack.empty()) {
+    if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+    return;
+  }
+  const auto& inventory = C.S->usingInventoryStack.back();
+
+  struct ShadowEntry { const ::bucle::sem::Symbol* sym; ValueId origSlot; };
+  std::vector<ShadowEntry> shadows;
+
+  for (const auto* sym : inventory) {
+    if (!sym || !sym->declaredType) continue;
+    const auto* qty = sym->declaredType;
+    if (qty->kind != ::bucle::sem::TypeKind::PhysicalQuantity) continue;
+
+    auto slotIt = C.slots.find(sym);
+    if (slotIt == C.slots.end() || slotIt->second == kNoValue) continue;
+    ValueId origSlot = slotIt->second;
+
+    double totalFactor = qty->scale;
+    auto srcSysIt = C.S->dimSystems.find(srcName);
+    auto dstSysIt = C.S->dimSystems.find(targetName);
+    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      const auto& srcBases = srcSysIt->second;
+      const auto& dstBases = dstSysIt->second;
+      std::size_t n = std::min(srcBases.size(), dstBases.size());
+      for (std::size_t i = 0; i < n; ++i) {
+        const std::string& srcBase = srcBases[i];
+        const std::string& dstBase = dstBases[i];
+        auto expIt = qty->dimVec.find(srcBase);
+        if (expIt == qty->dimVec.end()) continue;
+        double exp = expIt->second.to_double();
+        auto ruleIt = ruleMap.find(dstBase);
+        if (ruleIt == ruleMap.end()) continue;
+        double ruleFactor = ruleIt->second;
+        if (ruleFactor != 0.0)
+          totalFactor *= std::pow(1.0 / ruleFactor, exp);
+      }
+    }
+
+    std::string targetUnitName;
+    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      const auto& srcBases = srcSysIt->second;
+      const auto& dstBases = dstSysIt->second;
+      std::size_t nSys = std::min(srcBases.size(), dstBases.size());
+      int nonZeroCount = 0;
+      for (const auto& [k, e] : qty->dimVec) { if (!e.is_zero()) ++nonZeroCount; }
+      if (nonZeroCount == 1) {
+        const std::string& srcBase = qty->dimVec.begin()->first;
+        for (std::size_t i = 0; i < nSys; ++i) {
+          if (srcBases[i] == srcBase && i < dstBases.size()) {
+            targetUnitName = dstBases[i];
+            break;
+          }
+        }
+      } else {
+        std::string formula;
+        for (const auto& [srcBase, exp] : qty->dimVec) {
+          if (exp.is_zero()) continue;
+          std::string dstBase = srcBase;
+          for (std::size_t i = 0; i < nSys; ++i) {
+            if (srcBases[i] == srcBase && i < dstBases.size()) {
+              dstBase = dstBases[i]; break;
+            }
+          }
+          if (!formula.empty()) formula += "*";
+          formula += dstBase;
+          if (exp != ::bucle::sem::Rational(1)) {
+            formula += "^" + (exp.is_integer() ? std::to_string(exp.num)
+                                               : "(" + exp.to_string() + ")");
+          }
+        }
+        if (!formula.empty()) targetUnitName = formula;
+      }
+    }
+
+    ValueId shadowSlot = C.B.alloca_ty_hoisted(
+        C.B.typeF64(), &C.currentFn->blocks.front(), C.allocaInsertIdx);
+
+    ValueId origVal = C.B.load_ty(C.B.typeF64(), origSlot);
+    ValueId factorV = C.B.const_f64(totalFactor);
+    ValueId convVal = C.B.mul_f64(origVal, factorV);
+    C.B.store_ty(C.B.typeF64(), shadowSlot, convVal);
+
+    shadows.push_back({sym, origSlot});
+    C.slots[sym] = shadowSlot;
+    if (!targetUnitName.empty())
+        C.unitNameOverrides[sym] = targetUnitName;
+  }
+
+  // Lower the BODY with shadow slots active.
+  if (C.lowerStmtCallback) C.lowerStmtCallback(body);
+
+  // Restore original slots and clear overrides. No back-conversion — this is
+  // display-only; any writes made inside the show block are discarded.
+  for (auto& e : shadows) {
+    C.slots[e.sym] = e.origSlot;
+    C.unitNameOverrides.erase(e.sym);
+  }
+}
+
 void impl_buchar_lower_aug_assign(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,

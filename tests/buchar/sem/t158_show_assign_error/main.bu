@@ -1,0 +1,16 @@
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+
+rules SI -> CGS:
+    rule centimeter = 1/100  * SI.meter;
+    rule gram       = 1/1000 * SI.kilogram;
+    rule second     = SI.second;
+.
+
+using SI:
+    var mass: kilogram = 5.;
+
+    show CGS:
+        mass = 7000.;
+    .
+.

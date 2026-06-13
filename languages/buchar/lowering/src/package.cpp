@@ -326,6 +326,18 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_show";
+      step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["ShowDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "lower_for_range";
       step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"rangeField\":\"RANGE\",\"varField\":\"NAME\"}");
       hook.steps.push_back(std::move(step));
