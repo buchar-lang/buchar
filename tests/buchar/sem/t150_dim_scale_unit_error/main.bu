@@ -1,0 +1,3 @@
+basedim SI = meter kilogram second;
+unit kilometer = 1000 * meter;
+dim length = kilometer;

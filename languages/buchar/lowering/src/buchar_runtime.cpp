@@ -503,6 +503,43 @@ static void defineBucharPrintQuantityNoEolBodyIfNeeded(llvm::Module& M) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_format_quantity(f64 value, ptr unit_name_cstr) -> BucharString*
+// Returns "value [unit]" as a managed BucharString — used by .view[U].
+// ─────────────────────────────────────────────────────────────────────────────
+static void defineBucharFormatQuantityBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_format_quantity");
+  if (!W || !W->empty()) return;
+  auto& C    = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* f64Ty = llvm::Type::getDoubleTy(C);
+  auto* fromLitFT = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+  auto* fromLitF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_from_literal", fromLitFT).getCallee());
+  auto* snprintfFT = llvm::FunctionType::get(i32Ty, {i8Ptr, i64Ty, i8Ptr}, true);
+  auto* snprintfF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("snprintf", snprintfFT).getCallee());
+  auto* strlenFT  = llvm::FunctionType::get(i64Ty, {i8Ptr}, false);
+  auto* strlenF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strlen", strlenFT).getCallee());
+  // W args: (0) f64 val, (1) ptr unit_cstr
+  auto* bufTy = llvm::ArrayType::get(i8Ty, 128);
+  auto* BB    = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* buf    = B.CreateAlloca(bufTy, nullptr, "buf");
+  auto* zero   = llvm::ConstantInt::get(i32Ty, 0);
+  auto* size   = llvm::ConstantInt::get(i64Ty, 128);
+  auto* bufPtr = B.CreateInBoundsGEP(bufTy, buf, {zero, zero}, "bufptr");
+  (void)f64Ty; // referenced via W->getArg(0)
+  auto* fmtG  = getOrCreateCString(M, C, ".fmt.buchar.fmtqty", "%g [%s]");
+  B.CreateCall(snprintfF, {bufPtr, size, cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  auto* len   = B.CreateCall(strlenF, {bufPtr}, "len");
+  B.CreateRet(B.CreateCall(fromLitF, {bufPtr, len}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Rounding helpers — Python model: round(float) → int, trunc(float) → int
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -641,6 +678,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   // Type cast helpers (no string-struct dependency — must come before alloc chain).
   defineBucharPrintQuantityBodyIfNeeded(M);
   defineBucharPrintQuantityNoEolBodyIfNeeded(M);
+  defineBucharFormatQuantityBodyIfNeeded(M);
   defineBucharCastToI64BodyIfNeeded(M);
   defineBucharCastToF64BodyIfNeeded(M);
   defineBucharCastI64ToStrBodyIfNeeded(M);

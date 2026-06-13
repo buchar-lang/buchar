@@ -294,6 +294,24 @@ static std::string dimStr(const DimVector& v) {
     return "quantity[" + s + "]";
 }
 
+// Human-readable base-unit formula: "kilogram meter^2 second^-2" (no wrapper,
+// space-separated, exponent 1 omitted). Used by the .baseunit dot-specifier.
+static std::string dimStrDisplay(const DimVector& v) {
+    if (v.empty()) return "dimensionless";
+    std::string s;
+    for (const auto& [k, e] : v) {
+        if (!s.empty()) s += ' ';
+        s += k;
+        if (e != ::bucle::sem::Rational(1)) {
+            if (e.is_integer())
+                s += '^' + std::to_string(e.num);
+            else
+                s += "^(" + e.to_string() + ')';
+        }
+    }
+    return s;
+}
+
 // Recursively evaluate a dim exponent rational arithmetic subtree.
 // Handles DimNumberASTNode, DimUnaryOpASTNode{"-"}, and DimBinaryOpASTNode{+,-,*,/}.
 // Returns Rational(1) and pushes an error on unrecognised forms.
@@ -537,6 +555,13 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
             bases.push_back(dimName);
             // Unit vector for this base dimension.
             s.sem.dimVectors[dimName] = {{dimName, ::bucle::sem::Rational(1)}};
+            // Register dim-vec → name mapping (first-declared wins).
+            DimVector bv = {{dimName, ::bucle::sem::Rational(1)}};
+            std::string bk = dimStr(bv);
+            if (!s.sem.dimVecKeyToDimName.count(bk))
+                s.sem.dimVecKeyToDimName[bk] = dimName;
+            // Each base dim is its own canonical unit.
+            s.sem.dimCanonicalUnit[dimName] = dimName;
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         item->getField("NEXT", next);
@@ -553,16 +578,33 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* expr = nullptr;
     s.currentNode->getField("DIM_EXPR", expr);
     DimResult dr = evalDimResult(expr, s);
-    // Strict scale-free enforcement: dim declarations must not carry numeric
-    // scale factors or prefix multipliers. Any scale != 1.0 means the user
-    // wrote something like `dim km = kilo * meter` or `dim hour = 3600 * second`.
+    // Capture the RHS canonical name BEFORE overriding it below.
+    // Non-empty means the RHS was a single named DimNameASTNode (e.g. "joule").
+    // Empty means the RHS was a compound expression (e.g. kilogram*meter/second^2).
+    std::string canonRhsName = dr.canonicalName;
+    // Strict scale-free enforcement: the resolved RHS must have scale == 1.0.
+    // This blocks both numeric literals (dim hour = 3600*second) and references
+    // to scaled units (dim bad = electronvolt when eV has scale 1.602e-19).
     if (std::abs(dr.scale - 1.0) > 1e-12) {
-        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "'" + dimName + "': 'dim' declarations must be scale-free "
-            "(no numeric factors or prefixes). "
-            "Use 'unit " + dimName + " = ...' for a scaled unit alias."});
+        if (!canonRhsName.empty()) {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "'" + dimName + "': 'dim' requires a scale-1 unit; '"
+                + canonRhsName + "' has a non-unit scale. "
+                "Use 'unit " + dimName + " = " + canonRhsName + ";' instead."});
+        } else {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "'" + dimName + "': 'dim' declarations must be scale-free "
+                "(no numeric factors or prefixes). "
+                "Use 'unit " + dimName + " = ...' for a scaled unit alias."});
+        }
         return;
     }
+    // Register dim-vec → name mapping (first-declared wins).
+    std::string vecKey = dimStr(dr.vec);
+    if (!s.sem.dimVecKeyToDimName.count(vecKey))
+        s.sem.dimVecKeyToDimName[vecKey] = dimName;
+    // Canonical unit: simple-name RHS → use that name; compound → self.
+    s.sem.dimCanonicalUnit[dimName] = canonRhsName.empty() ? dimName : canonRhsName;
     // Override canonical name with the declared alias name.
     dr.canonicalName = dimName;
     s.sem.dimVectors[dimName] = dr.vec;
@@ -1675,6 +1717,116 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "record type '" + objTy->name + "' has no field '" + memberName + "'");
+        return;
+    }
+
+    // ── PhysicalQuantity dot-specifiers (PU-D) ─────────────────────────────
+    if (objTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        auto& sem = s.sem;
+        const ::bucle::sem::Type* strTy =
+            ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+        const ::bucle::sem::Type* floatTy =
+            ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+        const std::string typeCanName =
+            objTy->canonicalName.empty() ? objTy->name : objTy->canonicalName;
+
+        // Determine the dim name: if the type's own name is a dim-declared name
+        // (present in dimCanonicalUnit), use it directly.  For unit-declared types
+        // (e.g. electronvolt), look up the first dim declared for the same vec.
+        auto computeDimName = [&]() -> std::string {
+            if (sem.dimCanonicalUnit.count(typeCanName))
+                return typeCanName;
+            std::string vk = dimStr(objTy->dimVec);
+            auto it = sem.dimVecKeyToDimName.find(vk);
+            if (it != sem.dimVecKeyToDimName.end()) return it->second;
+            return dimStrDisplay(objTy->dimVec); // fallback
+        };
+
+        if (memberName == "dim" || memberName == "unit" || memberName == "baseunit") {
+            std::string strVal;
+            if (memberName == "baseunit") {
+                strVal = dimStrDisplay(objTy->dimVec);
+            } else {
+                std::string dimName = computeDimName();
+                if (memberName == "dim") {
+                    strVal = dimName;
+                } else { // .unit
+                    auto cit = sem.dimCanonicalUnit.find(dimName);
+                    strVal = (cit != sem.dimCanonicalUnit.end()) ? cit->second : typeCanName;
+                }
+            }
+            ::bucle::sem::ConstValue cv;
+            cv.kind = ::bucle::sem::ConstValue::Kind::String;
+            cv.stringValue = strVal;
+            sem.constValue[s.currentNode] = cv;
+            sem.resolvedType[s.currentNode] = strTy;
+            ::bucle::sem::helpers::setValueCategory(
+                sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+            return;
+        }
+
+        if (memberName == "basemag") {
+            sem.resolvedType[s.currentNode] = floatTy;
+            ::bucle::sem::helpers::setValueCategory(
+                sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+            return;
+        }
+
+        if (memberName == "mag" || memberName == "view") {
+            std::string bk;
+            s.currentNode->getField("bracket_kind", bk);
+            if (bk != "[]") {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "'" + memberName + "' requires a unit argument: "
+                    + memberName + "[unit]");
+                return;
+            }
+            const ::bucle::ast::BaseASTNode* bracketArgs = nullptr;
+            s.currentNode->getField("BRACKET_ARGS", bracketArgs);
+            if (!bracketArgs) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "'" + memberName + "[...]' is missing its unit argument");
+                return;
+            }
+            const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+            bracketArgs->getField("ITEM", itemNode);
+            if (!itemNode) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "'" + memberName + "[...]' is missing its unit argument");
+                return;
+            }
+            // Extract the unit name from the identifier inside the brackets.
+            std::string unitArgName;
+            itemNode->getField("name", unitArgName);
+            if (unitArgName.empty()) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "'" + memberName + "[...]' argument must be a simple unit name");
+                return;
+            }
+            // Validate: must be a registered dimension or unit.
+            if (!sem.dimVectors.count(unitArgName)) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "'" + unitArgName + "' is not a declared unit or dimension");
+                return;
+            }
+            // Validate: compatible dimension.
+            const auto& uVec = sem.dimVectors.at(unitArgName);
+            if (uVec != objTy->dimVec) {
+                ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+                    "unit '" + unitArgName + "' has incompatible dimension");
+                return;
+            }
+            sem.dotSpecifierUnits[s.currentNode] = unitArgName;
+            sem.resolvedType[s.currentNode] = (memberName == "view") ? strTy : floatTy;
+            ::bucle::sem::helpers::setValueCategory(
+                sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+            return;
+        }
+
+        // Unknown member.
+        ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
+            "physical quantity '" + typeCanName
+            + "' has no member '" + memberName + "'");
         return;
     }
 

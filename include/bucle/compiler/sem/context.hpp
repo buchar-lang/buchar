@@ -86,6 +86,17 @@ struct Context {
   // Maps the declaration node (VarValueDeclASTNode / LetValueDeclASTNode) to the
   // compile-time factor: stored_value = literal × factor = literal × (src_scale / decl_scale).
   std::unordered_map<const bucle::ast::BaseASTNode*, double> sourceUnitScales;
+  // Dimension-name lookup by dim-vector key (BUCHAR-PU-D).
+  // dimStr(vec) → first-declared dim name for that dimension vector.
+  // Populated only by dim/basedim declarations; unit declarations do not update it.
+  std::map<std::string, std::string> dimVecKeyToDimName;
+  // Canonical unit per dim name (BUCHAR-PU-D).
+  // dim_name → the declared RHS unit name (or dim_name itself for compound/self RHS).
+  // Populated by dim and basedim declarations.
+  std::map<std::string, std::string> dimCanonicalUnit;
+  // Unit argument for .view[U] / .mag[U] dot-specifiers (BUCHAR-PU-D).
+  // Maps the MemberExprASTNode to the resolved unit name stored during sem.
+  std::unordered_map<const bucle::ast::BaseASTNode*, std::string> dotSpecifierUnits;
 
   std::vector<std::unique_ptr<Scope>> scopes;
   std::vector<std::unique_ptr<Symbol>> symbols;

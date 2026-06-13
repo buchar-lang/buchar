@@ -123,6 +123,50 @@
         }
     ;
 
+// ── Member access tail: dispatches on the member-name token (LL(1)) ──────────
+// Entered after '.' is consumed. Alternatives start with distinct token types,
+// so this is LL(1)-compatible. 'dim', 'unit', 'view' are BUCHAR keywords that
+// are also valid PU-D dot-specifier names; they need explicit alternatives because
+// '$' only matches identifier tokens, not keyword tokens.
+
+<member_access_tail> =
+    $ : {
+            POP RA;                    // RA = object expression
+            CREATE RB MemberExprASTNode;
+            SETB member_name $;        // identifier member name
+            SETNODEB OBJECT RA;
+            PUSH RB
+        }
+    <member_call_opt>
+    ,
+    'dim' : {
+            POP RA;
+            CREATE RB MemberExprASTNode;
+            SETB member_name 'dim';
+            SETNODEB OBJECT RA;
+            PUSH RB
+        }
+    <member_call_opt>
+    ,
+    'unit' : {
+            POP RA;
+            CREATE RB MemberExprASTNode;
+            SETB member_name 'unit';
+            SETNODEB OBJECT RA;
+            PUSH RB
+        }
+    <member_call_opt>
+    ,
+    'view' : {
+            POP RA;
+            CREATE RB MemberExprASTNode;
+            SETB member_name 'view';
+            SETNODEB OBJECT RA;
+            PUSH RB
+        }
+    <member_call_opt>
+    ;
+
 // ── Optional constructor-call suffix (used after array/list/set/view) ─────────
 // Entered when a constructor-node is on the stack. Wires ARGS if '(' present.
 
@@ -174,15 +218,9 @@
         }
     <arg_list_body> ')'
     ,
-    // Member access or method call: object.name [( args )]
-    '.' $ : {
-            POP RA;                    // RA = object expression
-            CREATE RB MemberExprASTNode;
-            SETB member_name $;        // capture member name while $ is current token
-            SETNODEB OBJECT RA;
-            PUSH RB                    // [MemberExprASTNode]
-        }
-    <member_call_opt>
+    // Member access or method call: '.' dispatches on the next token
+    // via <member_access_tail> for LL(1) compatibility (single common prefix).
+    '.' <member_access_tail>
     ,
     // Subscript: object[index] or object[index1, index2, ...]
     '[' <expr_sequence> ']' : {

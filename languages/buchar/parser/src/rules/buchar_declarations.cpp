@@ -166,11 +166,11 @@ struct _Node_using_decl {
 	const char* expected; 
 };
 static const _Node_using_decl g_nodes_using_decl[] = {
-  { 1, 2087, 1, -1, nullptr, 0, -1, "'using'" },
+  { 1, 2089, 1, -1, nullptr, 0, -1, "'using'" },
   { 1, 1004, 2, -1, g_code_using_decl_1, (int)(sizeof(g_code_using_decl_1)/sizeof(g_code_using_decl_1[0])), -1, nullptr },
-  { 1, 2050, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 45, "<stmt_list>" },
-  { 1, 2033, -1, -1, g_code_using_decl_4, (int)(sizeof(g_code_using_decl_4)/sizeof(g_code_using_decl_4[0])), -1, "'.'" },
+  { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 1, 2035, -1, -1, g_code_using_decl_4, (int)(sizeof(g_code_using_decl_4)/sizeof(g_code_using_decl_4[0])), -1, "'.'" },
 };
 
 int BucharParser::parse_using_decl() {
@@ -197,7 +197,7 @@ int BucharParser::parse_using_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 45: mr = this->parse_stmt_list(); break;
+          case 49: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -229,7 +229,7 @@ struct _Node_var_decl {
 };
 static const _Node_var_decl g_nodes_var_decl[] = {
   { 1, 2095, 1, -1, nullptr, 0, -1, "'var'" },
-  { 2, 0, -1, -1, nullptr, 0, 99, "<var_decl_tuple_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 100, "<var_decl_tuple_tail>" },
 };
 
 int BucharParser::parse_var_decl() {
@@ -256,7 +256,7 @@ int BucharParser::parse_var_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 99: mr = this->parse_var_decl_tuple_tail(); break;
+          case 100: mr = this->parse_var_decl_tuple_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -288,7 +288,7 @@ struct _Node_let_decl {
 };
 static const _Node_let_decl g_nodes_let_decl[] = {
   { 1, 2094, 1, -1, nullptr, 0, -1, "'let'" },
-  { 2, 0, -1, -1, nullptr, 0, 95, "<let_decl_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 96, "<let_decl_tail>" },
 };
 
 int BucharParser::parse_let_decl() {
@@ -315,7 +315,7 @@ int BucharParser::parse_let_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 95: mr = this->parse_let_decl_tail(); break;
+          case 96: mr = this->parse_let_decl_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1024,9 +1024,9 @@ struct _Node_uses_decl {
 	const char* expected; 
 };
 static const _Node_uses_decl g_nodes_uses_decl[] = {
-  { 1, 2082, 1, -1, nullptr, 0, -1, "'import'" },
+  { 1, 2084, 1, -1, nullptr, 0, -1, "'import'" },
   { 1, 1004, 2, -1, g_code_uses_decl_1, (int)(sizeof(g_code_uses_decl_1)/sizeof(g_code_uses_decl_1[0])), -1, nullptr },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int BucharParser::parse_uses_decl() {
@@ -1109,9 +1109,9 @@ struct _Node_module_decl {
 	const char* expected; 
 };
 static const _Node_module_decl g_nodes_module_decl[] = {
-  { 1, 2083, 1, -1, nullptr, 0, -1, "'module'" },
+  { 1, 2085, 1, -1, nullptr, 0, -1, "'module'" },
   { 1, 1004, 2, -1, g_code_module_decl_1, (int)(sizeof(g_code_module_decl_1)/sizeof(g_code_module_decl_1[0])), -1, nullptr },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int BucharParser::parse_module_decl() {
@@ -1220,10 +1220,10 @@ struct _Node_initialization_block {
 	const char* expected; 
 };
 static const _Node_initialization_block g_nodes_initialization_block[] = {
-  { 1, 2084, 1, -1, g_code_initialization_block_0, (int)(sizeof(g_code_initialization_block_0)/sizeof(g_code_initialization_block_0[0])), -1, "'initialization'" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 45, "<stmt_list>" },
-  { 1, 2033, -1, -1, g_code_initialization_block_3, (int)(sizeof(g_code_initialization_block_3)/sizeof(g_code_initialization_block_3[0])), -1, "'.'" },
+  { 1, 2086, 1, -1, g_code_initialization_block_0, (int)(sizeof(g_code_initialization_block_0)/sizeof(g_code_initialization_block_0[0])), -1, "'initialization'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 3, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 1, 2035, -1, -1, g_code_initialization_block_3, (int)(sizeof(g_code_initialization_block_3)/sizeof(g_code_initialization_block_3[0])), -1, "'.'" },
 };
 
 int BucharParser::parse_initialization_block() {
@@ -1250,7 +1250,7 @@ int BucharParser::parse_initialization_block() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 45: mr = this->parse_stmt_list(); break;
+          case 49: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1333,10 +1333,10 @@ struct _Node_finalization_block {
 	const char* expected; 
 };
 static const _Node_finalization_block g_nodes_finalization_block[] = {
-  { 1, 2085, 1, -1, g_code_finalization_block_0, (int)(sizeof(g_code_finalization_block_0)/sizeof(g_code_finalization_block_0[0])), -1, "'finalization'" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 45, "<stmt_list>" },
-  { 1, 2033, -1, -1, g_code_finalization_block_3, (int)(sizeof(g_code_finalization_block_3)/sizeof(g_code_finalization_block_3[0])), -1, "'.'" },
+  { 1, 2087, 1, -1, g_code_finalization_block_0, (int)(sizeof(g_code_finalization_block_0)/sizeof(g_code_finalization_block_0[0])), -1, "'finalization'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 3, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 1, 2035, -1, -1, g_code_finalization_block_3, (int)(sizeof(g_code_finalization_block_3)/sizeof(g_code_finalization_block_3[0])), -1, "'.'" },
 };
 
 int BucharParser::parse_finalization_block() {
@@ -1363,7 +1363,7 @@ int BucharParser::parse_finalization_block() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 45: mr = this->parse_stmt_list(); break;
+          case 49: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1446,11 +1446,11 @@ struct _Node_prefix_decl {
 	const char* expected; 
 };
 static const _Node_prefix_decl g_nodes_prefix_decl[] = {
-  { 1, 2086, 1, -1, nullptr, 0, -1, "'prefix'" },
+  { 1, 2088, 1, -1, nullptr, 0, -1, "'prefix'" },
   { 1, 1004, 2, -1, g_code_prefix_decl_1, (int)(sizeof(g_code_prefix_decl_1)/sizeof(g_code_prefix_decl_1[0])), -1, nullptr },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
   { 1, 1003, 4, -1, g_code_prefix_decl_3, (int)(sizeof(g_code_prefix_decl_3)/sizeof(g_code_prefix_decl_3[0])), -1, nullptr },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int BucharParser::parse_prefix_decl() {
@@ -1567,11 +1567,11 @@ struct _Node_rule_item {
 	const char* expected; 
 };
 static const _Node_rule_item g_nodes_rule_item[] = {
-  { 1, 2088, 1, -1, nullptr, 0, -1, "'rule'" },
+  { 1, 2090, 1, -1, nullptr, 0, -1, "'rule'" },
   { 1, 1004, 2, -1, g_code_rule_item_1, (int)(sizeof(g_code_rule_item_1)/sizeof(g_code_rule_item_1[0])), -1, nullptr },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 4, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_rule_item_4, (int)(sizeof(g_code_rule_item_4)/sizeof(g_code_rule_item_4[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_rule_item_4, (int)(sizeof(g_code_rule_item_4)/sizeof(g_code_rule_item_4[0])), -1, "';'" },
 };
 
 int BucharParser::parse_rule_item() {
@@ -1831,15 +1831,15 @@ struct _Node_rules_decl {
 	const char* expected; 
 };
 static const _Node_rules_decl g_nodes_rules_decl[] = {
-  { 1, 2089, 1, -1, nullptr, 0, -1, "'rules'" },
+  { 1, 2091, 1, -1, nullptr, 0, -1, "'rules'" },
   { 1, 1004, 2, -1, g_code_rules_decl_1, (int)(sizeof(g_code_rules_decl_1)/sizeof(g_code_rules_decl_1[0])), -1, nullptr },
   { 1, 2031, 3, -1, nullptr, 0, -1, "'->'" },
   { 1, 1004, 4, -1, g_code_rules_decl_3, (int)(sizeof(g_code_rules_decl_3)/sizeof(g_code_rules_decl_3[0])), -1, nullptr },
-  { 1, 2050, 5, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 6, -1, g_code_rules_decl_5, (int)(sizeof(g_code_rules_decl_5)/sizeof(g_code_rules_decl_5[0])), 86, "<rule_item>" },
-  { 2, 0, 6, 7, g_code_rules_decl_6, (int)(sizeof(g_code_rules_decl_6)/sizeof(g_code_rules_decl_6[0])), 86, "<rule_item>" },
+  { 1, 2052, 5, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 6, -1, g_code_rules_decl_5, (int)(sizeof(g_code_rules_decl_5)/sizeof(g_code_rules_decl_5[0])), 87, "<rule_item>" },
+  { 2, 0, 6, 7, g_code_rules_decl_6, (int)(sizeof(g_code_rules_decl_6)/sizeof(g_code_rules_decl_6[0])), 87, "<rule_item>" },
   { 0, 0, 8, -1, g_code_rules_decl_7, (int)(sizeof(g_code_rules_decl_7)/sizeof(g_code_rules_decl_7[0])), -1, nullptr },
-  { 1, 2033, -1, -1, nullptr, 0, -1, "'.'" },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
 int BucharParser::parse_rules_decl() {
@@ -1866,7 +1866,7 @@ int BucharParser::parse_rules_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 86: mr = this->parse_rule_item(); break;
+          case 87: mr = this->parse_rule_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2134,11 +2134,11 @@ struct _Node_basedim_decl {
 	const char* expected; 
 };
 static const _Node_basedim_decl g_nodes_basedim_decl[] = {
-  { 1, 2090, 1, -1, nullptr, 0, -1, "'basedim'" },
+  { 1, 2092, 1, -1, nullptr, 0, -1, "'basedim'" },
   { 1, 1004, 2, -1, g_code_basedim_decl_1, (int)(sizeof(g_code_basedim_decl_1)/sizeof(g_code_basedim_decl_1[0])), -1, nullptr },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 4, -1, nullptr, 0, 88, "<base_name_list>" },
-  { 1, 2066, -1, -1, g_code_basedim_decl_4, (int)(sizeof(g_code_basedim_decl_4)/sizeof(g_code_basedim_decl_4[0])), -1, "';'" },
+  { 2, 0, 4, -1, nullptr, 0, 89, "<base_name_list>" },
+  { 1, 2068, -1, -1, g_code_basedim_decl_4, (int)(sizeof(g_code_basedim_decl_4)/sizeof(g_code_basedim_decl_4[0])), -1, "';'" },
 };
 
 int BucharParser::parse_basedim_decl() {
@@ -2165,7 +2165,7 @@ int BucharParser::parse_basedim_decl() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 88: mr = this->parse_base_name_list(); break;
+          case 89: mr = this->parse_base_name_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2256,11 +2256,11 @@ struct _Node_dim_decl {
 	const char* expected; 
 };
 static const _Node_dim_decl g_nodes_dim_decl[] = {
-  { 1, 2091, 1, -1, nullptr, 0, -1, "'dim'" },
+  { 1, 2033, 1, -1, nullptr, 0, -1, "'dim'" },
   { 1, 1004, 2, -1, g_code_dim_decl_1, (int)(sizeof(g_code_dim_decl_1)/sizeof(g_code_dim_decl_1[0])), -1, nullptr },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 4, -1, nullptr, 0, 5, "<dim_expr>" },
-  { 1, 2066, -1, -1, g_code_dim_decl_4, (int)(sizeof(g_code_dim_decl_4)/sizeof(g_code_dim_decl_4[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_dim_decl_4, (int)(sizeof(g_code_dim_decl_4)/sizeof(g_code_dim_decl_4[0])), -1, "';'" },
 };
 
 int BucharParser::parse_dim_decl() {
@@ -2378,11 +2378,11 @@ struct _Node_unit_decl {
 	const char* expected; 
 };
 static const _Node_unit_decl g_nodes_unit_decl[] = {
-  { 1, 2092, 1, -1, nullptr, 0, -1, "'unit'" },
+  { 1, 2034, 1, -1, nullptr, 0, -1, "'unit'" },
   { 1, 1004, 2, -1, g_code_unit_decl_1, (int)(sizeof(g_code_unit_decl_1)/sizeof(g_code_unit_decl_1[0])), -1, nullptr },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 4, -1, nullptr, 0, 5, "<dim_expr>" },
-  { 1, 2066, -1, -1, g_code_unit_decl_4, (int)(sizeof(g_code_unit_decl_4)/sizeof(g_code_unit_decl_4[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_unit_decl_4, (int)(sizeof(g_code_unit_decl_4)/sizeof(g_code_unit_decl_4[0])), -1, "';'" },
 };
 
 int BucharParser::parse_unit_decl() {
@@ -2643,11 +2643,11 @@ struct _Node_formal_list {
 };
 static const _Node_formal_list g_nodes_formal_list[] = {
   { 1, 1004, 1, -1, g_code_formal_list_0, (int)(sizeof(g_code_formal_list_0)/sizeof(g_code_formal_list_0[0])), -1, nullptr },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, g_code_formal_list_2, (int)(sizeof(g_code_formal_list_2)/sizeof(g_code_formal_list_2[0])), 32, "<type_expr>" },
   { 1, 2007, 4, 7, nullptr, 0, -1, "','" },
   { 1, 1004, 5, -1, g_code_formal_list_4, (int)(sizeof(g_code_formal_list_4)/sizeof(g_code_formal_list_4[0])), -1, nullptr },
-  { 1, 2050, 6, -1, nullptr, 0, -1, "':'" },
+  { 1, 2052, 6, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, g_code_formal_list_6, (int)(sizeof(g_code_formal_list_6)/sizeof(g_code_formal_list_6[0])), 32, "<type_expr>" },
   { 0, 0, -1, -1, g_code_formal_list_7, (int)(sizeof(g_code_formal_list_7)/sizeof(g_code_formal_list_7[0])), -1, nullptr },
 };
@@ -2985,28 +2985,28 @@ struct _Node_let_decl_fork {
 	const char* expected; 
 };
 static const _Node_let_decl_fork g_nodes_let_decl_fork[] = {
-  { 2, 0, 1, 6, nullptr, 0, 82, "<grouped_names_after_first_comma>" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 1, 6, nullptr, 0, 83, "<grouped_names_after_first_comma>" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2032, 4, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 5, -1, nullptr, 0, 16, "<grouped_values>" },
-  { 1, 2066, -1, -1, g_code_let_decl_fork_5, (int)(sizeof(g_code_let_decl_fork_5)/sizeof(g_code_let_decl_fork_5[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_let_decl_fork_5, (int)(sizeof(g_code_let_decl_fork_5)/sizeof(g_code_let_decl_fork_5[0])), -1, "';'" },
   { 1, 2000, 7, 13, g_code_let_decl_fork_6, (int)(sizeof(g_code_let_decl_fork_6)/sizeof(g_code_let_decl_fork_6[0])), -1, "'('" },
-  { 2, 0, 8, -1, nullptr, 0, 92, "<formal_list>" },
+  { 2, 0, 8, -1, nullptr, 0, 93, "<formal_list>" },
   { 1, 2001, 9, -1, g_code_let_decl_fork_8, (int)(sizeof(g_code_let_decl_fork_8)/sizeof(g_code_let_decl_fork_8[0])), -1, "')'" },
-  { 2, 0, 10, -1, nullptr, 0, 72, "<let_sym_result_type_opt>" },
+  { 2, 0, 10, -1, nullptr, 0, 73, "<let_sym_result_type_opt>" },
   { 1, 2032, 11, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 12, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_let_decl_fork_12, (int)(sizeof(g_code_let_decl_fork_12)/sizeof(g_code_let_decl_fork_12[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_let_decl_fork_12, (int)(sizeof(g_code_let_decl_fork_12)/sizeof(g_code_let_decl_fork_12[0])), -1, "';'" },
   { 1, 2093, 14, 16, g_code_let_decl_fork_13, (int)(sizeof(g_code_let_decl_fork_13)/sizeof(g_code_let_decl_fork_13[0])), -1, "':='" },
   { 2, 0, 15, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_let_decl_fork_15, (int)(sizeof(g_code_let_decl_fork_15)/sizeof(g_code_let_decl_fork_15[0])), -1, "';'" },
-  { 1, 2050, 17, -1, g_code_let_decl_fork_16, (int)(sizeof(g_code_let_decl_fork_16)/sizeof(g_code_let_decl_fork_16[0])), -1, "':'" },
+  { 1, 2068, -1, -1, g_code_let_decl_fork_15, (int)(sizeof(g_code_let_decl_fork_15)/sizeof(g_code_let_decl_fork_15[0])), -1, "';'" },
+  { 1, 2052, 17, -1, g_code_let_decl_fork_16, (int)(sizeof(g_code_let_decl_fork_16)/sizeof(g_code_let_decl_fork_16[0])), -1, "':'" },
   { 2, 0, 18, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2032, 19, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 20, -1, nullptr, 0, 35, "<expr>" },
-  { 2, 0, 21, -1, nullptr, 0, 94, "<source_unit_opt>" },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
+  { 2, 0, 21, -1, nullptr, 0, 95, "<source_unit_opt>" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int BucharParser::parse_let_decl_fork() {
@@ -3033,13 +3033,13 @@ int BucharParser::parse_let_decl_fork() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 82: mr = this->parse_grouped_names_after_first_comma(); break;
+          case 83: mr = this->parse_grouped_names_after_first_comma(); break;
           case 32: mr = this->parse_type_expr(); break;
           case 16: mr = this->parse_grouped_values(); break;
-          case 92: mr = this->parse_formal_list(); break;
-          case 72: mr = this->parse_let_sym_result_type_opt(); break;
+          case 93: mr = this->parse_formal_list(); break;
+          case 73: mr = this->parse_let_sym_result_type_opt(); break;
           case 35: mr = this->parse_expr(); break;
-          case 94: mr = this->parse_source_unit_opt(); break;
+          case 95: mr = this->parse_source_unit_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3280,7 +3280,7 @@ struct _Node_source_unit_opt {
 	const char* expected; 
 };
 static const _Node_source_unit_opt g_nodes_source_unit_opt[] = {
-  { 1, 2071, 1, 2, nullptr, 0, -1, "'in'" },
+  { 1, 2073, 1, 2, nullptr, 0, -1, "'in'" },
   { 2, 0, -1, -1, g_code_source_unit_opt_1, (int)(sizeof(g_code_source_unit_opt_1)/sizeof(g_code_source_unit_opt_1[0])), 5, "<dim_expr>" },
   { 0, 0, -1, -1, g_code_source_unit_opt_2, (int)(sizeof(g_code_source_unit_opt_2)/sizeof(g_code_source_unit_opt_2[0])), -1, nullptr },
 };
@@ -3391,11 +3391,11 @@ struct _Node_let_decl_tail {
 };
 static const _Node_let_decl_tail g_nodes_let_decl_tail[] = {
   { 1, 2000, 1, 4, nullptr, 0, -1, "'('" },
-  { 2, 0, 2, -1, nullptr, 0, 83, "<tuple_decl_targets>" },
+  { 2, 0, 2, -1, nullptr, 0, 84, "<tuple_decl_targets>" },
   { 1, 2001, 3, -1, g_code_let_decl_tail_2, (int)(sizeof(g_code_let_decl_tail_2)/sizeof(g_code_let_decl_tail_2[0])), -1, "')'" },
-  { 2, 0, -1, -1, nullptr, 0, 96, "<tuple_decl_value_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 97, "<tuple_decl_value_tail>" },
   { 2, 0, 5, -1, nullptr, 0, 28, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 93, "<let_decl_fork>" },
+  { 2, 0, -1, -1, nullptr, 0, 94, "<let_decl_fork>" },
 };
 
 int BucharParser::parse_let_decl_tail() {
@@ -3422,10 +3422,10 @@ int BucharParser::parse_let_decl_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 83: mr = this->parse_tuple_decl_targets(); break;
-          case 96: mr = this->parse_tuple_decl_value_tail(); break;
+          case 84: mr = this->parse_tuple_decl_targets(); break;
+          case 97: mr = this->parse_tuple_decl_value_tail(); break;
           case 28: mr = this->parse_ident(); break;
-          case 93: mr = this->parse_let_decl_fork(); break;
+          case 94: mr = this->parse_let_decl_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3542,12 +3542,12 @@ struct _Node_tuple_decl_value_tail {
 static const _Node_tuple_decl_value_tail g_nodes_tuple_decl_value_tail[] = {
   { 1, 2093, 1, 3, nullptr, 0, -1, "':='" },
   { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_tuple_decl_value_tail_2, (int)(sizeof(g_code_tuple_decl_value_tail_2)/sizeof(g_code_tuple_decl_value_tail_2[0])), -1, "';'" },
-  { 1, 2050, 4, -1, nullptr, 0, -1, "':'" },
+  { 1, 2068, -1, -1, g_code_tuple_decl_value_tail_2, (int)(sizeof(g_code_tuple_decl_value_tail_2)/sizeof(g_code_tuple_decl_value_tail_2[0])), -1, "';'" },
+  { 1, 2052, 4, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 5, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2032, 6, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 7, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_tuple_decl_value_tail_7, (int)(sizeof(g_code_tuple_decl_value_tail_7)/sizeof(g_code_tuple_decl_value_tail_7[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_tuple_decl_value_tail_7, (int)(sizeof(g_code_tuple_decl_value_tail_7)/sizeof(g_code_tuple_decl_value_tail_7[0])), -1, "';'" },
 };
 
 int BucharParser::parse_tuple_decl_value_tail() {
@@ -3782,18 +3782,18 @@ struct _Node_var_decl_fork {
 	const char* expected; 
 };
 static const _Node_var_decl_fork g_nodes_var_decl_fork[] = {
-  { 2, 0, 1, 6, nullptr, 0, 82, "<grouped_names_after_first_comma>" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 1, 6, nullptr, 0, 83, "<grouped_names_after_first_comma>" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, nullptr, 0, 32, "<type_expr>" },
   { 1, 2032, 4, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 5, -1, nullptr, 0, 16, "<grouped_values>" },
-  { 1, 2066, -1, -1, g_code_var_decl_fork_5, (int)(sizeof(g_code_var_decl_fork_5)/sizeof(g_code_var_decl_fork_5[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_var_decl_fork_5, (int)(sizeof(g_code_var_decl_fork_5)/sizeof(g_code_var_decl_fork_5[0])), -1, "';'" },
   { 1, 2093, 7, 9, g_code_var_decl_fork_6, (int)(sizeof(g_code_var_decl_fork_6)/sizeof(g_code_var_decl_fork_6[0])), -1, "':='" },
   { 2, 0, 8, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2066, -1, -1, g_code_var_decl_fork_8, (int)(sizeof(g_code_var_decl_fork_8)/sizeof(g_code_var_decl_fork_8[0])), -1, "';'" },
-  { 1, 2050, 10, -1, g_code_var_decl_fork_9, (int)(sizeof(g_code_var_decl_fork_9)/sizeof(g_code_var_decl_fork_9[0])), -1, "':'" },
+  { 1, 2068, -1, -1, g_code_var_decl_fork_8, (int)(sizeof(g_code_var_decl_fork_8)/sizeof(g_code_var_decl_fork_8[0])), -1, "';'" },
+  { 1, 2052, 10, -1, g_code_var_decl_fork_9, (int)(sizeof(g_code_var_decl_fork_9)/sizeof(g_code_var_decl_fork_9[0])), -1, "':'" },
   { 2, 0, 11, -1, nullptr, 0, 32, "<type_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 98, "<var_type_init_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 99, "<var_type_init_opt>" },
 };
 
 int BucharParser::parse_var_decl_fork() {
@@ -3820,11 +3820,11 @@ int BucharParser::parse_var_decl_fork() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 82: mr = this->parse_grouped_names_after_first_comma(); break;
+          case 83: mr = this->parse_grouped_names_after_first_comma(); break;
           case 32: mr = this->parse_type_expr(); break;
           case 16: mr = this->parse_grouped_values(); break;
           case 35: mr = this->parse_expr(); break;
-          case 98: mr = this->parse_var_type_init_opt(); break;
+          case 99: mr = this->parse_var_type_init_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3891,9 +3891,9 @@ struct _Node_var_type_init_opt {
 static const _Node_var_type_init_opt g_nodes_var_type_init_opt[] = {
   { 1, 2032, 1, 4, nullptr, 0, -1, "'='" },
   { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
-  { 2, 0, 3, -1, nullptr, 0, 94, "<source_unit_opt>" },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
-  { 1, 2066, -1, -1, g_code_var_type_init_opt_4, (int)(sizeof(g_code_var_type_init_opt_4)/sizeof(g_code_var_type_init_opt_4[0])), -1, "';'" },
+  { 2, 0, 3, -1, nullptr, 0, 95, "<source_unit_opt>" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
+  { 1, 2068, -1, -1, g_code_var_type_init_opt_4, (int)(sizeof(g_code_var_type_init_opt_4)/sizeof(g_code_var_type_init_opt_4[0])), -1, "';'" },
 };
 
 int BucharParser::parse_var_type_init_opt() {
@@ -3921,7 +3921,7 @@ int BucharParser::parse_var_type_init_opt() {
         int mr = 0;
         switch (N.calleeTag) {
           case 35: mr = this->parse_expr(); break;
-          case 94: mr = this->parse_source_unit_opt(); break;
+          case 95: mr = this->parse_source_unit_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4003,11 +4003,11 @@ struct _Node_var_decl_tuple_tail {
 };
 static const _Node_var_decl_tuple_tail g_nodes_var_decl_tuple_tail[] = {
   { 1, 2000, 1, 4, nullptr, 0, -1, "'('" },
-  { 2, 0, 2, -1, nullptr, 0, 83, "<tuple_decl_targets>" },
+  { 2, 0, 2, -1, nullptr, 0, 84, "<tuple_decl_targets>" },
   { 1, 2001, 3, -1, g_code_var_decl_tuple_tail_2, (int)(sizeof(g_code_var_decl_tuple_tail_2)/sizeof(g_code_var_decl_tuple_tail_2[0])), -1, "')'" },
-  { 2, 0, -1, -1, nullptr, 0, 96, "<tuple_decl_value_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 97, "<tuple_decl_value_tail>" },
   { 2, 0, 5, -1, nullptr, 0, 28, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 97, "<var_decl_fork>" },
+  { 2, 0, -1, -1, nullptr, 0, 98, "<var_decl_fork>" },
 };
 
 int BucharParser::parse_var_decl_tuple_tail() {
@@ -4034,10 +4034,10 @@ int BucharParser::parse_var_decl_tuple_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 83: mr = this->parse_tuple_decl_targets(); break;
-          case 96: mr = this->parse_tuple_decl_value_tail(); break;
+          case 84: mr = this->parse_tuple_decl_targets(); break;
+          case 97: mr = this->parse_tuple_decl_value_tail(); break;
           case 28: mr = this->parse_ident(); break;
-          case 97: mr = this->parse_var_decl_fork(); break;
+          case 98: mr = this->parse_var_decl_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4287,11 +4287,11 @@ struct _Node_def_param_list {
 };
 static const _Node_def_param_list g_nodes_def_param_list[] = {
   { 2, 0, 1, -1, g_code_def_param_list_0, (int)(sizeof(g_code_def_param_list_0)/sizeof(g_code_def_param_list_0[0])), 28, "<ident>" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, g_code_def_param_list_2, (int)(sizeof(g_code_def_param_list_2)/sizeof(g_code_def_param_list_2[0])), 32, "<type_expr>" },
   { 1, 2007, 4, 7, nullptr, 0, -1, "','" },
   { 2, 0, 5, -1, g_code_def_param_list_4, (int)(sizeof(g_code_def_param_list_4)/sizeof(g_code_def_param_list_4[0])), 28, "<ident>" },
-  { 1, 2050, 6, -1, nullptr, 0, -1, "':'" },
+  { 1, 2052, 6, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, g_code_def_param_list_6, (int)(sizeof(g_code_def_param_list_6)/sizeof(g_code_def_param_list_6[0])), 32, "<type_expr>" },
   { 0, 0, -1, -1, g_code_def_param_list_7, (int)(sizeof(g_code_def_param_list_7)/sizeof(g_code_def_param_list_7[0])), -1, nullptr },
 };
@@ -4386,7 +4386,7 @@ struct _Node_def_param_list_or_empty {
 	const char* expected; 
 };
 static const _Node_def_param_list_or_empty g_nodes_def_param_list_or_empty[] = {
-  { 2, 0, -1, 1, g_code_def_param_list_or_empty_0, (int)(sizeof(g_code_def_param_list_or_empty_0)/sizeof(g_code_def_param_list_or_empty_0[0])), 100, "<def_param_list>" },
+  { 2, 0, -1, 1, g_code_def_param_list_or_empty_0, (int)(sizeof(g_code_def_param_list_or_empty_0)/sizeof(g_code_def_param_list_or_empty_0[0])), 101, "<def_param_list>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -4414,7 +4414,7 @@ int BucharParser::parse_def_param_list_or_empty() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 100: mr = this->parse_def_param_list(); break;
+          case 101: mr = this->parse_def_param_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4445,8 +4445,8 @@ struct _Node_block_body {
 	const char* expected; 
 };
 static const _Node_block_body g_nodes_block_body[] = {
-  { 2, 0, 1, -1, nullptr, 0, 45, "<stmt_list>" },
-  { 1, 2033, -1, -1, nullptr, 0, -1, "'.'" },
+  { 2, 0, 1, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
 int BucharParser::parse_block_body() {
@@ -4473,7 +4473,7 @@ int BucharParser::parse_block_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 45: mr = this->parse_stmt_list(); break;
+          case 49: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4669,11 +4669,11 @@ static const _Node_def_decl g_nodes_def_decl[] = {
   { 1, 2030, 1, -1, nullptr, 0, -1, "'def'" },
   { 2, 0, 2, -1, g_code_def_decl_1, (int)(sizeof(g_code_def_decl_1)/sizeof(g_code_def_decl_1[0])), 28, "<ident>" },
   { 1, 2000, 3, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 4, -1, nullptr, 0, 101, "<def_param_list_or_empty>" },
+  { 2, 0, 4, -1, nullptr, 0, 102, "<def_param_list_or_empty>" },
   { 1, 2001, 5, -1, nullptr, 0, -1, "')'" },
-  { 2, 0, 6, -1, nullptr, 0, 103, "<def_return_type_opt>" },
-  { 1, 2050, 7, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 102, "<block_body>" },
+  { 2, 0, 6, -1, nullptr, 0, 104, "<def_return_type_opt>" },
+  { 1, 2052, 7, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, -1, -1, g_code_def_decl_7, (int)(sizeof(g_code_def_decl_7)/sizeof(g_code_def_decl_7[0])), 103, "<block_body>" },
 };
 
 int BucharParser::parse_def_decl() {
@@ -4701,9 +4701,9 @@ int BucharParser::parse_def_decl() {
         int mr = 0;
         switch (N.calleeTag) {
           case 28: mr = this->parse_ident(); break;
-          case 101: mr = this->parse_def_param_list_or_empty(); break;
-          case 103: mr = this->parse_def_return_type_opt(); break;
-          case 102: mr = this->parse_block_body(); break;
+          case 102: mr = this->parse_def_param_list_or_empty(); break;
+          case 104: mr = this->parse_def_return_type_opt(); break;
+          case 103: mr = this->parse_block_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4897,10 +4897,10 @@ struct _Node_field_decl {
 };
 static const _Node_field_decl g_nodes_field_decl[] = {
   { 2, 0, 1, -1, g_code_field_decl_0, (int)(sizeof(g_code_field_decl_0)/sizeof(g_code_field_decl_0[0])), 28, "<ident>" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
   { 2, 0, 3, -1, g_code_field_decl_2, (int)(sizeof(g_code_field_decl_2)/sizeof(g_code_field_decl_2[0])), 32, "<type_expr>" },
-  { 2, 0, 4, -1, nullptr, 0, 104, "<field_default_opt>" },
-  { 1, 2066, -1, -1, nullptr, 0, -1, "';'" },
+  { 2, 0, 4, -1, nullptr, 0, 105, "<field_default_opt>" },
+  { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
 
 int BucharParser::parse_field_decl() {
@@ -4929,7 +4929,7 @@ int BucharParser::parse_field_decl() {
         switch (N.calleeTag) {
           case 28: mr = this->parse_ident(); break;
           case 32: mr = this->parse_type_expr(); break;
-          case 104: mr = this->parse_field_default_opt(); break;
+          case 105: mr = this->parse_field_default_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5046,8 +5046,8 @@ struct _Node_field_decl_list {
 	const char* expected; 
 };
 static const _Node_field_decl_list g_nodes_field_decl_list[] = {
-  { 2, 0, 1, -1, g_code_field_decl_list_0, (int)(sizeof(g_code_field_decl_list_0)/sizeof(g_code_field_decl_list_0[0])), 105, "<field_decl>" },
-  { 2, 0, 1, 2, g_code_field_decl_list_1, (int)(sizeof(g_code_field_decl_list_1)/sizeof(g_code_field_decl_list_1[0])), 105, "<field_decl>" },
+  { 2, 0, 1, -1, g_code_field_decl_list_0, (int)(sizeof(g_code_field_decl_list_0)/sizeof(g_code_field_decl_list_0[0])), 106, "<field_decl>" },
+  { 2, 0, 1, 2, g_code_field_decl_list_1, (int)(sizeof(g_code_field_decl_list_1)/sizeof(g_code_field_decl_list_1[0])), 106, "<field_decl>" },
   { 0, 0, -1, -1, g_code_field_decl_list_2, (int)(sizeof(g_code_field_decl_list_2)/sizeof(g_code_field_decl_list_2[0])), -1, nullptr },
 };
 
@@ -5075,7 +5075,7 @@ int BucharParser::parse_field_decl_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 105: mr = this->parse_field_decl(); break;
+          case 106: mr = this->parse_field_decl(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5191,11 +5191,11 @@ struct _Node_type_decl_body {
 };
 static const _Node_type_decl_body g_nodes_type_decl_body[] = {
   { 1, 2096, 1, 4, nullptr, 0, -1, "'record'" },
-  { 1, 2050, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 106, "<field_decl_list>" },
-  { 1, 2033, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'.'" },
+  { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
+  { 2, 0, 3, -1, nullptr, 0, 107, "<field_decl_list>" },
+  { 1, 2035, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'.'" },
   { 2, 0, 5, -1, nullptr, 0, 32, "<type_expr>" },
-  { 1, 2066, -1, -1, g_code_type_decl_body_5, (int)(sizeof(g_code_type_decl_body_5)/sizeof(g_code_type_decl_body_5[0])), -1, "';'" },
+  { 1, 2068, -1, -1, g_code_type_decl_body_5, (int)(sizeof(g_code_type_decl_body_5)/sizeof(g_code_type_decl_body_5[0])), -1, "';'" },
 };
 
 int BucharParser::parse_type_decl_body() {
@@ -5222,7 +5222,7 @@ int BucharParser::parse_type_decl_body() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 106: mr = this->parse_field_decl_list(); break;
+          case 107: mr = this->parse_field_decl_list(); break;
           case 32: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }
@@ -5291,7 +5291,7 @@ static const _Node_type_decl g_nodes_type_decl[] = {
   { 1, 2097, 1, -1, nullptr, 0, -1, "'type'" },
   { 2, 0, 2, -1, g_code_type_decl_1, (int)(sizeof(g_code_type_decl_1)/sizeof(g_code_type_decl_1[0])), 28, "<ident>" },
   { 1, 2032, 3, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, -1, -1, nullptr, 0, 107, "<type_decl_body>" },
+  { 2, 0, -1, -1, nullptr, 0, 108, "<type_decl_body>" },
 };
 
 int BucharParser::parse_type_decl() {
@@ -5319,7 +5319,7 @@ int BucharParser::parse_type_decl() {
         int mr = 0;
         switch (N.calleeTag) {
           case 28: mr = this->parse_ident(); break;
-          case 107: mr = this->parse_type_decl_body(); break;
+          case 108: mr = this->parse_type_decl_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -5352,19 +5352,19 @@ struct _Node_top_decl {
 static const _Node_top_decl g_nodes_top_decl[] = {
   { 2, 0, -1, 1, nullptr, 0, 25, "<module_decl>" },
   { 2, 0, -1, 2, nullptr, 0, 70, "<uses_decl>" },
-  { 2, 0, -1, 3, nullptr, 0, 89, "<basedim_decl>" },
-  { 2, 0, -1, 4, nullptr, 0, 90, "<dim_decl>" },
-  { 2, 0, -1, 5, nullptr, 0, 91, "<unit_decl>" },
-  { 2, 0, -1, 6, nullptr, 0, 85, "<prefix_decl>" },
-  { 2, 0, -1, 7, nullptr, 0, 87, "<rules_decl>" },
-  { 2, 0, -1, 8, nullptr, 0, 80, "<using_decl>" },
-  { 2, 0, -1, 9, nullptr, 0, 84, "<initialization_block>" },
+  { 2, 0, -1, 3, nullptr, 0, 90, "<basedim_decl>" },
+  { 2, 0, -1, 4, nullptr, 0, 91, "<dim_decl>" },
+  { 2, 0, -1, 5, nullptr, 0, 92, "<unit_decl>" },
+  { 2, 0, -1, 6, nullptr, 0, 86, "<prefix_decl>" },
+  { 2, 0, -1, 7, nullptr, 0, 88, "<rules_decl>" },
+  { 2, 0, -1, 8, nullptr, 0, 81, "<using_decl>" },
+  { 2, 0, -1, 9, nullptr, 0, 85, "<initialization_block>" },
   { 2, 0, -1, 10, nullptr, 0, 8, "<finalization_block>" },
-  { 2, 0, -1, 11, nullptr, 0, 108, "<type_decl>" },
+  { 2, 0, -1, 11, nullptr, 0, 109, "<type_decl>" },
   { 2, 0, -1, 12, nullptr, 0, 22, "<let_decl>" },
-  { 2, 0, -1, 13, nullptr, 0, 81, "<var_decl>" },
-  { 2, 0, -1, 14, nullptr, 0, 56, "<def_decl>" },
-  { 2, 0, -1, -1, nullptr, 0, 79, "<stmt>" },
+  { 2, 0, -1, 13, nullptr, 0, 82, "<var_decl>" },
+  { 2, 0, -1, 14, nullptr, 0, 43, "<def_decl>" },
+  { 2, 0, -1, -1, nullptr, 0, 80, "<stmt>" },
 };
 
 int BucharParser::parse_top_decl() {
@@ -5393,19 +5393,19 @@ int BucharParser::parse_top_decl() {
         switch (N.calleeTag) {
           case 25: mr = this->parse_module_decl(); break;
           case 70: mr = this->parse_uses_decl(); break;
-          case 89: mr = this->parse_basedim_decl(); break;
-          case 90: mr = this->parse_dim_decl(); break;
-          case 91: mr = this->parse_unit_decl(); break;
-          case 85: mr = this->parse_prefix_decl(); break;
-          case 87: mr = this->parse_rules_decl(); break;
-          case 80: mr = this->parse_using_decl(); break;
-          case 84: mr = this->parse_initialization_block(); break;
+          case 90: mr = this->parse_basedim_decl(); break;
+          case 91: mr = this->parse_dim_decl(); break;
+          case 92: mr = this->parse_unit_decl(); break;
+          case 86: mr = this->parse_prefix_decl(); break;
+          case 88: mr = this->parse_rules_decl(); break;
+          case 81: mr = this->parse_using_decl(); break;
+          case 85: mr = this->parse_initialization_block(); break;
           case 8: mr = this->parse_finalization_block(); break;
-          case 108: mr = this->parse_type_decl(); break;
+          case 109: mr = this->parse_type_decl(); break;
           case 22: mr = this->parse_let_decl(); break;
-          case 81: mr = this->parse_var_decl(); break;
-          case 56: mr = this->parse_def_decl(); break;
-          case 79: mr = this->parse_stmt(); break;
+          case 82: mr = this->parse_var_decl(); break;
+          case 43: mr = this->parse_def_decl(); break;
+          case 80: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

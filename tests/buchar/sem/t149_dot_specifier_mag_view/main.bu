@@ -1,0 +1,14 @@
+basedim SI = meter kilogram second;
+unit kilometer = 1000 * meter;
+
+using SI:
+    var d: kilometer = 3.0;
+    print(d.dim);
+    print(d.unit);
+    print(d.baseunit);
+    print(d.basemag);
+    print(d.mag[kilometer]);
+    print(d.mag[meter]);
+    print(d.view[kilometer]);
+    print(d.view[meter]);
+.

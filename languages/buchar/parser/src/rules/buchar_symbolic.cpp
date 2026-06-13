@@ -23,9 +23,9 @@ struct _Node_sym_op {
 	const char* expected; 
 };
 static const _Node_sym_op g_nodes_sym_op[] = {
-  { 2, 0, -1, 1, nullptr, 0, 59, "<sym_diff_op>" },
+  { 2, 0, -1, 1, nullptr, 0, 60, "<sym_diff_op>" },
   { 2, 0, -1, 2, nullptr, 0, 61, "<sym_simplify_op>" },
-  { 2, 0, -1, 3, nullptr, 0, 57, "<sym_expand_op>" },
+  { 2, 0, -1, 3, nullptr, 0, 44, "<sym_expand_op>" },
   { 2, 0, -1, 4, nullptr, 0, 62, "<sym_factor_op>" },
   { 2, 0, -1, 5, nullptr, 0, 64, "<sym_canonical_op>" },
   { 2, 0, -1, 6, nullptr, 0, 65, "<sym_text_op>" },
@@ -62,9 +62,9 @@ int BucharParser::parse_sym_op() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 59: mr = this->parse_sym_diff_op(); break;
+          case 60: mr = this->parse_sym_diff_op(); break;
           case 61: mr = this->parse_sym_simplify_op(); break;
-          case 57: mr = this->parse_sym_expand_op(); break;
+          case 44: mr = this->parse_sym_expand_op(); break;
           case 62: mr = this->parse_sym_factor_op(); break;
           case 64: mr = this->parse_sym_canonical_op(); break;
           case 65: mr = this->parse_sym_text_op(); break;
@@ -191,10 +191,10 @@ struct _Node_sym_diff_op {
 	const char* expected; 
 };
 static const _Node_sym_diff_op g_nodes_sym_diff_op[] = {
-  { 1, 2049, 1, -1, nullptr, 0, -1, "'@d'" },
+  { 1, 2051, 1, -1, nullptr, 0, -1, "'@d'" },
   { 1, 2023, 2, -1, nullptr, 0, -1, "'['" },
   { 1, 1004, 3, -1, g_code_sym_diff_op_2, (int)(sizeof(g_code_sym_diff_op_2)/sizeof(g_code_sym_diff_op_2[0])), -1, nullptr },
-  { 1, 2050, 4, 5, nullptr, 0, -1, "':'" },
+  { 1, 2052, 4, 5, nullptr, 0, -1, "':'" },
   { 1, 1003, 3, -1, g_code_sym_diff_op_4, (int)(sizeof(g_code_sym_diff_op_4)/sizeof(g_code_sym_diff_op_4[0])), -1, nullptr },
   { 0, 0, 6, -1, nullptr, 0, -1, nullptr },
   { 1, 2008, 7, -1, nullptr, 0, -1, "']'" },
@@ -290,7 +290,7 @@ struct _Node_sym_simplify_op {
 	const char* expected; 
 };
 static const _Node_sym_simplify_op g_nodes_sym_simplify_op[] = {
-  { 1, 2051, 1, -1, nullptr, 0, -1, "'@simplify'" },
+  { 1, 2053, 1, -1, nullptr, 0, -1, "'@simplify'" },
   { 2, 0, -1, -1, g_code_sym_simplify_op_1, (int)(sizeof(g_code_sym_simplify_op_1)/sizeof(g_code_sym_simplify_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -383,7 +383,7 @@ struct _Node_sym_expand_op {
 	const char* expected; 
 };
 static const _Node_sym_expand_op g_nodes_sym_expand_op[] = {
-  { 1, 2052, 1, -1, nullptr, 0, -1, "'@expand'" },
+  { 1, 2054, 1, -1, nullptr, 0, -1, "'@expand'" },
   { 2, 0, -1, -1, g_code_sym_expand_op_1, (int)(sizeof(g_code_sym_expand_op_1)/sizeof(g_code_sym_expand_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -476,7 +476,7 @@ struct _Node_sym_factor_op {
 	const char* expected; 
 };
 static const _Node_sym_factor_op g_nodes_sym_factor_op[] = {
-  { 1, 2053, 1, -1, nullptr, 0, -1, "'@factor'" },
+  { 1, 2055, 1, -1, nullptr, 0, -1, "'@factor'" },
   { 2, 0, -1, -1, g_code_sym_factor_op_1, (int)(sizeof(g_code_sym_factor_op_1)/sizeof(g_code_sym_factor_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -569,7 +569,7 @@ struct _Node_sym_canonical_op {
 	const char* expected; 
 };
 static const _Node_sym_canonical_op g_nodes_sym_canonical_op[] = {
-  { 1, 2054, 1, -1, nullptr, 0, -1, "'@canonical'" },
+  { 1, 2056, 1, -1, nullptr, 0, -1, "'@canonical'" },
   { 2, 0, -1, -1, g_code_sym_canonical_op_1, (int)(sizeof(g_code_sym_canonical_op_1)/sizeof(g_code_sym_canonical_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -662,7 +662,7 @@ struct _Node_sym_text_op {
 	const char* expected; 
 };
 static const _Node_sym_text_op g_nodes_sym_text_op[] = {
-  { 1, 2055, 1, -1, nullptr, 0, -1, "'@text'" },
+  { 1, 2057, 1, -1, nullptr, 0, -1, "'@text'" },
   { 2, 0, -1, -1, g_code_sym_text_op_1, (int)(sizeof(g_code_sym_text_op_1)/sizeof(g_code_sym_text_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -755,7 +755,7 @@ struct _Node_sym_latex_op {
 	const char* expected; 
 };
 static const _Node_sym_latex_op g_nodes_sym_latex_op[] = {
-  { 1, 2056, 1, -1, nullptr, 0, -1, "'@latex'" },
+  { 1, 2058, 1, -1, nullptr, 0, -1, "'@latex'" },
   { 2, 0, -1, -1, g_code_sym_latex_op_1, (int)(sizeof(g_code_sym_latex_op_1)/sizeof(g_code_sym_latex_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -848,7 +848,7 @@ struct _Node_sym_units_op {
 	const char* expected; 
 };
 static const _Node_sym_units_op g_nodes_sym_units_op[] = {
-  { 1, 2057, 1, -1, nullptr, 0, -1, "'@units'" },
+  { 1, 2059, 1, -1, nullptr, 0, -1, "'@units'" },
   { 2, 0, -1, -1, g_code_sym_units_op_1, (int)(sizeof(g_code_sym_units_op_1)/sizeof(g_code_sym_units_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -941,7 +941,7 @@ struct _Node_sym_dimension_op {
 	const char* expected; 
 };
 static const _Node_sym_dimension_op g_nodes_sym_dimension_op[] = {
-  { 1, 2058, 1, -1, nullptr, 0, -1, "'@dimension'" },
+  { 1, 2060, 1, -1, nullptr, 0, -1, "'@dimension'" },
   { 2, 0, -1, -1, g_code_sym_dimension_op_1, (int)(sizeof(g_code_sym_dimension_op_1)/sizeof(g_code_sym_dimension_op_1[0])), 29, "<primary_expr>" },
 };
 
@@ -1126,12 +1126,12 @@ struct _Node_sym_int_op {
 	const char* expected; 
 };
 static const _Node_sym_int_op g_nodes_sym_int_op[] = {
-  { 1, 2059, 1, -1, nullptr, 0, -1, "'@int'" },
+  { 1, 2061, 1, -1, nullptr, 0, -1, "'@int'" },
   { 1, 2023, 2, -1, nullptr, 0, -1, "'['" },
   { 1, 1004, 3, -1, g_code_sym_int_op_2, (int)(sizeof(g_code_sym_int_op_2)/sizeof(g_code_sym_int_op_2[0])), -1, nullptr },
   { 1, 2032, 4, 7, nullptr, 0, -1, "'='" },
   { 2, 0, 5, -1, nullptr, 0, 35, "<expr>" },
-  { 1, 2060, 6, -1, nullptr, 0, -1, "'..'" },
+  { 1, 2062, 6, -1, nullptr, 0, -1, "'..'" },
   { 2, 0, 3, -1, g_code_sym_int_op_6, (int)(sizeof(g_code_sym_int_op_6)/sizeof(g_code_sym_int_op_6[0])), 35, "<expr>" },
   { 0, 0, 8, -1, nullptr, 0, -1, nullptr },
   { 1, 2008, 9, -1, nullptr, 0, -1, "']'" },
@@ -1511,7 +1511,7 @@ struct _Node_sym_substitute_op {
 	const char* expected; 
 };
 static const _Node_sym_substitute_op g_nodes_sym_substitute_op[] = {
-  { 1, 2061, 1, -1, nullptr, 0, -1, "'@substitute'" },
+  { 1, 2063, 1, -1, nullptr, 0, -1, "'@substitute'" },
   { 1, 2023, 2, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 3, -1, nullptr, 0, 68, "<sym_bindings_list>" },
   { 1, 2008, 4, -1, nullptr, 0, -1, "']'" },
@@ -1694,13 +1694,13 @@ struct _Node_sym_series_op {
 	const char* expected; 
 };
 static const _Node_sym_series_op g_nodes_sym_series_op[] = {
-  { 1, 2062, 1, -1, nullptr, 0, -1, "'@series'" },
+  { 1, 2064, 1, -1, nullptr, 0, -1, "'@series'" },
   { 1, 2023, 2, -1, nullptr, 0, -1, "'['" },
   { 1, 1004, 3, -1, g_code_sym_series_op_2, (int)(sizeof(g_code_sym_series_op_2)/sizeof(g_code_sym_series_op_2[0])), -1, nullptr },
   { 1, 2032, 4, -1, nullptr, 0, -1, "'='" },
   { 2, 0, 5, -1, g_code_sym_series_op_4, (int)(sizeof(g_code_sym_series_op_4)/sizeof(g_code_sym_series_op_4[0])), 35, "<expr>" },
   { 1, 2007, 6, -1, nullptr, 0, -1, "','" },
-  { 1, 2063, 7, -1, nullptr, 0, -1, "'order'" },
+  { 1, 2065, 7, -1, nullptr, 0, -1, "'order'" },
   { 1, 2032, 8, -1, nullptr, 0, -1, "'='" },
   { 1, 1003, 9, -1, g_code_sym_series_op_8, (int)(sizeof(g_code_sym_series_op_8)/sizeof(g_code_sym_series_op_8[0])), -1, nullptr },
   { 1, 2008, 10, -1, nullptr, 0, -1, "']'" },
@@ -1813,7 +1813,7 @@ struct _Node_sym_eval_op {
 	const char* expected; 
 };
 static const _Node_sym_eval_op g_nodes_sym_eval_op[] = {
-  { 1, 2064, 1, -1, nullptr, 0, -1, "'@eval'" },
+  { 1, 2066, 1, -1, nullptr, 0, -1, "'@eval'" },
   { 1, 2023, 2, -1, nullptr, 0, -1, "'['" },
   { 2, 0, 3, -1, nullptr, 0, 68, "<sym_bindings_list>" },
   { 1, 2008, 4, -1, nullptr, 0, -1, "']'" },

@@ -1,0 +1,15 @@
+basedim SI = meter kilogram second;
+unit joule = kilogram * meter^2 / second^2;
+dim energy = joule;
+unit electronvolt = 1.602176634e-19 * joule;
+
+using SI:
+    var en: energy = 5.0;
+    print(en.dim);
+    print(en.unit);
+    print(en.baseunit);
+    print(en.basemag);
+    var ev: electronvolt = 1.0;
+    print(ev.dim);
+    print(ev.unit);
+.

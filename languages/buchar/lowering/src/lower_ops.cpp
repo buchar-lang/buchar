@@ -1133,6 +1133,92 @@ void impl_buchar_lower_member_expr(
     return;
   }
 
+  // ── PhysicalQuantity dot-specifiers (PU-D) ─────────────────────────────
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+      && arrTy->arraySize == 0) {
+    // Ensure the object's f64 value is available.
+    auto ovIt = C.val.find(objNode);
+    if (ovIt == C.val.end() || ovIt->second == kNoValue) {
+      if (C.lowerExprCallback) C.lowerExprCallback(objNode);
+      ovIt = C.val.find(objNode);
+    }
+    if (ovIt == C.val.end() || ovIt->second == kNoValue) return;
+    ValueId objVal = ovIt->second;
+
+    // String specifiers: value is pre-computed at sem time as a ConstValue::String.
+    if (memberName == "dim" || memberName == "unit" || memberName == "baseunit") {
+      if (!C.S) return;
+      auto cvIt = C.S->constValue.find(&node);
+      if (cvIt == C.S->constValue.end() ||
+          cvIt->second.kind != ::bucle::sem::ConstValue::Kind::String) return;
+      const std::string& strVal = cvIt->second.stringValue;
+      // Declare buchar_string_from_literal if not already present.
+      auto* fromLitFn = find_function(C.M, "buchar_string_from_literal");
+      if (!fromLitFn) {
+        fromLitFn = &C.B.createFunction(
+            "buchar_string_from_literal",
+            C.B.typeFnV(C.B.typePtr(C.B.typeI8()),
+                        {C.B.typePtr(C.B.typeI8()), C.B.typeI64()}));
+      }
+      ValueId raw  = C.B.const_cstr(strVal.c_str());
+      ValueId len  = C.B.const_i64(static_cast<long long>(strVal.size()));
+      C.val[&node] = C.B.call(*fromLitFn, {raw, len},
+                               C.B.typePtr(C.B.typeI8()));
+      return;
+    }
+
+    // Physical value = stored f64 * declared type's scale (e.g. 3 km * 1000 = 3000 m).
+    double typeScale = arrTy->scale;
+
+    // .basemag — the value in coherent base units.
+    if (memberName == "basemag") {
+      ValueId physVal = objVal;
+      if (std::abs(typeScale - 1.0) > 1e-15)
+        physVal = C.B.mul_f64(objVal, C.B.const_f64(typeScale));
+      C.val[&node] = physVal;
+      return;
+    }
+
+    // .mag[U] and .view[U] — look up the unit name stored during sem.
+    if (memberName == "mag" || memberName == "view") {
+      if (!C.S) return;
+      auto unitIt = C.S->dotSpecifierUnits.find(&node);
+      if (unitIt == C.S->dotSpecifierUnits.end()) return;
+      const std::string& unitName = unitIt->second;
+
+      // factor = typeScale / uScale  (declared-type units → target unit U)
+      double uScale = 1.0;
+      {
+        auto sit = C.S->dimScales.find(unitName);
+        if (sit != C.S->dimScales.end()) uScale = sit->second;
+      }
+      double factor = typeScale / uScale;
+      ValueId scaledVal = objVal;
+      if (std::abs(factor - 1.0) > 1e-15) {
+        scaledVal = C.B.mul_f64(objVal, C.B.const_f64(factor));
+      }
+
+      if (memberName == "mag") {
+        C.val[&node] = scaledVal;
+        return;
+      }
+
+      // .view[U] — format as "value [unit]" string.
+      auto* fmtFn = find_function(C.M, "buchar_format_quantity");
+      if (!fmtFn) {
+        fmtFn = &C.B.createFunction(
+            "buchar_format_quantity",
+            C.B.typeFnV(C.B.typePtr(C.B.typeI8()),
+                        {C.B.typeF64(), C.B.typePtr(C.B.typeI8())}));
+      }
+      ValueId unitStr = C.B.const_cstr(unitName.c_str());
+      C.val[&node] = C.B.call(*fmtFn, {scaledVal, unitStr},
+                               C.B.typePtr(C.B.typeI8()));
+      return;
+    }
+    return;
+  }
+
   if (!arrTy || arrTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
 
   const auto& dims = arrTy->arrayDims;
