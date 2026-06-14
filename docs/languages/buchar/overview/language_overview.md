@@ -33,3 +33,52 @@ BUCHAR language policy belongs under `languages/buchar/`. Core BUCLE code may
 provide generic generation, semantic, lowering, BIR, and LLVM infrastructure,
 but BUCHAR-specific hooks, Tier C opcodes, runtime helpers, and provider wiring
 remain in the BUCHAR language tree.
+
+## Naming Conventions
+
+BUCHAR follows Python-style naming throughout. The rules below are authoritative
+for all new language constructs and standard library files.
+
+### Identifiers
+
+| Kind | Style | Examples |
+|---|---|---|
+| Variables, parameters | `snake_case` | `mass_kg`, `step_count`, `rms_speed` |
+| Functions, procedures | `snake_case` | `compute_force`, `read_data` |
+| Type aliases (`type`) | `snake_case` | `particle_state`, `grid_point` |
+| Prefix declarations | `snake_case` | `kilo`, `milli`, `micro` |
+| Unit declarations | `snake_case` | `meter`, `kilogram`, `atomic_mass_unit`, `light_year` |
+| Dim declarations | `snake_case` | `force`, `magnetic_flux_density`, `luminous_flux` |
+| Dim-system names | short uppercase acronym | `SI`, `CGS`, `AbsFPS`, `GravFPS` |
+
+Dim-system names (declared with `basedim`, referenced in `using`, `rebase`, `show`,
+and `rules`) are proper physical-system names and conventionally written as
+uppercase acronyms or short capitalized codes, not snake_case. All other
+identifiers follow snake_case.
+
+### Standard library file names
+
+All standard library `.bu` files use `snake_case` with a `.bu` extension. The
+`module` declaration inside the file matches the filename stem exactly.
+
+| Kind | Pattern | Examples |
+|---|---|---|
+| Unit system file | `<system>_units.bu` | `si_units.bu`, `cgs_units.bu`, `abs_fps_units.bu` |
+| Prefix file | `<system>_prefixes.bu` | `si_prefixes.bu` |
+| Conversion bridge | `<src>_<dst>_conv.bu` | `cgs_si_conv.bu`, `abs_fps_si_conv.bu` |
+
+The `import` statement uses the module name exactly as declared inside the file:
+
+```buchar
+import si_units;
+import cgs_si_conv;
+```
+
+### Rationale
+
+Python-style snake_case applies to all identifiers and file names. Dim-system
+names are the single exception because they are physical abbreviations (`SI`,
+`CGS`, `FPS`) whose uppercase form is the established international convention
+and whose mixed-case variants (`AbsFPS`, `GravFPS`) reflect the abbreviated
+qualifier. Using `si`, `cgs`, or `absfps` as system names would obscure their
+meaning at call sites (`using si:`, `rebase cgs:`).

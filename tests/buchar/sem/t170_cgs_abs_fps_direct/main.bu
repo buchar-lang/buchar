@@ -1,0 +1,17 @@
+import cgs_abs_fps_conv;
+
+# Direct CGS↔AbsFPS conversion: SI is not in scope at all.
+# abs_fps_units is imported after cgs_units inside the bridge, so AbsFPS
+# dim names (length=foot, mass=pound) are active after import.
+using AbsFPS:
+    var d: length = 1.;
+    var m: mass   = 1.;
+    print(d);
+    print(m);
+    rebase CGS:
+        print(d);
+        print(m);
+    .
+    print(d);
+    print(m);
+.

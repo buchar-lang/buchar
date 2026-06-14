@@ -1,0 +1,16 @@
+import cgs_si_conv;
+
+# cgs_units is imported after si_units inside the bridge, so CGS dim names
+# (mass=gram, length=centimeter, etc.) are active after import.
+using CGS:
+    var m: mass   = 500.;
+    var d: length = 200.;
+    print(m);
+    print(d);
+    rebase SI:
+        print(m);
+        print(d);
+    .
+    print(m);
+    print(d);
+.

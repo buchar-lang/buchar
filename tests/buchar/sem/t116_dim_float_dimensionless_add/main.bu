@@ -1,8 +1,9 @@
 basedim SI = meter;
+dim length = meter;
 
 using SI:
-    let x: meter   = 2.;
-    let lam: meter = 8.;
+    let x: length   = 2.;
+    let lam: length = 8.;
     # x/lam is dimensionless (meter/meter = 1)
     var ratio := x / lam;
     print(ratio);

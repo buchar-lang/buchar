@@ -1,0 +1,16 @@
+import cgs_si_conv;
+
+# Same bridge import as t165 but uses show SI: instead of rebase SI:.
+# Values in CGS storage are unchanged after the show block exits.
+using CGS:
+    var m: mass   = 500.;
+    var d: length = 200.;
+    print(m);
+    print(d);
+    show SI:
+        print(m);
+        print(d);
+    .
+    print(m);
+    print(d);
+.

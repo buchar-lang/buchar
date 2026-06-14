@@ -1,10 +1,10 @@
-import SIUnits;
+import si_units;
 
 using SI:
-    var p1: bar        = 1.;
-    var p2: millibar   = 1013.25;
-    var p3: atmosphere = 1.;
-    var p4: kilopascal = 101.325;
+    var p1: pressure = 1.      in bar;
+    var p2: pressure = 1013.25 in millibar;
+    var p3: pressure = 1.      in atmosphere;
+    var p4: pressure = 101.325 in kilopascal;
     print(p1);
     print(p2);
     print(p3);

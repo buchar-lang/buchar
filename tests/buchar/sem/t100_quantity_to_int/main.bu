@@ -1,7 +1,8 @@
 basedim SI = meter;
+dim length = meter;
 
 using SI:
-    let m: meter = 5.;
-    let n: int   = m;
+    let m: length = 5.;
+    let n: int    = m;
     print(n);
 .

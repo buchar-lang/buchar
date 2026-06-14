@@ -1,4 +1,4 @@
-module SIPrefixes;
+module si_prefixes;
 
 # ─── SI prefix declarations (BIPM 2022, 24 prefixes) ───────────────────────
 

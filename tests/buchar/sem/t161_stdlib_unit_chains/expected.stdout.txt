@@ -1,4 +1,4 @@
-500 [milligram]
-7 [day]
-100 [nanosecond]
-0.511 [kiloelectronvolt]
+0.0005 [kilogram]
+604800 [second]
+1e-07 [second]
+8.18712e-17 [joule]

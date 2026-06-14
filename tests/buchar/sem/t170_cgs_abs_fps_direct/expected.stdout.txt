@@ -1,0 +1,6 @@
+1 [foot]
+1 [pound]
+30.4804 [centimeter]
+453.515 [gram]
+1 [foot]
+1 [pound]

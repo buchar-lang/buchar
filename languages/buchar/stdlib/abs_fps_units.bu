@@ -1,0 +1,79 @@
+# abs_fps_units.bu — Absolute Foot-Pound-Second unit system for BUCHAR
+# Part of the BUCHAR standard library.
+# Import with: import abs_fps_units;
+# For SI↔AbsFPS conversion rules: import abs_fps_si_conv;
+#
+# Absolute FPS: base units are foot (length), pound (mass, avoirdupois),
+# second (time). The coherent force unit is the poundal (pdl = lb·ft/s²).
+# F = m·a holds without a gravitational conversion factor, making this system
+# physically consistent in the same sense as SI or CGS.
+
+module abs_fps_units;
+
+# ─── Absolute FPS base dimension system ──────────────────────────────────────
+
+basedim AbsFPS = foot pound second;
+
+# ─── AbsFPS coherent derived units ───────────────────────────────────────────
+
+unit poundal        = pound * foot / second^2;       # coherent force
+unit foot_poundal   = poundal * foot;                # coherent energy
+
+# Derived pressure: poundal per square foot
+unit poundal_per_sq_ft = poundal / foot^2;
+
+# ─── Abstract dimension names — AbsFPS base quantities ───────────────────────
+
+dim length  = foot;
+dim mass    = pound;
+dim time    = second;
+
+# ─── Abstract dimension names — AbsFPS derived quantities ────────────────────
+
+dim force   = poundal;
+dim energy  = foot_poundal;
+
+# ─── Length ──────────────────────────────────────────────────────────────────
+
+unit inch       = 1.0/12.0   * foot;
+unit yard       = 3.         * foot;
+unit mile       = 5280.      * foot;
+unit furlong    = 660.       * foot;
+unit chain      = 66.        * foot;
+unit rod        = 16.5       * foot;
+unit fathom     = 6.         * foot;
+unit nautical_mile = 6076.11549 * foot;   # 1852 m expressed in feet
+
+# ─── Mass ────────────────────────────────────────────────────────────────────
+
+unit ounce          = 1.0/16.0   * pound;
+unit stone          = 14.        * pound;
+unit short_ton      = 2000.      * pound;   # US ton
+unit long_ton       = 2240.      * pound;   # Imperial ton
+unit grain          = 1.0/7000.0 * pound;
+unit dram           = 1.0/256.0  * pound;
+
+# Metric mass expressed in AbsFPS pounds (for cross-system reference)
+unit gram           = 0.00220462262 * pound;
+unit kilogram       = 2.20462262   * pound;
+
+# ─── Time ────────────────────────────────────────────────────────────────────
+
+unit millisecond    = 0.001     * second;
+unit microsecond    = 1e-6      * second;
+unit minute         = 60.       * second;
+unit hour           = 3600.     * second;
+unit day            = 86400.    * second;
+unit week           = 604800.   * second;
+
+# ─── Force ───────────────────────────────────────────────────────────────────
+
+# pound-force: the weight of one avoirdupois pound under standard gravity.
+# Not the coherent AbsFPS force unit; included for cross-system reference.
+unit pound_force    = 32.17404855643 * poundal;   # 1 lbf = g_n * 1 lb = 32.174 pdl
+
+# ─── Energy ──────────────────────────────────────────────────────────────────
+
+unit foot_pound_force = 32.17404855643 * foot_poundal;   # ft·lbf = 1 lbf * 1 ft
+unit btu                = 25036.6       * foot_poundal;   # International Table BTU
+unit therm              = 2503660000.   * foot_poundal;   # 100 000 BTU

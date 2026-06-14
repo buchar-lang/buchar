@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t123_math_sin_dim_arg\main.bu:5:17: error: argument to 'sin' must be dimensionless; quantity [quantity[meter]] is not allowed
+<repo>\tests\buchar\sem\t123_math_sin_dim_arg\main.bu:6:17: error: argument to 'sin' must be dimensionless; quantity [quantity[meter]] is not allowed
     let y := sin(d);
                 ^

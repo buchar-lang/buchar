@@ -1,12 +1,12 @@
-import SIUnits;
+import si_units;
 
 using SI:
-    var mass:   milligram        = 500.;
-    var time:   day              = 7.;
-    var nano:   nanosecond       = 100.;
-    var energy: kiloelectronvolt = 0.511;
-    print(mass);
-    print(time);
+    var mass_v: mass   = 500.   in milligram;
+    var time_v: time   = 7.     in day;
+    var nano:   time   = 100.   in nanosecond;
+    var en:     energy = 0.511  in kiloelectronvolt;
+    print(mass_v);
+    print(time_v);
     print(nano);
-    print(energy);
+    print(en);
 .

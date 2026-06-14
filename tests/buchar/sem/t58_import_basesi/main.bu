@@ -1,10 +1,10 @@
-import SIUnits;
+import si_units;
 
 using SI:
-    let mass: kilogram = 5.;
-    let dist: meter    = 3.;
-    let frc:  newton   = 10.;
-    print(mass);
+    let mass_v: mass   = 5.;
+    let dist:   length = 3.;
+    let frc:    force  = 10.;
+    print(mass_v);
     print(dist);
     print(frc);
 .

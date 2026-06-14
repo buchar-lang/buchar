@@ -1,0 +1,8 @@
+import cgs_units;
+
+using CGS:
+    var f: force  = 3.;
+    var en: energy = 2.;
+    print(f);
+    print(en);
+.

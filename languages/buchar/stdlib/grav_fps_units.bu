@@ -1,0 +1,86 @@
+# grav_fps_units.bu — Gravitational Foot-Pound-Second unit system for BUCHAR
+# Part of the BUCHAR standard library.
+# Import with: import grav_fps_units;
+# For SI↔GravFPS conversion rules: import grav_fps_si_conv;
+#
+# Gravitational FPS: base units are foot (length), slug (mass), second (time).
+# The coherent force unit is the pound-force (lbf = slug·ft/s²).
+# This is the system used in US aerospace and structural engineering:
+# weight is measured in pound-force, mass in slugs, F = m·a holds directly.
+# 1 slug = 1 lbf·s²/ft ≈ 14.5939029 kg.
+
+module grav_fps_units;
+
+# ─── Gravitational FPS base dimension system ──────────────────────────────────
+
+basedim GravFPS = foot slug second;
+
+# ─── GravFPS coherent derived units ──────────────────────────────────────────
+
+unit pound_force    = slug * foot / second^2;     # coherent force (lbf)
+unit foot_pound     = pound_force * foot;          # coherent energy (ft·lbf)
+unit psf            = pound_force / foot^2;        # lbf/ft² (coherent pressure)
+
+# ─── Abstract dimension names — GravFPS base quantities ──────────────────────
+
+dim length  = foot;
+dim mass    = slug;
+dim time    = second;
+
+# ─── Abstract dimension names — GravFPS derived quantities ───────────────────
+
+dim force       = pound_force;
+dim energy      = foot_pound;
+dim pressure    = psf;
+
+# ─── Length ──────────────────────────────────────────────────────────────────
+
+unit inch           = 1.0/12.0      * foot;
+unit yard           = 3.            * foot;
+unit mile           = 5280.         * foot;
+unit furlong        = 660.          * foot;
+unit chain          = 66.           * foot;
+unit rod            = 16.5          * foot;
+unit fathom         = 6.            * foot;
+unit nautical_mile  = 6076.11549    * foot;
+
+# ─── Mass ────────────────────────────────────────────────────────────────────
+
+# Avoirdupois pound-mass: the common "pound" on a scale.
+# In GravFPS, pound-mass is a derived unit: 1 lbm = (1/32.17404855643) slug.
+unit pound_mass     = 0.031080950172 * slug;       # 1 lbm = 1 lbf·s²/(g_n·ft)
+unit ounce_mass     = 0.001942559386 * slug;
+unit stone          = 0.435133302414 * slug;
+unit short_ton      = 62.161900344   * slug;
+unit long_ton       = 69.621328386   * slug;
+unit grain          = 4.44010288e-6  * slug;
+unit kilogram       = 0.068521765562 * slug;       # 1 kg in slugs
+unit gram           = 6.852176e-5    * slug;
+
+# ─── Time ────────────────────────────────────────────────────────────────────
+
+unit millisecond    = 0.001     * second;
+unit microsecond    = 1e-6      * second;
+unit minute         = 60.       * second;
+unit hour           = 3600.     * second;
+unit day            = 86400.    * second;
+unit week           = 604800.   * second;
+
+# ─── Force ───────────────────────────────────────────────────────────────────
+
+unit kilopound_force = 1000.    * pound_force;     # kip
+unit ton_force       = 2000.    * pound_force;     # short ton-force
+unit poundal         = 0.031080950172 * pound_force;  # absolute unit; 1 pdl = 1 lbm·ft/s²
+
+# ─── Energy ──────────────────────────────────────────────────────────────────
+
+unit btu            = 778.16926 * foot_pound;   # International Table BTU
+unit therm          = 77816926. * foot_pound;   # 100 000 BTU
+
+# ─── Pressure ────────────────────────────────────────────────────────────────
+
+unit psi            = pound_force / inch^2;        # lbf/in²
+unit atmosphere     = 2116.22   * psf;
+unit torr           = 2.78450   * psf;
+unit bar            = 2088.54   * psf;
+unit kilopascal     = 20.8854   * psf;

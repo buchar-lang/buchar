@@ -1,12 +1,12 @@
-import SIUnits;
+import si_units;
 
 using SI:
-    var d: kilometer    = 3.;
-    var m: gram         = 500.;
-    var t: hour         = 2.;
-    var energy: electronvolt = 1.;
+    var d:      length = 3. in kilometer;
+    var m:      mass   = 500. in gram;
+    var t:      time   = 2. in hour;
+    var ek:     energy = 1. in electronvolt;
     print(d);
     print(m);
     print(t);
-    print(energy);
+    print(ek);
 .

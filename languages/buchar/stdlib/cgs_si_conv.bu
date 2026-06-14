@@ -1,0 +1,29 @@
+# cgs_si_conv.bu — Bidirectional conversion rules: SI ↔ CGS (mechanical)
+# Part of the BUCHAR standard library.
+# Import with: import cgs_si_conv;
+# Transitively imports: si_units, cgs_units.
+
+module cgs_si_conv;
+
+import si_units;
+import cgs_units;
+
+# ─── SI → CGS ─────────────────────────────────────────────────────────────────
+# Each rule expresses one CGS base unit in terms of SI base units.
+# 1 centimeter = 0.01 m; 1 gram = 0.001 kg; 1 second = 1 s.
+
+rules SI -> CGS:
+    rule centimeter = 0.01   * SI.meter;
+    rule gram       = 0.001  * SI.kilogram;
+    rule second     = SI.second;
+.
+
+# ─── CGS → SI ─────────────────────────────────────────────────────────────────
+# Each rule expresses one SI base unit in terms of CGS base units.
+# 1 meter = 100 cm; 1 kilogram = 1000 g; 1 second = 1 s.
+
+rules CGS -> SI:
+    rule meter     = 100.  * CGS.centimeter;
+    rule kilogram  = 1000. * CGS.gram;
+    rule second    = CGS.second;
+.

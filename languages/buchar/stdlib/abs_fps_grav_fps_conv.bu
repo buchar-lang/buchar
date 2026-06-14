@@ -1,0 +1,37 @@
+# abs_fps_grav_fps_conv.bu — Bidirectional conversion rules: AbsFPS ↔ GravFPS
+# Part of the BUCHAR standard library.
+# Import with: import abs_fps_grav_fps_conv;
+# Transitively imports: abs_fps_units, grav_fps_units.
+# SI and CGS are NOT required; this bridge provides a direct AbsFPS↔GravFPS path.
+#
+# Both systems share foot and second as base units; only the mass base differs:
+#   AbsFPS: pound (avoirdupois, 0.45359237 kg)
+#   GravFPS: slug (1 lbf·s²/ft = g_n/ft × 1 lb = 9.80665/0.3048 × 0.45359237 kg
+#                                               ≈ 14.5939029372 kg)
+# Therefore:
+#   1 slug  = 14.5939029372 / 0.45359237 lb ≈ 32.17404855643 lb
+#   1 pound = 0.45359237 / 14.5939029372 slug ≈ 0.031080950172 slug
+
+module abs_fps_grav_fps_conv;
+
+import abs_fps_units;
+import grav_fps_units;
+
+# ─── AbsFPS → GravFPS ─────────────────────────────────────────────────────────
+# Rules express each GravFPS base unit in terms of AbsFPS base units.
+# Foot and second are identical; only slug/pound differs.
+
+rules AbsFPS -> GravFPS:
+    rule foot   = AbsFPS.foot;
+    rule slug   = 32.17404855643  * AbsFPS.pound;
+    rule second = AbsFPS.second;
+.
+
+# ─── GravFPS → AbsFPS ─────────────────────────────────────────────────────────
+# Rules express each AbsFPS base unit in terms of GravFPS base units.
+
+rules GravFPS -> AbsFPS:
+    rule foot   = GravFPS.foot;
+    rule pound  = 0.031080950172  * GravFPS.slug;
+    rule second = GravFPS.second;
+.

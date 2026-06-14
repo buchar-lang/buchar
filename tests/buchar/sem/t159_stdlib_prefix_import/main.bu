@@ -1,13 +1,15 @@
-import SIPrefixes;
+import si_prefixes;
 
 basedim SI = meter kilogram second;
 
 unit kilometer = kilo  * meter;
 unit gram      = milli * kilogram;
+dim length     = meter;
+dim mass       = kilogram;
 
 using SI:
-    var d: kilometer = 5.;
-    var m: gram      = 250.;
+    var d: length = 5. in kilometer;
+    var m: mass   = 250. in gram;
     print(d);
     print(m);
 .

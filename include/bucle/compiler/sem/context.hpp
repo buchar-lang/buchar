@@ -94,6 +94,10 @@ struct Context {
   // dim_name → the declared RHS unit name (or dim_name itself for compound/self RHS).
   // Populated by dim and basedim declarations.
   std::map<std::string, std::string> dimCanonicalUnit;
+  // Names declared with the `dim` keyword (BUCHAR-PU-G1).
+  // Used to enforce that only dim-declared names appear in var/let type annotations.
+  // basedim names and unit names are NOT in this set.
+  std::unordered_set<std::string> dimDeclaredNames;
   // Unit argument for .view[U] / .mag[U] dot-specifiers (BUCHAR-PU-D).
   // Maps the MemberExprASTNode to the resolved unit name stored during sem.
   std::unordered_map<const bucle::ast::BaseASTNode*, std::string> dotSpecifierUnits;

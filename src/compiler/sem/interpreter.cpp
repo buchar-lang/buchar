@@ -652,6 +652,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeDimScales        = std::move(sem.dimScales);
   auto bridgeDimPrefixes      = std::move(sem.dimPrefixes);
   auto bridgeConversionRules  = std::move(sem.conversionRules);
+  auto bridgeDimDeclaredNames = std::move(sem.dimDeclaredNames);
+  auto bridgeDimCanonicalUnit   = std::move(sem.dimCanonicalUnit);
+  auto bridgeDimVecKeyToDimName = std::move(sem.dimVecKeyToDimName);
   const std::string savedSourceFilePath    = sem.sourceFilePath;
   // Literal type names must survive the reset so number-type inference inside
   // the JSON-driven passes stamps literals with the correct language-specific
@@ -680,8 +683,11 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimVectors      = std::move(bridgeDimVectors);
   sem.dimScales       = std::move(bridgeDimScales);
-  sem.dimPrefixes     = std::move(bridgeDimPrefixes);
-  sem.conversionRules = std::move(bridgeConversionRules);
+  sem.dimPrefixes       = std::move(bridgeDimPrefixes);
+  sem.conversionRules   = std::move(bridgeConversionRules);
+  sem.dimDeclaredNames    = std::move(bridgeDimDeclaredNames);
+  sem.dimCanonicalUnit    = std::move(bridgeDimCanonicalUnit);
+  sem.dimVecKeyToDimName  = std::move(bridgeDimVecKeyToDimName);
 
   prepareSemanticContextForPackage(package, sem);
   return executeSemanticPassOrder(package, root, sem, executionOrder, err);

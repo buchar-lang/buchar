@@ -1,0 +1,10 @@
+import abs_fps_units;
+
+using AbsFPS:
+    var d: length = 10.;
+    var m: mass   = 2.;
+    var f: force  = 3.;
+    print(d);
+    print(m);
+    print(f);
+.

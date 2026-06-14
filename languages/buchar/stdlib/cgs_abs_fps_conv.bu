@@ -1,0 +1,35 @@
+# cgs_abs_fps_conv.bu — Bidirectional conversion rules: CGS ↔ AbsFPS
+# Part of the BUCHAR standard library.
+# Import with: import cgs_abs_fps_conv;
+# Transitively imports: cgs_units, abs_fps_units.
+# SI is NOT required; this bridge provides a direct CGS↔AbsFPS path.
+#
+# Derivation (from NIST exact values, no SI intermediate):
+#   1 foot   = 30.48 centimeters  (exact: 0.3048 m × 100 cm/m)
+#   1 pound  = 453.59237 grams    (exact)
+#   1 second = 1 second
+
+module cgs_abs_fps_conv;
+
+import cgs_units;
+import abs_fps_units;
+
+# ─── CGS → AbsFPS ─────────────────────────────────────────────────────────────
+# Rules express each AbsFPS base unit in terms of CGS base units.
+
+rules CGS -> AbsFPS:
+    rule foot   = 30.48      * CGS.centimeter;
+    rule pound  = 453.59237  * CGS.gram;
+    rule second = CGS.second;
+.
+
+# ─── AbsFPS → CGS ─────────────────────────────────────────────────────────────
+# Rules express each CGS base unit in terms of AbsFPS base units.
+# 1 centimeter = (1/30.48) ft ≈ 0.032808399 ft
+# 1 gram       = (1/453.59237) lb ≈ 0.002204623 lb
+
+rules AbsFPS -> CGS:
+    rule centimeter = 0.032808399  * AbsFPS.foot;
+    rule gram       = 0.002204623  * AbsFPS.pound;
+    rule second     = AbsFPS.second;
+.

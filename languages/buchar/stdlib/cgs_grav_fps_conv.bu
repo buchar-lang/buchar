@@ -1,0 +1,36 @@
+# cgs_grav_fps_conv.bu — Bidirectional conversion rules: CGS ↔ GravFPS
+# Part of the BUCHAR standard library.
+# Import with: import cgs_grav_fps_conv;
+# Transitively imports: cgs_units, grav_fps_units.
+# SI is NOT required; this bridge provides a direct CGS↔GravFPS path.
+#
+# Derivation (no SI intermediate):
+#   1 foot   = 30.48 centimeters  (exact)
+#   1 slug   = 14593.9029372 grams
+#            = 14.5939029372 kg × 1000 g/kg
+#   1 second = 1 second
+
+module cgs_grav_fps_conv;
+
+import cgs_units;
+import grav_fps_units;
+
+# ─── CGS → GravFPS ────────────────────────────────────────────────────────────
+# Rules express each GravFPS base unit in terms of CGS base units.
+
+rules CGS -> GravFPS:
+    rule foot   = 30.48           * CGS.centimeter;
+    rule slug   = 14593.9029372   * CGS.gram;
+    rule second = CGS.second;
+.
+
+# ─── GravFPS → CGS ────────────────────────────────────────────────────────────
+# Rules express each CGS base unit in terms of GravFPS base units.
+# 1 centimeter = (1/30.48) ft ≈ 0.032808399 ft
+# 1 gram       = (1/14593.9029372) slug ≈ 6.852177e-5 slug
+
+rules GravFPS -> CGS:
+    rule centimeter = 0.032808399   * GravFPS.foot;
+    rule gram       = 6.852177e-5   * GravFPS.slug;
+    rule second     = GravFPS.second;
+.

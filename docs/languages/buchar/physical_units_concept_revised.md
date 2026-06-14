@@ -1263,33 +1263,79 @@ Use `.unit` for the declared or preferred unit alias.
 
 ## 24. Standard library file structure
 
-Planned structure:
+All stdlib `.bu` files follow the snake_case naming convention established in
+`docs/languages/buchar/overview/language_overview.md`. File names and their
+`module` declarations match exactly.
+
+### Unit system files
+
+Each file is self-contained. It imports at most `si_prefixes` and declares one
+`basedim` system together with the units and abstract `dim` names that belong to
+that system.
 
 ```text
 languages/buchar/stdlib/
-  SIPrefixes.bu       -- SI prefix declarations
-  BaseSI.bu           -- basedim SI + SI dimension aliases + SI units
-  BaseCGS.bu          -- basedim CGS + CGS dimension aliases + CGS units
-  BaseImperial.bu     -- Imperial base dimensions and units
-  ParticleUnits.bu    -- eV, keV, MeV, GeV, elementary_charge, atomic units
-  RulesSI2CGS.bu      -- SI -> CGS base-unit rules
-  RulesSI2Imp.bu      -- SI -> Imperial base-unit rules
+  si_prefixes.bu          -- SI prefix declarations (quecto … quetta, 24 prefixes)
+  si_units.bu             -- basedim SI; coherent derived units; abstract dim names;
+                          --   scaled length/mass/time/EM/energy/… unit aliases
+  cgs_units.bu            -- basedim CGS = centimeter gram second;
+                          --   dyne, erg, poise, stokes, and scaled CGS aliases
+  gaussian_cgs_units.bu   -- basedim GaussCGS = centimeter gram second;
+                          --   statcoulomb (fractional exponent unit),
+                          --   gauss, statvolt, statfarad, oersted, maxwell, …
+  abs_fps_units.bu        -- basedim AbsFPS = foot pound second;
+                          --   poundal, foot-poundal, inch, yard, mile, ounce, …
+  grav_fps_units.bu       -- basedim GravFPS = foot slug second;
+                          --   pound-force, foot-pound, inch, yard, mile, …
+```
+
+### Conversion bridge files
+
+Bridge files import exactly two unit system files and declare bidirectional
+`rules` between the two systems. They have no other content.
+
+```text
+languages/buchar/stdlib/
+  cgs_si_conv.bu              -- imports si_units + cgs_units; rules SI↔CGS
+  gaussian_cgs_si_conv.bu     -- imports si_units + gaussian_cgs_units; rules SI↔GaussCGS
+  abs_fps_si_conv.bu          -- imports si_units + abs_fps_units; rules SI↔AbsFPS
+  grav_fps_si_conv.bu         -- imports si_units + grav_fps_units; rules SI↔GravFPS
+  cgs_abs_fps_conv.bu         -- imports cgs_units + abs_fps_units; rules CGS↔AbsFPS
+  cgs_grav_fps_conv.bu        -- imports cgs_units + grav_fps_units; rules CGS↔GravFPS
+  abs_fps_grav_fps_conv.bu    -- imports abs_fps_units + grav_fps_units; rules AbsFPS↔GravFPS
 ```
 
 Users import only what they need:
 
 ```buchar
-uses BaseSI;
-uses ParticleUnits;
+import si_units;
+import si_prefixes;   # already transitive via si_units, but explicit is fine
 ```
 
 For mixed display systems:
 
 ```buchar
-uses BaseSI;
-uses BaseCGS;
-uses RulesSI2CGS;
+import cgs_si_conv;   # transitively imports both si_units and cgs_units + rules
 ```
+
+For direct CGS↔FPS conversion without SI:
+
+```buchar
+import cgs_abs_fps_conv;   # imports cgs_units + abs_fps_units + rules CGS↔AbsFPS
+```
+
+### Key design properties
+
+- Unit system files have no cross-system dependencies. They may import `si_prefixes`
+  for prefix names but not each other.
+- Bridge files are the only location where cross-system `rules` are declared.
+  Importing a bridge file brings both systems and their rules into scope
+  transitively, so the user imports exactly one file to get a working two-system
+  environment.
+- Gaussian CGS uses `basedim GaussCGS = centimeter gram second;` (three bases,
+  identical to mechanical CGS). The statcoulomb and other Gaussian EM units are
+  declared with fractional exponents (`gram^(1/2) * centimeter^(3/2) / second`),
+  which the `<dim_expr>` grammar and `evalDimResult` already support fully.
 
 ---
 

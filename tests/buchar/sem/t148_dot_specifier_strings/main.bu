@@ -9,7 +9,7 @@ using SI:
     print(en.unit);
     print(en.baseunit);
     print(en.basemag);
-    var ev: electronvolt = 1.0;
+    var ev: energy = 1.0 in electronvolt;
     print(ev.dim);
     print(ev.unit);
 .

@@ -1,0 +1,12 @@
+import gaussian_cgs_units;
+
+# gaussian_cgs_units declares statcoulomb with fractional exponents:
+#   unit statcoulomb = gram^(1/2) * centimeter^(3/2) / second;
+# This test verifies that fractional-exponent unit declarations compile and
+# that variables with those types can be printed.
+using GaussCGS:
+    var q: charge  = 1.;
+    var v: voltage = 1.;
+    print(q);
+    print(v);
+.

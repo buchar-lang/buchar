@@ -1,0 +1,11 @@
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+dim mass   = kilogram;
+dim length = meter;
+
+using SI:
+    var m: mass = 0.5;
+    rebase CGS:
+        print(m);
+    .
+.

@@ -1,0 +1,34 @@
+# abs_fps_si_conv.bu — Bidirectional conversion rules: SI ↔ AbsFPS (absolute)
+# Part of the BUCHAR standard library.
+# Import with: import abs_fps_si_conv;
+# Transitively imports: si_units, abs_fps_units.
+#
+# Exact conversion constants (NIST, IAU 1959 agreement):
+#   1 foot (international) = 0.3048 m  (exact)
+#   1 pound (avoirdupois)  = 0.45359237 kg  (exact)
+#   1 second               = 1 s
+
+module abs_fps_si_conv;
+
+import si_units;
+import abs_fps_units;
+
+# ─── SI → AbsFPS ──────────────────────────────────────────────────────────────
+# Rules express each AbsFPS base unit in terms of SI base units.
+
+rules SI -> AbsFPS:
+    rule foot   = 0.3048      * SI.meter;
+    rule pound  = 0.45359237  * SI.kilogram;
+    rule second = SI.second;
+.
+
+# ─── AbsFPS → SI ──────────────────────────────────────────────────────────────
+# Rules express each SI base unit in terms of AbsFPS base units.
+# 1 meter = (1/0.3048) ft ≈ 3.28083989501 ft
+# 1 kilogram = (1/0.45359237) lb ≈ 2.20462262185 lb
+
+rules AbsFPS -> SI:
+    rule meter     = 3.28083989501  * AbsFPS.foot;
+    rule kilogram  = 2.20462262185  * AbsFPS.pound;
+    rule second    = AbsFPS.second;
+.

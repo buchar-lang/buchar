@@ -1,9 +1,10 @@
 basedim SI = meter kilogram second;
 dim velocity = meter / second;
+dim mass     = kilogram;
 
 using SI:
     let v: velocity = 10.;
-    let m: kilogram = 5.;
+    let m: mass     = 5.;
     print(v);
     print(m);
 .

@@ -1,7 +1,8 @@
 basedim SI  = meter kilogram second;
 basedim CGS = centimeter gram second;
+dim length  = meter;
 
 using SI:
-    let dist: meter = 1.;
+    let dist: length = 1.;
     print(dist);
 .

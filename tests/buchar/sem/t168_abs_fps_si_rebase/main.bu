@@ -1,0 +1,16 @@
+import abs_fps_si_conv;
+
+# abs_fps_units is imported after si_units inside the bridge, so AbsFPS dim
+# names (length=foot, mass=pound, etc.) are active after import.
+using AbsFPS:
+    var d: length = 1.;
+    var m: mass   = 1.;
+    print(d);
+    print(m);
+    rebase SI:
+        print(d);
+        print(m);
+    .
+    print(d);
+    print(m);
+.

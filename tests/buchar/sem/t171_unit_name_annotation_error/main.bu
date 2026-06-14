@@ -1,0 +1,6 @@
+basedim SI = meter kilogram second;
+unit newton = kilogram * meter / second^2;
+
+using SI:
+    var f: newton = 5.;
+.

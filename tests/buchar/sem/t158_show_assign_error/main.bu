@@ -1,5 +1,6 @@
 basedim SI  = meter kilogram second;
 basedim CGS = centimeter gram second;
+dim mass    = kilogram;
 
 rules SI -> CGS:
     rule centimeter = 1/100  * SI.meter;
@@ -8,9 +9,9 @@ rules SI -> CGS:
 .
 
 using SI:
-    var mass: kilogram = 5.;
+    var mass_v: mass = 5.;
 
     show CGS:
-        mass = 7000.;
+        mass_v = 7000.;
     .
 .

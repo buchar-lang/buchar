@@ -1,11 +1,13 @@
 basedim SI = meter kilogram second;
 dim newton = kilogram * meter / second^2;
+dim mass   = kilogram;
+dim length = meter;
 
 using SI:
-    var mass:  kilogram = 5.;
-    var force: newton   = 10.;
-    var dist:  meter    = 3.;
-    print(mass);
+    var mass_v: mass   = 5.;
+    var force:  newton = 10.;
+    var dist:   length = 3.;
+    print(mass_v);
     print(force);
     print(dist);
 .

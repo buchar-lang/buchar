@@ -1,0 +1,6 @@
+1 [foot]
+1 [pound]
+0.3048 [meter]
+0.453592 [kilogram]
+1 [foot]
+1 [pound]

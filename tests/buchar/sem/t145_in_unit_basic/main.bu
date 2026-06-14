@@ -6,12 +6,14 @@ dim joule  = newton * meter;
 unit kilometer    = kilo  * meter;
 unit gram         = milli * kilogram;
 unit electronvolt = 1.602176634e-19 * joule;
+dim length = meter;
+dim mass   = kilogram;
 
 using SI:
-    var d: kilometer = 5000.0 in meter;
-    var m: gram      = 0.5    in kilogram;
-    var energy: joule = 1.0 in electronvolt;
+    var d: length = 5.   in kilometer;
+    var m: mass   = 500. in gram;
+    var u: joule  = 1.0  in electronvolt;
     print(d);
     print(m);
-    print(energy);
+    print(u);
 .

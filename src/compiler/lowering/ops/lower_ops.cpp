@@ -1221,6 +1221,13 @@ static void emit_std_function(LoweringContext& C,
               }
               if (unitName.empty())
                 unitName = ty_i->canonicalName.empty() ? ty_i->name : ty_i->canonicalName;
+              // PU-G1: resolve abstract dim name (e.g. "force") to canonical display
+              // unit (e.g. "newton") via dimCanonicalUnit so print shows the concrete unit.
+              if (C.S) {
+                auto cit = C.S->dimCanonicalUnit.find(unitName);
+                if (cit != C.S->dimCanonicalUnit.end() && !cit->second.empty())
+                  unitName = cit->second;
+              }
               ValueId unitStr = C.B.const_cstr(unitName);
               Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
               (void)C.B.call_v(*qf, {v_i, unitStr}, C.B.typeVoid());
@@ -1265,6 +1272,13 @@ static void emit_std_function(LoweringContext& C,
             }
             if (unitName.empty())
               unitName = argTy->canonicalName.empty() ? argTy->name : argTy->canonicalName;
+            // PU-G1: resolve abstract dim name (e.g. "force") to canonical display
+            // unit (e.g. "newton") via dimCanonicalUnit so print shows the concrete unit.
+            if (C.S) {
+              auto cit = C.S->dimCanonicalUnit.find(unitName);
+              if (cit != C.S->dimCanonicalUnit.end() && !cit->second.empty())
+                unitName = cit->second;
+            }
             ValueId unitStr = C.B.const_cstr(unitName);
             Function* qf = ensure_fn(C, qfn, C.B.typeVoid(), {C.B.typeF64(), strPtrTy});
             (void)C.B.call_v(*qf, {argV, unitStr}, C.B.typeVoid());

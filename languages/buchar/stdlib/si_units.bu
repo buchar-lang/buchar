@@ -1,46 +1,81 @@
-# SIUnits.bu — International System of Units for BUCHAR
+# si_units.bu — International System of Units for BUCHAR
 # Part of the BUCHAR standard library.
-# Import with: import SIUnits;
+# Import with: import si_units;
 
-module SIUnits;
+module si_units;
 
-import SIPrefixes;
+import si_prefixes;
 
 # ─── SI base dimension system ────────────────────────────────────────────────
 
 basedim SI = meter kilogram second ampere kelvin mole candela;
 
-# ─── Named SI coherent derived dimensions ────────────────────────────────────
+# ─── Named SI coherent derived units ─────────────────────────────────────────
+# Declaration order follows dependency: each unit may only reference basedim
+# names or previously declared unit names.
 
 # Mechanics
-dim newton  = kilogram * meter / second^2;
-dim pascal  = newton / meter^2;
-dim joule   = newton * meter;
-dim watt    = joule / second;
+unit newton  = kilogram * meter / second^2;
+unit pascal  = newton / meter^2;
+unit joule   = newton * meter;
+unit watt    = joule / second;
 
 # Electromagnetism
-dim coulomb = ampere * second;
-dim volt    = joule / coulomb;
-dim farad   = coulomb / volt;
-dim ohm     = volt / ampere;
-dim henry   = volt * second / ampere;
-dim tesla   = kilogram / ampere / second^2;
-dim weber   = volt * second;
+unit coulomb = ampere * second;
+unit volt    = joule / coulomb;
+unit farad   = coulomb / volt;
+unit ohm     = volt / ampere;
+unit henry   = volt * second / ampere;
+unit tesla   = kilogram / ampere / second^2;
+unit weber   = volt * second;
 
 # Frequency
-dim hertz   = 1 / second;
+unit hertz   = 1 / second;
 
 # Photometry  (steradian treated as dimensionless: sr = 1)
-dim lumen   = candela;
-dim lux     = candela / meter^2;
+unit lumen   = candela;
+unit lux     = candela / meter^2;
 
 # Ionising radiation and dose
-dim becquerel = hertz;
-dim gray      = joule / kilogram;
-dim sievert   = joule / kilogram;
+unit becquerel = hertz;
+unit gray      = joule / kilogram;
+unit sievert   = joule / kilogram;
 
 # Catalytic activity
-dim katal   = mole / second;
+unit katal   = mole / second;
+
+# ─── Abstract dimension names — SI base quantities ────────────────────────────
+# Use these names in type annotations: var x: length = 1. in meter;
+
+dim length      = meter;
+dim mass        = kilogram;
+dim time        = second;
+dim current     = ampere;
+dim temperature = kelvin;
+dim amount      = mole;
+dim luminosity  = candela;
+
+# ─── Abstract dimension names — SI derived quantities ─────────────────────────
+# Use these names in type annotations: var f: force = 10. in newton;
+
+dim force                = newton;
+dim pressure             = pascal;
+dim energy               = joule;
+dim power                = watt;
+dim charge               = coulomb;
+dim voltage              = volt;
+dim capacitance          = farad;
+dim resistance           = ohm;
+dim inductance           = henry;
+dim magnetic_flux_density = tesla;
+dim magnetic_flux        = weber;
+dim frequency            = hertz;
+dim luminous_flux        = lumen;
+dim illuminance          = lux;
+dim radioactivity        = becquerel;
+dim absorbed_dose        = gray;
+dim dose_equivalent      = sievert;
+dim catalytic_activity   = katal;
 
 # ─── Length ──────────────────────────────────────────────────────────────────
 

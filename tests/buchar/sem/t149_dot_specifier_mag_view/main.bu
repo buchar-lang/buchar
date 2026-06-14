@@ -1,8 +1,9 @@
 basedim SI = meter kilogram second;
 unit kilometer = 1000 * meter;
+dim length = meter;
 
 using SI:
-    var d: kilometer = 3.0;
+    var d: length = 3. in kilometer;
     print(d.dim);
     print(d.unit);
     print(d.baseunit);

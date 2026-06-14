@@ -1,5 +1,7 @@
 basedim SI  = meter kilogram second;
 basedim CGS = centimeter gram second;
+dim mass   = kilogram;
+dim length = meter;
 
 rules SI -> CGS:
     rule centimeter = 1/100  * SI.meter;
@@ -8,17 +10,17 @@ rules SI -> CGS:
 .
 
 using SI:
-    var mass: kilogram = 5.;
-    var dist: meter    = 3.;
+    var mass_v: mass   = 5.;
+    var dist:   length = 3.;
 
-    print(mass);
+    print(mass_v);
     print(dist);
 
     show CGS:
-        print(mass);
+        print(mass_v);
         print(dist);
     .
 
-    print(mass);
+    print(mass_v);
     print(dist);
 .

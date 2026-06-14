@@ -1,10 +1,12 @@
 basedim SI = meter kilogram second ampere kelvin mole candela;
 dim newton = kilogram * meter / second^2;
 dim joule  = newton * meter;
+dim mass   = kilogram;
+dim length = meter;
 
 using SI:
-    let mass: kilogram = 5.;
-    let dist: meter    = 3.;
+    let mass: mass   = 5.;
+    let dist: length = 3.;
     print(mass);
     print(dist);
 .

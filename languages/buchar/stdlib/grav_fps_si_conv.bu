@@ -1,0 +1,36 @@
+# grav_fps_si_conv.bu — Bidirectional conversion rules: SI ↔ GravFPS
+# Part of the BUCHAR standard library.
+# Import with: import grav_fps_si_conv;
+# Transitively imports: si_units, grav_fps_units.
+#
+# Exact base-unit conversions:
+#   1 foot (international)  = 0.3048 m  (exact)
+#   1 slug                  = 14.5939029372 kg
+#                           = 1 lbf·s²/ft = 0.45359237 kg × g_n / 0.3048
+#                           where g_n = 9.80665 m/s² (standard gravity, exact)
+#   1 second                = 1 s
+
+module grav_fps_si_conv;
+
+import si_units;
+import grav_fps_units;
+
+# ─── SI → GravFPS ─────────────────────────────────────────────────────────────
+# Rules express each GravFPS base unit in terms of SI base units.
+
+rules SI -> GravFPS:
+    rule foot   = 0.3048           * SI.meter;
+    rule slug   = 14.5939029372    * SI.kilogram;
+    rule second = SI.second;
+.
+
+# ─── GravFPS → SI ─────────────────────────────────────────────────────────────
+# Rules express each SI base unit in terms of GravFPS base units.
+# 1 meter    = (1/0.3048) ft ≈ 3.28083989501 ft
+# 1 kilogram = (1/14.5939029372) slug ≈ 0.068521765562 slug
+
+rules GravFPS -> SI:
+    rule meter     = 3.28083989501    * GravFPS.foot;
+    rule kilogram  = 0.068521765562   * GravFPS.slug;
+    rule second    = GravFPS.second;
+.

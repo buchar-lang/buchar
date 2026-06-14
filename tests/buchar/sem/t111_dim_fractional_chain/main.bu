@@ -1,11 +1,12 @@
 basedim SI = meter kilogram second;
 dim newton = kilogram * meter / second^2;
-dim hertz = 1 / second;
+dim hertz  = 1 / second;
+dim mass   = kilogram;
 
 using SI:
     # (x^2)^(1/2) must reduce back to x — test chained rational exponents
     let k: newton / meter = 9.;
-    let m: kilogram = 1.;
+    let m: mass    = 1.;
     let omega2: hertz^2 = k / m;
     let omega: hertz = omega2^(1/2);
     # float rational power

@@ -1,0 +1,81 @@
+# cgs_units.bu — Centimetre-Gram-Second (mechanical) unit system for BUCHAR
+# Part of the BUCHAR standard library.
+# Import with: import cgs_units;
+# For SI↔CGS conversion rules: import cgs_si_conv;
+
+module cgs_units;
+
+# ─── CGS base dimension system ───────────────────────────────────────────────
+
+basedim CGS = centimeter gram second;
+
+# ─── CGS coherent derived units ──────────────────────────────────────────────
+# Declaration order follows dependency.
+
+# Mechanics
+unit dyne    = gram * centimeter / second^2;
+unit erg     = dyne * centimeter;
+unit barye   = gram / centimeter / second^2;   # CGS pressure unit (Ba)
+
+# Viscosity
+unit poise   = gram / centimeter / second;     # dynamic viscosity (P)
+unit stokes  = centimeter^2 / second;          # kinematic viscosity (St)
+
+# ─── Abstract dimension names — CGS base quantities ──────────────────────────
+# Use these names in type annotations inside `using CGS:` blocks.
+
+dim length      = centimeter;
+dim mass        = gram;
+dim time        = second;
+
+# ─── Abstract dimension names — CGS derived quantities ───────────────────────
+
+dim force               = dyne;
+dim energy              = erg;
+dim pressure            = barye;
+dim dynamic_viscosity   = poise;
+dim kinematic_viscosity = stokes;
+
+# ─── Length ──────────────────────────────────────────────────────────────────
+
+unit millimeter   = 0.1       * centimeter;
+unit meter        = 100.      * centimeter;
+unit kilometer    = 1e5       * centimeter;
+unit inch         = 2.54      * centimeter;
+unit foot         = 30.48     * centimeter;
+unit yard         = 91.44     * centimeter;
+unit mile         = 160934.4  * centimeter;
+unit angstrom     = 1e-8      * centimeter;
+unit micron       = 1e-4      * centimeter;   # micrometer, traditional CGS name
+
+# ─── Mass ────────────────────────────────────────────────────────────────────
+
+unit milligram    = 0.001     * gram;
+unit kilogram     = 1000.     * gram;
+unit tonne        = 1e6       * gram;
+unit ounce        = 28.349523125 * gram;
+unit pound        = 453.59237 * gram;
+
+# ─── Time ────────────────────────────────────────────────────────────────────
+
+unit millisecond  = 0.001     * second;
+unit microsecond  = 1e-6      * second;
+unit nanosecond   = 1e-9      * second;
+unit minute       = 60.       * second;
+unit hour         = 3600.     * second;
+unit day          = 86400.    * second;
+
+# ─── Force ───────────────────────────────────────────────────────────────────
+
+unit kilodyne     = 1e3       * dyne;
+unit newton       = 1e5       * dyne;
+
+# ─── Energy ──────────────────────────────────────────────────────────────────
+
+unit microerg           = 1e-6      * erg;
+unit millierg           = 1e-3      * erg;
+unit joule              = 1e7       * erg;
+unit calorie            = 4.184e7   * erg;
+unit electronvolt       = 1.602176634e-12 * erg;
+unit kiloelectronvolt   = 1.602176634e-9  * erg;
+unit megaelectronvolt   = 1.602176634e-6  * erg;

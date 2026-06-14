@@ -23,7 +23,8 @@
           "dimVectors",
           "dimScales",
           "dimPrefixes",
-          "conversionRules"
+          "conversionRules",
+          "dimDeclaredNames"
         ]
       }
     ]
@@ -1762,6 +1763,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_validate_typed_decl_type_is_dim"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_validate_static_array_decl"
               }
             }
@@ -1796,6 +1803,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_validate_typed_decl_type_is_dim"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_validate_static_array_decl"
               }
             }
@@ -1819,6 +1832,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_resolve_grouped_value_types"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_typed_decl_type_is_dim"
               }
             }
           ]

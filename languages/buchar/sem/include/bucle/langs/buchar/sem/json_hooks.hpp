@@ -159,6 +159,13 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 // (self-reference).
 void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s);
 
+// BUCHAR-PU-G1: dim-only type annotation enforcement.
+// Fires on VarValueDeclASTNode, LetValueDeclASTNode, GroupedValueDeclASTNode after
+// the type has been resolved. Emits an error when the declared type is a physical
+// quantity whose name was NOT declared with the `dim` keyword (i.e. it is a unit
+// name or a raw basedim name).
+void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s);
+
 } // namespace bucle::langs::buchar::sem
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SEM_JSON_HOOKS_HPP

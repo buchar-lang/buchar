@@ -2,11 +2,13 @@ basedim SI = meter kilogram second;
 dim newton = kilogram * meter / second^2;
 dim joule  = newton * meter;
 dim watt   = joule / second;
+dim length = meter;
+dim time   = second;
 
 using SI:
     let f: newton = 6.;
-    let d: meter  = 3.;
-    let t: second = 2.;
+    let d: length = 3.;
+    let t: time   = 2.;
     let w: joule  = f * d;
     let p: watt   = w / t;
     print(f);

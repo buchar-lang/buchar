@@ -1,0 +1,88 @@
+# gaussian_cgs_units.bu — Gaussian CGS electromagnetic unit system for BUCHAR
+# Part of the BUCHAR standard library.
+# Import with: import gaussian_cgs_units;
+# For SI↔Gaussian CGS conversion rules: import gaussian_cgs_si_conv;
+#
+# Gaussian CGS has three mechanical base dimensions (centimeter, gram, second).
+# Electromagnetic quantities are derived from these via Coulomb's law without
+# an independent charge base: statcoulomb = gram^(1/2) * centimeter^(3/2) / second.
+# The <dim_expr> grammar supports fractional exponents, so these are declared
+# as ordinary `unit` expressions.
+
+module gaussian_cgs_units;
+
+# ─── Gaussian CGS base dimension system ──────────────────────────────────────
+
+basedim GaussCGS = centimeter gram second;
+
+# ─── Mechanical coherent derived units ───────────────────────────────────────
+# Same as mechanical CGS; repeated here so this module is self-contained.
+
+unit dyne    = gram * centimeter / second^2;
+unit erg     = dyne * centimeter;
+unit barye   = gram / centimeter / second^2;
+
+# ─── Gaussian electromagnetic units ──────────────────────────────────────────
+# statcoulomb (statC, esu of charge): the fundamental EM unit.
+# In Gaussian CGS, charge has dimension g^(1/2) * cm^(3/2) * s^(-1).
+# All other Gaussian EM units are derived from statcoulomb with integer
+# exponents once statcoulomb is in scope.
+
+unit statcoulomb  = gram^(1/2) * centimeter^(3/2) / second;   # esu of charge
+unit statampere   = statcoulomb / second;                       # esu of current
+unit statvolt     = erg / statcoulomb;                          # esu of voltage
+unit statfarad    = statcoulomb^2 / erg;                        # esu of capacitance
+unit statohm      = statvolt / statampere;                      # esu of resistance
+unit stathenry    = statvolt * second / statampere;             # esu of inductance
+unit statsiemens  = statampere / statvolt;                      # esu of conductance
+
+# Gaussian magnetic units
+# B field: [G] = g^(1/2) * cm^(-1/2) * s^(-1)  (same dimensions as statvolt/cm)
+unit gauss        = gram^(1/2) / centimeter^(1/2) / second;
+unit oersted      = gram^(1/2) / centimeter^(1/2) / second;    # H field; same dims as gauss
+unit maxwell      = gauss * centimeter^2;                       # magnetic flux (Mx)
+
+# ─── Abstract dimension names — Gaussian CGS base quantities ─────────────────
+
+dim length      = centimeter;
+dim mass        = gram;
+dim time        = second;
+
+# ─── Abstract dimension names — Gaussian CGS derived quantities ──────────────
+
+dim force               = dyne;
+dim energy              = erg;
+dim pressure            = barye;
+dim charge              = statcoulomb;
+dim current             = statampere;
+dim voltage             = statvolt;
+dim capacitance         = statfarad;
+dim resistance          = statohm;
+dim inductance          = stathenry;
+dim magnetic_flux_density = gauss;
+dim magnetic_flux       = maxwell;
+
+# ─── Scaled length and mass aliases ──────────────────────────────────────────
+
+unit millimeter   = 0.1       * centimeter;
+unit meter        = 100.      * centimeter;
+unit kilometer    = 1e5       * centimeter;
+unit angstrom     = 1e-8      * centimeter;
+unit micron       = 1e-4      * centimeter;
+unit milligram    = 0.001     * gram;
+unit kilogram     = 1000.     * gram;
+
+# ─── Time aliases ────────────────────────────────────────────────────────────
+
+unit millisecond  = 0.001     * second;
+unit microsecond  = 1e-6      * second;
+unit nanosecond   = 1e-9      * second;
+unit minute       = 60.       * second;
+unit hour         = 3600.     * second;
+
+# ─── Energy aliases ──────────────────────────────────────────────────────────
+
+unit joule              = 1e7       * erg;
+unit electronvolt       = 1.602176634e-12 * erg;
+unit kiloelectronvolt   = 1.602176634e-9  * erg;
+unit megaelectronvolt   = 1.602176634e-6  * erg;

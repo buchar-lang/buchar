@@ -562,6 +562,12 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
                 s.sem.dimVecKeyToDimName[bk] = dimName;
             // Each base dim is its own canonical unit.
             s.sem.dimCanonicalUnit[dimName] = dimName;
+            // A basedim declaration supersedes any prior unit registration
+            // (e.g. si_units.bu declares "unit gram = milli * kilogram" with
+            // scale 0.001, but cgs_units.bu's "basedim CGS = ... gram ..."
+            // makes gram a scale-free base — erase the stale scale entry so
+            // the PU-A scale-free check does not reject "dim mass = gram".
+            s.sem.dimScales.erase(dimName);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         item->getField("NEXT", next);
@@ -609,6 +615,8 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     dr.canonicalName = dimName;
     s.sem.dimVectors[dimName] = dr.vec;
     s.sem.dimScales[dimName]  = dr.scale;
+    // PU-G1: track dim-keyword declared names for type-annotation enforcement.
+    s.sem.dimDeclaredNames.insert(dimName);
 }
 
 void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {
@@ -1034,6 +1042,50 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
         s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
             "argument to '" + calleeName + "' must be dimensionless; "
             "quantity [" + dimStr(argTy->dimVec) + "] is not allowed"});
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_validate_typed_decl_type_is_dim (PU-G1)
+//
+// Enforces that only names declared with the `dim` keyword may appear as type
+// annotations in var/let declarations.  Using a `unit`-declared name or a raw
+// basedim name as a type annotation is a compile error.
+// Design principle: `dim ABSTRACT = BASE_UNIT;` + `var Q: ABSTRACT = v;` is
+// the fundamental pair; `unit` names are concrete scaled aliases, not abstract
+// quantity categories.
+//
+// Called for: VarValueDeclASTNode, LetValueDeclASTNode, GroupedValueDeclASTNode.
+// Runs after hook_buchar_propagate_name_type / hook_buchar_resolve_grouped_value_types
+// so the TYPE child's resolved type is already available in sem.resolvedType.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    if (!typeNode) return;  // type-inferred declaration — nothing to check
+    auto tit = s.sem.resolvedType.find(typeNode);
+    if (tit == s.sem.resolvedType.end() || !tit->second) return;
+    const ::bucle::sem::Type* t = tit->second;
+    if (t->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+    const std::string& typeName = t->name;
+    // Compound dim-expressions (e.g. kilogram*meter/second^2 inline) yield a
+    // vector-key string as the type name — not in dimVectors as a standalone
+    // key, so they are out of scope of this check.
+    if (!s.sem.dimVectors.count(typeName)) return;
+    // A `dim`-declared name is explicitly permitted.
+    if (s.sem.dimDeclaredNames.count(typeName)) return;
+    // Distinguish unit names (in dimScales) from raw basedim names.
+    if (s.sem.dimScales.count(typeName)) {
+        s.sem.errors.push_back({typeNode->getToken().loc, 1,
+            "'" + typeName + "' is a unit name; only dimension names declared with "
+            "'dim' may be used as a type annotation. "
+            "Declare 'dim ABSTRACT = " + typeName + ";' and use the abstract name."});
+    } else {
+        s.sem.errors.push_back({typeNode->getToken().loc, 1,
+            "'" + typeName + "' is a base dimension name; only dimension names "
+            "declared with 'dim' may be used as a type annotation. "
+            "Declare 'dim ABSTRACT = " + typeName + ";' and use the abstract name."});
     }
 }
 
@@ -2871,6 +2923,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_math_fn_dimensionless_check",
         &hook_buchar_math_fn_dimensionless_check);
+    // BUCHAR-PU-G1: dim-only type annotation enforcement
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_typed_decl_type_is_dim",
+        &hook_buchar_validate_typed_decl_type_is_dim);
 }
 
 } // namespace bucle::langs::buchar::sem

@@ -1,5 +1,81 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/PU-G2 — stdlib naming convention + multi-system unit library
+
+**Commit:** (pending)
+
+**Changes:**
+
+- `docs/languages/buchar/overview/language_overview.md` — New "Naming Conventions" section: snake_case for all identifiers and stdlib file names; uppercase acronym exception for dim-system names (`SI`, `CGS`, `AbsFPS`, `GravFPS`); table of identifier kinds and examples; file-name pattern table for unit-system and bridge files.
+
+- `docs/languages/buchar/physical_units_concept_revised.md` — Section 24 rewritten to reflect the actual implemented stdlib structure and naming (replaced the stale `SIPrefixes.bu`/`BaseSI.bu`/`BaseCGS.bu` plan with the real snake_case file manifest including Gaussian CGS and both FPS variants, plus bridge-file design rationale).
+
+- `languages/buchar/stdlib/SIPrefixes.bu` → `si_prefixes.bu` — Renamed; `module` declaration updated to `si_prefixes`.
+
+- `languages/buchar/stdlib/SIUnits.bu` → `si_units.bu` — Renamed; `module` declaration updated to `si_units`; internal `import SIPrefixes` updated to `import si_prefixes`.
+
+- `tests/buchar/sem/t58_import_basesi/main.bu`, `t159_stdlib_prefix_import/main.bu`, `t160_stdlib_unit_import/main.bu`, `t161_stdlib_unit_chains/main.bu`, `t162_stdlib_unit_pressure/main.bu`, `t163_stdlib_unit_in_specifier/main.bu` — Import statements updated to `import si_units;` / `import si_prefixes;`.
+
+- `languages/buchar/stdlib/cgs_units.bu` — New file. `basedim CGS = centimeter gram second;` with dyne, erg, barye, poise, stokes as coherent derived units; abstract dim names (length, mass, time, force, energy, pressure, dynamic_viscosity, kinematic_viscosity); scaled length/mass/time/force/energy aliases.
+
+- `languages/buchar/stdlib/gaussian_cgs_units.bu` — New file. `basedim GaussCGS = centimeter gram second;` (3-base, not 4). statcoulomb declared with fractional exponents (`gram^(1/2) * centimeter^(3/2) / second`), exploiting the already-implemented `<dim_expr>` rational exponent grammar. Full Gaussian EM unit chain: statampere, statvolt, statfarad, statohm, stathenry, statsiemens, gauss, oersted, maxwell. Abstract dim names for all Gaussian quantities.
+
+- `languages/buchar/stdlib/abs_fps_units.bu` — New file. `basedim AbsFPS = foot pound second;` (absolute FPS; pound = pound-mass, coherent force = poundal). Full length/mass/time/force/energy aliases including pound-force and BTU for cross-reference.
+
+- `languages/buchar/stdlib/grav_fps_units.bu` — New file. `basedim GravFPS = foot slug second;` (gravitational FPS; coherent force = pound-force). Full length/mass/time/force/energy/pressure aliases; psi declared after inch to respect dependency order.
+
+- `languages/buchar/stdlib/cgs_si_conv.bu` — New bridge file. `rules SI -> CGS` and `rules CGS -> SI`.
+
+- `languages/buchar/stdlib/gaussian_cgs_si_conv.bu` — New bridge file. `rules SI -> GaussCGS` and `rules GaussCGS -> SI`. statcoulomb factor = 3.33564095e-10 (= 10/c in SI units). Ampere reverse factor = 2.99792458e9 (= c/10).
+
+- `languages/buchar/stdlib/abs_fps_si_conv.bu` — New bridge file. `rules SI -> AbsFPS` and `rules AbsFPS -> SI`. Exact NIST conversion constants (1 foot = 0.3048 m, 1 pound = 0.45359237 kg).
+
+- `languages/buchar/stdlib/grav_fps_si_conv.bu` — New bridge file. `rules SI -> GravFPS` and `rules GravFPS -> SI`. 1 slug = 14.5939029372 kg (derived from g_n = 9.80665 m/s² and the foot/pound exact values).
+
+- `languages/buchar/stdlib/cgs_abs_fps_conv.bu` — New bridge file. Direct `rules CGS -> AbsFPS` and `rules AbsFPS -> CGS` without SI dependency. 1 foot = 30.48 cm, 1 pound = 453.59237 g (both exact).
+
+- `languages/buchar/stdlib/cgs_grav_fps_conv.bu` — New bridge file. Direct `rules CGS -> GravFPS` and `rules GravFPS -> CGS`. 1 slug = 14593.9029372 g.
+
+- `languages/buchar/stdlib/abs_fps_grav_fps_conv.bu` — New bridge file. Direct `rules AbsFPS -> GravFPS` and `rules GravFPS -> AbsFPS`. 1 slug = 32.17404855643 lb (= g_n in ft/s² units).
+
+**Validated:** Dev and stable release presets built clean; `python tests/harness/python/run_sem.py` reported OK (150/150 cases, dynamic == hardcoded) after both builds.
+
+**Remaining risk:** New stdlib files are present but no tests exercise them yet. Import resolution, fractional-exponent unit declarations, and cross-system bridge rules should be exercised by new test cases before considering these files production-validated.
+
+---
+
+## BUCHAR/PU-G1 — Abstract dimension names + dim-only type annotation enforcement
+
+**Commit:** (pending)
+
+**Changes:**
+
+- `include/bucle/compiler/sem/context.hpp` — Added `std::unordered_set<std::string> dimDeclaredNames` field to `sem::Context`. Tracks names declared with the `dim` keyword only; used as the discriminant for the new type-annotation enforcement check.
+
+- `languages/buchar/sem/src/json_hooks.cpp` — `hook_buchar_declare_dim` now inserts the dim name into `sem.dimDeclaredNames`. New hook `hook_buchar_validate_typed_decl_type_is_dim` checks that any TYPE child of `VarValueDeclASTNode`, `LetValueDeclASTNode`, or `GroupedValueDeclASTNode` is a `dim`-declared name; emits an error if a `unit` name or raw `basedim` name is used as a type annotation. Compound-expression types bypass the check (guard: name not found as standalone key in `dimVectors`).
+
+- `languages/buchar/sem/include/bucle/langs/buchar/sem/json_hooks.hpp` — Declaration for `hook_buchar_validate_typed_decl_type_is_dim` added.
+
+- `languages/buchar/sem/buchar_sem.json` — `"dimDeclaredNames"` added to `preserveContextFields`. `hook_buchar_validate_typed_decl_type_is_dim` registered in the `resolve_types` band on `VarValueDeclASTNode`, `LetValueDeclASTNode`, and `GroupedValueDeclASTNode` (fires after `hook_buchar_propagate_name_type` so the type is already resolved).
+
+- `src/compiler/sem/execution.cpp` — Added `result.sem.dimDeclaredNames = std::move(pre.dimDeclaredNames);` to the bridge-pass transfer block (P1/P2 parity rule).
+
+- `src/compiler/sem/interpreter.cpp` — Added `dimDeclaredNames` to the P2 save/restore block around `interpretSemanticPackage`'s `sem = {}` reset.
+
+- `src/compiler/lowering/ops/lower_ops.cpp` — Two print sites (multi-arg noeol path and legacy single-arg path) now perform a `dimCanonicalUnit` lookup after resolving `unitName` from the argument type. This maps abstract dim names (e.g. `"force"`) to their canonical concrete unit names (e.g. `"newton"`) so `print(f)` where `f: force` displays `10 [newton]` rather than `10 [force]`.
+
+- `languages/buchar/stdlib/SIUnits.bu` — Full restructure. All 18 previously `dim`-declared derived quantities changed to `unit` declarations in cascade dependency order (newton → pascal → joule → watt → coulomb → volt → farad → ohm → henry → tesla → weber → hertz → lumen → lux → becquerel → gray → sievert → katal). Added 7 abstract `dim` declarations for SI base quantities (`length`, `mass`, `time`, `current`, `temperature`, `amount`, `luminosity`) and 18 abstract `dim` declarations for derived quantities (`force`, `pressure`, `energy`, `power`, `charge`, `voltage`, `capacitance`, `resistance`, `inductance`, `magnetic_flux_density`, `magnetic_flux`, `frequency`, `luminous_flux`, `illuminance`, `radioactivity`, `absorbed_dose`, `dose_equivalent`, `catalytic_activity`).
+
+- **~40 test source files updated** — All tests with physical quantity type annotations revised to use abstract `dim` names (`mass`, `length`, `force`, etc.) instead of raw `basedim` or `unit` names. Tests with local dim declarations changed from `dim newton = ...;` to `unit newton = ...; dim force = newton;` pattern.
+
+- **~20 test golden files updated** — Stdout goldens revised where SI-base stored values differ from previously scaled values; error goldens revised for new type-name references, line/column shifts caused by added `dim` declarations.
+
+**Validated:** `cmake --build --preset "build-clang-cl-release-(buchar/dev)"` succeeded; `python tests/harness/python/run_sem.py` reported OK (all 150 test cases, dynamic == hardcoded).
+
+**Remaining risk:** Stable preset (`clang-cl-release (buchar/stable)`) not validated in this session; `run_compile.py` not run. Validate both before submission.
+
+---
+
 ## BUCHAR-PU/F — Standard library `unit` declarations
 
 **Commit:** (pending)
