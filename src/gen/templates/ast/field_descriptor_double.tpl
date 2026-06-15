@@ -4,7 +4,10 @@
             {{FIELD_REF}} = std::stod(txt);
         },
         [](void* obj, std::string& out) -> bool {
-            out = std::to_string({{FIELD_REF}});
+            char _buf[32];
+            auto [_p, _ec] = std::to_chars(_buf, _buf + sizeof(_buf), static_cast<double>({{FIELD_REF}}));
+            *_p = '\0';
+            out = _buf;
             return true;
         },
         [](void* obj, void* vptr) {

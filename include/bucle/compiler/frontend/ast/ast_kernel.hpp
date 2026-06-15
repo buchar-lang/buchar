@@ -109,6 +109,15 @@ public:
                 if constexpr(std::is_same_v<T, std::string>) {
                     return setFieldStr(keyL, value);            // pass lowercase key
                 } else if constexpr(std::is_arithmetic_v<T>) {
+                    // For double fields, bypass the std::to_string round-trip:
+                    // std::to_string uses "%.6f" which loses significant digits
+                    // for small values (e.g. 3.33564095e-3 → "0.003336").
+                    if constexpr(std::is_same_v<T, double>) {
+                        if (f.role == FieldRole::Scalar) {
+                            f.setterAny((void*)this, (void*)std::addressof(value));
+                            return true;
+                        }
+                    }
                     return setFieldStr(keyL, std::to_string(value));
                 } else {
                     f.setterAny((void*)this, (void*)std::addressof(value));
@@ -129,6 +138,19 @@ public:
                 return getFieldStr(keyL, out);                  // pass lowercase key
             }
             else if constexpr(std::is_arithmetic_v<T>) {
+                // For double fields, bypass the std::to_string round-trip:
+                // getterStr calls std::to_string which uses "%.6f" and loses
+                // significant digits for small values (e.g. 3.33564095e-3 →
+                // "0.003336"). Read the stored double directly via getterAny.
+                if constexpr(std::is_same_v<T, double>) {
+                    if (f.role == FieldRole::Scalar) {
+                        void* rawPtr = nullptr;
+                        if (f.getterAny(const_cast<BaseASTNode*>(this), rawPtr) && rawPtr) {
+                            out = *static_cast<double*>(rawPtr);
+                            return true;
+                        }
+                    }
+                }
                 std::string tmp;
                 if (!getFieldStr(keyL, tmp)) return false;
                 if constexpr(std::is_integral_v<T>)

@@ -7,6 +7,7 @@
 #include <bucle/langs/bubas/ast/bubas_arithmetics.hpp>
 #include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
+#include <charconv>
 #include <cstdlib>
 #include <memory>
 #include <string>

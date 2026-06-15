@@ -7,6 +7,7 @@
 #include <bucle/langs/pascalli/ast/pascalli_values.hpp>
 #include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
+#include <charconv>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -68,7 +69,10 @@ void NumberASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescript
             static_cast<NumberASTNode*>(obj)->value = std::stod(txt);
         },
         [](void* obj, std::string& out) -> bool {
-            out = std::to_string(static_cast<NumberASTNode*>(obj)->value);
+            char _buf[32];
+            auto [_p, _ec] = std::to_chars(_buf, _buf + sizeof(_buf), static_cast<double>(static_cast<NumberASTNode*>(obj)->value));
+            *_p = '\0';
+            out = _buf;
             return true;
         },
         [](void* obj, void* vptr) {

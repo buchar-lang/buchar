@@ -7,6 +7,7 @@
 #include <bucle/langs/buchar/ast/buchar_expressions.hpp>
 #include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
+#include <charconv>
 #include <cstdlib>
 #include <memory>
 #include <string>

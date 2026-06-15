@@ -7,6 +7,7 @@
 #include <bucle/langs/buchar/ast/buchar_literals.hpp>
 #include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
+#include <charconv>
 #include <cstdlib>
 #include <memory>
 #include <string>
@@ -24,7 +25,10 @@ void NumberLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
             static_cast<NumberLiteralASTNode*>(obj)->value = std::stod(txt);
         },
         [](void* obj, std::string& out) -> bool {
-            out = std::to_string(static_cast<NumberLiteralASTNode*>(obj)->value);
+            char _buf[32];
+            auto [_p, _ec] = std::to_chars(_buf, _buf + sizeof(_buf), static_cast<double>(static_cast<NumberLiteralASTNode*>(obj)->value));
+            *_p = '\0';
+            out = _buf;
             return true;
         },
         [](void* obj, void* vptr) {

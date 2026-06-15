@@ -392,6 +392,7 @@ std::string emit_source(const Spec& spec,
          {{"FILE_PATH", relPath}, {"ACRONYM", opt.acronym}});
   os << "#include <bucle/langs/" << spec.language << "/ast/" << batch.name << ".hpp>\n";
   os << "#include <bucle/compiler/frontend/ast/ast_registry.hpp>\n\n";
+  os << "#include <charconv>\n";
   os << "#include <cstdlib>\n";
   os << "#include <memory>\n";
   os << "#include <string>\n";

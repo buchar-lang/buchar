@@ -7,6 +7,7 @@
 #include <bucle/langs/pascalli/ast/pascalli_conditionals.hpp>
 #include <bucle/compiler/frontend/ast/ast_registry.hpp>
 
+#include <charconv>
 #include <cstdlib>
 #include <memory>
 #include <string>

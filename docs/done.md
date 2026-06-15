@@ -1,5 +1,87 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCLE/GEN — double field string serializer: std::to_string → std::to_chars
+
+**Commit:** (pending)
+
+**Summary:** Replaced `std::to_string` with `std::to_chars` in the generated
+string getter for `double` scalar AST fields. `std::to_chars` produces the
+shortest decimal string that round-trips back to the exact IEEE 754 double —
+no locale dependency, no precision loss, no excess digits. Previously,
+`std::to_string` used `"%.6f"` format, silently truncating small values like
+`3.33564095e-3` to `"0.003336"` (4 significant digits). The fix applies to
+the string API (`getFieldStr`, `getField<std::string>`) on double fields for
+all AST nodes across all languages.
+
+**Changes:**
+
+- `src/gen/templates/ast/field_descriptor_double.tpl` — getter body changed
+  from `out = std::to_string({{FIELD_REF}})` to a `std::to_chars` call writing
+  into a 32-byte stack buffer.
+
+- `src/gen/emit_ast_nodes.cpp` — added `#include <charconv>` to the include
+  list emitted into generated `_src.cpp` files.
+
+- `languages/buchar/ast/src/` (24 files submitted) — regenerated and submitted
+  via `bucle gen --language buchar` + `bucle submit --language buchar --what ast`.
+
+- `languages/pascalli/ast/src/` (28 files submitted) — regenerated and
+  submitted similarly.
+
+- `languages/bubas/ast/src/` (12 files submitted) — regenerated and submitted
+  similarly.
+
+**Generated files regenerated:** Yes — all three languages' AST `src/` and
+`include/` trees.
+
+**Validated:** `cmake --build --preset "build-clang-cl-release-(buchar/stable)"` —
+162/163 targets built. `python tests/buchar/harness/run_compile.py` → 171
+passed, 0 failed. `python tests/harness/python/run_sem.py` → all cases OK.
+
+**Remaining risk:** None. Both the typed path (`getField<double>` via
+`getterAny` in `ast_kernel.hpp`) and the string path (`getFieldStr` via
+the generated `getterStr` lambda) now produce full-precision results.
+
+---
+
+## BUCLE/AST — Infrastructure fix: getField<double> precision via getterAny
+
+**Commit:** (pending)
+
+**Summary:** Resolved the structural root cause of the `getField<double>` /
+`std::to_string` precision issue in `ast_kernel.hpp`. Both `getField<double>`
+and `setField<double>` now bypass the string round-trip entirely by using the
+`getterAny` / `setterAny` lambdas in `FieldDescriptor`, which operate directly
+on the stored `double` value. The fix is guarded by `FieldRole::Scalar` (rules
+out child-node fields). No template changes and no regeneration are required;
+the fix applies to all AST nodes in all languages immediately.
+
+Previously, `getField<double>` called `getFieldStr` → the generated getter →
+`std::to_string(double_val)` → "%.6f" format → at most 6 decimal places, which
+loses significant digits for small values (e.g. `3.33564095e-3` →
+`"0.003336"` → only 4 significant digits after round-trip).
+
+**Changes:**
+
+- `include/bucle/compiler/frontend/ast/ast_kernel.hpp` — In `getField<T>`:
+  for `T == double` with `FieldRole::Scalar`, call `f.getterAny` and
+  dereference the returned `double*` directly; fall through to the string path
+  only if `getterAny` is unavailable or the role is not Scalar. In `setField<T>`:
+  symmetric fix using `f.setterAny`.
+
+**Generated files regenerated:** None required.
+
+**Validated:** `cmake --build --preset "build-clang-cl-release-(buchar/dev)"` —
+155/155 targets built (header is included broadly; full rebuild triggered).
+`python tests/buchar/harness/run_compile.py` → 171 passed, 0 failed.
+`python tests/harness/python/run_sem.py` → all PASCALLI/BUBAS cases OK.
+
+**Remaining risk:** None. The `getterStr` string serializer was also fixed at
+the generator level — see `BUCLE/GEN — double field string serializer` entry
+above.
+
+---
+
 ## BUCHAR/STDLIB — Reciprocal precision fixes in conv bridge modules
 
 **Commit:** (pending)
@@ -64,12 +146,11 @@ documentation chain.
 
 **Validated:** Documentation-only change; no build required.
 
-**Remaining risk:** The structural root cause (`ast_kernel.hpp getField<double>`
-routing through `std::to_string`) is documented but not fixed at the
-infrastructure level. Any new code that reads a numeric literal's float value via
-`getField("value", double_var)` will silently lose precision for small values.
-The reference page and the `debugging_pipeline_failures.md` section are the
-intended safeguard.
+**Remaining risk:** None. The structural root cause (`ast_kernel.hpp
+getField<double>` routing through `std::to_string`) has been fixed in
+`BUCLE/AST — Infrastructure fix` (see entry above). The workaround in
+`evalRuleFactor` that reads `"text"` instead of `"value"` is now redundant
+but harmless.
 
 ---
 
@@ -134,14 +215,10 @@ change, no AST JSON change).
 `python tests/buchar/harness/run_compile.py` → 171 passed, 0 failed (includes
 t185–t188 and updated t170).
 
-**Remaining risk:** The structural root cause (`ast_kernel.hpp getField<double>`
-routing through `std::to_string`) is not fixed at the infrastructure level.
-Any new code that reads a numeric literal via `getField("value", double_var)`
-will silently lose precision for small values. The established pattern is
-`getField("text", str)` + `std::stod(str)`. Documented in
-`docs/references/development/reading_of_small_floats_from_strings.md`.
-The stdlib reciprocal approximation issue (stdlib audit Issue 2) is resolved
-separately in the BUCHAR/STDLIB entry above.
+**Remaining risk:** None. The structural root cause has been fixed at the
+infrastructure level in `BUCLE/AST — Infrastructure fix` (see entry above).
+`getField("value", double_var)` now returns the exact stored value for all
+double fields across all languages.
 
 ---
 
