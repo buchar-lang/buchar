@@ -396,7 +396,26 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
 
         // Follow result
         if (matchResult == 0) {
-            s = s->altNode;              // try alternative
+            // When a nonterminal has no alternative, record a rule-level mismatch so the
+            // reported error bubbles to the shallowest failing rule — mirroring the generated
+            // hardcoded parser's rememberMismatch(-1, N.expected, ruleName) call.
+            if (s->isNonterminal() && !s->altNode && s->nonterminalSymbol) {
+                const int depthNow = static_cast<int>(ruleStack_.size());
+                const auto& nt = peek();
+                const uint64_t seqNow = nt.seq;
+                if (!pendingErr_.has || farther(nt, seqNow, depthNow, pendingErr_)) {
+                    pendingErr_.has       = true;
+                    pendingErr_.loc       = nt.loc;
+                    pendingErr_.gotSeq    = seqNow;
+                    pendingErr_.gotId     = nt.id;
+                    pendingErr_.gotLexeme = nt.lexeme;
+                    pendingErr_.expected  = "<" + s->nonterminalSymbol->ruleName + ">";
+                    pendingErr_.atRule    = targetRule->ruleName;
+                    pendingErr_.ruleDepth = depthNow;
+                    pendingErr_.width     = int(std::max<size_t>(1, nt.lexeme.size()));
+                }
+            }
+            s = s->altNode;              // try alternative (null if none)
         } else if (matchResult == 1) {
             s = s->nextNode;             // continue the sequence
         } else {
@@ -502,6 +521,11 @@ bool CodeParser::parseCode(const std::string& programPath) {
                 msg += " While matching rule: " + pendingErr_.atRule + ".";
             }
             ErrorAt(pendingErr_.loc, pendingErr_.width, msg, /*code*/ 21);
+            // Match the generated hardcoded parser's reportFailure() "got token" line.
+            std::cerr << "  got token: id=" << pendingErr_.gotId;
+            if (!pendingErr_.gotLexeme.empty())
+                std::cerr << ", lexeme='" << pendingErr_.gotLexeme << "'";
+            std::cerr << '\n';
         } else {
             // Generic fallback
             Error("Program has a syntax error.", /*code*/ 2);
