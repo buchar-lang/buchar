@@ -78,7 +78,7 @@ static const _Node_dim_atom g_nodes_dim_atom[] = {
   { 1, 1004, -1, 1, g_code_dim_atom_0, (int)(sizeof(g_code_dim_atom_0)/sizeof(g_code_dim_atom_0[0])), -1, nullptr },
   { 1, 1003, -1, 2, g_code_dim_atom_1, (int)(sizeof(g_code_dim_atom_1)/sizeof(g_code_dim_atom_1[0])), -1, nullptr },
   { 1, 2000, 3, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 4, -1, nullptr, 0, 5, "<dim_expr>" },
+  { 2, 0, 4, -1, nullptr, 0, 6, "<dim_expr>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -106,7 +106,7 @@ int BucharParser::parse_dim_atom() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 5: mr = this->parse_dim_expr(); break;
+          case 6: mr = this->parse_dim_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -187,9 +187,9 @@ struct _Node_dim_expr {
 	const char* expected; 
 };
 static const _Node_dim_expr g_nodes_dim_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 24, "<dim_power>" },
-  { 2, 0, 2, 3, nullptr, 0, 7, "<dim_mul_op>" },
-  { 2, 0, 1, -1, g_code_dim_expr_2, (int)(sizeof(g_code_dim_expr_2)/sizeof(g_code_dim_expr_2[0])), 24, "<dim_power>" },
+  { 2, 0, 1, -1, nullptr, 0, 25, "<dim_power>" },
+  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>" },
+  { 2, 0, 1, -1, g_code_dim_expr_2, (int)(sizeof(g_code_dim_expr_2)/sizeof(g_code_dim_expr_2[0])), 25, "<dim_power>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -217,8 +217,8 @@ int BucharParser::parse_dim_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 24: mr = this->parse_dim_power(); break;
-          case 7: mr = this->parse_dim_mul_op(); break;
+          case 25: mr = this->parse_dim_power(); break;
+          case 8: mr = this->parse_dim_mul_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -387,7 +387,7 @@ struct _Node_dim_rat_atom {
 static const _Node_dim_rat_atom g_nodes_dim_rat_atom[] = {
   { 1, 1003, -1, 1, g_code_dim_rat_atom_0, (int)(sizeof(g_code_dim_rat_atom_0)/sizeof(g_code_dim_rat_atom_0[0])), -1, nullptr },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 15, "<dim_rat_expr>" },
+  { 2, 0, 3, -1, nullptr, 0, 16, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -415,7 +415,7 @@ int BucharParser::parse_dim_rat_atom() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_dim_rat_expr(); break;
+          case 16: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -496,9 +496,9 @@ struct _Node_dim_rat_expr {
 	const char* expected; 
 };
 static const _Node_dim_rat_expr g_nodes_dim_rat_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 17, "<dim_rat_term>" },
-  { 2, 0, 2, 3, nullptr, 0, 11, "<dim_rat_add_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 17, "<dim_rat_term>" },
+  { 2, 0, 1, -1, nullptr, 0, 18, "<dim_rat_term>" },
+  { 2, 0, 2, 3, nullptr, 0, 12, "<dim_rat_add_op>" },
+  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 18, "<dim_rat_term>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -526,8 +526,8 @@ int BucharParser::parse_dim_rat_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 17: mr = this->parse_dim_rat_term(); break;
-          case 11: mr = this->parse_dim_rat_add_op(); break;
+          case 18: mr = this->parse_dim_rat_term(); break;
+          case 12: mr = this->parse_dim_rat_add_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -601,8 +601,8 @@ struct _Node_dim_rat_unary {
 };
 static const _Node_dim_rat_unary g_nodes_dim_rat_unary[] = {
   { 1, 2004, 1, 2, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 10, "<dim_rat_atom>" },
-  { 2, 0, -1, -1, nullptr, 0, 10, "<dim_rat_atom>" },
+  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 11, "<dim_rat_atom>" },
+  { 2, 0, -1, -1, nullptr, 0, 11, "<dim_rat_atom>" },
 };
 
 int BucharParser::parse_dim_rat_unary() {
@@ -629,7 +629,7 @@ int BucharParser::parse_dim_rat_unary() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 10: mr = this->parse_dim_rat_atom(); break;
+          case 11: mr = this->parse_dim_rat_atom(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -820,9 +820,9 @@ struct _Node_dim_rat_term {
 	const char* expected; 
 };
 static const _Node_dim_rat_term g_nodes_dim_rat_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 12, "<dim_rat_unary>" },
-  { 2, 0, 2, 3, nullptr, 0, 7, "<dim_mul_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 12, "<dim_rat_unary>" },
+  { 2, 0, 1, -1, nullptr, 0, 13, "<dim_rat_unary>" },
+  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>" },
+  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 13, "<dim_rat_unary>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -850,8 +850,8 @@ int BucharParser::parse_dim_rat_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 12: mr = this->parse_dim_rat_unary(); break;
-          case 7: mr = this->parse_dim_mul_op(); break;
+          case 13: mr = this->parse_dim_rat_unary(); break;
+          case 8: mr = this->parse_dim_mul_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1040,7 +1040,7 @@ struct _Node_dim_pow_neg_rhs {
 static const _Node_dim_pow_neg_rhs g_nodes_dim_pow_neg_rhs[] = {
   { 1, 1003, -1, 1, g_code_dim_pow_neg_rhs_0, (int)(sizeof(g_code_dim_pow_neg_rhs_0)/sizeof(g_code_dim_pow_neg_rhs_0[0])), -1, nullptr },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 15, "<dim_rat_expr>" },
+  { 2, 0, 3, -1, nullptr, 0, 16, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, g_code_dim_pow_neg_rhs_3, (int)(sizeof(g_code_dim_pow_neg_rhs_3)/sizeof(g_code_dim_pow_neg_rhs_3[0])), -1, "')'" },
 };
 
@@ -1068,7 +1068,7 @@ int BucharParser::parse_dim_pow_neg_rhs() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 15: mr = this->parse_dim_rat_expr(); break;
+          case 16: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1209,9 +1209,9 @@ struct _Node_dim_pow_rhs {
 static const _Node_dim_pow_rhs g_nodes_dim_pow_rhs[] = {
   { 1, 1003, -1, 1, g_code_dim_pow_rhs_0, (int)(sizeof(g_code_dim_pow_rhs_0)/sizeof(g_code_dim_pow_rhs_0[0])), -1, nullptr },
   { 1, 2004, 2, 3, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, nullptr, 0, 19, "<dim_pow_neg_rhs>" },
+  { 2, 0, -1, -1, nullptr, 0, 20, "<dim_pow_neg_rhs>" },
   { 1, 2000, 4, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 5, -1, nullptr, 0, 15, "<dim_rat_expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 16, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, g_code_dim_pow_rhs_5, (int)(sizeof(g_code_dim_pow_rhs_5)/sizeof(g_code_dim_pow_rhs_5[0])), -1, "')'" },
 };
 
@@ -1239,8 +1239,8 @@ int BucharParser::parse_dim_pow_rhs() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 19: mr = this->parse_dim_pow_neg_rhs(); break;
-          case 15: mr = this->parse_dim_rat_expr(); break;
+          case 20: mr = this->parse_dim_pow_neg_rhs(); break;
+          case 16: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1273,7 +1273,7 @@ struct _Node_dim_power {
 static const _Node_dim_power g_nodes_dim_power[] = {
   { 2, 0, 1, -1, nullptr, 0, 3, "<dim_atom>" },
   { 1, 2006, 2, 3, nullptr, 0, -1, "'^'" },
-  { 2, 0, 1, -1, nullptr, 0, 21, "<dim_pow_rhs>" },
+  { 2, 0, 1, -1, nullptr, 0, 22, "<dim_pow_rhs>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -1302,7 +1302,7 @@ int BucharParser::parse_dim_power() {
         int mr = 0;
         switch (N.calleeTag) {
           case 3: mr = this->parse_dim_atom(); break;
-          case 21: mr = this->parse_dim_pow_rhs(); break;
+          case 22: mr = this->parse_dim_pow_rhs(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

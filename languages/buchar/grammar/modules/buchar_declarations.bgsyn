@@ -147,8 +147,8 @@
 // ── module lifecycle blocks ───────────────────────────────────────────────────
 // initialization: <stmts> .   — runs once when the module is first imported.
 // finalization:   <stmts> .   — runs once when the program shuts down.
-// Legal only inside module-declared files (enforced in semantic analysis, not
-// the grammar — see BucharModuleResolutionPass).
+// Empty body is valid. Legal only inside module-declared files (enforced in
+// semantic analysis, not the grammar — see BucharModuleResolutionPass).
 
 <initialization_block> =
     'initialization' : {

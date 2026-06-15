@@ -24,7 +24,7 @@ struct _Node_return_stmt {
 };
 static const _Node_return_stmt g_nodes_return_stmt[] = {
   { 1, 2067, 1, -1, nullptr, 0, -1, "'return'" },
-  { 2, 0, -1, -1, nullptr, 0, 13, "<return_stmt_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 14, "<return_stmt_tail>" },
 };
 
 int BucharParser::parse_return_stmt() {
@@ -51,7 +51,7 @@ int BucharParser::parse_return_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_return_stmt_tail(); break;
+          case 14: mr = this->parse_return_stmt_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -155,8 +155,8 @@ static const _Node_return_stmt_tail g_nodes_return_stmt_tail[] = {
   { 1, 2010, 1, 2, nullptr, 0, -1, "'void'" },
   { 1, 2068, -1, -1, g_code_return_stmt_tail_1, (int)(sizeof(g_code_return_stmt_tail_1)/sizeof(g_code_return_stmt_tail_1[0])), -1, "';'" },
   { 1, 2068, -1, 3, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), -1, "';'" },
-  { 2, 0, 4, -1, nullptr, 0, 35, "<expr>" },
-  { 2, 0, 5, -1, nullptr, 0, 41, "<return_tail>" },
+  { 2, 0, 4, -1, nullptr, 0, 36, "<expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 42, "<return_tail>" },
   { 1, 2068, -1, -1, g_code_return_stmt_tail_5, (int)(sizeof(g_code_return_stmt_tail_5)/sizeof(g_code_return_stmt_tail_5[0])), -1, "';'" },
 };
 
@@ -184,8 +184,8 @@ int BucharParser::parse_return_stmt_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 41: mr = this->parse_return_tail(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 42: mr = this->parse_return_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -433,9 +433,9 @@ struct _Node_return_tail {
 };
 static const _Node_return_tail g_nodes_return_tail[] = {
   { 1, 2007, 1, 5, g_code_return_tail_0, (int)(sizeof(g_code_return_tail_0)/sizeof(g_code_return_tail_0[0])), -1, "','" },
-  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 35, "<expr>" },
+  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 36, "<expr>" },
   { 1, 2007, 3, 4, nullptr, 0, -1, "','" },
-  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 35, "<expr>" },
+  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 36, "<expr>" },
   { 0, 0, -1, -1, g_code_return_tail_4, (int)(sizeof(g_code_return_tail_4)/sizeof(g_code_return_tail_4[0])), -1, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -464,7 +464,7 @@ int BucharParser::parse_return_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
+          case 36: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -580,13 +580,13 @@ struct _Node_if_stmt {
 };
 static const _Node_if_stmt g_nodes_if_stmt[] = {
   { 1, 2069, 1, -1, nullptr, 0, -1, "'if'" },
-  { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, 5, -1, g_code_if_stmt_4, (int)(sizeof(g_code_if_stmt_4)/sizeof(g_code_if_stmt_4[0])), -1, "'.'" },
   { 1, 2070, 6, 9, nullptr, 0, -1, "'else'" },
   { 1, 2052, 7, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 8, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 8, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, 5, -1, g_code_if_stmt_8, (int)(sizeof(g_code_if_stmt_8)/sizeof(g_code_if_stmt_8[0])), -1, "'.'" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -615,8 +615,8 @@ int BucharParser::parse_if_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -892,9 +892,9 @@ struct _Node_while_stmt {
 };
 static const _Node_while_stmt g_nodes_while_stmt[] = {
   { 1, 2071, 1, -1, nullptr, 0, -1, "'while'" },
-  { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, -1, -1, g_code_while_stmt_4, (int)(sizeof(g_code_while_stmt_4)/sizeof(g_code_while_stmt_4[0])), -1, "'.'" },
 };
 
@@ -922,8 +922,8 @@ int BucharParser::parse_while_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1047,11 +1047,11 @@ struct _Node_for_stmt {
 };
 static const _Node_for_stmt g_nodes_for_stmt[] = {
   { 1, 2072, 1, -1, nullptr, 0, -1, "'for'" },
-  { 2, 0, 2, -1, g_code_for_stmt_1, (int)(sizeof(g_code_for_stmt_1)/sizeof(g_code_for_stmt_1[0])), 28, "<ident>" },
+  { 2, 0, 2, -1, g_code_for_stmt_1, (int)(sizeof(g_code_for_stmt_1)/sizeof(g_code_for_stmt_1[0])), 29, "<ident>" },
   { 1, 2073, 3, -1, nullptr, 0, -1, "'in'" },
-  { 2, 0, 4, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 4, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2052, 5, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 6, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 6, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, -1, -1, g_code_for_stmt_6, (int)(sizeof(g_code_for_stmt_6)/sizeof(g_code_for_stmt_6[0])), -1, "'.'" },
 };
 
@@ -1079,9 +1079,9 @@ int BucharParser::parse_for_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 28: mr = this->parse_ident(); break;
-          case 35: mr = this->parse_expr(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 29: mr = this->parse_ident(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1753,33 +1753,33 @@ struct _Node_ident_led_fork {
 };
 static const _Node_ident_led_fork g_nodes_ident_led_fork[] = {
   { 1, 2032, 1, 3, nullptr, 0, -1, "'='" },
-  { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_2, (int)(sizeof(g_code_ident_led_fork_2)/sizeof(g_code_ident_led_fork_2[0])), -1, "';'" },
   { 1, 2074, 4, 6, nullptr, 0, -1, "'+='" },
-  { 2, 0, 5, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_5, (int)(sizeof(g_code_ident_led_fork_5)/sizeof(g_code_ident_led_fork_5[0])), -1, "';'" },
   { 1, 2075, 7, 9, nullptr, 0, -1, "'-='" },
-  { 2, 0, 8, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 8, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_8, (int)(sizeof(g_code_ident_led_fork_8)/sizeof(g_code_ident_led_fork_8[0])), -1, "';'" },
   { 1, 2076, 10, 12, nullptr, 0, -1, "'*='" },
-  { 2, 0, 11, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 11, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_11, (int)(sizeof(g_code_ident_led_fork_11)/sizeof(g_code_ident_led_fork_11[0])), -1, "';'" },
   { 1, 2077, 13, 15, nullptr, 0, -1, "'/='" },
-  { 2, 0, 14, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 14, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_14, (int)(sizeof(g_code_ident_led_fork_14)/sizeof(g_code_ident_led_fork_14[0])), -1, "';'" },
   { 1, 2078, 16, 18, nullptr, 0, -1, "'%='" },
-  { 2, 0, 17, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 17, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_17, (int)(sizeof(g_code_ident_led_fork_17)/sizeof(g_code_ident_led_fork_17[0])), -1, "';'" },
   { 1, 2007, 19, 26, g_code_ident_led_fork_18, (int)(sizeof(g_code_ident_led_fork_18)/sizeof(g_code_ident_led_fork_18[0])), -1, "','" },
-  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 28, "<ident>" },
+  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 29, "<ident>" },
   { 1, 2007, 21, 22, nullptr, 0, -1, "','" },
-  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 28, "<ident>" },
+  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 29, "<ident>" },
   { 0, 0, 23, -1, g_code_ident_led_fork_22, (int)(sizeof(g_code_ident_led_fork_22)/sizeof(g_code_ident_led_fork_22[0])), -1, nullptr },
   { 1, 2032, 24, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 25, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 25, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_ident_led_fork_25, (int)(sizeof(g_code_ident_led_fork_25)/sizeof(g_code_ident_led_fork_25[0])), -1, "';'" },
   { 1, 2000, 27, -1, g_code_ident_led_fork_26, (int)(sizeof(g_code_ident_led_fork_26)/sizeof(g_code_ident_led_fork_26[0])), -1, "'('" },
-  { 2, 0, 28, -1, nullptr, 0, 18, "<arg_list_body>" },
+  { 2, 0, 28, -1, nullptr, 0, 19, "<arg_list_body>" },
   { 1, 2001, 29, -1, nullptr, 0, -1, "')'" },
   { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
@@ -1808,9 +1808,9 @@ int BucharParser::parse_ident_led_fork() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 28: mr = this->parse_ident(); break;
-          case 18: mr = this->parse_arg_list_body(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 29: mr = this->parse_ident(); break;
+          case 19: mr = this->parse_arg_list_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1841,8 +1841,8 @@ struct _Node_ident_led_stmt {
 	const char* expected; 
 };
 static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 28, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 48, "<ident_led_fork>" },
+  { 2, 0, 1, -1, nullptr, 0, 29, "<ident>" },
+  { 2, 0, -1, -1, nullptr, 0, 49, "<ident_led_fork>" },
 };
 
 int BucharParser::parse_ident_led_stmt() {
@@ -1869,8 +1869,8 @@ int BucharParser::parse_ident_led_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 28: mr = this->parse_ident(); break;
-          case 48: mr = this->parse_ident_led_fork(); break;
+          case 29: mr = this->parse_ident(); break;
+          case 49: mr = this->parse_ident_led_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2500,30 +2500,30 @@ struct _Node_postfix_stmt_tail {
 };
 static const _Node_postfix_stmt_tail g_nodes_postfix_stmt_tail[] = {
   { 1, 2032, 1, 3, nullptr, 0, -1, "'='" },
-  { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_2, (int)(sizeof(g_code_postfix_stmt_tail_2)/sizeof(g_code_postfix_stmt_tail_2[0])), -1, "';'" },
   { 1, 2074, 4, 6, nullptr, 0, -1, "'+='" },
-  { 2, 0, 5, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_5, (int)(sizeof(g_code_postfix_stmt_tail_5)/sizeof(g_code_postfix_stmt_tail_5[0])), -1, "';'" },
   { 1, 2075, 7, 9, nullptr, 0, -1, "'-='" },
-  { 2, 0, 8, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 8, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_8, (int)(sizeof(g_code_postfix_stmt_tail_8)/sizeof(g_code_postfix_stmt_tail_8[0])), -1, "';'" },
   { 1, 2076, 10, 12, nullptr, 0, -1, "'*='" },
-  { 2, 0, 11, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 11, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), -1, "';'" },
   { 1, 2077, 13, 15, nullptr, 0, -1, "'/='" },
-  { 2, 0, 14, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 14, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_14, (int)(sizeof(g_code_postfix_stmt_tail_14)/sizeof(g_code_postfix_stmt_tail_14[0])), -1, "';'" },
   { 1, 2078, 16, 18, nullptr, 0, -1, "'%='" },
-  { 2, 0, 17, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 17, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_17, (int)(sizeof(g_code_postfix_stmt_tail_17)/sizeof(g_code_postfix_stmt_tail_17[0])), -1, "';'" },
   { 1, 2007, 19, 26, g_code_postfix_stmt_tail_18, (int)(sizeof(g_code_postfix_stmt_tail_18)/sizeof(g_code_postfix_stmt_tail_18[0])), -1, "','" },
-  { 2, 0, 20, -1, g_code_postfix_stmt_tail_19, (int)(sizeof(g_code_postfix_stmt_tail_19)/sizeof(g_code_postfix_stmt_tail_19[0])), 28, "<ident>" },
+  { 2, 0, 20, -1, g_code_postfix_stmt_tail_19, (int)(sizeof(g_code_postfix_stmt_tail_19)/sizeof(g_code_postfix_stmt_tail_19[0])), 29, "<ident>" },
   { 1, 2007, 21, 22, nullptr, 0, -1, "','" },
-  { 2, 0, 20, -1, g_code_postfix_stmt_tail_21, (int)(sizeof(g_code_postfix_stmt_tail_21)/sizeof(g_code_postfix_stmt_tail_21[0])), 28, "<ident>" },
+  { 2, 0, 20, -1, g_code_postfix_stmt_tail_21, (int)(sizeof(g_code_postfix_stmt_tail_21)/sizeof(g_code_postfix_stmt_tail_21[0])), 29, "<ident>" },
   { 0, 0, 23, -1, g_code_postfix_stmt_tail_22, (int)(sizeof(g_code_postfix_stmt_tail_22)/sizeof(g_code_postfix_stmt_tail_22[0])), -1, nullptr },
   { 1, 2032, 24, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 25, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 25, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2068, -1, -1, g_code_postfix_stmt_tail_25, (int)(sizeof(g_code_postfix_stmt_tail_25)/sizeof(g_code_postfix_stmt_tail_25[0])), -1, "';'" },
   { 1, 2068, -1, -1, nullptr, 0, -1, "';'" },
 };
@@ -2552,8 +2552,8 @@ int BucharParser::parse_postfix_stmt_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 28: mr = this->parse_ident(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 29: mr = this->parse_ident(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2584,8 +2584,8 @@ struct _Node_postfix_stmt {
 	const char* expected; 
 };
 static const _Node_postfix_stmt g_nodes_postfix_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 50, "<postfix_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 72, "<postfix_stmt_tail>" },
+  { 2, 0, 1, -1, nullptr, 0, 51, "<postfix_expr>" },
+  { 2, 0, -1, -1, nullptr, 0, 73, "<postfix_stmt_tail>" },
 };
 
 int BucharParser::parse_postfix_stmt() {
@@ -2612,8 +2612,8 @@ int BucharParser::parse_postfix_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 50: mr = this->parse_postfix_expr(); break;
-          case 72: mr = this->parse_postfix_stmt_tail(); break;
+          case 51: mr = this->parse_postfix_expr(); break;
+          case 73: mr = this->parse_postfix_stmt_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2707,7 +2707,7 @@ static const _Node_rebase_stmt g_nodes_rebase_stmt[] = {
   { 1, 2079, 1, -1, nullptr, 0, -1, "'rebase'" },
   { 1, 1004, 2, -1, g_code_rebase_stmt_1, (int)(sizeof(g_code_rebase_stmt_1)/sizeof(g_code_rebase_stmt_1[0])), -1, nullptr },
   { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, -1, -1, g_code_rebase_stmt_4, (int)(sizeof(g_code_rebase_stmt_4)/sizeof(g_code_rebase_stmt_4[0])), -1, "'.'" },
 };
 
@@ -2735,7 +2735,7 @@ int BucharParser::parse_rebase_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2829,7 +2829,7 @@ static const _Node_show_stmt g_nodes_show_stmt[] = {
   { 1, 2080, 1, -1, nullptr, 0, -1, "'show'" },
   { 1, 1004, 2, -1, g_code_show_stmt_1, (int)(sizeof(g_code_show_stmt_1)/sizeof(g_code_show_stmt_1[0])), -1, nullptr },
   { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<stmt_list>" },
   { 1, 2035, -1, -1, g_code_show_stmt_4, (int)(sizeof(g_code_show_stmt_4)/sizeof(g_code_show_stmt_4[0])), -1, "'.'" },
 };
 
@@ -2857,7 +2857,7 @@ int BucharParser::parse_show_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 49: mr = this->parse_stmt_list(); break;
+          case 50: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3022,9 +3022,9 @@ struct _Node_case_selector_list {
 	const char* expected; 
 };
 static const _Node_case_selector_list g_nodes_case_selector_list[] = {
-  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 35, "<expr>" },
+  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 36, "<expr>" },
   { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 35, "<expr>" },
+  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 36, "<expr>" },
   { 0, 0, -1, -1, g_code_case_selector_list_3, (int)(sizeof(g_code_case_selector_list_3)/sizeof(g_code_case_selector_list_3[0])), -1, nullptr },
 };
 
@@ -3052,7 +3052,7 @@ int BucharParser::parse_case_selector_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
+          case 36: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3072,7 +3072,49 @@ int BucharParser::parse_case_selector_list() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_case_item_4[] = {
+static const ::bucle::ast::assembler::Instr g_code_body_opt_0[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "StmtItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "STMT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_body_opt_1[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3084,6 +3126,14 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_4[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
   "",
   "",
@@ -3091,23 +3141,73 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_4[] = {
 },
 {
   ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "StmtItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "STMT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RD,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
   ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
-  "CaseItemASTNode",
+  "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
-  ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_body_opt_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
   "",
-  "SELECTORS",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
   ::bucle::ast::assembler::Op::SetNode,
-  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
   "BODY",
@@ -3115,7 +3215,236 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_4[] = {
 },
 {
   ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_body_opt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_body_opt g_nodes_body_opt[] = {
+  { 2, 0, 1, 3, g_code_body_opt_0, (int)(sizeof(g_code_body_opt_0)/sizeof(g_code_body_opt_0[0])), 81, "<stmt>" },
+  { 2, 0, 1, 2, g_code_body_opt_1, (int)(sizeof(g_code_body_opt_1)/sizeof(g_code_body_opt_1[0])), 81, "<stmt>" },
+  { 0, 0, -1, -1, g_code_body_opt_2, (int)(sizeof(g_code_body_opt_2)/sizeof(g_code_body_opt_2[0])), -1, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+};
+
+int BucharParser::parse_body_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "body_opt");
+  for (;;) {
+    const auto& N = g_nodes_body_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "body_opt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 81: mr = this->parse_stmt(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "body_opt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_stmt_11[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "LoopControlASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "type",
+  { ::bucle::ast::assembler::ValueKind::Literal, "break", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_stmt_13[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "LoopControlASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "type",
+  { ::bucle::ast::assembler::ValueKind::Literal, "continue", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+struct _Node_stmt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_stmt g_nodes_stmt[] = {
+  { 2, 0, -1, 1, nullptr, 0, 72, "<return_stmt>" },
+  { 2, 0, -1, 2, nullptr, 0, 52, "<if_stmt>" },
+  { 2, 0, -1, 3, nullptr, 0, 64, "<while_stmt>" },
+  { 2, 0, -1, 4, nullptr, 0, 10, "<for_stmt>" },
+  { 2, 0, -1, 5, nullptr, 0, 84, "<using_decl>" },
+  { 2, 0, -1, 6, nullptr, 0, 77, "<rebase_stmt>" },
+  { 2, 0, -1, 7, nullptr, 0, 79, "<show_stmt>" },
+  { 2, 0, -1, 8, nullptr, 0, 83, "<match_stmt>" },
+  { 2, 0, -1, 9, nullptr, 0, 85, "<var_decl>" },
+  { 2, 0, -1, 10, nullptr, 0, 23, "<let_decl>" },
+  { 1, 2083, 11, 12, nullptr, 0, -1, "'break'" },
+  { 1, 2068, -1, -1, g_code_stmt_11, (int)(sizeof(g_code_stmt_11)/sizeof(g_code_stmt_11[0])), -1, "';'" },
+  { 1, 2084, 13, 14, nullptr, 0, -1, "'continue'" },
+  { 1, 2068, -1, -1, g_code_stmt_13, (int)(sizeof(g_code_stmt_13)/sizeof(g_code_stmt_13[0])), -1, "';'" },
+  { 2, 0, -1, -1, nullptr, 0, 76, "<postfix_stmt>" },
+};
+
+int BucharParser::parse_stmt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "stmt");
+  for (;;) {
+    const auto& N = g_nodes_stmt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "stmt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 72: mr = this->parse_return_stmt(); break;
+          case 52: mr = this->parse_if_stmt(); break;
+          case 64: mr = this->parse_while_stmt(); break;
+          case 10: mr = this->parse_for_stmt(); break;
+          case 84: mr = this->parse_using_decl(); break;
+          case 77: mr = this->parse_rebase_stmt(); break;
+          case 79: mr = this->parse_show_stmt(); break;
+          case 83: mr = this->parse_match_stmt(); break;
+          case 85: mr = this->parse_var_decl(); break;
+          case 23: mr = this->parse_let_decl(); break;
+          case 76: mr = this->parse_postfix_stmt(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "stmt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_case_item_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "CaseItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "SELECTORS",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
   ::bucle::ast::assembler::Reg::RA,
   "",
   "",
@@ -3134,10 +3463,9 @@ struct _Node_case_item {
 };
 static const _Node_case_item g_nodes_case_item[] = {
   { 1, 2081, 1, -1, nullptr, 0, -1, "'case'" },
-  { 2, 0, 2, -1, nullptr, 0, 78, "<case_selector_list>" },
-  { 1, 2052, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<stmt_list>" },
-  { 1, 2035, -1, -1, g_code_case_item_4, (int)(sizeof(g_code_case_item_4)/sizeof(g_code_case_item_4[0])), -1, "'.'" },
+  { 2, 0, 2, -1, nullptr, 0, 80, "<case_selector_list>" },
+  { 1, 2052, 3, -1, g_code_case_item_2, (int)(sizeof(g_code_case_item_2)/sizeof(g_code_case_item_2[0])), -1, "':'" },
+  { 2, 0, -1, -1, nullptr, 0, 78, "<body_opt>" },
 };
 
 int BucharParser::parse_case_item() {
@@ -3164,8 +3492,8 @@ int BucharParser::parse_case_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 78: mr = this->parse_case_selector_list(); break;
-          case 49: mr = this->parse_stmt_list(); break;
+          case 80: mr = this->parse_case_selector_list(); break;
+          case 78: mr = this->parse_body_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3330,8 +3658,8 @@ struct _Node_case_list {
 	const char* expected; 
 };
 static const _Node_case_list g_nodes_case_list[] = {
-  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 74, "<case_item>" },
-  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 74, "<case_item>" },
+  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 75, "<case_item>" },
+  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 75, "<case_item>" },
   { 0, 0, -1, -1, g_code_case_list_2, (int)(sizeof(g_code_case_list_2)/sizeof(g_code_case_list_2[0])), -1, nullptr },
 };
 
@@ -3359,7 +3687,7 @@ int BucharParser::parse_case_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 74: mr = this->parse_case_item(); break;
+          case 75: mr = this->parse_case_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3379,7 +3707,123 @@ int BucharParser::parse_case_list() {
   } // for
 }
 
-static const ::bucle::ast::assembler::Instr g_code_else_opt_3[] = {
+static const ::bucle::ast::assembler::Instr g_code_else_body_opt_0[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "StmtItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RB,
+  "",
+  "STMT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Dup,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_else_body_opt_1[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "StmtItemASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "STMT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RD,
+  "",
+  "NEXT",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RC,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RD,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_else_body_opt_2[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -3413,6 +3857,67 @@ static const ::bucle::ast::assembler::Instr g_code_else_opt_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
+struct _Node_else_body_opt {
+ 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
+	int termId; 
+	int next; 
+	int alt; 
+	const ::bucle::ast::assembler::Instr* code; 
+	int codeLen; 
+	int calleeTag; /*-1 if none*/ 
+	const char* expected; 
+};
+static const _Node_else_body_opt g_nodes_else_body_opt[] = {
+  { 2, 0, 1, 3, g_code_else_body_opt_0, (int)(sizeof(g_code_else_body_opt_0)/sizeof(g_code_else_body_opt_0[0])), 81, "<stmt>" },
+  { 2, 0, 1, 2, g_code_else_body_opt_1, (int)(sizeof(g_code_else_body_opt_1)/sizeof(g_code_else_body_opt_1[0])), 81, "<stmt>" },
+  { 0, 0, -1, -1, g_code_else_body_opt_2, (int)(sizeof(g_code_else_body_opt_2)/sizeof(g_code_else_body_opt_2[0])), -1, nullptr },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+};
+
+int BucharParser::parse_else_body_opt() {
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "else_body_opt");
+  for (;;) {
+    const auto& N = g_nodes_else_body_opt[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "else_body_opt");
+          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        switch (N.calleeTag) {
+          case 81: mr = this->parse_stmt(); break;
+          default: mr = 1; break;
+        }
+        if (mr == 1) {
+          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          this->rememberMismatch(-1, N.expected, "else_body_opt");
+          return 0;
+        } else {
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
 struct _Node_else_opt {
  	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
 	int termId; 
@@ -3424,10 +3929,9 @@ struct _Node_else_opt {
 	const char* expected; 
 };
 static const _Node_else_opt g_nodes_else_opt[] = {
-  { 1, 2070, 1, 4, nullptr, 0, -1, "'else'" },
+  { 1, 2070, 1, 3, nullptr, 0, -1, "'else'" },
   { 1, 2052, 2, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 3, -1, nullptr, 0, 49, "<stmt_list>" },
-  { 1, 2035, -1, -1, g_code_else_opt_3, (int)(sizeof(g_code_else_opt_3)/sizeof(g_code_else_opt_3[0])), -1, "'.'" },
+  { 2, 0, -1, -1, nullptr, 0, 4, "<else_body_opt>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -3455,7 +3959,7 @@ int BucharParser::parse_else_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 49: mr = this->parse_stmt_list(); break;
+          case 4: mr = this->parse_else_body_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3555,10 +4059,10 @@ struct _Node_match_stmt {
 };
 static const _Node_match_stmt g_nodes_match_stmt[] = {
   { 1, 2082, 1, -1, nullptr, 0, -1, "'match'" },
-  { 2, 0, 2, -1, nullptr, 0, 35, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 36, "<expr>" },
   { 1, 2052, 3, -1, g_code_match_stmt_2, (int)(sizeof(g_code_match_stmt_2)/sizeof(g_code_match_stmt_2[0])), -1, "':'" },
-  { 2, 0, 4, -1, g_code_match_stmt_3, (int)(sizeof(g_code_match_stmt_3)/sizeof(g_code_match_stmt_3[0])), 6, "<case_list>" },
-  { 2, 0, 5, -1, nullptr, 0, 79, "<else_opt>" },
+  { 2, 0, 4, -1, g_code_match_stmt_3, (int)(sizeof(g_code_match_stmt_3)/sizeof(g_code_match_stmt_3[0])), 7, "<case_list>" },
+  { 2, 0, 5, -1, nullptr, 0, 82, "<else_opt>" },
   { 1, 2035, -1, -1, nullptr, 0, -1, "'.'" },
 };
 
@@ -3586,9 +4090,9 @@ int BucharParser::parse_match_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 35: mr = this->parse_expr(); break;
-          case 6: mr = this->parse_case_list(); break;
-          case 79: mr = this->parse_else_opt(); break;
+          case 36: mr = this->parse_expr(); break;
+          case 7: mr = this->parse_case_list(); break;
+          case 82: mr = this->parse_else_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3599,140 +4103,6 @@ int BucharParser::parse_match_stmt() {
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           this->rememberMismatch(-1, N.expected, "match_stmt");
-          return 0;
-        } else {
-          return -1;
-        }
-      }
-    } // switch
-  } // for
-}
-
-static const ::bucle::ast::assembler::Instr g_code_stmt_11[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "LoopControlASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "type",
-  { ::bucle::ast::assembler::ValueKind::Literal, "break", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-static const ::bucle::ast::assembler::Instr g_code_stmt_13[] = {
-{
-  ::bucle::ast::assembler::Op::Create,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "LoopControlASTNode",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "type",
-  { ::bucle::ast::assembler::ValueKind::Literal, "continue", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RA,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-}
-};
-struct _Node_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
-};
-static const _Node_stmt g_nodes_stmt[] = {
-  { 2, 0, -1, 1, nullptr, 0, 71, "<return_stmt>" },
-  { 2, 0, -1, 2, nullptr, 0, 51, "<if_stmt>" },
-  { 2, 0, -1, 3, nullptr, 0, 63, "<while_stmt>" },
-  { 2, 0, -1, 4, nullptr, 0, 9, "<for_stmt>" },
-  { 2, 0, -1, 5, nullptr, 0, 82, "<using_decl>" },
-  { 2, 0, -1, 6, nullptr, 0, 76, "<rebase_stmt>" },
-  { 2, 0, -1, 7, nullptr, 0, 77, "<show_stmt>" },
-  { 2, 0, -1, 8, nullptr, 0, 80, "<match_stmt>" },
-  { 2, 0, -1, 9, nullptr, 0, 83, "<var_decl>" },
-  { 2, 0, -1, 10, nullptr, 0, 22, "<let_decl>" },
-  { 1, 2083, 11, 12, nullptr, 0, -1, "'break'" },
-  { 1, 2068, -1, -1, g_code_stmt_11, (int)(sizeof(g_code_stmt_11)/sizeof(g_code_stmt_11[0])), -1, "';'" },
-  { 1, 2084, 13, 14, nullptr, 0, -1, "'continue'" },
-  { 1, 2068, -1, -1, g_code_stmt_13, (int)(sizeof(g_code_stmt_13)/sizeof(g_code_stmt_13[0])), -1, "';'" },
-  { 2, 0, -1, -1, nullptr, 0, 75, "<postfix_stmt>" },
-};
-
-int BucharParser::parse_stmt() {
-  int s = 0;
-  if (s < 0) return 1; // empty rule
-  RuleScope _rs(this, "stmt");
-  for (;;) {
-    const auto& N = g_nodes_stmt[s];
-    switch (N.kind) {
-      case 0: { // Epsilon
-        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-        s = N.next; if (s < 0) return 1; continue;
-      }
-      case 1: { // Terminal
-        if (this->termMatches(N.termId)) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          this->consume();
-          s = N.next; if (s < 0) return 1; continue;
-        } else {
-          this->rememberMismatch(N.termId, N.expected, "stmt");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
-        }
-      }
-      case 2: { // Nonterminal
-        int mr = 0;
-        switch (N.calleeTag) {
-          case 71: mr = this->parse_return_stmt(); break;
-          case 51: mr = this->parse_if_stmt(); break;
-          case 63: mr = this->parse_while_stmt(); break;
-          case 9: mr = this->parse_for_stmt(); break;
-          case 82: mr = this->parse_using_decl(); break;
-          case 76: mr = this->parse_rebase_stmt(); break;
-          case 77: mr = this->parse_show_stmt(); break;
-          case 80: mr = this->parse_match_stmt(); break;
-          case 83: mr = this->parse_var_decl(); break;
-          case 22: mr = this->parse_let_decl(); break;
-          case 75: mr = this->parse_postfix_stmt(); break;
-          default: mr = 1; break;
-        }
-        if (mr == 1) {
-          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
-          s = N.next; if (s < 0) return 1; continue;
-        } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
-          // No alternative — record rule-level mismatch so the error
-          // message says "expected <statement>" not just the last terminal.
-          this->rememberMismatch(-1, N.expected, "stmt");
           return 0;
         } else {
           return -1;

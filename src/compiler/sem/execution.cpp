@@ -38,9 +38,11 @@ bool run_hardcoded_pipeline(const ::bucle::ast::BaseASTNode& root,
     if (name.empty()) continue;
     (void)pm.addASTByName(name);
   }
-  if (!pm.runOnAST(root)) return false;
-
+  const bool ok = pm.runOnAST(root);
+  // Always take the context so sem.errors are available for display even when
+  // a pass returns false to abort the pipeline early.
   result.sem = pm.takeSemanticContext();
+  if (!ok) return false;
   // Set post-pass metadata for the lowering pipeline.
   if (const auto* policy = findLanguageNamePolicy(options.languageKey))
     result.sem.identifiersCaseSensitive = policy->caseSensitive;

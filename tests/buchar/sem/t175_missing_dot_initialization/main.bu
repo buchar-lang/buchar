@@ -1,0 +1,2 @@
+initialization:
+    print(100);

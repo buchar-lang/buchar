@@ -7,6 +7,7 @@ if(TARGET bucle_lang_buchar)
 
   # Handwritten sources (never generated, never overwritten by bucle gen/submit)
   set(_BUCHAR_HW_SRCS
+    ${BUCLE_LANG_DIR}/buchar/sem/src/block_integrity_pass.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/module_resolution_pass.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/json_hooks.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/lower_hooks.cpp

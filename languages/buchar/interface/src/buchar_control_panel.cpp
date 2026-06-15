@@ -7,6 +7,7 @@
 #include <bucle/compiler/frontend/lang/language_init.hpp>
 #include <bucle/compiler/lowering/ast_to_bir.hpp>
 #include <bucle/langs/buchar/lowering/lowering_registry.generated.hpp>
+#include <bucle/langs/buchar/sem/block_integrity_pass.hpp>
 #include <bucle/langs/buchar/sem/module_resolution_pass.hpp>
 #include <bucle/langs/buchar/sem/semantic_registry.generated.hpp>
 #include <bucle/langs/buchar/sem/passes.hpp>
@@ -22,6 +23,7 @@ void buchar_lower_ast_to_bir_entrypoint(
 namespace {
 static void register_buchar_language() {
   ::bucle::passes::register_basic_ast_passes();
+  ::bucle::langs::buchar::sem::BlockIntegrityPass::registerFactory();
   ::bucle::langs::buchar::sem::ModuleResolutionPass::registerFactory();
   ::bucle::langs::buchar::sem::register_buchar_semantic_extensions();
   ::bucle::langs::buchar::sem::register_buchar_semantic_passes();
@@ -30,6 +32,7 @@ static void register_buchar_language() {
   ::bucle::lowering::registerAstToBirLowerer(
       "buchar", &buchar_lower_ast_to_bir_entrypoint);
 
+  ::bucle::passes::registerAstPassAlias("buchar", "block-integrity",           "BucharBlockIntegrityAST");
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-uses",              "BucharModuleResolutionAST");
   ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",              "BucharBuildScopesAST");
   ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",             "BucharCollectDeclsAST");
@@ -40,7 +43,7 @@ static void register_buchar_language() {
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-types",             "BucharResolveTypesAST");
 
   ::bucle::passes::registerDefaultAstPassPlan("buchar", {
-      "resolve-uses", "build-scopes", "collect-decls",
+      "block-integrity", "resolve-uses", "build-scopes", "collect-decls",
       "validate-reserved-names", "resolve-names",
       "check-forward-refs", "resolve-builtins", "resolve-types"
   });

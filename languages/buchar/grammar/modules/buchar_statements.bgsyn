@@ -376,10 +376,19 @@
 // ── match statement ──────────────────────────────────────────────────────────
 //
 // match expr:
-//     case val1, val2: body .
-//     case val3:       body .
-//     else:            body .
+//     case val1, val2:
+//         body
+//     case val3:
+//         body
+//     else:
+//         body
 // .
+//
+// Each case and else arm body is terminated implicitly by the next 'case'/'else'
+// keyword or by the outer closing '.'. No per-arm '.' is needed or allowed.
+// An empty arm body (case N: or else: followed immediately by case/else/.) is
+// valid and executes as a no-op — case arms are NOT fall-through; use
+// 'case val1, val2:' for shared bodies.
 
 // Selector list: SequenceItemASTNode chain where each ITEM is a selector expr.
 // collect_sequence_items() looks for ITEM/VALUE children, so SequenceItemASTNode
@@ -409,15 +418,50 @@
         }
     ;
 
-<case_item> =
-    'case' <case_selector_list> ':' <stmt_list> '.' : {
-            POP RA;                    // RA = body
-            POP RB;                    // RB = selector chain head
-            CREATE RC CaseItemASTNode;
-            SETNODEC SELECTORS RB;
-            SETNODEC BODY RA;
-            PUSH RC
+// Zero-or-more statement body: body collector for case/else arms inside match.
+// The parent node is already on the stack; BODY is wired directly onto it
+// when non-empty. Empty is valid and leaves BODY null (no statements).
+// LL(1)-clean: any token that cannot start a <stmt> naturally terminates the
+// body. The closing '.' (or next 'case'/'else') is the responsibility of the
+// caller. Use only for case/else arms (no per-arm '.').
+<body_opt> =
+    <stmt> : {
+            CREATE RA StmtItemASTNode;
+            POP RB; SETNODEA STMT RB;
+            PUSH RA;
+            DUP                        // [parentNode, head, tail=head]
         }
+    [ <stmt> : {
+            POP RA;                    // RA = new statement
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD StmtItemASTNode;
+            SETNODED STMT RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [parentNode, head]
+            PUSH RD                    // [parentNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of StmtItemASTNode chain
+            POP RB;                    // RB = parent node
+            SETNODEB BODY RA;
+            PUSH RB                    // [parentNode with BODY set]
+        }
+    ,
+    empty : {
+        }
+    ;
+
+<case_item> =
+    'case' <case_selector_list> ':' : {
+            POP RA;                    // RA = selector chain head
+            CREATE RB CaseItemASTNode;
+            SETNODEB SELECTORS RA;
+            PUSH RB
+        }
+    <body_opt>
+    // No '.' — body closed implicitly by the next 'case'/'else' or outer '.'
     ;
 
 // Case item list: SequenceItemASTNode chain where each ITEM is a CaseItemASTNode.
@@ -446,13 +490,42 @@
         }
     ;
 
-<else_opt> =
-    'else' ':' <stmt_list> '.' : {
-            POP RA;                    // RA = else body
+// Zero-or-more statement body for the else arm. MatchASTNode is already on
+// the stack; OTHERWISE is wired directly onto it when non-empty. LL(1)-clean:
+// '.' (the outer match closer) is not a valid <stmt> starter.
+<else_body_opt> =
+    <stmt> : {
+            CREATE RA StmtItemASTNode;
+            POP RB; SETNODEA STMT RB;
+            PUSH RA;
+            DUP                        // [MatchASTNode, head, tail=head]
+        }
+    [ <stmt> : {
+            POP RA;                    // RA = new statement
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            CREATE RD StmtItemASTNode;
+            SETNODED STMT RA;
+            SETNODEB NEXT RD;
+            PUSH RC;                   // [MatchASTNode, head]
+            PUSH RD                    // [MatchASTNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head of StmtItemASTNode chain
             POP RB;                    // RB = MatchASTNode
             SETNODEB OTHERWISE RA;
-            PUSH RB
+            PUSH RB                    // [MatchASTNode with OTHERWISE set]
         }
+    ,
+    empty : {
+        }
+    ;
+
+// Optional else arm. Body is zero-or-more statements (otherwise is null when
+// the arm is empty); wiring is handled inside <else_body_opt>.
+<else_opt> =
+    'else' ':' <else_body_opt>
     ,
     empty : {
         }

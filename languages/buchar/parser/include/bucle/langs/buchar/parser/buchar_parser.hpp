@@ -151,11 +151,13 @@ private:
   int parse_rebase_stmt();
   int parse_show_stmt();
   int parse_case_selector_list();
+  int parse_body_opt();
+  int parse_stmt();
   int parse_case_item();
   int parse_case_list();
+  int parse_else_body_opt();
   int parse_else_opt();
   int parse_match_stmt();
-  int parse_stmt();
   int parse_using_decl();
   int parse_var_decl();
   int parse_let_decl();

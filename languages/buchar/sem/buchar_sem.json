@@ -8,6 +8,10 @@
     "hookRegistrar": "registerBucharSemExtensions",
     "bridgePasses": [
       {
+        "name": "block-integrity",
+        "phase": "pre-package"
+      },
+      {
         "name": "resolve-uses",
         "phase": "pre-package",
         "preserveContextFields": [

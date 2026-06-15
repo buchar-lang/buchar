@@ -1,5 +1,155 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR-MATCH — Implicit case-arm closure in `match`
+
+**Commit:** (pending)
+
+**Summary:** Grammar redesigned so `case` and `else` arms use no inner closing
+`.`. Body terminates implicitly at the next `case`, `else`, or the single outer
+`.` that closes the whole `match` block. Empty case arms (`case N:` with no
+statements) are valid and do nothing — not fall-through.
+
+**Changes:**
+
+- `languages/buchar/grammar/modules/buchar_statements.bgsyn` — Added
+  `<case_body_opt>` rule (zero-or-more stmts; LL(1)-clean because `case`,
+  `else`, `.` are not `<stmt>` starters). Rewrote `<case_item>`: `CaseItemASTNode`
+  now created at `case ... :` (early node creation, consistent with all other
+  BUCHAR block constructs); `<case_body_opt>` wires BODY; no closing `'.'`.
+  Rewrote `<else_opt>`: removed `'.'` from the else arm body.
+
+- `out/generated/languages/buchar/parser/src/rules/buchar_statements.cpp` —
+  Regenerated (new `parse_case_body_opt` function; updated `parse_case_item`
+  and `parse_else_opt`).
+
+- `languages/buchar/parser/src/rules/buchar_statements.cpp` (and all other
+  submitted parser files) — Promoted via `bucle submit --language buchar --what
+  parser,lexer`.
+
+- `languages/buchar/sem/src/block_integrity_pass.cpp` — Removed the
+  `CaseItemASTNode` BODY null check. Null BODY is valid (empty arm); the node
+  IS created early, so this check was no longer meaningful.
+
+- `tests/buchar/sem/t35_match_basic/main.bu` — Removed 3 inner dots (2 case +
+  1 else arm). Output unchanged (prints `20`).
+
+- `tests/buchar/sem/t36_match_multiselect/main.bu` — Removed 2 inner dots (2
+  case arms). Output unchanged (prints `1`).
+
+- `tests/buchar/sem/t182_missing_dot_case/main.bu` + `expected.stdout.txt` —
+  Previously this test had no golden (the single `.` was stolen by the case arm,
+  silently discarding the match). With the new grammar the `.` correctly closes
+  the outer match; `x=1 → case 1 → print(10)`. Added `expected.stdout.txt`
+  containing `10`. Test moved from SKIP to OK.
+
+- `tests/buchar/sem/t191_empty_body_case/main.bu` — Updated source to drop the
+  inner `case 1: .` inner dot (now `case 1:` on its own line, outer `.` closes
+  match). Removed `expect_error` and `harness.skip` markers. Empty arm is
+  valid; program compiles and produces no output (SKIP — no golden for empty
+  stdout).
+
+**Generated files regenerated:** Yes — `bucle gen --language buchar`, then
+`bucle submit --language buchar --what parser` and `--what lexer`.
+
+**Validated:** Dev and stable release presets built clean. 162 OK, 1 SKIP
+(t191 empty stdout — no golden), 0 failures. Prior count: 161 OK, 1 SKIP
+(t182 no-output-golden), 0 failures. Net: t182 promoted from SKIP to OK.
+
+**Remaining risk:** None for the grammar itself. The `else:` arm empty-body
+case was subsequently implemented in the same session (see next entry).
+
+---
+
+## BUCHAR-MATCH-ELSE — Empty `else:` arm in `match`
+
+**Commit:** (pending)
+
+**Summary:** Extended the BUCHAR-MATCH grammar so `else:` arms, like `case`
+arms, accept zero or more statements. An empty `else:` body is now valid and
+executes as a no-op.
+
+**Changes:**
+
+- `languages/buchar/grammar/modules/buchar_statements.bgsyn` — Added
+  `<else_body_opt>` rule (same zero-or-more pattern as `<case_body_opt>`;
+  wires OTHERWISE directly onto the MatchASTNode already on the stack; LL(1)-clean
+  because `'.'` is not a `<stmt>` starter). Updated `<else_opt>` to call
+  `<else_body_opt>` instead of `<stmt_list>`; removed the outer action block
+  (wiring is now handled inside the rule). Updated comment block at the top of
+  the match section.
+
+- `out/generated/languages/buchar/parser/src/rules/buchar_statements.cpp` —
+  Regenerated (new `parse_else_body_opt` function; updated `parse_else_opt`).
+
+- `languages/buchar/parser/src/rules/buchar_statements.cpp` — Promoted via
+  `bucle submit --language buchar --what parser`.
+
+- `tests/buchar/sem/t192_empty_body_else/main.bu` + `expected.stdout.txt` —
+  New test: `x=5` misses `case 1:`, hits empty `else:` (no-op), then
+  `print(99)` outside the match. Output: `99`.
+
+**Generated files regenerated:** Yes — `bucle gen --language buchar`, then
+`bucle submit --language buchar --what parser`.
+
+**Validated:** Dev and stable release presets built clean. Harness: 163 OK,
+1 SKIP (t191 empty stdout), 0 failures.
+
+**Remaining risk:** None.
+
+---
+
+## BUCHAR-MATCH-BODY — BlockIntegrityPass restoration + no-empty-body contract
+
+**Commit:** (pending)
+
+**Summary:** Language contract locked: all block constructs with an explicit
+closing `'.'` (`using`, `initialization`, `finalization`, `def`, `for`, `show`,
+`rebase`) require a non-empty body. Empty bodies (`construct: .`) are a parse
+error. `<body_opt>` and `<else_body_opt>` remain only for `case`/`else` arms
+inside `match` (which use implicit closure with no per-arm `'.'`).
+
+Outcome of the exploration: a `<block_body_either>` approach was prototyped and
+worked for t174/t178/t179 but introduced a dynamic/hardcoded parity gap for the
+top-level constructs (t175–t177, t180) because the LL(1) error-recovery paths
+diverge before BlockIntegrityPass is reached. Empty-body support for those
+constructs is therefore deferred until both parsers share the same error-recovery
+layer.
+
+**Changes:**
+
+- `languages/buchar/grammar/modules/buchar_statements.bgsyn` —
+  `<for_stmt>`, `<rebase_stmt>`, `<show_stmt>` use original `<stmt_list> '.'`
+  single-action pattern; `<body_opt>` comment narrowed to case/else only.
+
+- `languages/buchar/grammar/modules/buchar_declarations.bgsyn` —
+  `<initialization_block>`, `<finalization_block>`, `<using_decl>`, `<block_body>`,
+  `<def_decl>` all use original `<stmt_list> '.'` single-action pattern.
+
+- `languages/buchar/sem/src/block_integrity_pass.cpp` — All null-BODY checks
+  active: `UsingDeclASTNode`, `InitializationBlockASTNode`,
+  `FinalizationBlockASTNode`, `DefFunctionDeclASTNode`, `ShowDeclASTNode`,
+  `RebaseDeclASTNode`, `ForASTNode`, `TypeDeclASTNode`. Added `read_scalar`
+  helper for scalar-name fields (`system_name`, `target_name`). These checks
+  fire consistently from both pipelines via BlockIntegrityPass (semantic layer,
+  not parser).
+
+- `tests/buchar/sem/t183–t190` — Removed (empty-body tests for the above
+  constructs, rendered invalid by the no-empty-body contract).
+
+- `out/generated/languages/buchar/parser/…` — Regenerated and submitted.
+
+**Generated files regenerated:** Yes — `bucle gen --language buchar`, then
+`bucle submit --language buchar --what parser,lexer`.
+
+**Validated:** Dev and stable release presets built clean. Harness: 0 FAIL,
+1 SKIP (t191 empty case arm — valid, no stdout golden), harness exits 0.
+
+**Remaining risk:** t175–t177, t180–t181 retain `harness.skip` (LL(1)
+parser-level parity gap for top-level construct missing-dot recovery). This is
+an inherent parser implementation difference, not a semantic issue.
+
+---
+
 ## BUCHAR/PU-G2 — stdlib naming convention + multi-system unit library
 
 **Commit:** (pending)

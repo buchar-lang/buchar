@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t178_missing_dot_show\main.bu:9:7: error: unterminated 'using SI:' block â€” missing closing '.'
+using SI:
+      ^

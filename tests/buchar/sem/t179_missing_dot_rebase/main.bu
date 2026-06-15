@@ -1,0 +1,13 @@
+basedim SI  = meter kilogram second;
+basedim CGS = centimeter gram second;
+dim mass = kilogram;
+rules SI -> CGS:
+    rule gram       = 1/1000 * SI.kilogram;
+    rule centimeter = 1/100  * SI.meter;
+    rule second     = SI.second;
+.
+using SI:
+    var m: mass = 5.;
+    rebase CGS:
+        print(m);
+.
