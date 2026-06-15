@@ -1,0 +1,12 @@
+import gaussian_cgs_si_conv;
+
+# 1 statampere → SI ampere via compound rule matching.
+# statampere dimVec = {gram:1/2, centimeter:3/2, second:-2}.
+# rule ampere factor = 2.99792458e9 → converted value = 1/2.99792458e9 A.
+
+using GaussCGS:
+    var i: current = 1.;
+    show SI:
+        print(i);
+    .
+.

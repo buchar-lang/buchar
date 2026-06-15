@@ -1537,6 +1537,12 @@ static double evalRuleFactor(const ::bucle::ast::BaseASTNode* node,
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), typeName);
 
     if (typeName.find("NumberLiteralASTNode") != std::string::npos) {
+        // Read the original source text to avoid precision loss from std::to_string
+        // round-trip inside getField<double> (which uses "%.6f" formatting).
+        std::string txt;
+        if (node->getField("text", txt) && !txt.empty()) {
+            try { return std::stod(txt); } catch (...) {}
+        }
         double v = 1.0;
         node->getField("value", v);
         return v;
@@ -1579,6 +1585,59 @@ static double evalRuleFactor(const ::bucle::ast::BaseASTNode* node,
     return 1.0;
 }
 
+// Compute the base-dim composition of a rule RHS expression (the SRC.unit part).
+// Mirrors evalRuleFactor but accumulates dimension exponents instead of a numeric scale.
+// NumberLiteral/Identifier (prefix) → empty (no dims); MemberExpr → dimVectors lookup;
+// BinaryOp * → add exponents; BinaryOp / → subtract RHS exponents; UnaryOp - → passthrough.
+static std::map<std::string, ::bucle::sem::Rational> evalRuleSrcDimVec(
+    const ::bucle::ast::BaseASTNode* node,
+    const std::string& srcSystem,
+    ::bucle::sem::SemOpState& s) {
+    using DimVec = std::map<std::string, ::bucle::sem::Rational>;
+    if (!node) return {};
+    std::string typeName;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), typeName);
+
+    if (typeName.find("NumberLiteralASTNode") != std::string::npos) return {};
+    if (typeName.find("IdentifierASTNode") != std::string::npos)    return {};
+
+    if (typeName.find("MemberExprASTNode") != std::string::npos) {
+        std::string memberName;
+        node->getField("member_name", memberName);
+        auto it = s.sem.dimVectors.find(memberName);
+        return (it != s.sem.dimVectors.end()) ? it->second : DimVec{};
+    }
+    if (typeName.find("BinaryOpASTNode") != std::string::npos) {
+        std::string op;
+        node->getField("op", op);
+        const ::bucle::ast::BaseASTNode* lhs = nullptr;
+        const ::bucle::ast::BaseASTNode* rhs = nullptr;
+        node->getField("LHS", lhs);
+        node->getField("RHS", rhs);
+        DimVec lv = evalRuleSrcDimVec(lhs, srcSystem, s);
+        DimVec rv = evalRuleSrcDimVec(rhs, srcSystem, s);
+        DimVec result = lv;
+        if (op == "*") {
+            for (const auto& [k, e] : rv) {
+                result[k] = result[k] + e;
+                if (result[k].is_zero()) result.erase(k);
+            }
+        } else if (op == "/") {
+            for (const auto& [k, e] : rv) {
+                result[k] = result[k] - e;
+                if (result[k].is_zero()) result.erase(k);
+            }
+        }
+        return result;
+    }
+    if (typeName.find("UnaryOpASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* operand = nullptr;
+        node->getField("OPERAND", operand);
+        return evalRuleSrcDimVec(operand, srcSystem, s); // negation is scalar only
+    }
+    return {};
+}
+
 // Declare `rules SRC -> DST: rule dim = factor * SRC.dim; .`
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -1612,7 +1671,7 @@ void hook_buchar_declare_rules(::bucle::sem::SemOpState& s) {
             const ::bucle::ast::BaseASTNode* factorNode = nullptr;
             item->getField("FACTOR", factorNode);
             double factor = evalRuleFactor(factorNode, srcName, s);
-            ruleMap[dstDim] = factor;
+            ruleMap[dstDim] = {factor, evalRuleSrcDimVec(factorNode, srcName, s)};
         }
         cur = next;
     }
@@ -1647,7 +1706,7 @@ void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s) {
         // Check if the rule covers any DST dim that uses this base dim
         // (simplification: require explicit coverage for all src base dims).
         bool covered = false;
-        for (const auto& [dstDim, factor] : rit->second) {
+        for (const auto& [dstDim, entry] : rit->second) {
             // A rule for dstDim covers srcName's baseDim if the DST dim
             // is in the DST system's base dims.
             auto dit = s.sem.dimSystems.find(dstName);

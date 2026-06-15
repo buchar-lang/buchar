@@ -25,6 +25,8 @@ filelist.txt
 *.obj
 *.a
 
+# Other binary files 
+*.vsix
 
 # Directories to ignore anywhere in the repository
 .backup/

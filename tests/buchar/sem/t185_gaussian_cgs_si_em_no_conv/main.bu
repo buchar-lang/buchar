@@ -1,0 +1,11 @@
+import gaussian_cgs_si_conv;
+
+# Temperature (kelvin) is an SI base dim that has no equivalent in GaussCGS.
+# The compound rule engine must detect the uncovered dimension and emit an error.
+
+using SI:
+    var t: temperature = 300.;
+    show GaussCGS:
+        print(t);
+    .
+.

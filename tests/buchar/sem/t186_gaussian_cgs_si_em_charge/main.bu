@@ -1,0 +1,12 @@
+import gaussian_cgs_si_conv;
+
+# 1 statcoulomb → SI coulomb via compound rule matching.
+# statcoulomb dimVec = {gram:1/2, centimeter:3/2, second:-1}.
+# rule coulomb factor = 2.99792458e9 → converted value = 1/2.99792458e9 C.
+
+using GaussCGS:
+    var q: charge = 1.;
+    show SI:
+        print(q);
+    .
+.

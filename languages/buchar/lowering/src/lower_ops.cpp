@@ -1611,76 +1611,83 @@ void impl_buchar_lower_rebase(
     if (slotIt == C.slots.end() || slotIt->second == kNoValue) continue;
     ValueId origSlot = slotIt->second;
 
-    // Compute total conversion factor:
-    // total = qty.scale × ∏ (1/ruleMap[dstDim])^exponent
-    // But ruleMap is keyed by DST dim name → we need to match source exponents.
-    // The rule says: 1 DST.dim = factor × SRC.dim
-    // To convert SRC value to DST: multiply by (1/factor) per base dim.
-    // We need to find which DST dim corresponds to each SRC base dim.
-    // For simplicity: assume 1-to-1 base dim correspondence in both systems.
-    double totalFactor = qty->scale; // start with the unit's own scale
+    // Compute total conversion factor via compound + simple rule matching.
+    // Phase 1: compound rules (srcDimVec.size() > 1) via proportional matching.
+    // Phase 2: simple positional rules on residual dims.
+    // Phase 3: residual check — any remaining dim → lowering error.
+    double totalFactor = qty->scale;
+    std::map<std::string, ::bucle::sem::Rational> D(qty->dimVec);
+    std::vector<std::pair<std::string, ::bucle::sem::Rational>> components;
+    bool convFailed = false;
 
-    // Look up the SRC system's base dims and find matching rules.
     auto srcSysIt = C.S->dimSystems.find(srcName);
     auto dstSysIt = C.S->dimSystems.find(targetName);
     if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      // Phase 1: compound rules.
+      for (const auto& [ruleDstName, entry] : ruleMap) {
+        if (entry.srcDimVec.size() <= 1) continue;
+        ::bucle::sem::Rational k;
+        bool k_set = false;
+        bool proportional = true;
+        for (const auto& [dim, e] : entry.srcDimVec) {
+          if (e.is_zero()) continue;
+          auto dIt = D.find(dim);
+          if (dIt == D.end() || dIt->second.is_zero()) { proportional = false; break; }
+          ::bucle::sem::Rational ratio = dIt->second / e;
+          if (!k_set) { k = ratio; k_set = true; }
+          else if (ratio != k) { proportional = false; break; }
+        }
+        if (!proportional || !k_set || k.is_zero()) continue;
+        if (entry.factor != 0.0)
+          totalFactor *= std::pow(1.0 / entry.factor, k.to_double());
+        for (const auto& [dim, e] : entry.srcDimVec) {
+          auto& slot = D[dim];
+          slot = slot - k * e;
+          if (slot.is_zero()) D.erase(dim);
+        }
+        components.push_back({ruleDstName, k});
+      }
+
+      // Phase 2: simple positional rules on residual dims.
       const auto& srcBases = srcSysIt->second;
       const auto& dstBases = dstSysIt->second;
-      // Match src base index → dst base index (by position).
-      std::size_t n = std::min(srcBases.size(), dstBases.size());
+      const std::size_t n = std::min(srcBases.size(), dstBases.size());
       for (std::size_t i = 0; i < n; ++i) {
         const std::string& srcBase = srcBases[i];
         const std::string& dstBase = dstBases[i];
-        auto expIt = qty->dimVec.find(srcBase);
-        if (expIt == qty->dimVec.end()) continue;
-        double exp = expIt->second.to_double();
+        auto dIt = D.find(srcBase);
+        if (dIt == D.end() || dIt->second.is_zero()) continue;
         auto ruleIt = ruleMap.find(dstBase);
         if (ruleIt == ruleMap.end()) continue;
-        double ruleFactor = ruleIt->second;
-        if (ruleFactor != 0.0)
-          totalFactor *= std::pow(1.0 / ruleFactor, exp);
+        ::bucle::sem::Rational exp = dIt->second;
+        if (ruleIt->second.factor != 0.0)
+          totalFactor *= std::pow(1.0 / ruleIt->second.factor, exp.to_double());
+        components.push_back({dstBase, exp});
+        D.erase(dIt);
+      }
+
+      // Phase 3: residual check.
+      for (const auto& [dimKey, exp] : D) {
+        if (exp.is_zero()) continue;
+        set_lower_error(C, &node, "cannot fully convert '" + sym->name +
+            "' to '" + targetName + "': no rule maps dimension '" + dimKey + "'");
+        convFailed = true;
+        break;
       }
     }
 
-    // Determine the target display unit name using positional SRC↔DST base
-    // dim correspondence. For simple single-component dims, map the SRC base
-    // to the corresponding DST base. Compound dims get a formula string.
+    if (convFailed) continue;
+
+    // Build target display unit name from matched components.
     std::string targetUnitName;
-    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
-      const auto& srcBases = srcSysIt->second;
-      const auto& dstBases = dstSysIt->second;
-      std::size_t nSys = std::min(srcBases.size(), dstBases.size());
-      // Count how many base dims are in this quantity's dimVec.
-      int nonZeroCount = 0;
-      for (const auto& [k, e] : qty->dimVec) { if (!e.is_zero()) ++nonZeroCount; }
-      if (nonZeroCount == 1) {
-        // Simple single-base dim: find the direct correspondence.
-        const std::string& srcBase = qty->dimVec.begin()->first;
-        for (std::size_t i = 0; i < nSys; ++i) {
-          if (srcBases[i] == srcBase && i < dstBases.size()) {
-            targetUnitName = dstBases[i];
-            break;
-          }
-        }
-      } else {
-        // Compound dim: build formula from per-base correspondences.
-        std::string formula;
-        for (const auto& [srcBase, exp] : qty->dimVec) {
-          if (exp.is_zero()) continue;
-          std::string dstBase = srcBase; // fallback: same name
-          for (std::size_t i = 0; i < nSys; ++i) {
-            if (srcBases[i] == srcBase && i < dstBases.size()) {
-              dstBase = dstBases[i]; break;
-            }
-          }
-          if (!formula.empty()) formula += "*";
-          formula += dstBase;
-          if (exp != ::bucle::sem::Rational(1)) {
-            formula += "^" + (exp.is_integer() ? std::to_string(exp.num)
-                                               : "(" + exp.to_string() + ")");
-          }
-        }
-        if (!formula.empty()) targetUnitName = formula;
+    for (const auto& [uname, exp] : components) {
+      if (exp.is_zero()) continue;
+      if (!targetUnitName.empty()) targetUnitName += "*";
+      targetUnitName += uname;
+      if (exp != ::bucle::sem::Rational(1)) {
+        targetUnitName += "^" + (exp.is_integer()
+            ? std::to_string(exp.num)
+            : "(" + exp.to_string() + ")");
       }
     }
 
@@ -1771,59 +1778,78 @@ void impl_buchar_lower_show(
     ValueId origSlot = slotIt->second;
 
     double totalFactor = qty->scale;
+    std::map<std::string, ::bucle::sem::Rational> D(qty->dimVec);
+    std::vector<std::pair<std::string, ::bucle::sem::Rational>> components;
+    bool convFailed = false;
+
     auto srcSysIt = C.S->dimSystems.find(srcName);
     auto dstSysIt = C.S->dimSystems.find(targetName);
     if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
+      // Phase 1: compound rules via proportional matching.
+      for (const auto& [ruleDstName, entry] : ruleMap) {
+        if (entry.srcDimVec.size() <= 1) continue;
+        ::bucle::sem::Rational k;
+        bool k_set = false;
+        bool proportional = true;
+        for (const auto& [dim, e] : entry.srcDimVec) {
+          if (e.is_zero()) continue;
+          auto dIt = D.find(dim);
+          if (dIt == D.end() || dIt->second.is_zero()) { proportional = false; break; }
+          ::bucle::sem::Rational ratio = dIt->second / e;
+          if (!k_set) { k = ratio; k_set = true; }
+          else if (ratio != k) { proportional = false; break; }
+        }
+        if (!proportional || !k_set || k.is_zero()) continue;
+        if (entry.factor != 0.0)
+          totalFactor *= std::pow(1.0 / entry.factor, k.to_double());
+        for (const auto& [dim, e] : entry.srcDimVec) {
+          auto& slot = D[dim];
+          slot = slot - k * e;
+          if (slot.is_zero()) D.erase(dim);
+        }
+        components.push_back({ruleDstName, k});
+      }
+
+      // Phase 2: simple positional rules on residual dims.
       const auto& srcBases = srcSysIt->second;
       const auto& dstBases = dstSysIt->second;
-      std::size_t n = std::min(srcBases.size(), dstBases.size());
+      const std::size_t n = std::min(srcBases.size(), dstBases.size());
       for (std::size_t i = 0; i < n; ++i) {
         const std::string& srcBase = srcBases[i];
         const std::string& dstBase = dstBases[i];
-        auto expIt = qty->dimVec.find(srcBase);
-        if (expIt == qty->dimVec.end()) continue;
-        double exp = expIt->second.to_double();
+        auto dIt = D.find(srcBase);
+        if (dIt == D.end() || dIt->second.is_zero()) continue;
         auto ruleIt = ruleMap.find(dstBase);
         if (ruleIt == ruleMap.end()) continue;
-        double ruleFactor = ruleIt->second;
-        if (ruleFactor != 0.0)
-          totalFactor *= std::pow(1.0 / ruleFactor, exp);
+        ::bucle::sem::Rational exp = dIt->second;
+        if (ruleIt->second.factor != 0.0)
+          totalFactor *= std::pow(1.0 / ruleIt->second.factor, exp.to_double());
+        components.push_back({dstBase, exp});
+        D.erase(dIt);
+      }
+
+      // Phase 3: residual check.
+      for (const auto& [dimKey, exp] : D) {
+        if (exp.is_zero()) continue;
+        set_lower_error(C, &node, "cannot fully convert '" + sym->name +
+            "' to '" + targetName + "': no rule maps dimension '" + dimKey + "'");
+        convFailed = true;
+        break;
       }
     }
 
+    if (convFailed) continue;
+
+    // Build target display unit name from matched components.
     std::string targetUnitName;
-    if (srcSysIt != C.S->dimSystems.end() && dstSysIt != C.S->dimSystems.end()) {
-      const auto& srcBases = srcSysIt->second;
-      const auto& dstBases = dstSysIt->second;
-      std::size_t nSys = std::min(srcBases.size(), dstBases.size());
-      int nonZeroCount = 0;
-      for (const auto& [k, e] : qty->dimVec) { if (!e.is_zero()) ++nonZeroCount; }
-      if (nonZeroCount == 1) {
-        const std::string& srcBase = qty->dimVec.begin()->first;
-        for (std::size_t i = 0; i < nSys; ++i) {
-          if (srcBases[i] == srcBase && i < dstBases.size()) {
-            targetUnitName = dstBases[i];
-            break;
-          }
-        }
-      } else {
-        std::string formula;
-        for (const auto& [srcBase, exp] : qty->dimVec) {
-          if (exp.is_zero()) continue;
-          std::string dstBase = srcBase;
-          for (std::size_t i = 0; i < nSys; ++i) {
-            if (srcBases[i] == srcBase && i < dstBases.size()) {
-              dstBase = dstBases[i]; break;
-            }
-          }
-          if (!formula.empty()) formula += "*";
-          formula += dstBase;
-          if (exp != ::bucle::sem::Rational(1)) {
-            formula += "^" + (exp.is_integer() ? std::to_string(exp.num)
-                                               : "(" + exp.to_string() + ")");
-          }
-        }
-        if (!formula.empty()) targetUnitName = formula;
+    for (const auto& [uname, exp] : components) {
+      if (exp.is_zero()) continue;
+      if (!targetUnitName.empty()) targetUnitName += "*";
+      targetUnitName += uname;
+      if (exp != ::bucle::sem::Rational(1)) {
+        targetUnitName += "^" + (exp.is_integer()
+            ? std::to_string(exp.num)
+            : "(" + exp.to_string() + ")");
       }
     }
 

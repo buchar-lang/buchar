@@ -163,6 +163,33 @@ bucle compile --language pascalli --mode hardcoded --emit obj --output-dir out/i
 bucle compile --language pascalli --mode hardcoded --emit exe --output-dir out/ir <file>
 ```
 
+## Numeric Output Differs From Expected Value
+
+When a compiled program prints a numeric result that is close to the expected
+value but off by a small fraction (tenths-of-a-percent range), the fault is
+usually in the compiler's constant-reading path, not in runtime arithmetic.
+
+Common cause: `getField<double>` on a `NumberLiteralASTNode` routes through
+`std::to_string(double)`, which uses `"%.6f"` formatting.  For small literals
+such as `3.33564095e-3` this produces only four significant digits
+(`"0.003336"`), and the error propagates through every computation that uses
+that constant.
+
+Diagnostic steps:
+
+1. Emit LLVM IR with `--emit ll --output-dir out/ir` and inspect the
+   `double` constant embedded in the IR.  If it differs from the source
+   literal in the fourth significant digit or beyond, the truncation has
+   already occurred upstream.
+2. Trace the constant back to the semantic pass or lowering helper that
+   evaluated it.  Search for `getField("value",` or `getField<double>` at
+   that call site.
+3. Apply the established fix: read the `"text"` field (original source
+   spelling) and convert with `std::stod`.
+
+Full explanation and fix pattern:
+[Reading Small Floats from Strings](reading_of_small_floats_from_strings.md).
+
 ## Harness Failure Triage
 
 For `tests/harness/python/run_sem.py`:

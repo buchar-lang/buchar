@@ -26,11 +26,11 @@ rules SI -> GravFPS:
 
 # ─── GravFPS → SI ─────────────────────────────────────────────────────────────
 # Rules express each SI base unit in terms of GravFPS base units.
-# 1 meter    = (1/0.3048) ft ≈ 3.28083989501 ft
-# 1 kilogram = (1/14.5939029372) slug ≈ 0.068521765562 slug
+# 1 meter    = (1/0.3048) ft = 3.280839895013... ft
+# 1 kilogram = (1/14.5939029372) slug = 0.06852176585682... slug
 
 rules GravFPS -> SI:
-    rule meter     = 3.28083989501    * GravFPS.foot;
-    rule kilogram  = 0.068521765562   * GravFPS.slug;
+    rule meter     = 3.280839895013   * GravFPS.foot;
+    rule kilogram  = 0.06852176585682 * GravFPS.slug;
     rule second    = GravFPS.second;
 .

@@ -13,6 +13,7 @@ agent sessions.
 * [`debugging_pipeline_failures.md`](./debugging_pipeline_failures.md)
 * [`regeneration_workflow.md`](./regeneration_workflow.md)
 * [`validation_commands.md`](./validation_commands.md)
+* [`reading_of_small_floats_from_strings.md`](./reading_of_small_floats_from_strings.md)
 
 ## Fast Start
 

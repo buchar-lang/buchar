@@ -25,11 +25,11 @@ rules CGS -> AbsFPS:
 
 # ─── AbsFPS → CGS ─────────────────────────────────────────────────────────────
 # Rules express each CGS base unit in terms of AbsFPS base units.
-# 1 centimeter = (1/30.48) ft ≈ 0.032808399 ft
-# 1 gram       = (1/453.59237) lb ≈ 0.002204623 lb
+# 1 centimeter = (1/30.48) ft = 0.03280839895013... ft
+# 1 gram       = (1/453.59237) lb = 0.0022046226218488... lb
 
 rules AbsFPS -> CGS:
-    rule centimeter = 0.032808399  * AbsFPS.foot;
-    rule gram       = 0.002204623  * AbsFPS.pound;
+    rule centimeter = 0.03280839895013  * AbsFPS.foot;
+    rule gram       = 0.0022046226218488  * AbsFPS.pound;
     rule second     = AbsFPS.second;
 .

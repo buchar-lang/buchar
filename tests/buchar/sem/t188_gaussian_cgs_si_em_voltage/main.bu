@@ -1,0 +1,12 @@
+import gaussian_cgs_si_conv;
+
+# 1 statvolt → SI volt via compound rule matching.
+# statvolt dimVec = {gram:1/2, centimeter:1/2, second:-1}.
+# rule volt factor = 3.33564095e-3 → converted value = 1/3.33564095e-3 V ≈ 299.792 V.
+
+using GaussCGS:
+    var v: voltage = 1.;
+    show SI:
+        print(v);
+    .
+.

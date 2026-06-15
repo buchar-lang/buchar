@@ -76,9 +76,15 @@ struct Context {
   std::vector<std::string> activeDimSystemStack;
   // Backward-compat accessor (set by setbase; shadows stack if non-empty).
   std::string activeDimSystem;
-  // Conversion rules: (source_system, target_system) → (dst_dim_name → factor).
-  // factor: 1 DST.dim = factor × SRC.base_unit.
-  std::map<std::pair<std::string,std::string>, std::map<std::string,double>> conversionRules;
+  // Conversion rule entry: factor + base-dim composition of the rule RHS expression.
+  // factor: 1 DST.dim = factor × SRC.expr; srcDimVec: base-dim exponents of SRC.expr.
+  // srcDimVec.size() > 1 denotes a compound rule (e.g. statcoulomb/second for ampere).
+  struct ConversionRuleEntry {
+    double factor = 1.0;
+    std::map<std::string, Rational> srcDimVec;
+  };
+  // Conversion rules: (source_system, target_system) → (dst_dim_name → entry).
+  std::map<std::pair<std::string,std::string>, std::map<std::string, ConversionRuleEntry>> conversionRules;
   // Quantity inventory per active `using` scope (innermost at back()).
   // Each entry is the list of PhysicalQuantity symbols declared in that scope.
   std::vector<std::vector<const Symbol*>> usingInventoryStack;

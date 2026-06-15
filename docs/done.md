@@ -1,5 +1,150 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/STDLIB — Reciprocal precision fixes in conv bridge modules
+
+**Commit:** (pending)
+
+**Summary:** Replaced the independently-written reciprocal approximations in
+the reverse-direction rule blocks of three conv bridge modules with exact
+reciprocals of the corresponding forward constants (14-13 significant digits).
+`abs_fps_si_conv.bu` and `abs_fps_grav_fps_conv.bu` were already within
+sub-10⁻¹⁰ accuracy and were not changed.
+
+**Changes:**
+
+- `languages/buchar/stdlib/cgs_abs_fps_conv.bu` — AbsFPS → CGS block:
+  `0.032808399` → `0.03280839895013` (1/30.48 exact to 14 sig digits);
+  `0.002204623` → `0.0022046226218488` (1/453.59237 exact to 14 sig digits).
+
+- `languages/buchar/stdlib/cgs_grav_fps_conv.bu` — GravFPS → CGS block:
+  `0.032808399` → `0.03280839895013`; `6.852177e-5` → `6.852176585682e-5`
+  (1/14593.9029372 exact to 13 sig digits).
+
+- `languages/buchar/stdlib/grav_fps_si_conv.bu` — GravFPS → SI block:
+  `0.068521765562` → `0.06852176585682` (1/14.5939029372 exact to 13 sig
+  digits).
+
+**Generated files regenerated:** None required (stdlib `.bu` files are
+runtime-loaded).
+
+**Validated:** `python tests/buchar/harness/run_compile.py` → 171 passed,
+0 failed. No golden changes: the new proportional matching algorithm (BUCHAR-PU-H)
+already routes harness conversions through the precise forward rules; the
+imprecise reverse approximations were not exercised by any current test case.
+
+**Remaining risk:** None. All three stdlib audit issues are now fully resolved.
+
+---
+
+## BUCHAR/DOCS — Precision pitfall reference and debugging guide wiring
+
+**Commit:** (pending)
+
+**Summary:** Documented the `getField<double>` / `std::to_string` round-trip
+precision issue discovered during BUCHAR-PU-H, and wired it into the reference
+documentation chain.
+
+**Changes:**
+
+- `docs/references/development/reading_of_small_floats_from_strings.md` — New
+  reference page. Explains the root cause (`std::to_string` "%.6f" format
+  truncates small doubles to 4 significant digits), the established fix pattern
+  (`getField("text", str)` + `std::stod(str)`), where the fix was applied
+  (`evalRuleFactor`, BUCHAR-PU-H), and other call sites to watch.
+
+- `docs/references/development/debugging_pipeline_failures.md` — Added section
+  "Numeric Output Differs From Expected Value" with a three-step diagnostic
+  (inspect LLVM IR constant, trace to `getField<double>` call site, apply text
+  field fix) and a link to the new reference page.
+
+- `docs/references/development/readme.md` — Added entry for
+  `reading_of_small_floats_from_strings.md` in the reference index.
+
+**Generated files regenerated:** None.
+
+**Validated:** Documentation-only change; no build required.
+
+**Remaining risk:** The structural root cause (`ast_kernel.hpp getField<double>`
+routing through `std::to_string`) is documented but not fixed at the
+infrastructure level. Any new code that reads a numeric literal's float value via
+`getField("value", double_var)` will silently lose precision for small values.
+The reference page and the `debugging_pipeline_failures.md` section are the
+intended safeguard.
+
+---
+
+## BUCHAR-PU-H — Compound rule engine for cross-system EM unit conversion
+
+**Commit:** (pending)
+
+**Summary:** Replaced the positional base-dimension matching algorithm in
+`impl_buchar_lower_rebase` and `impl_buchar_lower_show` with a two-phase
+compound + simple rule engine, enabling correct Gaussian CGS ↔ SI
+electromagnetic unit conversions. Simultaneously fixed a precision bug in
+`evalRuleFactor` that caused small floating-point rule factors to lose
+significant digits through the `std::to_string` / `getField<double>` round-trip.
+
+**Changes:**
+
+- `include/bucle/compiler/sem/context.hpp` — Added `ConversionRuleEntry` struct
+  (`{double factor; std::map<string,Rational> srcDimVec;}`) and changed
+  `conversionRules` value type from `map<string,double>` to
+  `map<string,ConversionRuleEntry>`.
+
+- `languages/buchar/sem/src/json_hooks.cpp` — Added `evalRuleSrcDimVec` helper
+  (mirrors `evalRuleFactor` but accumulates base-dim exponents instead of a
+  scalar). Updated `hook_buchar_declare_rules` to store both factor and
+  srcDimVec. Fixed `evalRuleFactor`'s `NumberLiteralASTNode` case to read the
+  `text` field (original source spelling) instead of `value` (which loses
+  precision through `std::to_string`'s 6-decimal-place format for small doubles
+  like `3.33564095e-3`).
+
+- `languages/buchar/lowering/src/lower_ops.cpp` — Replaced the positional
+  matching loop in both `impl_buchar_lower_rebase` and `impl_buchar_lower_show`
+  with a three-phase algorithm: Phase 1 (compound rules via proportional
+  dim-vector matching), Phase 2 (simple positional rules on residual dims),
+  Phase 3 (residual diagnostic guard — fires `set_lower_error` for any dimension
+  with no matching rule).
+
+- `languages/buchar/stdlib/gaussian_cgs_si_conv.bu` — Added compound rules
+  `rule coulomb = 2.99792458e9 * GaussCGS.statcoulomb` and
+  `rule volt = 3.33564095e-3 * GaussCGS.statvolt` to the GaussCGS → SI block.
+
+- `tests/buchar/sem/t185_gaussian_cgs_si_em_no_conv/` — New test: SI temperature
+  `show GaussCGS:` triggers Phase 3 diagnostic (kelvin has no GaussCGS rule).
+
+- `tests/buchar/sem/t186_gaussian_cgs_si_em_charge/` — New test: 1 statcoulomb →
+  `3.33564e-10 [coulomb]`.
+
+- `tests/buchar/sem/t187_gaussian_cgs_si_em_current/` — New test: 1 statampere →
+  `3.33564e-10 [ampere]`.
+
+- `tests/buchar/sem/t188_gaussian_cgs_si_em_voltage/` — New test: 1 statvolt →
+  `299.792 [volt]` (corrected from 299.76 after precision fix).
+
+- `tests/buchar/sem/t170_cgs_abs_fps_direct/expected.stdout.txt` — Updated
+  golden: `30.48 [centimeter]` and `453.592 [gram]` (previously wrong due to the
+  same precision truncation bug; now physically correct).
+
+**Generated files regenerated:** None required (no new lowering op, no grammar
+change, no AST JSON change).
+
+**Validated:** `cmake --build --preset "build-clang-cl-release-(buchar/dev)"` and
+`"build-clang-cl-release-(buchar/stable)"` both build clean.
+`python tests/buchar/harness/run_compile.py` → 171 passed, 0 failed (includes
+t185–t188 and updated t170).
+
+**Remaining risk:** The structural root cause (`ast_kernel.hpp getField<double>`
+routing through `std::to_string`) is not fixed at the infrastructure level.
+Any new code that reads a numeric literal via `getField("value", double_var)`
+will silently lose precision for small values. The established pattern is
+`getField("text", str)` + `std::stod(str)`. Documented in
+`docs/references/development/reading_of_small_floats_from_strings.md`.
+The stdlib reciprocal approximation issue (stdlib audit Issue 2) is resolved
+separately in the BUCHAR/STDLIB entry above.
+
+---
+
 ## BUCHAR/DOCS — Current BUCHAR language documentation alignment
 
 **Commit:** (pending)

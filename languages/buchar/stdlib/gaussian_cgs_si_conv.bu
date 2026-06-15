@@ -38,4 +38,6 @@ rules GaussCGS -> SI:
     rule kilogram  = 1000.            * GaussCGS.gram;
     rule second    = GaussCGS.second;
     rule ampere    = 2.99792458e9     * GaussCGS.statcoulomb / GaussCGS.second;
+    rule coulomb   = 2.99792458e9     * GaussCGS.statcoulomb;
+    rule volt      = 3.33564095e-3    * GaussCGS.statvolt;
 .
