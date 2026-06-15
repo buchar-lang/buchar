@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t113_self_ref_decl\main.bu:1:16: error: use of 'x' in its own initializer
 let x: float = x + 1;
-               ^
+---------------^

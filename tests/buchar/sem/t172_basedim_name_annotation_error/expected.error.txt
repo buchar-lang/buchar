@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t172_basedim_name_annotation_error\main.bu:4:12: error: 'meter' is a base dimension name; only dimension names declared with 'dim' may be used as a type annotation. Declare 'dim ABSTRACT = meter;' and use the abstract name.
-    var m: meter = 5.;
-           ^
+<repo>\tests\buchar\sem\t172_basedim_name_annotation_error\main.bu:5:12: error: type expression has a non-unit scale factor; only coherent (scale-1) unit expressions may be used as type annotations.
+    var m: milli * kilogram = 5.;
+-----------^

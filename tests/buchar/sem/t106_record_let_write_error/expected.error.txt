@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t106_record_let_write_error\main.bu:7:3: error: assignment to field of immutable binding 'p'
 p.y = 5.0;
-  ^
+--^

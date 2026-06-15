@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t158_show_assign_error\main.bu:15:23: error: assignment to a physical quantity inside a 'show' block is not allowed
         mass_v = 7000.;
-                      ^
+----------------------^

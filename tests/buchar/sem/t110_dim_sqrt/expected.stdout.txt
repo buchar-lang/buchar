@@ -1,2 +1,2 @@
-4 [quantity[second^-2]]
+4 [second^-2]
 2 [hertz]

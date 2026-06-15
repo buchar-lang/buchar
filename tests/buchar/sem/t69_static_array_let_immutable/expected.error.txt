@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t69_static_array_let_immutable\main.bu:2:4: error: assignment to element of immutable array 'a'
 a[0] = 99;
-   ^
+---^

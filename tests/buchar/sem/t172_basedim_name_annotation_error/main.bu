@@ -1,5 +1,6 @@
 basedim SI = meter kilogram second;
+prefix milli = 1e-3;
 
 using SI:
-    var m: meter = 5.;
+    var m: milli * kilogram = 5.;
 .

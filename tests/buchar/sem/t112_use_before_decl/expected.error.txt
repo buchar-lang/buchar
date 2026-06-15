@@ -2,7 +2,7 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t112_use_before_decl\main.bu:1:16: error: use of 'k' before its declaration
 let x: float = k / m;
-               ^
+---------------^
 <repo>\tests\buchar\sem\t112_use_before_decl\main.bu:1:20: error: use of 'm' before its declaration
 let x: float = k / m;
-                   ^
+-------------------^

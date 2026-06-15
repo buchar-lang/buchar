@@ -213,7 +213,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
         if (row >= 1 && row <= srcLines.size()) {
           std::cerr << srcLines[row - 1] << "\n";
           const int col = std::max(1, static_cast<int>(d.loc.column));
-          std::cerr << std::string(static_cast<std::size_t>(col - 1), ' ')
+          std::cerr << std::string(static_cast<std::size_t>(col - 1), '-')
                     << '^' << std::string(static_cast<std::size_t>(std::max(0, d.width - 1)), '~')
                     << "\n";
         }
@@ -280,7 +280,7 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
           if (row >= 1 && row <= srcLines.size()) {
             std::cerr << srcLines[row - 1] << "\n";
             const int col = std::max(1, static_cast<int>(diagCol));
-            std::cerr << std::string(static_cast<std::size_t>(col - 1), ' ')
+            std::cerr << std::string(static_cast<std::size_t>(col - 1), '-')
                       << "^\n";
           }
         }

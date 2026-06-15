@@ -196,7 +196,7 @@
         "--emit", "exe",
         //"${workspaceFolder}/tests/buchar/sem/t157_show_no_rules_error/main.bu"
         //"${workspaceFolder}/tests/buchar/sem/t135_functype_valid/main.bu"
-        //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main2.bu"
+        "${workspaceFolder}/local/playground/buchar/dimensions_mortale/main3.bu"
         //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
       ],
       "cwd": "${workspaceFolder}",

@@ -1045,15 +1045,40 @@ void hook_buchar_math_fn_dimensionless_check(::bucle::sem::SemOpState& s) {
     }
 }
 
+// Traverse a dim-expression sub-tree to the leftmost leaf node.
+// Used to place the error caret at the first token of a compound type expression
+// rather than at the root operator token.
+static const ::bucle::ast::BaseASTNode* leftmostDimNode(
+    const ::bucle::ast::BaseASTNode* node)
+{
+    if (!node) return nullptr;
+    std::string cls;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), cls);
+
+    const ::bucle::ast::BaseASTNode* child = nullptr;
+    if (cls.find("QuantityTypeASTNode") != std::string::npos ||
+        cls.find("QuantityArrayTypeASTNode") != std::string::npos) {
+        node->getField("DIM_EXPR", child);
+    } else if (cls.find("DimBinaryOpASTNode") != std::string::npos) {
+        node->getField("LHS", child);
+    } else if (cls.find("DimPowerASTNode") != std::string::npos) {
+        node->getField("BASE", child);
+    } else if (cls.find("DimUnaryOpASTNode") != std::string::npos) {
+        node->getField("OPERAND", child);
+    }
+    return child ? leftmostDimNode(child) : node;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_validate_typed_decl_type_is_dim (PU-G1)
 //
-// Enforces that only names declared with the `dim` keyword may appear as type
-// annotations in var/let declarations.  Using a `unit`-declared name or a raw
-// basedim name as a type annotation is a compile error.
-// Design principle: `dim ABSTRACT = BASE_UNIT;` + `var Q: ABSTRACT = v;` is
-// the fundamental pair; `unit` names are concrete scaled aliases, not abstract
-// quantity categories.
+// Enforces that physical-quantity type annotations are coherent with the
+// declared base system: the resolved scale must equal exactly 1.0.
+//
+// Allowed: any scale-1 unit expression — named dim aliases, basedim names,
+//   compound algebra of coherent units (newton/meter, hertz^2, ...).
+// Rejected: prefixed units (milli*pascal), scaled unit aliases (electron_volt),
+//   or any compound expression whose resolved scale is not 1.0.
 //
 // Called for: VarValueDeclASTNode, LetValueDeclASTNode, GroupedValueDeclASTNode.
 // Runs after hook_buchar_propagate_name_type / hook_buchar_resolve_grouped_value_types
@@ -1068,24 +1093,20 @@ void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s) {
     if (tit == s.sem.resolvedType.end() || !tit->second) return;
     const ::bucle::sem::Type* t = tit->second;
     if (t->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
-    const std::string& typeName = t->name;
-    // Compound dim-expressions (e.g. kilogram*meter/second^2 inline) yield a
-    // vector-key string as the type name — not in dimVectors as a standalone
-    // key, so they are out of scope of this check.
-    if (!s.sem.dimVectors.count(typeName)) return;
-    // A `dim`-declared name is explicitly permitted.
-    if (s.sem.dimDeclaredNames.count(typeName)) return;
-    // Distinguish unit names (in dimScales) from raw basedim names.
-    if (s.sem.dimScales.count(typeName)) {
-        s.sem.errors.push_back({typeNode->getToken().loc, 1,
-            "'" + typeName + "' is a unit name; only dimension names declared with "
-            "'dim' may be used as a type annotation. "
-            "Declare 'dim ABSTRACT = " + typeName + ";' and use the abstract name."});
+    // Scale-1.0 enforcement: coherent unit expressions are always valid.
+    if (std::abs(t->scale - 1.0) <= 1e-12) return;
+    // Scale != 1.0: report an error.
+    const auto* firstNode = leftmostDimNode(typeNode);
+    if (!firstNode) firstNode = typeNode;
+    const std::string& label = t->canonicalName.empty() ? t->name : t->canonicalName;
+    if (s.sem.dimVectors.count(label)) {
+        s.sem.errors.push_back({firstNode->getToken().loc, 1,
+            "'" + label + "' has a non-unit scale factor; "
+            "only coherent (scale-1) unit expressions may be used as type annotations."});
     } else {
-        s.sem.errors.push_back({typeNode->getToken().loc, 1,
-            "'" + typeName + "' is a base dimension name; only dimension names "
-            "declared with 'dim' may be used as a type annotation. "
-            "Declare 'dim ABSTRACT = " + typeName + ";' and use the abstract name."});
+        s.sem.errors.push_back({firstNode->getToken().loc, 1,
+            "type expression has a non-unit scale factor; "
+            "only coherent (scale-1) unit expressions may be used as type annotations."});
     }
 }
 

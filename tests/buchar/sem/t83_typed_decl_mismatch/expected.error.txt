@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t83_typed_decl_mismatch\main.bu:1:14: error: type mismatch: cannot initialize 'int' from 'string'
 let x: int = "hello";
-             ^
+-------------^

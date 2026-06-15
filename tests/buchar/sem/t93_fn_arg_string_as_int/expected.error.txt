@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t93_fn_arg_string_as_int\main.bu:5:19: error: argument 1 type mismatch: 'string' cannot be passed as 'int'
 print(expects_int("hello"));
-                  ^
+------------------^

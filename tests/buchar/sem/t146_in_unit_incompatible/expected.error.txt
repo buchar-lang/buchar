@@ -2,5 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t146_in_unit_incompatible\main.bu:7:29: error: source unit 'meter' has a different dimension than declared type 'joule'
     var bad: joule = 1.0 in meter;
-                            ^
-
+----------------------------^

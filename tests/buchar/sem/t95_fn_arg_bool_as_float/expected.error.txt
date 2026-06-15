@@ -2,4 +2,4 @@ Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
 <repo>\tests\buchar\sem\t95_fn_arg_bool_as_float\main.bu:5:21: error: argument 1 type mismatch: 'bool' cannot be passed as 'float'
 print(expects_float(true));
-                    ^
+--------------------^
