@@ -1,0 +1,194 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "BUCHAR",
+  "scopeName": "source.buchar",
+  "fileTypes": [
+    "bu"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#symbolic"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#control"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.buchar",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.number-sign.buchar",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.buchar",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.buchar",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.buchar",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.buchar",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "symbolic": {
+      "patterns": [
+        {
+          "name": "keyword.other.symbolic.buchar",
+          "match": "\\B@(d|simplify|expand|factor|canonical|int|substitute|series|eval|text|latex|units|dimension)\\b"
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "name": "keyword.control.import.buchar",
+          "match": "\\b(import|module)\\b"
+        },
+        {
+          "name": "storage.type.declaration.buchar",
+          "match": "\\b(let|var|def|type|record|basedim|dim|unit|prefix|using|rules|rule|initialization|finalization)\\b"
+        }
+      ]
+    },
+    "control": {
+      "patterns": [
+        {
+          "name": "keyword.control.buchar",
+          "match": "\\b(if|else|while|for|in|return|match|case|break|continue|rebase|show)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.buchar",
+          "match": "\\b(and|or|not)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.buchar",
+          "match": "\\b(bool|void|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|string|str)\\b"
+        },
+        {
+          "name": "storage.type.collection.buchar",
+          "match": "\\b(tuple|array|view|list|set|expression|quantity)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.buchar",
+          "match": "\\b(true|false)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.buchar",
+          "match": "\\b(?:\\d+\\.\\d*|\\.\\d+|\\d+[eE][+-]?\\d+|\\d+\\.\\d*[eE][+-]?\\d*|\\.\\d+[eE][+-]?\\d+)\\b"
+        },
+        {
+          "name": "constant.numeric.integer.buchar",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.buchar",
+          "match": "\\b(print|min|max|sqrt|sin|cos|tan|asin|acos|atan|exp|log|len|rank|dim)\\b(?=\\s*\\()"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.assignment.buchar",
+          "match": ":=|\\+=|-=|\\*=|/=|%=|="
+        },
+        {
+          "name": "keyword.operator.comparison.buchar",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.range.buchar",
+          "match": "\\.\\.<|\\.\\."
+        },
+        {
+          "name": "keyword.operator.arrow.buchar",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.arithmetic.buchar",
+          "match": "\\^|//|[+\\-*/%]"
+        },
+        {
+          "name": "punctuation.terminator.statement.buchar",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.terminator.block.buchar",
+          "match": "\\."
+        },
+        {
+          "name": "punctuation.separator.buchar",
+          "match": "[:,]"
+        }
+      ]
+    }
+  }
+}

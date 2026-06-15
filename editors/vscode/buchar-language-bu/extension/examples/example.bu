@@ -1,0 +1,21 @@
+# BUCHAR syntax highlighting smoke sample
+
+module example;
+
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+.
+
+def distance2(p: Point) -> float:
+    let dx := p.x;
+    let dy := p.y;
+    return dx * dx + dy * dy;
+.
+
+var p: Point = Point(x=3.0, y=4.0);
+if distance2(p) > 10.0:
+    print("far");
+else:
+    print("near");
+.

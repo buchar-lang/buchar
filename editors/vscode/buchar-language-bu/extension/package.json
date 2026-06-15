@@ -1,0 +1,43 @@
+{
+  "name": "buchar-language-bu",
+  "displayName": "BUCHAR Language",
+  "description": "Syntax highlighting for BUCHAR source files (.bu).",
+  "version": "0.1.0",
+  "publisher": "nbcf",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "license": "MIT",
+  "contributes": {
+    "languages": [
+      {
+        "id": "buchar",
+        "aliases": [
+          "BUCHAR",
+          "Buchar",
+          "bu"
+        ],
+        "extensions": [
+          ".bu"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "buchar",
+        "scopeName": "source.buchar",
+        "path": "./syntaxes/buchar.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "buchar",
+        "path": "./snippets/buchar.json"
+      }
+    ]
+  }
+}
