@@ -6,10 +6,12 @@ generated into stable C++ under `languages/buchar/sem/src/`.
 | Pass | Order | Purpose |
 | --- | --- | --- |
 | `build_scopes` | preorder | creates global, routine, block, using, and rebase scopes |
-| `collect_decls` | preorder | declares values, grouped values, functions, params, tuple targets, dimensions, prefixes, rules, and rebase symbols |
+| `collect_decls` | preorder | declares values, grouped values, functions, params, tuple targets, modules, dimensions, units, prefixes, rules, rebase/show symbols, and type names |
+| `validate_reserved_names` | preorder | rejects declarations that shadow builtin functions or constants |
 | `resolve_names` | preorder | binds identifiers to declarations |
+| `check_forward_refs` | preorder | rejects variable use before declaration and self-reference during initialization |
 | `resolve_builtins` | preorder | binds builtin call names |
-| `resolve_types` | postorder | resolves expression, declaration, tuple, quantity, dimension, static-array, and call types |
+| `resolve_types` | postorder | resolves expression, declaration, tuple, quantity, dimension, static-array, record, function-type, unit, and call types |
 
 The pass aliases and default pass plan are recorded in
 `languages/buchar/manifest.json`.

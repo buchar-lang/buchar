@@ -14,16 +14,21 @@ The current language tree implements:
 * tuple literals, tuple types, tuple unpacking declarations, and tuple returns;
 * `def` functions, formal parameters, return statements, calls, and builtins;
 * `if`, `while`, `for`, `break`, `continue`, and `match`;
+* module declarations, imports, initialization/finalization blocks, and module
+  global state;
+* `type` aliases, record declarations, record construction, field access, and
+  record mutation rules;
 * primitive numeric, boolean, string, tuple, dynamic-array, list, set, quantity,
   expression, and static-array type nodes;
-* physical-dimension declarations and quantity type checking;
+* physical-dimension declarations, unit declarations, conversion rules,
+  `using`, `rebase`, `show`, and quantity dot specifiers;
 * language-specific lowering and runtime support for the compiled core.
 
 ## Parsed or Draft Surface
 
-Some syntax is present before complete runtime semantics. Static dense-array
-syntax currently parses and has partial semantic hooks, but full initializer
-validation, storage layout, and lowering are still implementation work.
+Some syntax is present before complete runtime semantics. Static dense arrays
+have tested declaration, indexing, literal, and dimension-inspection coverage,
+but broader slicing/view behavior remains implementation work.
 Symbolic-expression nodes parse and are checked in limited ways, but the
 Symbolic VM stage described by the language contract is not complete.
 

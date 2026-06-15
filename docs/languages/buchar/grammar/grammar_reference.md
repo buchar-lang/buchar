@@ -14,28 +14,34 @@ the exact assembler snippets and generated AST fields.
 
 | Rule | Purpose | AST Result |
 | --- | --- | --- |
-| `<uses_decl>` | `uses Name;` | `UsesDeclarationASTNode` |
+| `<uses_decl>` | `import Name;` | `UsesDeclarationASTNode` |
+| `<module_decl>` | `module Name;` | `ModuleDeclarationASTNode` |
+| `<initialization_block>` | module initialization block | `InitializationBlockASTNode` |
+| `<finalization_block>` | module finalization block | `FinalizationBlockASTNode` |
 | `<let_decl>` | immutable value or symbolic declaration | `LetValueDeclASTNode`, `GroupedValueDeclASTNode`, `TupleUnpackASTNode`, or `LetSymbolicDeclASTNode` |
 | `<var_decl>` | mutable value or tuple declaration | `VarValueDeclASTNode`, `GroupedValueDeclASTNode`, or `TupleUnpackASTNode` |
 | `<def_decl>` | runtime function | `DefFunctionDeclASTNode` |
 | `<basedim_decl>` | base dimension declaration | `BasedimDeclASTNode` |
 | `<dim_decl>` | dimension alias declaration | `DimDeclASTNode` |
+| `<unit_decl>` | scaled unit declaration | `UnitDeclASTNode` |
 | `<prefix_decl>` | dimension prefix declaration | `PrefixDeclASTNode` |
 | `<using_decl>` | dimension-system scope | `UsingDeclASTNode` |
 | `<rules_decl>` | conversion rules | `RulesDeclASTNode` and `ConversionRuleASTNode` |
+| `<type_decl>` | record type or type alias declaration | `TypeDeclASTNode` |
 | `<top_decl>` | top-level dispatcher | one declaration node |
 
 ## Types
 
 | Rule | Purpose | AST Result |
 | --- | --- | --- |
-| `<type_expr>` | all type forms | primitive or collection/quantity type node |
+| `<type_expr>` | all type forms | primitive, collection, function, or physical quantity type node |
 | `<quantity_size_opt>` | optional fixed quantity-array size | `QuantityArrayTypeASTNode` when present |
 | `<array_size_opt>` | optional static-array dimensions | `StaticArrayTypeASTNode` when present |
 
-Current collection type forms include `array[T]`, `array[T, n1, n2, ...]`,
-`view[T]`, `list[T]`, `set[T]`, `tuple[...]`, `quantity[...]`, and
-`expr[...]`.
+Current type forms include primitive types, `array[T]`,
+`array[T, n1, n2, ...]`, `view[T]`, `list[T]`, `set[T]`, `tuple[...]`,
+`def(...) -> T`, `quantity[dim_expr]`, `quantity[dim_expr, n]`, and bare
+dimension expressions such as `length` or `newton / meter`.
 
 ## Expressions
 
@@ -62,6 +68,8 @@ initializer validation and lowering are separate from parsing.
 | `<for_stmt>` | range loop | `ForASTNode` and `RangeExprASTNode` |
 | `<return_stmt>` | function return | `ReturnASTNode` |
 | `<match_stmt>` | match/case | `MatchASTNode` and `CaseItemASTNode` |
+| `<rebase_stmt>` | mutable unit-system conversion block | `RebaseDeclASTNode` |
+| `<show_stmt>` | display-only unit-system conversion block | `ShowDeclASTNode` |
 
 ## Dimensions and Symbolics
 

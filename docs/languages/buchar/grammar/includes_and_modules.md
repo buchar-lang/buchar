@@ -14,9 +14,13 @@ modules from `languages/buchar/grammar/modules/`.
 | `buchar_symbolic.bgsyn` | `@...` symbolic operators |
 | `buchar_types.bgsyn` | type syntax |
 
-## Language Modules
+## Source Modules
 
-BUCHAR source imports use `uses ModuleName;`. The current standard library
-module `SIUnits.bu` lives under `languages/buchar/stdlib/`. Unit/module
-resolution is part of language semantics and compile flow; grammar only builds
-`UsesDeclarationASTNode`.
+BUCHAR source imports use `import module_name;`. Importable files declare their
+module name with `module module_name;`. The standard library lives under
+`languages/buchar/stdlib/` and currently includes `si_units.bu`, `si_prefixes.bu`,
+CGS/FPS unit-system modules, and direct conversion bridge modules.
+
+Unit/module resolution is part of language semantics and compile flow; grammar
+only builds `UsesDeclarationASTNode`, `ModuleDeclarationASTNode`,
+`InitializationBlockASTNode`, and `FinalizationBlockASTNode`.

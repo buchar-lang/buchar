@@ -22,5 +22,5 @@ cmake --build --preset "build-clang-cl-release-(buchar/stable)"
 python tests/buchar/harness/run_compile.py
 ```
 
-Use the release/stable or release/dev presets required by the active workflow;
-do not validate BUCHAR with debug presets when that session rule is active.
+Use the release/stable or release/dev presets required by the active workflow.
+Do not validate BUCHAR with debug presets.

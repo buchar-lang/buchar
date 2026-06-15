@@ -2,7 +2,7 @@
 
 `languages/buchar/sem/buchar_sem.json` is the canonical semantic rule contract.
 It declares builtin types, builtin function mappings, operator typing tables,
-declaration roles, and five semantic passes.
+declaration roles, and seven semantic passes.
 
 ## Builtin Types
 

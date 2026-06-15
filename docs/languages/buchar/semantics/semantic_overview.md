@@ -44,20 +44,22 @@ It is a transpilation of the JSON rules into direct C++ calls. The interpreter
 
 ## Pass Plan
 
-BUCHAR runs five passes in this order:
+BUCHAR runs seven passes in this order:
 
 1. `build_scopes` — pre-order scope creation
 2. `collect_decls` — pre-order symbol declaration
-3. `resolve_names` — pre-order identifier binding
-4. `resolve_builtins` — pre-order call binding
-5. `resolve_types` — **post-order** type and category resolution
+3. `validate_reserved_names` — pre-order reserved-name validation
+4. `resolve_names` — pre-order identifier binding
+5. `check_forward_refs` — pre-order use-before-declaration/self-reference validation
+6. `resolve_builtins` — pre-order call binding
+7. `resolve_types` — **post-order** type and category resolution
 
 All type and category work belongs in `resolve_types`. Rules run in declared
 order; all matching rules fire for each node (`control: "continue"`).
 
 ## Pass Ordering Constraints
 
-The five passes run in a fixed order and each pass can only rely on facts
+The seven passes run in a fixed order and each pass can only rely on facts
 produced by earlier passes. Several invariants follow directly from this order;
 violating them causes silent incorrect behavior rather than a build error.
 

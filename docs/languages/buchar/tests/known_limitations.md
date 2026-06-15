@@ -5,9 +5,10 @@ implementation work.
 
 ## Static Arrays
 
-Static dense-array grammar and AST support exists, including nested array
-literals and multi-index subscripts. Full semantic validation, initializer shape
-checking, storage layout, and lowering remain incomplete.
+Static dense-array grammar, AST, semantic checks, storage, literals,
+multi-index subscripts, assignment targets, and dimension/length inspection have
+current harness coverage. Slicing, views, and broader array-library behavior
+remain incomplete.
 
 ## Collection Types
 
@@ -22,5 +23,8 @@ complete.
 
 ## Unit Conversion Surface
 
-Physical dimension checking is active, but unit conversion and rebase behavior
-are narrower than the design contract.
+Physical dimension checking is active. Unit declarations, selected stdlib unit
+systems, direct conversion bridges, `using`, `rebase`, `show`, `in` source-unit
+initializers, and dot specifiers have current coverage. The broader design
+contract for physical-unit ergonomics remains larger than the implemented
+surface.

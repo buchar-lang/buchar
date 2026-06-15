@@ -5,6 +5,12 @@ It records settled decisions only. Rationale and design history live in
 `design_visions_and_plans.md`. The BUCLE implementation roadmap is derived
 directly from this contract.
 
+This contract separates implemented behavior from future plans. Text marked
+**Implemented now** describes the current grammar and semantic behavior under
+`languages/buchar/`. Text marked as a milestone is a design target and must not
+be read as accepted source syntax until the implementation status page says it
+is complete.
+
 ---
 
 ## 1. Language Identity
@@ -26,7 +32,7 @@ Python clone. Its design priorities are:
 | Rule | Value |
 |---|---|
 | Simple statement terminator | `;` (optional on the last statement of a compound block) |
-| Compound block opener | `:` (after `def`, `if`, `while`, `for`, `using`, `rules`, `rebase`) |
+| Compound block opener | `:` (after implemented block forms such as `def`, `if`, `while`, `for`, `match`, `case`, `using`, `rules`, `rebase`, and `show`) |
 | Compound block closer | `.` (on the same line as the last statement, or on its own line) |
 | No `end` keyword | `.` is universal; `end` is not part of the language |
 | Symbolic operator prefix | `@` |
@@ -43,8 +49,8 @@ statement or on the following line.
 
 ```
 def   = executable algorithm (statement body)
-let   = immutable value or immutable symbolic expression
-var   = mutable value or rebindable symbolic expression
+let   = immutable value or symbolic expression declaration
+var   = mutable value
 ```
 
 ### Runtime functions
@@ -66,14 +72,14 @@ let name: type = expr;
 ### Immutable symbolic expression
 
 ```buchar
-let name(formal: dimType, ...) -> resultDimType = expr;
+let name(formal: type, ...) -> resultType = expr;
 ```
 
 The parentheses after `name` are the syntactic discriminator: presence of `(...)`
 means symbolic expression binding; absence means value binding.
 
-The `-> resultDimType` is optional; when present, the compiler checks that the
-inferred dimension matches.
+The `-> resultType` is optional. When it is a physical quantity type, the
+compiler checks that the inferred dimension matches.
 
 ### Mutable value
 
@@ -84,11 +90,11 @@ var name: type = expr;
 ### Rebindable symbolic expression (milestone 2)
 
 ```buchar
-var name(formal: dimType, ...) -> resultDimType = expr;
+var name(formal: type, ...) -> resultType = expr;
 ```
 
 Partial application via `@eval` can rebind a subset of free variables, producing
-a new symbolic expression. Full semantics defined in Section 8.
+a new symbolic expression. This is a future plan, not current accepted syntax.
 
 ### Type-inferred declarations
 
@@ -137,13 +143,13 @@ Using `=` with an undeclared name is a compile error.
 | `uint64` | `i64` | 64-bit unsigned | |
 | `float` | `f64` | 64-bit IEEE 754 | Default floating point |
 | `string` | `i8*` (ARC) | — | First-class, ARC-managed (same model as PASCALLI) |
-| `quantity[D]` | `f64` | — | Dimension-annotated scalar; see Section 6 |
+| physical quantity | `f64` | — | Dimension-checked scalar; see Section 6 |
 
 **Coercion rules:**
 - `bool` is implicitly promotable to any integer type (value 0 or 1).
 - The reverse (`int → bool`) requires an explicit comparison: `x != 0`.
-- `float` and `quantity[D]` are distinct in the semantic layer; both are `f64`
-  in BIR.
+- `float` and physical quantity types are distinct in the semantic layer; both
+  are `f64` in BIR.
 
 ---
 
@@ -173,91 +179,216 @@ with binding := expr:
 .
 ```
 
-`with name := expr:` introduces a scoped binding, similar to Python's `with` but
-without a protocol requirement in the initial implementation.
+`if`, `while`, `for`, `break`, `continue`, and `match` are part of the current
+implemented control-flow surface. `with name := expr:` is a future scoped
+binding plan; it is intentionally not part of the current accepted syntax.
 
 ---
 
 ## 6. Physical Dimension System
 
-### Base and derived dimension declarations
+**Implemented now.**
+
+### Declarations
 
 ```buchar
-basedim name;
+basedim SYSTEM = base_unit_1 base_unit_2 ...;
 ```
 
-Declares a primitive base dimension — a compiler-known atom with no further
-decomposition. Example: `basedim kilogram;`
+Declares a physical unit system and its ordered base unit names. Examples from
+the current standard library include:
+
+```buchar
+basedim SI = meter kilogram second ampere kelvin mole candela;
+basedim CGS = centimeter gram second;
+basedim GaussCGS = centimeter gram second;
+basedim AbsFPS = foot pound second;
+basedim GravFPS = foot slug second;
+```
 
 ```buchar
 dim name = dim_expr;
 ```
 
-Declares a compound dimension alias. Example: `dim newton = kilogram * meter / second^2;`
+Declares a scale-free abstract dimension name. These names are the preferred
+type-annotation surface:
+
+```buchar
+dim length = meter;
+dim mass = kilogram;
+dim force = newton;
+dim energy = joule;
+```
+
+```buchar
+unit name = dim_expr;
+```
+
+Declares a concrete unit spelling and scale for input, output, dot specifiers,
+and conversion rules:
+
+```buchar
+unit newton = kilogram * meter / second^2;
+unit kilometer = kilo * meter;
+unit electronvolt = 1.602176634e-19 * joule;
+```
+
+`dim` declarations must be scale-free. Use `unit` for scaled aliases, prefixes,
+and numeric factors.
 
 ### Dimension expressions
 
-A dimension expression is an algebraic expression over dimension names and
-integer/rational exponents:
+A dimension expression is an algebraic expression over known dimension or unit
+names and integer/rational exponents:
 
-```
+```text
 meter
 meter / second
 kilogram * meter^2 / second^2
 meter^3
+gram^(1/2) * centimeter^(3/2) / second
 ```
 
-Both named aliases (`newton`) and inline expressions (`kilogram * meter / second^2`)
-are valid in type annotations.
+The grammar uses `dim_expr` in `dim`, `unit`, `rules`, source-unit specifiers,
+dot specifiers, and physical quantity type annotations.
 
-### The `quantity` type
+### Acceptable physical quantity annotations
+
+Current `type_expr` accepts these physical quantity spellings:
+
+| Form | Status | Example |
+| --- | --- | --- |
+| bare dimension expression | preferred current form | `length`, `mass`, `newton / meter` |
+| explicit quantity wrapper | accepted compatibility form | `quantity[newton / meter]` |
+| fixed quantity array wrapper | accepted draft form | `quantity[newton, 3]` |
+
+The current standard-library style is the bare dimension-expression form. For a
+single-name annotation in `var`, `let`, or grouped declarations, the name must
+be declared with `dim`. A standalone concrete `unit` name or raw `basedim` name
+is a semantic error:
 
 ```buchar
-quantity[dim_expr]
+import si_units;
+
+using SI:
+    var d: length = 3. in kilometer;    # accepted: length is a dim
+    var e: energy = 1. in electronvolt; # accepted: energy is a dim
+    var f: newton = 5.;                 # error in current stdlib: newton is a unit
+    var m: meter = 5.;                  # error: meter is a raw base unit name
+.
 ```
 
-A dimension-annotated scalar. It is `f64` in BIR. The dimension annotation is
-entirely a compile-time semantic concern. The compiler maintains dimensions as
-rational exponent vectors over base dimensions and checks consistency at every
-arithmetic operation.
-
-Example:
+Inline compound expressions remain accepted by the current grammar and
+semantics, including the explicit wrapper:
 
 ```buchar
-var mass:     quantity[kilogram]              = 5.;
-var velocity: quantity[meter / second]        = 12.5;
-var force:    quantity[kilogram*meter/second^2] = mass * 9.81;
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+
+using SI:
+    let k1: newton / meter = 10.;
+    let k2: quantity[newton / meter] = 10.;
+.
 ```
+
+`quantity[dim_expr, n]` creates a fixed physical quantity array type and is
+currently covered only as a narrow compile path. General array/storage
+semantics belong to the array milestones, not to the scalar quantity contract.
+
+### Acceptable declaration forms
+
+The current grammar accepts physical quantity annotations wherever `type_expr`
+is accepted. The fully supported declaration forms are:
+
+```buchar
+var name: DIM = expr;
+let name: DIM = expr;
+
+var name: DIM = expr in UNIT;
+let name: DIM = expr in UNIT;
+
+var name: DIM;
+
+var a, b: DIM = expr_a, expr_b;
+let a, b: DIM = expr_a, expr_b;
+```
+
+`DIM` is a physical quantity type expression: normally a `dim`-declared name
+such as `length`, `mass`, `time`, `force`, or `energy`, or an inline compound
+dimension expression. `UNIT` is a concrete unit expression compatible with
+`DIM`, such as `kilometer`, `gram`, `electronvolt`, or `meter / second`.
+
+`in UNIT` is currently available only on typed single-name `let`/`var`
+initializers. It is not part of grouped declarations, tuple-unpack
+declarations, or type-inferred declarations.
+
+Function signatures and symbolic formals also use `type_expr`, so physical
+quantity types are accepted there:
+
+```buchar
+def speed(d: length, t: time) -> length / time:
+    return d / t;
+.
+
+let kinetic_energy(m: mass, v: length / time) -> energy =
+    0.5 * m * v * v;
+```
+
+Type inference can infer a physical quantity from a physical expression:
+
+```buchar
+using SI:
+    let d: length = 3.;
+    let t: time = 2.;
+    let v := d / t;  # inferred physical quantity
+.
+```
+
+However, type-inferred declarations cannot use `in UNIT`; the source-unit
+specifier requires an explicit declared physical quantity type.
 
 ### Dimension checking rules
 
-- Multiplication of `quantity[A]` and `quantity[B]` yields `quantity[A*B]`.
-- Addition of `quantity[A]` and `quantity[B]` is only legal when `A == B`.
-- `float` used where `quantity[D]` is expected is a compile error.
+- Multiplication of physical quantities yields the product dimension.
+- Addition/subtraction is legal only for identical dimensions.
+- A plain numeric literal can initialize a physical quantity declaration and is
+  interpreted as a magnitude in the declared active-system base unit unless
+  `in UNIT` supplies a source unit.
+- A physical quantity used where a primitive `int`, `float`, `bool`, or `string`
+  is expected is a type error.
 - A declared `-> resultDimType` that does not match the inferred dimension is a
   compile error.
+- Transcendental math builtins such as `sin`, `cos`, `tan`, `exp`, `ln`, and
+  `log10` require dimensionless arguments. `sqrt` supports physical quantities
+  by producing rational exponents.
 
 ### SI standard library
 
-SI base dimensions and derived units are declared in `SIUnits.bu` and imported
-with `import SIUnits;`. They are not language keywords. Other dimension systems
-(CGS, imperial, domain-specific) can be provided as separate library modules.
+SI base units, concrete SI units, and abstract `dim` aliases are declared in
+`si_units.bu` and imported with `import si_units;`. They are not language
+keywords. Other implemented systems include CGS, Gaussian CGS, AbsFPS, and
+GravFPS modules plus explicit bridge modules for tested conversions.
+
+See `docs/languages/buchar/physical_units_concept.md` for the current stdlib
+module table, `using`/`rebase`/`show`, dot specifiers, and conversion examples.
 
 ---
 
 ## 7. Symbolic Expressions
 
+**Partly implemented now; full Symbolic VM behavior remains a future milestone.**
+
 ### Nature
 
-Symbolic expressions are **compile-time-only objects**. They are fully resolved
-before code generation. BUCHAR does not implement a general-purpose CAS; symbolic
-operations serve as a tool for deriving numerical kernels from mathematical
-definitions.
+Symbolic expression declarations and symbolic AST nodes exist, but the full
+Symbolic VM elimination stage is not complete. The intended contract is that
+symbolic expressions are compile-time-only objects, resolved before code
+generation, and not a general-purpose CAS.
 
 ### Declaration
 
 ```buchar
-let energy(x: quantity[meter], v: quantity[meter/second]): quantity[joule] =
+let energy(x: length, v: length / time) -> energy =
     (1/2) * k * x^2 + (1/2) * m * v^2;
 ```
 
@@ -269,7 +400,7 @@ substitution.
 A zero-argument symbolic expression is a compile-time constant:
 
 ```buchar
-let c(): quantity[meter/second] = sqrt(1 / (eps0 * mu0));
+let c() -> length / time = sqrt(1 / (eps0 * mu0));
 ```
 
 ### Symbolic operator table
@@ -302,15 +433,15 @@ VM before BIR lowering. No `@...` node survives to BIR.
 ```buchar
 var res: float = f(2., -5.);
 ```
-All free variables are provided positionally. Result is a `float` (or `quantity`).
-Standard and always available.
+All free variables are provided positionally. The planned result is a `float` or
+physical quantity.
 
 **Form B — named numeric evaluation:**
 ```buchar
 var res: float = @eval[a=2., b=-5.] f;
 ```
-All free variables are provided by name. Result is a `float` (or `quantity`).
-Names make complex substitutions self-documenting.
+All free variables are provided by name. The planned result is a `float` or
+physical quantity. Names make complex substitutions self-documenting.
 
 **Form C — partial application:**
 ```buchar
@@ -341,7 +472,7 @@ BUCHAR (it means floor division, consistent with Python).
 
 ---
 
-## 8. Symbolic VM Pipeline (Option S2)
+## 8. Symbolic VM Pipeline (future milestone)
 
 The Symbolic VM is a dedicated pipeline stage that runs between semantic analysis
 and BIR lowering:
@@ -382,9 +513,10 @@ Multiple `import` declarations are allowed; order does not affect semantics.
 Module file resolution: search the directory of the source file, then the
 standard library directory.
 
-Standard library modules (milestone 1):
-- `SIUnits` — SI base dimensions (`basedim meter`, `basedim second`, etc.) and
-  derived dimension aliases (`dim newton`, `dim joule`, etc.)
+Current standard library modules:
+- `si_units` — SI base dimensions (`basedim SI = ...`) plus coherent SI units,
+  derived units, and abstract dimension aliases.
+- `si_prefixes` — SI prefix declarations used by `si_units`.
 
 Built-in intrinsics (always available, no import required): `sqrt`, `sin`, `cos`,
 `tan`, `exp`, `ln`, `log10`, `abs`, `min`, `max`, `pi`, `e`. These are
@@ -392,7 +524,7 @@ materialised by the compiler in the same model as PASCALLI/BUBAS.
 
 ---
 
-## 10. Options and Keyword Arguments
+## 10. Options and Keyword Arguments (future milestone)
 
 Python-style keyword arguments:
 
@@ -447,44 +579,37 @@ with values := K.values_view(mut=True):
 
 ---
 
-## 12. Reference Program — Milestone 1
+## 12. Current Physical-Quantity Reference Program
 
-The following program is the target for milestone 1 completion. It exercises
-the complete milestone 1 feature set.
+The following program reflects the current implemented physical-quantity
+surface: stdlib imports, abstract `dim` type annotations, concrete `unit`
+source specifiers, and arithmetic dimension checking.
 
 ```buchar
-import SIUnits;
+import si_units;
 
-# Captured constants (compile-time numeric values with physical dimension)
-let k: quantity[newton / meter] = 10.;
-let m: quantity[kilogram]       = 2.;
+using SI:
+    let spring: force / length = 10.;
+    let body_mass: mass = 2. in kilogram;
+    let displacement: length = 3. in meter;
+    let elapsed: time = 2. in second;
 
-# Symbolic expression: total mechanical energy of harmonic oscillator
-let energy(x: quantity[meter], v: quantity[meter / second]): quantity[joule] =
-    (1/2) * k * x^2 + (1/2) * m * v^2;
+    let restoring_force: force = spring * displacement;
+    let speed := displacement / elapsed;
+    let kinetic_energy: energy = 0.5 * body_mass * speed * speed;
 
-# Restoring force: negative derivative of energy w.r.t. position
-let force(x: quantity[meter], v: quantity[meter / second]): quantity[newton] =
-    @simplify (-@d[x] energy);
-
-# Effective spring constant: second derivative of energy w.r.t. position
-let kappa(x: quantity[meter], v: quantity[meter / second]): quantity[newton / meter] =
-    @simplify (@d[x:2] energy);
-
-# Numeric evaluation at equilibrium
-var equilibriumForce:     quantity[newton]       = force(0., 0.);
-var effectiveStiffness:   quantity[newton / meter] = kappa(0., 0.);
+    print(restoring_force);
+    print(kinetic_energy.view[joule]);
+.
 ```
 
 Features exercised:
-1. `uses` (module system, `SIUnits`)
-2. `let` value declarations with `quantity[...]` types
-3. `let` symbolic expression declarations with formal variables
-4. Captured constants vs. formal variables in a symbolic expression
-5. `@d[x]` — partial derivative
-6. `@d[x:2]` — second partial derivative
-7. `@simplify` — algebraic simplification
-8. `var` declaration with numeric evaluation of a symbolic expression
+1. `import` (module system, `si_units`)
+2. `using SI:` physical system scope
+3. `let` value declarations with bare dimension-expression annotations
+4. `in UNIT` source-unit initialization
+5. inferred physical quantity result
+6. `.view[UNIT]` physical quantity formatting
 
 ---
 

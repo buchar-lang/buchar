@@ -1,13 +1,21 @@
 # BUCHAR Units and Linkage
 
-BUCHAR source-level imports use `uses ModuleName;`. The parser builds
+BUCHAR source-level imports use `import module_name;`. The parser builds
 `UsesDeclarationASTNode`; semantic and compile integration decide how imported
 unit files are resolved and compiled.
 
 ## Current Standard Library
 
-`languages/buchar/stdlib/SIUnits.bu` is the current BUCHAR standard-library
-unit for physical dimensions.
+`languages/buchar/stdlib/` contains the current BUCHAR standard-library modules
+for physical dimensions and unit conversion:
+
+* `si_prefixes.bu`
+* `si_units.bu`
+* `cgs_units.bu`
+* `gaussian_cgs_units.bu`
+* `abs_fps_units.bu`
+* `grav_fps_units.bu`
+* direct conversion bridge files such as `cgs_si_conv.bu`
 
 ## Linkage Contract
 

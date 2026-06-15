@@ -54,6 +54,15 @@ BUBAS:
 BUBAS currently has no implemented semantic pass body. Most current BUBAS
 meaning is enforced by AST shape, lowering, runtime, and tests.
 
+BUCHAR:
+
+* `languages/buchar/sem/buchar_sem.json`
+* `languages/buchar/sem/src/package.cpp`
+* `languages/buchar/sem/src/passes.cpp`
+* `languages/buchar/sem/src/module_resolution_pass.cpp`
+* `languages/buchar/sem/src/block_integrity_pass.cpp`
+* `languages/buchar/sem/src/json_hooks.cpp`
+
 ## Lowering
 
 Pascalli:
@@ -73,6 +82,15 @@ BUBAS:
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp`
 * `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
+
+BUCHAR:
+
+* `languages/buchar/lowering/buchar_lower.json`
+* `languages/buchar/lowering/src/package.cpp`
+* `languages/buchar/lowering/src/lowering_engine.cpp`
+* `languages/buchar/lowering/src/dynamic_lowerer.cpp`
+* `languages/buchar/lowering/src/lower_ops.cpp`
+* `languages/buchar/lowering/src/buchar_runtime.cpp`
 
 ## Formatter
 
@@ -99,6 +117,7 @@ Language runtime materializers:
 
 * `languages/pascalli/lowering/src/pascalli_runtime.cpp`
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
+* `languages/buchar/lowering/src/buchar_runtime.cpp`
 
 BUBAS also has a separate C runtime source:
 
@@ -128,6 +147,12 @@ Pascalli fmt:
 
 * `tests/pascalli/fmt/`
 * `tests/pascalli/fmt/run_fmt.py`
+
+BUCHAR compile parity:
+
+* `tests/buchar/sem/`
+* `tests/buchar/harness/run_compile.py`
+* `tests/buchar/scripts/windows/`
 
 ## Generated Outputs
 

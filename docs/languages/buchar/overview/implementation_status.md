@@ -7,28 +7,37 @@ This page summarizes the current state from the language tree and tests. Treat
 
 * Schema-v2 language manifest, generation, submit, and stable artifacts.
 * Lexer/parser generation from `languages/buchar/grammar/buchar.bgsyn`.
-* AST generation from `languages/buchar/ast/buchar_ast.json`.
-* Semantic package generation from `languages/buchar/sem/buchar_sem.json`.
-* Lowering package generation from `languages/buchar/lowering/buchar_lower.json`.
+* AST generation from `languages/buchar/ast/buchar_ast.json` with 10 batches and
+  84 submitted stable AST nodes.
+* Semantic package generation from `languages/buchar/sem/buchar_sem.json`; the
+  current package has seven passes and generated hardcoded/dynamic outputs.
+* Lowering package generation from `languages/buchar/lowering/buchar_lower.json`;
+  the current package maps 51 AST nodes and declares 19 Tier C opcode entries.
 * Hardcoded and dynamic compile parity harness in `tests/buchar/harness/run_compile.py`.
 * Primitive declarations, expressions, calls, control flow, tuples, grouped typed
-  declarations, strings, selected math builtins, physical dimensions, and basic
-  quantity handling.
+  declarations, strings, records and type aliases, function-typed values,
+  selected math builtins, physical dimensions, unit declarations, imports,
+  module initialization/finalization, rebasing/show scopes, dot specifiers,
+  static-array operations, and standard-library unit systems.
 
 ## Partial or Draft
 
-* Static dense arrays: grammar and AST are present; semantic/lowering completion
-  is tracked separately.
+* Static dense arrays: one-dimensional and multidimensional declarations,
+  literals, indexing, length/dimension inspection, and selected assignment paths
+  are covered by the harness; broader slicing/view semantics remain future work.
 * Dynamic arrays, lists, and sets: type nodes and constructor syntax exist, but
   runtime behavior is limited.
 * Symbolic operations: AST and grammar nodes exist; full Symbolic VM elimination
   before lowering is not complete.
-* Unit conversion/rebase syntax: declaration and semantic hooks exist; runtime
-  lowering is intentionally narrow.
+* Unit conversion support covers the current stdlib systems and tested
+  `using`/`rebase`/`show` flows; the broader language-contract unit surface is
+  still evolving.
 
 ## Known Validation Shape
 
 Regression cases live in `tests/buchar/sem/`. The compile harness compiles each
 case in hardcoded and dynamic mode and compares executable output with goldens.
-Cases containing `compile_only` validate compilation only. Cases containing
-`harness.skip` are excluded by design.
+As of the current tree there are 171 case directories: 4 skipped cases, 6
+compile-only cases, and 46 expected-error cases. Cases containing
+`compile_only` validate compilation only. Cases containing `harness.skip` are
+excluded by design.

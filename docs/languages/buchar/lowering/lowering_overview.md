@@ -20,9 +20,11 @@ a generated hardcoded engine plus BUCHAR-specific Tier C op functions.
 Lowering currently covers primitive literals, strings, booleans, identifiers,
 unary and binary operators, builtin calls, value declarations, grouped value
 declarations, functions, assignments, conditionals, loops, returns, statement
-sequences, tuple literals, tuple unpacking, augmented assignment, match/case, and
-some quantity/unit scopes.
+sequences, tuple literals, tuple unpacking, augmented assignment, match/case,
+static-array indexing, record construction, member/dot specifiers, and current
+quantity/unit scopes.
 
 Several AST forms are intentionally mapped to BUCHAR no-op lowering while their
-full semantics are developed: collection type nodes, some unit declarations,
-symbolic declarations, and array literals.
+full semantics are developed: collection type nodes, type-only declarations,
+semantic-only unit/dimension declarations, symbolic declarations, and some
+constructor surfaces.

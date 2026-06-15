@@ -6,6 +6,9 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 
 * `ProgramASTNode`
 * `UsesDeclarationASTNode`
+* `ModuleDeclarationASTNode`
+* `InitializationBlockASTNode`
+* `FinalizationBlockASTNode`
 * `SequenceItemASTNode`
 
 ## Literals
@@ -47,11 +50,13 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 
 * `DimNameASTNode`
 * `DimBinaryOpASTNode`
+* `DimUnaryOpASTNode`
 * `DimPowerASTNode`
 * `PrefixDeclASTNode`
 * `DimNumberASTNode`
 * `UsingDeclASTNode`
 * `RebaseDeclASTNode`
+* `ShowDeclASTNode`
 * `RulesDeclASTNode`
 * `ConversionRuleASTNode`
 
@@ -67,6 +72,13 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 * `BasedimDeclASTNode`
 * `BaseNameItemASTNode`
 * `DimDeclASTNode`
+* `UnitDeclASTNode`
+
+## Record and Type Nodes
+
+* `TypeDeclASTNode`
+* `RecordTypeBodyASTNode`
+* `FieldDeclASTNode`
 
 ## Symbolic Nodes
 

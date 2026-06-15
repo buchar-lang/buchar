@@ -1,5 +1,53 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/DOCS — Current BUCHAR language documentation alignment
+
+**Commit:** (pending)
+
+**Summary:** Updated BUCHAR language documentation to reflect the current
+implemented compiler and stdlib state instead of older physical-unit and
+`quantity[...]`-first design plans.
+
+**Changes:**
+
+- `docs/languages/buchar/physical_units_concept.md` — Consolidated the old
+  physical-units concept and `_revised` draft into one current concept file.
+  Documented the implemented `basedim` / `dim` / `unit` split, stdlib module
+  names, supported unit systems, bridge modules, `using`, `rebase`, `show`,
+  `in UNIT`, and dot specifiers.
+
+- `docs/languages/buchar/physical_units_concept_revised.md` — Removed after
+  consolidation.
+
+- `docs/languages/buchar/language_contract.md` — Reworked the physical
+  dimension contract to describe the current grammar and semantics: preferred
+  bare dimension-expression annotations, accepted `quantity[dim_expr]`
+  compatibility form, draft `quantity[dim_expr, n]`, `in UNIT` restrictions,
+  and clear separation between implemented behavior and future milestones.
+
+- `docs/languages/buchar/grammar/grammar_reference.md` and related BUCHAR
+  overview/semantic/lowering/runtime/test docs — Updated stale BUCHAR status,
+  source maps, AST/grammar coverage, semantic pass count, Tier C lowering
+  opcode coverage, stdlib names, and known limitations to match the current
+  codebase.
+
+- `docs/languages/source_of_truth_hierarchy.md`, `docs/todo.md`, and
+  `docs/done.md` — Updated BUCHAR source-of-truth and roadmap references to
+  point at the consolidated/current documentation.
+
+**Generated files regenerated:** None — documentation-only change.
+
+**Validated:** `git diff --check`; local Markdown link resolution for edited
+BUCHAR docs; stale-reference scans for `physical_units_concept_revised.md` and
+old BUCHAR stdlib names in active documentation.
+
+**Remaining risk:** No compiler/runtime risk. Documentation now distinguishes
+implemented behavior from future plans, but future BUCHAR feature work must keep
+`language_contract.md` and `physical_units_concept.md` synchronized with grammar
+and semantic changes.
+
+---
+
 ## BUCLE/CORE — Dynamic parser error-recovery parity fix
 
 **Commit:** (pending)
@@ -217,7 +265,7 @@ an inherent parser implementation difference, not a semantic issue.
 
 - `docs/languages/buchar/overview/language_overview.md` — New "Naming Conventions" section: snake_case for all identifiers and stdlib file names; uppercase acronym exception for dim-system names (`SI`, `CGS`, `AbsFPS`, `GravFPS`); table of identifier kinds and examples; file-name pattern table for unit-system and bridge files.
 
-- `docs/languages/buchar/physical_units_concept_revised.md` — Section 24 rewritten to reflect the actual implemented stdlib structure and naming (replaced the stale `SIPrefixes.bu`/`BaseSI.bu`/`BaseCGS.bu` plan with the real snake_case file manifest including Gaussian CGS and both FPS variants, plus bridge-file design rationale).
+- `docs/languages/buchar/physical_units_concept.md` — Physical-units concept documentation updated to reflect the actual implemented stdlib structure and naming (replaced the stale `SIPrefixes.bu`/`BaseSI.bu`/`BaseCGS.bu` plan with the real snake_case file manifest including Gaussian CGS and both FPS variants, plus bridge-file design rationale).
 
 - `languages/buchar/stdlib/SIPrefixes.bu` → `si_prefixes.bu` — Renamed; `module` declaration updated to `si_prefixes`.
 

@@ -14,6 +14,8 @@ The runtime currently provides BUCHAR-specific helpers for:
   and no-newline forms;
 * input and string conversion helpers;
 * numeric casts and rounding/truncation helpers;
+* quantity formatting helpers used by `.view[...]`, `print`, `show`, and
+  related unit-display paths;
 * selected math helper wrappers where a BUCHAR-specific wrapper is required.
 
 Core runtime helpers remain in BUCLE infrastructure. BUCHAR-specific runtime

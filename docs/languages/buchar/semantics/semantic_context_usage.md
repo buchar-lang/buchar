@@ -18,6 +18,7 @@ that are later consumed by lowering.
 ## BUCHAR-Specific Use
 
 BUCHAR hooks encode physical dimensions, grouped declaration typing, tuple
-typing/unpacking, static array metadata, and symbolic declaration checks in the
-shared semantic context. Lowering reads these facts rather than reparsing source
-syntax.
+typing/unpacking, static array metadata, record/type-alias facts, module
+resolution facts, unit-system conversion state, source-unit scale factors, dot
+specifier facts, and symbolic declaration checks in the shared semantic
+context. Lowering reads these facts rather than reparsing source syntax.

@@ -16,8 +16,12 @@ BUCHAR declares language-specific Tier C opcodes in
 | `buchar_lower_tuple_unpack` | stmt | lower tuple unpack assignment/declaration |
 | `buchar_lower_aug_assign` | stmt | lower augmented assignment |
 | `buchar_lower_subscript` | expr | lower subscript expression |
+| `buchar_lower_member_expr` | expr | lower member access and BUCHAR quantity dot specifiers |
+| `buchar_lower_call` | expr | lower calls that need BUCHAR-specific dispatch such as record construction |
+| `buchar_lower_identifier` | expr | lower identifiers that need BUCHAR-specific symbol and unit-display handling |
 | `buchar_lower_using` | stmt | lower using scope wrapper |
 | `buchar_lower_rebase` | stmt | lower rebase scope wrapper |
+| `buchar_lower_show` | stmt | lower display-only unit-system scope wrapper |
 | `buchar_lower_noop` | stmt/expr | explicit no-op for parsed or semantic-only nodes |
 
 Adding a new BUCHAR Tier C opcode requires updating the JSON opcode list,
