@@ -1,6 +1,6 @@
-# Buchar Grammar (BGSYN)
+# BUCLE Grammar (BGSYN)
 
-Syntax highlighting for **Buchar grammar description** files with the **`.bgsyn`** extension.
+Syntax highlighting for **BUCLE grammar description** files with the **`.bgsyn`** extension.
 
 ## Supported syntax features
 
@@ -20,8 +20,8 @@ Syntax highlighting for **Buchar grammar description** files with the **`.bgsyn`
 > ```json
 > {
 >   "files.associations": {
->     "*.syn": "buchar-grammar",
->     "*.syn_mod": "buchar-grammar"
+>     "*.syn": "bucle-grammar",
+>     "*.syn_mod": "bucle-grammar"
 >   }
 > }
 > ```
@@ -35,6 +35,6 @@ Syntax highlighting for **Buchar grammar description** files with the **`.bgsyn`
 ```bash
 npm i -g @vscode/vsce
 vsce package
-code --install-extension buchar-grammar-bgsyn-*.vsix
+code --install-extension bucle-grammar-bgsyn-*.vsix
 ```
 

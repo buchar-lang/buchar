@@ -1,7 +1,7 @@
 {
-  "name": "buchar-grammar-bgsyn",
-  "displayName": "Buchar Grammar (BGSYN)",
-  "description": "Syntax highlighting for Buchar grammar description files (.bgsyn).",
+  "name": "bucle-grammar-bgsyn",
+  "displayName": "BUCLE Grammar (BGSYN)",
+  "description": "Syntax highlighting for BUCLE grammar description files (.bgsyn).",
   "version": "0.2.1",
   "publisher": "nbcf",
   "engines": {
@@ -14,9 +14,9 @@
   "contributes": {
     "languages": [
       {
-        "id": "buchar-grammar",
+        "id": "bucle-grammar",
         "aliases": [
-          "Buchar Grammar",
+          "BUCLE Grammar",
           "bgsyn"
         ],
         "extensions": [
@@ -27,20 +27,20 @@
     ],
     "grammars": [
       {
-        "language": "buchar-grammar",
+        "language": "bucle-grammar",
         "scopeName": "source.bgsyn",
-        "path": "./syntaxes/buchar-grammar.tmLanguage.json"
+        "path": "./syntaxes/bucle-grammar.tmLanguage.json"
       }
     ],
     "snippets": [
       {
-        "language": "buchar-grammar",
-        "path": "./snippets/buchar-grammar.json"
+        "language": "bucle-grammar",
+        "path": "./snippets/bucle-grammar.json"
       }
     ]
   },
   "repository": {
     "type": "git",
-    "url": "https://example.com/nbcf/buchar-grammar-bgsyn"
+    "url": "https://example.com/nbcf/bucle-grammar-bgsyn"
   }
 }
