@@ -353,7 +353,25 @@
         }
     ;
 
+// ── Optional type annotation for a single formal parameter ───────────────────
+// Stack on entry: [..., FormalParamASTNode].
+// Typed branch: consumes ': type_expr', pops type and param, sets TYPE, pushes param.
+// Empty branch: does nothing — TYPE child stays null (semantic pass assigns SymbolicExpr).
+
+<formal_type_opt> =
+    ':' <type_expr> : {
+            POP RA;                    // RA = type node
+            POP RB;                    // RB = FormalParamASTNode
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
 // ── Formal parameter list for symbolic declarations ───────────────────────────
+// Each parameter is 'name [: type]'. The type annotation is optional.
 // Action immediately after $ so name is captured while identifier is current.
 
 <formal_list> =
@@ -361,30 +379,21 @@
             CREATE RA FormalParamASTNode;
             SETA name $;               // current token IS identifier ✓
             PUSH RA;
-            DUP                        // [first_param, tail=first_param]
+            DUP                        // [first_param, first_param(=tail)]
         }
-    ':' <type_expr> : {
-            POP RA;                    // RA = type
-            POP RB;                    // RB = tail (= first_param)
-            POP RC;                    // RC = head (= first_param, same object)
-            SETNODEB TYPE RA;
-            PUSH RC;                   // [head]
-            PUSH RB                    // [head, tail]
-        }
+    <formal_type_opt>
     [ ',' $ : {
             CREATE RA FormalParamASTNode;
             SETA name $;               // current token IS identifier ✓
             PUSH RA                    // [head, tail, new_param]
         }
-      ':' <type_expr> : {
-            POP RA;                    // RA = type
-            POP RB;                    // RB = new_param
-            POP RC;                    // RC = current tail
-            POP RD;                    // RD = head
-            SETNODEB TYPE RA;
-            SETNODEC NEXT RB;          // tail.NEXT = new_param
-            PUSH RD;                   // [head]
-            PUSH RB                    // [head, new_tail]
+      <formal_type_opt> : {
+            POP RA;                    // RA = new_param (TYPE set or null)
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RA;          // tail.NEXT = new_param
+            PUSH RC;                   // [head]
+            PUSH RA                    // [head, new_param=new_tail]
         }
     ]*
     : {
@@ -458,11 +467,13 @@
     <type_expr> '=' <expr> <source_unit_opt> ';' : { }
     ;
 
-// Optional result type annotation for symbolic declarations: -> dim_type_expr
-// Uses '->' to match the contract and distinguish from value-binding ':'.
+// Optional result type annotation for symbolic declarations: : type_expr
+// Uses ':' for consistency with 'let name: type = value' and 'var name: type = value'.
+// After the closing ')' of the formal list, ':' introduces the result type and
+// '=' directly introduces the body (no annotation). LL(1) unambiguous.
 
 <let_sym_result_type_opt> =
-    '->' <type_expr> : {
+    ':' <type_expr> : {
             POP RA;                    // RA = result type
             POP RB;                    // RB = LetSymbolicDeclASTNode
             SETNODEB RESULT_TYPE RA;

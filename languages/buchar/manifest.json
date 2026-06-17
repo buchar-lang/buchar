@@ -152,6 +152,7 @@
   "ownership": {
     "handwritten": {
       "sources": [
+        "sem/src/block_integrity_pass.cpp",
         "sem/src/module_resolution_pass.cpp",
         "sem/src/json_hooks.cpp",
         "lowering/src/lower_hooks.cpp",
@@ -164,6 +165,7 @@
         "interface/src/lowering_entrypoint.cpp"
       ],
       "headers": [
+        "sem/include/bucle/langs/buchar/sem/block_integrity_pass.hpp",
         "sem/include/bucle/langs/buchar/sem/module_resolution_pass.hpp",
         "sem/include/bucle/langs/buchar/sem/json_hooks.hpp",
         "lowering/include/bucle/langs/buchar/lowering/dynamic_lowerer.hpp",
@@ -189,6 +191,7 @@
       ]
     },
     "handwrittenBuildFiles": [
+      "sem/src/block_integrity_pass.cpp",
       "sem/src/module_resolution_pass.cpp",
       "sem/src/json_hooks.cpp",
       "lowering/src/lower_hooks.cpp",

@@ -232,6 +232,14 @@
     // token of lookahead is needed at the <type_expr> level ('def' is unique).
     'def' '(' <def_type_spec_rhs>
     ,
+    // expr — bare symbolic expression type (TypeKind::Expression with no params).
+    // Must appear before <dim_expr> so the lexer keyword fires before the identifier path.
+    'expr' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'expr';
+            PUSH RA
+        }
+    ,
     // Bare dimension expression — shorthand for quantity[dim_expr] (Decision B1).
     // Tried last so primitive-type keywords are matched first.
     // Examples: meter, kilogram/meter^3, newton*meter, second^-1

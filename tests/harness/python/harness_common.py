@@ -50,6 +50,7 @@ def find_bucle(print_found: bool = False) -> str:
     candidates = []
     for exe in exe_names:
         candidates += [
+            ROOT / "out" / "build" / "clang-release-dev-win" / "bin" / "Release" / exe,
             ROOT / "out" / "build" / "clang-release-win" / "bin" / "Release" / exe,
             ROOT / "out" / "build" / "clang-debug-win" / "bin" / "Debug" / exe,
             ROOT / "build" / "Release" / exe,

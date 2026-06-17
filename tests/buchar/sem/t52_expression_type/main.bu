@@ -6,7 +6,7 @@ dim mass   = kilogram;
 using SI:
     let k: newton / meter = 10.;
     let mass_v: mass = 2.;
-    let energy(x: meter, v: meter/second) -> joule =
+    let energy(x: meter, v: meter/second): joule =
         k * x * x + mass_v * v * v;
     print(k);
     print(mass_v);
