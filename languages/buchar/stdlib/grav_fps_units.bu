@@ -48,14 +48,14 @@ unit nautical_mile  = 6076.11549    * foot;
 
 # Avoirdupois pound-mass: the common "pound" on a scale.
 # In GravFPS, pound-mass is a derived unit: 1 lbm = (1/32.17404855643) slug.
-unit pound_mass     = 0.031080950172 * slug;       # 1 lbm = 1 lbf·s²/(g_n·ft)
-unit ounce_mass     = 0.001942559386 * slug;
-unit stone          = 0.435133302414 * slug;
+unit pound_mass     = 0.03108095017157 * slug;       # 1 lbm = 1 lbf·s²/(g_n·ft)
+unit ounce_mass     = 0.001942559385723 * slug;
+unit stone          = 0.43513330240194 * slug;
 unit short_ton      = 62.161900344   * slug;
 unit long_ton       = 69.621328386   * slug;
 unit grain          = 4.44010288e-6  * slug;
-unit kilogram       = 0.068521765562 * slug;       # 1 kg in slugs
-unit gram           = 6.852176e-5    * slug;
+unit kilogram       = 0.06852176585682 * slug;       # 1 kg in slugs
+unit gram           = 6.852176585682e-5 * slug;
 
 # ─── Time ────────────────────────────────────────────────────────────────────
 
@@ -70,7 +70,7 @@ unit week           = 604800.   * second;
 
 unit kilopound_force = 1000.    * pound_force;     # kip
 unit ton_force       = 2000.    * pound_force;     # short ton-force
-unit poundal         = 0.031080950172 * pound_force;  # absolute unit; 1 pdl = 1 lbm·ft/s²
+unit poundal         = 0.03108095017157 * pound_force;  # absolute unit; 1 pdl = 1 lbm·ft/s²
 
 # ─── Energy ──────────────────────────────────────────────────────────────────
 
