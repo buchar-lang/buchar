@@ -325,6 +325,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_COLON_COLON; d.name="TOK_COLON_COLON"; d.spelling="::";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_IN; d.name="TOK_IN"; d.spelling="in";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

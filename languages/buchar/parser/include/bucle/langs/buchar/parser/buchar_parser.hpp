@@ -161,9 +161,15 @@ private:
   int parse_else_body_opt();
   int parse_else_opt();
   int parse_match_stmt();
+  int parse_block_stmt();
   int parse_using_decl();
+  int parse_simple_stmt();
   int parse_var_decl();
   int parse_let_decl();
+  int parse_stmt_seq();
+  int parse_after_simple();
+  int parse_block_tail();
+  int parse_after_simple_semi();
   int parse_grouped_names_after_first_comma();
   int parse_tuple_decl_targets();
   int parse_grouped_values();

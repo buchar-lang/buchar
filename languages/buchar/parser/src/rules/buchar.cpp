@@ -23,7 +23,7 @@ struct _Node_start {
 	const char* expected; 
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 114, "<program_body>" },
+  { 2, 0, -1, -1, nullptr, 0, 120, "<program_body>" },
 };
 
 int BucharParser::parse_start() {
@@ -58,7 +58,7 @@ int BucharParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 114: mr = this->parse_program_body(); break;
+          case 120: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
