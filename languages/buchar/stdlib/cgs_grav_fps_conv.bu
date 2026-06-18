@@ -22,7 +22,7 @@ rules CGS -> GravFPS:
     rule foot   = 30.48           * CGS.centimeter;
     rule slug   = 14593.9029372   * CGS.gram;
     rule second = CGS.second;
-.
+::
 
 # ─── GravFPS → CGS ────────────────────────────────────────────────────────────
 # Rules express each CGS base unit in terms of GravFPS base units.
@@ -33,4 +33,4 @@ rules GravFPS -> CGS:
     rule centimeter = 0.03280839895013   * GravFPS.foot;
     rule gram       = 6.852176585682e-5  * GravFPS.slug;
     rule second     = GravFPS.second;
-.
+::

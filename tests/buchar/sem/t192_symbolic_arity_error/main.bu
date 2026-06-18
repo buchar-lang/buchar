@@ -5,4 +5,4 @@ using SI:
     let f(x, y) = x * y;
     let s: meter = f(a);
     print(s);
-.
+::

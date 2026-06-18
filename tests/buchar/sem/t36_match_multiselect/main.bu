@@ -4,4 +4,4 @@ match n:
         print(1);
     case 2, 4, 6:
         print(0);
-.
+::

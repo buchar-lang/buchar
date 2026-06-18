@@ -21,7 +21,7 @@ rules CGS -> AbsFPS:
     rule foot   = 30.48      * CGS.centimeter;
     rule pound  = 453.59237  * CGS.gram;
     rule second = CGS.second;
-.
+::
 
 # ─── AbsFPS → CGS ─────────────────────────────────────────────────────────────
 # Rules express each CGS base unit in terms of AbsFPS base units.
@@ -32,4 +32,4 @@ rules AbsFPS -> CGS:
     rule centimeter = 0.03280839895013  * AbsFPS.foot;
     rule gram       = 0.0022046226218488  * AbsFPS.pound;
     rule second     = AbsFPS.second;
-.
+::

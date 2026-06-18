@@ -1,4 +1,4 @@
 using SI:
     var x := 5
     print(x);
-.
+::

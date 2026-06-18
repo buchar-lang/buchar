@@ -8,5 +8,5 @@ using GaussCGS:
     var i: current = 1.;
     show SI:
         print(i);
-    .
-.
+    ::
+::

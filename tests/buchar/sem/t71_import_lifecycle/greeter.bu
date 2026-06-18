@@ -2,12 +2,12 @@ module greeter;
 
 def greet(times: int) -> int:
     return times * 2;
-.
+::
 
 initialization:
     print(100);
-.
+::
 
 finalization:
     print(200);
-.
+::

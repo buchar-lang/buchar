@@ -8,4 +8,4 @@ using SI:
     let work(dist): joule = force * dist;
     let w: joule = work(d);
     print(w);
-.
+::

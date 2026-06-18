@@ -1,12 +1,12 @@
 def announce(n: int) -> void:
     print(n);
     return;
-.
+::
 
 def announce_explicit(n: int) -> void:
     print(n);
     return void;
-.
+::
 
 announce(1);
 announce_explicit(2);

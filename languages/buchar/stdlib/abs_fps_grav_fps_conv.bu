@@ -25,7 +25,7 @@ rules AbsFPS -> GravFPS:
     rule foot   = AbsFPS.foot;
     rule slug   = 32.17404855643  * AbsFPS.pound;
     rule second = AbsFPS.second;
-.
+::
 
 # ─── GravFPS → AbsFPS ─────────────────────────────────────────────────────────
 # Rules express each AbsFPS base unit in terms of GravFPS base units.
@@ -34,4 +34,4 @@ rules GravFPS -> AbsFPS:
     rule foot   = GravFPS.foot;
     rule pound  = 0.031080950172  * GravFPS.slug;
     rule second = GravFPS.second;
-.
+::

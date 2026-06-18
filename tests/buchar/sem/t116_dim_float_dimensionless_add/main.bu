@@ -12,4 +12,4 @@ using SI:
     print(sum);
     var e2 := ratio + 1.;
     print(e2);
-.
+::

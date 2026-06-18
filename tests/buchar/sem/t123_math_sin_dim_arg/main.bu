@@ -5,4 +5,4 @@ using SI:
     let d: length = 1.;
     let y := sin(d);
     print(y);
-.
+::

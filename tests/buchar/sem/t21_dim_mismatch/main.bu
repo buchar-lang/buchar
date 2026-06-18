@@ -2,4 +2,4 @@ basedim SI = meter kilogram second;
 
 using SI:
     print(1);
-.
+::

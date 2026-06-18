@@ -12,4 +12,4 @@ using SI:
     var ev: energy = 1.0 in electronvolt;
     print(ev.dim);
     print(ev.unit);
-.
+::

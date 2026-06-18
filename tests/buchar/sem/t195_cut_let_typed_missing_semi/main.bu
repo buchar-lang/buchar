@@ -4,4 +4,4 @@ dim newton = kilogram * meter / second^2;
 using SI:
     let k: newton / meter = 10
     print(k);
-.
+::

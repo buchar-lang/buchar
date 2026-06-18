@@ -1,6 +1,6 @@
 def say() -> void:
   print(7);
-.
+::
 type VoidFn = def() -> void;
 var p: VoidFn = say;
 p();

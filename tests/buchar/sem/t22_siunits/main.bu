@@ -9,4 +9,4 @@ using SI:
     let dist: length = 3.;
     print(mass);
     print(dist);
-.
+::

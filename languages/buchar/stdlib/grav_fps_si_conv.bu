@@ -22,7 +22,7 @@ rules SI -> GravFPS:
     rule foot   = 0.3048           * SI.meter;
     rule slug   = 14.5939029372    * SI.kilogram;
     rule second = SI.second;
-.
+::
 
 # ─── GravFPS → SI ─────────────────────────────────────────────────────────────
 # Rules express each SI base unit in terms of GravFPS base units.
@@ -33,4 +33,4 @@ rules GravFPS -> SI:
     rule meter     = 3.280839895013   * GravFPS.foot;
     rule kilogram  = 0.06852176585682 * GravFPS.slug;
     rule second    = GravFPS.second;
-.
+::

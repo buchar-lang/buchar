@@ -20,7 +20,7 @@ rules SI -> AbsFPS:
     rule foot   = 0.3048      * SI.meter;
     rule pound  = 0.45359237  * SI.kilogram;
     rule second = SI.second;
-.
+::
 
 # ─── AbsFPS → SI ──────────────────────────────────────────────────────────────
 # Rules express each SI base unit in terms of AbsFPS base units.
@@ -31,4 +31,4 @@ rules AbsFPS -> SI:
     rule meter     = 3.28083989501  * AbsFPS.foot;
     rule kilogram  = 2.20462262185  * AbsFPS.pound;
     rule second    = AbsFPS.second;
-.
+::

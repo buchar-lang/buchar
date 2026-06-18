@@ -8,5 +8,5 @@ using GaussCGS:
     var v: voltage = 1.;
     show SI:
         print(v);
-    .
-.
+    ::
+::

@@ -1,6 +1,6 @@
 def make_triple(x: int, y: float, z: int) -> tuple[int, float, int]:
     return x, y, z;
-    .
+    ::
 
 var (a, b, c) := make_triple(7, 2.5, 13);
 print(a);

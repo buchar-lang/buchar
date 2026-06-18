@@ -15,4 +15,4 @@ using SI:
     print(dist);
     print(energy);
     print(speed);
-.
+::

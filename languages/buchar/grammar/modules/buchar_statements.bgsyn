@@ -27,20 +27,20 @@
 // The three lead tokens ('void', ';', <expr>'s first set) are disjoint, so
 // this is a plain LL(1) fork.
 <return_stmt_tail> =
-    'void' ';' : {
+    'void' : {
             CREATE RB ReturnASTNode;
             PUSH RB
         }
     ,
-    ';' : {
-            CREATE RB ReturnASTNode;
-            PUSH RB
-        }
-    ,
-    <expr> <return_tail> cut ';' : {
+    <expr> <return_tail> : {
             POP RA;                    // RA = value (expr or TupleLiteralASTNode)
             CREATE RB ReturnASTNode;
             SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ,
+    empty : {                          // bare `return` (terminator owned by <stmt_seq>)
+            CREATE RB ReturnASTNode;
             PUSH RB
         }
     ;
@@ -94,7 +94,7 @@
 // starts with 'else' immediately after that '.'.
 
 <if_stmt> =
-    'if' <expr> ':' <stmt_list> '.' : {
+    'if' <expr> ':' <stmt_list> '::' : {
             POP RA;                    // RA = then body (StmtItemASTNode head)
             POP RB;                    // RB = condition expression
             CREATE RC IfASTNode;
@@ -102,7 +102,7 @@
             SETNODEC THEN_BODY RA;
             PUSH RC
         }
-    [ 'else' ':' <stmt_list> '.' : {
+    [ 'else' ':' <stmt_list> '::' : {
             POP RA;                    // RA = else body
             POP RB;                    // RB = IfASTNode
             SETNODEB ELSE_BODY RA;
@@ -114,7 +114,7 @@
 // ── while statement ──────────────────────────────────────────────────────────
 
 <while_stmt> =
-    'while' <expr> ':' <stmt_list> '.' : {
+    'while' <expr> ':' <stmt_list> '::' : {
             POP RA;                    // RA = body
             POP RB;                    // RB = condition
             CREATE RC WhileASTNode;
@@ -134,7 +134,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
-    'in' <expr> ':' <stmt_list> '.' : {
+    'in' <expr> ':' <stmt_list> '::' : {
             POP RA;                    // RA = body
             POP RB;                    // RB = range expression
             POP RC;                    // RC = ForASTNode
@@ -249,7 +249,7 @@
 // Postfix-led statements: assignment to an assignable expression, augmented
 // assignment, tuple unpack assignment, or call/expression statement.
 <postfix_stmt_tail> =
-    '=' <expr> ';' : {
+    '=' <expr> : {
             POP RA;
             POP RB;
             CREATE RC AssignmentASTNode;
@@ -258,31 +258,31 @@
             PUSH RC
         }
     ,
-    '+=' <expr> ';' : {
+    '+=' <expr> : {
             POP RA; POP RB;
             CREATE RC AugAssignASTNode;
             SETC op '+='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
         }
     ,
-    '-=' <expr> ';' : {
+    '-=' <expr> : {
             POP RA; POP RB;
             CREATE RC AugAssignASTNode;
             SETC op '-='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
         }
     ,
-    '*=' <expr> ';' : {
+    '*=' <expr> : {
             POP RA; POP RB;
             CREATE RC AugAssignASTNode;
             SETC op '*='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
         }
     ,
-    '/=' <expr> ';' : {
+    '/=' <expr> : {
             POP RA; POP RB;
             CREATE RC AugAssignASTNode;
             SETC op '/='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
         }
     ,
-    '%=' <expr> ';' : {
+    '%=' <expr> : {
             POP RA; POP RB;
             CREATE RC AugAssignASTNode;
             SETC op '%='; SETNODEC TARGET RB; SETNODEC VALUE RA; PUSH RC
@@ -321,14 +321,14 @@
             SETNODEB TARGETS RA;
             PUSH RB
         }
-    '=' <expr> ';' : {
+    '=' <expr> : {
             POP RA;
             POP RB;
             SETNODEB VALUE RA;
             PUSH RB
         }
     ,
-    ';' : {
+    empty : {                          // bare expression statement (terminator owned by <stmt_seq>)
         }
     ;
 
@@ -346,7 +346,7 @@
             SETA target_name $;        // capture while $ is current token ✓
             PUSH RA
         }
-    ':' <stmt_list> '.' : {
+    ':' <stmt_list> '::' : {
             POP RA;                    // RA = body
             POP RB;                    // RB = RebaseDeclASTNode
             SETNODEB BODY RA;
@@ -365,7 +365,7 @@
             SETA target_name $;        // capture while $ is current token ✓
             PUSH RA
         }
-    ':' <stmt_list> '.' : {
+    ':' <stmt_list> '::' : {
             POP RA;                    // RA = body
             POP RB;                    // RB = ShowDeclASTNode
             SETNODEB BODY RA;
@@ -545,28 +545,35 @@
             PUSH RB
         }
     <else_opt>
-    '.'
+    '::'
     ;
 
 // ── Statement dispatch ────────────────────────────────────────────────────────
 
-<stmt> =
-    <return_stmt>
-    , <if_stmt>
+// Block (control-flow / scope) statements self-terminate with their own '.'.
+<block_stmt> =
+    <if_stmt>
     , <while_stmt>
     , <for_stmt>
     , <using_decl>
     , <rebase_stmt>
     , <show_stmt>
     , <match_stmt>
+    ;
+
+// Simple (non-block) statements carry NO trailing ';'. The ';' is owned by the
+// statement-list separator (<stmt_seq>), which makes a trailing ';' optional
+// before a block closer (SYNERR-1). 'break'/'continue' push their node directly.
+<simple_stmt> =
+    <return_stmt>
     , <var_decl>
     , <let_decl>
-    , 'break' ';' : {
+    , 'break' : {
             CREATE RA LoopControlASTNode;
             SETA type 'break';
             PUSH RA
         }
-    , 'continue' ';' : {
+    , 'continue' : {
             CREATE RA LoopControlASTNode;
             SETA type 'continue';
             PUSH RA
@@ -574,29 +581,73 @@
     , <postfix_stmt>
     ;
 
-// ── Statement list: one or more statements ────────────────────────────────────
-// The terminating '.' is consumed by the CALLER (def body, if/while/for body).
+// Self-terminating statement form retained for match case/else arm bodies
+// (<body_opt>/<else_body_opt>), which keep the simpler mandatory-';' behaviour.
+<stmt> =
+    <simple_stmt> ';'
+    , <block_stmt>
+    ;
+
+// ── Statement list (SYNERR-1 separator model) ────────────────────────────────
+// ';' is the separator OWNED by the list: required between consecutive simple
+// statements, optional before the block closer '.'. A block statement
+// self-terminates with its own '.', so the next statement follows it directly
+// (block-glue). The right-recursive split on block vs. simple encodes this.
+// The terminating '.' is consumed by the CALLER (def/if/while/for/... body).
 
 <stmt_list> =
-    <stmt> : {
-            CREATE RA StmtItemASTNode;
-            POP RB; SETNODEA STMT RB;
-            PUSH RA;
-            DUP                        // [head, tail=head]
+    <stmt_seq>
+    ;
+
+<stmt_seq> =
+    <simple_stmt> <after_simple>
+    , <block_stmt> <block_tail>
+    ;
+
+// After a simple statement: ';' continues; 'empty' ends the list (the optional
+// trailing ';' / last statement before '.').
+<after_simple> =
+    ';' <after_simple_semi>
+    , empty : {
+            POP RB;                    // [S] → StmtItem(S), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
         }
-    [ <stmt> : {
-            POP RA;                    // RA = new statement
-            POP RB;                    // RB = current tail
-            POP RC;                    // RC = head
-            CREATE RD StmtItemASTNode;
-            SETNODED STMT RA;
-            SETNODEB NEXT RD;
-            PUSH RC;                   // [head]
-            PUSH RD                    // [head, new_tail]
+    ;
+
+<after_simple_semi> =
+    <stmt_seq> : {
+            POP RA;                    // RA = rest chain head
+            POP RB;                    // RB = S
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            SETNODEC NEXT RA;
+            PUSH RC
         }
-    ]* : {
-            POP RB;                    // drop tail
-            POP RA;                    // RA = head
-            PUSH RA
+    , empty : {                        // trailing ';' immediately before '.'
+            POP RB;                    // [S] → StmtItem(S), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
+        }
+    ;
+
+// After a block statement: the next statement (if any) follows directly with no
+// ';' (block-glue); 'empty' ends the list.
+<block_tail> =
+    <stmt_seq> : {
+            POP RA;                    // RA = rest chain head
+            POP RB;                    // RB = B (block node)
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            SETNODEC NEXT RA;
+            PUSH RC
+        }
+    , empty : {
+            POP RB;                    // [B] → StmtItem(B), no NEXT
+            CREATE RC StmtItemASTNode;
+            SETNODEC STMT RB;
+            PUSH RC
         }
     ;

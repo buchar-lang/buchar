@@ -2,6 +2,6 @@ module noisy;
 
 def announce(x: int) -> int:
     return x;
-.
+::
 
 print(99);

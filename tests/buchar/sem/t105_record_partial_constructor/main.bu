@@ -2,7 +2,7 @@ type Config = record:
     width: int = 80;
     height: int = 24;
     depth: int = 32;
-.
+::
 
 let c: Config = Config(height=50);
 print(c.width);

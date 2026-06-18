@@ -1,6 +1,6 @@
 def my_sin(x: float) -> float:
   return sin(x);
-.
+::
 
 type FloatFn = def(float) -> float;
 let f: FloatFn = my_sin;

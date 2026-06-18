@@ -1,7 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t197_cut_return_missing_semi\main.bu:3:1: error: Unexpected token. Expected ';', got <end of file>. While matching rule: return_stmt_tail.
-.
-^
-  got token: id=1
-Failed to parse: <repo>\tests\buchar\sem\t197_cut_return_missing_semi\main.bu

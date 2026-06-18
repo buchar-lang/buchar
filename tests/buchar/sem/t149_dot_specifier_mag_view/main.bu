@@ -12,4 +12,4 @@ using SI:
     print(d.mag[meter]);
     print(d.view[kilometer]);
     print(d.view[meter]);
-.
+::

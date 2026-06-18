@@ -7,4 +7,4 @@ using AbsFPS:
     print(d);
     print(m);
     print(f);
-.
+::

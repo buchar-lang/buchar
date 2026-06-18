@@ -10,4 +10,4 @@ using SI:
         0.5 * x * vv * vv;
     let ke: joule = energy(m, v);
     print(ke);
-.
+::

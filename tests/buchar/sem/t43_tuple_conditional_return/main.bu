@@ -1,9 +1,9 @@
 def minmax(a: int, b: int) -> tuple[int, int]:
     if a < b:
         return a, b;
-    .
+    ::
     return b, a;
-    .
+    ::
 
 var lo: int = 0;
 var hi: int = 0;

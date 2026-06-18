@@ -2,5 +2,5 @@ let x: int = 7;
 var result: int = 0;
 if x > 5:
     result = 1;
-.
+::
 print(result);

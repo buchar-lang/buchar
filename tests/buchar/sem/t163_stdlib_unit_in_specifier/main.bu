@@ -7,4 +7,4 @@ using SI:
     print(d);
     print(m);
     print(t);
-.
+::

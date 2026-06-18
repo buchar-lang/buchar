@@ -5,9 +5,9 @@ rules SI -> CGS:
     rule gram       = 1/1000 * SI.kilogram;
     rule centimeter = 1/100  * SI.meter;
     rule second     = SI.second;
-.
+::
 using SI:
     var m: mass = 5.;
     show CGS:
         print(m);
-.
+::

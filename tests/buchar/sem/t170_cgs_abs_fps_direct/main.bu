@@ -11,7 +11,7 @@ using AbsFPS:
     rebase CGS:
         print(d);
         print(m);
-    .
+    ::
     print(d);
     print(m);
-.
+::

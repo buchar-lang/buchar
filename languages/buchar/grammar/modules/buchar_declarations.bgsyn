@@ -155,7 +155,7 @@
             CREATE RA InitializationBlockASTNode;
             PUSH RA
         }
-    ':' <stmt_list> '.' : {
+    ':' <stmt_list> '::' : {
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = InitializationBlockASTNode
             SETNODEB BODY RA;
@@ -168,7 +168,7 @@
             CREATE RA FinalizationBlockASTNode;
             PUSH RA
         }
-    ':' <stmt_list> '.' : {
+    ':' <stmt_list> '::' : {
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = FinalizationBlockASTNode
             SETNODEB BODY RA;
@@ -205,7 +205,7 @@
             SETA system_name $;
             PUSH RA
         }
-    ':' <stmt_list> '.' : {
+    ':' <stmt_list> '::' : {
             POP RA;                    // RA = body (StmtItemASTNode chain)
             POP RB;                    // RB = UsingDeclASTNode
             SETNODEB BODY RA;
@@ -266,7 +266,7 @@
             SETNODEB RULES RA;
             PUSH RB
         }
-    '.'
+    '::'
     ;
 
 // ── basedim / dim declarations ───────────────────────────────────────────────
@@ -410,7 +410,7 @@
 
 <let_decl_fork> =
     // Grouped typed immutable value: let a, b: type = expr_a, expr_b;
-    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> ';' : {
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> : {
             POP RA;                    // RA = values chain
             POP RB;                    // RB = type
             POP RC;                    // RC = names chain
@@ -436,7 +436,7 @@
             PUSH RB
         }
     <let_sym_result_type_opt>
-    '=' <expr> ';' : {
+    '=' <expr> : {
             POP RA;                    // RA = body expression
             POP RB;                    // RB = LetSymbolicDeclASTNode
             SETNODEB BODY RA;
@@ -451,7 +451,7 @@
             PUSH RB
         }
     cut
-    <expr> ';' : {
+    <expr> : {
             POP RA;                    // RA = value expression
             POP RB;                    // RB = LetValueDeclASTNode
             SETNODEB VALUE RA;
@@ -466,7 +466,7 @@
             PUSH RB
         }
     cut
-    <type_expr> '=' <expr> <source_unit_opt> ';' : { }
+    <type_expr> '=' <expr> <source_unit_opt> : { }
     ;
 
 // Optional result type annotation for symbolic declarations: : type_expr
@@ -509,7 +509,7 @@
 // ── var declaration fork ──────────────────────────────────────────────────────
 
 <var_decl_fork> =
-    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> ';' : {
+    <grouped_names_after_first_comma> ':' <type_expr> '=' <grouped_values> : {
             POP RA;                    // RA = values chain
             POP RB;                    // RB = type
             POP RC;                    // RC = names chain
@@ -528,7 +528,7 @@
             PUSH RB
         }
     cut
-    <expr> ';' : {
+    <expr> : {
             POP RA;
             POP RB;
             SETNODEB VALUE RA;
@@ -576,9 +576,9 @@
 // After 'var name: type' — optional '= EXPR [in SOURCE_UNIT]' initializer.
 // Without initializer the VALUE field is left null (e.g. static arrays).
 <var_type_init_opt> =
-    '=' <expr> <source_unit_opt> ';' : { }
+    '=' <expr> <source_unit_opt> : { }
     ,
-    ';' : {
+    empty : {                          // no initializer (terminator owned by the statement list)
             POP RA;                    // RA = type
             POP RB;                    // RB = VarValueDeclASTNode
             SETNODEB TYPE RA;
@@ -592,14 +592,14 @@
 //   identifier → var name :=/: ...   regular single declaration
 
 <tuple_decl_value_tail> =
-    ':=' <expr> ';' : {
+    ':=' <expr> : {
             POP RA;
             POP RB;
             SETNODEB VALUE RA;
             PUSH RB
         }
     ,
-    ':' <type_expr> '=' <expr> ';' : {
+    ':' <type_expr> '=' <expr> : {
             POP RA;
             POP RB;
             POP RC;
@@ -692,7 +692,7 @@
 // ── Statement block (for def function bodies) ─────────────────────────────────
 
 <block_body> =
-    <stmt_list> '.'
+    <stmt_list> '::'
     ;
 
 // ── def return type annotation (optional) ────────────────────────────────────
@@ -791,7 +791,7 @@
 
 <type_decl_body> =
     // Record type body: 'record' ':' field_decl_list '.'
-    'record' ':' <field_decl_list> '.' : {
+    'record' ':' <field_decl_list> '::' : {
             POP RA;                    // RA = head of FieldDeclASTNode chain
             POP RB;                    // RB = TypeDeclASTNode
             CREATE RC RecordTypeBodyASTNode;
@@ -836,8 +836,11 @@
     , <initialization_block>
     , <finalization_block>
     , <type_decl>
-    , <let_decl>
-    , <var_decl>
+    // let/var are terminator-less (the ';' moved to the statement-list separator,
+    // SYNERR-1); at top level the ';' is supplied here so top-level declarations
+    // keep their mandatory terminator.
+    , <let_decl> ';'
+    , <var_decl> ';'
     , <def_decl>
     , <stmt>
     ;

@@ -1,5 +1,5 @@
 def sin(x: float) -> float:
     return sin(x);
-.
+::
 
 print(sin(pi/2));

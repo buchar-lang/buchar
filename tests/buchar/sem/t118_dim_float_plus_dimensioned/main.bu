@@ -6,4 +6,4 @@ using SI:
     let x: float  = 2.;
     let r := x + d;
     print(r);
-.
+::

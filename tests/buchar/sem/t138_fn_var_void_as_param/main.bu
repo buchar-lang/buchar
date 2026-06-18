@@ -1,8 +1,8 @@
 def say() -> void:
   print(3);
-.
+::
 def run(fn: def()->void) -> void:
   fn();
-.
+::
 var my_p: def() -> void = say;
 run(my_p);

@@ -1,6 +1,6 @@
 def divmod(a: int, b: int) -> tuple[int, int]:
     return a // b, a % b;
-    .
+    ::
 
 var q: int = 0;
 var r: int = 0;

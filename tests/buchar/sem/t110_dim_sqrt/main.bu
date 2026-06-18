@@ -10,4 +10,4 @@ using SI:
     let omega: hertz = (k / m)^(1/2);
     print(omega2);
     print(omega);
-.
+::

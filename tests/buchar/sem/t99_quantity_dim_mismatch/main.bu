@@ -6,4 +6,4 @@ using SI:
     let m: length = 5.;
     let kg: mass  = m;
     print(kg);
-.
+::

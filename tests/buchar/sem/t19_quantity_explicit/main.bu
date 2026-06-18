@@ -6,4 +6,4 @@ using SI:
     let k2: quantity[newton / meter] = 10.;
     print(k1);
     print(k2);
-.
+::

@@ -1,14 +1,14 @@
 def add_ints(x: int, y: int) -> int:
   return x + y;
-.
+::
 
 def first_str(s: string, t: string) -> string:
   return s;
-.
+::
 
 def scale_float(v: float, k: float) -> float:
   return v + k;
-.
+::
 
 print(add_ints(10, 32));
 print(first_str("hello", "world"));

@@ -5,4 +5,4 @@ using CGS:
     var en: energy = 2.;
     print(f);
     print(en);
-.
+::

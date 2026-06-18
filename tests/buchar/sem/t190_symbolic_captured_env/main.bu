@@ -9,4 +9,4 @@ using SI:
     let potential(height): joule = mass * g * height;
     let pe: joule = potential(h);
     print(pe);
-.
+::

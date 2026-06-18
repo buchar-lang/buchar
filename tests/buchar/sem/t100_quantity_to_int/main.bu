@@ -5,4 +5,4 @@ using SI:
     let m: length = 5.;
     let n: int    = m;
     print(n);
-.
+::

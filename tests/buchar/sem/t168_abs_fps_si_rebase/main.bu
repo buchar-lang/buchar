@@ -10,7 +10,7 @@ using AbsFPS:
     rebase SI:
         print(d);
         print(m);
-    .
+    ::
     print(d);
     print(m);
-.
+::

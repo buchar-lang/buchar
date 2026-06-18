@@ -3,4 +3,4 @@ prefix milli = 1e-3;
 
 using SI:
     var m: milli * kilogram = 5.;
-.
+::

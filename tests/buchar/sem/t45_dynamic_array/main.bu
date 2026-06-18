@@ -12,4 +12,4 @@ var sum: float = 0.0;
 for i in range(data.len):
     var elem: float = data[i];
     sum = sum + elem;
-    .
+    ::

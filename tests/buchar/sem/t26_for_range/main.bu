@@ -1,17 +1,17 @@
 var sum: int = 0;
 for i in range(5):
     sum = sum + i;
-.
+::
 print(sum);
 
 var total: int = 0;
 for j in range(2, 8):
     total = total + j;
-.
+::
 print(total);
 
 var product: int = 1;
 for k in 1 ..< 6:
     product = product * k;
-.
+::
 print(product);

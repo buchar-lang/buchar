@@ -1,5 +1,5 @@
 def expects_float(v: float) -> float:
   return v;
-.
+::
 
 print(expects_float(true));

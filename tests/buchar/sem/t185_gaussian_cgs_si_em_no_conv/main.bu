@@ -7,5 +7,5 @@ using SI:
     var t: temperature = 300.;
     show GaussCGS:
         print(t);
-    .
-.
+    ::
+::

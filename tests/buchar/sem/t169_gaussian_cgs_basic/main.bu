@@ -9,4 +9,4 @@ using GaussCGS:
     var v: voltage = 1.;
     print(q);
     print(v);
-.
+::

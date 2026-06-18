@@ -12,4 +12,4 @@ using SI:
         k * xx * xx + m * vv * vv;
     let e_total: joule = energy(x, v);
     print(e_total);
-.
+::

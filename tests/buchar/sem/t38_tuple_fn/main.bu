@@ -1,6 +1,6 @@
 def two_out(x: float, err: float) -> tuple[float, int]:
     return x + err, round(x / err);
-    .
+    ::
 
 var value: float = 0.0;
 var iters: int = 0;

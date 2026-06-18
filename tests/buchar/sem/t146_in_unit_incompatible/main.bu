@@ -5,4 +5,4 @@ unit electronvolt = 1.602176634e-19 * joule;
 
 using SI:
     var bad: joule = 1.0 in meter;
-.
+::

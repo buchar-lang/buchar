@@ -5,4 +5,4 @@ unit kilo_newton = kilo * newton;
 
 using SI:
     var f: kilo_newton = 5.;
-.
+::

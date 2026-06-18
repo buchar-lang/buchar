@@ -1,9 +1,9 @@
 def classify(x: int) -> int:
     if x > 0:
         return 1;
-    .
+    ::
     return 0 - 1;
-.
+::
 
 print(classify(5));
 print(classify(-5));

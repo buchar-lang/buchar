@@ -7,4 +7,4 @@ using SI:
     let prod(x, y) = x * y;
     let s: meter = prod(a, b);
     print(s);
-.
+::

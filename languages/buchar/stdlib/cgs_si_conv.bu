@@ -16,7 +16,7 @@ rules SI -> CGS:
     rule centimeter = 0.01   * SI.meter;
     rule gram       = 0.001  * SI.kilogram;
     rule second     = SI.second;
-.
+::
 
 # ─── CGS → SI ─────────────────────────────────────────────────────────────────
 # Each rule expresses one SI base unit in terms of CGS base units.
@@ -26,4 +26,4 @@ rules CGS -> SI:
     rule meter     = 100.  * CGS.centimeter;
     rule kilogram  = 1000. * CGS.gram;
     rule second    = CGS.second;
-.
+::

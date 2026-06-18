@@ -2,8 +2,8 @@ module mathutil;
 
 def scale(x: int) -> int:
     return x * 4;
-.
+::
 
 def _helper(x: int) -> int:
     return x + 1;
-.
+::

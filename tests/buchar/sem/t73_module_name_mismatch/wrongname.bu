@@ -2,4 +2,4 @@ module actualname;
 
 def announce(x: int) -> int:
     return x;
-.
+::

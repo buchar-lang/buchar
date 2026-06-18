@@ -1,18 +1,18 @@
 def get_int() -> int:
   return 99;
-.
+::
 
 def get_float() -> float:
   return 2.71;
-.
+::
 
 def get_bool() -> bool:
   return true;
-.
+::
 
 def get_string() -> string:
   return "ok";
-.
+::
 
 let a: int    = get_int();
 let b: float  = get_float();

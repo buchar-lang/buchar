@@ -54,6 +54,7 @@ std::string TerminalCatalog::canonicalBaseFromSpelling(const std::string& spelli
             if      (two == "==") { emitWord(base, "EQEQ"); i += 2; continue; }
             else if (two == "!=") { emitWord(base, "BANGEQ"); i += 2; continue; }
             else if (two == ":=") { emitWord(base, "COLON_EQ"); i += 2; continue; }
+            else if (two == "::") { emitWord(base, "COLON_COLON"); i += 2; continue; }
             else if (two == "<=") { emitWord(base, "LTE"); i += 2; continue; }
             else if (two == ">=") { emitWord(base, "GTE"); i += 2; continue; }
             else if (two == "->") { emitWord(base, "MINUS_GT"); i += 2; continue; }

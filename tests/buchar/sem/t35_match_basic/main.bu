@@ -6,4 +6,4 @@ match x:
         print(20);
     else:
         print(99);
-.
+::

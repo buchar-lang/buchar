@@ -7,4 +7,4 @@ using SI:
     let t: time   = 2.;
     let r := d + t;
     print(r);
-.
+::
