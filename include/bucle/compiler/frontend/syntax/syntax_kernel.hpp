@@ -67,9 +67,10 @@ struct TNode {
     // TNode(const std::string& term, PNode next, PNode alt) = delete;
 
     // --- Classification predicates (computed; no stored bool)
-    bool isTerminal()    const noexcept; // true iff not NONTERM and not EMPTY
+    bool isTerminal()    const noexcept; // true iff not NONTERM, EMPTY, or CUT
     bool isNonterminal() const noexcept; // true iff terminalId == TK_NONTERM (nonterminalSymbol expected non-null)
     bool isEpsilon()     const noexcept; // true iff terminalId == TK_EMPTY
+    bool isCut()         const noexcept; // true iff terminalId == TK_CUT (commit marker; SYNERR-2)
 };
 
 // -----------------------------------------------------------------------------

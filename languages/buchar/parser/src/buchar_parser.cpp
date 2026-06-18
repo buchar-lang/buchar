@@ -45,6 +45,9 @@ void BucharParser::resetSpec(const ::bucle::lex::LexerSpec& spec) {
 }
 
 bool BucharParser::fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const {
+  // SYNERR-2: a sticky (committed-cut) error is the real, localized diagnostic —
+  // never let a later farther-failure overwrite it.
+  if (pendingErr_.sticky) return false;
   if (!pendingErr_.has) return true;
   const auto& a = pendingErr_.loc;
   // Primary ordering: fileId, then unitId (include instance), then line, then column
@@ -64,6 +67,22 @@ void BucharParser::rememberMismatch(int termId, const char* expected, const char
   pendingErr_.loc       = t.loc;
   pendingErr_.width     = std::max(1, (int)t.lexeme.size());
   pendingErr_.ruleDepth = depth;
+  pendingErr_.gotId     = t.id;
+  pendingErr_.gotLexeme = t.lexeme;
+  pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);
+  pendingErr_.atRule    = ruleName ? ruleName : std::string();
+}
+
+// SYNERR-2: after a `cut`, the rule is committed — a subsequent mismatch is a
+// real syntax error, not a reason to backtrack. Pin it at the current token and
+// mark it sticky so the farthest-failure heuristic can never relocate it.
+void BucharParser::pinMismatch(int termId, const char* expected, const char* ruleName) {
+  const auto t = this->peek();
+  pendingErr_.has       = true;
+  pendingErr_.sticky    = true;
+  pendingErr_.loc       = t.loc;
+  pendingErr_.width     = std::max(1, (int)t.lexeme.size());
+  pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
   pendingErr_.gotId     = t.id;
   pendingErr_.gotLexeme = t.lexeme;
   pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);

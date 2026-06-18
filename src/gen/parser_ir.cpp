@@ -36,7 +36,12 @@ static IRNode make_from_tnode(const TNode* tn) {
     // Copy compiled IR regardless of node kind (may be empty).
     out.codeIR = tn->codeIR;
 
-    if (tn->isEpsilon()) {
+    if (tn->isCut()) {
+        // SYNERR-2: commit marker — consumes no input, sets the per-rule
+        // committed flag at runtime, then falls through to `next`.
+        out.kind = IRNode::Kind::Cut;
+        out.code = tn->codeRaw;
+    } else if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;
         out.code = tn->codeRaw;
     } else if (tn->isNonterminal()) {
@@ -55,6 +60,7 @@ std::string short_label(const IRNode& n) {
     using K = IRNode::Kind;
     switch (n.kind) {
         case K::Epsilon:      return "ε";
+        case K::Cut:          return "cut!";
         case K::Terminal:     return "T#" + std::to_string(n.terminalId);
         case K::Nonterminal:  return std::string("NT[") + (n.nonterm ? n.nonterm->ruleName : "?") + "]";
     }

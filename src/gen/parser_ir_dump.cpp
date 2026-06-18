@@ -70,6 +70,9 @@ void dump_rule(const IRRule& rule, std::ostream& out, const DumpOptions& opt) {
             case IRNode::Kind::Epsilon:
                 out << "eps";
                 break;
+            case IRNode::Kind::Cut:
+                out << "cut!";
+                break;
             case IRNode::Kind::Terminal:
                 out << "T#" << n.terminalId;
                 break;

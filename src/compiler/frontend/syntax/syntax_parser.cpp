@@ -284,6 +284,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_LBRACK:
         case TK_EMPTY_KW:
         case TK_NEWLINE_KW:
+        case TK_CUT_KW:
             return true;
         default:
             return false;
@@ -350,7 +351,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
         t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
-        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW)
+        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -397,6 +398,17 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode->origin = makeOriginFrom(t);
             endNode = startNode;
             maybeAttachCode(startNode);
+            return;
+        } else if (t.id == TK_CUT_KW) {
+            consume(); // 'cut'
+            // SYNERR-2: commit marker. Epsilon-like (matches nothing, consumes no
+            // input token), but flagged TK_CUT so the parser sets its per-rule
+            // committed state — a mismatch past this point becomes a hard fail.
+            startNode = std::make_shared<TNode>(syntax::TK_CUT, nullptr, nullptr);
+            startNode->terminalLexeme = "cut";
+            startNode->origin = makeOriginFrom(t);
+            endNode = startNode;
+            maybeAttachCode(startNode); // allow ": { ... }" after 'cut' (unusual, but consistent)
             return;
         } else { // placeholders (<#>, <$>)
             consume(); // eat placeholder

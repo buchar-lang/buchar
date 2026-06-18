@@ -78,6 +78,7 @@ bucle::lex::LexerSpec makeSyntaxSpec() {
     op("?", "TK_QMARK", TK_QMARK);
     op("empty", "TK_EMPTY_KW", TK_EMPTY_KW);
     op("nl", "TK_NEWLINE_KW", TK_NEWLINE_KW);                   // newline terminal node
+    op("cut", "TK_CUT_KW", TK_CUT_KW);                         // commit point (SYNERR-2)
 
     return spec;
 }

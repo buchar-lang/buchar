@@ -86,10 +86,16 @@ int BucharParser::parse_dim_atom() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_atom");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_atom[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -100,7 +106,9 @@ int BucharParser::parse_dim_atom() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_atom");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_atom"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -116,6 +124,7 @@ int BucharParser::parse_dim_atom() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_atom"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_atom");
           return 0;
         } else {
@@ -197,10 +206,16 @@ int BucharParser::parse_dim_expr() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_expr");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_expr[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -211,7 +226,9 @@ int BucharParser::parse_dim_expr() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_expr");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_expr"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -228,6 +245,7 @@ int BucharParser::parse_dim_expr() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_expr"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_expr");
           return 0;
         } else {
@@ -309,10 +327,16 @@ int BucharParser::parse_dim_mul_op() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_mul_op");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_mul_op[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -323,7 +347,9 @@ int BucharParser::parse_dim_mul_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_mul_op");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_mul_op"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -338,6 +364,7 @@ int BucharParser::parse_dim_mul_op() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_mul_op"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_mul_op");
           return 0;
         } else {
@@ -395,10 +422,16 @@ int BucharParser::parse_dim_rat_atom() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_atom");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_rat_atom[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -409,7 +442,9 @@ int BucharParser::parse_dim_rat_atom() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_rat_atom");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_rat_atom"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -425,6 +460,7 @@ int BucharParser::parse_dim_rat_atom() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_rat_atom"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_rat_atom");
           return 0;
         } else {
@@ -506,10 +542,16 @@ int BucharParser::parse_dim_rat_expr() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_expr");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_rat_expr[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -520,7 +562,9 @@ int BucharParser::parse_dim_rat_expr() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_rat_expr");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_rat_expr"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -537,6 +581,7 @@ int BucharParser::parse_dim_rat_expr() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_rat_expr"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_rat_expr");
           return 0;
         } else {
@@ -609,10 +654,16 @@ int BucharParser::parse_dim_rat_unary() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_unary");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_rat_unary[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -623,7 +674,9 @@ int BucharParser::parse_dim_rat_unary() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_rat_unary");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_rat_unary"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -639,6 +692,7 @@ int BucharParser::parse_dim_rat_unary() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_rat_unary"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_rat_unary");
           return 0;
         } else {
@@ -720,10 +774,16 @@ int BucharParser::parse_dim_rat_add_op() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_add_op");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_rat_add_op[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -734,7 +794,9 @@ int BucharParser::parse_dim_rat_add_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_rat_add_op");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_rat_add_op"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -749,6 +811,7 @@ int BucharParser::parse_dim_rat_add_op() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_rat_add_op"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_rat_add_op");
           return 0;
         } else {
@@ -830,10 +893,16 @@ int BucharParser::parse_dim_rat_term() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_term");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_rat_term[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -844,7 +913,9 @@ int BucharParser::parse_dim_rat_term() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_rat_term");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_rat_term"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -861,6 +932,7 @@ int BucharParser::parse_dim_rat_term() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_rat_term"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_rat_term");
           return 0;
         } else {
@@ -1048,10 +1120,16 @@ int BucharParser::parse_dim_pow_neg_rhs() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_pow_neg_rhs");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_pow_neg_rhs[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1062,7 +1140,9 @@ int BucharParser::parse_dim_pow_neg_rhs() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_pow_neg_rhs");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_pow_neg_rhs"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1078,6 +1158,7 @@ int BucharParser::parse_dim_pow_neg_rhs() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_pow_neg_rhs"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_pow_neg_rhs");
           return 0;
         } else {
@@ -1219,10 +1300,16 @@ int BucharParser::parse_dim_pow_rhs() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_pow_rhs");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_pow_rhs[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1233,7 +1320,9 @@ int BucharParser::parse_dim_pow_rhs() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_pow_rhs");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_pow_rhs"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1250,6 +1339,7 @@ int BucharParser::parse_dim_pow_rhs() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_pow_rhs"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_pow_rhs");
           return 0;
         } else {
@@ -1281,10 +1371,16 @@ int BucharParser::parse_dim_power() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_power");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_dim_power[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1295,7 +1391,9 @@ int BucharParser::parse_dim_power() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dim_power");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dim_power"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1312,6 +1410,7 @@ int BucharParser::parse_dim_power() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dim_power"); return -1; }
           this->rememberMismatch(-1, N.expected, "dim_power");
           return 0;
         } else {

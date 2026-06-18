@@ -24,7 +24,7 @@ namespace bucle::cppgen::parserir {
 // ---------- Typed, flattened IR nodes (per rule) ----------
 
 struct IRNode {
-    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon };
+    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut };
 
     Kind kind{Kind::Epsilon};
 

@@ -35,6 +35,7 @@ private:
   // --- Error plumbing (mirrors dynamic CodeParser)
   struct PendingError {
     bool has = false;
+    bool sticky = false;            // SYNERR-2: pinned by a committed-rule (cut) mismatch; never overwritten
     ::bucle::lex::SourceLocation loc{};
     int  width = 1;                 // NEW: caret width (>=1)
     int  ruleDepth = std::numeric_limits<int>::max(); // NEW: prefer OUTER rule on tie (smaller depth)
@@ -55,6 +56,8 @@ private:
   // farthest comparator (loc + tie-break by outer rule)
   bool fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const;
   void rememberMismatch(int termId, const char* expected, const char* ruleName);
+  // SYNERR-2: pin a localized, sticky error at the current token after a cut.
+  void pinMismatch(int termId, const char* expected, const char* ruleName);
   void reportFailure();
 
   // --- One function per grammar rule (generated in rule TUs) ---

@@ -450,6 +450,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
+    cut
     <expr> ';' : {
             POP RA;                    // RA = value expression
             POP RB;                    // RB = LetValueDeclASTNode
@@ -464,6 +465,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
+    cut
     <type_expr> '=' <expr> <source_unit_opt> ';' : { }
     ;
 
@@ -525,6 +527,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
+    cut
     <expr> ';' : {
             POP RA;
             POP RB;
@@ -538,6 +541,7 @@
             SETNODEB NAME RA;
             PUSH RB
         }
+    cut
     <type_expr> <var_type_init_opt>
     ;
 

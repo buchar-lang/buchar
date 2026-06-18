@@ -32,7 +32,9 @@ enum : bucle::lex::TokenId {
     TK_PLUS,                    // '+'
     TK_QMARK,                   // '?'
     TK_EMPTY_KW,                // keyword: empty
-    TK_NEWLINE_KW               // keyword: nl  — creates a TK_NEWLINE terminal node
+    TK_NEWLINE_KW,              // keyword: nl  — creates a TK_NEWLINE terminal node
+    TK_CUT_KW,                  // keyword: cut — commit point (SYNERR-2)
+    TK_CUT                      // sentinel: cut node (epsilon-like; sets the per-rule committed flag)
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

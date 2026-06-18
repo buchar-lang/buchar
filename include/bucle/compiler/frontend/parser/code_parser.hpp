@@ -127,6 +127,7 @@ private:
     // --- Best-effort, single pending mismatch captured during parse (for final UX) ---
     struct PendingError {
         bool has = false;
+        bool sticky = false;                      // SYNERR-2: pinned by a committed (cut) mismatch; never overwritten
         bucle::lex::SourceLocation loc{};
         uint64_t gotSeq{0};                       // where it happened in the stream
         bucle::lex::TokenId        gotId = bucle::lex::TK_INVALID;

@@ -37,7 +37,7 @@
             PUSH RB
         }
     ,
-    <expr> <return_tail> ';' : {
+    <expr> <return_tail> cut ';' : {
             POP RA;                    // RA = value (expr or TupleLiteralASTNode)
             CREATE RB ReturnASTNode;
             SETNODEB VALUE RA;

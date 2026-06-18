@@ -184,6 +184,9 @@ bool CodeParser::farther(const bucle::lex::Token& t,
                     uint64_t newSeq,
                     int newDepth,
                     const bucle::parser::CodeParser::PendingError& e) {
+    // SYNERR-2: a sticky (committed-cut) error is the real, localized diagnostic —
+    // never let a later farther-failure overwrite it.
+    if (e.sticky) return false;
     // Primary: prefer later position in the stream
     if (newSeq && e.gotSeq) {
         if (newSeq != e.gotSeq) return newSeq > e.gotSeq;
@@ -349,6 +352,7 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
     };
 
     bucle::syntax::PNode s = targetRule->inputNode;
+    bool committed = false; // SYNERR-2: set by a 'cut' node in this rule invocation
 
     while (s) {
         if (s->isNonterminal()) {
@@ -359,6 +363,11 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 // Execute IR attached to the nonterminal node on success
                 if (!runIR(s)) { matchResult = -1; return; }
             }
+        } else if (s->isCut()) {
+            // SYNERR-2: commit this rule; consumes no input, then falls through.
+            committed = true;
+            matchResult = 1;
+            if (!runIR(s)) { matchResult = -1; return; }
         } else if (s->isEpsilon()) {
             // Epsilon: match without consuming
             matchResult = 1;
@@ -396,6 +405,26 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
 
         // Follow result
         if (matchResult == 0) {
+            // SYNERR-2: committed (past a cut) and no local alternative → pin a
+            // sticky, localized error at the current token and hard-fail. Mirrors
+            // the generated parser's pinMismatch(...) + return -1.
+            if (!s->altNode && committed) {
+                const auto& ct = peek();
+                pendingErr_.has       = true;
+                pendingErr_.sticky    = true;
+                pendingErr_.loc       = ct.loc;
+                pendingErr_.gotSeq    = ct.seq;
+                pendingErr_.gotId     = ct.id;
+                pendingErr_.gotLexeme = ct.lexeme;
+                pendingErr_.expected  = (s->isNonterminal() && s->nonterminalSymbol)
+                                        ? ("<" + s->nonterminalSymbol->ruleName + ">")
+                                        : describeExpected(s->terminalId, s.get());
+                pendingErr_.atRule    = targetRule->ruleName;
+                pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
+                pendingErr_.width     = int(std::max<size_t>(1, ct.lexeme.size()));
+                matchResult = -1;
+                return;
+            }
             // When a nonterminal has no alternative, record a rule-level mismatch so the
             // reported error bubbles to the shallowest failing rule — mirroring the generated
             // hardcoded parser's rememberMismatch(-1, N.expected, ruleName) call.

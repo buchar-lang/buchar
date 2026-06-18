@@ -278,7 +278,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
         for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
             const IRNode& n = rr->nodes[i];
             int kind = (n.kind == IRNode::Kind::Epsilon) ? 0 :
-                    (n.kind == IRNode::Kind::Terminal) ? 1 : 2;
+                    (n.kind == IRNode::Kind::Terminal) ? 1 :
+                    (n.kind == IRNode::Kind::Nonterminal) ? 2 : 3; // 3 = Cut (SYNERR-2)
 
             // code pointer & length (only if emitted > 0)
             std::string codePtr = "nullptr";
@@ -328,10 +329,16 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "  int s = " << rr->entry << ";\n"
             "  if (s < 0) return 1; // empty rule\n"
             "  RuleScope _rs(this, \"" << rn << "\");\n"
+            "  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule\n"
             "  for (;;) {\n"
             "    const auto& N = g_nodes_" << srn << "[s];\n"
             "    switch (N.kind) {\n"
             "      case 0: { // Epsilon\n"
+            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        s = N.next; if (s < 0) return 1; continue;\n"
+            "      }\n"
+            "      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.\n"
+            "        committed = true;\n"
             "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
@@ -342,7 +349,9 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          s = N.next; if (s < 0) return 1; continue;\n"
             "        } else {\n"
             "          this->rememberMismatch(N.termId, N.expected, \"" << rn << "\");\n"
-            "          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }\n"
+            "          if (N.alt >= 0) { s = N.alt; continue; }\n"
+            "          if (committed) { this->pinMismatch(N.termId, N.expected, \"" << rn << "\"); return -1; }\n"
+            "          return 0;\n"
             "        }\n"
             "      }\n"
             "      case 2: { // Nonterminal\n"
@@ -368,6 +377,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          if (N.alt >= 0) { s = N.alt; continue; }\n"
                "          // No alternative — record rule-level mismatch so the error\n"
                "          // message says \"expected <statement>\" not just the last terminal.\n"
+               "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"
                "          this->rememberMismatch(-1, N.expected, \"" << rn << "\");\n"
                "          return 0;\n"
                "        } else {\n"

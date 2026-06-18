@@ -30,10 +30,16 @@ int BucharParser::parse_start() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "start");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_start[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -44,7 +50,9 @@ int BucharParser::parse_start() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "start");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "start"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -60,6 +68,7 @@ int BucharParser::parse_start() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "start"); return -1; }
           this->rememberMismatch(-1, N.expected, "start");
           return 0;
         } else {
@@ -240,10 +249,16 @@ int BucharParser::parse_program_body() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "program_body");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
   for (;;) {
     const auto& N = g_nodes_program_body[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -254,7 +269,9 @@ int BucharParser::parse_program_body() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "program_body");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "program_body"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -270,6 +287,7 @@ int BucharParser::parse_program_body() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "program_body"); return -1; }
           this->rememberMismatch(-1, N.expected, "program_body");
           return 0;
         } else {

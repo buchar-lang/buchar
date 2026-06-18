@@ -53,7 +53,7 @@ TNode::TNode(const PRule& nonterm, PNode next, PNode alt)
 
 // Classification predicates
 bool TNode::isTerminal() const noexcept {
-    return terminalId != TK_EMPTY && terminalId != TK_NONTERM;
+    return terminalId != TK_EMPTY && terminalId != TK_NONTERM && terminalId != TK_CUT;
 }
 
 bool TNode::isNonterminal() const noexcept {
@@ -62,6 +62,10 @@ bool TNode::isNonterminal() const noexcept {
 
 bool TNode::isEpsilon() const noexcept {
     return terminalId == TK_EMPTY;
+}
+
+bool TNode::isCut() const noexcept {
+    return terminalId == TK_CUT;
 }
 
 // ----------------------------- TRule ------------------------------------------
