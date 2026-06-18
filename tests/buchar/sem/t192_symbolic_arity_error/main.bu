@@ -1,0 +1,8 @@
+basedim SI = meter kilogram second;
+
+using SI:
+    let a: meter = 1.;
+    let f(x, y) = x * y;
+    let s: meter = f(a);
+    print(s);
+.

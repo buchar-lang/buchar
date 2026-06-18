@@ -1,0 +1,12 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let g: meter / second^2 = 10.;
+    let mass: kilogram = 2.;
+    let h: meter = 5.;
+    let potential(height): joule = mass * g * height;
+    let pe: joule = potential(h);
+    print(pe);
+.

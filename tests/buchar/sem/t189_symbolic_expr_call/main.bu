@@ -1,0 +1,11 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let force: newton = 5.;
+    let d: meter = 3.;
+    let work(dist): joule = force * dist;
+    let w: joule = work(d);
+    print(w);
+.

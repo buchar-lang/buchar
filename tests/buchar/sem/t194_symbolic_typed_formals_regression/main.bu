@@ -1,0 +1,13 @@
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+dim mass   = kilogram;
+
+using SI:
+    let m: mass = 2.;
+    let v: meter/second = 3.;
+    let energy(x: mass, vv: meter/second): joule =
+        0.5 * x * vv * vv;
+    let ke: joule = energy(m, v);
+    print(ke);
+.

@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t192_symbolic_arity_error\main.bu:6:21: error: symbolic expression 'f' expects 2 argument(s), got 1
+    let s: meter = f(a);
+--------------------^

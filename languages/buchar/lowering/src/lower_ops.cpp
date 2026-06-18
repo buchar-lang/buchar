@@ -1424,6 +1424,34 @@ static ValueId coerce_to_f64(Context& C, const ::bucle::ast::BaseASTNode* n,
   return v;
 }
 
+// True when any node in the subtree resolves to a formal parameter present in
+// the substitution map. Untyped formals are SymbolicExpr-typed and contaminate
+// their ancestors, but typed formals are concrete and do not — so a formal
+// reference must be detected directly rather than inferred from resolvedType.
+static bool subtree_references_formal(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>& substMap) {
+  if (!C.S) return false;
+  struct FormalScan : ::bucle::ast::BaseASTNode::IVisitor {
+    const ::bucle::sem::Context* S = nullptr;
+    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>* sub = nullptr;
+    bool found = false;
+    ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+        const ::bucle::ast::BaseASTNode& n, int) override {
+      auto it = S->resolvedSymbol.find(&n);
+      if (it != S->resolvedSymbol.end() && it->second && sub->count(it->second)) {
+        found = true;
+        return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+      }
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } scan;
+  scan.S = C.S;
+  scan.sub = &substMap;
+  node.traverse(scan);
+  return scan.found;
+}
+
 static ValueId lower_symbolic_body_with_subst(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -1439,16 +1467,12 @@ static ValueId lower_symbolic_body_with_subst(
     }
   }
 
-  // 2. Fully-concrete (formal-free) subtree: delegate to the generic lowering.
-  //    SEX-2 contamination guarantees any node transitively containing a formal
-  //    is SymbolicExpr-typed, so a non-SymbolicExpr node is safe to lower with
-  //    the standard, fully-typed emitters.
-  const ::bucle::sem::Type* rt = nullptr;
-  if (C.S) {
-    auto tit = C.S->resolvedType.find(&node);
-    if (tit != C.S->resolvedType.end()) rt = tit->second;
-  }
-  if (rt && rt->kind != ::bucle::sem::TypeKind::SymbolicExpr) {
+  // 2. Formal-free subtree: delegate to the generic lowering. A subtree that
+  //    references no formal has only captured variables / literals as leaves —
+  //    all concrete-typed with slots — so the standard, fully-typed emitters
+  //    produce correct IR for it. (Subtrees that DO contain a formal are
+  //    expanded structurally below, since the formal has no slot.)
+  if (!subtree_references_formal(C, node, substMap)) {
     if (C.lowerExprCallback) C.lowerExprCallback(&node);
     auto vit = C.val.find(&node);
     return vit != C.val.end() ? vit->second : kNoValue;
