@@ -1369,12 +1369,230 @@ static void impl_buchar_lower_record_construct(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// SEX-4: compile-time symbolic-expression body expansion.
+//
+// A symbolic expression (`let f(x, y) = body;`) carries TypeKind::Expression and
+// lowers to no storage. A call `f(a, b)` used as a value-decl initializer is
+// expanded inline at the call site: each actual argument is lowered to a BIR
+// value and substituted for the matching formal parameter while the body is
+// lowered.
+//
+// The body's own nodes carry SymbolicExpr resolvedType (SEX-2 contamination),
+// so the generic emitters — which choose int vs. float operations from a node's
+// resolvedType — cannot be reused for formal-containing nodes. Instead we expand
+// such nodes structurally as f64 arithmetic (physical quantities lower to f64).
+// Any subtree whose resolvedType is NOT SymbolicExpr cannot transitively contain
+// a formal, so it is delegated to the generic lowering path unchanged.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// BUCHAR-3 gate: detect symbolic-operator nodes (`@diff`, `@simplify`, …) in a
+// body. Their full expansion belongs to the Symbolic VM (BUCHAR-3); until then a
+// body containing one is lowered to a defined stub value rather than mislowered.
+static bool body_has_symbolic_op(const ::bucle::ast::BaseASTNode* n) {
+  if (!n) return false;
+  struct SymScan : ::bucle::ast::BaseASTNode::IVisitor {
+    bool found = false;
+    ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+        const ::bucle::ast::BaseASTNode& node, int) override {
+      std::string tn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), tn);
+      // Symbolic operator node names start with "Sym" but exclude the
+      // declaration node itself (SymbolicDeclASTNode / LetSymbolicDeclASTNode).
+      const std::size_t colon = tn.rfind("::");
+      const std::string bare = (colon == std::string::npos) ? tn : tn.substr(colon + 2);
+      if (bare.rfind("Sym", 0) == 0 && bare.find("Decl") == std::string::npos &&
+          bare.find("ASTNode") != std::string::npos) {
+        found = true;
+        return ::bucle::ast::BaseASTNode::VisitCtl::Stop;
+      }
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } scan;
+  n->traverse(scan);
+  return scan.found;
+}
+
+// Coerce a lowered operand value to f64 when its source node is integer-typed.
+// Formal substitutions and concrete physical quantities are already f64.
+static ValueId coerce_to_f64(Context& C, const ::bucle::ast::BaseASTNode* n,
+                             ValueId v) {
+  if (v == kNoValue || !n || !C.S) return v;
+  auto it = C.S->resolvedType.find(n);
+  if (it != C.S->resolvedType.end() && it->second &&
+      it->second->kind == ::bucle::sem::TypeKind::Integer)
+    return C.B.sitofp(v);
+  return v;
+}
+
+static ValueId lower_symbolic_body_with_subst(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::unordered_map<const ::bucle::sem::Symbol*, ValueId>& substMap) {
+
+  // 1. Formal-parameter substitution: a node resolving to a formal symbol is
+  //    replaced by the corresponding already-lowered actual argument value.
+  if (C.S) {
+    auto symIt = C.S->resolvedSymbol.find(&node);
+    if (symIt != C.S->resolvedSymbol.end() && symIt->second) {
+      auto sub = substMap.find(symIt->second);
+      if (sub != substMap.end()) return sub->second;
+    }
+  }
+
+  // 2. Fully-concrete (formal-free) subtree: delegate to the generic lowering.
+  //    SEX-2 contamination guarantees any node transitively containing a formal
+  //    is SymbolicExpr-typed, so a non-SymbolicExpr node is safe to lower with
+  //    the standard, fully-typed emitters.
+  const ::bucle::sem::Type* rt = nullptr;
+  if (C.S) {
+    auto tit = C.S->resolvedType.find(&node);
+    if (tit != C.S->resolvedType.end()) rt = tit->second;
+  }
+  if (rt && rt->kind != ::bucle::sem::TypeKind::SymbolicExpr) {
+    if (C.lowerExprCallback) C.lowerExprCallback(&node);
+    auto vit = C.val.find(&node);
+    return vit != C.val.end() ? vit->second : kNoValue;
+  }
+
+  // 3. SymbolicExpr (formal-containing) node: structural f64 expansion.
+  if (node_type_is(node, "BinaryOpASTNode")) {
+    std::string op;
+    node.getField("op", op);
+    const auto* lhs = child_field(node, "LHS");
+    const auto* rhs = child_field(node, "RHS");
+    ValueId L = lhs ? coerce_to_f64(C, lhs,
+                       lower_symbolic_body_with_subst(C, *lhs, substMap)) : kNoValue;
+
+    if (op == "^") {
+      // Constant non-negative integer exponent → repeated multiplication
+      // (dependency-free, exact). Other exponents → pow(base, exp).
+      bool known = false;
+      long long n = 0;
+      if (rhs && C.S) {
+        auto cit = C.S->constValue.find(rhs);
+        if (cit != C.S->constValue.end() &&
+            cit->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+          n = cit->second.intValue;
+          known = true;
+        }
+      }
+      if (L == kNoValue) return kNoValue;
+      if (known && n >= 0 && n <= 16) {
+        if (n == 0) return C.B.const_f64(1.0);
+        ValueId acc = L;
+        for (long long i = 1; i < n; ++i) acc = C.B.mul_f64(acc, L);
+        return acc;
+      }
+      ValueId R = rhs ? coerce_to_f64(C, rhs,
+                         lower_symbolic_body_with_subst(C, *rhs, substMap)) : kNoValue;
+      if (R == kNoValue) return L;
+      ::bucle::bir::Function* powFn = find_function(C.M, "pow");
+      if (!powFn)
+        powFn = &C.B.createFunction(
+            "pow", C.B.typeFn(C.B.typeF64(), {C.B.typeF64(), C.B.typeF64()}));
+      return C.B.call_v(*powFn, std::vector<ValueId>{L, R}, C.B.typeF64());
+    }
+
+    ValueId R = rhs ? coerce_to_f64(C, rhs,
+                       lower_symbolic_body_with_subst(C, *rhs, substMap)) : kNoValue;
+    if (L == kNoValue || R == kNoValue) return (L != kNoValue) ? L : R;
+    if (op == "*") return C.B.mul_f64(L, R);
+    if (op == "/") return C.B.fdiv_f64(L, R);
+    if (op == "+") return C.B.add_f64(L, R);
+    if (op == "-") return C.B.sub_f64(L, R);
+    return L; // unsupported operator in a symbolic body — best effort
+  }
+
+  if (node_type_is(node, "UnaryOpASTNode")) {
+    std::string op;
+    node.getField("op", op);
+    const auto* operand = child_field(node, "OPERAND");
+    ValueId v = operand ? coerce_to_f64(C, operand,
+                          lower_symbolic_body_with_subst(C, *operand, substMap))
+                        : kNoValue;
+    if (op == "-" && v != kNoValue) return C.B.sub_f64(C.B.const_f64(0.0), v);
+    return v;
+  }
+
+  // 4. Fallback — delegate to the generic lowering path.
+  if (C.lowerExprCallback) C.lowerExprCallback(&node);
+  auto vit = C.val.find(&node);
+  return vit != C.val.end() ? vit->second : kNoValue;
+}
+
+// Expand a symbolic-expression call (callee declaredType == Expression) inline.
+static void lower_symbolic_call(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField,
+    const ::bucle::sem::Symbol* calleeSym) {
+
+  // Locate the declaration node carrying FORMALS and BODY.
+  const ::bucle::ast::BaseASTNode* declNode = nullptr;
+  for (const auto& [nd, sy] : C.S->resolvedSymbol) {
+    if (sy == calleeSym && nd && node_type_is(*nd, "LetSymbolicDeclASTNode")) {
+      declNode = nd;
+      break;
+    }
+  }
+  if (!declNode) return;
+
+  const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
+  const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+  declNode->getField("FORMALS", formalsHead);
+  declNode->getField("BODY", bodyNode);
+  if (!bodyNode) return;
+
+  // BUCHAR-3 gate: defer symbolic-operator bodies to the Symbolic VM.
+  if (body_has_symbolic_op(bodyNode)) {
+    C.val[&node] = C.B.const_f64(0.0);
+    return;
+  }
+
+  // Collect actual-argument value nodes (already lowered in postorder).
+  std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+  {
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* arg = child_field(node, argumentsField);
+    while (arg && seen.insert(arg).second) {
+      const ::bucle::ast::BaseASTNode* v = nullptr;
+      arg->getField("VALUE", v);
+      if (v) argVals.push_back(v);
+      arg = child_field(*arg, "NEXT");
+    }
+  }
+
+  // Build the formal-symbol → actual-value substitution map.
+  std::unordered_map<const ::bucle::sem::Symbol*, ValueId> substMap;
+  {
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const auto* fp = formalsHead;
+    std::size_t i = 0;
+    while (fp && seen.insert(fp).second && i < argVals.size()) {
+      auto fsit = C.S->resolvedSymbol.find(fp);
+      if (fsit != C.S->resolvedSymbol.end() && fsit->second) {
+        auto vit = C.val.find(argVals[i]);
+        ValueId av = (vit != C.val.end()) ? vit->second : kNoValue;
+        substMap[fsit->second] = coerce_to_f64(C, argVals[i], av);
+      }
+      ++i;
+      fp = child_field(*fp, "NEXT");
+    }
+  }
+
+  ValueId result = lower_symbolic_body_with_subst(C, *bodyNode, substMap);
+  if (result != kNoValue) C.val[&node] = result;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_call  (BUCHAR-5-6 Sub-phase C)
 //
 // Tier C wrapper around the generic impl_emit_call. Detects record constructor
 // calls (callee resolves to a TypeName symbol with Record declaredType) and
-// dispatches to impl_buchar_lower_record_construct; otherwise forwards to the
-// generic call lowering path unchanged.
+// dispatches to impl_buchar_lower_record_construct; symbolic-expression calls
+// (callee declaredType == Expression) are expanded inline by lower_symbolic_call
+// (SEX-4); otherwise forwards to the generic call lowering path unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 void impl_buchar_lower_call(
     Context& C,
@@ -1388,11 +1606,17 @@ void impl_buchar_lower_call(
         if (calleeNode) {
             auto sit = C.S->resolvedSymbol.find(calleeNode);
             if (sit != C.S->resolvedSymbol.end() && sit->second &&
-                sit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
-                sit->second->declaredType &&
-                sit->second->declaredType->kind == ::bucle::sem::TypeKind::Record) {
-                impl_buchar_lower_record_construct(C, node, calleeField, argumentsField);
-                return;
+                sit->second->declaredType) {
+                const auto kind = sit->second->declaredType->kind;
+                if (sit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
+                    kind == ::bucle::sem::TypeKind::Record) {
+                    impl_buchar_lower_record_construct(C, node, calleeField, argumentsField);
+                    return;
+                }
+                if (kind == ::bucle::sem::TypeKind::Expression) {
+                    lower_symbolic_call(C, node, calleeField, argumentsField, sit->second);
+                    return;
+                }
             }
         }
     }
@@ -1412,6 +1636,17 @@ void impl_buchar_lower_identifier(
     const std::string& addrRole,
     const std::vector<std::pair<::bucle::sem::BuiltinKind, std::string>>& inputFns) {
   if (C.S) {
+    // SEX-4: a symbolic-expression name (TypeKind::Expression) has no runtime
+    // value — it is expanded inline at the call site by lower_symbolic_call.
+    // Leave it unlowered so the generic slot-load path is never reached.
+    {
+      auto eit = C.S->resolvedSymbol.find(&node);
+      if (eit != C.S->resolvedSymbol.end() && eit->second &&
+          eit->second->declaredType &&
+          eit->second->declaredType->kind == ::bucle::sem::TypeKind::Expression)
+        return;
+    }
+
     // BUCHAR: Function symbol in value position (not callee) → take its address.
     // The generic impl_load_symbol_value emits a zero-arg call (Pascal idiom),
     // which is wrong for BUCHAR where a function name is a first-class reference.
