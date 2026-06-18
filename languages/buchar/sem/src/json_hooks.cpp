@@ -675,12 +675,38 @@ void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
         ::bucle::sem::ValueCategory::RValue);
 }
 
+// Returns the singleton SymbolicExpr type, creating it on first call.
+static const ::bucle::sem::Type*
+getOrCreateSymbolicExprType(::bucle::sem::Context& sem) {
+    for (const auto& t : sem.types)
+        if (t && t->kind == ::bucle::sem::TypeKind::SymbolicExpr) return t.get();
+    return sem.createType(::bucle::sem::TypeKind::SymbolicExpr, "expr_var");
+}
+
+// Returns the singleton bare Expression type (no params), creating it on first call.
+static const ::bucle::sem::Type*
+getOrCreateBareExpressionType(::bucle::sem::Context& sem) {
+    for (const auto& t : sem.types)
+        if (t && t->kind == ::bucle::sem::TypeKind::Expression && t->params.empty())
+            return t.get();
+    return sem.createType(::bucle::sem::TypeKind::Expression, "expr");
+}
+
 // Resolve a PrimitiveTypeASTNode whose name is a declared dimension (B1).
+// Also handles the 'expr' keyword → bare TypeKind::Expression (SEX-2a).
 // Called after set_type_from_scalar_field already ran; overrides error result.
 void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     std::string n;
     s.currentNode->getField("name", n);
+
+    if (n == "expr") {
+        s.sem.resolvedType[s.currentNode] = getOrCreateBareExpressionType(s.sem);
+        ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+            ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
     auto it = s.sem.dimVectors.find(n);
     if (it == s.sem.dimVectors.end()) return;  // not a dim name, leave as-is
     DimResult dr;
@@ -801,6 +827,16 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     const bool rhsIsQ = (rhsTy != s.sem.resolvedType.end() && rhsTy->second &&
                          rhsTy->second->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
 
+    // SEX-2c: symbolic contamination — SymbolicExpr operand dominates result.
+    const bool lhsIsSym = (lhsTy != s.sem.resolvedType.end() && lhsTy->second &&
+                           lhsTy->second->kind == ::bucle::sem::TypeKind::SymbolicExpr);
+    const bool rhsIsSym = (rhsTy != s.sem.resolvedType.end() && rhsTy->second &&
+                           rhsTy->second->kind == ::bucle::sem::TypeKind::SymbolicExpr);
+    if (lhsIsSym || rhsIsSym) {
+        s.sem.resolvedType[s.currentNode] = getOrCreateSymbolicExprType(s.sem);
+        return;
+    }
+
     if (!lhsIsQ && !rhsIsQ) return;  // no quantity operand — leave result as-is
 
     std::string op;
@@ -892,8 +928,13 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("OPERAND", operand);
     if (!operand) return;
     auto it = s.sem.resolvedType.find(operand);
-    if (it == s.sem.resolvedType.end() || !it->second ||
-        it->second->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
+    if (it == s.sem.resolvedType.end() || !it->second) return;
+    // SEX-2c: symbolic contamination.
+    if (it->second->kind == ::bucle::sem::TypeKind::SymbolicExpr) {
+        s.sem.resolvedType[s.currentNode] = getOrCreateSymbolicExprType(s.sem);
+        return;
+    }
+    if (it->second->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
     // Unary +/- on a quantity: result has the same dimension.
     s.sem.resolvedType[s.currentNode] = it->second;
 }
@@ -904,51 +945,71 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* nameNode = nullptr;
     const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
     const ::bucle::ast::BaseASTNode* resultTypeNode = nullptr;
+    const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
     s.currentNode->getField("NAME", nameNode);
     s.currentNode->getField("BODY", bodyNode);
     s.currentNode->getField("RESULT_TYPE", resultTypeNode);
+    s.currentNode->getField("FORMALS", formalsHead);
 
     std::string exprName;
     if (nameNode) nameNode->getField("name", exprName);
 
-    // Read the inferred dimension from the body.
-    if (!bodyNode) return;
-    auto bodyIt = s.sem.resolvedType.find(bodyNode);
-    const ::bucle::sem::Type* bodyTy =
-        (bodyIt != s.sem.resolvedType.end()) ? bodyIt->second : nullptr;
-
-    if (resultTypeNode) {
-        // Check that the body's inferred type matches the -> annotation.
-        auto rtIt = s.sem.resolvedType.find(resultTypeNode);
-        const ::bucle::sem::Type* declaredTy =
-            (rtIt != s.sem.resolvedType.end()) ? rtIt->second : nullptr;
-
-        if (bodyTy && declaredTy &&
-            bodyTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity &&
-            declaredTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
-            if (!dimEq(bodyTy->dimVec, declaredTy->dimVec)) {
-                s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                    "symbolic expression '" + exprName + "' infers "
-                    + dimStr(bodyTy->dimVec) + " but -> "
-                    + dimStr(declaredTy->dimVec) + " declared"});
-            }
-        }
-        // Set the declared type on the LetSymbolicDeclASTNode.
-        if (declaredTy)
-            s.sem.resolvedType[s.currentNode] = declaredTy;
-    } else if (bodyTy) {
-        // No annotation — use the inferred type.
-        s.sem.resolvedType[s.currentNode] = bodyTy;
+    // --- Collect formal types in declaration order (params[1..n]) ---
+    std::vector<const ::bucle::sem::Type*> formalTypes;
+    for (const ::bucle::ast::BaseASTNode* fp = formalsHead; fp; ) {
+        auto fit = s.sem.resolvedType.find(fp);
+        formalTypes.push_back(
+            (fit != s.sem.resolvedType.end() && fit->second) ? fit->second
+                : getOrCreateSymbolicExprType(s.sem));
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        fp->getField("NEXT", next);
+        fp = next;
     }
 
-    // Register the expression name as a SymbolicExpr symbol if a name node exists.
+    const bool anySymbolic = [&]() {
+        for (const auto* ft : formalTypes)
+            if (ft && ft->kind == ::bucle::sem::TypeKind::SymbolicExpr) return true;
+        return false;
+    }();
+
+    // --- Result type (params[0]) ---
+    const ::bucle::sem::Type* resultTy = nullptr;   // nullptr = no annotation
+    if (resultTypeNode) {
+        auto rtIt = s.sem.resolvedType.find(resultTypeNode);
+        resultTy = (rtIt != s.sem.resolvedType.end()) ? rtIt->second : nullptr;
+    }
+
+    // --- Declaration-time body-type check (only when all formals are typed) ---
+    if (!anySymbolic && bodyNode && resultTy &&
+        resultTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        auto bodyIt = s.sem.resolvedType.find(bodyNode);
+        const ::bucle::sem::Type* bodyTy =
+            (bodyIt != s.sem.resolvedType.end()) ? bodyIt->second : nullptr;
+        if (bodyTy && bodyTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity &&
+            !dimEq(bodyTy->dimVec, resultTy->dimVec)) {
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "symbolic expression '" + exprName + "' infers "
+                + dimStr(bodyTy->dimVec) + " but : "
+                + dimStr(resultTy->dimVec) + " declared"});
+        }
+    }
+
+    // --- Build TypeKind::Expression type: params[0]=result, params[1..n]=formals ---
+    auto* exprTy = s.sem.createType(::bucle::sem::TypeKind::Expression, exprName);
+    exprTy->params.push_back(resultTy);  // nullptr when no annotation
+    for (const auto* ft : formalTypes)
+        exprTy->params.push_back(ft);
+
+    s.sem.resolvedType[s.currentNode] = exprTy;
+
+    // --- Register the symbol's declaredType as the full Expression type ---
     if (nameNode) {
         auto symIt = s.sem.resolvedSymbol.find(nameNode);
         if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
-            const ::bucle::sem::Type* ty =
-                s.sem.resolvedType.count(s.currentNode)
-                ? s.sem.resolvedType[s.currentNode] : nullptr;
-            const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = ty;
+            const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = exprTy;
+            // SEX-3: map the LetSymbolicDeclASTNode itself so call-site inference
+            // can find BODY and FORMALS via a reverse scan of resolvedSymbol.
+            s.sem.resolvedSymbol[s.currentNode] = symIt->second;
         }
     }
 }
@@ -968,7 +1029,17 @@ void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* typeNode = nullptr;
     s.currentNode->getField("TYPE", typeNode);
-    if (!typeNode) return;
+
+    if (!typeNode) {
+        // Untyped formal parameter (SEX-2b): assign SymbolicExpr.
+        const ::bucle::sem::Type* symTy = getOrCreateSymbolicExprType(s.sem);
+        s.sem.resolvedType[s.currentNode] = symTy;
+        auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+            const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = symTy;
+        return;
+    }
+
     auto tit = s.sem.resolvedType.find(typeNode);
     if (tit == s.sem.resolvedType.end() || !tit->second) return;
     auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
@@ -1179,6 +1250,12 @@ static bool buchar_types_compatible(
     if (expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity
         && (actual->kind == ::bucle::sem::TypeKind::Integer
             || actual->kind == ::bucle::sem::TypeKind::Real))
+        return true;
+    // SEX-3: A SymbolicExpr-typed call result is provisionally compatible with a
+    // PhysicalQuantity slot. The concrete dimension check runs in
+    // hook_buchar_resolve_symbolic_call after body inference completes.
+    if (actual->kind == ::bucle::sem::TypeKind::SymbolicExpr
+        && expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
         return true;
     if (expected->kind != actual->kind) return false;
     // Physical quantities are compatible when they share the same dimensional
@@ -2678,10 +2755,237 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
     if (!sym->declaredType) return;
     if (sym->declaredType->kind == ::bucle::sem::TypeKind::Function ||
         sym->declaredType->kind == ::bucle::sem::TypeKind::Procedure) return;
+    // SEX-3a: Expression-typed callees are symbolic expressions — arity-check and accept.
+    if (sym->declaredType->kind == ::bucle::sem::TypeKind::Expression) {
+        const std::size_t arity = sym->declaredType->params.size() > 0
+                                  ? sym->declaredType->params.size() - 1 : 0;
+        std::size_t actualCount = 0;
+        const ::bucle::ast::BaseASTNode* argItem = nullptr;
+        s.currentNode->getField("ARGS", argItem);
+        while (argItem) {
+            ++actualCount;
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            argItem->getField("NEXT", next);
+            argItem = next;
+        }
+        if (actualCount != arity) {
+            std::string calleeName;
+            calleeNode->getField("name", calleeName);
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "symbolic expression '" + calleeName + "' expects " +
+                std::to_string(arity) + " argument(s), got " +
+                std::to_string(actualCount)});
+        } else {
+            s.sem.resolvedType[s.currentNode] = getOrCreateSymbolicExprType(s.sem);
+        }
+        return;
+    }
     std::string calleeName;
     calleeNode->getField("name", calleeName);
     ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
         "'" + calleeName + "' is not callable");
+}
+
+// SEX-3b: Recursive body dimension inference with formal→actual substitution.
+// Computes the physical quantity type that the body expression evaluates to when
+// each formal parameter is replaced by the corresponding actual argument type.
+// Returns nullptr when the type cannot be determined statically.
+static const ::bucle::sem::Type*
+inferSymbolicBodyType(
+    const ::bucle::ast::BaseASTNode& node,
+    const std::unordered_map<const ::bucle::sem::Symbol*,
+                             const ::bucle::sem::Type*>& substMap,
+    ::bucle::sem::Context& sem)
+{
+    // Formal parameter substitution: if this node resolves to a formal symbol,
+    // return the corresponding actual type.
+    {
+        auto symIt = sem.resolvedSymbol.find(&node);
+        if (symIt != sem.resolvedSymbol.end() && symIt->second) {
+            auto substIt = substMap.find(symIt->second);
+            if (substIt != substMap.end() && substIt->second)
+                return substIt->second;
+        }
+    }
+
+    if (fwd_nmatch(node, "BinaryOpASTNode")) {
+        std::string op;
+        node.getField("op", op);
+        const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+        const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+        node.getField("LHS", lhsNode);
+        node.getField("RHS", rhsNode);
+
+        const ::bucle::sem::Type* lhsTy = lhsNode
+            ? inferSymbolicBodyType(*lhsNode, substMap, sem) : nullptr;
+        const ::bucle::sem::Type* rhsTy = rhsNode
+            ? inferSymbolicBodyType(*rhsNode, substMap, sem) : nullptr;
+
+        // SymbolicExpr contamination: unresolved formal or nested symbolic call.
+        const bool lhsSym = lhsTy && lhsTy->kind == ::bucle::sem::TypeKind::SymbolicExpr;
+        const bool rhsSym = rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::SymbolicExpr;
+        if (lhsSym || rhsSym) return getOrCreateSymbolicExprType(sem);
+
+        const bool lhsIsQ = lhsTy && lhsTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+        const bool rhsIsQ = rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
+
+        if (lhsIsQ || rhsIsQ) {
+            const DimVector emptyDv{};
+            const DimVector& lv = lhsIsQ ? lhsTy->dimVec : emptyDv;
+            const DimVector& rv = rhsIsQ ? rhsTy->dimVec : emptyDv;
+            if (op == "+" || op == "-")
+                return ensureQuantityType(sem, lhsIsQ ? lv : rv);
+            if (op == "*")
+                return ensureQuantityType(sem, dimMul(lv, rv));
+            if (op == "/")
+                return ensureQuantityType(sem, dimDiv(lv, rv));
+            if (op == "^" && lhsIsQ && !rhsIsQ) {
+                ::bucle::sem::Rational expR(1);
+                if (tryExtractRational(rhsNode, sem, expR))
+                    return ensureQuantityType(sem, dimPow(lv, expR));
+                return getOrCreateSymbolicExprType(sem);
+            }
+        }
+        // Comparison or dimensionless arithmetic: fall through to resolvedType.
+    }
+
+    if (fwd_nmatch(node, "UnaryOpASTNode")) {
+        const ::bucle::ast::BaseASTNode* operand = nullptr;
+        node.getField("OPERAND", operand);
+        if (operand) {
+            const ::bucle::sem::Type* opTy = inferSymbolicBodyType(*operand, substMap, sem);
+            if (opTy && opTy->kind != ::bucle::sem::TypeKind::SymbolicExpr)
+                return opTy;
+            if (opTy && opTy->kind == ::bucle::sem::TypeKind::SymbolicExpr)
+                return getOrCreateSymbolicExprType(sem);
+        }
+    }
+
+    // Default: use the pre-computed resolvedType (valid for literals, resolved ids, etc.).
+    auto it = sem.resolvedType.find(&node);
+    if (it != sem.resolvedType.end() && it->second
+        && it->second->kind != ::bucle::sem::TypeKind::SymbolicExpr)
+        return it->second;
+
+    return nullptr;
+}
+
+// SEX-3c: Infer and validate the concrete result type for a symbolic-expression call.
+void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("VALUE", valueNode);
+    if (!valueNode) return;
+
+    // Only proceed when the VALUE has SymbolicExpr type (set by validate_typed_call).
+    auto valTypeIt = s.sem.resolvedType.find(valueNode);
+    if (valTypeIt == s.sem.resolvedType.end() || !valTypeIt->second
+        || valTypeIt->second->kind != ::bucle::sem::TypeKind::SymbolicExpr) return;
+
+    // VALUE must be a CallASTNode (not a bare symbolic identifier, etc.).
+    if (!fwd_nmatch(*valueNode, "CallASTNode")) return;
+
+    // Resolve the callee symbol.
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    valueNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto calleeSymIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (calleeSymIt == s.sem.resolvedSymbol.end() || !calleeSymIt->second) return;
+    const auto* sym = calleeSymIt->second;
+    if (!sym->declaredType
+        || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression) return;
+
+    const ::bucle::sem::Type* inferredTy = nullptr;
+
+    // Fast path: params[0] is already a concrete PhysicalQuantity annotation.
+    const ::bucle::sem::Type* resultAnnotation =
+        !sym->declaredType->params.empty() ? sym->declaredType->params[0] : nullptr;
+    if (resultAnnotation
+        && resultAnnotation->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
+        inferredTy = resultAnnotation;
+    } else {
+        // Body inference path: find the LetSymbolicDeclASTNode via reverse scan.
+        const ::bucle::ast::BaseASTNode* declNode = nullptr;
+        for (const auto& [nd, sy] : s.sem.resolvedSymbol) {
+            if (sy == sym && nd != sym->declNode
+                && fwd_nmatch(*nd, "LetSymbolicDeclASTNode")) {
+                declNode = nd;
+                break;
+            }
+        }
+        if (!declNode) return;
+
+        const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
+        const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+        declNode->getField("FORMALS", formalsHead);
+        declNode->getField("BODY", bodyNode);
+        if (!bodyNode) return;
+
+        // Collect actual arg types from the ArgItemASTNode chain.
+        std::vector<const ::bucle::sem::Type*> actualTypes;
+        {
+            const ::bucle::ast::BaseASTNode* arg = nullptr;
+            valueNode->getField("ARGS", arg);
+            while (arg) {
+                const ::bucle::ast::BaseASTNode* argVal = nullptr;
+                arg->getField("VALUE", argVal);
+                const ::bucle::sem::Type* argTy = nullptr;
+                if (argVal) {
+                    auto it = s.sem.resolvedType.find(argVal);
+                    if (it != s.sem.resolvedType.end()) argTy = it->second;
+                }
+                actualTypes.push_back(argTy);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                arg->getField("NEXT", next);
+                arg = next;
+            }
+        }
+
+        // Build formal-symbol → actual-type substitution map.
+        std::unordered_map<const ::bucle::sem::Symbol*,
+                           const ::bucle::sem::Type*> substMap;
+        {
+            const ::bucle::ast::BaseASTNode* fp = formalsHead;
+            std::size_t i = 0;
+            while (fp && i < actualTypes.size()) {
+                auto fpSymIt = s.sem.resolvedSymbol.find(fp);
+                if (fpSymIt != s.sem.resolvedSymbol.end() && fpSymIt->second)
+                    substMap[fpSymIt->second] = actualTypes[i];
+                ++i;
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                fp->getField("NEXT", next);
+                fp = next;
+            }
+        }
+
+        inferredTy = inferSymbolicBodyType(*bodyNode, substMap, s.sem);
+    }
+
+    if (!inferredTy || inferredTy->kind == ::bucle::sem::TypeKind::SymbolicExpr) return;
+
+    // Promote the call node's resolvedType to the inferred concrete type.
+    s.sem.resolvedType[valueNode] = inferredTy;
+
+    // Validate against the declared TYPE annotation of this let/var decl.
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    if (!typeNode) return;
+    auto declTyIt = s.sem.resolvedType.find(typeNode);
+    if (declTyIt == s.sem.resolvedType.end() || !declTyIt->second) return;
+    const auto* declTy = declTyIt->second;
+
+    if (declTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+        && inferredTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+        && !dimEq(inferredTy->dimVec, declTy->dimVec)) {
+        const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+        s.currentNode->getField("NAME", nameNode);
+        std::string declName;
+        if (nameNode) nameNode->getField("name", declName);
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "'" + declName + "': declared as " + dimStr(declTy->dimVec)
+            + " but symbolic expression evaluates to " + dimStr(inferredTy->dimVec)});
+    }
 }
 
 // ── End BUCHAR-SV ─────────────────────────────────────────────────────────────
@@ -2988,6 +3292,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_typed_call",
         &hook_buchar_validate_typed_call);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_symbolic_call",
+        &hook_buchar_resolve_symbolic_call);
     // BUCHAR-SV reserved builtin name enforcement + unresolvable call detection
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_reserved_names",

@@ -1,5 +1,97 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR-SEX-3 — Semantic: call-site dimension inference and validation
+
+**Commit:** (pending)
+
+**Summary:**
+
+- **SEX-3a** `hook_buchar_validate_typed_call` — added `TypeKind::Expression` arm:
+  arity check fires when a symbolic expression is called with the wrong argument
+  count; on valid arity sets `resolvedType[CallASTNode] = SymbolicExpr` as a
+  pending-inference marker and suppresses the "not callable" error.
+
+- **SEX-3b** `inferSymbolicBodyType` (static helper in `json_hooks.cpp`) — recursive
+  dimension inference over the body AST with a formal-symbol → actual-type
+  substitution map. Handles `BinaryOpASTNode` (dim algebra via `dimMul`/`dimDiv`/
+  `dimPow`) and `UnaryOpASTNode`. Uses `fwd_nmatch` for node-type dispatch — critical
+  because BUCHAR AST nodes are registered with namespace prefix
+  (`"buchar::BinaryOpASTNode"`), making exact string comparison always false.
+
+- **SEX-3c** `hook_buchar_resolve_symbolic_call` (new hook) — fires on
+  `LetValueDeclASTNode` / `VarValueDeclASTNode`; locates the `LetSymbolicDeclASTNode`
+  via reverse scan of `resolvedSymbol`; builds substMap from `FormalParamASTNode` chain
+  to actual argument types; calls `inferSymbolicBodyType`; promotes
+  `resolvedType[callNode]` to the inferred concrete type; validates inferred dimension
+  against the declared TYPE annotation and emits an error on mismatch.
+
+- **SEX-3d** `buchar_sem.json` — `resolve_symbolic_call` rule added to the
+  `resolve_types` pass; sem package regenerated and submitted.
+
+- **Supporting changes:** `buchar_types_compatible` — provisional
+  `SymbolicExpr + PhysicalQuantity → true` to suppress premature type-mismatch before
+  inference completes. `hook_buchar_check_let_symbolic_decl` — stores
+  `resolvedSymbol[LetSymbolicDeclASTNode]` to enable reverse lookup at call sites.
+
+**Changes:**
+
+- `languages/buchar/sem/src/json_hooks.cpp` — new hook + static helper; Expression
+  arm in validate_typed_call; supporting changes to compatible check and
+  let_symbolic_decl hook.
+- `languages/buchar/sem/include/bucle/langs/buchar/sem/json_hooks.hpp` — declaration
+  for `hook_buchar_resolve_symbolic_call`.
+- `languages/buchar/sem/buchar_sem.json` — `resolve_symbolic_call` rule added.
+- Generated sem package regenerated and submitted (`passes.cpp`, `package.cpp`,
+  `semantic_registry.generated.cpp`, and related files).
+
+**Generated files regenerated:** Yes — sem package via `bucle submit --language buchar --what sem`.
+
+**Validated:** `python tests/buchar/harness/run_compile.py` — all existing cases OK.
+Three playground tests confirm: arity-error case, dimension-mismatch case
+(`meter ≠ meter^2`), and positive-case (`area = prod(meter, meter)`).
+
+**Remaining risk:** SEX-4 (lowering — compile-time symbolic body expansion via
+`lowerSymbolicBodyWithSubst`) is required before symbolic calls produce executable
+output. Until then, a well-typed symbolic call compiles semantically but is not yet
+lowered to BIR/LLVM.
+
+---
+
+## BUCHAR-SEX-2 — Semantic: `TypeKind::Expression` layout + `SymbolicExpr` propagation
+
+**Commit:** (pending)
+
+**Summary:** Four semantic hook changes in `json_hooks.cpp` implementing the
+Wolfram-style symbolic type model.
+(2a) `hook_buchar_resolve_primitive_as_dim`: `"expr"` keyword → bare `TypeKind::Expression`
+(no params), via new `getOrCreateBareExpressionType` singleton helper.
+(2b) `hook_buchar_propagate_formal_type`: null-TYPE branch now assigns `TypeKind::SymbolicExpr`
+to both `resolvedType[formalNode]` and `sym->declaredType`, via new `getOrCreateSymbolicExprType`
+singleton helper.
+(2c) `hook_buchar_quantity_binary_op` / `hook_buchar_quantity_unary_op`: SymbolicExpr
+contamination rule added before the PhysicalQuantity logic — if either operand is SymbolicExpr
+the result is SymbolicExpr.
+(2d) `hook_buchar_check_let_symbolic_decl`: rewritten to collect formal types from FORMALS
+chain, build full `TypeKind::Expression` type (`params[0]`=result, `params[1..n]`=formals),
+suppress body-type dimension check when any formal is untyped, and register the full
+Expression type as the symbol's `declaredType`.
+
+**Changes:**
+
+- `languages/buchar/sem/src/json_hooks.cpp` — all four hooks + two static helpers.
+
+**Generated files regenerated:** None required (json_hooks.cpp is handwritten).
+
+**Validated:** `python tests/buchar/harness/run_compile.py` — 171/171 OK.
+Hardcoded and dynamic both compile `test_sex1.bu` (untyped formals + `expr` annotation)
+without errors.
+
+**Remaining risk:** SEX-3 (call-site inference) is required before symbolic calls
+produce meaningful typed values. Until then, a call `energy(x_val, v_val)` produces
+`SymbolicExpr`-typed result and will fail standard type checks — by design.
+
+---
+
 ## BUCHAR-SEX-1 — Grammar: optional formal types + `expr` keyword + `:` result annotation
 
 **Commit:** (pending)

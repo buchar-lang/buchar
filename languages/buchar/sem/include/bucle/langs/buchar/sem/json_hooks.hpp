@@ -151,6 +151,13 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s);
 // Reports "not callable" for variables whose declared type is not a Function type.
 void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 
+// SEX-3: Infer and validate the concrete result type for a symbolic-expression call.
+// Fires in resolve_types on LetValueDeclASTNode / VarValueDeclASTNode after
+// validate_typed_call has tagged the call result as SymbolicExpr.
+// Walks the callee's body AST with formal→actual substitution to compute the
+// inferred dimension; validates it against the declared TYPE annotation.
+void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s);
+
 // BUCHAR-DIM3: forward-reference and self-reference detection for variable decls.
 // Walks the AST from the ProgramASTNode, stamps declOrder on Variable symbols as
 // their declaration nodes are reached (preorder), and reports an error when an

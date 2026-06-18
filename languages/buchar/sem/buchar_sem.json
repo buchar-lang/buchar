@@ -2873,6 +2873,34 @@
               }
             }
           ]
+        },
+        {
+          "name": "resolve_symbolic_call",
+          "control": "continue",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "LetValueDeclASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "VarValueDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_symbolic_call"
+              }
+            }
+          ]
         }
       ]
     }

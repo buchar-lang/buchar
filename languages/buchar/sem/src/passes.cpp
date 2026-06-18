@@ -595,6 +595,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_validate_typed_call(_s);
   }
+  // rule: resolve_symbolic_call
+  if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode"))) {
+      hook_buchar_resolve_symbolic_call(_s);
+  }
   return true;
 }
 
