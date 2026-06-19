@@ -364,6 +364,7 @@ target_link_libraries(bucle_passes PUBLIC bucle::ast_core bucle_sem)
 
 # ---- BIR core ----
 add_library(bucle_bir STATIC
+  ${BUCLE_SRC_DIR}/compiler/bir/types.cpp
   ${BUCLE_SRC_DIR}/compiler/bir/builder.cpp
   ${BUCLE_SRC_DIR}/compiler/bir/verifier.cpp
   ${BUCLE_SRC_DIR}/compiler/bir/printer.cpp

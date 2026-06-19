@@ -23,7 +23,8 @@ enum class Op {
   URem, SRem,
   And, Or, Xor, Shl, LShr, AShr,
   Icmp, Fcmp,
-  Load, Store, Alloca, GEP, GEPStruct,
+  Load, Store, Alloca, GEP, GEPStruct, GEPArray,
+  MemCopy, MemMove, MemSet,
   PtrNull, New, Dispose,
   ArcRetain, ArcRelease,
   Call, CallIndirect,
@@ -43,6 +44,9 @@ struct Instr {
   Op op;
   bool hasResult = false;
   Type* ty = nullptr;
+  // Source aggregate type for address operations whose result type is a
+  // pointer to a nested element. Currently used by GEPArray.
+  Type* sourceTy = nullptr;
   ValueId id = kNoValue;
   std::vector<ValueId> ops; // operands
   std::string dbg;          // source info (optional)

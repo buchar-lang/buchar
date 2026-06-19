@@ -19,6 +19,7 @@
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/Verifier.h>
+#include <llvm/Support/Alignment.h>
 
 #include <unordered_map>
 #include <string>
@@ -490,6 +491,10 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::Alloca:
           case Op::GEP:
           case Op::GEPStruct:
+          case Op::GEPArray:
+          case Op::MemCopy:
+          case Op::MemMove:
+          case Op::MemSet:
           case Op::PtrNull:
           case Op::New:
           case Op::Dispose:
@@ -605,6 +610,43 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
               auto* idx32  = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), fieldIdx);
               llvm::Value* V = B.CreateInBoundsGEP(structTy, Ptr, {zero32, idx32});
               putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::GEPArray) {
+              if (I.ops.size() < 2 || !I.sourceTy) break;
+              llvm::Value* Ptr = valueOrNull(I.ops[0]);
+              llvm::Value* Idx = valueOrNull(I.ops[1]);
+              if (!Ptr || !Idx) break;
+              llvm::Type* arrayTy = lowerType(I.sourceTy, C);
+              if (!arrayTy->isArrayTy()) break;
+              auto* zero32 = llvm::ConstantInt::get(llvm::Type::getInt32Ty(C), 0);
+              llvm::Value* V = B.CreateInBoundsGEP(arrayTy, Ptr, {zero32, Idx});
+              putIfHasResult(I, V);
+              break;
+            }
+
+            if (I.op == Op::MemCopy || I.op == Op::MemMove
+                || I.op == Op::MemSet) {
+              if (I.ops.size() < 3) break;
+              llvm::Value* Dst = valueOrNull(I.ops[0]);
+              llvm::Value* Second = valueOrNull(I.ops[1]);
+              llvm::Value* Size = valueOrNull(I.ops[2]);
+              if (!Dst || !Second || !Size) break;
+
+              if (I.op == Op::MemCopy) {
+                B.CreateMemCpy(Dst, llvm::MaybeAlign(1), Second,
+                               llvm::MaybeAlign(1), Size);
+              } else if (I.op == Op::MemMove) {
+                B.CreateMemMove(Dst, llvm::MaybeAlign(1), Second,
+                                llvm::MaybeAlign(1), Size);
+              } else {
+                llvm::Type* i8Ty = llvm::Type::getInt8Ty(C);
+                if (!Second->getType()->isIntegerTy()) break;
+                if (Second->getType() != i8Ty)
+                  Second = B.CreateIntCast(Second, i8Ty, false);
+                B.CreateMemSet(Dst, Second, Size, llvm::MaybeAlign(1));
+              }
               break;
             }
 

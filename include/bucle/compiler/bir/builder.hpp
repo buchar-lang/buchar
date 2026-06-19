@@ -41,13 +41,16 @@ struct Builder {
   Type* typeVoid();
   Type* typeI1();
   Type* typeI8();
-  Type* typePtr(Type* elem);
+  Type* typePtr(Type* elem, CopyKind copyKind = CopyKind::Trivial);
   Type* typeI32();
   Type* typeI64();
   Type* typeF64();
   Type* typeFn(Type* ret, std::initializer_list<Type*> params);
   Type* typeArray(Type* elemTy, unsigned count);
   Type* typeStruct(const std::string& name, const std::vector<Type*>& fieldTypes);
+  // Canonical inline fixed-string layout: { i32 length, [capacity + 1 x i8] data }.
+  // Returns nullptr when capacity is outside 1..2^32-2.
+  Type* typeFixedString(std::uint32_t capacity);
 
   // ---- IR operator helpers ----
   // position is already tracked by BB/F
@@ -93,8 +96,12 @@ struct Builder {
                               BasicBlock* targetBB, std::size_t& idx);
   ValueId gep(Type* elemTy, ValueId ptr, ValueId idx);
   ValueId gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx);
+  ValueId gep_array(Type* arrayTy, ValueId ptr, ValueId idx);
   ValueId load_ty(Type* valTy, ValueId ptr);
   void    store_ty(Type* valTy, ValueId ptr, ValueId val);
+  void    memcpy(ValueId dst, ValueId src, ValueId sizeBytes);
+  void    memmove(ValueId dst, ValueId src, ValueId sizeBytes);
+  void    memset(ValueId dst, ValueId byteValue, ValueId sizeBytes);
 
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
   ValueId call_v(Function& callee, const std::vector<ValueId>& args, Type* retTy);

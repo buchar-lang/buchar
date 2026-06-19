@@ -65,6 +65,10 @@ static const char* opName(Op op) {
     case Op::Alloca:   return "alloca";
     case Op::GEP:      return "gep";
     case Op::GEPStruct: return "gep.struct";
+    case Op::GEPArray:  return "gep.array";
+    case Op::MemCopy:   return "memcpy";
+    case Op::MemMove:   return "memmove";
+    case Op::MemSet:    return "memset";
     case Op::PtrNull:    return "ptr.null";
     case Op::New:        return "new";
     case Op::Dispose:    return "dispose";
@@ -184,6 +188,21 @@ static void printInstr(const Instr& I, std::ostream& os) {
       if (!I.ops.empty()) os << " %" << I.ops[0];
       return;
     }
+
+    case Op::GEPArray: {
+      os << name;
+      if (I.sourceTy) os << "." << fmtType(I.sourceTy);
+      os << " ";
+      printOperands(I, os);
+      return;
+    }
+
+    case Op::MemCopy:
+    case Op::MemMove:
+    case Op::MemSet:
+      os << name << " ";
+      printOperands(I, os);
+      return;
 
     default: {
       // Generic fallback

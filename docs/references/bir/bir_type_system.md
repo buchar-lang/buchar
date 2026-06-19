@@ -5,6 +5,7 @@ This document describes the current BIR type model and its LLVM lowering.
 ## Source Files
 
 * `include/bucle/compiler/bir/types.hpp`
+* `src/compiler/bir/types.cpp`
 * `include/bucle/compiler/bir/builder.hpp`
 * `src/compiler/bir/builder.cpp`
 * `src/compiler/bir/printer.cpp`
@@ -20,6 +21,7 @@ struct Type {
   unsigned bits = 0;
   std::vector<Type*> params;
   std::string name;
+  CopyKind copyKind = CopyKind::Trivial;
 };
 ```
 
@@ -68,11 +70,17 @@ This convention is used by:
 | `typePtr(elem)` | `Ptr` with optional pointee |
 | `typeArray(elemTy, count)` | `Array` with element type and count |
 | `typeStruct(name, fields)` | `Struct` with field list |
+| `typeFixedString(capacity)` | canonical `{ i32, [capacity + 1 x i8] }` inline aggregate |
 | `typeFn(ret, params)` | `Function` from initializer-list params |
 | `typeFnV(ret, params)` | `Function` from vector params |
 
 All helpers append a new `Type` object to `Module::types` and return a raw
 pointer to it.
+
+`isAddressOnly`, `isTriviallyCopyable`, and `needsDrop` recursively classify
+arrays and structs. Managed leaf types make every containing aggregate
+non-trivially-copyable and drop-requiring; fixed-string aggregates remain
+address-only and trivially copyable.
 
 ## LLVM Mapping
 

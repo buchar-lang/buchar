@@ -36,6 +36,7 @@ struct Instr {
   Op op;
   bool hasResult = false;
   Type* ty = nullptr;
+  Type* sourceTy = nullptr;
   ValueId id = kNoValue;
   std::vector<ValueId> ops;
   std::string dbg;
@@ -54,6 +55,7 @@ Payload fields are opcode-dependent.
 | `op` | instruction opcode |
 | `hasResult` | whether the instruction defines `id` |
 | `ty` | result type, value type, pointee type, function type, or opcode-specific type |
+| `sourceTy` | source aggregate type for nested address operations such as `GEPArray` |
 | `id` | result value ID |
 | `ops` | operand value IDs |
 | `dbg` | optional debug/source payload |
@@ -72,7 +74,7 @@ Payload fields are opcode-dependent.
 | arithmetic | `Add`, `Sub`, `Mul`, `UDiv`, `SDiv`, `FDiv`, `URem`, `SRem` |
 | bitwise / shifts | `And`, `Or`, `Xor`, `Shl`, `LShr`, `AShr` |
 | comparisons | `Icmp`, `Fcmp` |
-| memory | `Load`, `Store`, `Alloca`, `GEP`, `GEPStruct` |
+| memory | `Load`, `Store`, `Alloca`, `GEP`, `GEPStruct`, `GEPArray`, `MemCopy`, `MemMove`, `MemSet` |
 | pointer / heap | `PtrNull`, `New`, `Dispose` |
 | ARC runtime | `ArcRetain`, `ArcRelease` |
 | calls | `Call`, `CallIndirect`, `FnAddr` |
@@ -118,6 +120,10 @@ equality in the LLVM lowerer.
 | `Store` | `ops[0]` pointer, `ops[1]` value, `ty` slot value type | none | `CreateStore` with simple int/FP coercion |
 | `GEP` | `ops[0]` pointer, `ops[1]` index, `ty = ptr(element)` | pointer | inbounds GEP |
 | `GEPStruct` | `ops[0]` pointer, `immI64` field index, `ty` struct type | pointer | inbounds struct GEP |
+| `GEPArray` | `ops[0]` array pointer, `ops[1]` index, `sourceTy` array type | element pointer | inbounds nested array GEP |
+| `MemCopy` | destination, source, byte-count operands | none | LLVM `memcpy` intrinsic |
+| `MemMove` | destination, source, byte-count operands | none | LLVM `memmove` intrinsic |
+| `MemSet` | destination, byte-value, byte-count operands | none | LLVM `memset` intrinsic |
 | `PtrNull` | pointer `ty` | null pointer | `ConstantPointerNull` |
 | `New` | `ty` pointee type | pointer | call to `malloc(size)` |
 | `Dispose` | `ops[0]` pointer | none | call to `free(ptr)` |

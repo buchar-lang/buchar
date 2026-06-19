@@ -63,9 +63,10 @@ Type* Builder::typeI8() {
   return append_type(M, Type{TypeKind::I, 8});
 }
 
-Type* Builder::typePtr(Type* elem) {
+Type* Builder::typePtr(Type* elem, CopyKind copyKind) {
   Type T;
   T.kind = TypeKind::Ptr;
+  T.copyKind = copyKind;
   if (elem) T.params.push_back(elem);
   return append_type(M, std::move(T));
 }
@@ -376,6 +377,14 @@ Type* Builder::typeStruct(const std::string& name, const std::vector<Type*>& fie
   return append_type(M, std::move(T));
 }
 
+Type* Builder::typeFixedString(std::uint32_t capacity) {
+  if (capacity == 0 || capacity > kMaxFixedStringCapacity) return nullptr;
+
+  Type* dataTy = typeArray(typeI8(), capacity + 1U);
+  return typeStruct("fixed_string[" + std::to_string(capacity) + "]",
+                    {typeI32(), dataTy});
+}
+
 ValueId Builder::alloca_array(Type* elemTy, ValueId countVal) {
   Instr I;
   I.op = Op::Alloca;
@@ -428,6 +437,41 @@ ValueId Builder::gep_struct(Type* structTy, ValueId ptr, unsigned fieldIdx) {
   I.immI64 = static_cast<long long>(fieldIdx);
   I.ops = {ptr};
   return emit(std::move(I)).id;
+}
+
+ValueId Builder::gep_array(Type* arrayTy, ValueId ptr, ValueId idx) {
+  Instr I;
+  I.op = Op::GEPArray;
+  I.hasResult = true;
+  I.sourceTy = arrayTy;
+  Type* elemTy = arrayTy && arrayTy->kind == TypeKind::Array
+                     && arrayTy->params.size() == 1
+                   ? arrayTy->params.front()
+                   : nullptr;
+  I.ty = typePtr(elemTy);
+  I.ops = {ptr, idx};
+  return emit(std::move(I)).id;
+}
+
+void Builder::memcpy(ValueId dst, ValueId src, ValueId sizeBytes) {
+  Instr I;
+  I.op = Op::MemCopy;
+  I.ops = {dst, src, sizeBytes};
+  emit(std::move(I));
+}
+
+void Builder::memmove(ValueId dst, ValueId src, ValueId sizeBytes) {
+  Instr I;
+  I.op = Op::MemMove;
+  I.ops = {dst, src, sizeBytes};
+  emit(std::move(I));
+}
+
+void Builder::memset(ValueId dst, ValueId byteValue, ValueId sizeBytes) {
+  Instr I;
+  I.op = Op::MemSet;
+  I.ops = {dst, byteValue, sizeBytes};
+  emit(std::move(I));
 }
 
 ValueId Builder::ptr_null(Type* ptrTy) {
