@@ -1,0 +1,1 @@
+type InvalidName = string[-1];

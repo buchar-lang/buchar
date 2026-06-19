@@ -33,6 +33,7 @@ class ArrayConstructorASTNode;
 class ListConstructorASTNode;
 class SetConstructorASTNode;
 class PrimitiveTypeASTNode;
+class FixedStringTypeASTNode;
 class QuantityTypeASTNode;
 class QuantityArrayTypeASTNode;
 class ExpressionTypeASTNode;
@@ -122,6 +123,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ListConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SetConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::PrimitiveTypeASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::FixedStringTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::QuantityTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::QuantityArrayTypeASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ExpressionTypeASTNode&) = 0;

@@ -460,6 +460,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "StaticArrayTypeASTNode")) {
       hook_buchar_resolve_static_array_type(_s);
   }
+  // rule: fixed_string_type_resolve
+  if (nmatch(node, "FixedStringTypeASTNode")) {
+      hook_buchar_resolve_fixed_string_type(_s);
+  }
   // rule: expression_type_resolve
   if (nmatch(node, "ExpressionTypeASTNode")) {
       hook_buchar_resolve_expression_type(_s);
@@ -565,6 +569,7 @@ static bool buchar_resolve_types_process(
   }
   // rule: assignment_immutable_array_check
   if (nmatch(node, "AssignmentASTNode")) {
+      hook_buchar_validate_assignment_type(_s);
       hook_buchar_check_subscript_assignment_target(_s);
   }
   // rule: aug_assignment_immutable_array_check
@@ -594,6 +599,7 @@ static bool buchar_resolve_types_process(
   // rule: validate_typed_call
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_validate_typed_call(_s);
+      hook_buchar_validate_fixed_string_call_arguments(_s);
   }
   // rule: resolve_symbolic_call
   if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode"))) {

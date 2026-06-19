@@ -37,8 +37,9 @@ the exact assembler snippets and generated AST fields.
 | `<type_expr>` | all type forms | primitive, collection, function, or physical quantity type node |
 | `<quantity_size_opt>` | optional fixed quantity-array size | `QuantityArrayTypeASTNode` when present |
 | `<array_size_opt>` | optional static-array dimensions | `StaticArrayTypeASTNode` when present |
+| `<string_capacity_opt>` | optional fixed byte capacity after `string` | `FixedStringTypeASTNode` when present |
 
-Current type forms include primitive types, `array[T]`,
+Current type forms include primitive types, `string[N]`, `array[T]`,
 `array[T, n1, n2, ...]`, `view[T]`, `list[T]`, `set[T]`, `tuple[...]`,
 `def(...) -> T`, `quantity[dim_expr]`, `quantity[dim_expr, n]`, and bare
 dimension expressions such as `length` or `newton / meter`.

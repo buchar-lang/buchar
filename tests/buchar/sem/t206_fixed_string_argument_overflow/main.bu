@@ -1,0 +1,5 @@
+def inspect(name: string[3]) -> void:
+    return;
+::
+
+inspect("four");

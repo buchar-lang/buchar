@@ -57,6 +57,14 @@ BUCHAR runs seven passes in this order:
 All type and category work belongs in `resolve_types`. Rules run in declared
 order; all matching rules fire for each node (`control: "continue"`).
 
+`FixedStringTypeASTNode` is resolved by
+`hook_buchar_resolve_fixed_string_type`. It evaluates the capacity as a
+compile-time integer expression, interns the generic `FixedString` semantic
+type, and emits positioned diagnostics for nonconstant or out-of-range values.
+BUCHAR compatibility hooks treat ARC and fixed strings as string-like while
+checking literal overflow at declarations, assignments, returns, calls, record
+fields, and static-array elements.
+
 ## Pass Ordering Constraints
 
 The seven passes run in a fixed order and each pass can only rely on facts

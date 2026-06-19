@@ -97,6 +97,13 @@ private:
   int parse_dim_pow_neg_rhs();
   int parse_dim_pow_rhs();
   int parse_dim_power();
+  int parse_fixed_string_capacity_primary();
+  int parse_fixed_string_capacity_expr();
+  int parse_fixed_string_capacity_unary();
+  int parse_fixed_string_capacity_mul_op();
+  int parse_fixed_string_capacity_term();
+  int parse_fixed_string_capacity_add_op();
+  int parse_string_capacity_opt();
   int parse_quantity_size_opt();
   int parse_primary_expr();
   int parse_array_size_opt();

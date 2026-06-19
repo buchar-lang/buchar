@@ -1,0 +1,2 @@
+var capacity: int = 16;
+type InvalidName = string[capacity];

@@ -1,0 +1,2 @@
+var name: string[3];
+name = "four";

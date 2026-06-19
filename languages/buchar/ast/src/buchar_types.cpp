@@ -40,6 +40,29 @@ void PrimitiveTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
 
 }
 
+FixedStringTypeASTNode::FixedStringTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> CAPACITY)
+    : CAPACITY(std::move(CAPACITY)) {}
+
+void FixedStringTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "CAPACITY",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<FixedStringTypeASTNode*>(obj)->CAPACITY;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<FixedStringTypeASTNode*>(obj)->CAPACITY;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 QuantityTypeASTNode::QuantityTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> DIM_EXPR)
     : DIM_EXPR(std::move(DIM_EXPR)) {}
 
@@ -324,6 +347,7 @@ void DefTypeSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDes
 void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
     reg->add<PrimitiveTypeASTNode>("PrimitiveTypeASTNode");
+    reg->add<FixedStringTypeASTNode>("FixedStringTypeASTNode");
     reg->add<QuantityTypeASTNode>("QuantityTypeASTNode");
     reg->add<QuantityArrayTypeASTNode>("QuantityArrayTypeASTNode");
     reg->add<ExpressionTypeASTNode>("ExpressionTypeASTNode");

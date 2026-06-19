@@ -1,0 +1,1 @@
+let names: array[string[3], 2] = ["four", "ok"];

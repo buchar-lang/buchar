@@ -86,6 +86,7 @@ void hook_buchar_declare_prefix(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_using_context(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_quantity_array_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rules(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_rebase(::bucle::sem::SemOpState& s);
@@ -114,6 +115,8 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s);
 // Called on AssignmentASTNode and AugAssignASTNode; reports an error when
 // TARGET is a SubscriptASTNode whose base object is a non-mutable StaticArray.
 void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s);
+void hook_buchar_validate_fixed_string_call_arguments(::bucle::sem::SemOpState& s);
 
 // BUCHAR-RET step 2: missing-`return` reachability check. Called postorder on
 // DefFunctionDeclASTNode; reports an error when the declared return type is

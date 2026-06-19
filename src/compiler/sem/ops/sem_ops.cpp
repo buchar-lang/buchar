@@ -1009,6 +1009,11 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         // Named Function/Procedure sym passed to a function/procedure-typed parameter:
         // sem resolves such syms to their return type, but the lowering emits fn_addr.
         bool compatible = false;
+        if ((pm == ParamMode::Value || pm == ParamMode::Const)
+            && helpers::isStringLike(expectedType)
+            && helpers::isStringLike(argType)) {
+          compatible = true;
+        }
         if (expectedType->kind == TypeKind::Function ||
             expectedType->kind == TypeKind::Procedure) {
           auto argSymIt = s.sem.resolvedSymbol.find(argNode);

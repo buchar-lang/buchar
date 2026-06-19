@@ -16,6 +16,91 @@
 // Uses <primary_expr> to parse the size integer so the action fires inside
 // parse_primary_expr() when # is the current token — correctly captures the number.
 // <primary_expr> creates a NumberLiteralASTNode; SIZE_NODE holds it as a child.
+<fixed_string_capacity_primary> =
+    # : {
+            CREATE RA NumberLiteralASTNode;
+            SETA text #;
+            SETA value #;
+            PUSH RA
+        }
+    ,
+    $ : {
+            CREATE RA IdentifierASTNode;
+            SETA name $;
+            PUSH RA
+        }
+    ,
+    '(' <fixed_string_capacity_expr> ')'
+    ;
+
+<fixed_string_capacity_unary> =
+    '-' : { PUSHTOKEN }
+    <fixed_string_capacity_unary> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '-';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    '+' : { PUSHTOKEN }
+    <fixed_string_capacity_unary> : {
+            POP RA;
+            CREATE RB UnaryOpASTNode;
+            POPTOKENB;
+            SETB op '+';
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
+    <fixed_string_capacity_primary>
+    ;
+
+<fixed_string_capacity_mul_op> =
+    '*' : { CREATE RA BinaryOpASTNode; SETA op '*'; PUSH RA }
+    , '/' : { CREATE RA BinaryOpASTNode; SETA op '/'; PUSH RA }
+    , '%' : { CREATE RA BinaryOpASTNode; SETA op '%'; PUSH RA }
+    ;
+
+<fixed_string_capacity_term> =
+    <fixed_string_capacity_unary>
+    [ <fixed_string_capacity_mul_op> <fixed_string_capacity_unary> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA; PUSH RB
+        }
+    ]*
+    ;
+
+<fixed_string_capacity_add_op> =
+    '+' : { CREATE RA BinaryOpASTNode; SETA op '+'; PUSH RA }
+    , '-' : { CREATE RA BinaryOpASTNode; SETA op '-'; PUSH RA }
+    ;
+
+<fixed_string_capacity_expr> =
+    <fixed_string_capacity_term>
+    [ <fixed_string_capacity_add_op> <fixed_string_capacity_term> : {
+            POP RA; POP RB; POP RC;
+            SETNODEB LHS RC; SETNODEB RHS RA; PUSH RB
+        }
+    ]*
+    ;
+
+<string_capacity_opt> =
+    '[' <fixed_string_capacity_expr> ']' : {
+            POP RA;
+            CREATE RB FixedStringTypeASTNode;
+            SETNODEB CAPACITY RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'string';
+            PUSH RA
+        }
+    ;
+
 <quantity_size_opt> =
     ',' <primary_expr> ']' : {
             // Stack: [dim_expr, NumberLiteralASTNode (value/text set correctly)]
@@ -157,11 +242,7 @@
             PUSH RA
         }
     ,
-    'string' : {
-            CREATE RA PrimitiveTypeASTNode;
-            SETA name 'string';
-            PUSH RA
-        }
+    'string' <string_capacity_opt>
     ,
     // tuple[T1, T2, ...] — heterogeneous product type
     'tuple' '[' <type_expr> : {

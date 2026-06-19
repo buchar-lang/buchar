@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <string>
 #include <unordered_set>
@@ -34,6 +35,143 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::ast::BaseASTNode* node,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
+static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
+
+static bool buchar_checked_add(long long lhs, long long rhs, long long& result) {
+    if ((rhs > 0 && lhs > std::numeric_limits<long long>::max() - rhs)
+        || (rhs < 0 && lhs < std::numeric_limits<long long>::min() - rhs))
+        return false;
+    result = lhs + rhs;
+    return true;
+}
+
+static bool buchar_checked_sub(long long lhs, long long rhs, long long& result) {
+    if ((rhs < 0 && lhs > std::numeric_limits<long long>::max() + rhs)
+        || (rhs > 0 && lhs < std::numeric_limits<long long>::min() + rhs))
+        return false;
+    result = lhs - rhs;
+    return true;
+}
+
+static bool buchar_checked_mul(long long lhs, long long rhs, long long& result) {
+    if (lhs == 0 || rhs == 0) {
+        result = 0;
+        return true;
+    }
+    if ((lhs == -1 && rhs == std::numeric_limits<long long>::min())
+        || (rhs == -1 && lhs == std::numeric_limits<long long>::min()))
+        return false;
+    if (lhs > 0) {
+        if ((rhs > 0 && lhs > std::numeric_limits<long long>::max() / rhs)
+            || (rhs < 0 && rhs < std::numeric_limits<long long>::min() / lhs))
+            return false;
+    } else {
+        if ((rhs > 0 && lhs < std::numeric_limits<long long>::min() / rhs)
+            || (rhs < 0 && lhs < std::numeric_limits<long long>::max() / rhs))
+            return false;
+    }
+    result = lhs * rhs;
+    return true;
+}
+
+static bool buchar_eval_integer_constant(
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Context& sem,
+    long long& result) {
+    if (!node) return false;
+
+    auto cvIt = sem.constValue.find(node);
+    if (cvIt != sem.constValue.end()
+        && cvIt->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+        result = cvIt->second.intValue;
+        return true;
+    }
+
+    if (fwd_nmatch(*node, "IdentifierASTNode")) {
+        auto symIt = sem.resolvedSymbol.find(node);
+        if (symIt == sem.resolvedSymbol.end() || !symIt->second) return false;
+        auto declValue = sem.constValue.find(symIt->second->declNode);
+        if (declValue == sem.constValue.end()
+            || declValue->second.kind != ::bucle::sem::ConstValue::Kind::Int)
+            return false;
+        result = declValue->second.intValue;
+        return true;
+    }
+
+    if (fwd_nmatch(*node, "UnaryOpASTNode")) {
+        const ::bucle::ast::BaseASTNode* operand = nullptr;
+        node->getField("OPERAND", operand);
+        long long value = 0;
+        if (!buchar_eval_integer_constant(operand, sem, value)) return false;
+        std::string op;
+        node->getFieldStr("op", op);
+        if (op == "+") {
+            result = value;
+            return true;
+        }
+        if (op == "-" && value != std::numeric_limits<long long>::min()) {
+            result = -value;
+            return true;
+        }
+        return false;
+    }
+
+    if (!fwd_nmatch(*node, "BinaryOpASTNode")) return false;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    node->getField("LHS", lhsNode);
+    node->getField("RHS", rhsNode);
+    long long lhs = 0;
+    long long rhs = 0;
+    if (!buchar_eval_integer_constant(lhsNode, sem, lhs)
+        || !buchar_eval_integer_constant(rhsNode, sem, rhs))
+        return false;
+
+    std::string op;
+    node->getFieldStr("op", op);
+    if (op == "+") return buchar_checked_add(lhs, rhs, result);
+    if (op == "-") return buchar_checked_sub(lhs, rhs, result);
+    if (op == "*") return buchar_checked_mul(lhs, rhs, result);
+    if (op == "/") {
+        if (rhs == 0 || (lhs == std::numeric_limits<long long>::min() && rhs == -1)
+            || lhs % rhs != 0)
+            return false;
+        result = lhs / rhs;
+        return true;
+    }
+    if (op == "%") {
+        if (rhs == 0 || (lhs == std::numeric_limits<long long>::min() && rhs == -1))
+            return false;
+        result = lhs % rhs;
+        return true;
+    }
+    if (op == "^" && rhs >= 0 && rhs <= 63) {
+        long long power = 1;
+        for (long long i = 0; i < rhs; ++i) {
+            if (!buchar_checked_mul(power, lhs, power)) return false;
+        }
+        result = power;
+        return true;
+    }
+    return false;
+}
+
+static void buchar_validate_fixed_string_value(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* destinationType,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!destinationType || destinationType->kind != ::bucle::sem::TypeKind::FixedString
+        || !valueNode || !fwd_nmatch(*valueNode, "StringLiteralASTNode"))
+        return;
+    std::string text;
+    valueNode->getFieldStr("text", text);
+    if (text.size() <= destinationType->fixedStringCapacity) return;
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, valueNode,
+        "fixed-string capacity overflow: literal requires "
+            + std::to_string(text.size()) + " bytes but destination capacity is "
+            + std::to_string(destinationType->fixedStringCapacity) + " bytes");
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_propagate_name_type
@@ -110,6 +248,8 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             valueType = vsit->second->declaredType;
         if (!buchar_types_compatible(t, valueType))
             buchar_report_type_mismatch(s, valueNode, t, valueType);
+        else
+            buchar_validate_fixed_string_value(s, t, valueNode);
     }
 }
 
@@ -636,7 +776,7 @@ void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {
 void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
-    // If this DimNameASTNode names a declared record type, resolve it as that
+    // If this DimNameASTNode names a declared type alias, resolve it as that
     // type directly — it is not a physical dimension.
     {
         std::string tnClass;
@@ -655,9 +795,7 @@ void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
                 auto nit = scope->names.find(name);
                 if (nit != scope->names.end() && nit->second &&
                     nit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
-                    nit->second->declaredType &&
-                    (nit->second->declaredType->kind == ::bucle::sem::TypeKind::Record ||
-                     nit->second->declaredType->kind == ::bucle::sem::TypeKind::Function)) {
+                    nit->second->declaredType) {
                     s.sem.resolvedType[s.currentNode] = nit->second->declaredType;
                     ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
                         ::bucle::sem::ValueCategory::RValue);
@@ -1244,6 +1382,9 @@ static bool buchar_types_compatible(
     if (expected->kind == ::bucle::sem::TypeKind::Error
         || actual->kind == ::bucle::sem::TypeKind::Error) return true;
     if (expected == actual) return true;
+    if (::bucle::sem::helpers::isStringLike(expected)
+        && ::bucle::sem::helpers::isStringLike(actual))
+        return true;
     // A numeric literal (integer or real kind) is generically correct as an
     // initializer for a PhysicalQuantity slot: the magnitude is dimensionless
     // and takes on the declared unit by contract (Gap 2 fix).
@@ -1359,6 +1500,8 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
         if (!buchar_types_compatible(declaredType, valueType))
             buchar_report_type_mismatch(s, valueNode, declaredType, valueType);
+        else
+            buchar_validate_fixed_string_value(s, declaredType, valueNode);
     }
 }
 
@@ -1586,6 +1729,34 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
     for (long long d : dims) total *= d;
     t->arraySize = total;
     s.sem.resolvedType[s.currentNode] = t;
+}
+
+void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    const ::bucle::ast::BaseASTNode* capacityNode = nullptr;
+    s.currentNode->getField("CAPACITY", capacityNode);
+    long long capacity = 0;
+    if (!buchar_eval_integer_constant(capacityNode, s.sem, capacity)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, capacityNode ? capacityNode : s.currentNode,
+            "fixed-string capacity must be a compile-time integer constant");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+
+    std::string error;
+    ::bucle::sem::Type* type =
+        ::bucle::sem::helpers::ensureFixedStringType(s.sem, capacity, &error);
+    if (!type) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, capacityNode ? capacityNode : s.currentNode, error);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = type;
 }
 
 // Resolve `expression[D]` type.
@@ -2182,6 +2353,7 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
 
     // Recursively count scalar leaf elements (flattening nested ArrayLiterals).
     long long leafCount = 0;
+    std::vector<const ::bucle::ast::BaseASTNode*> leafNodes;
     std::function<void(const ::bucle::ast::BaseASTNode*)> countLeaves =
         [&](const ::bucle::ast::BaseASTNode* n) {
         std::string tname;
@@ -2200,6 +2372,7 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
             }
         } else {
             ++leafCount;
+            leafNodes.push_back(n);
         }
     };
     countLeaves(valNode);
@@ -2209,6 +2382,48 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
             "array initializer has " + std::to_string(leafCount)
             + " element(s) but declared size is " + std::to_string(expected)});
     }
+
+    const ::bucle::sem::Type* elementType =
+        declTy->params.empty() ? nullptr : declTy->params.front();
+    for (const auto* leaf : leafNodes) {
+        auto typeIt = s.sem.resolvedType.find(leaf);
+        const ::bucle::sem::Type* leafType =
+            typeIt == s.sem.resolvedType.end() ? nullptr : typeIt->second;
+        if (!buchar_types_compatible(elementType, leafType))
+            buchar_report_type_mismatch(s, leaf, elementType, leafType);
+        else
+            buchar_validate_fixed_string_value(s, elementType, leaf);
+    }
+}
+
+void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* targetNode = nullptr;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("TARGET", targetNode);
+    s.currentNode->getField("VALUE", valueNode);
+    if (!targetNode || !valueNode) return;
+
+    const ::bucle::sem::Type* targetType = nullptr;
+    auto targetTypeIt = s.sem.resolvedType.find(targetNode);
+    if (targetTypeIt != s.sem.resolvedType.end()) targetType = targetTypeIt->second;
+    if (!targetType) {
+        auto targetSymbolIt = s.sem.resolvedSymbol.find(targetNode);
+        if (targetSymbolIt != s.sem.resolvedSymbol.end() && targetSymbolIt->second)
+            targetType = targetSymbolIt->second->declaredType;
+    }
+
+    auto valueTypeIt = s.sem.resolvedType.find(valueNode);
+    const ::bucle::sem::Type* valueType =
+        valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
+    auto valueSymbolIt = s.sem.resolvedSymbol.find(valueNode);
+    if (valueSymbolIt != s.sem.resolvedSymbol.end() && valueSymbolIt->second
+        && valueSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function)
+        valueType = valueSymbolIt->second->declaredType;
+    if (!buchar_types_compatible(targetType, valueType))
+        buchar_report_type_mismatch(s, valueNode, targetType, valueType);
+    else
+        buchar_validate_fixed_string_value(s, targetType, valueNode);
 }
 
 // Reject assignment to an element of an immutable ('let'-bound) static array.
@@ -2419,6 +2634,8 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     const ::bucle::sem::Type* valueType = (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
     if (!buchar_types_compatible(retType, valueType))
         buchar_report_type_mismatch(s, valueNode, retType, valueType);
+    else
+        buchar_validate_fixed_string_value(s, retType, valueNode);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2522,6 +2739,19 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             if (!fieldType)
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 
+            const ::bucle::ast::BaseASTNode* defaultNode = nullptr;
+            fieldNode->getField("DEFAULT", defaultNode);
+            if (defaultNode) {
+                auto defaultTypeIt = s.sem.resolvedType.find(defaultNode);
+                const ::bucle::sem::Type* defaultType =
+                    defaultTypeIt == s.sem.resolvedType.end()
+                        ? nullptr : defaultTypeIt->second;
+                if (!buchar_types_compatible(fieldType, defaultType))
+                    buchar_report_type_mismatch(s, defaultNode, fieldType, defaultType);
+                else
+                    buchar_validate_fixed_string_value(s, fieldType, defaultNode);
+            }
+
             if (!fieldName.empty()) {
                 fieldNames.push_back(fieldName);
                 fieldTypes.push_back(fieldType);
@@ -2576,17 +2806,25 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
 
     std::unordered_set<std::string> usedFields;
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    std::size_t positionalIndex = 0;
     while (argNode && seen.insert(argNode).second) {
         const ::bucle::ast::BaseASTNode* argNameNode = nullptr;
         argNode->getField("NAME", argNameNode);
+        std::size_t fieldIndex = positionalIndex;
+        bool hasField = fieldIndex < recTy->fieldTypes.size();
 
         if (argNameNode) {
             std::string argFieldName;
             argNameNode->getFieldStr("name", argFieldName);
 
             bool found = false;
-            for (const auto& fn : recTy->fieldNames) {
-                if (fn == argFieldName) { found = true; break; }
+            for (std::size_t i = 0; i < recTy->fieldNames.size(); ++i) {
+                if (recTy->fieldNames[i] == argFieldName) {
+                    found = true;
+                    fieldIndex = i;
+                    hasField = i < recTy->fieldTypes.size();
+                    break;
+                }
             }
             if (!found) {
                 ::bucle::sem::helpers::addDiagnostic(s.sem, argNode,
@@ -2597,9 +2835,23 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             }
         }
 
+        const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+        argNode->getField("VALUE", valueNode);
+        if (hasField && valueNode) {
+            const ::bucle::sem::Type* expectedType = recTy->fieldTypes[fieldIndex];
+            auto valueTypeIt = s.sem.resolvedType.find(valueNode);
+            const ::bucle::sem::Type* valueType =
+                valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
+            if (!buchar_types_compatible(expectedType, valueType))
+                buchar_report_type_mismatch(s, valueNode, expectedType, valueType);
+            else
+                buchar_validate_fixed_string_value(s, expectedType, valueNode);
+        }
+
         const ::bucle::ast::BaseASTNode* nextNode = nullptr;
         argNode->getField("NEXT", nextNode);
         argNode = nextNode;
+        ++positionalIndex;
     }
 }
 
@@ -2786,7 +3038,44 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
         "'" + calleeName + "' is not callable");
 }
 
-// SEX-3b: Recursive body dimension inference with formal→actual substitution.
+// Check compile-time-known fixed-string argument overflow after routine types
+// and argument expressions have been resolved.
+void hook_buchar_validate_fixed_string_call_arguments(
+    ::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || s.sem.resolvedCall.count(s.currentNode)) return;
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto symbolIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symbolIt == s.sem.resolvedSymbol.end() || !symbolIt->second
+        || !symbolIt->second->declaredType)
+        return;
+    const ::bucle::sem::Type* routineType = symbolIt->second->declaredType;
+    if (routineType->kind != ::bucle::sem::TypeKind::Function
+        && routineType->kind != ::bucle::sem::TypeKind::Procedure)
+        return;
+
+    const std::size_t parameterOffset =
+        routineType->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
+    const ::bucle::ast::BaseASTNode* argument = nullptr;
+    s.currentNode->getField("ARGS", argument);
+    std::size_t parameterIndex = 0;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    while (argument && seen.insert(argument).second) {
+        const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+        argument->getField("VALUE", valueNode);
+        const std::size_t typeIndex = parameterOffset + parameterIndex;
+        if (valueNode && typeIndex < routineType->params.size())
+            buchar_validate_fixed_string_value(
+                s, routineType->params[typeIndex], valueNode);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argument->getField("NEXT", next);
+        argument = next;
+        ++parameterIndex;
+    }
+}
+
+// SEX-3b: Recursive body dimension inference with formal-to-actual substitution.
 // Computes the physical quantity type that the body expression evaluates to when
 // each formal parameter is replaced by the corresponding actual argument type.
 // Returns nullptr when the type cannot be determined statically.
@@ -3228,6 +3517,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_resolve_static_array_type",
         &hook_buchar_resolve_static_array_type);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_fixed_string_type",
+        &hook_buchar_resolve_fixed_string_type);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_expression_type",
         &hook_buchar_resolve_expression_type);
     ::bucle::sem::registerSemStateHook(
@@ -3273,6 +3565,9 @@ void registerBucharSemExtensions() {
         "buchar", "hook_buchar_check_subscript_assignment_target",
         &hook_buchar_check_subscript_assignment_target);
     ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_assignment_type",
+        &hook_buchar_validate_assignment_type);
+    ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_function_returns",
         &hook_buchar_check_function_returns);
     ::bucle::sem::registerSemStateHook(
@@ -3292,6 +3587,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_typed_call",
         &hook_buchar_validate_typed_call);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_fixed_string_call_arguments",
+        &hook_buchar_validate_fixed_string_call_arguments);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_symbolic_call",
         &hook_buchar_resolve_symbolic_call);

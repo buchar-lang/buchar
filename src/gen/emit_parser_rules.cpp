@@ -267,11 +267,11 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
         }
 
         // Compact node table
-        out << "struct _Node_" << srn << " {\n "
-            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ \n"
-            "\tint termId; \n\tint next; \n\tint alt; \n"
-            "\tconst ::bucle::ast::assembler::Instr* code; \n\tint codeLen; \n"
-            "\tint calleeTag; /*-1 if none*/ \n\tconst char* expected; \n"
+        out << "struct _Node_" << srn << " {\n"
+            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/\n"
+            "\tint termId;\n\tint next;\n\tint alt;\n"
+            "\tconst ::bucle::ast::assembler::Instr* code;\n\tint codeLen;\n"
+            "\tint calleeTag; /*-1 if none*/\n\tconst char* expected;\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";

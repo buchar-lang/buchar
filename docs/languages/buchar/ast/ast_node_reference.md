@@ -36,6 +36,7 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 ## Types
 
 * `PrimitiveTypeASTNode`
+* `FixedStringTypeASTNode`
 * `QuantityTypeASTNode`
 * `QuantityArrayTypeASTNode`
 * `ExpressionTypeASTNode`

@@ -13,18 +13,18 @@
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
 struct _Node_return_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_return_stmt g_nodes_return_stmt[] = {
   { 1, 2068, 1, -1, nullptr, 0, -1, "'return'" },
-  { 2, 0, -1, -1, nullptr, 0, 14, "<return_stmt_tail>" },
+  { 2, 0, -1, -1, nullptr, 0, 12, "<return_stmt_tail>" },
 };
 
 int BucharParser::parse_return_stmt() {
@@ -59,7 +59,7 @@ int BucharParser::parse_return_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 14: mr = this->parse_return_stmt_tail(); break;
+          case 12: mr = this->parse_return_stmt_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -151,19 +151,19 @@ static const ::bucle::ast::assembler::Instr g_code_return_stmt_tail_3[] = {
 }
 };
 struct _Node_return_stmt_tail {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_return_stmt_tail g_nodes_return_stmt_tail[] = {
-  { 1, 2010, -1, 1, g_code_return_stmt_tail_0, (int)(sizeof(g_code_return_stmt_tail_0)/sizeof(g_code_return_stmt_tail_0[0])), -1, "'void'" },
-  { 2, 0, 2, 3, nullptr, 0, 37, "<expr>" },
-  { 2, 0, -1, -1, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), 43, "<return_tail>" },
+  { 1, 2012, -1, 1, g_code_return_stmt_tail_0, (int)(sizeof(g_code_return_stmt_tail_0)/sizeof(g_code_return_stmt_tail_0[0])), -1, "'void'" },
+  { 2, 0, 2, 3, nullptr, 0, 44, "<expr>" },
+  { 2, 0, -1, -1, g_code_return_stmt_tail_2, (int)(sizeof(g_code_return_stmt_tail_2)/sizeof(g_code_return_stmt_tail_2[0])), 50, "<return_tail>" },
   { 0, 0, -1, -1, g_code_return_stmt_tail_3, (int)(sizeof(g_code_return_stmt_tail_3)/sizeof(g_code_return_stmt_tail_3[0])), -1, nullptr },
 };
 
@@ -199,8 +199,8 @@ int BucharParser::parse_return_stmt_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
-          case 43: mr = this->parse_return_tail(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_return_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -438,20 +438,20 @@ static const ::bucle::ast::assembler::Instr g_code_return_tail_4[] = {
 }
 };
 struct _Node_return_tail {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_return_tail g_nodes_return_tail[] = {
-  { 1, 2007, 1, 5, g_code_return_tail_0, (int)(sizeof(g_code_return_tail_0)/sizeof(g_code_return_tail_0[0])), -1, "','" },
-  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 37, "<expr>" },
-  { 1, 2007, 3, 4, nullptr, 0, -1, "','" },
-  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 37, "<expr>" },
+  { 1, 2010, 1, 5, g_code_return_tail_0, (int)(sizeof(g_code_return_tail_0)/sizeof(g_code_return_tail_0[0])), -1, "','" },
+  { 2, 0, 2, -1, g_code_return_tail_1, (int)(sizeof(g_code_return_tail_1)/sizeof(g_code_return_tail_1[0])), 44, "<expr>" },
+  { 1, 2010, 3, 4, nullptr, 0, -1, "','" },
+  { 2, 0, 2, -1, g_code_return_tail_3, (int)(sizeof(g_code_return_tail_3)/sizeof(g_code_return_tail_3[0])), 44, "<expr>" },
   { 0, 0, -1, -1, g_code_return_tail_4, (int)(sizeof(g_code_return_tail_4)/sizeof(g_code_return_tail_4[0])), -1, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -488,7 +488,7 @@ int BucharParser::parse_return_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
+          case 44: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -594,24 +594,24 @@ static const ::bucle::ast::assembler::Instr g_code_if_stmt_8[] = {
 }
 };
 struct _Node_if_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_if_stmt g_nodes_if_stmt[] = {
   { 1, 2069, 1, -1, nullptr, 0, -1, "'if'" },
-  { 2, 0, 2, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2053, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, 5, -1, g_code_if_stmt_4, (int)(sizeof(g_code_if_stmt_4)/sizeof(g_code_if_stmt_4[0])), -1, "'::'" },
   { 1, 2071, 6, 9, nullptr, 0, -1, "'else'" },
   { 1, 2053, 7, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 8, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 8, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, 5, -1, g_code_if_stmt_8, (int)(sizeof(g_code_if_stmt_8)/sizeof(g_code_if_stmt_8[0])), -1, "'::'" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -648,8 +648,8 @@ int BucharParser::parse_if_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
-          case 51: mr = this->parse_stmt_list(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 75: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -671,17 +671,17 @@ int BucharParser::parse_if_stmt() {
 }
 
 struct _Node_stmt_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_stmt_list g_nodes_stmt_list[] = {
-  { 2, 0, -1, -1, nullptr, 0, 90, "<stmt_seq>" },
+  { 2, 0, -1, -1, nullptr, 0, 97, "<stmt_seq>" },
 };
 
 int BucharParser::parse_stmt_list() {
@@ -716,7 +716,7 @@ int BucharParser::parse_stmt_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 90: mr = this->parse_stmt_seq(); break;
+          case 97: mr = this->parse_stmt_seq(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -788,20 +788,20 @@ static const ::bucle::ast::assembler::Instr g_code_while_stmt_4[] = {
 }
 };
 struct _Node_while_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_while_stmt g_nodes_while_stmt[] = {
   { 1, 2072, 1, -1, nullptr, 0, -1, "'while'" },
-  { 2, 0, 2, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2053, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, -1, -1, g_code_while_stmt_4, (int)(sizeof(g_code_while_stmt_4)/sizeof(g_code_while_stmt_4[0])), -1, "'::'" },
 };
 
@@ -837,8 +837,8 @@ int BucharParser::parse_while_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
-          case 51: mr = this->parse_stmt_list(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 75: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -952,22 +952,22 @@ static const ::bucle::ast::assembler::Instr g_code_for_stmt_6[] = {
 }
 };
 struct _Node_for_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_for_stmt g_nodes_for_stmt[] = {
   { 1, 2073, 1, -1, nullptr, 0, -1, "'for'" },
-  { 2, 0, 2, -1, g_code_for_stmt_1, (int)(sizeof(g_code_for_stmt_1)/sizeof(g_code_for_stmt_1[0])), 29, "<ident>" },
+  { 2, 0, 2, -1, g_code_for_stmt_1, (int)(sizeof(g_code_for_stmt_1)/sizeof(g_code_for_stmt_1[0])), 79, "<ident>" },
   { 1, 2074, 3, -1, nullptr, 0, -1, "'in'" },
-  { 2, 0, 4, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 4, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2053, 5, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 6, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 6, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, -1, -1, g_code_for_stmt_6, (int)(sizeof(g_code_for_stmt_6)/sizeof(g_code_for_stmt_6[0])), -1, "'::'" },
 };
 
@@ -1003,9 +1003,9 @@ int BucharParser::parse_for_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_ident(); break;
-          case 37: mr = this->parse_expr(); break;
-          case 51: mr = this->parse_stmt_list(); break;
+          case 79: mr = this->parse_ident(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 75: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1667,44 +1667,44 @@ static const ::bucle::ast::assembler::Instr g_code_ident_led_fork_26[] = {
 }
 };
 struct _Node_ident_led_fork {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_ident_led_fork g_nodes_ident_led_fork[] = {
-  { 1, 2033, 1, 3, nullptr, 0, -1, "'='" },
-  { 2, 0, 2, -1, nullptr, 0, 37, "<expr>" },
+  { 1, 2034, 1, 3, nullptr, 0, -1, "'='" },
+  { 2, 0, 2, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_2, (int)(sizeof(g_code_ident_led_fork_2)/sizeof(g_code_ident_led_fork_2[0])), -1, "';'" },
   { 1, 2076, 4, 6, nullptr, 0, -1, "'+='" },
-  { 2, 0, 5, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_5, (int)(sizeof(g_code_ident_led_fork_5)/sizeof(g_code_ident_led_fork_5[0])), -1, "';'" },
   { 1, 2077, 7, 9, nullptr, 0, -1, "'-='" },
-  { 2, 0, 8, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 8, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_8, (int)(sizeof(g_code_ident_led_fork_8)/sizeof(g_code_ident_led_fork_8[0])), -1, "';'" },
   { 1, 2078, 10, 12, nullptr, 0, -1, "'*='" },
-  { 2, 0, 11, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 11, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_11, (int)(sizeof(g_code_ident_led_fork_11)/sizeof(g_code_ident_led_fork_11[0])), -1, "';'" },
   { 1, 2079, 13, 15, nullptr, 0, -1, "'/='" },
-  { 2, 0, 14, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 14, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_14, (int)(sizeof(g_code_ident_led_fork_14)/sizeof(g_code_ident_led_fork_14[0])), -1, "';'" },
   { 1, 2080, 16, 18, nullptr, 0, -1, "'%='" },
-  { 2, 0, 17, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 17, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_17, (int)(sizeof(g_code_ident_led_fork_17)/sizeof(g_code_ident_led_fork_17[0])), -1, "';'" },
-  { 1, 2007, 19, 26, g_code_ident_led_fork_18, (int)(sizeof(g_code_ident_led_fork_18)/sizeof(g_code_ident_led_fork_18[0])), -1, "','" },
-  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 29, "<ident>" },
-  { 1, 2007, 21, 22, nullptr, 0, -1, "','" },
-  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 29, "<ident>" },
+  { 1, 2010, 19, 26, g_code_ident_led_fork_18, (int)(sizeof(g_code_ident_led_fork_18)/sizeof(g_code_ident_led_fork_18[0])), -1, "','" },
+  { 2, 0, 20, -1, g_code_ident_led_fork_19, (int)(sizeof(g_code_ident_led_fork_19)/sizeof(g_code_ident_led_fork_19[0])), 79, "<ident>" },
+  { 1, 2010, 21, 22, nullptr, 0, -1, "','" },
+  { 2, 0, 20, -1, g_code_ident_led_fork_21, (int)(sizeof(g_code_ident_led_fork_21)/sizeof(g_code_ident_led_fork_21[0])), 79, "<ident>" },
   { 0, 0, 23, -1, g_code_ident_led_fork_22, (int)(sizeof(g_code_ident_led_fork_22)/sizeof(g_code_ident_led_fork_22[0])), -1, nullptr },
-  { 1, 2033, 24, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, 25, -1, nullptr, 0, 37, "<expr>" },
+  { 1, 2034, 24, -1, nullptr, 0, -1, "'='" },
+  { 2, 0, 25, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2075, -1, -1, g_code_ident_led_fork_25, (int)(sizeof(g_code_ident_led_fork_25)/sizeof(g_code_ident_led_fork_25[0])), -1, "';'" },
   { 1, 2000, 27, -1, g_code_ident_led_fork_26, (int)(sizeof(g_code_ident_led_fork_26)/sizeof(g_code_ident_led_fork_26[0])), -1, "'('" },
-  { 2, 0, 28, -1, nullptr, 0, 19, "<arg_list_body>" },
+  { 2, 0, 28, -1, nullptr, 0, 17, "<arg_list_body>" },
   { 1, 2001, 29, -1, nullptr, 0, -1, "')'" },
   { 1, 2075, -1, -1, nullptr, 0, -1, "';'" },
 };
@@ -1741,9 +1741,9 @@ int BucharParser::parse_ident_led_fork() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
-          case 29: mr = this->parse_ident(); break;
-          case 19: mr = this->parse_arg_list_body(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 79: mr = this->parse_ident(); break;
+          case 17: mr = this->parse_arg_list_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1765,18 +1765,18 @@ int BucharParser::parse_ident_led_fork() {
 }
 
 struct _Node_ident_led_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_ident_led_stmt g_nodes_ident_led_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 29, "<ident>" },
-  { 2, 0, -1, -1, nullptr, 0, 50, "<ident_led_fork>" },
+  { 2, 0, 1, -1, nullptr, 0, 79, "<ident>" },
+  { 2, 0, -1, -1, nullptr, 0, 80, "<ident_led_fork>" },
 };
 
 int BucharParser::parse_ident_led_stmt() {
@@ -1811,8 +1811,8 @@ int BucharParser::parse_ident_led_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 29: mr = this->parse_ident(); break;
-          case 50: mr = this->parse_ident_led_fork(); break;
+          case 79: mr = this->parse_ident(); break;
+          case 80: mr = this->parse_ident_led_fork(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2432,35 +2432,35 @@ static const ::bucle::ast::assembler::Instr g_code_postfix_stmt_tail_18[] = {
 }
 };
 struct _Node_postfix_stmt_tail {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_postfix_stmt_tail g_nodes_postfix_stmt_tail[] = {
-  { 1, 2033, 1, 2, nullptr, 0, -1, "'='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_1, (int)(sizeof(g_code_postfix_stmt_tail_1)/sizeof(g_code_postfix_stmt_tail_1[0])), 37, "<expr>" },
+  { 1, 2034, 1, 2, nullptr, 0, -1, "'='" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_1, (int)(sizeof(g_code_postfix_stmt_tail_1)/sizeof(g_code_postfix_stmt_tail_1[0])), 44, "<expr>" },
   { 1, 2076, 3, 4, nullptr, 0, -1, "'+='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_3, (int)(sizeof(g_code_postfix_stmt_tail_3)/sizeof(g_code_postfix_stmt_tail_3[0])), 37, "<expr>" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_3, (int)(sizeof(g_code_postfix_stmt_tail_3)/sizeof(g_code_postfix_stmt_tail_3[0])), 44, "<expr>" },
   { 1, 2077, 5, 6, nullptr, 0, -1, "'-='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_5, (int)(sizeof(g_code_postfix_stmt_tail_5)/sizeof(g_code_postfix_stmt_tail_5[0])), 37, "<expr>" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_5, (int)(sizeof(g_code_postfix_stmt_tail_5)/sizeof(g_code_postfix_stmt_tail_5[0])), 44, "<expr>" },
   { 1, 2078, 7, 8, nullptr, 0, -1, "'*='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_7, (int)(sizeof(g_code_postfix_stmt_tail_7)/sizeof(g_code_postfix_stmt_tail_7[0])), 37, "<expr>" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_7, (int)(sizeof(g_code_postfix_stmt_tail_7)/sizeof(g_code_postfix_stmt_tail_7[0])), 44, "<expr>" },
   { 1, 2079, 9, 10, nullptr, 0, -1, "'/='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_9, (int)(sizeof(g_code_postfix_stmt_tail_9)/sizeof(g_code_postfix_stmt_tail_9[0])), 37, "<expr>" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_9, (int)(sizeof(g_code_postfix_stmt_tail_9)/sizeof(g_code_postfix_stmt_tail_9[0])), 44, "<expr>" },
   { 1, 2080, 11, 12, nullptr, 0, -1, "'%='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), 37, "<expr>" },
-  { 1, 2007, 13, 19, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','" },
-  { 2, 0, 14, -1, g_code_postfix_stmt_tail_13, (int)(sizeof(g_code_postfix_stmt_tail_13)/sizeof(g_code_postfix_stmt_tail_13[0])), 29, "<ident>" },
-  { 1, 2007, 15, 16, nullptr, 0, -1, "','" },
-  { 2, 0, 14, -1, g_code_postfix_stmt_tail_15, (int)(sizeof(g_code_postfix_stmt_tail_15)/sizeof(g_code_postfix_stmt_tail_15[0])), 29, "<ident>" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_11, (int)(sizeof(g_code_postfix_stmt_tail_11)/sizeof(g_code_postfix_stmt_tail_11[0])), 44, "<expr>" },
+  { 1, 2010, 13, 19, g_code_postfix_stmt_tail_12, (int)(sizeof(g_code_postfix_stmt_tail_12)/sizeof(g_code_postfix_stmt_tail_12[0])), -1, "','" },
+  { 2, 0, 14, -1, g_code_postfix_stmt_tail_13, (int)(sizeof(g_code_postfix_stmt_tail_13)/sizeof(g_code_postfix_stmt_tail_13[0])), 79, "<ident>" },
+  { 1, 2010, 15, 16, nullptr, 0, -1, "','" },
+  { 2, 0, 14, -1, g_code_postfix_stmt_tail_15, (int)(sizeof(g_code_postfix_stmt_tail_15)/sizeof(g_code_postfix_stmt_tail_15[0])), 79, "<ident>" },
   { 0, 0, 17, -1, g_code_postfix_stmt_tail_16, (int)(sizeof(g_code_postfix_stmt_tail_16)/sizeof(g_code_postfix_stmt_tail_16[0])), -1, nullptr },
-  { 1, 2033, 18, -1, nullptr, 0, -1, "'='" },
-  { 2, 0, -1, -1, g_code_postfix_stmt_tail_18, (int)(sizeof(g_code_postfix_stmt_tail_18)/sizeof(g_code_postfix_stmt_tail_18[0])), 37, "<expr>" },
+  { 1, 2034, 18, -1, nullptr, 0, -1, "'='" },
+  { 2, 0, -1, -1, g_code_postfix_stmt_tail_18, (int)(sizeof(g_code_postfix_stmt_tail_18)/sizeof(g_code_postfix_stmt_tail_18[0])), 44, "<expr>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -2496,8 +2496,8 @@ int BucharParser::parse_postfix_stmt_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
-          case 29: mr = this->parse_ident(); break;
+          case 44: mr = this->parse_expr(); break;
+          case 79: mr = this->parse_ident(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2519,18 +2519,18 @@ int BucharParser::parse_postfix_stmt_tail() {
 }
 
 struct _Node_postfix_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_postfix_stmt g_nodes_postfix_stmt[] = {
-  { 2, 0, 1, -1, nullptr, 0, 52, "<postfix_expr>" },
-  { 2, 0, -1, -1, nullptr, 0, 74, "<postfix_stmt_tail>" },
+  { 2, 0, 1, -1, nullptr, 0, 57, "<postfix_expr>" },
+  { 2, 0, -1, -1, nullptr, 0, 81, "<postfix_stmt_tail>" },
 };
 
 int BucharParser::parse_postfix_stmt() {
@@ -2565,8 +2565,8 @@ int BucharParser::parse_postfix_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 52: mr = this->parse_postfix_expr(); break;
-          case 74: mr = this->parse_postfix_stmt_tail(); break;
+          case 57: mr = this->parse_postfix_expr(); break;
+          case 81: mr = this->parse_postfix_stmt_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2648,20 +2648,20 @@ static const ::bucle::ast::assembler::Instr g_code_rebase_stmt_4[] = {
 }
 };
 struct _Node_rebase_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_rebase_stmt g_nodes_rebase_stmt[] = {
   { 1, 2081, 1, -1, nullptr, 0, -1, "'rebase'" },
   { 1, 1004, 2, -1, g_code_rebase_stmt_1, (int)(sizeof(g_code_rebase_stmt_1)/sizeof(g_code_rebase_stmt_1[0])), -1, nullptr },
   { 1, 2053, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, -1, -1, g_code_rebase_stmt_4, (int)(sizeof(g_code_rebase_stmt_4)/sizeof(g_code_rebase_stmt_4[0])), -1, "'::'" },
 };
 
@@ -2697,7 +2697,7 @@ int BucharParser::parse_rebase_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 51: mr = this->parse_stmt_list(); break;
+          case 75: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2779,20 +2779,20 @@ static const ::bucle::ast::assembler::Instr g_code_show_stmt_4[] = {
 }
 };
 struct _Node_show_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_show_stmt g_nodes_show_stmt[] = {
   { 1, 2082, 1, -1, nullptr, 0, -1, "'show'" },
   { 1, 1004, 2, -1, g_code_show_stmt_1, (int)(sizeof(g_code_show_stmt_1)/sizeof(g_code_show_stmt_1[0])), -1, nullptr },
   { 1, 2053, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, 4, -1, nullptr, 0, 51, "<stmt_list>" },
+  { 2, 0, 4, -1, nullptr, 0, 75, "<stmt_list>" },
   { 1, 2070, -1, -1, g_code_show_stmt_4, (int)(sizeof(g_code_show_stmt_4)/sizeof(g_code_show_stmt_4[0])), -1, "'::'" },
 };
 
@@ -2828,7 +2828,7 @@ int BucharParser::parse_show_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 51: mr = this->parse_stmt_list(); break;
+          case 75: mr = this->parse_stmt_list(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -2984,19 +2984,19 @@ static const ::bucle::ast::assembler::Instr g_code_case_selector_list_3[] = {
 }
 };
 struct _Node_case_selector_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_case_selector_list g_nodes_case_selector_list[] = {
-  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 37, "<expr>" },
-  { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 37, "<expr>" },
+  { 2, 0, 1, -1, g_code_case_selector_list_0, (int)(sizeof(g_code_case_selector_list_0)/sizeof(g_code_case_selector_list_0[0])), 44, "<expr>" },
+  { 1, 2010, 2, 3, nullptr, 0, -1, "','" },
+  { 2, 0, 1, -1, g_code_case_selector_list_2, (int)(sizeof(g_code_case_selector_list_2)/sizeof(g_code_case_selector_list_2[0])), 44, "<expr>" },
   { 0, 0, -1, -1, g_code_case_selector_list_3, (int)(sizeof(g_code_case_selector_list_3)/sizeof(g_code_case_selector_list_3[0])), -1, nullptr },
 };
 
@@ -3032,7 +3032,7 @@ int BucharParser::parse_case_selector_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
+          case 44: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3204,18 +3204,18 @@ static const ::bucle::ast::assembler::Instr g_code_body_opt_2[] = {
 }
 };
 struct _Node_body_opt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_body_opt g_nodes_body_opt[] = {
-  { 2, 0, 1, 3, g_code_body_opt_0, (int)(sizeof(g_code_body_opt_0)/sizeof(g_code_body_opt_0[0])), 82, "<stmt>" },
-  { 2, 0, 1, 2, g_code_body_opt_1, (int)(sizeof(g_code_body_opt_1)/sizeof(g_code_body_opt_1[0])), 82, "<stmt>" },
+  { 2, 0, 1, 3, g_code_body_opt_0, (int)(sizeof(g_code_body_opt_0)/sizeof(g_code_body_opt_0[0])), 89, "<stmt>" },
+  { 2, 0, 1, 2, g_code_body_opt_1, (int)(sizeof(g_code_body_opt_1)/sizeof(g_code_body_opt_1[0])), 89, "<stmt>" },
   { 0, 0, -1, -1, g_code_body_opt_2, (int)(sizeof(g_code_body_opt_2)/sizeof(g_code_body_opt_2[0])), -1, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -3252,7 +3252,7 @@ int BucharParser::parse_body_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 82: mr = this->parse_stmt(); break;
+          case 89: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3274,19 +3274,19 @@ int BucharParser::parse_body_opt() {
 }
 
 struct _Node_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_stmt g_nodes_stmt[] = {
-  { 2, 0, 1, 2, nullptr, 0, 88, "<simple_stmt>" },
+  { 2, 0, 1, 2, nullptr, 0, 95, "<simple_stmt>" },
   { 1, 2075, -1, -1, nullptr, 0, -1, "';'" },
-  { 2, 0, -1, -1, nullptr, 0, 86, "<block_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 93, "<block_stmt>" },
 };
 
 int BucharParser::parse_stmt() {
@@ -3321,8 +3321,8 @@ int BucharParser::parse_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 88: mr = this->parse_simple_stmt(); break;
-          case 86: mr = this->parse_block_stmt(); break;
+          case 95: mr = this->parse_simple_stmt(); break;
+          case 93: mr = this->parse_block_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3378,20 +3378,20 @@ static const ::bucle::ast::assembler::Instr g_code_case_item_2[] = {
 }
 };
 struct _Node_case_item {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_case_item g_nodes_case_item[] = {
   { 1, 2083, 1, -1, nullptr, 0, -1, "'case'" },
-  { 2, 0, 2, -1, nullptr, 0, 81, "<case_selector_list>" },
+  { 2, 0, 2, -1, nullptr, 0, 88, "<case_selector_list>" },
   { 1, 2053, 3, -1, g_code_case_item_2, (int)(sizeof(g_code_case_item_2)/sizeof(g_code_case_item_2[0])), -1, "':'" },
-  { 2, 0, -1, -1, nullptr, 0, 79, "<body_opt>" },
+  { 2, 0, -1, -1, nullptr, 0, 86, "<body_opt>" },
 };
 
 int BucharParser::parse_case_item() {
@@ -3426,8 +3426,8 @@ int BucharParser::parse_case_item() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 81: mr = this->parse_case_selector_list(); break;
-          case 79: mr = this->parse_body_opt(); break;
+          case 88: mr = this->parse_case_selector_list(); break;
+          case 86: mr = this->parse_body_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3583,18 +3583,18 @@ static const ::bucle::ast::assembler::Instr g_code_case_list_2[] = {
 }
 };
 struct _Node_case_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_case_list g_nodes_case_list[] = {
-  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 76, "<case_item>" },
-  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 76, "<case_item>" },
+  { 2, 0, 1, -1, g_code_case_list_0, (int)(sizeof(g_code_case_list_0)/sizeof(g_code_case_list_0[0])), 83, "<case_item>" },
+  { 2, 0, 1, 2, g_code_case_list_1, (int)(sizeof(g_code_case_list_1)/sizeof(g_code_case_list_1[0])), 83, "<case_item>" },
   { 0, 0, -1, -1, g_code_case_list_2, (int)(sizeof(g_code_case_list_2)/sizeof(g_code_case_list_2[0])), -1, nullptr },
 };
 
@@ -3630,7 +3630,7 @@ int BucharParser::parse_case_list() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 76: mr = this->parse_case_item(); break;
+          case 83: mr = this->parse_case_item(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3802,18 +3802,18 @@ static const ::bucle::ast::assembler::Instr g_code_else_body_opt_2[] = {
 }
 };
 struct _Node_else_body_opt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_else_body_opt g_nodes_else_body_opt[] = {
-  { 2, 0, 1, 3, g_code_else_body_opt_0, (int)(sizeof(g_code_else_body_opt_0)/sizeof(g_code_else_body_opt_0[0])), 82, "<stmt>" },
-  { 2, 0, 1, 2, g_code_else_body_opt_1, (int)(sizeof(g_code_else_body_opt_1)/sizeof(g_code_else_body_opt_1[0])), 82, "<stmt>" },
+  { 2, 0, 1, 3, g_code_else_body_opt_0, (int)(sizeof(g_code_else_body_opt_0)/sizeof(g_code_else_body_opt_0[0])), 89, "<stmt>" },
+  { 2, 0, 1, 2, g_code_else_body_opt_1, (int)(sizeof(g_code_else_body_opt_1)/sizeof(g_code_else_body_opt_1[0])), 89, "<stmt>" },
   { 0, 0, -1, -1, g_code_else_body_opt_2, (int)(sizeof(g_code_else_body_opt_2)/sizeof(g_code_else_body_opt_2[0])), -1, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
@@ -3850,7 +3850,7 @@ int BucharParser::parse_else_body_opt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 82: mr = this->parse_stmt(); break;
+          case 89: mr = this->parse_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3872,14 +3872,14 @@ int BucharParser::parse_else_body_opt() {
 }
 
 struct _Node_else_opt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_else_opt g_nodes_else_opt[] = {
   { 1, 2071, 1, 3, nullptr, 0, -1, "'else'" },
@@ -4010,21 +4010,21 @@ static const ::bucle::ast::assembler::Instr g_code_match_stmt_3[] = {
 }
 };
 struct _Node_match_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_match_stmt g_nodes_match_stmt[] = {
   { 1, 2084, 1, -1, nullptr, 0, -1, "'match'" },
-  { 2, 0, 2, -1, nullptr, 0, 37, "<expr>" },
+  { 2, 0, 2, -1, nullptr, 0, 44, "<expr>" },
   { 1, 2053, 3, -1, g_code_match_stmt_2, (int)(sizeof(g_code_match_stmt_2)/sizeof(g_code_match_stmt_2[0])), -1, "':'" },
   { 2, 0, 4, -1, g_code_match_stmt_3, (int)(sizeof(g_code_match_stmt_3)/sizeof(g_code_match_stmt_3[0])), 7, "<case_list>" },
-  { 2, 0, 5, -1, nullptr, 0, 83, "<else_opt>" },
+  { 2, 0, 5, -1, nullptr, 0, 90, "<else_opt>" },
   { 1, 2070, -1, -1, nullptr, 0, -1, "'::'" },
 };
 
@@ -4060,9 +4060,9 @@ int BucharParser::parse_match_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 37: mr = this->parse_expr(); break;
+          case 44: mr = this->parse_expr(); break;
           case 7: mr = this->parse_case_list(); break;
-          case 83: mr = this->parse_else_opt(); break;
+          case 90: mr = this->parse_else_opt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4084,23 +4084,23 @@ int BucharParser::parse_match_stmt() {
 }
 
 struct _Node_block_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_block_stmt g_nodes_block_stmt[] = {
-  { 2, 0, -1, 1, nullptr, 0, 53, "<if_stmt>" },
-  { 2, 0, -1, 2, nullptr, 0, 65, "<while_stmt>" },
-  { 2, 0, -1, 3, nullptr, 0, 10, "<for_stmt>" },
-  { 2, 0, -1, 4, nullptr, 0, 87, "<using_decl>" },
-  { 2, 0, -1, 5, nullptr, 0, 78, "<rebase_stmt>" },
-  { 2, 0, -1, 6, nullptr, 0, 80, "<show_stmt>" },
-  { 2, 0, -1, -1, nullptr, 0, 84, "<match_stmt>" },
+  { 2, 0, -1, 1, nullptr, 0, 74, "<if_stmt>" },
+  { 2, 0, -1, 2, nullptr, 0, 76, "<while_stmt>" },
+  { 2, 0, -1, 3, nullptr, 0, 78, "<for_stmt>" },
+  { 2, 0, -1, 4, nullptr, 0, 94, "<using_decl>" },
+  { 2, 0, -1, 5, nullptr, 0, 85, "<rebase_stmt>" },
+  { 2, 0, -1, 6, nullptr, 0, 87, "<show_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 91, "<match_stmt>" },
 };
 
 int BucharParser::parse_block_stmt() {
@@ -4135,13 +4135,13 @@ int BucharParser::parse_block_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 53: mr = this->parse_if_stmt(); break;
-          case 65: mr = this->parse_while_stmt(); break;
-          case 10: mr = this->parse_for_stmt(); break;
-          case 87: mr = this->parse_using_decl(); break;
-          case 78: mr = this->parse_rebase_stmt(); break;
-          case 80: mr = this->parse_show_stmt(); break;
-          case 84: mr = this->parse_match_stmt(); break;
+          case 74: mr = this->parse_if_stmt(); break;
+          case 76: mr = this->parse_while_stmt(); break;
+          case 78: mr = this->parse_for_stmt(); break;
+          case 94: mr = this->parse_using_decl(); break;
+          case 85: mr = this->parse_rebase_stmt(); break;
+          case 87: mr = this->parse_show_stmt(); break;
+          case 91: mr = this->parse_match_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4215,22 +4215,22 @@ static const ::bucle::ast::assembler::Instr g_code_simple_stmt_4[] = {
 }
 };
 struct _Node_simple_stmt {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_simple_stmt g_nodes_simple_stmt[] = {
-  { 2, 0, -1, 1, nullptr, 0, 73, "<return_stmt>" },
-  { 2, 0, -1, 2, nullptr, 0, 89, "<var_decl>" },
+  { 2, 0, -1, 1, nullptr, 0, 33, "<return_stmt>" },
+  { 2, 0, -1, 2, nullptr, 0, 96, "<var_decl>" },
   { 2, 0, -1, 3, nullptr, 0, 23, "<let_decl>" },
   { 1, 2085, -1, 4, g_code_simple_stmt_3, (int)(sizeof(g_code_simple_stmt_3)/sizeof(g_code_simple_stmt_3[0])), -1, "'break'" },
   { 1, 2086, -1, 5, g_code_simple_stmt_4, (int)(sizeof(g_code_simple_stmt_4)/sizeof(g_code_simple_stmt_4[0])), -1, "'continue'" },
-  { 2, 0, -1, -1, nullptr, 0, 77, "<postfix_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 84, "<postfix_stmt>" },
 };
 
 int BucharParser::parse_simple_stmt() {
@@ -4265,10 +4265,10 @@ int BucharParser::parse_simple_stmt() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 73: mr = this->parse_return_stmt(); break;
-          case 89: mr = this->parse_var_decl(); break;
+          case 33: mr = this->parse_return_stmt(); break;
+          case 96: mr = this->parse_var_decl(); break;
           case 23: mr = this->parse_let_decl(); break;
-          case 77: mr = this->parse_postfix_stmt(); break;
+          case 84: mr = this->parse_postfix_stmt(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4290,20 +4290,20 @@ int BucharParser::parse_simple_stmt() {
 }
 
 struct _Node_stmt_seq {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_stmt_seq g_nodes_stmt_seq[] = {
-  { 2, 0, 1, 2, nullptr, 0, 88, "<simple_stmt>" },
-  { 2, 0, -1, -1, nullptr, 0, 91, "<after_simple>" },
-  { 2, 0, 3, -1, nullptr, 0, 86, "<block_stmt>" },
-  { 2, 0, -1, -1, nullptr, 0, 92, "<block_tail>" },
+  { 2, 0, 1, 2, nullptr, 0, 95, "<simple_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 98, "<after_simple>" },
+  { 2, 0, 3, -1, nullptr, 0, 93, "<block_stmt>" },
+  { 2, 0, -1, -1, nullptr, 0, 99, "<block_tail>" },
 };
 
 int BucharParser::parse_stmt_seq() {
@@ -4338,10 +4338,10 @@ int BucharParser::parse_stmt_seq() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 88: mr = this->parse_simple_stmt(); break;
-          case 91: mr = this->parse_after_simple(); break;
-          case 86: mr = this->parse_block_stmt(); break;
-          case 92: mr = this->parse_block_tail(); break;
+          case 95: mr = this->parse_simple_stmt(); break;
+          case 98: mr = this->parse_after_simple(); break;
+          case 93: mr = this->parse_block_stmt(); break;
+          case 99: mr = this->parse_block_tail(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4397,18 +4397,18 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_2[] = {
 }
 };
 struct _Node_after_simple {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_after_simple g_nodes_after_simple[] = {
   { 1, 2075, 1, 2, nullptr, 0, -1, "';'" },
-  { 2, 0, -1, -1, nullptr, 0, 93, "<after_simple_semi>" },
+  { 2, 0, -1, -1, nullptr, 0, 100, "<after_simple_semi>" },
   { 0, 0, -1, -1, g_code_after_simple_2, (int)(sizeof(g_code_after_simple_2)/sizeof(g_code_after_simple_2[0])), -1, nullptr },
 };
 
@@ -4444,7 +4444,7 @@ int BucharParser::parse_after_simple() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 93: mr = this->parse_after_simple_semi(); break;
+          case 100: mr = this->parse_after_simple_semi(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4550,17 +4550,17 @@ static const ::bucle::ast::assembler::Instr g_code_block_tail_1[] = {
 }
 };
 struct _Node_block_tail {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_block_tail g_nodes_block_tail[] = {
-  { 2, 0, -1, 1, g_code_block_tail_0, (int)(sizeof(g_code_block_tail_0)/sizeof(g_code_block_tail_0[0])), 90, "<stmt_seq>" },
+  { 2, 0, -1, 1, g_code_block_tail_0, (int)(sizeof(g_code_block_tail_0)/sizeof(g_code_block_tail_0[0])), 97, "<stmt_seq>" },
   { 0, 0, -1, -1, g_code_block_tail_1, (int)(sizeof(g_code_block_tail_1)/sizeof(g_code_block_tail_1[0])), -1, nullptr },
 };
 
@@ -4596,7 +4596,7 @@ int BucharParser::parse_block_tail() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 90: mr = this->parse_stmt_seq(); break;
+          case 97: mr = this->parse_stmt_seq(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -4702,17 +4702,17 @@ static const ::bucle::ast::assembler::Instr g_code_after_simple_semi_1[] = {
 }
 };
 struct _Node_after_simple_semi {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_after_simple_semi g_nodes_after_simple_semi[] = {
-  { 2, 0, -1, 1, g_code_after_simple_semi_0, (int)(sizeof(g_code_after_simple_semi_0)/sizeof(g_code_after_simple_semi_0[0])), 90, "<stmt_seq>" },
+  { 2, 0, -1, 1, g_code_after_simple_semi_0, (int)(sizeof(g_code_after_simple_semi_0)/sizeof(g_code_after_simple_semi_0[0])), 97, "<stmt_seq>" },
   { 0, 0, -1, -1, g_code_after_simple_semi_1, (int)(sizeof(g_code_after_simple_semi_1)/sizeof(g_code_after_simple_semi_1[0])), -1, nullptr },
 };
 
@@ -4748,7 +4748,7 @@ int BucharParser::parse_after_simple_semi() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 90: mr = this->parse_stmt_seq(); break;
+          case 97: mr = this->parse_stmt_seq(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {

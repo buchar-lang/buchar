@@ -1,0 +1,19 @@
+type IDName = string[256 * 2];
+type LargestName = string[4294967294];
+type ArcName = string;
+
+type Entry = record:
+    name: IDName;
+::
+
+type EntryTable = array[Entry, 3];
+
+var short_name: string[3];
+var long_name: string[5];
+short_name = long_name;
+
+def inspect(name: string[3]) -> void:
+    return;
+::
+
+inspect(long_name);

@@ -8,7 +8,7 @@ This page summarizes the current state from the language tree and tests. Treat
 * Schema-v2 language manifest, generation, submit, and stable artifacts.
 * Lexer/parser generation from `languages/buchar/grammar/buchar.bgsyn`.
 * AST generation from `languages/buchar/ast/buchar_ast.json` with 10 batches and
-  84 submitted stable AST nodes.
+  85 submitted stable AST nodes.
 * Semantic package generation from `languages/buchar/sem/buchar_sem.json`; the
   current package has seven passes and generated hardcoded/dynamic outputs.
 * Lowering package generation from `languages/buchar/lowering/buchar_lower.json`;
@@ -19,6 +19,8 @@ This page summarizes the current state from the language tree and tests. Treat
   selected math builtins, physical dimensions, unit declarations, imports,
   module initialization/finalization, rebasing/show scopes, dot specifiers,
   static-array operations, and standard-library unit systems.
+* `string[N]` parsing, fixed-string type aliases, semantic capacity validation,
+  string-like compatibility, and compile-time-detectable overflow diagnostics.
 
 ## Partial or Draft
 
@@ -27,6 +29,9 @@ This page summarizes the current state from the language tree and tests. Treat
   are covered by the harness; broader slicing/view semantics remain future work.
 * Dynamic arrays, lists, and sets: type nodes and constructor syntax exist, but
   runtime behavior is limited.
+* Fixed strings: frontend and semantic support is complete through FS-3; inline
+  storage lowering, checked runtime copies, and representation-neutral builtins
+  remain in FS-4 and FS-5.
 * Symbolic operations: AST and grammar nodes exist; full Symbolic VM elimination
   before lowering is not complete.
 * Unit conversion support covers the current stdlib systems and tested

@@ -188,6 +188,12 @@
           ]
         },
         {
+          "name": "FixedStringTypeASTNode",
+          "fields": [
+            { "name": "CAPACITY", "kind": "child" }
+          ]
+        },
+        {
           "name": "QuantityTypeASTNode",
           "fields": [
             { "name": "DIM_EXPR", "kind": "child" }

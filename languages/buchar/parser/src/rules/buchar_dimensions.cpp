@@ -65,14 +65,14 @@ static const ::bucle::ast::assembler::Instr g_code_dim_atom_1[] = {
 }
 };
 struct _Node_dim_atom {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_atom g_nodes_dim_atom[] = {
   { 1, 1004, -1, 1, g_code_dim_atom_0, (int)(sizeof(g_code_dim_atom_0)/sizeof(g_code_dim_atom_0[0])), -1, nullptr },
@@ -186,14 +186,14 @@ static const ::bucle::ast::assembler::Instr g_code_dim_expr_2[] = {
 }
 };
 struct _Node_dim_expr {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_expr g_nodes_dim_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 25, "<dim_power>" },
@@ -309,14 +309,14 @@ static const ::bucle::ast::assembler::Instr g_code_dim_mul_op_1[] = {
 }
 };
 struct _Node_dim_mul_op {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_mul_op g_nodes_dim_mul_op[] = {
   { 1, 2002, -1, 1, g_code_dim_mul_op_0, (int)(sizeof(g_code_dim_mul_op_0)/sizeof(g_code_dim_mul_op_0[0])), -1, "'*'" },
@@ -402,19 +402,19 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_atom_0[] = {
 }
 };
 struct _Node_dim_rat_atom {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_rat_atom g_nodes_dim_rat_atom[] = {
   { 1, 1003, -1, 1, g_code_dim_rat_atom_0, (int)(sizeof(g_code_dim_rat_atom_0)/sizeof(g_code_dim_rat_atom_0[0])), -1, nullptr },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 16, "<dim_rat_expr>" },
+  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
 };
 
@@ -450,7 +450,7 @@ int BucharParser::parse_dim_rat_atom() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 16: mr = this->parse_dim_rat_expr(); break;
+          case 14: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -522,19 +522,19 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_expr_2[] = {
 }
 };
 struct _Node_dim_rat_expr {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_rat_expr g_nodes_dim_rat_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 18, "<dim_rat_term>" },
-  { 2, 0, 2, 3, nullptr, 0, 12, "<dim_rat_add_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 18, "<dim_rat_term>" },
+  { 2, 0, 1, -1, nullptr, 0, 16, "<dim_rat_term>" },
+  { 2, 0, 2, 3, nullptr, 0, 10, "<dim_rat_add_op>" },
+  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 16, "<dim_rat_term>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -570,8 +570,8 @@ int BucharParser::parse_dim_rat_expr() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 18: mr = this->parse_dim_rat_term(); break;
-          case 12: mr = this->parse_dim_rat_add_op(); break;
+          case 16: mr = this->parse_dim_rat_term(); break;
+          case 10: mr = this->parse_dim_rat_add_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -635,19 +635,19 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_unary_1[] = {
 }
 };
 struct _Node_dim_rat_unary {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_rat_unary g_nodes_dim_rat_unary[] = {
   { 1, 2004, 1, 2, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 11, "<dim_rat_atom>" },
-  { 2, 0, -1, -1, nullptr, 0, 11, "<dim_rat_atom>" },
+  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 9, "<dim_rat_atom>" },
+  { 2, 0, -1, -1, nullptr, 0, 9, "<dim_rat_atom>" },
 };
 
 int BucharParser::parse_dim_rat_unary() {
@@ -682,7 +682,7 @@ int BucharParser::parse_dim_rat_unary() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_dim_rat_atom(); break;
+          case 9: mr = this->parse_dim_rat_atom(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -756,14 +756,14 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_add_op_1[] = {
 }
 };
 struct _Node_dim_rat_add_op {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_rat_add_op g_nodes_dim_rat_add_op[] = {
   { 1, 2005, -1, 1, g_code_dim_rat_add_op_0, (int)(sizeof(g_code_dim_rat_add_op_0)/sizeof(g_code_dim_rat_add_op_0[0])), -1, "'+'" },
@@ -873,19 +873,19 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_term_2[] = {
 }
 };
 struct _Node_dim_rat_term {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_rat_term g_nodes_dim_rat_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 13, "<dim_rat_unary>" },
+  { 2, 0, 1, -1, nullptr, 0, 11, "<dim_rat_unary>" },
   { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 13, "<dim_rat_unary>" },
+  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 11, "<dim_rat_unary>" },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
 };
 
@@ -921,7 +921,7 @@ int BucharParser::parse_dim_rat_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 13: mr = this->parse_dim_rat_unary(); break;
+          case 11: mr = this->parse_dim_rat_unary(); break;
           case 8: mr = this->parse_dim_mul_op(); break;
           default: mr = 1; break;
         }
@@ -1100,19 +1100,19 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_neg_rhs_3[] = {
 }
 };
 struct _Node_dim_pow_neg_rhs {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_pow_neg_rhs g_nodes_dim_pow_neg_rhs[] = {
   { 1, 1003, -1, 1, g_code_dim_pow_neg_rhs_0, (int)(sizeof(g_code_dim_pow_neg_rhs_0)/sizeof(g_code_dim_pow_neg_rhs_0[0])), -1, nullptr },
   { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 16, "<dim_rat_expr>" },
+  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, g_code_dim_pow_neg_rhs_3, (int)(sizeof(g_code_dim_pow_neg_rhs_3)/sizeof(g_code_dim_pow_neg_rhs_3[0])), -1, "')'" },
 };
 
@@ -1148,7 +1148,7 @@ int BucharParser::parse_dim_pow_neg_rhs() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 16: mr = this->parse_dim_rat_expr(); break;
+          case 14: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1278,21 +1278,21 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_rhs_5[] = {
 }
 };
 struct _Node_dim_pow_rhs {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_pow_rhs g_nodes_dim_pow_rhs[] = {
   { 1, 1003, -1, 1, g_code_dim_pow_rhs_0, (int)(sizeof(g_code_dim_pow_rhs_0)/sizeof(g_code_dim_pow_rhs_0[0])), -1, nullptr },
   { 1, 2004, 2, 3, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, nullptr, 0, 20, "<dim_pow_neg_rhs>" },
+  { 2, 0, -1, -1, nullptr, 0, 19, "<dim_pow_neg_rhs>" },
   { 1, 2000, 4, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 5, -1, nullptr, 0, 16, "<dim_rat_expr>" },
+  { 2, 0, 5, -1, nullptr, 0, 14, "<dim_rat_expr>" },
   { 1, 2001, -1, -1, g_code_dim_pow_rhs_5, (int)(sizeof(g_code_dim_pow_rhs_5)/sizeof(g_code_dim_pow_rhs_5[0])), -1, "')'" },
 };
 
@@ -1328,8 +1328,8 @@ int BucharParser::parse_dim_pow_rhs() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 20: mr = this->parse_dim_pow_neg_rhs(); break;
-          case 16: mr = this->parse_dim_rat_expr(); break;
+          case 19: mr = this->parse_dim_pow_neg_rhs(); break;
+          case 14: mr = this->parse_dim_rat_expr(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -1351,14 +1351,14 @@ int BucharParser::parse_dim_pow_rhs() {
 }
 
 struct _Node_dim_power {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
 };
 static const _Node_dim_power g_nodes_dim_power[] = {
   { 2, 0, 1, -1, nullptr, 0, 3, "<dim_atom>" },

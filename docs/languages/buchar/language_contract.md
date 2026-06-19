@@ -143,7 +143,7 @@ Using `=` with an undeclared name is a compile error.
 | `uint64` | `i64` | 64-bit unsigned | |
 | `float` | `f64` | 64-bit IEEE 754 | Default floating point |
 | `string` | `i8*` (ARC) | — | First-class, ARC-managed (same model as PASCALLI) |
-| `string[N]` | inline aggregate | `N` payload bytes | Fixed-capacity mutable byte string; planned milestone |
+| `string[N]` | inline aggregate | `N` payload bytes | Frontend and semantic contract implemented; lowering pending |
 | physical quantity | `f64` | — | Dimension-checked scalar; see Section 6 |
 
 **Coercion rules:**
@@ -152,7 +152,7 @@ Using `=` with an undeclared name is a compile error.
 - `float` and physical quantity types are distinct in the semantic layer; both
   are `f64` in BIR.
 
-### Fixed-capacity strings (planned milestone)
+### Fixed-capacity strings
 
 `string[N]` is a distinct, statically sized string type. `N` is a positive
 compile-time integer capacity measured in bytes. The maximum payload capacity is

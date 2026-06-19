@@ -1,0 +1,5 @@
+type Entry = record:
+    name: string[3];
+::
+
+let entry: Entry = Entry(name="four");
