@@ -8,6 +8,8 @@
 #define BUCLE_SEM_TYPE_HPP
 
 #include <bucle/compiler/sem/rational.hpp>
+#include <cstdint>
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -28,6 +30,9 @@ enum class TypeKind {
   Real,
   Boolean,
   String,
+  // FixedString: inline mutable byte string. fixedStringCapacity is the maximum
+  // payload length; storage reserves one additional byte for the terminator.
+  FixedString,
   Array,
   Record,
   Pointer,
@@ -61,6 +66,8 @@ struct Type {
   // One entry per parameter position (for Proc/Func types).
   // For Function, does NOT include the return-type position (params[0]).
   std::vector<ParamMode> paramModes;
+  // Fixed-string payload capacity in bytes. Valid iff kind == TypeKind::FixedString.
+  std::uint32_t fixedStringCapacity = 0;
   // Array-specific fields (valid iff kind == TypeKind::Array)
   long long lowBound = 0;
   long long highBound = 0;
@@ -91,6 +98,9 @@ struct Type {
   // Empty for non-StaticArray types. params[0] = element type.
   std::vector<long long> arrayDims;
 };
+
+inline constexpr std::uint32_t kMaxFixedStringCapacity =
+    std::numeric_limits<std::uint32_t>::max() - 1U;
 
 } // namespace bucle::sem
 

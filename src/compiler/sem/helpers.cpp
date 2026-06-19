@@ -8,6 +8,8 @@
 
 #include <bucle/compiler/sem/names.hpp>
 
+#include <algorithm>
+
 namespace bucle::sem::helpers {
 namespace {
 
@@ -77,6 +79,181 @@ Type* ensureBuiltinType(Context& sem, const std::string& name) {
     if (type && type->kind == kind && type->name == name) return type.get();
   }
   return sem.createType(kind, name);
+}
+
+bool validateFixedStringCapacity(std::int64_t capacity, std::string* error) {
+  if (capacity < 1) {
+    if (error) *error = "fixed-string capacity must be at least 1 byte";
+    return false;
+  }
+  if (static_cast<std::uint64_t>(capacity) > kMaxFixedStringCapacity) {
+    if (error) {
+      *error = "fixed-string capacity exceeds the maximum of "
+             + std::to_string(kMaxFixedStringCapacity) + " bytes";
+    }
+    return false;
+  }
+  if (error) error->clear();
+  return true;
+}
+
+Type* ensureFixedStringType(Context& sem,
+                            std::int64_t capacity,
+                            std::string* error) {
+  if (!validateFixedStringCapacity(capacity, error)) return nullptr;
+  const auto fixedCapacity = static_cast<std::uint32_t>(capacity);
+  for (const auto& type : sem.types) {
+    if (type && type->kind == TypeKind::FixedString
+        && type->fixedStringCapacity == fixedCapacity)
+      return type.get();
+  }
+  auto* type = sem.createType(
+      TypeKind::FixedString, "string[" + std::to_string(fixedCapacity) + "]");
+  type->fixedStringCapacity = fixedCapacity;
+  if (error) error->clear();
+  return type;
+}
+
+bool isStringLike(const Type* type) {
+  return type && (type->kind == TypeKind::String
+                  || type->kind == TypeKind::FixedString);
+}
+
+bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
+  if (lhs == rhs) return true;
+  if (!lhs || !rhs || lhs->kind != rhs->kind) return false;
+
+  const auto paramsEquivalent = [&]() {
+    if (lhs->params.size() != rhs->params.size()) return false;
+    for (std::size_t i = 0; i < lhs->params.size(); ++i) {
+      if (!areTypesStructurallyEquivalent(lhs->params[i], rhs->params[i]))
+        return false;
+    }
+    return true;
+  };
+
+  switch (lhs->kind) {
+    case TypeKind::FixedString:
+      return lhs->fixedStringCapacity == rhs->fixedStringCapacity;
+    case TypeKind::Array:
+      return lhs->lowBound == rhs->lowBound
+          && lhs->highBound == rhs->highBound
+          && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
+    case TypeKind::StaticArray:
+      return lhs->arrayDims == rhs->arrayDims && paramsEquivalent();
+    case TypeKind::Record:
+      if (lhs->fieldNames != rhs->fieldNames
+          || lhs->fieldTypes.size() != rhs->fieldTypes.size())
+        return false;
+      for (std::size_t i = 0; i < lhs->fieldTypes.size(); ++i) {
+        if (!areTypesStructurallyEquivalent(lhs->fieldTypes[i], rhs->fieldTypes[i]))
+          return false;
+      }
+      return true;
+    case TypeKind::Pointer:
+      return areTypesStructurallyEquivalent(lhs->pointeeType, rhs->pointeeType);
+    case TypeKind::Enum:
+      return lhs->enumValues == rhs->enumValues;
+    case TypeKind::Subrange:
+      return lhs->subrangeLow == rhs->subrangeLow
+          && lhs->subrangeHigh == rhs->subrangeHigh
+          && areTypesStructurallyEquivalent(lhs->subrangeBase, rhs->subrangeBase);
+    case TypeKind::Set:
+      return lhs->lowBound == rhs->lowBound
+          && lhs->highBound == rhs->highBound
+          && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
+    case TypeKind::Procedure:
+    case TypeKind::Function:
+      return lhs->paramModes == rhs->paramModes && paramsEquivalent();
+    case TypeKind::Tuple:
+    case TypeKind::Expression:
+      return paramsEquivalent();
+    case TypeKind::PhysicalQuantity:
+      return lhs->dimVec == rhs->dimVec
+          && lhs->scale == rhs->scale
+          && lhs->arraySize == rhs->arraySize;
+    case TypeKind::UserDefined:
+    case TypeKind::SymbolicExpr:
+      return lhs->name == rhs->name && paramsEquivalent();
+    case TypeKind::Error:
+    case TypeKind::Void:
+    case TypeKind::Integer:
+    case TypeKind::Real:
+    case TypeKind::Boolean:
+    case TypeKind::String:
+    case TypeKind::Char:
+    case TypeKind::Byte:
+    case TypeKind::Shortint:
+    case TypeKind::Word:
+    case TypeKind::Longword:
+      return true;
+  }
+  return false;
+}
+
+bool isAddressOnly(const Type* type) {
+  if (!type) return false;
+  switch (type->kind) {
+    case TypeKind::FixedString:
+    case TypeKind::Array:
+    case TypeKind::StaticArray:
+    case TypeKind::Set:
+      return true;
+    case TypeKind::Record:
+      return std::any_of(type->fieldTypes.begin(), type->fieldTypes.end(),
+                         [](const Type* field) { return isAddressOnly(field); });
+    case TypeKind::Tuple:
+      return std::any_of(type->params.begin(), type->params.end(),
+                         [](const Type* element) { return isAddressOnly(element); });
+    default:
+      return false;
+  }
+}
+
+bool isTriviallyCopyable(const Type* type) {
+  if (!type) return false;
+  switch (type->kind) {
+    case TypeKind::Error:
+    case TypeKind::Void:
+    case TypeKind::String:
+    case TypeKind::SymbolicExpr:
+    case TypeKind::Expression:
+    case TypeKind::UserDefined:
+      return false;
+    case TypeKind::Array:
+      return isTriviallyCopyable(type->elementType);
+    case TypeKind::StaticArray:
+      return !type->params.empty() && isTriviallyCopyable(type->params.front());
+    case TypeKind::Record:
+      return std::all_of(type->fieldTypes.begin(), type->fieldTypes.end(),
+                         [](const Type* field) { return isTriviallyCopyable(field); });
+    case TypeKind::Tuple:
+      return std::all_of(type->params.begin(), type->params.end(),
+                         [](const Type* element) { return isTriviallyCopyable(element); });
+    default:
+      return true;
+  }
+}
+
+bool needsDrop(const Type* type) {
+  if (!type) return false;
+  switch (type->kind) {
+    case TypeKind::String:
+      return true;
+    case TypeKind::Array:
+      return needsDrop(type->elementType);
+    case TypeKind::StaticArray:
+      return !type->params.empty() && needsDrop(type->params.front());
+    case TypeKind::Record:
+      return std::any_of(type->fieldTypes.begin(), type->fieldTypes.end(),
+                         [](const Type* field) { return needsDrop(field); });
+    case TypeKind::Tuple:
+    case TypeKind::UserDefined:
+      return std::any_of(type->params.begin(), type->params.end(),
+                         [](const Type* element) { return needsDrop(element); });
+    default:
+      return false;
+  }
 }
 
 const Scope* scopeByOwner(const Context& sem,

@@ -143,6 +143,7 @@ Using `=` with an undeclared name is a compile error.
 | `uint64` | `i64` | 64-bit unsigned | |
 | `float` | `f64` | 64-bit IEEE 754 | Default floating point |
 | `string` | `i8*` (ARC) | — | First-class, ARC-managed (same model as PASCALLI) |
+| `string[N]` | inline aggregate | `N` payload bytes | Fixed-capacity mutable byte string; planned milestone |
 | physical quantity | `f64` | — | Dimension-checked scalar; see Section 6 |
 
 **Coercion rules:**
@@ -150,6 +151,68 @@ Using `=` with an undeclared name is a compile error.
 - The reverse (`int → bool`) requires an explicit comparison: `x != 0`.
 - `float` and physical quantity types are distinct in the semantic layer; both
   are `f64` in BIR.
+
+### Fixed-capacity strings (planned milestone)
+
+`string[N]` is a distinct, statically sized string type. `N` is a positive
+compile-time integer capacity measured in bytes. The maximum payload capacity is
+`2^32 - 2`; one additional byte is reserved for the terminating zero. The
+canonical inline representation is:
+
+```text
+{ uint32 length; byte data[N + 1]; }
+```
+
+The payload, length, and terminator are stored directly in the containing
+object. A local `string[N]` therefore uses stack storage, a record field is
+embedded in the record, and an array element is embedded in the array element
+layout. Module-level fixed strings use inline static storage. The compiler must
+diagnose a local stack frame that exceeds the target's supported implementation
+limit even when every individual fixed-string capacity is type-valid.
+
+Fixed strings are mutable values, subject to the mutability of their binding.
+An uninitialised mutable declaration starts as the empty string:
+
+```buchar
+type IDName = string[512];
+var name: IDName;
+```
+
+ARC `string` and `string[N]` are assignment-compatible. Assignment between any
+two string representations copies `length + payload + terminator` and never
+copies unused fixed capacity. Assignment to ARC `string` allocates an ARC string
+when required. Assignment to `string[N]` checks the destination capacity.
+Different fixed capacities are assignment-compatible under the same checked-copy
+rule.
+
+Overflow policy is strict:
+
+- an overflow provable at compile time is a compile error;
+- an overflow dependent on runtime data reports a fixed-string capacity error
+  and terminates execution;
+- fixed-string operations never truncate silently.
+
+Existing string operations apply to both ARC and fixed strings. `Length`,
+comparison, `Pos`, `Insert`, and `Delete` operate on the existing representation
+without conversion. Unconstrained `Concat` and `Copy` expressions return ARC
+`string`; assignment or initialisation then performs the checked conversion to
+`string[N]`. A compiler optimisation may write such a result directly into a
+fixed destination, but it must preserve the same observable overflow behavior.
+
+The default fixed-string parameter is an immutable borrow:
+
+```buchar
+def inspect(name: string[512])       # immutable borrow; default milestone
+def modify(var name: string[512])   # mutable reference; later milestone
+def consume(copy name: string[512]) # independent local copy; later milestone
+```
+
+The default form passes an address without copying and forbids mutation and
+escape beyond the call. `var` passes a mutable reference to caller storage.
+`copy` creates independent local storage and copies `length + payload +
+terminator`. Fixed-string return types have value semantics and use a hidden
+destination (`sret`-style) ABI rather than returning the inline aggregate in
+registers.
 
 ---
 

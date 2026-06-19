@@ -84,6 +84,7 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Real: return "Real";
     case TypeKind::Boolean: return "Boolean";
     case TypeKind::String: return "String";
+    case TypeKind::FixedString: return "FixedString";
     case TypeKind::Array: return "Array";
     case TypeKind::Record:   return "Record";
     case TypeKind::Pointer:  return "Pointer";
@@ -248,6 +249,8 @@ void print(const Context& sem,
       }
       os << "]";
     }
+    if (type->kind == TypeKind::FixedString)
+      os << " capacity=" << type->fixedStringCapacity;
     os << '\n';
   }
 

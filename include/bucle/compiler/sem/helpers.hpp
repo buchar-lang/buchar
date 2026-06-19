@@ -10,6 +10,7 @@
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/package.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,34 @@ namespace bucle { namespace ast { class BaseASTNode; } }
 namespace bucle::sem::helpers {
 
 Type* ensureBuiltinType(Context& sem, const std::string& name);
+
+// Validate a fixed-string payload capacity. The valid inclusive range is
+// [1, kMaxFixedStringCapacity]. On failure, error receives a stable diagnostic.
+bool validateFixedStringCapacity(std::int64_t capacity,
+                                 std::string* error = nullptr);
+
+// Find or create the canonical fixed-string type for capacity bytes.
+// Returns nullptr and sets error when capacity is outside the valid range.
+Type* ensureFixedStringType(Context& sem,
+                            std::int64_t capacity,
+                            std::string* error = nullptr);
+
+// True for the ARC-managed String kind and the inline FixedString kind.
+bool isStringLike(const Type* type);
+
+// Exact structural equivalence. Fixed strings are equivalent only when their
+// capacities match; assignment compatibility across capacities is a separate
+// language rule.
+bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs);
+
+// Address-only types must be represented by storage addresses during lowering.
+bool isAddressOnly(const Type* type);
+
+// True when a raw byte copy preserves the complete value and ownership state.
+bool isTriviallyCopyable(const Type* type);
+
+// True when destroying the value must release owned runtime resources.
+bool needsDrop(const Type* type);
 
 const Scope* scopeByOwner(const Context& sem,
                           const ::bucle::ast::BaseASTNode* owner);
