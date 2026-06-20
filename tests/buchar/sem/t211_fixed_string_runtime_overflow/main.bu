@@ -1,0 +1,3 @@
+var source: string = "overflow";
+var destination: string[3] = source;
+

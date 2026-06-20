@@ -29,9 +29,10 @@ This page summarizes the current state from the language tree and tests. Treat
   are covered by the harness; broader slicing/view semantics remain future work.
 * Dynamic arrays, lists, and sets: type nodes and constructor syntax exist, but
   runtime behavior is limited.
-* Fixed strings: frontend and semantic support is complete through FS-3; inline
-  storage lowering, checked runtime copies, and representation-neutral builtins
-  remain in FS-4 and FS-5.
+* Fixed strings: inline local storage, literal/default initialization, checked
+  fixed/fixed and ARC/fixed conversion, assignment, and immutable borrowed
+  parameters are implemented through FS-4. Representation-neutral builtins,
+  aggregate/global coverage, and return ABI work remain in FS-5 through FS-7.
 * Symbolic operations: AST and grammar nodes exist; full Symbolic VM elimination
   before lowering is not complete.
 * Unit conversion support covers the current stdlib systems and tested

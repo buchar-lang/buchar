@@ -98,6 +98,15 @@ ValueId Builder::const_i64(long long v) {
   return emit(std::move(I)).id;
 }
 
+ValueId Builder::const_int(Type* integerTy, long long v) {
+  Instr I;
+  I.op = Op::ConstI64;
+  I.hasResult = true;
+  I.ty = integerTy;
+  I.immI64 = v;
+  return emit(std::move(I)).id;
+}
+
 ValueId Builder::const_i1(bool v) {
   Instr I;
   I.op = Op::ConstI64;

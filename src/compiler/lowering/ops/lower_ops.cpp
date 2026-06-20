@@ -101,6 +101,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Boolean: return C.B.typeI1();
     case ::bucle::sem::TypeKind::Real:    return C.B.typeF64();
     case ::bucle::sem::TypeKind::String:  return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::FixedString:
+      return C.B.typeFixedString(ty->fixedStringCapacity);
     case ::bucle::sem::TypeKind::Record: {
       std::vector<Type*> fieldBirTypes;
       fieldBirTypes.reserve(ty->fieldTypes.size());
@@ -219,6 +221,16 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());
     ValueId slot = C.B.alloca_ty(strPtrTy);
     C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));
+    C.slots[sym] = slot;
+  } else if (ty && ty->kind == ::bucle::sem::TypeKind::FixedString) {
+    Type* fixedTy = bir_type(C, ty);
+    ValueId slot = C.B.alloca_ty(fixedTy);
+    ValueId lengthPtr = C.B.gep_struct(fixedTy, slot, 0);
+    C.B.store_ty(C.B.typeI32(), lengthPtr, C.B.const_int(C.B.typeI32(), 0));
+    Type* dataTy = fixedTy->params[1];
+    ValueId dataPtr = C.B.gep_struct(fixedTy, slot, 1);
+    ValueId firstByte = C.B.gep_array(dataTy, dataPtr, C.B.const_i64(0));
+    C.B.store_ty(C.B.typeI8(), firstByte, C.B.const_int(C.B.typeI8(), 0));
     C.slots[sym] = slot;
   } else {
     C.slots[sym] = C.B.alloca_ty(bir_type(C, ty));
@@ -669,6 +681,18 @@ void impl_load_symbol_value(LoweringContext& C,
       C.addr[&node] = slot;
     else
       C.val[&node] = slot;
+    return;
+  }
+
+  if (sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::FixedString) {
+    std::string role;
+    node.getFieldStr(roleField, role);
+    ensure_slot(C, sym);
+    ValueId slot = slot_for(C, sym);
+    if (slot == kNoValue) return;
+    if (role == addrRole) C.addr[&node] = slot;
+    else C.val[&node] = slot;
     return;
   }
 
@@ -1548,11 +1572,58 @@ void impl_lower_field_access(LoweringContext& C,
   }
 }
 
+bool impl_initialize_fixed_string(
+    LoweringContext& C,
+    ValueId destination,
+    const ::bucle::sem::Type* destinationType,
+    const ::bucle::ast::BaseASTNode* sourceNode,
+    const std::string& fixedInitLiteralFn,
+    const std::string& fixedCopyFn,
+    const std::string& arcToFixedFn) {
+  if (!destinationType || destinationType->kind != ::bucle::sem::TypeKind::FixedString)
+    return false;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ValueId capacity = C.B.const_i64(destinationType->fixedStringCapacity);
+  std::string typeName;
+  if (sourceNode)
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(sourceNode->nodeTypeId(), typeName);
+
+  if (!sourceNode || typeName.find("StringLiteralASTNode") != std::string::npos) {
+    if (fixedInitLiteralFn.empty()) return true;
+    std::string text;
+    if (sourceNode) sourceNode->getFieldStr("text", text);
+    Function* fn = ensure_fn(C, fixedInitLiteralFn, C.B.typeVoid(),
+                             {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+    C.B.call(*fn, {destination, capacity, C.B.const_cstr(text),
+                   C.B.const_i64(static_cast<long long>(text.size()))}, C.B.typeVoid());
+    return true;
+  }
+
+  const auto* sourceType = resolved_type(C, sourceNode);
+  if (!C.val.count(sourceNode) && C.lowerExprCallback)
+    C.lowerExprCallback(sourceNode);
+  ValueId source = C.val.count(sourceNode) ? C.val[sourceNode] : kNoValue;
+  if (source == kNoValue) return true;
+  const bool sourceFixed = sourceType &&
+                           sourceType->kind == ::bucle::sem::TypeKind::FixedString;
+  const std::string& fnName = sourceFixed ? fixedCopyFn : arcToFixedFn;
+  if (fnName.empty()) return true;
+  Function* fn = ensure_fn(C, fnName, C.B.typeVoid(),
+                           {ptrTy, C.B.typeI64(), ptrTy});
+  C.B.call(*fn, {destination, capacity, source}, C.B.typeVoid());
+  return true;
+}
+
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
                        const std::string& rhsField,
-                       const std::string& setFillRangeFn) {
+                       const std::string& setFillRangeFn,
+                       const std::string& fixedInitLiteralFn,
+                       const std::string& fixedCopyFn,
+                       const std::string& arcToFixedFn,
+                       const std::string& fixedToArcFn) {
   const auto* rhsNode = child_field(node, rhsField);
   const auto* lhsNode = child_field(node, lhsField);
   if (!lhsNode || !rhsNode) return;
@@ -1653,6 +1724,13 @@ void impl_lower_assign(LoweringContext& C,
   }
   if (addrV == kNoValue) return;
 
+  const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
+  if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
+    storeSemTy = C.resultType;
+  if (impl_initialize_fixed_string(C, addrV, storeSemTy, rhsNode,
+                                   fixedInitLiteralFn, fixedCopyFn, arcToFixedFn))
+    return;
+
   ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;
 
   // Set literal fallback: if RHS was not lowered (dynamic path — hook dispatch may
@@ -1703,14 +1781,19 @@ void impl_lower_assign(LoweringContext& C,
   // Store type: use return type for the function result-variable pattern
   // (FuncName := value inside the function body), since lhsSym->declaredType
   // is TypeKind::Function (the function's own type) rather than the return type.
-  const auto* storeSemTy = lhsSym ? lhsSym->declaredType : resolved_type(C, lhsNode);
-  if (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function && C.resultType)
-    storeSemTy = C.resultType;
   // String assignment (L1b ARC): retain new first (safe against s := s), then
   // release old, then store. Uses Op::ArcRetain / Op::ArcRelease BIR ops (B0-2).
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::String) {
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-    ValueId retainedV = C.B.arc_retain(rhsV);
+    const auto* rhsSemTy = resolved_type(C, rhsNode);
+    bool convertedFromFixed = false;
+    if (rhsSemTy && rhsSemTy->kind == ::bucle::sem::TypeKind::FixedString &&
+        !fixedToArcFn.empty()) {
+      Function* fn = ensure_fn(C, fixedToArcFn, strPtrTy, {strPtrTy});
+      rhsV = C.B.call(*fn, {rhsV}, strPtrTy);
+      convertedFromFixed = true;
+    }
+    ValueId retainedV = convertedFromFixed ? rhsV : C.B.arc_retain(rhsV);
     ValueId oldV      = C.B.load_ty(strPtrTy, addrV);
     C.B.arc_release(oldV);
     C.B.store_ty(strPtrTy, addrV, retainedV);

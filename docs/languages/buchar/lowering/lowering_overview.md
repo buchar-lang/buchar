@@ -24,6 +24,12 @@ sequences, tuple literals, tuple unpacking, augmented assignment, match/case,
 static-array indexing, record construction, member/dot specifiers, and current
 quantity/unit scopes.
 
+Fixed strings lower as address-only inline `{ i32 length, [N+1 x i8] data }`
+aggregates. Shared assignment lowering selects destination-aware literal,
+fixed/fixed, ARC/fixed, and fixed/ARC conversion helpers using BUCHAR runtime
+names supplied by `buchar_lower.json`. Default fixed-string parameters are
+immutable borrowed addresses and do not copy or participate in ARC cleanup.
+
 Several AST forms are intentionally mapped to BUCHAR no-op lowering while their
 full semantics are developed: collection type nodes, type-only declarations,
 semantic-only unit/dimension declarations, symbolic declarations, and some

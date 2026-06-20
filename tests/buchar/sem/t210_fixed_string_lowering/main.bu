@@ -1,0 +1,19 @@
+var literal: string[8] = "abc";
+var wider: string[16] = literal;
+var arc_from_fixed: string = wider;
+print(arc_from_fixed);
+
+var arc_source: string = "xy";
+var fixed_from_arc: string[4] = arc_source;
+var round_trip: string = fixed_from_arc;
+print(round_trip);
+
+var assigned: string[8] = "seed";
+assigned = arc_source;
+wider = assigned;
+arc_from_fixed = wider;
+print(arc_from_fixed);
+
+var empty: string[3];
+var empty_arc: string = empty;
+print(empty_arc);

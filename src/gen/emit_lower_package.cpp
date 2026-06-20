@@ -634,7 +634,15 @@ void emit_lower_step_body(std::ostringstream& os,
     os << I << NS << "impl_lower_assign(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""))    << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""));
+    if (A.contains("fixedInitLiteralFn") || A.contains("fixedCopyFn") ||
+        A.contains("arcToFixedFn") || A.contains("fixedToArcFn")) {
+      os << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedInitLiteralFn", ""))
+         << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn", ""))
+         << ", " << ::bucle::gen::cxx_string_literal(A.value("arcToFixedFn", ""))
+         << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedToArcFn", ""));
+    }
+    os << ");\n";
     return;
   }
 

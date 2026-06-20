@@ -134,7 +134,20 @@ void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
                        const std::string& rhsField,
-                       const std::string& setFillRangeFn);
+                       const std::string& setFillRangeFn,
+                       const std::string& fixedInitLiteralFn = "",
+                       const std::string& fixedCopyFn = "",
+                       const std::string& arcToFixedFn = "",
+                       const std::string& fixedToArcFn = "");
+
+bool impl_initialize_fixed_string(
+    LoweringContext& C,
+    ::bucle::bir::ValueId destination,
+    const ::bucle::sem::Type* destinationType,
+    const ::bucle::ast::BaseASTNode* sourceNode,
+    const std::string& fixedInitLiteralFn,
+    const std::string& fixedCopyFn,
+    const std::string& arcToFixedFn);
 
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,

@@ -28,6 +28,8 @@ EXE_TIMEOUT = 5
 EXPECTED_ERROR = "expected.error.txt"
 EXPECTED_STDOUT = "expected.stdout.txt"
 EXPECT_ERROR_MARKER = "expect_error"
+EXPECTED_RUNTIME_ERROR = "expected.runtime_error.txt"
+EXPECT_RUNTIME_ERROR_MARKER = "expect_runtime_error"
 
 
 def discover_cases(pattern: str | None):
@@ -104,10 +106,21 @@ def compile_and_run(case_dir: pathlib.Path, mode: str) -> tuple:
         return True, "", True
 
 
+def compile_and_run_expected_error(case_dir: pathlib.Path, mode: str) -> tuple[int, str]:
+    rc, compile_log, out_dir = compile_case(case_dir, mode)
+    if rc != 0:
+        return 0, compile_log
+    exe = out_dir / "main.exe"
+    run = subprocess.run([str(exe)], cwd=ROOT, capture_output=True, text=True,
+                         timeout=EXE_TIMEOUT)
+    return run.returncode, norm_text(run.stdout + run.stderr)
+
+
 def run_case(case_dir: pathlib.Path, write_golden: bool) -> bool:
     name         = case_dir.name
     compile_only = (case_dir / "compile_only").exists()
     expect_error = is_expected_error_case(case_dir)
+    expect_runtime_error = (case_dir / EXPECT_RUNTIME_ERROR_MARKER).exists()
 
     if expect_error:
         rc_h, log_h, _ = compile_case(case_dir, "hardcoded")
@@ -140,6 +153,24 @@ def run_case(case_dir: pathlib.Path, write_golden: bool) -> bool:
             return False
 
         print(f"[OK]   {name} (expected-error)"); return True
+
+    if expect_runtime_error:
+        rc_h, log_h = compile_and_run_expected_error(case_dir, "hardcoded")
+        rc_d, log_d = compile_and_run_expected_error(case_dir, "dynamic")
+        if rc_h == 0 or rc_d == 0:
+            print(f"[FAIL] {name}: expected nonzero runtime exit"); return False
+        if rc_h != rc_d or log_h != log_d:
+            print(f"[FAIL] {name}: hardcoded runtime error != dynamic runtime error")
+            return False
+        golden = case_dir / EXPECTED_RUNTIME_ERROR
+        if write_golden:
+            write_text_file(golden, log_h)
+            print(f"[GOLDEN] {name} (expected-runtime-error)"); return True
+        if not golden.exists():
+            print(f"[SKIP] {name}: no {EXPECTED_RUNTIME_ERROR}"); return True
+        if log_h != norm_text(read_text_file(golden)):
+            print(f"[FAIL] {name}: runtime error differs from golden"); return False
+        print(f"[OK]   {name} (expected-runtime-error)"); return True
 
     ok_h, out_h, to_h = compile_and_run(case_dir, "hardcoded")
     ok_d, out_d, to_d = compile_and_run(case_dir, "dynamic")
