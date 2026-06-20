@@ -6,12 +6,19 @@ three things the two parsers must agree on exactly:
 
 1. the **entry points** where AST Assembler snippets (the `: { … }` blocks from a
    `.bgsyn` grammar) are executed;
-2. where the **`cut`** (commit) and **`recover`** (panic-mode recovery) nodes take
-   effect; and
+2. where the syntax-error-quality markers take effect — **`cut`** (commit),
+   **`recover`** (panic-mode recovery), and **`predict`** / **`predict!`**
+   (FIRST-set predictive dispatch); and
 3. how each parser **responds to a syntax error**.
 
+All four markers are behaviour-neutral for **correct** input: `cut` only changes a
+post-commit mismatch, `recover` only fires on a hard fail, and `predict`/`predict!`
+pick exactly the branch backtracking would (LL(1)). Their role is error-quality
+(localized, multi-error, "expected one of {…}" diagnostics) — `predict` also makes
+correct input parse faster by avoiding backtracking.
+
 The grammar meta-language itself (terminals, nonterminals, placeholders, groups,
-`empty`, `cut`, `recover`) is documented in
+`empty`, `cut`, `recover`, `predict` / `predict!`) is documented in
 `docs/references/frontend/bucle_grammar.md`. The AST Assembler opcodes are in
 `docs/references/frontend/ast_assembler_instruction_set.md`.
 
@@ -20,6 +27,8 @@ The grammar meta-language itself (terminals, nonterminals, placeholders, groups,
 * `src/compiler/frontend/parser/code_parser.cpp` — dynamic `CodeParser`
 * `include/bucle/compiler/frontend/parser/code_parser.hpp`
 * `src/compiler/frontend/syntax/syntax_kernel.hpp` — `TNode` / `TRule` model
+* `src/compiler/frontend/syntax/predict_dispatch.{hpp,cpp}` — shared FIRST/predict
+  solver (`compute_first_tables`, `analyze_predict_fork`) used by both parsers
 * `src/gen/parser_ir.cpp` / `include/bucle/gen/parser_ir.hpp` — `IRNode` flattening
 * `src/gen/emit_parser_rules.cpp` — hardcoded parser emitter
 * `src/gen/templates/parser/scaffold_class.tpl` — generated parser class members
@@ -30,12 +39,17 @@ The grammar meta-language itself (terminals, nonterminals, placeholders, groups,
 Both parsers consume the **same** grammar model. The dynamic parser walks the
 `syntax::TNode` / `TRule` graph directly. The hardcoded parser walks an `IRNode`
 flattening of that same graph, produced by `build_ir` and emitted as a compact
-per-rule node table. `cut` and `recover` are properties on `TNode`
-(`isCut()` / `isRecover()` / `recoverSet`), carried into `IRNode`
-(`Kind::Cut` / `Kind::Recover`). Because both parsers honour the same node
-properties, they inherit **identical accept/reject decisions and identical
-diagnostics (including multi-error sequences)** by construction. A divergence is a
-parity defect, not a cosmetic difference.
+per-rule node table. `cut`, `recover` and `predict` are properties on `TNode`
+(`isCut()` / `isRecover()` + `recoverSet` / `isPredict()` + `predictMandatory`),
+carried into `IRNode` (`Kind::Cut` / `Kind::Recover` / `Kind::Predict`). The
+predictive **dispatch plan** (per-branch FIRST sets, targets, ε-branch, and the
+rendered "expected one of {…}" message) is computed from the **same shared solver**
+in the `syntax` library (`predict_dispatch.{hpp,cpp}`, `analyze_predict_fork`) that
+both the IR builder and the dynamic parser call — so neither the dispatch nor the
+message text can diverge. Because both parsers honour the same node properties, they
+inherit **identical accept/reject decisions and identical diagnostics (including
+multi-error sequences)** by construction. A divergence is a parity defect, not a
+cosmetic difference.
 
 Every rule function returns a tri-state result:
 
@@ -75,8 +89,9 @@ parseCode(path):
 
 
 analyzeCode(rule, matchResult):
-    s         = rule.inputNode        # current node in this rule's graph
-    committed = false                 # set by a 'cut' node in THIS invocation (SYNERR-2)
+    s            = rule.inputNode     # current node in this rule's graph
+    committed    = false              # set by a 'cut' node in THIS invocation (SYNERR-2)
+    predictEntry = null               # node a 'predict' committed to (SYNERR-4b; suppress its sibling alt)
 
     # ── recovery handler state, installed by a 'recover(...)' node (SYNERR-3) ──
     hasRecover = false
@@ -106,6 +121,23 @@ analyzeCode(rule, matchResult):
             matchResult = 1
             runIR(s)
 
+        else if s.isPredict():        # 'predict' / 'predict!' — FIRST-set dispatch (SYNERR-4/4b)
+            runIR(s)
+            plan = predictPlanFor(s)  # cached; from the shared syntax solver (LL(1) verified)
+            chosen = branch whose FIRST set contains peek()   # else the ε branch, if any
+            if chosen exists:
+                if chosen is a token-matched branch:
+                    committed = true; predictEntry = chosen.head   # commit-after-predict
+                s = chosen.head; continue                          # jump straight to the branch
+            else:                     # no branch matches the lookahead
+                # PREDICT RESPONSE: mandatory fork ('predict!', or already committed)
+                # hard-fails with a sticky "expected one of {…}"; an optional fork
+                # ('predict') soft-fails so a list closer ('::') can end the list.
+                hard = committed or s.predictMandatory
+                recordExpectedOneOf(plan.message, sticky = hard)
+                matchResult = (hard ? -1 : 0)
+                return
+
         else if s.isEpsilon():        # 'empty' — match without consuming
             matchResult = 1
             runIR(s)                  # ENTRY POINT: snippet runs iff the empty path is chosen
@@ -124,6 +156,12 @@ analyzeCode(rule, matchResult):
                 matchResult = 0
 
         # ── FOLLOW THE RESULT ────────────────────────────────────────────────
+        # PREDICT RESPONSE (SYNERR-4b): a predicted branch that soft-failed must NOT
+        # backtrack to its siblings — promote to a hard fail so its deep error
+        # localizes here (and is caught by an enclosing recover) instead of being
+        # misattributed to the last sibling.
+        if matchResult == 0 and s == predictEntry: matchResult = -1
+
         if matchResult == 0:                            # soft fail
             if committed and s.altNode is null:
                 # CUT RESPONSE: we are past a cut and have no local alternative.
@@ -162,6 +200,10 @@ recoverable).
 * **`-1` reaches a `recover` boundary:** emit the pinned error immediately, discard
   the partial AST, skip to the next sync token, and resume — **many errors per
   compile** instead of aborting at the first.
+* **`predict` selects a branch:** jump straight to it (no backtracking) and commit;
+  an internal failure of that branch localizes there (sibling alts are suppressed).
+* **`predict!` with no matching branch:** sticky `expected one of {…}` localized at
+  the token (plain `predict` instead soft-fails so an optional list ends cleanly).
 
 ---
 
@@ -176,9 +218,14 @@ function driving a compact, per-rule **node table**.
 * **One function per rule.** `parse_<rule>()` returns the same tri-state
   `1 / 0 / -1` as the dynamic walk.
 * **Node table, not a pointer graph.** Each `IRNode` becomes a row
-  `{ kind, termId, next, alt, code, codeLen, calleeTag, expected, syncSet, syncLen }`.
-  `kind` is `0=Epsilon, 1=Terminal, 2=Nonterminal, 3=Cut, 4=Recover`. `next`/`alt`
-  are **indices** into the same table (the success and alternative edges).
+  `{ kind, termId, next, alt, code, codeLen, calleeTag, expected, syncSet, syncLen,
+  predPairs, predPairCount, predEps, predMsg, predMand }`. `kind` is
+  `0=Epsilon, 1=Terminal, 2=Nonterminal, 3=Cut, 4=Recover, 5=Predict`. `next`/`alt`
+  are **indices** into the same table (the success and alternative edges); a Predict
+  row carries a flattened `{token, target}` dispatch array (`predPairs`), an optional
+  ε-branch target (`predEps`), the rendered "expected one of {…}" message (`predMsg`),
+  and `predMand` (1 for `predict!`). A non-LL(1) `predict` fork is a build-time
+  `#error` (the dynamic parser rejects the same fork at init — parity).
 * **A state machine over `int s`.** The body is `for(;;) switch(N.kind)` with
   `s` the current row index; `s = N.next` follows success, `s = N.alt` follows the
   alternative, `s < 0` means "end of rule, return 1".
@@ -198,6 +245,8 @@ equivalent of `runIR`. The **timing matches the dynamic parser exactly**:
 case Epsilon:     execute code, then s = next            # snippet on the empty path
 case Cut:         committed = true; execute code; s = next
 case Recover:     install handler; execute code; s = next
+case Predict:     execute code; pick branch by peek(); on match commit + jump (s=target);
+                  on no-match record "expected one of {…}" (see error response below)
 case Terminal:    if termMatches(N.termId):
                       execute code        # BEFORE consume() — resolvers see the token
                       consume(); s = next
@@ -212,13 +261,21 @@ The per-invocation state mirrors the dynamic locals: `bool committed`, and
 `hasRecover / recSet / recLen / recResume / recDepth`.
 
 ```text
-# CUT — Terminal / Nonterminal mismatch with no local alternative:
-if no alt:
+# CUT / PREDICT — Terminal / Nonterminal mismatch:
+# A predicted branch head suppresses its sibling alt (s == predictEntry), so the
+# error localizes to that branch instead of walking the remaining alternatives.
+if no alt OR s == predictEntry:
+    if s == predictEntry and not committed-by-cut: return -1   # keep the branch's deep error
     if committed:
         pinMismatch(N.expected)   # sticky, localized; mirrors the dynamic sticky pin
         return -1                 # hard fail, no backtracking past the cut
     rememberMismatch(N.expected)  # farthest-failure hint (soft)
     return 0
+
+# PREDICT no-match (case Predict, no branch's FIRST contains the lookahead):
+hard = committed or N.predMand    # 'predict!' (or already committed) -> hard fail
+recordExpectedOneOf(N.predMsg, sticky = hard)
+return hard ? -1 : 0              # optional 'predict' soft-fails so a list closer ends it
 
 # RECOVER — a called nonterminal returns -1 (committed item failed below):
 else (mr == -1):
@@ -248,6 +305,9 @@ printed). This is byte-for-byte the dynamic parser's behaviour.
 | Nonterminal snippet | `runIR(s)` after child success | `executeProgram` after `mr == 1` |
 | `cut` then mismatch | sticky pin + `matchResult = -1` | `pinMismatch` + `return -1` |
 | `-1` at `recover` | emit + unwind + `skipToSync` + resume | emit + unwind + `skipToSync` + resume |
+| `predict` selects branch | commit + `predictEntry`; jump to branch | commit + `predictEntry`; `s = target` |
+| predicted branch soft-fails | promote to `-1` (suppress siblings) | `s == predictEntry` → `return -1` |
+| `predict!` no-match | `recordExpectedOneOf(sticky)` + `-1` | `recordExpectedOneOf(hard)` + `return -1` |
 | recovered ≥1 error | `parseCode` returns false | `parseFile` returns false |
 
 The `recover` sync-set convention (`set[0]` = consumable separator, `set[1..]` =

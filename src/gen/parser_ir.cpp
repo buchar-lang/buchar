@@ -54,6 +54,7 @@ static IRNode make_from_tnode(const TNode* tn) {
         // (per-branch FIRST + targets) is resolved later in build_ir_program once
         // the whole-grammar FIRST tables and this rule's node indices are known.
         out.kind = IRNode::Kind::Predict;
+        out.predictMandatory = tn->predictMandatory; // SYNERR-4b
         out.code = tn->codeRaw;
     } else if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;

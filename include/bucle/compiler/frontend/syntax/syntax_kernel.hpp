@@ -64,6 +64,11 @@ struct TNode {
     // closer); EOF is always an implicit stop.
     std::vector<bucle::lex::TokenId> recoverSet;
 
+    // SYNERR-4b: set on a TK_PREDICT node written as `predict!` — a *mandatory*
+    // fork. A lookahead matching no alternative is a hard error ("expected one of
+    // {…}") rather than a soft list-exit. False for plain `predict`.
+    bool predictMandatory = false;
+
     // --- Constructors
     TNode();  // epsilon (TK_EMPTY)
     TNode(bucle::lex::TokenId id, PNode next, PNode alt);          // terminal (by id)

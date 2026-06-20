@@ -127,12 +127,13 @@ struct _Node_procedure_declaration {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
-  { 1, 2044, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 52, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 64, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2044, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 52, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 64, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_procedure_declaration() {
@@ -140,6 +141,7 @@ int PascalliParser::parse_procedure_declaration() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "procedure_declaration");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -172,12 +174,14 @@ int PascalliParser::parse_procedure_declaration() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "procedure_declaration", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "procedure_declaration", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -187,7 +191,7 @@ int PascalliParser::parse_procedure_declaration() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "procedure_declaration");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "procedure_declaration"); return -1; }
           return 0;
         }
@@ -204,7 +208,10 @@ int PascalliParser::parse_procedure_declaration() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "procedure_declaration"); return -1; }
@@ -359,14 +366,15 @@ struct _Node_function_declaration {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_function_declaration g_nodes_function_declaration[] = {
-  { 1, 2045, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 51, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 64, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2045, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 51, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 54, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 64, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_function_declaration() {
@@ -374,6 +382,7 @@ int PascalliParser::parse_function_declaration() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "function_declaration");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -406,12 +415,14 @@ int PascalliParser::parse_function_declaration() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "function_declaration", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "function_declaration", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -421,7 +432,7 @@ int PascalliParser::parse_function_declaration() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "function_declaration");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "function_declaration"); return -1; }
           return 0;
         }
@@ -439,7 +450,10 @@ int PascalliParser::parse_function_declaration() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "function_declaration"); return -1; }
@@ -734,17 +748,18 @@ struct _Node_routine_implementation {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_routine_implementation g_nodes_routine_implementation[] = {
-  { 1, 2063, 1, 2, nullptr, 0, -1, "'forward'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2035, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2064, 3, 4, nullptr, 0, -1, "'external'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 6, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 46, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2063, 1, 2, nullptr, 0, -1, "'forward'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, -1, -1, g_code_routine_implementation_1, (int)(sizeof(g_code_routine_implementation_1)/sizeof(g_code_routine_implementation_1[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2064, 3, 4, nullptr, 0, -1, "'external'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 6, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 46, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int PascalliParser::parse_routine_implementation() {
@@ -752,6 +767,7 @@ int PascalliParser::parse_routine_implementation() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "routine_implementation");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -784,12 +800,14 @@ int PascalliParser::parse_routine_implementation() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "routine_implementation", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "routine_implementation", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -799,7 +817,7 @@ int PascalliParser::parse_routine_implementation() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "routine_implementation");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "routine_implementation"); return -1; }
           return 0;
         }
@@ -815,7 +833,10 @@ int PascalliParser::parse_routine_implementation() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "routine_implementation"); return -1; }

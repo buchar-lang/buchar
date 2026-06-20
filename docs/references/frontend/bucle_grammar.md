@@ -1,4 +1,4 @@
-# BUCLE Grammar Language (BGL) — Reference (v0.5)
+# BUCLE Grammar Language (BGL) — Reference (v0.6)
 
 A compact, declarative grammar notation used by **SyntaxParser** to build an NFA-like rule graph (**TNode**/**TRule**) and to hook tiny **AST Assembler** snippets that construct the final AST via the **ASTComputer**.
 
@@ -29,6 +29,10 @@ A compact, declarative grammar notation used by **SyntaxParser** to build an NFA
   consumed); a later mismatch becomes a hard error instead of a backtrack.
 * **Recovery boundary**: `recover( 't1', 't2', … )` (a keyword + parenthesized
   terminal list) — installs a panic-mode sync set on the enclosing rule.
+* **Predictive fork**: `predict` (a keyword) — leading factor of an alternation;
+  selects the branch by one-token FIRST-set lookahead instead of backtracking. The
+  mandatory variant **`predict!`** (with `!`) additionally makes a lookahead matching
+  no branch a hard, localized `expected one of {…}` error.
 * **Assembler snippet** (semantic action) after any *factor* or *group*:
   `: { … assembler … }`
 
@@ -51,10 +55,11 @@ struct TNode {
   std::string codeRaw;              // optional raw code (for dumps)
   NodeOrigin origin;                // file/line/source info
   std::vector<lex::TokenId> recoverSet; // stop set; non-empty only for TK_RECOVER
+  bool predictMandatory;            // true only for TK_PREDICT written as 'predict!'
 };
 // Sentinel kinds (epsilon-like): TK_EMPTY (empty), TK_CUT (cut), TK_RECOVER
-// (recover). Predicates: isEpsilon() / isCut() / isRecover(); isTerminal()
-// excludes all three sentinels and TK_NONTERM.
+// (recover), TK_PREDICT (predict / predict!). Predicates: isEpsilon() / isCut() /
+// isRecover() / isPredict(); isTerminal() excludes all sentinels and TK_NONTERM.
 
 struct TRule {
   std::string ruleName;
@@ -69,8 +74,11 @@ Semantics:
 * **Sequence** wires with `nextNode`.
 * **Alternation / choice / skip** wires with `altNode`.
 * **Epsilon** is a node with `terminalId == TK_EMPTY`.
-* **Cut** / **recover** are epsilon-like sentinels (`TK_CUT` / `TK_RECOVER`) that
-  affect error handling, not the matched language.
+* **Cut** / **recover** / **predict** are epsilon-like sentinels
+  (`TK_CUT` / `TK_RECOVER` / `TK_PREDICT`) that affect error handling and dispatch
+  speed, **not the matched language**. The predictive **dispatch plan** is derived
+  from the grammar's FIRST sets by the shared solver
+  (`syntax/predict_dispatch.{hpp,cpp}`) that both parsers call.
 * Graphs may contain **cycles** (e.g., for `*` and `+`).
 
 ---
@@ -117,8 +125,23 @@ A **factor** is one of:
    block closer `'::'`); EOF is always an implicit stop. Example, on a statement
    list: `recover(';', '::') <stmt_body>`.
 
+8. **Predictive fork**: `predict` / `predict!`
+   Creates an epsilon-like `TK_PREDICT` sentinel placed as the **leading factor of
+   an alternation**. The parser peeks one token and jumps directly to the unique
+   alternative whose FIRST set contains it (committing to it, so an internal failure
+   localizes there) instead of trying alternatives and backtracking. Honored only
+   where the branches' FIRST sets are **pairwise disjoint (LL(1))** — a non-LL(1)
+   `predict` fork is a generation-time error — so the accepted language is unchanged;
+   only dispatch speed and error quality improve. Example (optional list, a no-match
+   softly ends it): `predict <simple_stmt> <after> , <block_stmt> <tail>`.
+   The **`predict!`** variant marks a *mandatory* fork: a lookahead matching no
+   branch is a hard, localized `expected one of {…}` error (vs. plain `predict`,
+   whose no-match soft-fails). Use it where an alternative is required, e.g. a type:
+   `<type_expr> = predict! 'bool' , 'int' , … , <dim_expr> ;`.
+
 Each factor or group may carry an **Assembler** snippet via `: { … }`.
-(`cut` and `recover` accept a snippet for consistency, but normally carry none.)
+(`cut`, `recover` and `predict` accept a snippet for consistency, but normally
+carry none.)
 
 ---
 
@@ -152,14 +175,15 @@ Each factor or group may carry an **Assembler** snippet via `: { … }`.
   * To do **per-iteration** work, put the snippet on the **last inner factor** (e.g., the closing `')'`).
 
 * For **`empty : { … }`**: runs iff that epsilon alternative is chosen.
-* For **`cut`** / **`recover( … )`**: like `empty`, any attached snippet runs when
-  the sentinel is traversed (immediately, consuming no input). The error-handling
-  effect of these nodes is independent of whether a snippet is attached.
+* For **`cut`** / **`recover( … )`** / **`predict`** / **`predict!`**: like `empty`,
+  any attached snippet runs when the sentinel is traversed (immediately, consuming no
+  input). The error-handling / dispatch effect of these nodes is independent of
+  whether a snippet is attached.
 
 > For the full parser algorithm — where these snippets execute and how `cut` /
-> `recover` drive the error response in both the dynamic `CodeParser` and the
-> generated hardcoded parser — see
-> `docs/references/architecture/dynamic_parser_architecture.md`.
+> `recover` / `predict` drive the error response and dispatch in both the dynamic
+> `CodeParser` and the generated hardcoded parser — see
+> `docs/references/architecture/dynamic_and_hardcoded_parser_architecture.md`.
 
 ### 4.3 ASTComputer recap
 
@@ -263,17 +287,27 @@ Equivalent to `[…] ?` but explicit. `empty : { … }` actions fire only on the
 
 ## 9) Reserved words and tokens (grammar language)
 
-`< > ' ' = ; , [ ] ( ) ? * + empty nl cut recover : { }` and the placeholder
-atoms `# $ &` are reserved by the grammar language. (`(` and `)` are used only by
-the `recover( … )` sync-set list.)
+`< > ' ' = ; , [ ] ( ) ? * + ! empty nl cut recover predict : { }` and the
+placeholder atoms `# $ &` are reserved by the grammar language. (`(` and `)` are
+used only by the `recover( … )` sync-set list; `!` only as the `predict!` suffix.)
 
 ---
 
 ## 10) Versioning
 
-This document describes **v0.5** of the BUCLE grammar language.
+This document describes **v0.6** of the BUCLE grammar language.
 
-**v0.5** adds the syntax-error-quality keyword factors (SYNERR-2 / SYNERR-3):
+**v0.6** adds the predictive-dispatch keyword factor (SYNERR-4 / SYNERR-4b):
+
+* `predict` — leading factor of an alternation; FIRST-set lookahead dispatch where
+  the branches are LL(1) (a non-LL(1) `predict` is a generation-time error). Commits
+  to the chosen branch so an internal failure localizes there. Accepted language
+  unchanged; dispatch is faster and errors are more localized.
+* `predict!` — mandatory-fork variant: a lookahead matching no branch is a hard,
+  localized `expected one of {…}` error.
+* `!` reserved as the `predict!` suffix.
+
+**v0.5** added the syntax-error-quality keyword factors (SYNERR-2 / SYNERR-3):
 
 * `cut` — commit point; a post-`cut` mismatch hard-fails with a localized error
   instead of backtracking.

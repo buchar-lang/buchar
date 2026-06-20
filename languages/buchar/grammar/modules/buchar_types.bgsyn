@@ -169,7 +169,13 @@
         }
     ;
 
+// SYNERR-4b: `predict!` makes this a mandatory predictive fork. A type is always
+// required wherever <type_expr> appears, so a lookahead matching no alternative is a
+// hard, localized "expected one of {…}" error (not a soft backtrack). The branches'
+// FIRST sets are pairwise disjoint (distinct type keywords + the identifier-led bare
+// <dim_expr>), so this is LL(1).
 <type_expr> =
+    predict!
     'bool' : {
             CREATE RA PrimitiveTypeASTNode;
             SETA name 'bool';

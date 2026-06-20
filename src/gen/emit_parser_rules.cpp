@@ -311,6 +311,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "\tconst int* syncSet; /*SYNERR-3: recover stop set, null if none*/\n\tint syncLen;\n"
             "\tconst int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/\n\tint predPairCount;\n"
             "\tint predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/\n\tconst char* predMsg;\n"
+            "\tint predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
@@ -391,7 +392,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << predPtr << ", "
                 << predCount << ", "
                 << predEps << ", "
-                << predMsg
+                << predMsg << ", "
+                << (n.kind == IRNode::Kind::Predict && n.predictMandatory ? 1 : 0)
                 << " },\n";
         }
         out << "};\n\n";
@@ -412,6 +414,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "  if (s < 0) return 1; // empty rule\n"
             "  RuleScope _rs(this, \"" << rn << "\");\n"
             "  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule\n"
+            "  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)\n"
             "  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.\n"
             "  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;\n"
             "  int recResume = -1; std::size_t recDepth = 0;\n"
@@ -444,12 +447,14 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          s = N.predEps; if (s < 0) return 1; continue;\n"
             "        }\n"
             "        if (!matched) { // localized 'expected one of {…}' at this token\n"
-            "          this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", committed);\n"
-            "          return committed ? -1 : 0;\n"
+            "          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails\n"
+            "          this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", hard);\n"
+            "          return hard ? -1 : 0;\n"
             "        }\n"
-            "        // Pure dispatch: jump to the predicted branch. Accept/reject and\n"
-            "        // farthest-failure errors are identical to backtracking (only faster);\n"
-            "        // commit-after-predict is a deferred refinement (needs sibling-suppression).\n"
+            "        // SYNERR-4b commit-after-predict: commit to the chosen branch and\n"
+            "        // suppress its sibling alt, so an internal failure localizes there\n"
+            "        // instead of walking the remaining (non-matching) alternatives.\n"
+            "        committed = true; predictEntry = tgt;\n"
             "        s = tgt; if (s < 0) return 1; continue;\n"
             "      }\n"
             "      case 1: { // Terminal\n"
@@ -459,7 +464,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "          s = N.next; if (s < 0) return 1; continue;\n"
             "        } else {\n"
             "          this->rememberMismatch(N.termId, N.expected, \"" << rn << "\");\n"
-            "          if (N.alt >= 0) { s = N.alt; continue; }\n"
+            "          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"
             "          if (committed) { this->pinMismatch(N.termId, N.expected, \"" << rn << "\"); return -1; }\n"
             "          return 0;\n"
             "        }\n"
@@ -484,7 +489,10 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
                "          s = N.next; if (s < 0) return 1; continue;\n"
                "        } else if (mr == 0) {\n"
-               "          if (N.alt >= 0) { s = N.alt; continue; }\n"
+               "          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }\n"
+               "          // SYNERR-4b: a predicted branch failed internally — keep its deep\n"
+               "          // error (do not overwrite with \"expected <branch>\"); just hard-fail.\n"
+               "          if (s == predictEntry) return -1;\n"
                "          // No alternative — record rule-level mismatch so the error\n"
                "          // message says \"expected <statement>\" not just the last terminal.\n"
                "          if (committed) { this->pinMismatch(-1, N.expected, \"" << rn << "\"); return -1; }\n"

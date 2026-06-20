@@ -49,6 +49,7 @@ struct IRNode {
     // back to plain backtracking (treats the node like Epsilon). Empty for every
     // other kind.
     bool predictLL1{false};
+    bool predictMandatory{false};                  // SYNERR-4b: `predict!` (hard no-match)
     std::vector<IRPredictBranch> predictBranches;  // non-ε branches (token set → target)
     int  predictEpsilonTarget{-1};                 // ε-branch head index, or -1
     std::string predictExpectedOneOf;              // rendered "'a', 'b', …" for the message

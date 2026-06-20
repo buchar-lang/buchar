@@ -40,7 +40,8 @@ enum : bucle::lex::TokenId {
     TK_LPAREN,                  // ( — opens a recover(...) sync-set list (SYNERR-3)
     TK_RPAREN,                  // ) — closes a recover(...) sync-set list (SYNERR-3)
     TK_PREDICT_KW,              // keyword: predict — FIRST-set dispatch marker (SYNERR-4)
-    TK_PREDICT                  // sentinel: predict node (epsilon-like; marks a predictive fork)
+    TK_PREDICT,                 // sentinel: predict node (epsilon-like; marks a predictive fork)
+    TK_BANG                     // ! — `predict!` suffix marking a mandatory fork (SYNERR-4b)
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

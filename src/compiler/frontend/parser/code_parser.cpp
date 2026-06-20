@@ -354,6 +354,7 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
 
     bucle::syntax::PNode s = targetRule->inputNode;
     bool committed = false; // SYNERR-2: set by a 'cut' node in this rule invocation
+    bucle::syntax::PNode predictEntry = nullptr; // SYNERR-4b: branch a 'predict' committed to
 
     // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node in
     // this rule invocation (mirrors the generated parser's per-rule recovery state).
@@ -406,11 +407,15 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 }
                 if (chosen >= 0) break;
             }
-            if (chosen < 0 && plan.epsilonBranch >= 0) chosen = plan.epsilonBranch;
+            bool tookEpsilon = false;
+            if (chosen < 0 && plan.epsilonBranch >= 0) { chosen = plan.epsilonBranch; tookEpsilon = true; }
             if (chosen < 0) {
                 // No alternative's FIRST set contains the lookahead: localized error.
-                recordExpectedOneOf(plan.expectedOneOf, targetRule->ruleName, committed);
-                matchResult = committed ? -1 : 0;
+                // SYNERR-4b: a mandatory (`predict!`) fork hard-fails so the message
+                // surfaces; an optional fork soft-fails (e.g. a list closer ends it).
+                const bool hard = committed || s->predictMandatory;
+                recordExpectedOneOf(plan.expectedOneOf, targetRule->ruleName, hard);
+                matchResult = hard ? -1 : 0;
                 return;
             }
             // Resolve the chosen branch index to its node via the shared graph:
@@ -422,8 +427,11 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 branchHead = s->altNode;
                 for (int k = 1; k < chosen && branchHead; ++k) branchHead = branchHead->altNode;
             }
-            // Pure dispatch: jump to the predicted branch (accept/reject and
-            // farthest-failure errors identical to backtracking; only faster).
+            // SYNERR-4b commit-after-predict: commit to a token-matched branch and
+            // mark it so an internal failure localizes there instead of walking the
+            // remaining (non-matching) siblings. The ε branch is the soft default and
+            // does not commit.
+            if (!tookEpsilon) { committed = true; predictEntry = branchHead; }
             s = branchHead;
             continue; // bypass the normal next/alt follow below
         } else if (s->isEpsilon()) {
@@ -460,6 +468,12 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
                 matchResult = 0;
             }
         }
+
+        // SYNERR-4b: a predicted branch that soft-failed must not backtrack to its
+        // siblings; promote it to a hard fail so its deep error localizes here (and
+        // is caught by an enclosing recover) instead of misattributing to the last
+        // sibling. Mirrors the generated parser's `s == predictEntry` handling.
+        if (matchResult == 0 && s == predictEntry) matchResult = -1;
 
         // Follow result
         if (matchResult == 0) {

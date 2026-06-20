@@ -7,7 +7,7 @@ generated-output policy, and dynamic/hardcoded parity requirements.
 
 * [`compiler_pipeline_overview.md`](./compiler_pipeline_overview.md)
 * [`dynamic_vs_hardcoded_modes.md`](./dynamic_vs_hardcoded_modes.md)
-* [`dynamic_and_hardcoded_parser_architecture.md`](./dynamic_and_hardcoded_parser_architecture.md) — dynamic and hardcoded parser algorithms, AST Assembler entry points, and `cut`/`recover` error response
+* [`dynamic_and_hardcoded_parser_architecture.md`](./dynamic_and_hardcoded_parser_architecture.md) — dynamic and hardcoded parser algorithms, AST Assembler entry points, and `cut`/`recover`/`predict` error response and dispatch
 * [`source_of_truth_map.md`](./source_of_truth_map.md)
 * [`generated_outputs_policy.md`](./generated_outputs_policy.md)
 * [`language_generation_contract.md`](./language_generation_contract.md)

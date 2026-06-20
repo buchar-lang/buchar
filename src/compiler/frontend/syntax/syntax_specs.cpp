@@ -83,6 +83,7 @@ bucle::lex::LexerSpec makeSyntaxSpec() {
     op("(", "TK_LPAREN", TK_LPAREN);                           // opens recover(...) sync set (SYNERR-3)
     op(")", "TK_RPAREN", TK_RPAREN);                           // closes recover(...) sync set (SYNERR-3)
     op("predict", "TK_PREDICT_KW", TK_PREDICT_KW);            // predictive dispatch marker (SYNERR-4)
+    op("!", "TK_BANG", TK_BANG);                              // `predict!` mandatory-fork suffix (SYNERR-4b)
 
     return spec;
 }

@@ -422,6 +422,12 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode = std::make_shared<TNode>(syntax::TK_PREDICT, nullptr, nullptr);
             startNode->terminalLexeme = "predict";
             startNode->origin = makeOriginFrom(t);
+            // SYNERR-4b: `predict!` marks a mandatory fork (hard "expected one of").
+            if (peek().id == TK_BANG) {
+                consume();
+                startNode->predictMandatory = true;
+                startNode->terminalLexeme = "predict!";
+            }
             endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'predict' (unusual, but consistent)
             return;

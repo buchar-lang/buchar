@@ -27,21 +27,22 @@ struct _Node_sym_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_op g_nodes_sym_op[] = {
-  { 2, 0, -1, 1, nullptr, 0, 65, "<sym_diff_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 66, "<sym_simplify_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 53, "<sym_expand_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 67, "<sym_factor_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 5, nullptr, 0, 68, "<sym_canonical_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 6, nullptr, 0, 69, "<sym_text_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 7, nullptr, 0, 2, "<sym_latex_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 8, nullptr, 0, 70, "<sym_units_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 9, nullptr, 0, 0, "<sym_dimension_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 10, nullptr, 0, 71, "<sym_int_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 11, nullptr, 0, 40, "<sym_substitute_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, 12, nullptr, 0, 73, "<sym_series_op>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 24, "<sym_eval_op>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 65, "<sym_diff_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 2, nullptr, 0, 66, "<sym_simplify_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 3, nullptr, 0, 53, "<sym_expand_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 4, nullptr, 0, 67, "<sym_factor_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 5, nullptr, 0, 68, "<sym_canonical_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 6, nullptr, 0, 69, "<sym_text_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 7, nullptr, 0, 2, "<sym_latex_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 8, nullptr, 0, 70, "<sym_units_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 9, nullptr, 0, 0, "<sym_dimension_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 10, nullptr, 0, 71, "<sym_int_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 11, nullptr, 0, 40, "<sym_substitute_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 12, nullptr, 0, 73, "<sym_series_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 24, "<sym_eval_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_op() {
@@ -49,6 +50,7 @@ int BucharParser::parse_sym_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -81,12 +83,14 @@ int BucharParser::parse_sym_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -96,7 +100,7 @@ int BucharParser::parse_sym_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_op"); return -1; }
           return 0;
         }
@@ -123,7 +127,10 @@ int BucharParser::parse_sym_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_op"); return -1; }
@@ -248,16 +255,17 @@ struct _Node_sym_diff_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_diff_op g_nodes_sym_diff_op[] = {
-  { 1, 2052, 1, -1, nullptr, 0, -1, "'@d'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1004, 3, -1, g_code_sym_diff_op_2, (int)(sizeof(g_code_sym_diff_op_2)/sizeof(g_code_sym_diff_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2053, 4, 5, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1003, 3, -1, g_code_sym_diff_op_4, (int)(sizeof(g_code_sym_diff_op_4)/sizeof(g_code_sym_diff_op_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 0, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2009, 7, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_diff_op_7, (int)(sizeof(g_code_sym_diff_op_7)/sizeof(g_code_sym_diff_op_7[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2052, 1, -1, nullptr, 0, -1, "'@d'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1004, 3, -1, g_code_sym_diff_op_2, (int)(sizeof(g_code_sym_diff_op_2)/sizeof(g_code_sym_diff_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2053, 4, 5, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1003, 3, -1, g_code_sym_diff_op_4, (int)(sizeof(g_code_sym_diff_op_4)/sizeof(g_code_sym_diff_op_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, 7, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_diff_op_7, (int)(sizeof(g_code_sym_diff_op_7)/sizeof(g_code_sym_diff_op_7[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_diff_op() {
@@ -265,6 +273,7 @@ int BucharParser::parse_sym_diff_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_diff_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -297,12 +306,14 @@ int BucharParser::parse_sym_diff_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_diff_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_diff_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -312,7 +323,7 @@ int BucharParser::parse_sym_diff_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_diff_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_diff_op"); return -1; }
           return 0;
         }
@@ -327,7 +338,10 @@ int BucharParser::parse_sym_diff_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_diff_op"); return -1; }
@@ -400,10 +414,11 @@ struct _Node_sym_simplify_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_simplify_op g_nodes_sym_simplify_op[] = {
-  { 1, 2054, 1, -1, nullptr, 0, -1, "'@simplify'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_simplify_op_1, (int)(sizeof(g_code_sym_simplify_op_1)/sizeof(g_code_sym_simplify_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2054, 1, -1, nullptr, 0, -1, "'@simplify'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_simplify_op_1, (int)(sizeof(g_code_sym_simplify_op_1)/sizeof(g_code_sym_simplify_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_simplify_op() {
@@ -411,6 +426,7 @@ int BucharParser::parse_sym_simplify_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_simplify_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -443,12 +459,14 @@ int BucharParser::parse_sym_simplify_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_simplify_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_simplify_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -458,7 +476,7 @@ int BucharParser::parse_sym_simplify_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_simplify_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_simplify_op"); return -1; }
           return 0;
         }
@@ -473,7 +491,10 @@ int BucharParser::parse_sym_simplify_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_simplify_op"); return -1; }
@@ -546,10 +567,11 @@ struct _Node_sym_expand_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_expand_op g_nodes_sym_expand_op[] = {
-  { 1, 2055, 1, -1, nullptr, 0, -1, "'@expand'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_expand_op_1, (int)(sizeof(g_code_sym_expand_op_1)/sizeof(g_code_sym_expand_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2055, 1, -1, nullptr, 0, -1, "'@expand'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_expand_op_1, (int)(sizeof(g_code_sym_expand_op_1)/sizeof(g_code_sym_expand_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_expand_op() {
@@ -557,6 +579,7 @@ int BucharParser::parse_sym_expand_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_expand_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -589,12 +612,14 @@ int BucharParser::parse_sym_expand_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_expand_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_expand_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -604,7 +629,7 @@ int BucharParser::parse_sym_expand_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_expand_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_expand_op"); return -1; }
           return 0;
         }
@@ -619,7 +644,10 @@ int BucharParser::parse_sym_expand_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_expand_op"); return -1; }
@@ -692,10 +720,11 @@ struct _Node_sym_factor_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_factor_op g_nodes_sym_factor_op[] = {
-  { 1, 2056, 1, -1, nullptr, 0, -1, "'@factor'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_factor_op_1, (int)(sizeof(g_code_sym_factor_op_1)/sizeof(g_code_sym_factor_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2056, 1, -1, nullptr, 0, -1, "'@factor'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_factor_op_1, (int)(sizeof(g_code_sym_factor_op_1)/sizeof(g_code_sym_factor_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_factor_op() {
@@ -703,6 +732,7 @@ int BucharParser::parse_sym_factor_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_factor_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -735,12 +765,14 @@ int BucharParser::parse_sym_factor_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_factor_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_factor_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -750,7 +782,7 @@ int BucharParser::parse_sym_factor_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_factor_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_factor_op"); return -1; }
           return 0;
         }
@@ -765,7 +797,10 @@ int BucharParser::parse_sym_factor_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_factor_op"); return -1; }
@@ -838,10 +873,11 @@ struct _Node_sym_canonical_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_canonical_op g_nodes_sym_canonical_op[] = {
-  { 1, 2057, 1, -1, nullptr, 0, -1, "'@canonical'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_canonical_op_1, (int)(sizeof(g_code_sym_canonical_op_1)/sizeof(g_code_sym_canonical_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2057, 1, -1, nullptr, 0, -1, "'@canonical'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_canonical_op_1, (int)(sizeof(g_code_sym_canonical_op_1)/sizeof(g_code_sym_canonical_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_canonical_op() {
@@ -849,6 +885,7 @@ int BucharParser::parse_sym_canonical_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_canonical_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -881,12 +918,14 @@ int BucharParser::parse_sym_canonical_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_canonical_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_canonical_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -896,7 +935,7 @@ int BucharParser::parse_sym_canonical_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_canonical_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_canonical_op"); return -1; }
           return 0;
         }
@@ -911,7 +950,10 @@ int BucharParser::parse_sym_canonical_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_canonical_op"); return -1; }
@@ -984,10 +1026,11 @@ struct _Node_sym_text_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_text_op g_nodes_sym_text_op[] = {
-  { 1, 2058, 1, -1, nullptr, 0, -1, "'@text'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_text_op_1, (int)(sizeof(g_code_sym_text_op_1)/sizeof(g_code_sym_text_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2058, 1, -1, nullptr, 0, -1, "'@text'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_text_op_1, (int)(sizeof(g_code_sym_text_op_1)/sizeof(g_code_sym_text_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_text_op() {
@@ -995,6 +1038,7 @@ int BucharParser::parse_sym_text_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_text_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -1027,12 +1071,14 @@ int BucharParser::parse_sym_text_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_text_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_text_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -1042,7 +1088,7 @@ int BucharParser::parse_sym_text_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_text_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_text_op"); return -1; }
           return 0;
         }
@@ -1057,7 +1103,10 @@ int BucharParser::parse_sym_text_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_text_op"); return -1; }
@@ -1130,10 +1179,11 @@ struct _Node_sym_latex_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_latex_op g_nodes_sym_latex_op[] = {
-  { 1, 2059, 1, -1, nullptr, 0, -1, "'@latex'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_latex_op_1, (int)(sizeof(g_code_sym_latex_op_1)/sizeof(g_code_sym_latex_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2059, 1, -1, nullptr, 0, -1, "'@latex'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_latex_op_1, (int)(sizeof(g_code_sym_latex_op_1)/sizeof(g_code_sym_latex_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_latex_op() {
@@ -1141,6 +1191,7 @@ int BucharParser::parse_sym_latex_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_latex_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -1173,12 +1224,14 @@ int BucharParser::parse_sym_latex_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_latex_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_latex_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -1188,7 +1241,7 @@ int BucharParser::parse_sym_latex_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_latex_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_latex_op"); return -1; }
           return 0;
         }
@@ -1203,7 +1256,10 @@ int BucharParser::parse_sym_latex_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_latex_op"); return -1; }
@@ -1276,10 +1332,11 @@ struct _Node_sym_units_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_units_op g_nodes_sym_units_op[] = {
-  { 1, 2060, 1, -1, nullptr, 0, -1, "'@units'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_units_op_1, (int)(sizeof(g_code_sym_units_op_1)/sizeof(g_code_sym_units_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2060, 1, -1, nullptr, 0, -1, "'@units'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_units_op_1, (int)(sizeof(g_code_sym_units_op_1)/sizeof(g_code_sym_units_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_units_op() {
@@ -1287,6 +1344,7 @@ int BucharParser::parse_sym_units_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_units_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -1319,12 +1377,14 @@ int BucharParser::parse_sym_units_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_units_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_units_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -1334,7 +1394,7 @@ int BucharParser::parse_sym_units_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_units_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_units_op"); return -1; }
           return 0;
         }
@@ -1349,7 +1409,10 @@ int BucharParser::parse_sym_units_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_units_op"); return -1; }
@@ -1422,10 +1485,11 @@ struct _Node_sym_dimension_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_dimension_op g_nodes_sym_dimension_op[] = {
-  { 1, 2061, 1, -1, nullptr, 0, -1, "'@dimension'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_dimension_op_1, (int)(sizeof(g_code_sym_dimension_op_1)/sizeof(g_code_sym_dimension_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2061, 1, -1, nullptr, 0, -1, "'@dimension'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_dimension_op_1, (int)(sizeof(g_code_sym_dimension_op_1)/sizeof(g_code_sym_dimension_op_1[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_dimension_op() {
@@ -1433,6 +1497,7 @@ int BucharParser::parse_sym_dimension_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_dimension_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -1465,12 +1530,14 @@ int BucharParser::parse_sym_dimension_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_dimension_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_dimension_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -1480,7 +1547,7 @@ int BucharParser::parse_sym_dimension_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_dimension_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_dimension_op"); return -1; }
           return 0;
         }
@@ -1495,7 +1562,10 @@ int BucharParser::parse_sym_dimension_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_dimension_op"); return -1; }
@@ -1660,18 +1730,19 @@ struct _Node_sym_int_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_int_op g_nodes_sym_int_op[] = {
-  { 1, 2062, 1, -1, nullptr, 0, -1, "'@int'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1004, 3, -1, g_code_sym_int_op_2, (int)(sizeof(g_code_sym_int_op_2)/sizeof(g_code_sym_int_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2034, 4, 7, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2063, 6, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, g_code_sym_int_op_6, (int)(sizeof(g_code_sym_int_op_6)/sizeof(g_code_sym_int_op_6[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 0, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2009, 9, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_int_op_9, (int)(sizeof(g_code_sym_int_op_9)/sizeof(g_code_sym_int_op_9[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2062, 1, -1, nullptr, 0, -1, "'@int'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1004, 3, -1, g_code_sym_int_op_2, (int)(sizeof(g_code_sym_int_op_2)/sizeof(g_code_sym_int_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 4, 7, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2063, 6, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_sym_int_op_6, (int)(sizeof(g_code_sym_int_op_6)/sizeof(g_code_sym_int_op_6[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, 9, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_int_op_9, (int)(sizeof(g_code_sym_int_op_9)/sizeof(g_code_sym_int_op_9[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_int_op() {
@@ -1679,6 +1750,7 @@ int BucharParser::parse_sym_int_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_int_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -1711,12 +1783,14 @@ int BucharParser::parse_sym_int_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_int_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_int_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -1726,7 +1800,7 @@ int BucharParser::parse_sym_int_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_int_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_int_op"); return -1; }
           return 0;
         }
@@ -1742,7 +1816,10 @@ int BucharParser::parse_sym_int_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_int_op"); return -1; }
@@ -1983,16 +2060,17 @@ struct _Node_sym_bindings_list {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_bindings_list g_nodes_sym_bindings_list[] = {
-  { 1, 1004, 1, -1, g_code_sym_bindings_list_0, (int)(sizeof(g_code_sym_bindings_list_0)/sizeof(g_code_sym_bindings_list_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2034, 2, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, g_code_sym_bindings_list_2, (int)(sizeof(g_code_sym_bindings_list_2)/sizeof(g_code_sym_bindings_list_2[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2010, 4, 7, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1004, 5, -1, g_code_sym_bindings_list_4, (int)(sizeof(g_code_sym_bindings_list_4)/sizeof(g_code_sym_bindings_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2034, 6, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, g_code_sym_bindings_list_6, (int)(sizeof(g_code_sym_bindings_list_6)/sizeof(g_code_sym_bindings_list_6[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 0, 0, -1, -1, g_code_sym_bindings_list_7, (int)(sizeof(g_code_sym_bindings_list_7)/sizeof(g_code_sym_bindings_list_7[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 1004, 1, -1, g_code_sym_bindings_list_0, (int)(sizeof(g_code_sym_bindings_list_0)/sizeof(g_code_sym_bindings_list_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 2, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_sym_bindings_list_2, (int)(sizeof(g_code_sym_bindings_list_2)/sizeof(g_code_sym_bindings_list_2[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 4, 7, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1004, 5, -1, g_code_sym_bindings_list_4, (int)(sizeof(g_code_sym_bindings_list_4)/sizeof(g_code_sym_bindings_list_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 6, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, g_code_sym_bindings_list_6, (int)(sizeof(g_code_sym_bindings_list_6)/sizeof(g_code_sym_bindings_list_6[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 0, 0, -1, -1, g_code_sym_bindings_list_7, (int)(sizeof(g_code_sym_bindings_list_7)/sizeof(g_code_sym_bindings_list_7[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_bindings_list() {
@@ -2000,6 +2078,7 @@ int BucharParser::parse_sym_bindings_list() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_bindings_list");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -2032,12 +2111,14 @@ int BucharParser::parse_sym_bindings_list() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_bindings_list", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_bindings_list", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -2047,7 +2128,7 @@ int BucharParser::parse_sym_bindings_list() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_bindings_list");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_bindings_list"); return -1; }
           return 0;
         }
@@ -2062,7 +2143,10 @@ int BucharParser::parse_sym_bindings_list() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_bindings_list"); return -1; }
@@ -2151,13 +2235,14 @@ struct _Node_sym_substitute_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_substitute_op g_nodes_sym_substitute_op[] = {
-  { 1, 2064, 1, -1, nullptr, 0, -1, "'@substitute'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 72, "<sym_bindings_list>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2009, 4, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_substitute_op_4, (int)(sizeof(g_code_sym_substitute_op_4)/sizeof(g_code_sym_substitute_op_4[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2064, 1, -1, nullptr, 0, -1, "'@substitute'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 72, "<sym_bindings_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, 4, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_substitute_op_4, (int)(sizeof(g_code_sym_substitute_op_4)/sizeof(g_code_sym_substitute_op_4[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_substitute_op() {
@@ -2165,6 +2250,7 @@ int BucharParser::parse_sym_substitute_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_substitute_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -2197,12 +2283,14 @@ int BucharParser::parse_sym_substitute_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_substitute_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_substitute_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -2212,7 +2300,7 @@ int BucharParser::parse_sym_substitute_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_substitute_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_substitute_op"); return -1; }
           return 0;
         }
@@ -2228,7 +2316,10 @@ int BucharParser::parse_sym_substitute_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_substitute_op"); return -1; }
@@ -2387,19 +2478,20 @@ struct _Node_sym_series_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_series_op g_nodes_sym_series_op[] = {
-  { 1, 2065, 1, -1, nullptr, 0, -1, "'@series'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1004, 3, -1, g_code_sym_series_op_2, (int)(sizeof(g_code_sym_series_op_2)/sizeof(g_code_sym_series_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2034, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 5, -1, g_code_sym_series_op_4, (int)(sizeof(g_code_sym_series_op_4)/sizeof(g_code_sym_series_op_4[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2010, 6, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2066, 7, -1, nullptr, 0, -1, "'order'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2034, 8, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 1003, 9, -1, g_code_sym_series_op_8, (int)(sizeof(g_code_sym_series_op_8)/sizeof(g_code_sym_series_op_8[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2009, 10, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_series_op_10, (int)(sizeof(g_code_sym_series_op_10)/sizeof(g_code_sym_series_op_10[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2065, 1, -1, nullptr, 0, -1, "'@series'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1004, 3, -1, g_code_sym_series_op_2, (int)(sizeof(g_code_sym_series_op_2)/sizeof(g_code_sym_series_op_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 4, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 5, -1, g_code_sym_series_op_4, (int)(sizeof(g_code_sym_series_op_4)/sizeof(g_code_sym_series_op_4[0])), 44, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2010, 6, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2066, 7, -1, nullptr, 0, -1, "'order'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2034, 8, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 1003, 9, -1, g_code_sym_series_op_8, (int)(sizeof(g_code_sym_series_op_8)/sizeof(g_code_sym_series_op_8[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, 10, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_series_op_10, (int)(sizeof(g_code_sym_series_op_10)/sizeof(g_code_sym_series_op_10[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_series_op() {
@@ -2407,6 +2499,7 @@ int BucharParser::parse_sym_series_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_series_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -2439,12 +2532,14 @@ int BucharParser::parse_sym_series_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_series_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_series_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -2454,7 +2549,7 @@ int BucharParser::parse_sym_series_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_series_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_series_op"); return -1; }
           return 0;
         }
@@ -2470,7 +2565,10 @@ int BucharParser::parse_sym_series_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_series_op"); return -1; }
@@ -2559,13 +2657,14 @@ struct _Node_sym_eval_op {
 	int predPairCount;
 	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
 	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_sym_eval_op g_nodes_sym_eval_op[] = {
-  { 1, 2067, 1, -1, nullptr, 0, -1, "'@eval'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 72, "<sym_bindings_list>", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 1, 2009, 4, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr },
-  { 2, 0, -1, -1, g_code_sym_eval_op_4, (int)(sizeof(g_code_sym_eval_op_4)/sizeof(g_code_sym_eval_op_4[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2067, 1, -1, nullptr, 0, -1, "'@eval'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2008, 2, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 72, "<sym_bindings_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2009, 4, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_sym_eval_op_4, (int)(sizeof(g_code_sym_eval_op_4)/sizeof(g_code_sym_eval_op_4[0])), 37, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_sym_eval_op() {
@@ -2573,6 +2672,7 @@ int BucharParser::parse_sym_eval_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "sym_eval_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
   // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
   bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
   int recResume = -1; std::size_t recDepth = 0;
@@ -2605,12 +2705,14 @@ int BucharParser::parse_sym_eval_op() {
           s = N.predEps; if (s < 0) return 1; continue;
         }
         if (!matched) { // localized 'expected one of {…}' at this token
-          this->recordExpectedOneOf(N.predMsg, "sym_eval_op", committed);
-          return committed ? -1 : 0;
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "sym_eval_op", hard);
+          return hard ? -1 : 0;
         }
-        // Pure dispatch: jump to the predicted branch. Accept/reject and
-        // farthest-failure errors are identical to backtracking (only faster);
-        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
         s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
@@ -2620,7 +2722,7 @@ int BucharParser::parse_sym_eval_op() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "sym_eval_op");
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
           if (committed) { this->pinMismatch(N.termId, N.expected, "sym_eval_op"); return -1; }
           return 0;
         }
@@ -2636,7 +2738,10 @@ int BucharParser::parse_sym_eval_op() {
           if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
           s = N.next; if (s < 0) return 1; continue;
         } else if (mr == 0) {
-          if (N.alt >= 0) { s = N.alt; continue; }
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          // SYNERR-4b: a predicted branch failed internally — keep its deep
+          // error (do not overwrite with "expected <branch>"); just hard-fail.
+          if (s == predictEntry) return -1;
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "sym_eval_op"); return -1; }
