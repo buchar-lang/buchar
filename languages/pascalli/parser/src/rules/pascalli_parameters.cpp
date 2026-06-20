@@ -131,30 +131,47 @@ static const ::bucle::ast::assembler::Instr g_code_argument_list_3[] = {
 }
 };
 struct _Node_argument_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_argument_list g_nodes_argument_list[] = {
-  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 37, "<rvalue>" },
-  { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 37, "<rvalue>" },
-  { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_argument_list_0, (int)(sizeof(g_code_argument_list_0)/sizeof(g_code_argument_list_0[0])), 37, "<rvalue>", nullptr, 0 },
+  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0 },
+  { 2, 0, 1, -1, g_code_argument_list_2, (int)(sizeof(g_code_argument_list_2)/sizeof(g_code_argument_list_2[0])), 37, "<rvalue>", nullptr, 0 },
+  { 0, 0, -1, -1, g_code_argument_list_3, (int)(sizeof(g_code_argument_list_3)/sizeof(g_code_argument_list_3[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_argument_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "argument_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_argument_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -165,7 +182,9 @@ int PascalliParser::parse_argument_list() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "argument_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "argument_list"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -181,9 +200,20 @@ int PascalliParser::parse_argument_list() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "argument_list"); return -1; }
           this->rememberMismatch(-1, N.expected, "argument_list");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -210,29 +240,46 @@ static const ::bucle::ast::assembler::Instr g_code_procedure_param_list_2[] = {
 }
 };
 struct _Node_procedure_param_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_procedure_param_list g_nodes_procedure_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
-  { 1, 2035, -1, -1, nullptr, 0, -1, "';'" },
-  { 1, 2035, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'" },
+  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>", nullptr, 0 },
+  { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0 },
+  { 1, 2035, -1, -1, g_code_procedure_param_list_2, (int)(sizeof(g_code_procedure_param_list_2)/sizeof(g_code_procedure_param_list_2[0])), -1, "';'", nullptr, 0 },
 };
 
 int PascalliParser::parse_procedure_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "procedure_param_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_procedure_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -243,7 +290,9 @@ int PascalliParser::parse_procedure_param_list() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "procedure_param_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "procedure_param_list"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -259,9 +308,20 @@ int PascalliParser::parse_procedure_param_list() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "procedure_param_list"); return -1; }
           this->rememberMismatch(-1, N.expected, "procedure_param_list");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -288,29 +348,46 @@ static const ::bucle::ast::assembler::Instr g_code_function_param_list_2[] = {
 }
 };
 struct _Node_function_param_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_function_param_list g_nodes_function_param_list[] = {
-  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>" },
-  { 1, 2034, -1, -1, nullptr, 0, -1, "':'" },
-  { 1, 2034, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'" },
+  { 2, 0, 1, 2, nullptr, 0, 53, "<param_list>", nullptr, 0 },
+  { 1, 2034, -1, -1, nullptr, 0, -1, "':'", nullptr, 0 },
+  { 1, 2034, -1, -1, g_code_function_param_list_2, (int)(sizeof(g_code_function_param_list_2)/sizeof(g_code_function_param_list_2[0])), -1, "':'", nullptr, 0 },
 };
 
 int PascalliParser::parse_function_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "function_param_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_function_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -321,7 +398,9 @@ int PascalliParser::parse_function_param_list() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "function_param_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "function_param_list"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -337,9 +416,20 @@ int PascalliParser::parse_function_param_list() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "function_param_list"); return -1; }
           this->rememberMismatch(-1, N.expected, "function_param_list");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -482,30 +572,47 @@ static const ::bucle::ast::assembler::Instr g_code_param_variables_sequence_3[] 
 }
 };
 struct _Node_param_variables_sequence {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_param_variables_sequence g_nodes_param_variables_sequence[] = {
-  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 11, "<identifier>" },
-  { 1, 2007, 2, 3, nullptr, 0, -1, "','" },
-  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 11, "<identifier>" },
-  { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_0, (int)(sizeof(g_code_param_variables_sequence_0)/sizeof(g_code_param_variables_sequence_0[0])), 11, "<identifier>", nullptr, 0 },
+  { 1, 2007, 2, 3, nullptr, 0, -1, "','", nullptr, 0 },
+  { 2, 0, 1, -1, g_code_param_variables_sequence_2, (int)(sizeof(g_code_param_variables_sequence_2)/sizeof(g_code_param_variables_sequence_2[0])), 11, "<identifier>", nullptr, 0 },
+  { 0, 0, -1, -1, g_code_param_variables_sequence_3, (int)(sizeof(g_code_param_variables_sequence_3)/sizeof(g_code_param_variables_sequence_3[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_param_variables_sequence() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "param_variables_sequence");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_param_variables_sequence[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -516,7 +623,9 @@ int PascalliParser::parse_param_variables_sequence() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "param_variables_sequence");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "param_variables_sequence"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -532,9 +641,20 @@ int PascalliParser::parse_param_variables_sequence() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "param_variables_sequence"); return -1; }
           this->rememberMismatch(-1, N.expected, "param_variables_sequence");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -767,41 +887,58 @@ static const ::bucle::ast::assembler::Instr g_code_param_declaration_item_14[] =
 }
 };
 struct _Node_param_declaration_item {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_param_declaration_item g_nodes_param_declaration_item[] = {
-  { 1, 2061, 1, 4, nullptr, 0, -1, "'var'" },
-  { 2, 0, 2, -1, nullptr, 0, 23, "<param_variables_sequence>" },
-  { 1, 2034, 3, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_param_declaration_item_3, (int)(sizeof(g_code_param_declaration_item_3)/sizeof(g_code_param_declaration_item_3[0])), 54, "<type_specification>" },
-  { 1, 2040, 5, 8, nullptr, 0, -1, "'const'" },
-  { 2, 0, 6, -1, nullptr, 0, 23, "<param_variables_sequence>" },
-  { 1, 2034, 7, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_param_declaration_item_7, (int)(sizeof(g_code_param_declaration_item_7)/sizeof(g_code_param_declaration_item_7[0])), 54, "<type_specification>" },
-  { 1, 2062, 9, 12, nullptr, 0, -1, "'out'" },
-  { 2, 0, 10, -1, nullptr, 0, 23, "<param_variables_sequence>" },
-  { 1, 2034, 11, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_param_declaration_item_11, (int)(sizeof(g_code_param_declaration_item_11)/sizeof(g_code_param_declaration_item_11[0])), 54, "<type_specification>" },
-  { 2, 0, 13, -1, nullptr, 0, 23, "<param_variables_sequence>" },
-  { 1, 2034, 14, -1, nullptr, 0, -1, "':'" },
-  { 2, 0, -1, -1, g_code_param_declaration_item_14, (int)(sizeof(g_code_param_declaration_item_14)/sizeof(g_code_param_declaration_item_14[0])), 54, "<type_specification>" },
+  { 1, 2061, 1, 4, nullptr, 0, -1, "'var'", nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0 },
+  { 1, 2034, 3, -1, nullptr, 0, -1, "':'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_3, (int)(sizeof(g_code_param_declaration_item_3)/sizeof(g_code_param_declaration_item_3[0])), 54, "<type_specification>", nullptr, 0 },
+  { 1, 2040, 5, 8, nullptr, 0, -1, "'const'", nullptr, 0 },
+  { 2, 0, 6, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0 },
+  { 1, 2034, 7, -1, nullptr, 0, -1, "':'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_7, (int)(sizeof(g_code_param_declaration_item_7)/sizeof(g_code_param_declaration_item_7[0])), 54, "<type_specification>", nullptr, 0 },
+  { 1, 2062, 9, 12, nullptr, 0, -1, "'out'", nullptr, 0 },
+  { 2, 0, 10, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0 },
+  { 1, 2034, 11, -1, nullptr, 0, -1, "':'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_11, (int)(sizeof(g_code_param_declaration_item_11)/sizeof(g_code_param_declaration_item_11[0])), 54, "<type_specification>", nullptr, 0 },
+  { 2, 0, 13, -1, nullptr, 0, 23, "<param_variables_sequence>", nullptr, 0 },
+  { 1, 2034, 14, -1, nullptr, 0, -1, "':'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_param_declaration_item_14, (int)(sizeof(g_code_param_declaration_item_14)/sizeof(g_code_param_declaration_item_14[0])), 54, "<type_specification>", nullptr, 0 },
 };
 
 int PascalliParser::parse_param_declaration_item() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "param_declaration_item");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_param_declaration_item[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -812,7 +949,9 @@ int PascalliParser::parse_param_declaration_item() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "param_declaration_item");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "param_declaration_item"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -829,9 +968,20 @@ int PascalliParser::parse_param_declaration_item() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "param_declaration_item"); return -1; }
           this->rememberMismatch(-1, N.expected, "param_declaration_item");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1008,32 +1158,49 @@ static const ::bucle::ast::assembler::Instr g_code_param_list_5[] = {
 }
 };
 struct _Node_param_list {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_param_list g_nodes_param_list[] = {
-  { 1, 2000, 1, -1, g_code_param_list_0, (int)(sizeof(g_code_param_list_0)/sizeof(g_code_param_list_0[0])), -1, "'('" },
-  { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 48, "<param_declaration_item>" },
-  { 1, 2035, 3, 4, nullptr, 0, -1, "';'" },
-  { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 48, "<param_declaration_item>" },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2001, -1, -1, g_code_param_list_5, (int)(sizeof(g_code_param_list_5)/sizeof(g_code_param_list_5[0])), -1, "')'" },
+  { 1, 2000, 1, -1, g_code_param_list_0, (int)(sizeof(g_code_param_list_0)/sizeof(g_code_param_list_0[0])), -1, "'('", nullptr, 0 },
+  { 2, 0, 2, -1, g_code_param_list_1, (int)(sizeof(g_code_param_list_1)/sizeof(g_code_param_list_1[0])), 48, "<param_declaration_item>", nullptr, 0 },
+  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0 },
+  { 2, 0, 2, -1, g_code_param_list_3, (int)(sizeof(g_code_param_list_3)/sizeof(g_code_param_list_3[0])), 48, "<param_declaration_item>", nullptr, 0 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_param_list_5, (int)(sizeof(g_code_param_list_5)/sizeof(g_code_param_list_5[0])), -1, "')'", nullptr, 0 },
 };
 
 int PascalliParser::parse_param_list() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "param_list");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_param_list[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1044,7 +1211,9 @@ int PascalliParser::parse_param_list() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "param_list");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "param_list"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1060,9 +1229,20 @@ int PascalliParser::parse_param_list() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "param_list"); return -1; }
           this->rememberMismatch(-1, N.expected, "param_list");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

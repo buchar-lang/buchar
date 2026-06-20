@@ -1,4 +1,4 @@
-# BUCLE Grammar Language (BGL) — Reference (v0.4)
+# BUCLE Grammar Language (BGL) — Reference (v0.5)
 
 A compact, declarative grammar notation used by **SyntaxParser** to build an NFA-like rule graph (**TNode**/**TRule**) and to hook tiny **AST Assembler** snippets that construct the final AST via the **ASTComputer**.
 
@@ -24,6 +24,11 @@ A compact, declarative grammar notation used by **SyntaxParser** to build an NFA
   * `[…] +`  → one or more
   * **Bare `[…]`** uses a parser option (see §4.4). Default: **`*`** for backward compatibility.
 * **Explicit epsilon**: `empty` (a keyword) — chooses the empty path directly.
+* **Newline terminal**: `nl` (a keyword) — matches the lexer's newline token.
+* **Commit point**: `cut` (a keyword) — commits the enclosing rule (no input
+  consumed); a later mismatch becomes a hard error instead of a backtrack.
+* **Recovery boundary**: `recover( 't1', 't2', … )` (a keyword + parenthesized
+  terminal list) — installs a panic-mode sync set on the enclosing rule.
 * **Assembler snippet** (semantic action) after any *factor* or *group*:
   `: { … assembler … }`
 
@@ -45,7 +50,11 @@ struct TNode {
   assembler::Program codeIR;        // compiled AST Assembler for this node
   std::string codeRaw;              // optional raw code (for dumps)
   NodeOrigin origin;                // file/line/source info
+  std::vector<lex::TokenId> recoverSet; // stop set; non-empty only for TK_RECOVER
 };
+// Sentinel kinds (epsilon-like): TK_EMPTY (empty), TK_CUT (cut), TK_RECOVER
+// (recover). Predicates: isEpsilon() / isCut() / isRecover(); isTerminal()
+// excludes all three sentinels and TK_NONTERM.
 
 struct TRule {
   std::string ruleName;
@@ -60,6 +69,8 @@ Semantics:
 * **Sequence** wires with `nextNode`.
 * **Alternation / choice / skip** wires with `altNode`.
 * **Epsilon** is a node with `terminalId == TK_EMPTY`.
+* **Cut** / **recover** are epsilon-like sentinels (`TK_CUT` / `TK_RECOVER`) that
+  affect error handling, not the matched language.
 * Graphs may contain **cycles** (e.g., for `*` and `+`).
 
 ---
@@ -87,7 +98,27 @@ A **factor** is one of:
 5. **Explicit epsilon**: `empty`
    Creates a TK_EMPTY node.
 
+6. **Commit point**: `cut`
+   Creates an epsilon-like `TK_CUT` sentinel node (matches nothing, consumes no
+   input). Once the parser passes a `cut`, the enclosing rule is **committed**: a
+   subsequent terminal/nonterminal mismatch with no local alternative is pinned as
+   a localized error and hard-fails (`-1`) instead of backtracking. Place a `cut`
+   right after the token that uniquely identifies an alternative, e.g.
+   `':=' cut <expr>` — once `:=` is seen, the declaration is committed.
+
+7. **Recovery boundary**: `recover( 't1', 't2', … )`
+   Creates an epsilon-like `TK_RECOVER` sentinel node carrying a **stop set** of
+   terminals. It marks the enclosing rule as a panic-mode recovery boundary: when
+   an item below it hard-fails (`-1`, from a `cut`), the parser emits the
+   diagnostic, discards the partial item, skips to a stop-set token, and resumes —
+   reporting many errors per parse instead of aborting. Convention: the **first**
+   listed terminal is the *consumable separator* (skipped to and consumed, e.g.
+   `';'`); the rest are *stop-before* tokens left for the enclosing rule (e.g. the
+   block closer `'::'`); EOF is always an implicit stop. Example, on a statement
+   list: `recover(';', '::') <stmt_body>`.
+
 Each factor or group may carry an **Assembler** snippet via `: { … }`.
+(`cut` and `recover` accept a snippet for consistency, but normally carry none.)
 
 ---
 
@@ -121,6 +152,14 @@ Each factor or group may carry an **Assembler** snippet via `: { … }`.
   * To do **per-iteration** work, put the snippet on the **last inner factor** (e.g., the closing `')'`).
 
 * For **`empty : { … }`**: runs iff that epsilon alternative is chosen.
+* For **`cut`** / **`recover( … )`**: like `empty`, any attached snippet runs when
+  the sentinel is traversed (immediately, consuming no input). The error-handling
+  effect of these nodes is independent of whether a snippet is attached.
+
+> For the full parser algorithm — where these snippets execute and how `cut` /
+> `recover` drive the error response in both the dynamic `CodeParser` and the
+> generated hardcoded parser — see
+> `docs/references/architecture/dynamic_parser_architecture.md`.
 
 ### 4.3 ASTComputer recap
 
@@ -224,13 +263,27 @@ Equivalent to `[…] ?` but explicit. `empty : { … }` actions fire only on the
 
 ## 9) Reserved words and tokens (grammar language)
 
-`< > ' ' = ; , [ ] ? * + empty : { }` and the placeholder atoms `# $ &` are reserved by the grammar language.
+`< > ' ' = ; , [ ] ( ) ? * + empty nl cut recover : { }` and the placeholder
+atoms `# $ &` are reserved by the grammar language. (`(` and `)` are used only by
+the `recover( … )` sync-set list.)
 
 ---
 
 ## 10) Versioning
 
-This document describes **v0.4** of the BUCLE grammar language, introducing:
+This document describes **v0.5** of the BUCLE grammar language.
+
+**v0.5** adds the syntax-error-quality keyword factors (SYNERR-2 / SYNERR-3):
+
+* `cut` — commit point; a post-`cut` mismatch hard-fails with a localized error
+  instead of backtracking.
+* `recover( 't1', 't2', … )` — panic-mode recovery boundary with an explicit sync
+  set (`set[0]` = consumable separator, rest = stop-before), enabling multiple
+  errors per parse.
+* `nl` — explicit newline-terminal factor (documented).
+* `(` `)` reserved for the `recover( … )` list.
+
+**v0.4** introduced:
 
 * Postfix quantifiers `?/*/+` for bracketed groups,
 * `empty` keyword,

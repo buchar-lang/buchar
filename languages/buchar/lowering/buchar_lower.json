@@ -295,7 +295,11 @@
           "args": {
             "lhsField": "TARGET",
             "rhsField": "VALUE",
-            "setFillRangeFn": ""
+            "setFillRangeFn": "",
+            "fixedInitLiteralFn": "buchar_fixed_string_init_literal",
+            "fixedCopyFn": "buchar_fixed_string_copy",
+            "arcToFixedFn": "buchar_fixed_string_from_arc",
+            "fixedToArcFn": "buchar_fixed_string_to_arc"
           }
         }
       ]

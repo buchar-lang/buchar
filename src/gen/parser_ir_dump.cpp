@@ -73,6 +73,14 @@ void dump_rule(const IRRule& rule, std::ostream& out, const DumpOptions& opt) {
             case IRNode::Kind::Cut:
                 out << "cut!";
                 break;
+            case IRNode::Kind::Recover:
+                out << "recover!{";
+                for (std::size_t k = 0; k < n.recoverSet.size(); ++k) {
+                    if (k) out << ",";
+                    out << "T#" << n.recoverSet[k];
+                }
+                out << "}";
+                break;
             case IRNode::Kind::Terminal:
                 out << "T#" << n.terminalId;
                 break;

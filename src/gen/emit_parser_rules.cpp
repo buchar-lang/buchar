@@ -266,12 +266,27 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             out << "\n};\n";
         }
 
+        // SYNERR-3: per-recover-node sync-set arrays (terminal ids to stop at).
+        for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
+            const IRNode& n = rr->nodes[i];
+            if (n.kind != IRNode::Kind::Recover || n.recoverSet.empty()) continue;
+            out << "static const int g_sync_" << srn << "_" << i << "[] = {";
+            bool first = true;
+            for (const auto id : n.recoverSet) {
+                if (!first) out << ", ";
+                out << (int)id;
+                first = false;
+            }
+            out << "};\n";
+        }
+
         // Compact node table
         out << "struct _Node_" << srn << " {\n"
-            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm*/\n"
+            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/\n"
             "\tint termId;\n\tint next;\n\tint alt;\n"
             "\tconst ::bucle::ast::assembler::Instr* code;\n\tint codeLen;\n"
             "\tint calleeTag; /*-1 if none*/\n\tconst char* expected;\n"
+            "\tconst int* syncSet; /*SYNERR-3: recover stop set, null if none*/\n\tint syncLen;\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
@@ -279,7 +294,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             const IRNode& n = rr->nodes[i];
             int kind = (n.kind == IRNode::Kind::Epsilon) ? 0 :
                     (n.kind == IRNode::Kind::Terminal) ? 1 :
-                    (n.kind == IRNode::Kind::Nonterminal) ? 2 : 3; // 3 = Cut (SYNERR-2)
+                    (n.kind == IRNode::Kind::Nonterminal) ? 2 :
+                    (n.kind == IRNode::Kind::Cut) ? 3 : 4; // 3 = Cut (SYNERR-2), 4 = Recover (SYNERR-3)
 
             // code pointer & length (only if emitted > 0)
             std::string codePtr = "nullptr";
@@ -311,6 +327,14 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 expected = "<" + n.nonterm->ruleName + ">";
             }
 
+            std::string syncPtr = "nullptr";
+            std::string syncLen = "0";
+            if (n.kind == IRNode::Kind::Recover && !n.recoverSet.empty()) {
+                std::ostringstream nm; nm << "g_sync_" << srn << "_" << i;
+                syncPtr = nm.str();
+                syncLen = std::to_string((int)n.recoverSet.size());
+            }
+
             out << "  { "
                 << kind << ", "
                 << (int)n.terminalId << ", "
@@ -319,7 +343,9 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << codePtr << ", "
                 << codeLen << ", "
                 << calleeTag << ", "
-                << (!expected.empty() ? ("\"" + expected + "\"") : "nullptr")
+                << (!expected.empty() ? ("\"" + expected + "\"") : "nullptr") << ", "
+                << syncPtr << ", "
+                << syncLen
                 << " },\n";
         }
         out << "};\n\n";
@@ -330,6 +356,9 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "  if (s < 0) return 1; // empty rule\n"
             "  RuleScope _rs(this, \"" << rn << "\");\n"
             "  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule\n"
+            "  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.\n"
+            "  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;\n"
+            "  int recResume = -1; std::size_t recDepth = 0;\n"
             "  for (;;) {\n"
             "    const auto& N = g_nodes_" << srn << "[s];\n"
             "    switch (N.kind) {\n"
@@ -339,6 +368,12 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "      }\n"
             "      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.\n"
             "        committed = true;\n"
+            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        s = N.next; if (s < 0) return 1; continue;\n"
+            "      }\n"
+            "      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.\n"
+            "        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;\n"
+            "        recDepth = vm_.stackSize();\n"
             "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
             "      }\n"
@@ -381,6 +416,16 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                "          this->rememberMismatch(-1, N.expected, \"" << rn << "\");\n"
                "          return 0;\n"
                "        } else {\n"
+               "          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler\n"
+               "          // is active and the error budget is not exhausted, emit the pinned\n"
+               "          // diagnostic, discard the partial AST, skip to a sync token, and\n"
+               "          // resume parsing the next item instead of aborting.\n"
+               "          if (hasRecover && this->recoveryBudgetLeft()) {\n"
+               "            this->emitPendingSyntaxError();\n"
+               "            this->unwindAstTo(recDepth);\n"
+               "            this->skipToSync(recSet, recLen);\n"
+               "            s = recResume; if (s < 0) return 1; continue;\n"
+               "          }\n"
                "          return -1;\n"
                "        }\n"
                "      }\n"

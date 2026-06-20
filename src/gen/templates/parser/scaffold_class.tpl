@@ -45,6 +45,21 @@ private:
     std::string            atRule;
   } pendingErr_;
 
+  // SYNERR-3: panic-mode recovery state. A `recover(...)` node installs a sync
+  // set + resume target in the generated rule body; on a committed (-1) item
+  // failure the parser emits the pinned diagnostic, unwinds the partial AST,
+  // skips to a sync token, and resumes — collecting multiple errors per parse.
+  int syntaxErrorCount_ = 0;
+  static constexpr int kMaxSyntaxErrors = 20;
+  bool recoveryBudgetLeft() const noexcept { return syntaxErrorCount_ < kMaxSyntaxErrors; }
+  // Emit the current pendingErr_ as one diagnostic, count it, and clear it so the
+  // next item collects a fresh error. No-op when there is no pending error.
+  void emitPendingSyntaxError();
+  // Pop AST operand-stack handles back down to `depth` (non-owning; arena owns).
+  void unwindAstTo(std::size_t depth);
+  // Skip input tokens until peek matches one of `syncSet` (or EOF).
+  void skipToSync(const int* syncSet, int syncLen);
+
   std::vector<std::string> ruleStack_;
   struct RuleScope {
     {{CLASS}}* self; bool active{true};

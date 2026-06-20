@@ -39,27 +39,44 @@ static const ::bucle::ast::assembler::Instr g_code_identifier_0[] = {
 }
 };
 struct _Node_identifier {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_identifier g_nodes_identifier[] = {
-  { 1, 1004, -1, -1, g_code_identifier_0, (int)(sizeof(g_code_identifier_0)/sizeof(g_code_identifier_0[0])), -1, nullptr },
+  { 1, 1004, -1, -1, g_code_identifier_0, (int)(sizeof(g_code_identifier_0)/sizeof(g_code_identifier_0[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_identifier() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "identifier");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_identifier[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -70,7 +87,9 @@ int PascalliParser::parse_identifier() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "identifier");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "identifier"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -85,9 +104,20 @@ int PascalliParser::parse_identifier() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "identifier"); return -1; }
           this->rememberMismatch(-1, N.expected, "identifier");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -130,27 +160,44 @@ static const ::bucle::ast::assembler::Instr g_code_number_0[] = {
 }
 };
 struct _Node_number {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_number g_nodes_number[] = {
-  { 1, 1003, -1, -1, g_code_number_0, (int)(sizeof(g_code_number_0)/sizeof(g_code_number_0[0])), -1, nullptr },
+  { 1, 1003, -1, -1, g_code_number_0, (int)(sizeof(g_code_number_0)/sizeof(g_code_number_0[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_number() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "number");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_number[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -161,7 +208,9 @@ int PascalliParser::parse_number() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "number");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "number"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -176,9 +225,20 @@ int PascalliParser::parse_number() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "number"); return -1; }
           this->rememberMismatch(-1, N.expected, "number");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -213,27 +273,44 @@ static const ::bucle::ast::assembler::Instr g_code_string_0[] = {
 }
 };
 struct _Node_string {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_string g_nodes_string[] = {
-  { 1, 1005, -1, -1, g_code_string_0, (int)(sizeof(g_code_string_0)/sizeof(g_code_string_0[0])), -1, nullptr },
+  { 1, 1005, -1, -1, g_code_string_0, (int)(sizeof(g_code_string_0)/sizeof(g_code_string_0[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_string() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "string");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_string[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -244,7 +321,9 @@ int PascalliParser::parse_string() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "string");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "string"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -259,9 +338,20 @@ int PascalliParser::parse_string() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "string"); return -1; }
           this->rememberMismatch(-1, N.expected, "string");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -296,27 +386,44 @@ static const ::bucle::ast::assembler::Instr g_code_true_0[] = {
 }
 };
 struct _Node_true {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_true g_nodes_true[] = {
-  { 1, 2083, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'" },
+  { 1, 2083, -1, -1, g_code_true_0, (int)(sizeof(g_code_true_0)/sizeof(g_code_true_0[0])), -1, "'true'", nullptr, 0 },
 };
 
 int PascalliParser::parse_true() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "true");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_true[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -327,7 +434,9 @@ int PascalliParser::parse_true() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "true");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "true"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -342,9 +451,20 @@ int PascalliParser::parse_true() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "true"); return -1; }
           this->rememberMismatch(-1, N.expected, "true");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -379,27 +499,44 @@ static const ::bucle::ast::assembler::Instr g_code_false_0[] = {
 }
 };
 struct _Node_false {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_false g_nodes_false[] = {
-  { 1, 2084, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'" },
+  { 1, 2084, -1, -1, g_code_false_0, (int)(sizeof(g_code_false_0)/sizeof(g_code_false_0[0])), -1, "'false'", nullptr, 0 },
 };
 
 int PascalliParser::parse_false() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "false");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_false[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -410,7 +547,9 @@ int PascalliParser::parse_false() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "false");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "false"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -425,9 +564,20 @@ int PascalliParser::parse_false() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "false"); return -1; }
           this->rememberMismatch(-1, N.expected, "false");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -436,27 +586,44 @@ int PascalliParser::parse_false() {
 }
 
 struct _Node_rvalue {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_rvalue g_nodes_rvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 4, "<expression>" },
+  { 2, 0, -1, -1, nullptr, 0, 4, "<expression>", nullptr, 0 },
 };
 
 int PascalliParser::parse_rvalue() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "rvalue");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_rvalue[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -467,7 +634,9 @@ int PascalliParser::parse_rvalue() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "rvalue");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "rvalue"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -483,9 +652,20 @@ int PascalliParser::parse_rvalue() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "rvalue"); return -1; }
           this->rememberMismatch(-1, N.expected, "rvalue");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -494,30 +674,47 @@ int PascalliParser::parse_rvalue() {
 }
 
 struct _Node_cvalue {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 20, "<number>" },
-  { 2, 0, -1, 2, nullptr, 0, 22, "<string>" },
-  { 2, 0, -1, 3, nullptr, 0, 2, "<true>" },
-  { 2, 0, -1, -1, nullptr, 0, 26, "<false>" },
+  { 2, 0, -1, 1, nullptr, 0, 20, "<number>", nullptr, 0 },
+  { 2, 0, -1, 2, nullptr, 0, 22, "<string>", nullptr, 0 },
+  { 2, 0, -1, 3, nullptr, 0, 2, "<true>", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 26, "<false>", nullptr, 0 },
 };
 
 int PascalliParser::parse_cvalue() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "cvalue");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_cvalue[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -528,7 +725,9 @@ int PascalliParser::parse_cvalue() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "cvalue");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "cvalue"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -547,9 +746,20 @@ int PascalliParser::parse_cvalue() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "cvalue"); return -1; }
           this->rememberMismatch(-1, N.expected, "cvalue");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -558,27 +768,44 @@ int PascalliParser::parse_cvalue() {
 }
 
 struct _Node_lvalue {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_lvalue g_nodes_lvalue[] = {
-  { 2, 0, -1, -1, nullptr, 0, 11, "<identifier>" },
+  { 2, 0, -1, -1, nullptr, 0, 11, "<identifier>", nullptr, 0 },
 };
 
 int PascalliParser::parse_lvalue() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "lvalue");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_lvalue[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -589,7 +816,9 @@ int PascalliParser::parse_lvalue() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "lvalue");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "lvalue"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -605,9 +834,20 @@ int PascalliParser::parse_lvalue() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "lvalue"); return -1; }
           this->rememberMismatch(-1, N.expected, "lvalue");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

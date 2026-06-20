@@ -197,32 +197,49 @@ static const ::bucle::ast::assembler::Instr g_code_label_declaration_5[] = {
 }
 };
 struct _Node_label_declaration {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
-  { 1, 2050, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'" },
-  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 11, "<identifier>" },
-  { 1, 2007, 3, 4, nullptr, 0, -1, "','" },
-  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 11, "<identifier>" },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'" },
+  { 1, 2050, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'", nullptr, 0 },
+  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 11, "<identifier>", nullptr, 0 },
+  { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0 },
+  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 11, "<identifier>", nullptr, 0 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'", nullptr, 0 },
 };
 
 int PascalliParser::parse_label_declaration() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "label_declaration");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_label_declaration[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -233,7 +250,9 @@ int PascalliParser::parse_label_declaration() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "label_declaration");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "label_declaration"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -249,9 +268,20 @@ int PascalliParser::parse_label_declaration() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "label_declaration"); return -1; }
           this->rememberMismatch(-1, N.expected, "label_declaration");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

@@ -65,7 +65,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_atom_1[] = {
 }
 };
 struct _Node_dim_atom {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -73,13 +73,15 @@ struct _Node_dim_atom {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_atom g_nodes_dim_atom[] = {
-  { 1, 1004, -1, 1, g_code_dim_atom_0, (int)(sizeof(g_code_dim_atom_0)/sizeof(g_code_dim_atom_0[0])), -1, nullptr },
-  { 1, 1003, -1, 2, g_code_dim_atom_1, (int)(sizeof(g_code_dim_atom_1)/sizeof(g_code_dim_atom_1[0])), -1, nullptr },
-  { 1, 2000, 3, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 4, -1, nullptr, 0, 6, "<dim_expr>" },
-  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
+  { 1, 1004, -1, 1, g_code_dim_atom_0, (int)(sizeof(g_code_dim_atom_0)/sizeof(g_code_dim_atom_0[0])), -1, nullptr, nullptr, 0 },
+  { 1, 1003, -1, 2, g_code_dim_atom_1, (int)(sizeof(g_code_dim_atom_1)/sizeof(g_code_dim_atom_1[0])), -1, nullptr, nullptr, 0 },
+  { 1, 2000, 3, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 4, -1, nullptr, 0, 6, "<dim_expr>", nullptr, 0 },
+  { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_atom() {
@@ -87,6 +89,9 @@ int BucharParser::parse_dim_atom() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_atom");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_atom[s];
     switch (N.kind) {
@@ -96,6 +101,12 @@ int BucharParser::parse_dim_atom() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -128,6 +139,16 @@ int BucharParser::parse_dim_atom() {
           this->rememberMismatch(-1, N.expected, "dim_atom");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -186,7 +207,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_expr_2[] = {
 }
 };
 struct _Node_dim_expr {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -194,12 +215,14 @@ struct _Node_dim_expr {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_expr g_nodes_dim_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 25, "<dim_power>" },
-  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>" },
-  { 2, 0, 1, -1, g_code_dim_expr_2, (int)(sizeof(g_code_dim_expr_2)/sizeof(g_code_dim_expr_2[0])), 25, "<dim_power>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 25, "<dim_power>", nullptr, 0 },
+  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>", nullptr, 0 },
+  { 2, 0, 1, -1, g_code_dim_expr_2, (int)(sizeof(g_code_dim_expr_2)/sizeof(g_code_dim_expr_2[0])), 25, "<dim_power>", nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
 };
 
 int BucharParser::parse_dim_expr() {
@@ -207,6 +230,9 @@ int BucharParser::parse_dim_expr() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_expr");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_expr[s];
     switch (N.kind) {
@@ -216,6 +242,12 @@ int BucharParser::parse_dim_expr() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -249,6 +281,16 @@ int BucharParser::parse_dim_expr() {
           this->rememberMismatch(-1, N.expected, "dim_expr");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -309,7 +351,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_mul_op_1[] = {
 }
 };
 struct _Node_dim_mul_op {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -317,10 +359,12 @@ struct _Node_dim_mul_op {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_mul_op g_nodes_dim_mul_op[] = {
-  { 1, 2002, -1, 1, g_code_dim_mul_op_0, (int)(sizeof(g_code_dim_mul_op_0)/sizeof(g_code_dim_mul_op_0[0])), -1, "'*'" },
-  { 1, 2003, -1, -1, g_code_dim_mul_op_1, (int)(sizeof(g_code_dim_mul_op_1)/sizeof(g_code_dim_mul_op_1[0])), -1, "'/'" },
+  { 1, 2002, -1, 1, g_code_dim_mul_op_0, (int)(sizeof(g_code_dim_mul_op_0)/sizeof(g_code_dim_mul_op_0[0])), -1, "'*'", nullptr, 0 },
+  { 1, 2003, -1, -1, g_code_dim_mul_op_1, (int)(sizeof(g_code_dim_mul_op_1)/sizeof(g_code_dim_mul_op_1[0])), -1, "'/'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_mul_op() {
@@ -328,6 +372,9 @@ int BucharParser::parse_dim_mul_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_mul_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_mul_op[s];
     switch (N.kind) {
@@ -337,6 +384,12 @@ int BucharParser::parse_dim_mul_op() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -368,6 +421,16 @@ int BucharParser::parse_dim_mul_op() {
           this->rememberMismatch(-1, N.expected, "dim_mul_op");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -402,7 +465,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_atom_0[] = {
 }
 };
 struct _Node_dim_rat_atom {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -410,12 +473,14 @@ struct _Node_dim_rat_atom {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_rat_atom g_nodes_dim_rat_atom[] = {
-  { 1, 1003, -1, 1, g_code_dim_rat_atom_0, (int)(sizeof(g_code_dim_rat_atom_0)/sizeof(g_code_dim_rat_atom_0[0])), -1, nullptr },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>" },
-  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
+  { 1, 1003, -1, 1, g_code_dim_rat_atom_0, (int)(sizeof(g_code_dim_rat_atom_0)/sizeof(g_code_dim_rat_atom_0[0])), -1, nullptr, nullptr, 0 },
+  { 1, 2000, 2, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>", nullptr, 0 },
+  { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_rat_atom() {
@@ -423,6 +488,9 @@ int BucharParser::parse_dim_rat_atom() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_atom");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_rat_atom[s];
     switch (N.kind) {
@@ -432,6 +500,12 @@ int BucharParser::parse_dim_rat_atom() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -464,6 +538,16 @@ int BucharParser::parse_dim_rat_atom() {
           this->rememberMismatch(-1, N.expected, "dim_rat_atom");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -522,7 +606,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_expr_2[] = {
 }
 };
 struct _Node_dim_rat_expr {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -530,12 +614,14 @@ struct _Node_dim_rat_expr {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_rat_expr g_nodes_dim_rat_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 16, "<dim_rat_term>" },
-  { 2, 0, 2, 3, nullptr, 0, 10, "<dim_rat_add_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 16, "<dim_rat_term>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 16, "<dim_rat_term>", nullptr, 0 },
+  { 2, 0, 2, 3, nullptr, 0, 10, "<dim_rat_add_op>", nullptr, 0 },
+  { 2, 0, 1, -1, g_code_dim_rat_expr_2, (int)(sizeof(g_code_dim_rat_expr_2)/sizeof(g_code_dim_rat_expr_2[0])), 16, "<dim_rat_term>", nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
 };
 
 int BucharParser::parse_dim_rat_expr() {
@@ -543,6 +629,9 @@ int BucharParser::parse_dim_rat_expr() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_expr");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_rat_expr[s];
     switch (N.kind) {
@@ -552,6 +641,12 @@ int BucharParser::parse_dim_rat_expr() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -585,6 +680,16 @@ int BucharParser::parse_dim_rat_expr() {
           this->rememberMismatch(-1, N.expected, "dim_rat_expr");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -635,7 +740,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_unary_1[] = {
 }
 };
 struct _Node_dim_rat_unary {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -643,11 +748,13 @@ struct _Node_dim_rat_unary {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_rat_unary g_nodes_dim_rat_unary[] = {
-  { 1, 2004, 1, 2, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 9, "<dim_rat_atom>" },
-  { 2, 0, -1, -1, nullptr, 0, 9, "<dim_rat_atom>" },
+  { 1, 2004, 1, 2, nullptr, 0, -1, "'-'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_dim_rat_unary_1, (int)(sizeof(g_code_dim_rat_unary_1)/sizeof(g_code_dim_rat_unary_1[0])), 9, "<dim_rat_atom>", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 9, "<dim_rat_atom>", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_rat_unary() {
@@ -655,6 +762,9 @@ int BucharParser::parse_dim_rat_unary() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_unary");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_rat_unary[s];
     switch (N.kind) {
@@ -664,6 +774,12 @@ int BucharParser::parse_dim_rat_unary() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -696,6 +812,16 @@ int BucharParser::parse_dim_rat_unary() {
           this->rememberMismatch(-1, N.expected, "dim_rat_unary");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -756,7 +882,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_add_op_1[] = {
 }
 };
 struct _Node_dim_rat_add_op {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -764,10 +890,12 @@ struct _Node_dim_rat_add_op {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_rat_add_op g_nodes_dim_rat_add_op[] = {
-  { 1, 2005, -1, 1, g_code_dim_rat_add_op_0, (int)(sizeof(g_code_dim_rat_add_op_0)/sizeof(g_code_dim_rat_add_op_0[0])), -1, "'+'" },
-  { 1, 2004, -1, -1, g_code_dim_rat_add_op_1, (int)(sizeof(g_code_dim_rat_add_op_1)/sizeof(g_code_dim_rat_add_op_1[0])), -1, "'-'" },
+  { 1, 2005, -1, 1, g_code_dim_rat_add_op_0, (int)(sizeof(g_code_dim_rat_add_op_0)/sizeof(g_code_dim_rat_add_op_0[0])), -1, "'+'", nullptr, 0 },
+  { 1, 2004, -1, -1, g_code_dim_rat_add_op_1, (int)(sizeof(g_code_dim_rat_add_op_1)/sizeof(g_code_dim_rat_add_op_1[0])), -1, "'-'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_rat_add_op() {
@@ -775,6 +903,9 @@ int BucharParser::parse_dim_rat_add_op() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_add_op");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_rat_add_op[s];
     switch (N.kind) {
@@ -784,6 +915,12 @@ int BucharParser::parse_dim_rat_add_op() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -815,6 +952,16 @@ int BucharParser::parse_dim_rat_add_op() {
           this->rememberMismatch(-1, N.expected, "dim_rat_add_op");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -873,7 +1020,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_rat_term_2[] = {
 }
 };
 struct _Node_dim_rat_term {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -881,12 +1028,14 @@ struct _Node_dim_rat_term {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_rat_term g_nodes_dim_rat_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 11, "<dim_rat_unary>" },
-  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>" },
-  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 11, "<dim_rat_unary>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 11, "<dim_rat_unary>", nullptr, 0 },
+  { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>", nullptr, 0 },
+  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 11, "<dim_rat_unary>", nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
 };
 
 int BucharParser::parse_dim_rat_term() {
@@ -894,6 +1043,9 @@ int BucharParser::parse_dim_rat_term() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_rat_term");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_rat_term[s];
     switch (N.kind) {
@@ -903,6 +1055,12 @@ int BucharParser::parse_dim_rat_term() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -936,6 +1094,16 @@ int BucharParser::parse_dim_rat_term() {
           this->rememberMismatch(-1, N.expected, "dim_rat_term");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1100,7 +1268,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_neg_rhs_3[] = {
 }
 };
 struct _Node_dim_pow_neg_rhs {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -1108,12 +1276,14 @@ struct _Node_dim_pow_neg_rhs {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_pow_neg_rhs g_nodes_dim_pow_neg_rhs[] = {
-  { 1, 1003, -1, 1, g_code_dim_pow_neg_rhs_0, (int)(sizeof(g_code_dim_pow_neg_rhs_0)/sizeof(g_code_dim_pow_neg_rhs_0[0])), -1, nullptr },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>" },
-  { 1, 2001, -1, -1, g_code_dim_pow_neg_rhs_3, (int)(sizeof(g_code_dim_pow_neg_rhs_3)/sizeof(g_code_dim_pow_neg_rhs_3[0])), -1, "')'" },
+  { 1, 1003, -1, 1, g_code_dim_pow_neg_rhs_0, (int)(sizeof(g_code_dim_pow_neg_rhs_0)/sizeof(g_code_dim_pow_neg_rhs_0[0])), -1, nullptr, nullptr, 0 },
+  { 1, 2000, 2, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 14, "<dim_rat_expr>", nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_dim_pow_neg_rhs_3, (int)(sizeof(g_code_dim_pow_neg_rhs_3)/sizeof(g_code_dim_pow_neg_rhs_3[0])), -1, "')'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_pow_neg_rhs() {
@@ -1121,6 +1291,9 @@ int BucharParser::parse_dim_pow_neg_rhs() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_pow_neg_rhs");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_pow_neg_rhs[s];
     switch (N.kind) {
@@ -1130,6 +1303,12 @@ int BucharParser::parse_dim_pow_neg_rhs() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1162,6 +1341,16 @@ int BucharParser::parse_dim_pow_neg_rhs() {
           this->rememberMismatch(-1, N.expected, "dim_pow_neg_rhs");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1278,7 +1467,7 @@ static const ::bucle::ast::assembler::Instr g_code_dim_pow_rhs_5[] = {
 }
 };
 struct _Node_dim_pow_rhs {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -1286,14 +1475,16 @@ struct _Node_dim_pow_rhs {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_pow_rhs g_nodes_dim_pow_rhs[] = {
-  { 1, 1003, -1, 1, g_code_dim_pow_rhs_0, (int)(sizeof(g_code_dim_pow_rhs_0)/sizeof(g_code_dim_pow_rhs_0[0])), -1, nullptr },
-  { 1, 2004, 2, 3, nullptr, 0, -1, "'-'" },
-  { 2, 0, -1, -1, nullptr, 0, 19, "<dim_pow_neg_rhs>" },
-  { 1, 2000, 4, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 5, -1, nullptr, 0, 14, "<dim_rat_expr>" },
-  { 1, 2001, -1, -1, g_code_dim_pow_rhs_5, (int)(sizeof(g_code_dim_pow_rhs_5)/sizeof(g_code_dim_pow_rhs_5[0])), -1, "')'" },
+  { 1, 1003, -1, 1, g_code_dim_pow_rhs_0, (int)(sizeof(g_code_dim_pow_rhs_0)/sizeof(g_code_dim_pow_rhs_0[0])), -1, nullptr, nullptr, 0 },
+  { 1, 2004, 2, 3, nullptr, 0, -1, "'-'", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 19, "<dim_pow_neg_rhs>", nullptr, 0 },
+  { 1, 2000, 4, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 5, -1, nullptr, 0, 14, "<dim_rat_expr>", nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_dim_pow_rhs_5, (int)(sizeof(g_code_dim_pow_rhs_5)/sizeof(g_code_dim_pow_rhs_5[0])), -1, "')'", nullptr, 0 },
 };
 
 int BucharParser::parse_dim_pow_rhs() {
@@ -1301,6 +1492,9 @@ int BucharParser::parse_dim_pow_rhs() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_pow_rhs");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_pow_rhs[s];
     switch (N.kind) {
@@ -1310,6 +1504,12 @@ int BucharParser::parse_dim_pow_rhs() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1343,6 +1543,16 @@ int BucharParser::parse_dim_pow_rhs() {
           this->rememberMismatch(-1, N.expected, "dim_pow_rhs");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1351,7 +1561,7 @@ int BucharParser::parse_dim_pow_rhs() {
 }
 
 struct _Node_dim_power {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -1359,12 +1569,14 @@ struct _Node_dim_power {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dim_power g_nodes_dim_power[] = {
-  { 2, 0, 1, -1, nullptr, 0, 3, "<dim_atom>" },
-  { 1, 2006, 2, 3, nullptr, 0, -1, "'^'" },
-  { 2, 0, 1, -1, nullptr, 0, 22, "<dim_pow_rhs>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 3, "<dim_atom>", nullptr, 0 },
+  { 1, 2006, 2, 3, nullptr, 0, -1, "'^'", nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 22, "<dim_pow_rhs>", nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
 };
 
 int BucharParser::parse_dim_power() {
@@ -1372,6 +1584,9 @@ int BucharParser::parse_dim_power() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dim_power");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dim_power[s];
     switch (N.kind) {
@@ -1381,6 +1596,12 @@ int BucharParser::parse_dim_power() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1414,6 +1635,16 @@ int BucharParser::parse_dim_power() {
           this->rememberMismatch(-1, N.expected, "dim_power");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

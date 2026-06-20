@@ -599,7 +599,18 @@
     <stmt_seq>
     ;
 
+// SYNERR-3 panic-mode recovery boundary. `recover(';', '::')` installs a sync
+// set on every statement-list level: ';' is the consumable separator (skip-to and
+// consume), '::' is the block closer (stop before; left for the enclosing block).
+// When a statement commits (passes a `cut`) and then hard-fails, the parser emits
+// the localized diagnostic, discards the partial statement, skips to the next ';'
+// (or block closer / EOF), and resumes — reporting many errors per compile instead
+// of aborting. The accepted language is unchanged; only the failure path differs.
 <stmt_seq> =
+    recover(';', '::') <stmt_seq_body>
+    ;
+
+<stmt_seq_body> =
     <simple_stmt> <after_simple>
     , <block_stmt> <block_tail>
     ;

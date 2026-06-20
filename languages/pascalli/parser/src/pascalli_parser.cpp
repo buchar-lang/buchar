@@ -45,6 +45,9 @@ void PascalliParser::resetSpec(const ::bucle::lex::LexerSpec& spec) {
 }
 
 bool PascalliParser::fartherThanBest(const ::bucle::lex::SourceLocation& loc, int curDepth) const {
+  // SYNERR-2: a sticky (committed-cut) error is the real, localized diagnostic —
+  // never let a later farther-failure overwrite it.
+  if (pendingErr_.sticky) return false;
   if (!pendingErr_.has) return true;
   const auto& a = pendingErr_.loc;
   // Primary ordering: fileId, then unitId (include instance), then line, then column
@@ -64,6 +67,22 @@ void PascalliParser::rememberMismatch(int termId, const char* expected, const ch
   pendingErr_.loc       = t.loc;
   pendingErr_.width     = std::max(1, (int)t.lexeme.size());
   pendingErr_.ruleDepth = depth;
+  pendingErr_.gotId     = t.id;
+  pendingErr_.gotLexeme = t.lexeme;
+  pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);
+  pendingErr_.atRule    = ruleName ? ruleName : std::string();
+}
+
+// SYNERR-2: after a `cut`, the rule is committed — a subsequent mismatch is a
+// real syntax error, not a reason to backtrack. Pin it at the current token and
+// mark it sticky so the farthest-failure heuristic can never relocate it.
+void PascalliParser::pinMismatch(int termId, const char* expected, const char* ruleName) {
+  const auto t = this->peek();
+  pendingErr_.has       = true;
+  pendingErr_.sticky    = true;
+  pendingErr_.loc       = t.loc;
+  pendingErr_.width     = std::max(1, (int)t.lexeme.size());
+  pendingErr_.ruleDepth = static_cast<int>(ruleStack_.size());
   pendingErr_.gotId     = t.id;
   pendingErr_.gotLexeme = t.lexeme;
   pendingErr_.expected  = describeExpected(static_cast<::bucle::lex::TokenId>(termId), expected);
@@ -159,7 +178,7 @@ bool PascalliParser::executeProgram(const ::bucle::ast::assembler::Instr* code, 
 }
 
 bool PascalliParser::parseFile(const std::string& path) {
-  root_.reset(); vm_.clear(); pendingErr_ = PendingError{};
+  root_.reset(); vm_.clear(); pendingErr_ = PendingError{}; syntaxErrorCount_ = 0;
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
   int r = 0;
@@ -190,6 +209,9 @@ bool PascalliParser::parseFile(const std::string& path) {
     r = 0;
   }
   if (r != 1) { reportFailure(); return false; }
+  // SYNERR-3: the parse completed via panic-mode recovery but ≥1 syntax error
+  // was emitted; the AST is partial/unreliable, so fail (errors already printed).
+  if (syntaxErrorCount_ > 0) return false;
   vm_.pop(::bucle::ast::Register::RA);
   auto taken = vm_.take(::bucle::ast::Register::RA);
   if (!taken) return false;
@@ -213,6 +235,48 @@ void PascalliParser::reportFailure() {
   std::cerr << "  got token: id=" << pendingErr_.gotId;
   if (!pendingErr_.gotLexeme.empty()) std::cerr << ", lexeme='" << pendingErr_.gotLexeme << "'";
   std::cerr << "\n";
+}
+
+// SYNERR-3: emit the current pinned error as one diagnostic at a recovery point,
+// count it against the cap, and clear pendingErr_ so the next statement collects
+// a fresh error. The message format mirrors reportFailure()'s main line so the
+// recovered errors and the (possible) final error read uniformly. The dynamic
+// CodeParser mirrors this exactly for identical multi-error sequences.
+void PascalliParser::emitPendingSyntaxError() {
+  if (!pendingErr_.has) return;
+  const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
+  std::string got = gotEOF ? std::string("<end of file>")
+                            : (pendingErr_.gotLexeme.empty()
+                               ? (std::string("token#") + std::to_string(pendingErr_.gotId))
+                               : (std::string("'") + pendingErr_.gotLexeme + "'"));
+  std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
+  if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
+  L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
+  ++syntaxErrorCount_;
+  pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item
+}
+
+void PascalliParser::unwindAstTo(std::size_t depth) {
+  // Drop partial AST handles left by the broken statement. Handles are
+  // non-owning (the arena owns the nodes), so discarding them is safe.
+  while (vm_.stackSize() > depth) vm_.pop(::bucle::ast::Register::RD);
+}
+
+void PascalliParser::skipToSync(const int* syncSet, int syncLen) {
+  // Convention: syncSet[0] is the consumable separator (e.g. ';') — consumed on
+  // a match so parsing resumes at the next statement; syncSet[1..] are
+  // stop-before tokens (e.g. the block closer '::') left for the enclosing rule.
+  for (;;) {
+    const auto t = this->peek();
+    if (t.id == ::bucle::lex::TK_EOF) return;
+    for (int i = 0; i < syncLen; ++i) {
+      if (this->termMatches(syncSet[i])) {
+        if (i == 0) this->consume();
+        return;
+      }
+    }
+    this->consume();
+  }
 }
 
 } } } } 

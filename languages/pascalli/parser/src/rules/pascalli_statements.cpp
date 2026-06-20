@@ -13,38 +13,55 @@
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
 struct _Node_statement {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 2, 0, -1, 1, nullptr, 0, 46, "<compound_statement>" },
-  { 2, 0, 2, 3, nullptr, 0, 11, "<identifier>" },
-  { 2, 0, -1, -1, nullptr, 0, 65, "<after_ident_statement_forking>" },
-  { 2, 0, -1, 4, nullptr, 0, 66, "<goto_statement>" },
-  { 2, 0, -1, 5, nullptr, 0, 19, "<if_statement>" },
-  { 2, 0, -1, 6, nullptr, 0, 41, "<case_statement>" },
-  { 2, 0, -1, 7, nullptr, 0, 24, "<while_statement>" },
-  { 2, 0, -1, 8, nullptr, 0, 61, "<repeat_statement>" },
-  { 2, 0, -1, 9, nullptr, 0, 62, "<loop_control_statement>" },
-  { 2, 0, -1, 10, nullptr, 0, 16, "<for_statement>" },
-  { 2, 0, -1, 11, nullptr, 0, 67, "<new_statement>" },
-  { 2, 0, -1, -1, nullptr, 0, 68, "<dispose_statement>" },
+  { 2, 0, -1, 1, nullptr, 0, 46, "<compound_statement>", nullptr, 0 },
+  { 2, 0, 2, 3, nullptr, 0, 11, "<identifier>", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 65, "<after_ident_statement_forking>", nullptr, 0 },
+  { 2, 0, -1, 4, nullptr, 0, 66, "<goto_statement>", nullptr, 0 },
+  { 2, 0, -1, 5, nullptr, 0, 19, "<if_statement>", nullptr, 0 },
+  { 2, 0, -1, 6, nullptr, 0, 41, "<case_statement>", nullptr, 0 },
+  { 2, 0, -1, 7, nullptr, 0, 24, "<while_statement>", nullptr, 0 },
+  { 2, 0, -1, 8, nullptr, 0, 61, "<repeat_statement>", nullptr, 0 },
+  { 2, 0, -1, 9, nullptr, 0, 62, "<loop_control_statement>", nullptr, 0 },
+  { 2, 0, -1, 10, nullptr, 0, 16, "<for_statement>", nullptr, 0 },
+  { 2, 0, -1, 11, nullptr, 0, 67, "<new_statement>", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 68, "<dispose_statement>", nullptr, 0 },
 };
 
 int PascalliParser::parse_statement() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "statement");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_statement[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -55,7 +72,9 @@ int PascalliParser::parse_statement() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "statement");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "statement"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -82,9 +101,20 @@ int PascalliParser::parse_statement() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "statement"); return -1; }
           this->rememberMismatch(-1, N.expected, "statement");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -111,28 +141,45 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_0[] = {
 }
 };
 struct _Node_compound_statement {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_compound_statement g_nodes_compound_statement[] = {
-  { 1, 2065, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'" },
-  { 2, 0, -1, -1, nullptr, 0, 69, "<compound_statement_end_forking>" },
+  { 1, 2065, 1, -1, g_code_compound_statement_0, (int)(sizeof(g_code_compound_statement_0)/sizeof(g_code_compound_statement_0[0])), -1, "'begin'", nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 69, "<compound_statement_end_forking>", nullptr, 0 },
 };
 
 int PascalliParser::parse_compound_statement() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "compound_statement");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_compound_statement[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -143,7 +190,9 @@ int PascalliParser::parse_compound_statement() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "compound_statement");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "compound_statement"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -159,9 +208,20 @@ int PascalliParser::parse_compound_statement() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "compound_statement"); return -1; }
           this->rememberMismatch(-1, N.expected, "compound_statement");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -942,51 +1002,68 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
 }
 };
 struct _Node_after_ident_statement_forking {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
-  { 1, 2058, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='" },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_1, (int)(sizeof(g_code_after_ident_statement_forking_1)/sizeof(g_code_after_ident_statement_forking_1[0])), 37, "<rvalue>" },
-  { 1, 2000, 3, 6, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), -1, "'('" },
-  { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 7, "<argument_list>" },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2001, -1, -1, nullptr, 0, -1, "')'" },
-  { 1, 2034, 7, 8, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'" },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), 38, "<statement>" },
-  { 1, 2002, 9, 15, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), -1, "'['" },
-  { 2, 0, 10, -1, nullptr, 0, 4, "<expression>" },
-  { 1, 2003, 11, -1, g_code_after_ident_statement_forking_10, (int)(sizeof(g_code_after_ident_statement_forking_10)/sizeof(g_code_after_ident_statement_forking_10[0])), -1, "']'" },
-  { 2, 0, 11, 12, nullptr, 0, 8, "<subscript_continuation>" },
-  { 0, 0, 13, -1, nullptr, 0, -1, nullptr },
-  { 1, 2058, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='" },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_14, (int)(sizeof(g_code_after_ident_statement_forking_14)/sizeof(g_code_after_ident_statement_forking_14[0])), 37, "<rvalue>" },
-  { 1, 2004, 16, 21, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), -1, "'.'" },
-  { 2, 0, 17, -1, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), 11, "<identifier>" },
-  { 2, 0, 17, 18, nullptr, 0, 10, "<field_access_continuation>" },
-  { 0, 0, 19, -1, nullptr, 0, -1, nullptr },
-  { 1, 2058, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='" },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_20, (int)(sizeof(g_code_after_ident_statement_forking_20)/sizeof(g_code_after_ident_statement_forking_20[0])), 37, "<rvalue>" },
-  { 1, 2005, 22, 24, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), -1, "'^'" },
-  { 1, 2058, 23, -1, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "':='" },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_23, (int)(sizeof(g_code_after_ident_statement_forking_23)/sizeof(g_code_after_ident_statement_forking_23[0])), 37, "<rvalue>" },
-  { 0, 0, -1, -1, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, nullptr },
+  { 1, 2058, 1, 2, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_1, (int)(sizeof(g_code_after_ident_statement_forking_1)/sizeof(g_code_after_ident_statement_forking_1[0])), 37, "<rvalue>", nullptr, 0 },
+  { 1, 2000, 3, 6, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), -1, "'('", nullptr, 0 },
+  { 2, 0, 4, 4, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), 7, "<argument_list>", nullptr, 0 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0 },
+  { 1, 2034, 7, 8, g_code_after_ident_statement_forking_6, (int)(sizeof(g_code_after_ident_statement_forking_6)/sizeof(g_code_after_ident_statement_forking_6[0])), -1, "':'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), 38, "<statement>", nullptr, 0 },
+  { 1, 2002, 9, 15, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), -1, "'['", nullptr, 0 },
+  { 2, 0, 10, -1, nullptr, 0, 4, "<expression>", nullptr, 0 },
+  { 1, 2003, 11, -1, g_code_after_ident_statement_forking_10, (int)(sizeof(g_code_after_ident_statement_forking_10)/sizeof(g_code_after_ident_statement_forking_10[0])), -1, "']'", nullptr, 0 },
+  { 2, 0, 11, 12, nullptr, 0, 8, "<subscript_continuation>", nullptr, 0 },
+  { 0, 0, 13, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2058, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_14, (int)(sizeof(g_code_after_ident_statement_forking_14)/sizeof(g_code_after_ident_statement_forking_14[0])), 37, "<rvalue>", nullptr, 0 },
+  { 1, 2004, 16, 21, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), -1, "'.'", nullptr, 0 },
+  { 2, 0, 17, -1, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), 11, "<identifier>", nullptr, 0 },
+  { 2, 0, 17, 18, nullptr, 0, 10, "<field_access_continuation>", nullptr, 0 },
+  { 0, 0, 19, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2058, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_20, (int)(sizeof(g_code_after_ident_statement_forking_20)/sizeof(g_code_after_ident_statement_forking_20[0])), 37, "<rvalue>", nullptr, 0 },
+  { 1, 2005, 22, 24, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), -1, "'^'", nullptr, 0 },
+  { 1, 2058, 23, -1, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "':='", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_23, (int)(sizeof(g_code_after_ident_statement_forking_23)/sizeof(g_code_after_ident_statement_forking_23[0])), 37, "<rvalue>", nullptr, 0 },
+  { 0, 0, -1, -1, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_after_ident_statement_forking() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "after_ident_statement_forking");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_after_ident_statement_forking[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -997,7 +1074,9 @@ int PascalliParser::parse_after_ident_statement_forking() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "after_ident_statement_forking");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "after_ident_statement_forking"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1019,9 +1098,20 @@ int PascalliParser::parse_after_ident_statement_forking() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "after_ident_statement_forking"); return -1; }
           this->rememberMismatch(-1, N.expected, "after_ident_statement_forking");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1090,28 +1180,45 @@ static const ::bucle::ast::assembler::Instr g_code_goto_statement_1[] = {
 }
 };
 struct _Node_goto_statement {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_goto_statement g_nodes_goto_statement[] = {
-  { 1, 2066, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'" },
-  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 11, "<identifier>" },
+  { 1, 2066, 1, -1, g_code_goto_statement_0, (int)(sizeof(g_code_goto_statement_0)/sizeof(g_code_goto_statement_0[0])), -1, "'goto'", nullptr, 0 },
+  { 2, 0, -1, -1, g_code_goto_statement_1, (int)(sizeof(g_code_goto_statement_1)/sizeof(g_code_goto_statement_1[0])), 11, "<identifier>", nullptr, 0 },
 };
 
 int PascalliParser::parse_goto_statement() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "goto_statement");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_goto_statement[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1122,7 +1229,9 @@ int PascalliParser::parse_goto_statement() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "goto_statement");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "goto_statement"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1138,9 +1247,20 @@ int PascalliParser::parse_goto_statement() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "goto_statement"); return -1; }
           this->rememberMismatch(-1, N.expected, "goto_statement");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1183,30 +1303,47 @@ static const ::bucle::ast::assembler::Instr g_code_new_statement_3[] = {
 }
 };
 struct _Node_new_statement {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_new_statement g_nodes_new_statement[] = {
-  { 1, 2067, 1, -1, nullptr, 0, -1, "'new'" },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 11, "<identifier>" },
-  { 1, 2001, -1, -1, g_code_new_statement_3, (int)(sizeof(g_code_new_statement_3)/sizeof(g_code_new_statement_3[0])), -1, "')'" },
+  { 1, 2067, 1, -1, nullptr, 0, -1, "'new'", nullptr, 0 },
+  { 1, 2000, 2, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 11, "<identifier>", nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_new_statement_3, (int)(sizeof(g_code_new_statement_3)/sizeof(g_code_new_statement_3[0])), -1, "')'", nullptr, 0 },
 };
 
 int PascalliParser::parse_new_statement() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "new_statement");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_new_statement[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1217,7 +1354,9 @@ int PascalliParser::parse_new_statement() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "new_statement");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "new_statement"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1233,9 +1372,20 @@ int PascalliParser::parse_new_statement() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "new_statement"); return -1; }
           this->rememberMismatch(-1, N.expected, "new_statement");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1278,30 +1428,47 @@ static const ::bucle::ast::assembler::Instr g_code_dispose_statement_3[] = {
 }
 };
 struct _Node_dispose_statement {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_dispose_statement g_nodes_dispose_statement[] = {
-  { 1, 2068, 1, -1, nullptr, 0, -1, "'dispose'" },
-  { 1, 2000, 2, -1, nullptr, 0, -1, "'('" },
-  { 2, 0, 3, -1, nullptr, 0, 11, "<identifier>" },
-  { 1, 2001, -1, -1, g_code_dispose_statement_3, (int)(sizeof(g_code_dispose_statement_3)/sizeof(g_code_dispose_statement_3[0])), -1, "')'" },
+  { 1, 2068, 1, -1, nullptr, 0, -1, "'dispose'", nullptr, 0 },
+  { 1, 2000, 2, -1, nullptr, 0, -1, "'('", nullptr, 0 },
+  { 2, 0, 3, -1, nullptr, 0, 11, "<identifier>", nullptr, 0 },
+  { 1, 2001, -1, -1, g_code_dispose_statement_3, (int)(sizeof(g_code_dispose_statement_3)/sizeof(g_code_dispose_statement_3[0])), -1, "')'", nullptr, 0 },
 };
 
 int PascalliParser::parse_dispose_statement() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "dispose_statement");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_dispose_statement[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1312,7 +1479,9 @@ int PascalliParser::parse_dispose_statement() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "dispose_statement");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dispose_statement"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1328,9 +1497,20 @@ int PascalliParser::parse_dispose_statement() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dispose_statement"); return -1; }
           this->rememberMismatch(-1, N.expected, "dispose_statement");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1423,32 +1603,49 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forkin
 }
 };
 struct _Node_compound_statement_end_forking {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
-  { 1, 2039, -1, 1, nullptr, 0, -1, "'end'" },
-  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 38, "<statement>" },
-  { 1, 2035, 3, 4, nullptr, 0, -1, "';'" },
-  { 2, 0, 2, -1, nullptr, 0, 70, "<compound_stmt_continuation>" },
-  { 0, 0, 5, -1, nullptr, 0, -1, nullptr },
-  { 1, 2039, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'" },
+  { 1, 2039, -1, 1, nullptr, 0, -1, "'end'", nullptr, 0 },
+  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 38, "<statement>", nullptr, 0 },
+  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0 },
+  { 2, 0, 2, -1, nullptr, 0, 70, "<compound_stmt_continuation>", nullptr, 0 },
+  { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
+  { 1, 2039, -1, -1, g_code_compound_statement_end_forking_5, (int)(sizeof(g_code_compound_statement_end_forking_5)/sizeof(g_code_compound_statement_end_forking_5[0])), -1, "'end'", nullptr, 0 },
 };
 
 int PascalliParser::parse_compound_statement_end_forking() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "compound_statement_end_forking");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_compound_statement_end_forking[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1459,7 +1656,9 @@ int PascalliParser::parse_compound_statement_end_forking() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "compound_statement_end_forking");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "compound_statement_end_forking"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1476,9 +1675,20 @@ int PascalliParser::parse_compound_statement_end_forking() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "compound_statement_end_forking"); return -1; }
           this->rememberMismatch(-1, N.expected, "compound_statement_end_forking");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -1537,28 +1747,45 @@ static const ::bucle::ast::assembler::Instr g_code_compound_stmt_continuation_0[
 }
 };
 struct _Node_compound_stmt_continuation {
- 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/ 
-	int termId; 
-	int next; 
-	int alt; 
-	const ::bucle::ast::assembler::Instr* code; 
-	int codeLen; 
-	int calleeTag; /*-1 if none*/ 
-	const char* expected; 
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_compound_stmt_continuation g_nodes_compound_stmt_continuation[] = {
-  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 38, "<statement>" },
-  { 0, 0, -1, -1, nullptr, 0, -1, nullptr },
+  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 38, "<statement>", nullptr, 0 },
+  { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0 },
 };
 
 int PascalliParser::parse_compound_stmt_continuation() {
   int s = 0;
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "compound_stmt_continuation");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_compound_stmt_continuation[s];
     switch (N.kind) {
       case 0: { // Epsilon
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -1569,7 +1796,9 @@ int PascalliParser::parse_compound_stmt_continuation() {
           s = N.next; if (s < 0) return 1; continue;
         } else {
           this->rememberMismatch(N.termId, N.expected, "compound_stmt_continuation");
-          if (N.alt >= 0) { s = N.alt; continue; } else { return 0; }
+          if (N.alt >= 0) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "compound_stmt_continuation"); return -1; }
+          return 0;
         }
       }
       case 2: { // Nonterminal
@@ -1585,9 +1814,20 @@ int PascalliParser::parse_compound_stmt_continuation() {
           if (N.alt >= 0) { s = N.alt; continue; }
           // No alternative — record rule-level mismatch so the error
           // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "compound_stmt_continuation"); return -1; }
           this->rememberMismatch(-1, N.expected, "compound_stmt_continuation");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

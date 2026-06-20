@@ -1,0 +1,8 @@
+def main() -> void:
+    if true:
+        let x := ;
+        print(1);
+    ::
+    let y := ;
+    print(2);
+::

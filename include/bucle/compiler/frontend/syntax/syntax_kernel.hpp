@@ -58,6 +58,12 @@ struct TNode {
     NodeOrigin           origin;                // origin of the grammar element (for error grouping the grammar rules)
     PRule                nonterminalSymbol;     // non-null only for nonterminals
 
+    // SYNERR-3: stop set for a `recover(...)` sentinel node (terminalId == TK_RECOVER).
+    // Empty for every other node kind. These are the tokens at which panic-mode
+    // recovery stops skipping and resumes parsing (statement-start tokens, block
+    // closer); EOF is always an implicit stop.
+    std::vector<bucle::lex::TokenId> recoverSet;
+
     // --- Constructors
     TNode();  // epsilon (TK_EMPTY)
     TNode(bucle::lex::TokenId id, PNode next, PNode alt);          // terminal (by id)
@@ -71,6 +77,7 @@ struct TNode {
     bool isNonterminal() const noexcept; // true iff terminalId == TK_NONTERM (nonterminalSymbol expected non-null)
     bool isEpsilon()     const noexcept; // true iff terminalId == TK_EMPTY
     bool isCut()         const noexcept; // true iff terminalId == TK_CUT (commit marker; SYNERR-2)
+    bool isRecover()     const noexcept; // true iff terminalId == TK_RECOVER (recovery boundary; SYNERR-3)
 };
 
 // -----------------------------------------------------------------------------

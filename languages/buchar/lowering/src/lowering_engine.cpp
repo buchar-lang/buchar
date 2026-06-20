@@ -188,7 +188,7 @@ public:
   }
 
   void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_assign(C_, node, "TARGET", "VALUE", "");
+    ::bucle::lower::ops::impl_lower_assign(C_, node, "TARGET", "VALUE", "", "buchar_fixed_string_init_literal", "buchar_fixed_string_copy", "buchar_fixed_string_from_arc", "buchar_fixed_string_to_arc");
   }
 
   void exec_UsingDeclASTNode(const ::bucle::ast::BaseASTNode& node) {

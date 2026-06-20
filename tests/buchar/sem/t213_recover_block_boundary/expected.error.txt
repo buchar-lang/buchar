@@ -1,0 +1,9 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t213_recover_block_boundary\main.bu:3:18: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
+        let x := ;
+-----------------^
+<repo>\tests\buchar\sem\t213_recover_block_boundary\main.bu:6:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
+    let y := ;
+-------------^
+Failed to parse: <repo>\tests\buchar\sem\t213_recover_block_boundary\main.bu

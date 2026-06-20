@@ -34,7 +34,11 @@ enum : bucle::lex::TokenId {
     TK_EMPTY_KW,                // keyword: empty
     TK_NEWLINE_KW,              // keyword: nl  — creates a TK_NEWLINE terminal node
     TK_CUT_KW,                  // keyword: cut — commit point (SYNERR-2)
-    TK_CUT                      // sentinel: cut node (epsilon-like; sets the per-rule committed flag)
+    TK_CUT,                     // sentinel: cut node (epsilon-like; sets the per-rule committed flag)
+    TK_RECOVER_KW,              // keyword: recover — panic-mode recovery boundary (SYNERR-3)
+    TK_RECOVER,                 // sentinel: recover node (epsilon-like; installs a per-rule sync set)
+    TK_LPAREN,                  // ( — opens a recover(...) sync-set list (SYNERR-3)
+    TK_RPAREN                   // ) — closes a recover(...) sync-set list (SYNERR-3)
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

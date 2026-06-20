@@ -285,6 +285,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_EMPTY_KW:
         case TK_NEWLINE_KW:
         case TK_CUT_KW:
+        case TK_RECOVER_KW:
             return true;
         default:
             return false;
@@ -351,7 +352,7 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
         t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
-        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW)
+        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW || t.id == TK_RECOVER_KW)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -409,6 +410,53 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode->origin = makeOriginFrom(t);
             endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'cut' (unusual, but consistent)
+            return;
+        } else if (t.id == TK_RECOVER_KW) {
+            consume(); // 'recover'
+            // SYNERR-3: recovery boundary. Epsilon-like (matches nothing, consumes
+            // no input token), flagged TK_RECOVER, and carrying a stop set of
+            // terminal ids parsed from `recover( 'a', 'b', ... )`. When a later
+            // item in this rule hard-fails (-1, past a cut), the parser emits the
+            // diagnostic, skips to one of these tokens (or EOF), and resumes.
+            startNode = std::make_shared<TNode>(syntax::TK_RECOVER, nullptr, nullptr);
+            startNode->terminalLexeme = "recover";
+            startNode->origin = makeOriginFrom(t);
+
+            if (!expectAndConsume(TK_LPAREN, "to open recover(...) sync set")) return;
+
+            // Use the current rule name (if available) as the occurrence context
+            // for terminal registration, mirroring the TERMINAL factor path.
+            const std::string occur_ctx = ruleStack_.empty() ? std::string() : ruleStack_.back();
+            if (!termSink_) {
+                Error("Internal: TerminalCatalog not configured for recover(...).", 99);
+                return;
+            }
+            // Parse one-or-more quoted terminals, separated by optional ',' .
+            for (;;) {
+                const Token e = peek();
+                if (e.id == TK_RPAREN) break;
+                if (e.id != TK_TERMINAL) {
+                    Error("recover(...) expects quoted terminals; got " + formatGotToken(e) + ".", 97);
+                    return;
+                }
+                auto [termId, firstSeen] = termSink_->note(e.lexeme, occur_ctx, /*forcedId=*/-1);
+                (void)firstSeen;
+                if (termId == bucle::lex::TK_INVALID) {
+                    Error("Internal: no TokenId for recover terminal " + formatGotToken(e) + ".", 96);
+                    return;
+                }
+                startNode->recoverSet.push_back(termId);
+                consume(); // eat the terminal
+                if (peek().id == TK_ALTERNATIVE) consume(); // optional ',' separator
+            }
+            if (!expectAndConsume(TK_RPAREN, "to close recover(...) sync set")) return;
+            if (startNode->recoverSet.empty()) {
+                Error("recover(...) sync set must list at least one terminal.", 95);
+                return;
+            }
+
+            endNode = startNode;
+            maybeAttachCode(startNode);
             return;
         } else { // placeholders (<#>, <$>)
             consume(); // eat placeholder

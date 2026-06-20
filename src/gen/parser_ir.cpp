@@ -41,6 +41,12 @@ static IRNode make_from_tnode(const TNode* tn) {
         // committed flag at runtime, then falls through to `next`.
         out.kind = IRNode::Kind::Cut;
         out.code = tn->codeRaw;
+    } else if (tn->isRecover()) {
+        // SYNERR-3: recovery boundary — consumes no input, installs a per-rule
+        // sync set + resume target at runtime, then falls through to `next`.
+        out.kind = IRNode::Kind::Recover;
+        out.recoverSet = tn->recoverSet;
+        out.code = tn->codeRaw;
     } else if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;
         out.code = tn->codeRaw;
@@ -61,6 +67,7 @@ std::string short_label(const IRNode& n) {
     switch (n.kind) {
         case K::Epsilon:      return "ε";
         case K::Cut:          return "cut!";
+        case K::Recover:      return "recover!";
         case K::Terminal:     return "T#" + std::to_string(n.terminalId);
         case K::Nonterminal:  return std::string("NT[") + (n.nonterm ? n.nonterm->ruleName : "?") + "]";
     }

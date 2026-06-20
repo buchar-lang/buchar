@@ -164,7 +164,7 @@ bool {{CLASS}}::executeProgram(const ::bucle::ast::assembler::Instr* code, int c
 }
 
 bool {{CLASS}}::parseFile(const std::string& path) {
-  root_.reset(); vm_.clear(); pendingErr_ = PendingError{};
+  root_.reset(); vm_.clear(); pendingErr_ = PendingError{}; syntaxErrorCount_ = 0;
   if (!L_.setFileName(path)) { std::cerr << "Cannot open: " << path << "\n"; return false; }
   consume(); // prime
   int r = 0;
@@ -195,6 +195,9 @@ bool {{CLASS}}::parseFile(const std::string& path) {
     r = 0;
   }
   if (r != 1) { reportFailure(); return false; }
+  // SYNERR-3: the parse completed via panic-mode recovery but ≥1 syntax error
+  // was emitted; the AST is partial/unreliable, so fail (errors already printed).
+  if (syntaxErrorCount_ > 0) return false;
   vm_.pop(::bucle::ast::Register::RA);
   auto taken = vm_.take(::bucle::ast::Register::RA);
   if (!taken) return false;
@@ -218,5 +221,47 @@ void {{CLASS}}::reportFailure() {
   std::cerr << "  got token: id=" << pendingErr_.gotId;
   if (!pendingErr_.gotLexeme.empty()) std::cerr << ", lexeme='" << pendingErr_.gotLexeme << "'";
   std::cerr << "\n";
+}
+
+// SYNERR-3: emit the current pinned error as one diagnostic at a recovery point,
+// count it against the cap, and clear pendingErr_ so the next statement collects
+// a fresh error. The message format mirrors reportFailure()'s main line so the
+// recovered errors and the (possible) final error read uniformly. The dynamic
+// CodeParser mirrors this exactly for identical multi-error sequences.
+void {{CLASS}}::emitPendingSyntaxError() {
+  if (!pendingErr_.has) return;
+  const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
+  std::string got = gotEOF ? std::string("<end of file>")
+                            : (pendingErr_.gotLexeme.empty()
+                               ? (std::string("token#") + std::to_string(pendingErr_.gotId))
+                               : (std::string("'") + pendingErr_.gotLexeme + "'"));
+  std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
+  if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
+  L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
+  ++syntaxErrorCount_;
+  pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item
+}
+
+void {{CLASS}}::unwindAstTo(std::size_t depth) {
+  // Drop partial AST handles left by the broken statement. Handles are
+  // non-owning (the arena owns the nodes), so discarding them is safe.
+  while (vm_.stackSize() > depth) vm_.pop(::bucle::ast::Register::RD);
+}
+
+void {{CLASS}}::skipToSync(const int* syncSet, int syncLen) {
+  // Convention: syncSet[0] is the consumable separator (e.g. ';') — consumed on
+  // a match so parsing resumes at the next statement; syncSet[1..] are
+  // stop-before tokens (e.g. the block closer '::') left for the enclosing rule.
+  for (;;) {
+    const auto t = this->peek();
+    if (t.id == ::bucle::lex::TK_EOF) return;
+    for (int i = 0; i < syncLen; ++i) {
+      if (this->termMatches(syncSet[i])) {
+        if (i == 0) this->consume();
+        return;
+      }
+    }
+    this->consume();
+  }
 }
 

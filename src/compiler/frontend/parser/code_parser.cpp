@@ -212,6 +212,7 @@ void CodeParser::prepareForParse() {
     error   = 0;
     isValid = false;
     pendingErr_ = PendingError{}; // clear any previous hint
+    syntaxErrorCount_ = 0;        // SYNERR-3: reset recovered-error counter
 
     // Reset AST/VM
     clearRootNode();
@@ -354,6 +355,13 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
     bucle::syntax::PNode s = targetRule->inputNode;
     bool committed = false; // SYNERR-2: set by a 'cut' node in this rule invocation
 
+    // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node in
+    // this rule invocation (mirrors the generated parser's per-rule recovery state).
+    bool hasRecover = false;
+    const std::vector<bucle::lex::TokenId>* recSet = nullptr;
+    bucle::syntax::PNode recResume = nullptr;
+    std::size_t recDepth = 0;
+
     while (s) {
         if (s->isNonterminal()) {
             // Recurse
@@ -366,6 +374,14 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         } else if (s->isCut()) {
             // SYNERR-2: commit this rule; consumes no input, then falls through.
             committed = true;
+            matchResult = 1;
+            if (!runIR(s)) { matchResult = -1; return; }
+        } else if (s->isRecover()) {
+            // SYNERR-3: install sync set + resume target; consumes no input.
+            hasRecover = true;
+            recSet     = &s->recoverSet;
+            recResume  = s->nextNode;
+            recDepth   = machine.stackSize();
             matchResult = 1;
             if (!runIR(s)) { matchResult = -1; return; }
         } else if (s->isEpsilon()) {
@@ -448,7 +464,19 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
         } else if (matchResult == 1) {
             s = s->nextNode;             // continue the sequence
         } else {
-            // matchResult < 0: propagate error/abort
+            // matchResult < 0: a committed item hard-failed. SYNERR-3: if a
+            // recover(...) handler is active and the budget is not exhausted,
+            // emit the pinned diagnostic, discard the partial AST, skip to a sync
+            // token, and resume the next item instead of aborting. Mirrors the
+            // generated parser's recovery in emit_parser_rules.cpp.
+            if (hasRecover && recoveryBudgetLeft()) {
+                emitPendingSyntaxError();
+                unwindAstTo(recDepth);
+                skipToSync(*recSet);
+                s = recResume;
+                if (!s) { matchResult = 1; return; }
+                continue;
+            }
             return;
         }
     }
@@ -513,6 +541,14 @@ bool CodeParser::parseCode(const std::string& programPath) {
         result = 0;
     }
 
+    // SYNERR-3: the parse may have completed via panic-mode recovery, but if any
+    // syntax error was emitted the AST is partial/unreliable — fail the parse
+    // (the errors were already printed in source order during recovery).
+    if (result == 1 && error == 0 && syntaxErrorCount_ > 0) {
+        finalizeParse(false);
+        return false;
+    }
+
     if (result == 1 && error == 0) {
         // Successful parse: take AST from RA (your convention)
         if (!optSyntaxCheck) {
@@ -569,6 +605,51 @@ bool CodeParser::parseCode(const std::string& programPath) {
 
 void CodeParser::clearRootNode() noexcept {
     rootNode.reset();
+}
+
+// --------------------------------- SYNERR-3 recovery --------------------------
+
+// Emit the current pinned error as one diagnostic at a recovery point, count it,
+// and clear pendingErr_ so the next statement collects a fresh error. Calls
+// L.reportErrorAt directly (NOT ErrorAt) so no extra "while matching rule" line
+// is appended mid-walk — byte-identical to the generated parser's
+// emitPendingSyntaxError(), preserving the multi-error sequence parity.
+void CodeParser::emitPendingSyntaxError() {
+    if (!pendingErr_.has) return;
+    const bool gotEOF = (pendingErr_.gotId == bucle::lex::TK_EOF);
+    std::string got = gotEOF ? std::string("<end of file>")
+                             : (pendingErr_.gotLexeme.empty()
+                                ? ("token#" + std::to_string(pendingErr_.gotId))
+                                : ("'" + pendingErr_.gotLexeme + "'"));
+    std::string msg = "Unexpected token. Expected " + pendingErr_.expected + ", got " + got + ".";
+    if (!pendingErr_.atRule.empty()) msg += " While matching rule: " + pendingErr_.atRule + ".";
+    L.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg,
+                    /*tabWidth=*/4, /*useColor=*/false, std::cerr);
+    ++syntaxErrorCount_;
+    pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item
+}
+
+void CodeParser::unwindAstTo(std::size_t depth) {
+    // Drop partial AST handles left by the broken statement. Handles are
+    // non-owning (the arena owns the nodes), so discarding them is safe.
+    while (machine.stackSize() > depth) machine.pop(bucle::ast::Register::RD);
+}
+
+void CodeParser::skipToSync(const std::vector<bucle::lex::TokenId>& syncSet) {
+    // Convention: syncSet[0] is the consumable separator (e.g. ';') — consumed on
+    // a match so parsing resumes at the next statement; syncSet[1..] are
+    // stop-before tokens (e.g. the block closer '::') left for the enclosing rule.
+    for (;;) {
+        const auto t = peek();
+        if (t.id == bucle::lex::TK_EOF) return;
+        for (std::size_t i = 0; i < syncSet.size(); ++i) {
+            if (idsEquivalent(syncSet[i], t.id)) {
+                if (i == 0) consume();
+                return;
+            }
+        }
+        consume();
+    }
 }
 
 // --------------------------------- Language Management --------------------

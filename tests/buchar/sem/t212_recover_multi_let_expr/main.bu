@@ -1,0 +1,6 @@
+def main() -> void:
+    let a := ;
+    let b := 5;
+    let c := ;
+    print(b);
+::

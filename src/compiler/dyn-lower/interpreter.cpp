@@ -308,7 +308,11 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     ops::impl_lower_assign(C_, node,
       args.value("lhsField",       "LHS"),
       args.value("rhsField",       "RHS"),
-      args.value("setFillRangeFn", ""));
+      args.value("setFillRangeFn", ""),
+      args.value("fixedInitLiteralFn", ""),
+      args.value("fixedCopyFn", ""),
+      args.value("arcToFixedFn", ""),
+      args.value("fixedToArcFn", ""));
     return true;
   }
 

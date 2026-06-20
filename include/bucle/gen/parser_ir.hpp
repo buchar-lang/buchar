@@ -24,13 +24,17 @@ namespace bucle::cppgen::parserir {
 // ---------- Typed, flattened IR nodes (per rule) ----------
 
 struct IRNode {
-    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut };
+    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut, Recover };
 
     Kind kind{Kind::Epsilon};
 
     // Payload (exactly one is active depending on kind)
     bucle::lex::TokenId          terminalId{bucle::lex::TK_INVALID}; // for Terminal
     const bucle::syntax::TRule*  nonterm{nullptr};                     // for Nonterminal
+
+    // SYNERR-3: stop set for a Recover node (copied from TNode::recoverSet).
+    // Empty for every other kind.
+    std::vector<bucle::lex::TokenId> recoverSet;
 
     // Original code snippet (for diagnostics / pretty printing only).
     // Semantics:

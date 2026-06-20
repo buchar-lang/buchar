@@ -13,7 +13,7 @@
 namespace bucle { namespace langs { namespace buchar { namespace parser { 
 
 struct _Node_start {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -21,9 +21,11 @@ struct _Node_start {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 127, "<program_body>" },
+  { 2, 0, -1, -1, nullptr, 0, 128, "<program_body>", nullptr, 0 },
 };
 
 int BucharParser::parse_start() {
@@ -31,6 +33,9 @@ int BucharParser::parse_start() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "start");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_start[s];
     switch (N.kind) {
@@ -40,6 +45,12 @@ int BucharParser::parse_start() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -58,7 +69,7 @@ int BucharParser::parse_start() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 127: mr = this->parse_program_body(); break;
+          case 128: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -72,6 +83,16 @@ int BucharParser::parse_start() {
           this->rememberMismatch(-1, N.expected, "start");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }
@@ -230,7 +251,7 @@ static const ::bucle::ast::assembler::Instr g_code_program_body_2[] = {
 }
 };
 struct _Node_program_body {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
 	int termId;
 	int next;
 	int alt;
@@ -238,11 +259,13 @@ struct _Node_program_body {
 	int codeLen;
 	int calleeTag; /*-1 if none*/
 	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 13, "<top_decl>" },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 13, "<top_decl>" },
-  { 0, 0, -1, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr },
+  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 13, "<top_decl>", nullptr, 0 },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 13, "<top_decl>", nullptr, 0 },
+  { 0, 0, -1, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr, nullptr, 0 },
 };
 
 int BucharParser::parse_program_body() {
@@ -250,6 +273,9 @@ int BucharParser::parse_program_body() {
   if (s < 0) return 1; // empty rule
   RuleScope _rs(this, "program_body");
   bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
   for (;;) {
     const auto& N = g_nodes_program_body[s];
     switch (N.kind) {
@@ -259,6 +285,12 @@ int BucharParser::parse_program_body() {
       }
       case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
         committed = true;
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
       }
@@ -291,6 +323,16 @@ int BucharParser::parse_program_body() {
           this->rememberMismatch(-1, N.expected, "program_body");
           return 0;
         } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
           return -1;
         }
       }

@@ -47,6 +47,8 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->name == "bool"   || t->kind == ::bucle::sem::TypeKind::Boolean) return C.B.typeI1();
   if (t->name == "float"  || t->kind == ::bucle::sem::TypeKind::Real)    return C.B.typeF64();
   if (t->name == "string" || t->kind == ::bucle::sem::TypeKind::String)  return C.B.typePtr(C.B.typeI8());
+  if (t->kind == ::bucle::sem::TypeKind::FixedString)
+    return C.B.typeFixedString(t->fixedStringCapacity);
   if (t->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
     if (t->arraySize > 0)
       return C.B.typePtr(C.B.typeF64()); // backed by array[f64]
@@ -77,8 +79,12 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
                                                    : sem_to_bir(C, t->params[0]);
     std::vector<::bucle::bir::Type*> paramBirTypes;
     paramBirTypes.reserve(t->params.size() > 1 ? t->params.size() - 1 : 0);
-    for (std::size_t i = 1; i < t->params.size(); ++i)
-      paramBirTypes.push_back(sem_to_bir(C, t->params[i]));
+    for (std::size_t i = 1; i < t->params.size(); ++i) {
+      auto* paramTy = sem_to_bir(C, t->params[i]);
+      if (t->params[i] && t->params[i]->kind == ::bucle::sem::TypeKind::FixedString)
+        paramTy = C.B.typePtr(paramTy);
+      paramBirTypes.push_back(paramTy);
+    }
     return C.B.typePtr(C.B.typeFnV(retTy, paramBirTypes));
   }
   // All integer types (D4=C: arithmetic promotes to int/i64).
@@ -94,6 +100,15 @@ static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
   for (auto& f : M.funcs)
     if (f.name == name) return const_cast<::bucle::bir::Function*>(&f);
   return nullptr;
+}
+
+static ValueId fixed_string_to_arc(Context& C, ValueId source) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ::bucle::bir::Function* fn = find_function(C.M, "buchar_fixed_string_to_arc");
+  if (!fn)
+    fn = &C.B.createFunction("buchar_fixed_string_to_arc",
+                             C.B.typeFnV(ptrTy, {ptrTy}));
+  return C.B.call(*fn, {source}, ptrTy);
 }
 
 static ::bucle::bir::Global* find_global(const ::bucle::bir::Module& M,
@@ -691,11 +706,23 @@ void impl_buchar_lower_value_decl(
 
   // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
+  if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
+    ::bucle::lower::ops::impl_initialize_fixed_string(
+        C, slot, semType, valNode,
+        "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+        "buchar_fixed_string_from_arc");
+    return;
+  }
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
     auto it = C.val.find(valNode);
     if (it != C.val.end() && it->second != kNoValue) {
       ValueId storeVal = it->second;
+      const auto* valueType = C.S && valNode && C.S->resolvedType.count(valNode)
+                                  ? C.S->resolvedType.at(valNode) : nullptr;
+      if (semType && semType->kind == ::bucle::sem::TypeKind::String &&
+          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString)
+        storeVal = fixed_string_to_arc(C, storeVal);
       if (C.S) {
         auto scaleIt = C.S->sourceUnitScales.find(&node);
         if (scaleIt != C.S->sourceUnitScales.end()) {
@@ -742,10 +769,25 @@ void impl_buchar_lower_grouped_value_decl(
         birType, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     C.slots[sym] = slot;
 
+    if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
+      ::bucle::lower::ops::impl_initialize_fixed_string(
+          C, slot, semType, valueNode,
+          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+          "buchar_fixed_string_from_arc");
+      continue;
+    }
+
     if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
     auto vit = C.val.find(valueNode);
-    if (vit != C.val.end() && vit->second != kNoValue)
-      C.B.store_ty(birType, slot, vit->second);
+    if (vit != C.val.end() && vit->second != kNoValue) {
+      ValueId storeVal = vit->second;
+      const auto* valueType = C.S->resolvedType.count(valueNode)
+                                  ? C.S->resolvedType.at(valueNode) : nullptr;
+      if (semType && semType->kind == ::bucle::sem::TypeKind::String &&
+          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString)
+        storeVal = fixed_string_to_arc(C, storeVal);
+      C.B.store_ty(birType, slot, storeVal);
+    }
   }
 }
 
@@ -779,7 +821,12 @@ void impl_buchar_lower_def_fn(
                                                  : C.B.typeVoid();
 
   // Collect params
-  struct ParamInfo { std::string name; const ::bucle::sem::Symbol* sym; ::bucle::bir::Type* birType; };
+  struct ParamInfo {
+    std::string name;
+    const ::bucle::sem::Symbol* sym;
+    ::bucle::bir::Type* birType;
+    bool fixedBorrow;
+  };
   std::vector<ParamInfo> params;
   {
     std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
@@ -798,7 +845,10 @@ void impl_buchar_lower_def_fn(
         if (tit != C.S->resolvedType.end()) pt = tit->second;
       }
       if (!pt && pSym) pt = pSym->declaredType;
-      params.push_back({pSym ? pSym->name : "", pSym, sem_to_bir(C, pt)});
+      auto* paramBirType = sem_to_bir(C, pt);
+      const bool fixedBorrow = pt && pt->kind == ::bucle::sem::TypeKind::FixedString;
+      if (fixedBorrow) paramBirType = C.B.typePtr(paramBirType);
+      params.push_back({pSym ? pSym->name : "", pSym, paramBirType, fixedBorrow});
       p = child_field(*p, "NEXT");
     }
   }
@@ -849,8 +899,12 @@ void impl_buchar_lower_def_fn(
   // Alloca params; store incoming args
   for (int i = 0; i < static_cast<int>(params.size()); ++i) {
     auto* pt = params[i].birType;
-    ValueId pSlot = C.B.alloca_ty(pt);
     ValueId argV  = C.B.arg(i, pt);
+    if (params[i].fixedBorrow) {
+      if (params[i].sym) C.slots[params[i].sym] = argV;
+      continue;
+    }
+    ValueId pSlot = C.B.alloca_ty(pt);
     C.B.store_ty(pt, pSlot, argV);
     if (params[i].sym) C.slots[params[i].sym] = pSlot;
   }
@@ -1129,7 +1183,10 @@ void impl_buchar_lower_member_expr(
     ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, arrTy->fieldTypes[fieldIdx]);
 
     C.addr[&node] = fieldPtr;
-    C.val[&node]  = C.B.load_ty(fieldBirTy, fieldPtr);
+    if (arrTy->fieldTypes[fieldIdx]->kind == ::bucle::sem::TypeKind::FixedString)
+      C.val[&node] = fieldPtr;
+    else
+      C.val[&node] = C.B.load_ty(fieldBirTy, fieldPtr);
     return;
   }
 
@@ -1812,7 +1869,10 @@ void impl_buchar_lower_subscript(
 
   // Expose both the address (for assignment target) and the loaded value.
   C.addr[&node] = elemPtr;
-  C.val[&node]  = C.B.load_ty(elemTy, elemPtr);
+  if (objSemTy->params[0]->kind == ::bucle::sem::TypeKind::FixedString)
+    C.val[&node] = elemPtr;
+  else
+    C.val[&node] = C.B.load_ty(elemTy, elemPtr);
 }
 
 // impl_buchar_lower_rebase

@@ -55,6 +55,7 @@ struct Builder {
   // ---- IR operator helpers ----
   // position is already tracked by BB/F
   ValueId const_i64(long long v);
+  ValueId const_int(Type* integerTy, long long v);
   ValueId const_i1(bool v);
   ValueId const_f64(double v);
   ValueId const_cstr(const std::string& text);

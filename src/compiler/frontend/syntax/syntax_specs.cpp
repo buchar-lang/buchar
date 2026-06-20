@@ -79,6 +79,9 @@ bucle::lex::LexerSpec makeSyntaxSpec() {
     op("empty", "TK_EMPTY_KW", TK_EMPTY_KW);
     op("nl", "TK_NEWLINE_KW", TK_NEWLINE_KW);                   // newline terminal node
     op("cut", "TK_CUT_KW", TK_CUT_KW);                         // commit point (SYNERR-2)
+    op("recover", "TK_RECOVER_KW", TK_RECOVER_KW);             // recovery boundary (SYNERR-3)
+    op("(", "TK_LPAREN", TK_LPAREN);                           // opens recover(...) sync set (SYNERR-3)
+    op(")", "TK_RPAREN", TK_RPAREN);                           // closes recover(...) sync set (SYNERR-3)
 
     return spec;
 }

@@ -138,6 +138,14 @@ private:
         int ruleDepth = std::numeric_limits<int>::max(); // smaller = outer
     } pendingErr_;
 
+    // --- SYNERR-3: panic-mode recovery (mirrors the generated parser scaffold) ---
+    int syntaxErrorCount_ = 0;
+    static constexpr int kMaxSyntaxErrors = 20;
+    bool recoveryBudgetLeft() const noexcept { return syntaxErrorCount_ < kMaxSyntaxErrors; }
+    void emitPendingSyntaxError();                    // emit + count + clear pendingErr_
+    void unwindAstTo(std::size_t depth);              // drop partial AST handles
+    void skipToSync(const std::vector<bucle::lex::TokenId>& syncSet); // skip to a sync token
+
     // --- Logging and error functions
     void Log(const std::string& message, int verbosity);
     void Error(const std::string& message, int errorCode);
