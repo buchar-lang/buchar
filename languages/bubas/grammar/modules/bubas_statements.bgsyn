@@ -76,7 +76,11 @@
 // Statement dispatcher
 // ─────────────────────────────────────────────────────────────────────────────
 
+// SYNERR-4: predictive (FIRST-set) dispatch. Every statement form starts with a
+// distinct keyword, so `predict` selects it by one-token lookahead and commits to
+// it (localizing an internal failure) instead of trying each and backtracking.
 <statement> =
+    predict
     <let_statement>
     ,
     <print_statement>

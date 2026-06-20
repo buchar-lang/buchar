@@ -847,6 +847,7 @@ int BubasParser::parse_statement_sequence() {
   } // for
 }
 
+static const int g_pred_statement_0[] = {2041, 1, 2042, 2, 2044, 3, 2045, 4, 2047, 5, 2049, 6, 2050, 7, 2051, 8, 2052, 9, 2053, 10, 2054, 11, 2055, 12};
 struct _Node_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -865,17 +866,18 @@ struct _Node_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 2, 0, -1, 1, nullptr, 0, 46, "<let_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 2, nullptr, 0, 32, "<print_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 3, nullptr, 0, 27, "<input_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 4, nullptr, 0, 8, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 5, nullptr, 0, 3, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 6, nullptr, 0, 31, "<next_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 7, nullptr, 0, 47, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 8, nullptr, 0, 49, "<gosub_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 9, nullptr, 0, 48, "<return_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 10, nullptr, 0, 11, "<def_fn_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 11, nullptr, 0, 50, "<dim_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_statement_0, 12, -1, "'let', 'print', 'input', 'if', 'for', 'next', 'goto', 'gosub', 'return', 'def', 'dim', 'stop'", 0 },
+  { 2, 0, -1, -1, nullptr, 0, 46, "<let_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 3, nullptr, 0, 32, "<print_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 4, nullptr, 0, 27, "<input_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 5, nullptr, 0, 8, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 6, nullptr, 0, 3, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 7, nullptr, 0, 31, "<next_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 8, nullptr, 0, 47, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 9, nullptr, 0, 49, "<gosub_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 10, nullptr, 0, 48, "<return_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 11, nullptr, 0, 11, "<def_fn_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 12, nullptr, 0, 50, "<dim_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 0, "<stop_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 

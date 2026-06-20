@@ -12,6 +12,7 @@
 
 namespace bucle { namespace langs { namespace pascalli { namespace parser { 
 
+static const int g_pred_statement_0[] = {2065, 1, 10, 2, 2066, 4, 2031, 5, 2036, 6, 2051, 7, 2053, 8, 2055, 9, 2056, 9, 2057, 10, 2067, 11, 2068, 12};
 struct _Node_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -30,17 +31,18 @@ struct _Node_statement {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_statement g_nodes_statement[] = {
-  { 2, 0, -1, 1, nullptr, 0, 46, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_statement_0, 12, -1, "<identifier>, 'if', 'case', 'while', 'repeat', 'break', 'continue', 'for', 'begin', 'goto', 'new', 'dispose'", 0 },
+  { 2, 0, -1, -1, nullptr, 0, 46, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 3, 4, nullptr, 0, 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 65, "<after_ident_statement_forking>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 4, nullptr, 0, 66, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 5, nullptr, 0, 19, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 6, nullptr, 0, 41, "<case_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 7, nullptr, 0, 24, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 8, nullptr, 0, 61, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 9, nullptr, 0, 62, "<loop_control_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 10, nullptr, 0, 16, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, 11, nullptr, 0, 67, "<new_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 5, nullptr, 0, 66, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 6, nullptr, 0, 19, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 7, nullptr, 0, 41, "<case_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 8, nullptr, 0, 24, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 9, nullptr, 0, 61, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 10, nullptr, 0, 62, "<loop_control_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 11, nullptr, 0, 16, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, 12, nullptr, 0, 67, "<new_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 68, "<dispose_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 

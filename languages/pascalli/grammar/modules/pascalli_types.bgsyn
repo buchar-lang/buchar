@@ -5,6 +5,7 @@
 // PASCALLI’s Academic Study Chassis for an Applied Learning-oriented Language Implementation
 
 <type_specification> =
+    predict!
     '^' <type_specification> : {
             POP RA;                               // RA = pointee type spec
             CREATE RB PointerTypeASTNode;

@@ -11,7 +11,13 @@
 // After '$' we branch by next terminal: ':=' vs '('.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// SYNERR-4: predictive (FIRST-set) dispatch. The alternatives start with distinct
+// keywords ('begin'/'goto'/'if'/'case'/'while'/'repeat'/loop-control/'for'/'new'/
+// 'dispose') and the identifier-led form ($), so `predict` selects the statement by
+// one-token lookahead and commits to it (localizing an internal failure) instead of
+// trying each alternative and backtracking.
 <statement> =
+    predict
     <compound_statement>
     ,
     // identifier-led statement (assignment / procedure call / label entry point)
