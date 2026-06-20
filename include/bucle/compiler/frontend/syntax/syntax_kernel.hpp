@@ -78,6 +78,7 @@ struct TNode {
     bool isEpsilon()     const noexcept; // true iff terminalId == TK_EMPTY
     bool isCut()         const noexcept; // true iff terminalId == TK_CUT (commit marker; SYNERR-2)
     bool isRecover()     const noexcept; // true iff terminalId == TK_RECOVER (recovery boundary; SYNERR-3)
+    bool isPredict()     const noexcept; // true iff terminalId == TK_PREDICT (predictive fork; SYNERR-4)
 };
 
 // -----------------------------------------------------------------------------

@@ -23,8 +23,16 @@ namespace bucle::cppgen::parserir {
 
 // ---------- Typed, flattened IR nodes (per rule) ----------
 
+// SYNERR-4: one branch of a resolved predictive-dispatch (Predict) node.
+// `first` is the per-branch FIRST set (builtin-mapped, sorted); `target` is the
+// index of the branch's head node within THIS rule's IR vector.
+struct IRPredictBranch {
+    std::vector<bucle::lex::TokenId> first;
+    int target{-1};
+};
+
 struct IRNode {
-    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut, Recover };
+    enum class Kind : uint8_t { Terminal, Nonterminal, Epsilon, Cut, Recover, Predict };
 
     Kind kind{Kind::Epsilon};
 
@@ -35,6 +43,15 @@ struct IRNode {
     // SYNERR-3: stop set for a Recover node (copied from TNode::recoverSet).
     // Empty for every other kind.
     std::vector<bucle::lex::TokenId> recoverSet;
+
+    // SYNERR-4: resolved predictive-dispatch plan for a Predict node. `predictLL1`
+    // is false when the fork's FIRST sets are not disjoint — the emitter then falls
+    // back to plain backtracking (treats the node like Epsilon). Empty for every
+    // other kind.
+    bool predictLL1{false};
+    std::vector<IRPredictBranch> predictBranches;  // non-ε branches (token set → target)
+    int  predictEpsilonTarget{-1};                 // ε-branch head index, or -1
+    std::string predictExpectedOneOf;              // rendered "'a', 'b', …" for the message
 
     // Original code snippet (for diagnostics / pretty printing only).
     // Semantics:

@@ -181,6 +181,7 @@ add_library(syntax STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/terminal_catalog.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/catalog_to_lexerspec.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexerspec_export.cpp
+  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/predict_dispatch.cpp
 )
 target_include_directories(syntax PUBLIC ${BUCLE_INCLUDE_DIR})
 add_library(bucle::syntax ALIAS syntax)
@@ -230,10 +231,8 @@ add_library(bucle_cppgen STATIC
   ${BUCLE_SRC_DIR}/gen/emit_sem_passes.cpp
   ${BUCLE_SRC_DIR}/gen/emit_init_wiring.cpp
   ${BUCLE_SRC_DIR}/gen/emit_tools.cpp
-  ${BUCLE_SRC_DIR}/gen/first_sets.cpp
   ${BUCLE_SRC_DIR}/gen/parser_ir.cpp
   ${BUCLE_SRC_DIR}/gen/parser_ir_dump.cpp
-  ${BUCLE_SRC_DIR}/gen/lookahead.cpp
 )
 target_include_directories(bucle_cppgen PUBLIC ${BUCLE_INCLUDE_DIR})
 target_include_directories(bucle_cppgen PUBLIC ${PROJECT_SOURCE_DIR}/third_party)

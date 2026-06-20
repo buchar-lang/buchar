@@ -286,6 +286,7 @@ bool SyntaxParser::isFactorStart(TokenId id) {
         case TK_NEWLINE_KW:
         case TK_CUT_KW:
         case TK_RECOVER_KW:
+        case TK_PREDICT_KW:
             return true;
         default:
             return false;
@@ -352,7 +353,8 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
 
     if (t.id == TK_NONTERM || t.id == TK_TERMINAL ||
         t.id == TK_NUM_PLACEHOLDER || t.id == TK_IDENT_PLACEHOLDER || t.id == TK_STRING_PLACEHOLDER ||
-        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW || t.id == TK_RECOVER_KW)
+        t.id == TK_EMPTY_KW || t.id == TK_NEWLINE_KW || t.id == TK_CUT_KW || t.id == TK_RECOVER_KW ||
+        t.id == TK_PREDICT_KW)
     {
         if (t.id == TK_NONTERM) {
             PRule currentRule;
@@ -410,6 +412,18 @@ void SyntaxParser::FactorNode(PNode& startNode, PNode& endNode) {
             startNode->origin = makeOriginFrom(t);
             endNode = startNode;
             maybeAttachCode(startNode); // allow ": { ... }" after 'cut' (unusual, but consistent)
+            return;
+        } else if (t.id == TK_PREDICT_KW) {
+            consume(); // 'predict'
+            // SYNERR-4: predictive-dispatch marker. Epsilon-like (matches nothing,
+            // consumes no input token), flagged TK_PREDICT. Placed as the leading
+            // factor of a fork rule: the parser selects the unique alternative whose
+            // FIRST set contains the lookahead token instead of backtracking.
+            startNode = std::make_shared<TNode>(syntax::TK_PREDICT, nullptr, nullptr);
+            startNode->terminalLexeme = "predict";
+            startNode->origin = makeOriginFrom(t);
+            endNode = startNode;
+            maybeAttachCode(startNode); // allow ": { ... }" after 'predict' (unusual, but consistent)
             return;
         } else if (t.id == TK_RECOVER_KW) {
             consume(); // 'recover'

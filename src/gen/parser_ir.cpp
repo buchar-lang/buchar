@@ -6,6 +6,8 @@
 
 #include <bucle/gen/parser_ir.hpp>
 
+#include <bucle/compiler/frontend/syntax/predict_dispatch.hpp>
+
 #include <unordered_map>
 #include <utility>
 #include <cassert>
@@ -47,6 +49,12 @@ static IRNode make_from_tnode(const TNode* tn) {
         out.kind = IRNode::Kind::Recover;
         out.recoverSet = tn->recoverSet;
         out.code = tn->codeRaw;
+    } else if (tn->isPredict()) {
+        // SYNERR-4: predictive-dispatch marker — consumes no input. The plan
+        // (per-branch FIRST + targets) is resolved later in build_ir_program once
+        // the whole-grammar FIRST tables and this rule's node indices are known.
+        out.kind = IRNode::Kind::Predict;
+        out.code = tn->codeRaw;
     } else if (tn->isEpsilon()) {
         out.kind = IRNode::Kind::Epsilon;
         out.code = tn->codeRaw;
@@ -68,6 +76,7 @@ std::string short_label(const IRNode& n) {
         case K::Epsilon:      return "ε";
         case K::Cut:          return "cut!";
         case K::Recover:      return "recover!";
+        case K::Predict:      return "predict!";
         case K::Terminal:     return "T#" + std::to_string(n.terminalId);
         case K::Nonterminal:  return std::string("NT[") + (n.nonterm ? n.nonterm->ruleName : "?") + "]";
     }
@@ -132,8 +141,66 @@ static inline bool is_emittable_rule(const bucle::syntax::TRule* r) {
     return true;
 }
 
+// SYNERR-4: resolve every Predict node in `ir` to a concrete dispatch plan.
+// Uses the whole-grammar FIRST tables and a TNode*→IR-index map for this rule.
+static void resolve_predict_nodes(
+    IRRule& ir,
+    const bucle::syntax::FirstTables& tables,
+    const std::unordered_map<bucle::lex::TokenId, std::string>& spellings)
+{
+    bool anyPredict = false;
+    for (const auto& n : ir.nodes) {
+        if (n.kind == IRNode::Kind::Predict) { anyPredict = true; break; }
+    }
+    if (!anyPredict) return;
+
+    // Map original TNode* → IR node index for this rule.
+    std::unordered_map<const bucle::syntax::TNode*, int> srcToIdx;
+    srcToIdx.reserve(ir.nodes.size());
+    for (int i = 0; i < (int)ir.nodes.size(); ++i) {
+        if (ir.nodes[i].src) srcToIdx.emplace(ir.nodes[i].src, i);
+    }
+
+    for (auto& n : ir.nodes) {
+        if (n.kind != IRNode::Kind::Predict || !n.src) continue;
+
+        bucle::syntax::PredictPlan plan =
+            bucle::syntax::analyze_predict_fork(n.src, tables, spellings);
+
+        n.predictLL1 = plan.isLL1;
+        n.predictBranches.clear();
+        n.predictEpsilonTarget = -1;
+        n.predictExpectedOneOf.clear();
+        if (!plan.isLL1) continue; // fall back to backtracking (emitter treats as Epsilon)
+
+        for (int bi = 0; bi < (int)plan.branches.size(); ++bi) {
+            const auto& b = plan.branches[bi];
+            int target = -1;
+            auto it = srcToIdx.find(b.head);
+            if (it != srcToIdx.end()) target = it->second;
+
+            if (bi == plan.epsilonBranch) {
+                n.predictEpsilonTarget = target;
+            } else {
+                IRPredictBranch irb;
+                irb.first  = b.first;
+                irb.target = target;
+                n.predictBranches.push_back(std::move(irb));
+            }
+        }
+        n.predictExpectedOneOf = plan.expectedOneOf;
+    }
+}
+
 IRProgram build_ir_program(const TRule* startRule) {
     IRProgram prog;
+
+    // SYNERR-4: compute FIRST tables + terminal spellings once over the whole
+    // grammar so Predict forks can be resolved per rule below.
+    const bucle::syntax::FirstTables firstTables =
+        bucle::syntax::compute_first_tables(startRule);
+    const std::unordered_map<bucle::lex::TokenId, std::string> spellings =
+        bucle::syntax::build_terminal_spellings(startRule);
 
     // Walk the singly-linked rule list
     for (auto* r = startRule; r != nullptr; r = next_rule(r)) {
@@ -142,6 +209,8 @@ IRProgram build_ir_program(const TRule* startRule) {
 
         auto ir = build_ir_for_rule(r);
         if (!ir || is_empty(*ir)) continue;
+
+        resolve_predict_nodes(*ir, firstTables, spellings);
 
         IRRule* raw = ir.get();
         prog.byName[r->ruleName] = raw;

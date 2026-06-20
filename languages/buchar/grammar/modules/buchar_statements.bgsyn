@@ -551,7 +551,10 @@
 // ── Statement dispatch ────────────────────────────────────────────────────────
 
 // Block (control-flow / scope) statements self-terminate with their own '.'.
+// SYNERR-4: each alternative starts with a distinct keyword, so `predict` selects
+// the block form by one-token lookahead.
 <block_stmt> =
+    predict
     <if_stmt>
     , <while_stmt>
     , <for_stmt>
@@ -564,7 +567,13 @@
 // Simple (non-block) statements carry NO trailing ';'. The ';' is owned by the
 // statement-list separator (<stmt_seq>), which makes a trailing ';' optional
 // before a block closer (SYNERR-1). 'break'/'continue' push their node directly.
+// SYNERR-4: predictive (FIRST-set) dispatch. The six alternatives have
+// pairwise-disjoint FIRST sets (the keywords 'return'/'var'/'let'/'break'/
+// 'continue' and the expression-starting <postfix_stmt>), so `predict` selects the
+// branch by one-token lookahead and commits to it; a token that starts none of
+// them yields a localized "expected one of {…}" instead of a backtracking cascade.
 <simple_stmt> =
+    predict
     <return_stmt>
     , <var_decl>
     , <let_decl>
@@ -610,7 +619,11 @@
     recover(';', '::') <stmt_seq_body>
     ;
 
+// SYNERR-4: FIRST(simple_stmt) and FIRST(block_stmt) are disjoint (expression /
+// simple-statement keywords vs. block keywords), so `predict` chooses simple vs.
+// block by lookahead instead of trying simple first and backtracking.
 <stmt_seq_body> =
+    predict
     <simple_stmt> <after_simple>
     , <block_stmt> <block_tail>
     ;

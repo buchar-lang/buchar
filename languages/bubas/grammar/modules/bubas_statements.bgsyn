@@ -120,7 +120,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 <let_statement> =
-    'let' <identifier> [<subscript_continuation>]? '=' <expression> : {
+    'let' <identifier> [<subscript_continuation>]? '=' cut <expression> : {
             POP RA;                              // RA = value expression
             POP RB;                              // RB = target identifier
             SETB role 'assignment_target';

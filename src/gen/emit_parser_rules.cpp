@@ -280,13 +280,37 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             out << "};\n";
         }
 
+        // SYNERR-4: per-Predict-node dispatch arrays — flattened {token, target}
+        // pairs (token ids are builtin-mapped so they compare against peek().id).
+        bool ruleHasBadPredict = false;
+        for (std::size_t i = 0; i < rr->nodes.size(); ++i) {
+            const IRNode& n = rr->nodes[i];
+            if (n.kind != IRNode::Kind::Predict) continue;
+            if (!n.predictLL1) { ruleHasBadPredict = true; continue; }
+            bool anyPair = false;
+            for (const auto& b : n.predictBranches) if (!b.first.empty()) { anyPair = true; break; }
+            if (!anyPair) continue;
+            out << "static const int g_pred_" << srn << "_" << i << "[] = {";
+            bool first = true;
+            for (const auto& b : n.predictBranches) {
+                for (const auto tok : b.first) {
+                    if (!first) out << ", ";
+                    out << (int)tok << ", " << b.target;
+                    first = false;
+                }
+            }
+            out << "};\n";
+        }
+
         // Compact node table
         out << "struct _Node_" << srn << " {\n"
-            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/\n"
+            "\tuint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/\n"
             "\tint termId;\n\tint next;\n\tint alt;\n"
             "\tconst ::bucle::ast::assembler::Instr* code;\n\tint codeLen;\n"
             "\tint calleeTag; /*-1 if none*/\n\tconst char* expected;\n"
             "\tconst int* syncSet; /*SYNERR-3: recover stop set, null if none*/\n\tint syncLen;\n"
+            "\tconst int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/\n\tint predPairCount;\n"
+            "\tint predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/\n\tconst char* predMsg;\n"
             "};\n";
 
         out << "static const _Node_" << srn << " g_nodes_" << srn << "[] = {\n";
@@ -295,7 +319,8 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             int kind = (n.kind == IRNode::Kind::Epsilon) ? 0 :
                     (n.kind == IRNode::Kind::Terminal) ? 1 :
                     (n.kind == IRNode::Kind::Nonterminal) ? 2 :
-                    (n.kind == IRNode::Kind::Cut) ? 3 : 4; // 3 = Cut (SYNERR-2), 4 = Recover (SYNERR-3)
+                    (n.kind == IRNode::Kind::Cut) ? 3 :
+                    (n.kind == IRNode::Kind::Recover) ? 4 : 5; // 3=Cut, 4=Recover, 5=Predict (SYNERR-4)
 
             // code pointer & length (only if emitted > 0)
             std::string codePtr = "nullptr";
@@ -335,6 +360,23 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 syncLen = std::to_string((int)n.recoverSet.size());
             }
 
+            // SYNERR-4: predictive-dispatch columns.
+            std::string predPtr = "nullptr";
+            std::string predCount = "0";
+            std::string predEps = "-1";
+            std::string predMsg = "nullptr";
+            if (n.kind == IRNode::Kind::Predict && n.predictLL1) {
+                int pairCount = 0;
+                for (const auto& b : n.predictBranches) pairCount += (int)b.first.size();
+                if (pairCount > 0) {
+                    std::ostringstream nm; nm << "g_pred_" << srn << "_" << i;
+                    predPtr = nm.str();
+                    predCount = std::to_string(pairCount);
+                }
+                predEps = std::to_string(n.predictEpsilonTarget);
+                predMsg = "\"" + ::bucle::gen::cxx_escape(n.predictExpectedOneOf) + "\"";
+            }
+
             out << "  { "
                 << kind << ", "
                 << (int)n.terminalId << ", "
@@ -345,10 +387,24 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                 << calleeTag << ", "
                 << (!expected.empty() ? ("\"" + expected + "\"") : "nullptr") << ", "
                 << syncPtr << ", "
-                << syncLen
+                << syncLen << ", "
+                << predPtr << ", "
+                << predCount << ", "
+                << predEps << ", "
+                << predMsg
                 << " },\n";
         }
         out << "};\n\n";
+
+        // SYNERR-4: a `predict` fork must be LL(1) (pairwise-disjoint FIRST sets,
+        // ≤1 ε-branch). A non-LL(1) marked fork is a grammar authoring error: fail
+        // the build loudly here rather than silently mis-dispatching. (The dynamic
+        // CodeParser rejects the same fork at init, preserving parity.)
+        if (ruleHasBadPredict) {
+            out << "#error \"SYNERR-4: predict fork in rule '" << rn
+                << "' is not LL(1) (FIRST sets overlap or >1 epsilon branch). "
+                   "Left-factor the rule or remove the 'predict' marker.\"\n";
+        }
 
         // Emit the function body
         out << "int " << opt.cls << "::parse_" << srn << "() {\n"
@@ -376,6 +432,25 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
             "        recDepth = vm_.stackSize();\n"
             "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
             "        s = N.next; if (s < 0) return 1; continue;\n"
+            "      }\n"
+            "      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.\n"
+            "        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;\n"
+            "        const int la = (int)this->peek().id;\n"
+            "        int tgt = -1; bool matched = false;\n"
+            "        for (int k = 0; k < N.predPairCount; ++k) {\n"
+            "          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }\n"
+            "        }\n"
+            "        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch\n"
+            "          s = N.predEps; if (s < 0) return 1; continue;\n"
+            "        }\n"
+            "        if (!matched) { // localized 'expected one of {…}' at this token\n"
+            "          this->recordExpectedOneOf(N.predMsg, \"" << rn << "\", committed);\n"
+            "          return committed ? -1 : 0;\n"
+            "        }\n"
+            "        // Pure dispatch: jump to the predicted branch. Accept/reject and\n"
+            "        // farthest-failure errors are identical to backtracking (only faster);\n"
+            "        // commit-after-predict is a deferred refinement (needs sibling-suppression).\n"
+            "        s = tgt; if (s < 0) return 1; continue;\n"
             "      }\n"
             "      case 1: { // Terminal\n"
             "        if (this->termMatches(N.termId)) {\n"

@@ -384,6 +384,48 @@ void CodeParser::analyzeCode(const bucle::syntax::PRule& targetRule,
             recDepth   = machine.stackSize();
             matchResult = 1;
             if (!runIR(s)) { matchResult = -1; return; }
+        } else if (s->isPredict()) {
+            // SYNERR-4: predictive (FIRST-set) dispatch — mirrors the generated
+            // parser's `case 5` exactly (same plan, same selection, same message).
+            if (!runIR(s)) { matchResult = -1; return; }
+            const auto& plan = predictPlanFor(s.get());
+            if (!plan.isLL1) {
+                // Parity with the generated parser's #error: a non-LL(1) predict
+                // fork is a grammar authoring error.
+                Error("SYNERR-4: predict fork in rule '" + targetRule->ruleName +
+                      "' is not LL(1) (FIRST sets overlap or >1 epsilon branch).", 13);
+                matchResult = -1;
+                return;
+            }
+            const bucle::lex::TokenId la = peek().id;
+            int chosen = -1;       // branch index (plan order = next, then alt chain)
+            for (int bi = 0; bi < (int)plan.branches.size(); ++bi) {
+                if (bi == plan.epsilonBranch) continue;
+                for (auto tok : plan.branches[bi].first) {
+                    if (tok == la) { chosen = bi; break; }
+                }
+                if (chosen >= 0) break;
+            }
+            if (chosen < 0 && plan.epsilonBranch >= 0) chosen = plan.epsilonBranch;
+            if (chosen < 0) {
+                // No alternative's FIRST set contains the lookahead: localized error.
+                recordExpectedOneOf(plan.expectedOneOf, targetRule->ruleName, committed);
+                matchResult = committed ? -1 : 0;
+                return;
+            }
+            // Resolve the chosen branch index to its node via the shared graph:
+            // branch 0 = predict->next; branch i>0 = the i-th node on predict->alt.
+            bucle::syntax::PNode branchHead;
+            if (chosen == 0) {
+                branchHead = s->nextNode;
+            } else {
+                branchHead = s->altNode;
+                for (int k = 1; k < chosen && branchHead; ++k) branchHead = branchHead->altNode;
+            }
+            // Pure dispatch: jump to the predicted branch (accept/reject and
+            // farthest-failure errors identical to backtracking; only faster).
+            s = branchHead;
+            continue; // bypass the normal next/alt follow below
         } else if (s->isEpsilon()) {
             // Epsilon: match without consuming
             matchResult = 1;
@@ -650,6 +692,45 @@ void CodeParser::skipToSync(const std::vector<bucle::lex::TokenId>& syncSet) {
         }
         consume();
     }
+}
+
+// --------------------------------- SYNERR-4 predictive dispatch --------------
+
+void CodeParser::ensurePredictTables() {
+    if (predictReady_) return;
+    // Same shared syntax solver the generated emitter uses → identical FIRST sets,
+    // identical "expected one of {…}" text (parity fixpoint).
+    predictFirst_     = bucle::syntax::compute_first_tables(startRule.get());
+    predictSpellings_ = bucle::syntax::build_terminal_spellings(startRule.get());
+    predictReady_     = true;
+}
+
+const bucle::syntax::PredictPlan&
+CodeParser::predictPlanFor(const bucle::syntax::TNode* n) {
+    ensurePredictTables();
+    auto it = predictPlanCache_.find(n);
+    if (it != predictPlanCache_.end()) return it->second;
+    bucle::syntax::PredictPlan plan =
+        bucle::syntax::analyze_predict_fork(n, predictFirst_, predictSpellings_);
+    auto res = predictPlanCache_.emplace(n, std::move(plan));
+    return res.first->second;
+}
+
+void CodeParser::recordExpectedOneOf(const std::string& oneOf,
+                                     const std::string& ruleName, bool sticky) {
+    const auto t = peek();
+    const int depth = static_cast<int>(ruleStack_.size());
+    if (!sticky && !farther(t, t.seq, depth, pendingErr_)) return;
+    pendingErr_.has       = true;
+    pendingErr_.sticky    = sticky;
+    pendingErr_.loc       = t.loc;
+    pendingErr_.gotSeq    = t.seq;
+    pendingErr_.gotId     = t.id;
+    pendingErr_.gotLexeme = t.lexeme;
+    pendingErr_.expected  = std::string("one of { ") + oneOf + " }";
+    pendingErr_.atRule    = ruleName;
+    pendingErr_.ruleDepth = depth;
+    pendingErr_.width     = int(std::max<size_t>(1, t.lexeme.size()));
 }
 
 // --------------------------------- Language Management --------------------

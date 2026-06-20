@@ -99,7 +99,7 @@ static const ::bucle::ast::assembler::Instr g_code_while_statement_3[] = {
 }
 };
 struct _Node_while_statement {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
 	int next;
 	int alt;
@@ -109,12 +109,16 @@ struct _Node_while_statement {
 	const char* expected;
 	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
 	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
 };
 static const _Node_while_statement g_nodes_while_statement[] = {
-  { 1, 2051, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'", nullptr, 0 },
-  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 4, "<expression>", nullptr, 0 },
-  { 1, 2052, 3, -1, nullptr, 0, -1, "'do'", nullptr, 0 },
-  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 38, "<statement>", nullptr, 0 },
+  { 1, 2051, 1, -1, g_code_while_statement_0, (int)(sizeof(g_code_while_statement_0)/sizeof(g_code_while_statement_0[0])), -1, "'while'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 2, -1, g_code_while_statement_1, (int)(sizeof(g_code_while_statement_1)/sizeof(g_code_while_statement_1[0])), 4, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2052, 3, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, -1, -1, g_code_while_statement_3, (int)(sizeof(g_code_while_statement_3)/sizeof(g_code_while_statement_3[0])), 38, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr },
 };
 
 int PascalliParser::parse_while_statement() {
@@ -142,6 +146,25 @@ int PascalliParser::parse_while_statement() {
         recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          this->recordExpectedOneOf(N.predMsg, "while_statement", committed);
+          return committed ? -1 : 0;
+        }
+        // Pure dispatch: jump to the predicted branch. Accept/reject and
+        // farthest-failure errors are identical to backtracking (only faster);
+        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
@@ -377,7 +400,7 @@ static const ::bucle::ast::assembler::Instr g_code_repeat_statement_6[] = {
 }
 };
 struct _Node_repeat_statement {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
 	int next;
 	int alt;
@@ -387,15 +410,19 @@ struct _Node_repeat_statement {
 	const char* expected;
 	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
 	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
 };
 static const _Node_repeat_statement g_nodes_repeat_statement[] = {
-  { 1, 2053, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'", nullptr, 0 },
-  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 38, "<statement>", nullptr, 0 },
-  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0 },
-  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 38, "<statement>", nullptr, 0 },
-  { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr, nullptr, 0 },
-  { 1, 2054, 6, -1, nullptr, 0, -1, "'until'", nullptr, 0 },
-  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 4, "<expression>", nullptr, 0 },
+  { 1, 2053, 1, -1, g_code_repeat_statement_0, (int)(sizeof(g_code_repeat_statement_0)/sizeof(g_code_repeat_statement_0[0])), -1, "'repeat'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 2, -1, g_code_repeat_statement_1, (int)(sizeof(g_code_repeat_statement_1)/sizeof(g_code_repeat_statement_1[0])), 38, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 2, -1, g_code_repeat_statement_3, (int)(sizeof(g_code_repeat_statement_3)/sizeof(g_code_repeat_statement_3[0])), 38, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 0, 0, 5, -1, g_code_repeat_statement_4, (int)(sizeof(g_code_repeat_statement_4)/sizeof(g_code_repeat_statement_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2054, 6, -1, nullptr, 0, -1, "'until'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, -1, -1, g_code_repeat_statement_6, (int)(sizeof(g_code_repeat_statement_6)/sizeof(g_code_repeat_statement_6[0])), 4, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr },
 };
 
 int PascalliParser::parse_repeat_statement() {
@@ -423,6 +450,25 @@ int PascalliParser::parse_repeat_statement() {
         recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          this->recordExpectedOneOf(N.predMsg, "repeat_statement", committed);
+          return committed ? -1 : 0;
+        }
+        // Pure dispatch: jump to the predicted branch. Accept/reject and
+        // farthest-failure errors are identical to backtracking (only faster);
+        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
@@ -524,7 +570,7 @@ static const ::bucle::ast::assembler::Instr g_code_loop_control_statement_1[] = 
 }
 };
 struct _Node_loop_control_statement {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
 	int next;
 	int alt;
@@ -534,10 +580,14 @@ struct _Node_loop_control_statement {
 	const char* expected;
 	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
 	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
 };
 static const _Node_loop_control_statement g_nodes_loop_control_statement[] = {
-  { 1, 2055, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'", nullptr, 0 },
-  { 1, 2056, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'", nullptr, 0 },
+  { 1, 2055, -1, 1, g_code_loop_control_statement_0, (int)(sizeof(g_code_loop_control_statement_0)/sizeof(g_code_loop_control_statement_0[0])), -1, "'break'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2056, -1, -1, g_code_loop_control_statement_1, (int)(sizeof(g_code_loop_control_statement_1)/sizeof(g_code_loop_control_statement_1[0])), -1, "'continue'", nullptr, 0, nullptr, 0, -1, nullptr },
 };
 
 int PascalliParser::parse_loop_control_statement() {
@@ -565,6 +615,25 @@ int PascalliParser::parse_loop_control_statement() {
         recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          this->recordExpectedOneOf(N.predMsg, "loop_control_statement", committed);
+          return committed ? -1 : 0;
+        }
+        // Pure dispatch: jump to the predicted branch. Accept/reject and
+        // farthest-failure errors are identical to backtracking (only faster);
+        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
@@ -790,7 +859,7 @@ static const ::bucle::ast::assembler::Instr g_code_for_statement_7[] = {
 }
 };
 struct _Node_for_statement {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
 	int next;
 	int alt;
@@ -800,16 +869,20 @@ struct _Node_for_statement {
 	const char* expected;
 	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
 	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
 };
 static const _Node_for_statement g_nodes_for_statement[] = {
-  { 1, 2057, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'", nullptr, 0 },
-  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 11, "<identifier>", nullptr, 0 },
-  { 1, 2058, 3, -1, nullptr, 0, -1, "':='", nullptr, 0 },
-  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 4, "<expression>", nullptr, 0 },
-  { 2, 0, 5, -1, nullptr, 0, 63, "<step_value_controler>", nullptr, 0 },
-  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 4, "<expression>", nullptr, 0 },
-  { 1, 2052, 7, -1, nullptr, 0, -1, "'do'", nullptr, 0 },
-  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 38, "<statement>", nullptr, 0 },
+  { 1, 2057, 1, -1, g_code_for_statement_0, (int)(sizeof(g_code_for_statement_0)/sizeof(g_code_for_statement_0[0])), -1, "'for'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 2, -1, g_code_for_statement_1, (int)(sizeof(g_code_for_statement_1)/sizeof(g_code_for_statement_1[0])), 11, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2058, 3, -1, nullptr, 0, -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 4, -1, g_code_for_statement_3, (int)(sizeof(g_code_for_statement_3)/sizeof(g_code_for_statement_3[0])), 4, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 63, "<step_value_controler>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, 6, -1, g_code_for_statement_5, (int)(sizeof(g_code_for_statement_5)/sizeof(g_code_for_statement_5[0])), 4, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2052, 7, -1, nullptr, 0, -1, "'do'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 2, 0, -1, -1, g_code_for_statement_7, (int)(sizeof(g_code_for_statement_7)/sizeof(g_code_for_statement_7[0])), 38, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr },
 };
 
 int PascalliParser::parse_for_statement() {
@@ -837,6 +910,25 @@ int PascalliParser::parse_for_statement() {
         recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          this->recordExpectedOneOf(N.predMsg, "for_statement", committed);
+          return committed ? -1 : 0;
+        }
+        // Pure dispatch: jump to the predicted branch. Accept/reject and
+        // farthest-failure errors are identical to backtracking (only faster);
+        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {
@@ -940,7 +1032,7 @@ static const ::bucle::ast::assembler::Instr g_code_step_value_controler_2[] = {
 }
 };
 struct _Node_step_value_controler {
-	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover*/
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
 	int next;
 	int alt;
@@ -950,11 +1042,15 @@ struct _Node_step_value_controler {
 	const char* expected;
 	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
 	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
 };
 static const _Node_step_value_controler g_nodes_step_value_controler[] = {
-  { 1, 2059, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'", nullptr, 0 },
-  { 1, 2060, 2, -1, nullptr, 0, -1, "'down'", nullptr, 0 },
-  { 1, 2059, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'", nullptr, 0 },
+  { 1, 2059, -1, 1, g_code_step_value_controler_0, (int)(sizeof(g_code_step_value_controler_0)/sizeof(g_code_step_value_controler_0[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2060, 2, -1, nullptr, 0, -1, "'down'", nullptr, 0, nullptr, 0, -1, nullptr },
+  { 1, 2059, -1, -1, g_code_step_value_controler_2, (int)(sizeof(g_code_step_value_controler_2)/sizeof(g_code_step_value_controler_2[0])), -1, "'to'", nullptr, 0, nullptr, 0, -1, nullptr },
 };
 
 int PascalliParser::parse_step_value_controler() {
@@ -982,6 +1078,25 @@ int PascalliParser::parse_step_value_controler() {
         recDepth = vm_.stackSize();
         if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
         s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.code && !this->executeProgram(N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          this->recordExpectedOneOf(N.predMsg, "step_value_controler", committed);
+          return committed ? -1 : 0;
+        }
+        // Pure dispatch: jump to the predicted branch. Accept/reject and
+        // farthest-failure errors are identical to backtracking (only faster);
+        // commit-after-predict is a deferred refinement (needs sibling-suppression).
+        s = tgt; if (s < 0) return 1; continue;
       }
       case 1: { // Terminal
         if (this->termMatches(N.termId)) {

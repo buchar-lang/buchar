@@ -73,6 +73,11 @@ private:
   void rememberMismatch(int termId, const char* expected, const char* ruleName);
   // SYNERR-2: pin a localized, sticky error at the current token after a cut.
   void pinMismatch(int termId, const char* expected, const char* ruleName);
+  // SYNERR-4: record a localized "expected one of { … }" at the current token when
+  // a predictive fork matches no alternative. `sticky` (committed fork) pins it
+  // unconditionally; otherwise it competes via the farthest-failure heuristic so a
+  // sibling alternative that later succeeds is not shadowed.
+  void recordExpectedOneOf(const char* oneOf, const char* ruleName, bool sticky);
   void reportFailure();
 
   // --- One function per grammar rule (generated in rule TUs) ---

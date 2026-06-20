@@ -75,6 +75,25 @@ void {{CLASS}}::pinMismatch(int termId, const char* expected, const char* ruleNa
   pendingErr_.atRule    = ruleName ? ruleName : std::string();
 }
 
+// SYNERR-4: a predictive fork found no alternative whose FIRST set contains the
+// lookahead. Record a localized "expected one of { … }" at the current token (the
+// spelling list is precomputed identically by the dynamic CodeParser). `sticky`
+// (committed fork) pins it; otherwise it only wins if it is the farthest failure.
+void {{CLASS}}::recordExpectedOneOf(const char* oneOf, const char* ruleName, bool sticky) {
+  const auto t = this->peek();
+  const int depth = static_cast<int>(ruleStack_.size());
+  if (!sticky && !fartherThanBest(t.loc, depth)) return;
+  pendingErr_.has       = true;
+  pendingErr_.sticky    = sticky;
+  pendingErr_.loc       = t.loc;
+  pendingErr_.width     = std::max(1, (int)t.lexeme.size());
+  pendingErr_.ruleDepth = depth;
+  pendingErr_.gotId     = t.id;
+  pendingErr_.gotLexeme = t.lexeme;
+  pendingErr_.expected  = std::string("one of { ") + (oneOf ? oneOf : "") + " }";
+  pendingErr_.atRule    = ruleName ? ruleName : std::string();
+}
+
 ::bucle::lex::Token {{CLASS}}::consume() {
   L_.nextSymbol();
   return L_.current();

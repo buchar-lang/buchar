@@ -38,7 +38,9 @@ enum : bucle::lex::TokenId {
     TK_RECOVER_KW,              // keyword: recover — panic-mode recovery boundary (SYNERR-3)
     TK_RECOVER,                 // sentinel: recover node (epsilon-like; installs a per-rule sync set)
     TK_LPAREN,                  // ( — opens a recover(...) sync-set list (SYNERR-3)
-    TK_RPAREN                   // ) — closes a recover(...) sync-set list (SYNERR-3)
+    TK_RPAREN,                  // ) — closes a recover(...) sync-set list (SYNERR-3)
+    TK_PREDICT_KW,              // keyword: predict — FIRST-set dispatch marker (SYNERR-4)
+    TK_PREDICT                  // sentinel: predict node (epsilon-like; marks a predictive fork)
 };
 
 // --- Buchar Syntax Specification ------------------------------------------------------

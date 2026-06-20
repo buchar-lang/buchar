@@ -14,8 +14,11 @@
 #include <unordered_set>
 #include <optional>
 
+#include <unordered_map>
+
 #include <bucle/compiler/frontend/syntax/syntax_kernel.hpp>
-#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>  
+#include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
+#include <bucle/compiler/frontend/syntax/predict_dispatch.hpp> // SYNERR-4 FIRST/predict (shared)
 
 // Lexer
 #include <bucle/compiler/frontend/lexer/lexer_kernel.hpp>
@@ -145,6 +148,18 @@ private:
     void emitPendingSyntaxError();                    // emit + count + clear pendingErr_
     void unwindAstTo(std::size_t depth);              // drop partial AST handles
     void skipToSync(const std::vector<bucle::lex::TokenId>& syncSet); // skip to a sync token
+
+    // --- SYNERR-4: predictive (FIRST-set) dispatch (mirrors the generated parser).
+    // FIRST tables + terminal spellings are computed once per parse from the same
+    // shared syntax solver the emitter uses, so dispatch and the "expected one of"
+    // message are identical to the hardcoded parser.
+    bucle::syntax::FirstTables predictFirst_;
+    std::unordered_map<bucle::lex::TokenId, std::string> predictSpellings_;
+    std::unordered_map<const bucle::syntax::TNode*, bucle::syntax::PredictPlan> predictPlanCache_;
+    bool predictReady_ = false;
+    void ensurePredictTables();                        // build FIRST/spellings once
+    const bucle::syntax::PredictPlan& predictPlanFor(const bucle::syntax::TNode* n); // cached
+    void recordExpectedOneOf(const std::string& oneOf, const std::string& ruleName, bool sticky);
 
     // --- Logging and error functions
     void Log(const std::string& message, int verbosity);

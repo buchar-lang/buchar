@@ -44,6 +44,7 @@
     ':=' : {
             PUSHTOKEN;
         }
+    cut                                          // SYNERR-5: commit to assignment after ':='
     <rvalue> : {
             POP RB;                              // RB = rhs
             POP RA;                              // RA = lhs
@@ -111,6 +112,7 @@
             PUSH RB;                             // [array_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
+    cut                                          // SYNERR-5: commit to assignment after ':='
     <rvalue> : {
             POP RB;                              // RB = rhs value
             POP RA;                              // RA = array_access (lhs)
@@ -144,6 +146,7 @@
             PUSH RB;                             // [field_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
+    cut                                          // SYNERR-5: commit to assignment after ':='
     <rvalue> : {
             POP RB;                              // RB = rhs value
             POP RA;                              // RA = field_access (lhs)
@@ -169,6 +172,7 @@
             PUSH RB;
             PUSHTOKEN                            // save ':=' for source location
         }
+    cut                                          // SYNERR-5: commit to assignment after ':='
     <rvalue> : {
             POP RB;                              // RB = rhs value
             POP RA;                              // RA = DereferenceASTNode (lhs)

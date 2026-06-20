@@ -81,6 +81,19 @@ void dump_rule(const IRRule& rule, std::ostream& out, const DumpOptions& opt) {
                 }
                 out << "}";
                 break;
+            case IRNode::Kind::Predict:
+                out << "predict!" << (n.predictLL1 ? "{" : "(backtrack){");
+                for (std::size_t b = 0; b < n.predictBranches.size(); ++b) {
+                    if (b) out << " | ";
+                    out << "->" << n.predictBranches[b].target << " on ";
+                    for (std::size_t k = 0; k < n.predictBranches[b].first.size(); ++k) {
+                        if (k) out << ",";
+                        out << "T#" << n.predictBranches[b].first[k];
+                    }
+                }
+                if (n.predictEpsilonTarget >= 0) out << " | ε->" << n.predictEpsilonTarget;
+                out << "}";
+                break;
             case IRNode::Kind::Terminal:
                 out << "T#" << n.terminalId;
                 break;

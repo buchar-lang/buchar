@@ -82,6 +82,7 @@ bucle::lex::LexerSpec makeSyntaxSpec() {
     op("recover", "TK_RECOVER_KW", TK_RECOVER_KW);             // recovery boundary (SYNERR-3)
     op("(", "TK_LPAREN", TK_LPAREN);                           // opens recover(...) sync set (SYNERR-3)
     op(")", "TK_RPAREN", TK_RPAREN);                           // closes recover(...) sync set (SYNERR-3)
+    op("predict", "TK_PREDICT_KW", TK_PREDICT_KW);            // predictive dispatch marker (SYNERR-4)
 
     return spec;
 }
