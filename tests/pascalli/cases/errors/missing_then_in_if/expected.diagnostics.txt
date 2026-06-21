@@ -1,4 +1,5 @@
-tests/pascalli/cases/errors/missing_then_in_if/main.pas:4:12: error: Unexpected token. Expected 'unit', got 'a'. While matching rule: unit_declaration.
+tests/pascalli/cases/errors/missing_then_in_if/main.pas:4:12: error: Unexpected token. Expected 'then', got 'a'. While matching rule: if_statement.
   if a > 0 a := 1  // missing 'then'
 -----------^
+  got token: id=<id>, lexeme='a'
 Failed to parse: tests/pascalli/cases/errors/missing_then_in_if/main.pas

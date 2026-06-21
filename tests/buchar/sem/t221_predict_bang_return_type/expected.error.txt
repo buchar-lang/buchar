@@ -1,0 +1,7 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t221_predict_bang_return_type\main.bu:1:12: error: Unexpected token. Expected one of { <identifier>, <number>, '(', 'bool', 'void', 'int', 'int8', 'int16', 'int32', 'int64', 'uint8', 'uint16', 'uint32', 'uint64', 'float', 'string', 'tuple', 'array', 'view', 'list', 'set', 'expression', 'quantity', 'def', 'expr' }, got ':'. While matching rule: type_expr.
+def f() -> :
+-----------^
+  got token: id=2053, lexeme=':'
+Failed to parse: <repo>\tests\buchar\sem\t221_predict_bang_return_type\main.bu

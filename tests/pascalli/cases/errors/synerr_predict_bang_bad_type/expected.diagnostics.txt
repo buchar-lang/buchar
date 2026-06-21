@@ -1,0 +1,5 @@
+tests/pascalli/cases/errors/synerr_predict_bang_bad_type/main.pas:3:6: error: Unexpected token. Expected one of { <identifier>, <number>, '(', '^', 'procedure', 'function', 'integer', 'real', 'string', 'boolean', 'char', 'byte', 'shortint', 'word', 'longword', 'cardinal', 'set', 'array', 'record' }, got ';'. While matching rule: type_specification.
+  z: ;
+-----^
+  got token: id=<id>, lexeme=';'
+Failed to parse: tests/pascalli/cases/errors/synerr_predict_bang_bad_type/main.pas

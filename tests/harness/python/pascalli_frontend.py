@@ -239,6 +239,20 @@ def run_case(case_dir: pathlib.Path) -> bool:
                     print(f"  expected: {want_loc}")
                     print(f"  got     : {got_loc}")
                     ok = False
+
+            # SYNERR-T: assert the full diagnostic text for BOTH modes against the
+            # same golden. Comparing each mode to one golden makes hardcoded ==
+            # dynamic == golden a hard assertion, so a regression in the localized
+            # "While matching rule: …" attribution or the "expected one of { … }"
+            # set is caught (loc + offending lexeme alone do not cover those).
+            want_diag_path = case_dir / "expected.diagnostics.txt"
+            if want_diag_path.exists():
+                want_diag = norm_text(read_text_file(want_diag_path))
+                if norm_text(got_diag) != want_diag:
+                    print(f"[FAIL] {case_dir} [{mode}] diagnostic differs from golden")
+                    print(unified_diff(f"{case_dir.name}/{mode}/diagnostics",
+                                       want_diag, norm_text(got_diag)))
+                    ok = False
             continue
 
         if rc != 0:

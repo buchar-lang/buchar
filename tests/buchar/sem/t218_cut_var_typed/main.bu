@@ -1,0 +1,4 @@
+def main() -> void:
+    var x: int = ;
+    print(x);
+::

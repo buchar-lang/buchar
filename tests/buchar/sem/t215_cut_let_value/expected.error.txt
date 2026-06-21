@@ -1,0 +1,6 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t215_cut_let_value\main.bu:2:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: let_decl_fork.
+    let x := ;
+-------------^
+Failed to parse: <repo>\tests\buchar\sem\t215_cut_let_value\main.bu

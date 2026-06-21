@@ -1,0 +1,5 @@
+def main() -> void:
+    while true
+        print(1);
+    ::
+::

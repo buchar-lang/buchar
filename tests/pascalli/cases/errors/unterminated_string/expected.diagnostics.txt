@@ -1,4 +1,5 @@
-tests/pascalli/cases/errors/unterminated_string/main.pas:4:8: error: Unexpected token. Expected 'unit', got 'Unterminated delimited block: '...''. While matching rule: unit_declaration.
+tests/pascalli/cases/errors/unterminated_string/main.pas:4:8: error: Unexpected token. Expected <rvalue>, got 'Unterminated delimited block: '...''. While matching rule: after_ident_statement_forking.
   s := 'oops
 -------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  got token: id=<id>, lexeme='Unterminated delimited block: '...''
 Failed to parse: tests/pascalli/cases/errors/unterminated_string/main.pas

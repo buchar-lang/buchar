@@ -1,0 +1,5 @@
+tests/pascalli/cases/errors/synerr_cut_simple_assign/main.pas:5:8: error: Unexpected token. Expected <rvalue>, got ';'. While matching rule: after_ident_statement_forking.
+  x := ;
+-------^
+  got token: id=<id>, lexeme=';'
+Failed to parse: tests/pascalli/cases/errors/synerr_cut_simple_assign/main.pas

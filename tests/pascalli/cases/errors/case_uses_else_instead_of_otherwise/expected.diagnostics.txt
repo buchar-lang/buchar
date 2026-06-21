@@ -1,4 +1,5 @@
-tests/pascalli/cases/errors/case_uses_else_instead_of_otherwise/main.pas:7:3: error: Unexpected token. Expected 'unit', got 'else'. While matching rule: unit_declaration.
+tests/pascalli/cases/errors/case_uses_else_instead_of_otherwise/main.pas:7:3: error: Unexpected token. Expected <case_statement_item>, got 'else'. While matching rule: case_statement.
   else
 --^~~~
+  got token: id=<id>, lexeme='else'
 Failed to parse: tests/pascalli/cases/errors/case_uses_else_instead_of_otherwise/main.pas

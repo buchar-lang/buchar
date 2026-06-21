@@ -1,0 +1,6 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t217_cut_var_value\main.bu:2:14: error: Unexpected token. Expected <expr>, got ';'. While matching rule: var_decl_fork.
+    var x := ;
+-------------^
+Failed to parse: <repo>\tests\buchar\sem\t217_cut_var_value\main.bu
