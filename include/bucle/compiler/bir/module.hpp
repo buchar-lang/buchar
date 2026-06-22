@@ -22,7 +22,12 @@ namespace bucle::bir {
 // ARC-managed values) are constructed at runtime in the unit's init function
 // instead and never populate this field. Tier A (LA2): purely structural,
 // the kinds are generic scalar primitives with no language policy encoded.
-enum class GlobalInitKind { None, I64, F64, Bool, CString };
+// FixedString folds a string literal into an inline `{ i32 length, [N+1 x i8]
+// data }` static initializer (FS-6 / DG-FS6-C): no runtime construction code.
+// `strValue` holds the payload bytes; the capacity (N) is derived from the
+// global's value type, so length = strValue.size() and the data array is the
+// payload followed by a terminator and zero padding.
+enum class GlobalInitKind { None, I64, F64, Bool, CString, FixedString };
 
 struct GlobalInit {
   GlobalInitKind kind = GlobalInitKind::None;

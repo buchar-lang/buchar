@@ -255,6 +255,10 @@ struct DeferredGlobalInit {
   ::bucle::bir::Type* birType = nullptr;
   const ::bucle::ast::BaseASTNode* valueNode = nullptr;
   bool isString = false;
+  // FS-6 / DG-FS6-C: when set, the deferred init is a fixed-string checked init
+  // (length + payload + terminator) into the global's inline storage rather than
+  // a scalar store. Used for non-literal initializers that cannot be folded.
+  const ::bucle::sem::Type* fixedSemTy = nullptr;
   double sourceUnitScale = 1.0;
 };
 
@@ -306,6 +310,8 @@ static void lower_module_program(
         return 0;
       case ::bucle::sem::TypeKind::String:
         return 1;
+      case ::bucle::sem::TypeKind::FixedString:
+        return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
       case ::bucle::sem::TypeKind::Subrange:
         return classify(semType->subrangeBase);
       default:
@@ -363,6 +369,7 @@ static void lower_module_program(
 
     ::bucle::bir::Type* birType = sem_to_bir(C, semType);
     const bool isString = (cls == 1);
+    const bool isFixed  = (cls == 2);
 
     // PU-B: look up source unit scale factor for this declaration node.
     double srcScale = 1.0;
@@ -373,11 +380,27 @@ static void lower_module_program(
     }
 
     ::bucle::bir::GlobalInit init;
-    bool folded = !isString && fold_const_init(valueNode, birType, init);
+    bool folded = !isString && !isFixed && fold_const_init(valueNode, birType, init);
     if (folded && srcScale != 1.0) {
       using GK = ::bucle::bir::GlobalInitKind;
       if (init.kind == GK::F64) init.f64Value *= srcScale;
       else folded = false; // non-f64 constant with scale: fall to deferred path
+    }
+
+    // DG-FS6-C: a fixed-string global whose initializer is a string literal is
+    // folded into an inline static initializer (length + payload + terminator) —
+    // no module-init construction code. Non-literal initializers fall through to
+    // the deferred checked-init thunk below. Fixed strings are never ARC-managed.
+    if (isFixed && valueNode) {
+      std::string tn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), tn);
+      if (tn.find("StringLiteralASTNode") != std::string::npos) {
+        std::string text;
+        valueNode->getFieldStr("text", text);
+        init.kind = ::bucle::bir::GlobalInitKind::FixedString;
+        init.strValue = text;
+        folded = true;
+      }
     }
 
     ::bucle::bir::Global& global =
@@ -387,7 +410,8 @@ static void lower_module_program(
       C.M.exportedGlobals.insert(sym->name);
 
     if (!folded)
-      deferredInits.push_back({&global, birType, valueNode, isString, srcScale});
+      deferredInits.push_back({&global, birType, valueNode, isString,
+                               isFixed ? semType : nullptr, srcScale});
   };
 
   // Emit deferred-init thunks at the top of `<module>_init` — global_addr
@@ -397,6 +421,15 @@ static void lower_module_program(
     for (const auto& d : deferredInits) {
       ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
       if (!d.valueNode || !C.lowerExprCallback) continue;
+      // DG-FS6-C: a non-literal fixed-string global initializer is a checked
+      // init (ARC/fixed -> fixed, capacity-validated) into the global storage.
+      if (d.fixedSemTy) {
+        ::bucle::lower::ops::impl_initialize_fixed_string(
+            C, ptr, d.fixedSemTy, d.valueNode,
+            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+            "buchar_fixed_string_from_arc");
+        continue;
+      }
       C.lowerExprCallback(d.valueNode);
       auto it = C.val.find(d.valueNode);
       if (it != C.val.end() && it->second != kNoValue) {
@@ -681,15 +714,34 @@ void impl_buchar_lower_value_decl(
       flatten(valNode);
 
       if (!leafExprs.empty() && static_cast<long long>(leafExprs.size()) <= total) {
+        const auto* elemSemTy = semType->params[0];
+        const bool elemFixed = elemSemTy &&
+            elemSemTy->kind == ::bucle::sem::TypeKind::FixedString;
         long long idx = 0;
         for (const auto* leaf : leafExprs) {
-          C.lowerExprCallback(leaf);
-          auto vit = C.val.find(leaf);
-          if (vit != C.val.end() && vit->second != kNoValue) {
-            ValueId idxV = C.B.const_i64(idx);
-            ValueId elemPtr = C.B.gep(elemTy, slot, idxV);
-            C.B.store_ty(elemTy, elemPtr, vit->second);
+          ValueId idxV = C.B.const_i64(idx);
+          ValueId elemPtr = C.B.gep(elemTy, slot, idxV);
+          if (elemFixed) {
+            // FS-6(a): a fixed-string array element is a checked init into the
+            // inline element storage, not a struct store of a literal/ARC value.
+            ::bucle::lower::ops::impl_initialize_fixed_string(
+                C, elemPtr, elemSemTy, leaf,
+                "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+                "buchar_fixed_string_from_arc");
+            ++idx;
+            continue;
           }
+          C.lowerExprCallback(leaf);
+          // FS-6(c): an inline aggregate element (e.g. a record embedding a fixed
+          // string) is bulk-copied from its constructed storage into the element
+          // slot; record construct exposes only an address (no SSA value).
+          if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+            ++idx;
+            continue;
+          }
+          auto vit = C.val.find(leaf);
+          if (vit != C.val.end() && vit->second != kNoValue)
+            C.B.store_ty(elemTy, elemPtr, vit->second);
           ++idx;
         }
       }
@@ -715,6 +767,9 @@ void impl_buchar_lower_value_decl(
   }
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+    // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
+    if (::bucle::lower::ops::impl_copy_aggregate(C, semType, slot, valNode))
+      return;
     auto it = C.val.find(valNode);
     if (it != C.val.end() && it->second != kNoValue) {
       ValueId storeVal = it->second;
@@ -778,6 +833,9 @@ void impl_buchar_lower_grouped_value_decl(
     }
 
     if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+    // DG-FS6-A: copy a trivially-copyable inline aggregate via bulk MemCopy.
+    if (::bucle::lower::ops::impl_copy_aggregate(C, semType, slot, valueNode))
+      continue;
     auto vit = C.val.find(valueNode);
     if (vit != C.val.end() && vit->second != kNoValue) {
       ValueId storeVal = vit->second;
@@ -1194,20 +1252,25 @@ void impl_buchar_lower_member_expr(
     }
     if (fieldIdx >= arrTy->fieldNames.size()) return;
 
-    // Need the object's stack slot (pointer to the struct).
-    auto slotIt = C.slots.find(
-        C.S ? [&]() -> const ::bucle::sem::Symbol* {
-          auto sit = C.S->resolvedSymbol.find(objNode);
-          return sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
-        }() : nullptr);
+    // Object storage address (pointer to the struct). A named record variable
+    // uses its stack slot; a record produced by a subscript or other nested
+    // access (FS-6: array-of-records element) uses the address that expression
+    // exposes in C.addr.
     if (!C.S) return;
     auto sit = C.S->resolvedSymbol.find(objNode);
     const auto* objSym = (sit != C.S->resolvedSymbol.end()) ? sit->second : nullptr;
-    if (!objSym) return;
-
-    auto slit = C.slots.find(objSym);
-    if (slit == C.slots.end()) return;
-    ValueId structPtr = slit->second;
+    ValueId structPtr = kNoValue;
+    if (objSym) {
+      auto slit = C.slots.find(objSym);
+      if (slit != C.slots.end()) structPtr = slit->second;
+    }
+    if (structPtr == kNoValue) {
+      if (!C.addr.count(objNode) && C.lowerExprCallback)
+        C.lowerExprCallback(objNode);
+      auto ait = C.addr.find(objNode);
+      if (ait != C.addr.end()) structPtr = ait->second;
+    }
+    if (structPtr == kNoValue) return;
 
     ::bucle::bir::Type* recBirTy = sem_to_bir(C, arrTy);
     ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fieldIdx));
@@ -1401,12 +1464,22 @@ static void impl_buchar_lower_record_construct(
                 const ::bucle::ast::BaseASTNode* defNode = nullptr;
                 fdn->getField("DEFAULT", defNode);
                 if (defNode) {
-                    C.lowerExprCallback(defNode);
-                    auto dv = C.val.find(defNode);
-                    if (dv != C.val.end() && dv->second != kNoValue) {
-                        ::bucle::bir::Type* ft = sem_to_bir(C, recTy->fieldTypes[fi]);
-                        ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
-                        C.B.store_ty(ft, fp, dv->second);
+                    const auto* fSemTy = recTy->fieldTypes[fi];
+                    ValueId fp = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fi));
+                    if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+                        // FS-6(a): a fixed-string field default is a checked init
+                        // into the inline field storage, not a struct store.
+                        ::bucle::lower::ops::impl_initialize_fixed_string(
+                            C, fp, fSemTy, defNode,
+                            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+                            "buchar_fixed_string_from_arc");
+                    } else {
+                        C.lowerExprCallback(defNode);
+                        auto dv = C.val.find(defNode);
+                        if (dv != C.val.end() && dv->second != kNoValue) {
+                            ::bucle::bir::Type* ft = sem_to_bir(C, fSemTy);
+                            C.B.store_ty(ft, fp, dv->second);
+                        }
                     }
                 }
                 const ::bucle::ast::BaseASTNode* nxt = nullptr;
@@ -1440,20 +1513,36 @@ static void impl_buchar_lower_record_construct(
         }
 
         if (fieldIdx < recTy->fieldNames.size() && valueNode) {
-            if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
-            auto vit = C.val.find(valueNode);
-            if (vit != C.val.end() && vit->second != kNoValue) {
-                ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, recTy->fieldTypes[fieldIdx]);
-                ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr,
-                    static_cast<unsigned>(fieldIdx));
-                C.B.store_ty(fieldBirTy, fieldPtr, vit->second);
+            const auto* fSemTy = recTy->fieldTypes[fieldIdx];
+            ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr,
+                static_cast<unsigned>(fieldIdx));
+            if (fSemTy && fSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+                // FS-6(a): a fixed-string field argument is a checked init into
+                // the inline field storage (length + payload + terminator), with
+                // compile-/run-time overflow handling, not a struct store.
+                ::bucle::lower::ops::impl_initialize_fixed_string(
+                    C, fieldPtr, fSemTy, valueNode,
+                    "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+                    "buchar_fixed_string_from_arc");
+            } else {
+                if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+                auto vit = C.val.find(valueNode);
+                if (vit != C.val.end() && vit->second != kNoValue) {
+                    ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, fSemTy);
+                    C.B.store_ty(fieldBirTy, fieldPtr, vit->second);
+                }
             }
         }
 
         argNode = child_field(*argNode, "NEXT");
     }
 
-    C.val[&node] = C.B.load_ty(recBirTy, structPtr);
+    // DG-FS6-A: expose the constructed record as an address-only inline
+    // aggregate. Consumers (declaration/assignment initialisers) copy it with a
+    // single bulk MemCopy via impl_copy_aggregate; do not materialise the whole
+    // struct as a first-class SSA value (which would be multi-megabyte for a
+    // record embedding a large fixed string).
+    C.addr[&node] = structPtr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -114,6 +114,17 @@ VerifyResult verify(const Module& module) {
                         "bulk-memory size must be a defined integer");
         }
 
+        if (instruction.op == Op::SizeOf) {
+          if (!instruction.hasResult || instruction.id == kNoValue)
+            return fail(function, block, index, "sizeof must produce a result");
+          if (!instruction.sourceTy)
+            return fail(function, block, index,
+                        "sizeof requires a queried source type");
+          if (!instruction.ty || instruction.ty->kind != TypeKind::I)
+            return fail(function, block, index,
+                        "sizeof result must be an integer");
+        }
+
         if (instruction.hasResult && instruction.id != kNoValue) {
           values[instruction.id] = {instruction.ty, producesPointer(instruction)};
         }

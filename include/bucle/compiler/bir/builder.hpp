@@ -103,6 +103,10 @@ struct Builder {
   void    memcpy(ValueId dst, ValueId src, ValueId sizeBytes);
   void    memmove(ValueId dst, ValueId src, ValueId sizeBytes);
   void    memset(ValueId dst, ValueId byteValue, ValueId sizeBytes);
+  // Produce the i64 allocation size (in bytes, including alignment padding) of a
+  // type, resolved against the target DataLayout at BIR -> LLVM lowering. The
+  // queried type rides on sourceTy; the result type is i64.
+  ValueId size_of_ty(Type* ty);
 
   ValueId call(Function& callee, std::initializer_list<ValueId> args, Type* retTy);
   ValueId call_v(Function& callee, const std::vector<ValueId>& args, Type* retTy);

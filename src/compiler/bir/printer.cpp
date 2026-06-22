@@ -69,6 +69,7 @@ static const char* opName(Op op) {
     case Op::MemCopy:   return "memcpy";
     case Op::MemMove:   return "memmove";
     case Op::MemSet:    return "memset";
+    case Op::SizeOf:    return "sizeof";
     case Op::PtrNull:    return "ptr.null";
     case Op::New:        return "new";
     case Op::Dispose:    return "dispose";
@@ -202,6 +203,13 @@ static void printInstr(const Instr& I, std::ostream& os) {
     case Op::MemSet:
       os << name << " ";
       printOperands(I, os);
+      return;
+
+    case Op::SizeOf:
+      // sizeof.<queried-type> ; result is i64
+      os << name;
+      if (I.sourceTy) os << "." << fmtType(I.sourceTy);
+      os << "()";
       return;
 
     default: {

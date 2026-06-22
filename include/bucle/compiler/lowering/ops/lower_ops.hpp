@@ -150,6 +150,22 @@ bool impl_initialize_fixed_string(
     const std::string& fixedCopyFn,
     const std::string& arcToFixedFn);
 
+// DG-FS6-A: bulk-copy a trivially-copyable inline aggregate (record, tuple, or
+// static array) from the source expression's storage into `destination` using a
+// single BIR MemCopy, rather than materialising the whole aggregate as a
+// first-class SSA value (which, for an aggregate embedding a large fixed string,
+// would be a multi-megabyte SSA value). Returns true (and emits the copy) when
+// `storeSemTy` is such an aggregate, its BIR layout is trivially copyable, and a
+// source address is available; otherwise returns false and emits nothing, so the
+// caller falls back to its scalar store path. The source must already have been
+// lowered (so its address is in `C.addr`, or it is a plain aggregate variable
+// whose slot can be resolved).
+bool impl_copy_aggregate(
+    LoweringContext& C,
+    const ::bucle::sem::Type* storeSemTy,
+    ::bucle::bir::ValueId destination,
+    const ::bucle::ast::BaseASTNode* sourceNode);
+
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,
                                const std::string& sequenceField);

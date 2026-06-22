@@ -2651,6 +2651,151 @@ void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_frame_storage  (FS-6 / DG-FS6-B)
+//
+// Called postorder on ProgramASTNode and DefFunctionDeclASTNode. Conservatively
+// sums the inline storage of the frame's local value declarations (let/var/
+// grouped) from their resolved semantic types and rejects, with a source-
+// positioned diagnostic (SG1), any frame whose storage exceeds the supported
+// target limit — before any BIR/LLVM emission. Nested function bodies are
+// separate frames and are skipped (each is checked on its own node).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Supported per-frame local storage limit. A single fixed string's semantic
+// capacity is independent of practical stack capacity (a string[N] may be up to
+// ~4 GiB); a frame aggregating more than this many bytes of inline locals is
+// rejected rather than emitted as an unusable stack frame.
+static constexpr unsigned long long kBucharFrameStorageLimitBytes =
+    8ULL * 1024ULL * 1024ULL; // 8 MiB
+
+// Conservative inline storage (bytes) of a semantic type for frame accounting.
+// Fixed strings and inline aggregates are sized precisely enough to catch
+// overflow; scalars and address-only references count as one machine word.
+static unsigned long long buchar_frame_type_bytes(const ::bucle::sem::Type* t) {
+    if (!t) return 0;
+    using K = ::bucle::sem::TypeKind;
+    switch (t->kind) {
+        case K::FixedString:
+            return 4ULL + static_cast<unsigned long long>(t->fixedStringCapacity) + 1ULL;
+        case K::Record: {
+            unsigned long long sum = 0;
+            for (const auto* ft : t->fieldTypes) sum += buchar_frame_type_bytes(ft);
+            return sum;
+        }
+        case K::Tuple: {
+            unsigned long long sum = 0;
+            for (const auto* pt : t->params) sum += buchar_frame_type_bytes(pt);
+            return sum;
+        }
+        case K::StaticArray: {
+            const unsigned long long elem =
+                t->params.empty() ? 8ULL : buchar_frame_type_bytes(t->params.front());
+            unsigned long long count = 1;
+            if (!t->arrayDims.empty()) {
+                for (long long d : t->arrayDims)
+                    count *= static_cast<unsigned long long>(d > 0 ? d : 1);
+            } else if (t->arraySize > 0) {
+                count = static_cast<unsigned long long>(t->arraySize);
+            }
+            return elem * count;
+        }
+        default:
+            return 8ULL; // scalars, pointers, ARC handles: one machine word
+    }
+}
+
+// Resolved declared type of a single value-declaration node: prefer an explicit
+// TYPE child's resolved type, fall back to the declared symbol's declaredType
+// (covers type-inferred locals).
+static const ::bucle::sem::Type* buchar_decl_resolved_type(
+        const ::bucle::ast::BaseASTNode& decl, ::bucle::sem::Context& sem) {
+    const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+    decl.getField("TYPE", typeChild);
+    if (typeChild) {
+        auto it = sem.resolvedType.find(typeChild);
+        if (it != sem.resolvedType.end() && it->second) return it->second;
+    }
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    decl.getField("NAME", nameNode);
+    if (nameNode) {
+        auto sit = sem.resolvedSymbol.find(nameNode);
+        if (sit != sem.resolvedSymbol.end() && sit->second)
+            return sit->second->declaredType;
+    }
+    return nullptr;
+}
+
+void hook_buchar_check_frame_storage(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    struct FrameVisitor : ::bucle::ast::BaseASTNode::IVisitor {
+        const ::bucle::ast::BaseASTNode* root = nullptr;
+        ::bucle::sem::Context* sem = nullptr;
+        unsigned long long total = 0;
+
+        ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+                const ::bucle::ast::BaseASTNode& node, int) override {
+            std::string tn;
+            ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), tn);
+            // A nested function body is a separate frame — do not fold it in.
+            if (&node != root &&
+                tn.find("DefFunctionDeclASTNode") != std::string::npos)
+                return ::bucle::ast::BaseASTNode::VisitCtl::SkipChildren;
+
+            if (tn.find("LetValueDeclASTNode") != std::string::npos ||
+                tn.find("VarValueDeclASTNode") != std::string::npos) {
+                total += buchar_frame_type_bytes(
+                    buchar_decl_resolved_type(node, *sem));
+            } else if (tn.find("GroupedValueDeclASTNode") != std::string::npos) {
+                const ::bucle::ast::BaseASTNode* typeChild = nullptr;
+                node.getField("TYPE", typeChild);
+                const ::bucle::sem::Type* gt = nullptr;
+                if (typeChild) {
+                    auto it = sem->resolvedType.find(typeChild);
+                    if (it != sem->resolvedType.end()) gt = it->second;
+                }
+                std::size_t n = 0;
+                const ::bucle::ast::BaseASTNode* names = nullptr;
+                node.getField("NAMES", names);
+                for (const ::bucle::ast::BaseASTNode* cur = names; cur; ) {
+                    const ::bucle::ast::BaseASTNode* item = nullptr;
+                    cur->getField("ITEM", item);
+                    if (item) ++n;
+                    const ::bucle::ast::BaseASTNode* next = nullptr;
+                    cur->getField("NEXT", next);
+                    cur = next;
+                }
+                if (n == 0) n = 1;
+                total += buchar_frame_type_bytes(gt) *
+                         static_cast<unsigned long long>(n);
+            }
+            return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+        }
+    };
+
+    FrameVisitor v;
+    v.root = s.currentNode;
+    v.sem = &s.sem;
+    s.currentNode->traverse(v);
+    if (v.total <= kBucharFrameStorageLimitBytes) return;
+
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(s.currentNode->nodeTypeId(), tn);
+    std::string where = "program body";
+    if (tn.find("DefFunctionDeclASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+        s.currentNode->getField("NAME", nameNode);
+        std::string fnName;
+        if (nameNode) nameNode->getField("name", fnName);
+        where = "function '" + fnName + "'";
+    }
+    s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+        "local frame storage of " + where + " (" + std::to_string(v.total) +
+        " bytes) exceeds the supported target limit of " +
+        std::to_string(kBucharFrameStorageLimitBytes) + " bytes"});
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_check_return_type  (BUCHAR-RET step 3)
 //
 // Called on ReturnASTNode. Locates the enclosing function by walking the
@@ -3612,6 +3757,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_fixup_call_return_type",
         &hook_buchar_fixup_call_return_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_frame_storage",
+        &hook_buchar_check_frame_storage);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_integer_promotion_warn",
         &hook_buchar_integer_promotion_warn);

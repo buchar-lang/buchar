@@ -25,6 +25,7 @@ enum class Op {
   Icmp, Fcmp,
   Load, Store, Alloca, GEP, GEPStruct, GEPArray,
   MemCopy, MemMove, MemSet,
+  SizeOf,
   PtrNull, New, Dispose,
   ArcRetain, ArcRelease,
   Call, CallIndirect,

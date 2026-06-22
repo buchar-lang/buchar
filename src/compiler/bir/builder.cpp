@@ -483,6 +483,15 @@ void Builder::memset(ValueId dst, ValueId byteValue, ValueId sizeBytes) {
   emit(std::move(I));
 }
 
+ValueId Builder::size_of_ty(Type* ty) {
+  Instr I;
+  I.op = Op::SizeOf;
+  I.hasResult = true;
+  I.ty = typeI64();   // result type: byte count
+  I.sourceTy = ty;    // queried type; lowering computes sizeof via DataLayout
+  return emit(std::move(I)).id;
+}
+
 ValueId Builder::ptr_null(Type* ptrTy) {
   Instr I;
   I.op = Op::PtrNull;

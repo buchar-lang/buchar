@@ -2897,6 +2897,50 @@
           ]
         },
         {
+          "name": "def_function_frame_storage_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DefFunctionDeclASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_frame_storage"
+              }
+            }
+          ]
+        },
+        {
+          "name": "program_frame_storage_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_frame_storage"
+              }
+            }
+          ]
+        },
+        {
           "name": "validate_typed_call",
           "control": "continue",
           "match": {

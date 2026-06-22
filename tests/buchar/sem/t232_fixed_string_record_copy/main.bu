@@ -1,0 +1,13 @@
+type Person = record:
+    name: string[16] = "anon";
+    age: int = 0;
+::
+
+var p: Person = Person(name="Alice", age=30);
+var q: Person = p;
+q.name = "Bob";
+q.age = 41;
+print(p.name);
+print(p.age);
+print(q.name);
+print(q.age);

@@ -1,0 +1,17 @@
+module greet;
+
+let title: string[16] = "Welcome";
+var who: string[16] = title;
+
+def greet_promote():
+    who = "Champion";
+::
+
+initialization:
+    print(title);
+    print(who);
+::
+
+finalization:
+    print(who);
+::

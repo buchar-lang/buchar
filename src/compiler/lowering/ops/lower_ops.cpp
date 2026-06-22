@@ -1842,6 +1842,39 @@ bool impl_initialize_fixed_string(
   return true;
 }
 
+bool impl_copy_aggregate(LoweringContext& C,
+                         const ::bucle::sem::Type* storeSemTy,
+                         ValueId destination,
+                         const ::bucle::ast::BaseASTNode* sourceNode) {
+  if (!storeSemTy || destination == kNoValue || !sourceNode) return false;
+  // Only inline aggregates copy by bulk memory; ARC strings, dynamic arrays,
+  // sets, and scalars keep their existing representation-specific stores.
+  using K = ::bucle::sem::TypeKind;
+  if (storeSemTy->kind != K::Record && storeSemTy->kind != K::Tuple &&
+      storeSemTy->kind != K::StaticArray)
+    return false;
+
+  Type* birTy = bir_type(C, storeSemTy);
+  if (!::bucle::bir::isAggregate(birTy) ||
+      !::bucle::bir::isTriviallyCopyable(birTy))
+    return false;
+
+  // Source address: an exposed lvalue address (record construct temp, member,
+  // subscript, …) takes precedence; otherwise resolve a plain aggregate
+  // variable's slot.
+  ValueId srcAddr = kNoValue;
+  auto ait = C.addr.find(sourceNode);
+  if (ait != C.addr.end()) srcAddr = ait->second;
+  if (srcAddr == kNoValue) {
+    const auto* srcSym = resolved_symbol(C, sourceNode);
+    if (srcSym) srcAddr = slot_for(C, srcSym);
+  }
+  if (srcAddr == kNoValue) return false;
+
+  C.B.memcpy(destination, srcAddr, C.B.size_of_ty(birTy));
+  return true;
+}
+
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
@@ -1956,6 +1989,11 @@ void impl_lower_assign(LoweringContext& C,
     storeSemTy = C.resultType;
   if (impl_initialize_fixed_string(C, addrV, storeSemTy, rhsNode,
                                    fixedInitLiteralFn, fixedCopyFn, arcToFixedFn))
+    return;
+
+  // DG-FS6-A: trivially-copyable inline aggregate (record/tuple/static array)
+  // assignment is a single bulk MemCopy from the source's storage.
+  if (impl_copy_aggregate(C, storeSemTy, addrV, rhsNode))
     return;
 
   ValueId rhsV = C.val.count(rhsNode) ? C.val[rhsNode] : kNoValue;

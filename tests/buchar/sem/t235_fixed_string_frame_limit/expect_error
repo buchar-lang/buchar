@@ -1,0 +1,1 @@
+FS-6 / DG-FS6-B: a local frame whose inline storage exceeds the supported target limit is rejected with a source-positioned semantic error before lowering.

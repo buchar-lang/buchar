@@ -131,6 +131,14 @@ void hook_buchar_check_function_returns(::bucle::sem::SemOpState& s);
 // function's declared return type.
 void hook_buchar_check_return_type(::bucle::sem::SemOpState& s);
 
+// FS-6 / DG-FS6-B: per-frame local storage limit. Called postorder on
+// ProgramASTNode and DefFunctionDeclASTNode; conservatively sums the inline
+// storage of the frame's local value declarations from their resolved semantic
+// types and reports a source-positioned error (SG1) when a frame exceeds the
+// supported target limit, before BIR/LLVM emission. Nested function bodies are
+// separate frames and are skipped.
+void hook_buchar_check_frame_storage(::bucle::sem::SemOpState& s);
+
 // BUCHAR-5-6: record type declarations and record constructor calls.
 void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);

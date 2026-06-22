@@ -1,0 +1,4 @@
+import greet;
+
+greet_promote();
+print(99);

@@ -1,0 +1,6 @@
+var names: array[string[8], 3] = ["al", "bo", "cy"];
+print(names[0]);
+print(names[1]);
+print(names[2]);
+names[1] = "zoe";
+print(names[1]);

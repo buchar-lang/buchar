@@ -1,0 +1,6 @@
+def build() -> int:
+    var oversized: string[10000000];
+    return 1;
+::
+
+print(build());

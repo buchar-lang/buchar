@@ -178,6 +178,29 @@ static llvm::Constant* lowerGlobalInit(const bucle::bir::GlobalInit& init,
       if (valTy->isIntegerTy())
         return llvm::ConstantInt::get(valTy, init.boolValue ? 1 : 0);
       break;
+    case Kind::FixedString: {
+      // Fold a string literal into the inline { i32 length, [N+1 x i8] data }
+      // layout. The capacity (N+1 storage bytes) comes from the value type.
+      auto* st = llvm::dyn_cast<llvm::StructType>(valTy);
+      if (!st || st->getNumElements() != 2) break;
+      auto* lenTy = llvm::dyn_cast<llvm::IntegerType>(st->getElementType(0));
+      auto* arrTy = llvm::dyn_cast<llvm::ArrayType>(st->getElementType(1));
+      if (!lenTy || !arrTy || !arrTy->getElementType()->isIntegerTy(8)) break;
+      const uint64_t storage = arrTy->getNumElements(); // N + 1
+      std::string bytes = init.strValue;
+      if (storage == 0) break;
+      if (bytes.size() > storage - 1) bytes.resize(storage - 1); // sem guarantees fit
+      llvm::Type* i8 = llvm::Type::getInt8Ty(C);
+      std::vector<llvm::Constant*> dataElems;
+      dataElems.reserve(storage);
+      for (uint64_t i = 0; i < storage; ++i) {
+        const uint8_t b = i < bytes.size() ? static_cast<uint8_t>(bytes[i]) : 0;
+        dataElems.push_back(llvm::ConstantInt::get(i8, b));
+      }
+      llvm::Constant* lenC = llvm::ConstantInt::get(lenTy, bytes.size());
+      llvm::Constant* dataC = llvm::ConstantArray::get(arrTy, dataElems);
+      return llvm::ConstantStruct::get(st, {lenC, dataC});
+    }
     case Kind::CString:
     case Kind::None:
     default:
@@ -495,6 +518,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
           case Op::MemCopy:
           case Op::MemMove:
           case Op::MemSet:
+          case Op::SizeOf:
           case Op::PtrNull:
           case Op::New:
           case Op::Dispose:
@@ -647,6 +671,17 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM, const BIRT
                   Second = B.CreateIntCast(Second, i8Ty, false);
                 B.CreateMemSet(Dst, Second, Size, llvm::MaybeAlign(1));
               }
+              break;
+            }
+
+            if (I.op == Op::SizeOf) {
+              if (!I.sourceTy) break;
+              llvm::Type* queriedTy = lowerType(I.sourceTy, C);
+              uint64_t sizeBytes =
+                  M.getDataLayout().getTypeAllocSize(queriedTy).getFixedValue();
+              llvm::Value* V = llvm::ConstantInt::get(
+                  llvm::Type::getInt64Ty(C), sizeBytes);
+              putIfHasResult(I, V);
               break;
             }
 

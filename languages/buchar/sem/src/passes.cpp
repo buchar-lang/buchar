@@ -597,6 +597,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "DefFunctionDeclASTNode")) {
       hook_buchar_check_function_returns(_s);
   }
+  // rule: def_function_frame_storage_check
+  if (nmatch(node, "DefFunctionDeclASTNode")) {
+      hook_buchar_check_frame_storage(_s);
+  }
+  // rule: program_frame_storage_check
+  if (nmatch(node, "ProgramASTNode")) {
+      hook_buchar_check_frame_storage(_s);
+  }
   // rule: validate_typed_call
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_validate_typed_call(_s);

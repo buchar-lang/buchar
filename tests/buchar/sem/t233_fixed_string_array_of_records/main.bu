@@ -1,0 +1,13 @@
+type Person = record:
+    name: string[8] = "x";
+    age: int = 0;
+::
+
+var people: array[Person, 2] = [Person(name="al", age=1), Person(name="bo", age=2)];
+print(people[0].name);
+print(people[0].age);
+print(people[1].name);
+print(people[1].age);
+people[0].name = "zoe";
+print(people[0].name);
+print(people[1].name);
