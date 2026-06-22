@@ -1,0 +1,46 @@
+def echo(s: string[15]) -> string[15]:
+    return s;
+::
+
+def greet(name: string[15]) -> string[31]:
+    return concat("hi ", name);
+::
+
+def pick(flag: bool, a: string[15], b: string[15]) -> string[15]:
+    if flag:
+        return a;
+    ::
+    return b;
+::
+
+# self-recursion through the fixed-string return ABI (FS-7/REC): the recursive
+# call's return type must resolve to string[15] so the sret path is taken.
+def tail_recur(n: int, s: string[15]) -> string[15]:
+    if n <= 0:
+        return s;
+    ::
+    return tail_recur(n - 1, s);
+::
+
+var who: string[15] = "alice";
+
+# return a borrowed parameter (checked fixed -> fixed copy into hidden dest)
+var echoed: string[15] = echo(who);
+print(echoed);
+
+# nested call result used directly as an argument, then printed
+print(echo(echo(who)));
+
+# return a literal directly
+print(echo("bob"));
+
+# ARC-producing expression returned into a wider fixed capacity (checked conversion)
+var g: string[31] = greet(who);
+print(g);
+
+# control-flow: both branches return a borrowed parameter
+print(pick(true, "yes", "no"));
+print(pick(false, "yes", "no"));
+
+# self-recursive fixed-string return
+print(tail_recur(4, who));

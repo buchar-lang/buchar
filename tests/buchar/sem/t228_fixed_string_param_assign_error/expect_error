@@ -1,0 +1,1 @@
+FS-7 rejects assignment to an immutable fixed-string (borrow) parameter.

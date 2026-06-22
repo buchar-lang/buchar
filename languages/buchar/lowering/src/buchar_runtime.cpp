@@ -670,6 +670,22 @@ static llvm::Value* fixedStringLengthAddress(llvm::IRBuilder<>& B,
       stringPtr, llvm::PointerType::get(llvm::Type::getInt32Ty(B.getContext()), 0));
 }
 
+// buchar_print_fixed_string_noeol(ptr fixed) -> void
+// The argument is the address of an inline fixed string { i32 length,
+// byte data[N + 1] }. The payload at offset 4 is maintained NUL-terminated
+// after every operation (FS contract), so it prints directly with "%s".
+static void defineBucharPrintFixedStringNoEolBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_print_fixed_string_noeol");
+  if (!W || !W->empty()) return;
+  auto& C   = M.getContext();
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* BB  = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.fixed.noeol", "%s");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), fixedStringData(B, W->getArg(0))});
+  B.CreateRetVoid();
+}
+
 static llvm::Function* getOrCreateFixedStringCapacityError(llvm::Module& M) {
   auto& C = M.getContext();
   auto* i64Ty = llvm::Type::getInt64Ty(C);
@@ -1059,6 +1075,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharPrintF64NoEolBodyIfNeeded(M);
   defineBucharPrintBoolNoEolBodyIfNeeded(M);
   defineBucharPrintStringNoEolBodyIfNeeded(M);
+  defineBucharPrintFixedStringNoEolBodyIfNeeded(M);
   defineBucharPrintSepBodyIfNeeded(M);
   // Type cast helpers (no string-struct dependency — must come before alloc chain).
   defineBucharPrintQuantityBodyIfNeeded(M);

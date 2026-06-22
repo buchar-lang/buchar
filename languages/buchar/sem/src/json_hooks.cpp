@@ -314,6 +314,37 @@ void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_fixup_call_return_type  (FS-7/REC)
+//
+// resolve_types is a single postorder pass: a function's body (and any call in
+// it) is visited before the function node, so a self-recursive or forward call
+// is typed by set_type_from_callee_return_type before the callee's Function
+// declaredType is assembled — yielding `error` (which, for scalar returns, was
+// harmlessly defaulted to i64 in lowering, but for a fixed-string return skips
+// the sret ABI and miscompiles). This hook runs in a follow-up pass once every
+// function declaredType is ready and repairs only such unresolved call types.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+    auto it = s.sem.resolvedSymbol.find(calleeNode);
+    if (it == s.sem.resolvedSymbol.end() || !it->second) return;
+    const ::bucle::sem::Type* decl = it->second->declaredType;
+    if (!decl || decl->kind != ::bucle::sem::TypeKind::Function || decl->params.empty())
+        return;
+    const ::bucle::sem::Type* ret = decl->params.front();
+    if (!ret) return;
+    // Only repair a call whose return type failed to resolve; never clobber an
+    // already-resolved type (builtins, record constructors, ordinary calls).
+    auto rit = s.sem.resolvedType.find(s.currentNode);
+    const ::bucle::sem::Type* cur = (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+    if (!cur || cur->kind == ::bucle::sem::TypeKind::Error)
+        s.sem.resolvedType[s.currentNode] = ret;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_integer_promotion_warn
 //
 // D4=C: All integer arithmetic promotes to "int" (i64). This hook emits a
@@ -2451,10 +2482,15 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         buchar_validate_fixed_string_value(s, targetType, valueNode);
 }
 
-// Reject assignment to an element of an immutable ('let'-bound) static array.
-// Called on AssignmentASTNode / AugAssignASTNode. When TARGET is a
-// SubscriptASTNode whose OBJECT identifier resolves to a non-mutable
-// StaticArray symbol, reports a compile error at the TARGET's location.
+// Reject assignment to an immutable assignment target. Called on
+// AssignmentASTNode / AugAssignASTNode. Two cases:
+//   1. TARGET is a SubscriptASTNode whose OBJECT identifier resolves to a
+//      non-mutable StaticArray symbol — an immutable ('let'-bound) array element.
+//   2. (FS-7) TARGET is a plain identifier resolving to a non-mutable
+//      FixedString Parameter — the default fixed-string parameter is an
+//      immutable borrowed address, so assigning through it would silently
+//      clobber the caller's storage (SG1: caught here, never at LLVM IR).
+// Both report a compile error at the TARGET's location.
 void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -2464,24 +2500,41 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
 
     std::string tn;
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(targetNode->nodeTypeId(), tn);
-    if (tn.find("SubscriptASTNode") == std::string::npos) return;
 
-    const ::bucle::ast::BaseASTNode* objNode = nullptr;
-    targetNode->getField("OBJECT", objNode);
-    if (!objNode) return;
+    if (tn.find("SubscriptASTNode") != std::string::npos) {
+        const ::bucle::ast::BaseASTNode* objNode = nullptr;
+        targetNode->getField("OBJECT", objNode);
+        if (!objNode) return;
 
-    const ::bucle::sem::Symbol* sym = nullptr;
-    {
+        const ::bucle::sem::Symbol* sym = nullptr;
         auto sit = s.sem.resolvedSymbol.find(objNode);
         if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;
-    }
-    if (!sym || sym->isMutable) return;
-    if (!sym->declaredType
-        || sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray)
-        return;
+        if (!sym || sym->isMutable) return;
+        if (!sym->declaredType
+            || sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray)
+            return;
 
-    s.sem.errors.push_back({targetNode->getToken().loc, 1,
-        "assignment to element of immutable array '" + sym->name + "'"});
+        s.sem.errors.push_back({targetNode->getToken().loc, 1,
+            "assignment to element of immutable array '" + sym->name + "'"});
+        return;
+    }
+
+    // FS-7: a default (Value-mode) fixed-string parameter is an immutable
+    // borrow — its slot is the caller's storage address, so assigning through
+    // it would silently clobber the caller. A future 'inout' (ParamMode::Var)
+    // fixed-string parameter is a mutable reference and is intentionally allowed.
+    const ::bucle::sem::Symbol* sym = nullptr;
+    auto sit = s.sem.resolvedSymbol.find(targetNode);
+    if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;
+    if (sym
+        && sym->kind == ::bucle::sem::SymbolKind::Parameter
+        && sym->paramMode == ::bucle::sem::ParamMode::Value
+        && sym->declaredType
+        && sym->declaredType->kind == ::bucle::sem::TypeKind::FixedString) {
+        s.sem.errors.push_back({targetNode->getToken().loc, 1,
+            "cannot assign to immutable fixed-string parameter '" + sym->name
+            + "'; default fixed-string parameters are immutable borrows"});
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3556,6 +3609,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_def_fn_type",
         &hook_buchar_resolve_def_fn_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_fixup_call_return_type",
+        &hook_buchar_fixup_call_return_type);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_integer_promotion_warn",
         &hook_buchar_integer_promotion_warn);

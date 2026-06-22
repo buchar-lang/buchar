@@ -23,10 +23,12 @@ source text
 -> object / executable
 ```
 
-## What BUCHAR and PASCALLI are
+## What BUCHAR, PASCALLI, and BUBAS are
 
-* `BUCHAR` is the long-term target language for scientific, modeling, symbolic, and physics-oriented programming.
-* `PASCALLI` is the simpler proving ground used to develop and stabilize reusable BUCLE infrastructure without losing sight of future BUCHAR needs.
+* `BUCHAR` is the long-term target language for scientific, modeling, symbolic, and physics-oriented programming. [`languages/buchar/readme.md`](./languages/buchar/readme.md)
+* `PASCALLI` is the simpler proving ground used to develop and stabilize reusable BUCLE infrastructure without losing sight of future BUCHAR needs. [`languages/pascalli/readme.md`](./languages/pascalli/readme.md)
+* `BUBAS` is a ZX Spectrum-flavoured Tiny BASIC language, which demonstrates BUCLE support for a language that does not fit neatly into
+structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/bubas/readme.md)
 
 ## Documentation map
 

@@ -203,12 +203,12 @@ The default fixed-string parameter is an immutable borrow:
 
 ```buchar
 def inspect(name: string[512])       # immutable borrow; default milestone
-def modify(var name: string[512])   # mutable reference; later milestone
+def modify(inout name: string[512])   # mutable reference; later milestone
 def consume(copy name: string[512]) # independent local copy; later milestone
 ```
 
 The default form passes an address without copying and forbids mutation and
-escape beyond the call. `var` passes a mutable reference to caller storage.
+escape beyond the call. `inout` passes a mutable reference to caller storage.
 `copy` creates independent local storage and copies `length + payload +
 terminator`. Fixed-string return types have value semantics and use a hidden
 destination (`sret`-style) ABI rather than returning the inline aggregate in
@@ -221,25 +221,25 @@ registers.
 ```buchar
 if cond:
     body
-.
+::
 
 if cond:
     body
-. else:
+:: else:
     body
-.
+::
 
 while cond:
     body
-.
+::
 
 for var in range:
     body
-.
+::
 
 with binding := expr:
     body
-.
+::
 ```
 
 `if`, `while`, `for`, `break`, `continue`, and `match` are part of the current
@@ -338,7 +338,7 @@ using SI:
     var e: energy = 1. in electronvolt; # accepted: energy is a dim
     var f: newton = 5.;                 # error in current stdlib: newton is a unit
     var m: meter = 5.;                  # error: meter is a raw base unit name
-.
+::
 ```
 
 Inline compound expressions remain accepted by the current grammar and
@@ -351,7 +351,7 @@ dim newton = kilogram * meter / second^2;
 using SI:
     let k1: newton / meter = 10.;
     let k2: quantity[newton / meter] = 10.;
-.
+::
 ```
 
 `quantity[dim_expr, n]` creates a fixed physical quantity array type and is
@@ -391,7 +391,7 @@ quantity types are accepted there:
 ```buchar
 def speed(d: length, t: time) -> length / time:
     return d / t;
-.
+::
 
 let kinetic_energy(m: mass, v: length / time) -> energy =
     0.5 * m * v * v;
@@ -404,7 +404,7 @@ using SI:
     let d: length = 3.;
     let t: time = 2.;
     let v := d / t;  # inferred physical quantity
-.
+::
 ```
 
 However, type-inferred declarations cannot use `in UNIT`; the source-unit
@@ -451,20 +451,13 @@ generation, and not a general-purpose CAS.
 ### Declaration
 
 ```buchar
-let energy(x: length, v: length / time) -> energy =
+let energy(x, v) -> expr =
     (1/2) * k * x^2 + (1/2) * m * v^2;
 ```
 
 The symbols listed in `(...)` are the **formal symbolic variables** of the
-expression. All other symbols that appear in the expression body are **captured
-constants** — they are treated as constants with respect to differentiation and
+expression, treated as symbilc expressions, too. All other symbols that appear in the expression body are **captured constants** — they are treated as constants with respect to differentiation and
 substitution.
-
-A zero-argument symbolic expression is a compile-time constant:
-
-```buchar
-let c() -> length / time = sqrt(1 / (eps0 * mu0));
-```
 
 ### Symbolic operator table
 

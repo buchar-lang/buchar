@@ -853,13 +853,22 @@ void impl_buchar_lower_def_fn(
     }
   }
 
+  // FS-7: a fixed-string return uses a hidden caller-provided destination
+  // pointer (sret-style); the BIR function returns void and takes the dest as a
+  // leading parameter. The inline aggregate is never returned in registers.
+  const bool fixedRet =
+      retSemType && retSemType->kind == ::bucle::sem::TypeKind::FixedString;
+  ::bucle::bir::Type* destPtrType = fixedRet ? C.B.typePtr(retBirType) : nullptr;
+  ::bucle::bir::Type* fnRetBirType = fixedRet ? C.B.typeVoid() : retBirType;
+
   std::vector<::bucle::bir::Type*> paramBirTypes;
+  if (fixedRet) paramBirTypes.push_back(destPtrType);
   for (const auto& pi : params) paramBirTypes.push_back(pi.birType);
 
   // Get or create BIR function
   ::bucle::bir::Function* fn = find_function(C.M, fnSym->name);
   if (!fn) {
-    auto* ft = C.B.typeFnV(retBirType, paramBirTypes);
+    auto* ft = C.B.typeFnV(fnRetBirType, paramBirTypes);
     fn = &C.B.createFunction(fnSym->name, ft);
   }
   C.symToFn[fnSym] = fn;
@@ -890,16 +899,21 @@ void impl_buchar_lower_def_fn(
   // (no interning), so `retBirType != C.B.typeVoid()` is a pointer-identity
   // comparison that is always true. Compare by `kind` instead.
   C.resultType = retSemType;
-  if (retBirType->kind != ::bucle::bir::TypeKind::Void) {
+  const int argBase = fixedRet ? 1 : 0;
+  if (fixedRet) {
+    // The hidden leading argument is the caller-provided destination; the
+    // return statement constructs the value directly into it.
+    C.resultSlot = C.B.arg(0, destPtrType);
+  } else if (retBirType->kind != ::bucle::bir::TypeKind::Void) {
     C.resultSlot = C.B.alloca_ty(retBirType);
   } else {
     C.resultSlot = kNoValue;
   }
 
-  // Alloca params; store incoming args
+  // Alloca params; store incoming args (real params follow the hidden sret dest)
   for (int i = 0; i < static_cast<int>(params.size()); ++i) {
     auto* pt = params[i].birType;
-    ValueId argV  = C.B.arg(i, pt);
+    ValueId argV  = C.B.arg(i + argBase, pt);
     if (params[i].fixedBorrow) {
       if (params[i].sym) C.slots[params[i].sym] = argV;
       continue;
@@ -915,7 +929,8 @@ void impl_buchar_lower_def_fn(
 
   // Default return
   if (!has_terminator(C.B.BB)) {
-    if (C.resultSlot != kNoValue && retBirType->kind != ::bucle::bir::TypeKind::Void)
+    if (!fixedRet && C.resultSlot != kNoValue &&
+        retBirType->kind != ::bucle::bir::TypeKind::Void)
       C.B.ret_val(retBirType, C.B.load_ty(retBirType, C.resultSlot));
     else
       C.B.ret_void();
@@ -942,6 +957,22 @@ void impl_buchar_lower_return(
   if (!valNode) { C.B.ret_void(); return; }
 
   if (C.lowerExprCallback) C.lowerExprCallback(valNode);
+
+  // FS-7: fixed-string return — construct the value directly into the hidden
+  // caller-provided destination (C.resultSlot is the dest pointer), then return
+  // void. Reuses the shared destination-aware fixed-string initialization so
+  // literal, ARC→fixed, and fixed→fixed checked conversions all apply (and a
+  // runtime overflow terminates through the one shared capacity-error path).
+  if (C.resultType && C.resultType->kind == ::bucle::sem::TypeKind::FixedString &&
+      C.resultSlot != kNoValue) {
+    ::bucle::lower::ops::impl_initialize_fixed_string(
+        C, C.resultSlot, C.resultType, valNode,
+        "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+        "buchar_fixed_string_from_arc");
+    C.B.ret_void();
+    return;
+  }
+
   auto it = C.val.find(valNode);
   if (it == C.val.end() || it->second == kNoValue) { C.B.ret_void(); return; }
 

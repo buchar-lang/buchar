@@ -1,0 +1,7 @@
+def shrink(s: string[15]) -> string[3]:
+    return s;
+::
+
+var big: string[15] = "toolong";
+var small: string[3] = shrink(big);
+print(small);

@@ -329,6 +329,18 @@ static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argI
          modes[argIdx] == ::bucle::sem::ParamMode::Out;
 }
 
+// Semantic type of the callee's parameter at position argIdx. Function callee
+// types store the return type at params[0], so real parameters start at
+// params[1]; Procedure callee types start at params[0].
+static const ::bucle::sem::Type* callee_param_type(
+    const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
+  if (!calleeSym || !calleeSym->declaredType) return nullptr;
+  const auto& ty = *calleeSym->declaredType;
+  const std::size_t idx = (ty.kind == ::bucle::sem::TypeKind::Function)
+                          ? argIdx + 1 : argIdx;
+  return idx < ty.params.size() ? ty.params[idx] : nullptr;
+}
+
 // True when the parameter at argIdx expects a function or procedure pointer.
 // Sem convention: Procedure params → params[argIdx]; Function params → params[argIdx+1]
 // (params[0] is the return type for Function).
@@ -353,7 +365,8 @@ static std::vector<ValueId> collect_call_args(
     LoweringContext& C,
     const ::bucle::ast::BaseASTNode* argsHead,
     const ::bucle::sem::Symbol* calleeSym,
-    bool evalPerArg = false) {
+    bool evalPerArg = false,
+    const std::vector<std::pair<std::string, std::string>>* fixedFns = nullptr) {
   std::vector<ValueId> callArgs;
   const auto argNodes = collect_sequence_items(argsHead);
   for (std::size_t i = 0; i < argNodes.size(); ++i) {
@@ -416,6 +429,24 @@ static std::vector<ValueId> collect_call_args(
         callArgs.push_back(fnPtrV);
     } else {
       if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
+      // FS-7: a non-fixed argument (literal/ARC) passed where the parameter is a
+      // fixed string is converted into a fixed temporary at the callsite and its
+      // address borrowed. Fixed→fixed args already carry the borrowed address.
+      if (fixedFns) {
+        const auto* paramTy = callee_param_type(calleeSym, i);
+        const auto* argTy   = resolved_type(C, arg);
+        if (paramTy && paramTy->kind == ::bucle::sem::TypeKind::FixedString &&
+            (!argTy || argTy->kind != ::bucle::sem::TypeKind::FixedString)) {
+          Type* aggTy = bir_type(C, paramTy);
+          ValueId tmp = C.B.alloca_ty(aggTy);
+          impl_initialize_fixed_string(C, tmp, paramTy, arg,
+              configured_fn(*fixedFns, "FixedInitLiteral"),
+              configured_fn(*fixedFns, "FixedCopy"),
+              configured_fn(*fixedFns, "FixedFromArc"));
+          callArgs.push_back(tmp);
+          continue;
+        }
+      }
       auto vit = C.val.find(arg);
       if (vit != C.val.end()) callArgs.push_back(vit->second);
     }
@@ -1403,6 +1434,7 @@ static void emit_std_function(LoweringContext& C,
           const bool isReal_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Real;
           const bool isBool_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Boolean;
           const bool isStr_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::String;
+          const bool isFixed_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::FixedString;
           const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
           if (isQty_i && v_i != kNoValue) {
             // Print quantity with unit using noeol variant — PrintNewline follows.
@@ -1438,15 +1470,20 @@ static void emit_std_function(LoweringContext& C,
             }
             continue;
           }
-          const std::string fn_noeol = isReal_i ? getFn("PrintF64NoEol")
-                                      : isBool_i ? getFn("PrintBoolNoEol")
-                                      : isStr_i  ? getFn("PrintStringNoEol")
+          // FixedString prints through its borrowed address (the inline
+          // aggregate's payload is NUL-terminated); the helper name comes from
+          // the language's lower JSON (Tier B), so core stays language-neutral.
+          const std::string fn_noeol = isReal_i  ? getFn("PrintF64NoEol")
+                                      : isBool_i  ? getFn("PrintBoolNoEol")
+                                      : isStr_i   ? getFn("PrintStringNoEol")
+                                      : isFixed_i ? getFn("PrintFixedNoEol")
                                       : getFn("PrintNoEol");
           if (!fn_noeol.empty() && v_i != kNoValue) {
             ::bucle::bir::Type* birTy_i =
-                isReal_i ? C.B.typeF64()
-              : isBool_i ? C.B.typeI1()
-              : isStr_i  ? C.B.typePtr(C.B.typeI8())
+                isReal_i  ? C.B.typeF64()
+              : isBool_i  ? C.B.typeI1()
+              : isStr_i   ? C.B.typePtr(C.B.typeI8())
+              : isFixed_i ? C.B.typePtr(C.B.typeI8())
               : C.B.typeI64();
             Function* pf = ensure_fn(C, fn_noeol, C.B.typeVoid(), {birTy_i});
             (void)C.B.call_v(*pf, {v_i}, C.B.typeVoid());
@@ -1615,8 +1652,23 @@ void impl_emit_call(LoweringContext& C,
   if (fnIt == C.symToFn.end()) return;
 
   const auto* argsHead = child_field(node, argumentsField);
-  const auto callArgs = collect_call_args(C, argsHead, sym);
+  auto callArgs = collect_call_args(C, argsHead, sym, false, &builtinFns);
   const auto* retSemTy = resolved_type(C, &node);
+
+  // FS-7: a fixed-string return uses a hidden caller-provided destination
+  // (sret-style) — the inline aggregate is never returned in registers.
+  // Allocate the destination here, pass its address as the leading argument,
+  // and expose that address as the call's (address-only) result value. This
+  // mirrors the callee ABI built in the function-decl lowering.
+  if (retSemTy && retSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+    Type* aggTy = bir_type(C, retSemTy);
+    ValueId dest = C.B.alloca_ty(aggTy);
+    callArgs.insert(callArgs.begin(), dest);
+    (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
+    C.val[&node] = dest;
+    return;
+  }
+
   C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
 }
 

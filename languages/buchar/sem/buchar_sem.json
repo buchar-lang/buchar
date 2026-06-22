@@ -2953,6 +2953,53 @@
           ]
         }
       ]
+    },
+    {
+      "name": "fixup_recursive_call_types",
+      "kind": "typing",
+      "requires": [
+        "resolve_types"
+      ],
+      "reads": [
+        "resolvedSymbol",
+        "resolvedType"
+      ],
+      "writes": [
+        "resolvedType"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "postorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "fixup_call_return_type",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_fixup_call_return_type"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

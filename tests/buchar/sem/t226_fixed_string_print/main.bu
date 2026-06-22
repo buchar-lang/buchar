@@ -1,0 +1,13 @@
+type Small = string[32];
+var fixed: Small = "alpha";
+
+def inspect(s: string[15]) -> void:
+    print(len(s));
+    print(s);
+::
+
+print(fixed);
+inspect(fixed);
+var empty: string[4];
+print(empty);
+print(len(empty));

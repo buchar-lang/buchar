@@ -155,6 +155,16 @@ void hook_buchar_validate_call(::bucle::sem::SemOpState& s);
 // Reports "not callable" for variables whose declared type is not a Function type.
 void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 
+// FS-7/REC: Repair a call's return type that failed to resolve during the
+// postorder resolve_types pass. A self-recursive or forward call is resolved
+// while traversing the callee's body, before the callee's own Function
+// declaredType is assembled (postorder visits a function node after its body),
+// so set_type_from_callee_return_type yields `error`. Run in a follow-up pass
+// (after resolve_types) so every function declaredType is ready: when the call's
+// type is missing/error and the callee is a Function, set the call type to the
+// callee's return type. Never clobbers an already-resolved call type.
+void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s);
+
 // SEX-3: Infer and validate the concrete result type for a symbolic-expression call.
 // Fires in resolve_types on LetValueDeclASTNode / VarValueDeclASTNode after
 // validate_typed_call has tagged the call result as SymbolicExpr.

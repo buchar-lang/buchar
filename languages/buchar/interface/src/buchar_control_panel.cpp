@@ -41,11 +41,18 @@ static void register_buchar_language() {
   ::bucle::passes::registerAstPassAlias("buchar", "check-forward-refs",        "BucharCheckForwardRefsAST");
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-builtins",          "BucharResolveBuiltinsAST");
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-types",             "BucharResolveTypesAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "fixup-recursive-call-types", "BucharFixupRecursiveCallTypesAST");
 
+  // NOTE: this hardcoded-mode pass plan is hand-maintained and must mirror the
+  // ordered `passes` array in languages/buchar/sem/buchar_sem.json (which drives
+  // the dynamic-mode interpreter). A pass present in the JSON but missing here
+  // runs only in dynamic mode — a parity defect. fixup-recursive-call-types runs
+  // after resolve-types so every function declaredType is assembled (FS-7/REC).
   ::bucle::passes::registerDefaultAstPassPlan("buchar", {
       "block-integrity", "resolve-uses", "build-scopes", "collect-decls",
       "validate-reserved-names", "resolve-names",
-      "check-forward-refs", "resolve-builtins", "resolve-types"
+      "check-forward-refs", "resolve-builtins", "resolve-types",
+      "fixup-recursive-call-types"
   });
 }
 

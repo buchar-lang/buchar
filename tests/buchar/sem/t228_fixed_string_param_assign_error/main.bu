@@ -1,0 +1,8 @@
+def clobber(s: string[15]) -> void:
+    s = "changed";
+    print(s);
+::
+
+var x: string[15] = "orig";
+clobber(x);
+print(x);

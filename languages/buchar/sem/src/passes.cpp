@@ -626,6 +626,37 @@ static bool buchar_resolve_types_walk(
   return true;
 }
 
+static bool buchar_fixup_recursive_call_types_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_buchar_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: fixup_call_return_type
+  if (nmatch(node, "CallASTNode")) {
+      hook_buchar_fixup_call_return_type(_s);
+  }
+  return true;
+}
+
+static bool buchar_fixup_recursive_call_types_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !buchar_fixup_recursive_call_types_walk(*c, sem, childScope)) return false;
+  if (!buchar_fixup_recursive_call_types_process(node, sem, encl)) return false;
+  return true;
+}
+
 class BucharBuildScopesAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "BucharBuildScopesAST"; }
@@ -731,6 +762,21 @@ public:
   }
 };
 
+class BucharFixupRecursiveCallTypesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "BucharFixupRecursiveCallTypesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "buchar";
+    const auto& pkg = get_buchar_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return buchar_fixup_recursive_call_types_walk(root, sem, nullptr);
+  }
+};
+
 } // namespace
 
 void register_buchar_semantic_passes() {
@@ -755,6 +801,9 @@ void register_buchar_semantic_passes() {
   ::bucle::passes::registerAstPassFactory(
     "BucharResolveTypesAST",
     []() { return std::make_unique<BucharResolveTypesAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "BucharFixupRecursiveCallTypesAST",
+    []() { return std::make_unique<BucharFixupRecursiveCallTypesAST>(); });
 }
 
 } // namespace bucle::langs::buchar::sem
