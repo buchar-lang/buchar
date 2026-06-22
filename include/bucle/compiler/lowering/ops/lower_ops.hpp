@@ -73,7 +73,8 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& lhsField,
                          const std::string& rhsField,
                          const std::string& stringConcatFn,
-                         const std::string& stringEqFn);
+                         const std::string& stringEqFn,
+                         const std::vector<std::pair<std::string, std::string>>& stringViewFns = {});
 
 // builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
 //   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",

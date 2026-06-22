@@ -604,12 +604,22 @@ void emit_lower_step_body(std::ostringstream& os,
   }
 
   if (op == "emit_binary_op") {
+    const Json& stringViewFns = A.contains("stringViewFns") ? A["stringViewFns"] : Json::object();
     os << I << NS << "impl_emit_binary_op(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("operField",       "oper")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",        "LHS"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",        "RHS"))  << ", "
        << ::bucle::gen::cxx_string_literal(A.value("stringConcatFn",  ""))     << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",      ""))     << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",      ""))     << ",\n";
+    os << I << "    {";
+    bool firstSVF = true;
+    for (const auto& [k, v] : stringViewFns.items()) {
+      if (!firstSVF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstSVF = false;
+    }
+    os << "});\n";
     return;
   }
 

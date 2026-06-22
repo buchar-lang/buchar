@@ -782,6 +782,265 @@ static void defineBucharFixedStringToArcBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateCall(fromLit, {fixedStringData(B, W->getArg(0)), len}));
 }
 
+static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getBucharStringStructTy(C);
+
+  const auto defineArcPointer = [&](const char* name, unsigned field) {
+    llvm::Function* W = M.getFunction(name);
+    if (!W || !W->empty()) return;
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    if (field == 2)
+      B.CreateRet(B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, W->getArg(0), field)));
+    else
+      B.CreateRet(B.CreatePointerCast(B.CreateStructGEP(strTy, W->getArg(0), field), i8Ptr));
+  };
+  defineArcPointer("buchar_string_view_data", 2);
+  defineArcPointer("buchar_string_ref_length_address", 0);
+
+  const auto defineArcInteger = [&](const char* name, unsigned field) {
+    llvm::Function* W = M.getFunction(name);
+    if (!W || !W->empty()) return;
+    auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, W->getArg(0), field)));
+  };
+  defineArcInteger("buchar_string_view_length", 0);
+  defineArcInteger("buchar_string_ref_capacity", 1);
+
+  llvm::Function* fixedData = M.getFunction("buchar_fixed_string_view_data");
+  if (fixedData && fixedData->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", fixedData);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(fixedStringData(B, fixedData->getArg(0)));
+  }
+  llvm::Function* fixedLength = M.getFunction("buchar_fixed_string_view_length");
+  if (fixedLength && fixedLength->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", fixedLength);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreateZExt(
+        B.CreateLoad(i32Ty, fixedStringLengthAddress(B, fixedLength->getArg(0))), i64Ty));
+  }
+  llvm::Function* fixedLengthAddress =
+      M.getFunction("buchar_fixed_string_ref_length_address");
+  if (fixedLengthAddress && fixedLengthAddress->empty()) {
+    auto* BB = llvm::BasicBlock::Create(C, "entry", fixedLengthAddress);
+    llvm::IRBuilder<> B(BB);
+    B.CreateRet(B.CreatePointerCast(
+        fixedStringLengthAddress(B, fixedLengthAddress->getArg(0)), i8Ptr));
+  }
+}
+
+static void defineBucharStringViewEqualBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_view_equal");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* memcmpF = getOrCreateStrFn(M, C, "memcmp", i32Ty, {i8Ptr, i8Ptr, i64Ty});
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* compare = llvm::BasicBlock::Create(C, "compare", W);
+  auto* mismatch = llvm::BasicBlock::Create(C, "mismatch", W);
+  llvm::IRBuilder<> B(entry);
+  B.CreateCondBr(B.CreateICmpEQ(W->getArg(1), W->getArg(3)), compare, mismatch);
+  B.SetInsertPoint(compare);
+  auto* cmp = B.CreateCall(memcmpF, {W->getArg(0), W->getArg(2), W->getArg(1)});
+  B.CreateRet(B.CreateZExt(B.CreateICmpEQ(cmp, llvm::ConstantInt::get(i32Ty, 0)), i64Ty));
+  B.SetInsertPoint(mismatch);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
+}
+
+static void defineBucharStringViewConcatBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_view_concat");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* allocF = getOrCreateBucharStringAlloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* newLen = B.CreateAdd(W->getArg(1), W->getArg(3));
+  auto* result = B.CreateCall(allocF, {newLen});
+  auto* data = B.CreateLoad(i8Ptr, B.CreateStructGEP(strTy, result, 2));
+  B.CreateCall(memcpyF, {data, W->getArg(0), W->getArg(1)});
+  auto* tail = B.CreateGEP(i8Ty, data, W->getArg(1));
+  B.CreateCall(memcpyF, {tail, W->getArg(2), W->getArg(3)});
+  B.CreateStore(llvm::ConstantInt::get(i8Ty, 0), B.CreateGEP(i8Ty, data, newLen));
+  B.CreateStore(newLen, B.CreateStructGEP(strTy, result, 0));
+  B.CreateRet(result);
+}
+
+static void defineBucharStringViewCopyBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_view_copy");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* fromLitTy = llvm::FunctionType::get(i8Ptr, {i8Ptr, i64Ty}, false);
+  auto* fromLit = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_from_literal", fromLitTy).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  auto* one = llvm::ConstantInt::get(i64Ty, 1);
+  auto* rawStart = B.CreateSelect(B.CreateICmpSLE(W->getArg(2), one), zero,
+                                  B.CreateSub(W->getArg(2), one));
+  auto* start = B.CreateSelect(B.CreateICmpUGT(rawStart, W->getArg(1)),
+                               W->getArg(1), rawStart);
+  auto* available = B.CreateSub(W->getArg(1), start);
+  auto* positiveCount = B.CreateSelect(B.CreateICmpSGT(W->getArg(3), zero),
+                                       W->getArg(3), zero);
+  auto* take = B.CreateSelect(B.CreateICmpUGT(positiveCount, available),
+                              available, positiveCount);
+  B.CreateRet(B.CreateCall(fromLit,
+      {B.CreateGEP(i8Ty, W->getArg(0), start), take}));
+}
+
+static void defineBucharStringViewPosBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_view_pos");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i8Ptr = llvm::PointerType::get(i8Ty, 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strstrTy = llvm::FunctionType::get(i8Ptr, {i8Ptr, i8Ptr}, false);
+  auto* strstrF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("strstr", strstrTy).getCallee());
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* found = llvm::BasicBlock::Create(C, "found", W);
+  auto* missing = llvm::BasicBlock::Create(C, "missing", W);
+  llvm::IRBuilder<> B(entry);
+  auto* result = B.CreateCall(strstrF, {W->getArg(2), W->getArg(0)});
+  B.CreateCondBr(B.CreateICmpNE(result, llvm::ConstantPointerNull::get(i8Ptr)),
+                 found, missing);
+  B.SetInsertPoint(found);
+  B.CreateRet(B.CreateAdd(
+      B.CreateSub(B.CreatePtrToInt(result, i64Ty),
+                  B.CreatePtrToInt(W->getArg(2), i64Ty)),
+      llvm::ConstantInt::get(i64Ty, 1)));
+  B.SetInsertPoint(missing);
+  B.CreateRet(llvm::ConstantInt::get(i64Ty, 0));
+}
+
+static void defineBucharStringReserveBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_reserve");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ptr = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* reallocF = getOrCreateRealloc(M, C);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* grow = llvm::BasicBlock::Create(C, "grow", W);
+  auto* done = llvm::BasicBlock::Create(C, "done", W);
+  llvm::IRBuilder<> B(entry);
+  auto* capAddress = B.CreateStructGEP(strTy, W->getArg(0), 1);
+  auto* cap = B.CreateLoad(i64Ty, capAddress);
+  B.CreateCondBr(B.CreateICmpUGT(W->getArg(1), cap), grow, done);
+  B.SetInsertPoint(grow);
+  auto* dataAddress = B.CreateStructGEP(strTy, W->getArg(0), 2);
+  auto* data = B.CreateLoad(i8Ptr, dataAddress);
+  auto* sourceAliasesData = B.CreateICmpEQ(W->getArg(2), data);
+  auto* resized = B.CreateCall(reallocF,
+      {data, B.CreateAdd(W->getArg(1), llvm::ConstantInt::get(i64Ty, 1))});
+  B.CreateStore(resized, dataAddress);
+  B.CreateStore(W->getArg(1), capAddress);
+  B.CreateRet(B.CreateSelect(sourceAliasesData, resized, W->getArg(2)));
+  B.SetInsertPoint(done);
+  B.CreateRet(W->getArg(2));
+}
+
+static void defineBucharStringViewInsertBodyIfNeeded(
+    llvm::Module& M, const char* name, bool fixedLength) {
+  llvm::Function* W = M.getFunction(name);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* oldLength = fixedLength
+      ? B.CreateZExt(B.CreateLoad(i32Ty, W->getArg(1)), i64Ty)
+      : B.CreateLoad(i64Ty, W->getArg(1));
+  auto* newLength = B.CreateAdd(oldLength, W->getArg(4));
+  if (fixedLength) emitFixedStringCapacityCheck(B, *W, newLength, W->getArg(2));
+  auto* one = llvm::ConstantInt::get(i64Ty, 1);
+  auto* lowerPos = B.CreateSelect(B.CreateICmpSLT(W->getArg(5), one), one, W->getArg(5));
+  auto* endPos = B.CreateAdd(oldLength, one);
+  auto* clampedPos = B.CreateSelect(B.CreateICmpUGT(lowerPos, endPos), endPos, lowerPos);
+  auto* offset = B.CreateSub(clampedPos, one);
+  auto* sourceCopy = B.CreateCall(mallocF,
+      {B.CreateSelect(B.CreateICmpEQ(W->getArg(4), llvm::ConstantInt::get(i64Ty, 0)),
+                      one, W->getArg(4))});
+  B.CreateCall(memcpyF, {sourceCopy, W->getArg(3), W->getArg(4)});
+  auto* destination = B.CreateGEP(i8Ty, W->getArg(0), offset);
+  B.CreateCall(memmoveF,
+      {B.CreateGEP(i8Ty, destination, W->getArg(4)), destination,
+       B.CreateAdd(B.CreateSub(oldLength, offset), one)});
+  B.CreateCall(memcpyF, {destination, sourceCopy, W->getArg(4)});
+  B.CreateCall(freeF, {sourceCopy});
+  if (fixedLength)
+    B.CreateStore(B.CreateTrunc(newLength, i32Ty), W->getArg(1));
+  else
+    B.CreateStore(newLength, W->getArg(1));
+  B.CreateRetVoid();
+}
+
+static void defineBucharStringViewDeleteBodyIfNeeded(
+    llvm::Module& M, const char* name, bool fixedLength) {
+  llvm::Function* W = M.getFunction(name);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* mutate = llvm::BasicBlock::Create(C, "mutate", W);
+  auto* done = llvm::BasicBlock::Create(C, "done", W);
+  llvm::IRBuilder<> B(entry);
+  auto* oldLength = fixedLength
+      ? B.CreateZExt(B.CreateLoad(i32Ty, W->getArg(1)), i64Ty)
+      : B.CreateLoad(i64Ty, W->getArg(1));
+  auto* zero = llvm::ConstantInt::get(i64Ty, 0);
+  auto* valid = B.CreateAnd(B.CreateICmpSGT(W->getArg(3), zero),
+      B.CreateAnd(B.CreateICmpSGT(W->getArg(4), zero),
+                  B.CreateICmpULE(W->getArg(3), oldLength)));
+  B.CreateCondBr(valid, mutate, done);
+  B.SetInsertPoint(mutate);
+  auto* offset = B.CreateSub(W->getArg(3), llvm::ConstantInt::get(i64Ty, 1));
+  auto* available = B.CreateSub(oldLength, offset);
+  auto* removed = B.CreateSelect(B.CreateICmpUGT(W->getArg(4), available),
+                                 available, W->getArg(4));
+  auto* newLength = B.CreateSub(oldLength, removed);
+  auto* destination = B.CreateGEP(i8Ty, W->getArg(0), offset);
+  auto* source = B.CreateGEP(i8Ty, destination, removed);
+  B.CreateCall(memmoveF,
+      {destination, source, B.CreateAdd(B.CreateSub(newLength, offset),
+                                        llvm::ConstantInt::get(i64Ty, 1))});
+  if (fixedLength)
+    B.CreateStore(B.CreateTrunc(newLength, i32Ty), W->getArg(1));
+  else
+    B.CreateStore(newLength, W->getArg(1));
+  B.CreateBr(done);
+  B.SetInsertPoint(done);
+  B.CreateRetVoid();
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -830,6 +1089,16 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharFixedStringFromArcBodyIfNeeded(M);
   defineBucharFixedStringToArcBodyIfNeeded(M);
   defineBucharFixedStringCapacityErrorBodyIfNeeded(M);
+  defineBucharStringViewAccessorsIfNeeded(M);
+  defineBucharStringViewEqualBodyIfNeeded(M);
+  defineBucharStringViewConcatBodyIfNeeded(M);
+  defineBucharStringViewCopyBodyIfNeeded(M);
+  defineBucharStringViewPosBodyIfNeeded(M);
+  defineBucharStringReserveBodyIfNeeded(M);
+  defineBucharStringViewInsertBodyIfNeeded(M, "buchar_string_ref_insert", false);
+  defineBucharStringViewInsertBodyIfNeeded(M, "buchar_fixed_string_ref_insert", true);
+  defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_string_ref_delete", false);
+  defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_fixed_string_ref_delete", true);
 }
 
 void registerBucharRuntime() {

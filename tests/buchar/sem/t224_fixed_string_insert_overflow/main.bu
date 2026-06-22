@@ -1,0 +1,2 @@
+var target: string[3] = "abc";
+insert("x", target, 2);

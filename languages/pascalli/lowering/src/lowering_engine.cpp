@@ -160,7 +160,8 @@ public:
   }
 
   void exec_BinaryOperatorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "", "pascal_string_eq");
+    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "oper", "LHS", "RHS", "", "pascal_string_eq",
+        {});
   }
 
   void exec_WhileStatementASTNode(const ::bucle::ast::BaseASTNode& node) {

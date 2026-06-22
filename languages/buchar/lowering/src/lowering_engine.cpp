@@ -200,7 +200,8 @@ public:
   }
 
   void exec_BinaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq");
+    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq",
+        {{"ArcData", "buchar_string_view_data"}, {"ArcLength", "buchar_string_view_length"}, {"Concat", "buchar_string_view_concat"}, {"Equal", "buchar_string_view_equal"}, {"FixedData", "buchar_fixed_string_view_data"}, {"FixedLength", "buchar_fixed_string_view_length"}});
   }
 
   void exec_RulesDeclASTNode(const ::bucle::ast::BaseASTNode& node) {
@@ -225,7 +226,7 @@ public:
 
   void exec_CallASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_call(C_, node, "CALLEE", "ARGS",
-        {{"Abs", "buchar_abs_i64"}, {"AbsReal", "fabs"}, {"CastFloat", "buchar_cast_to_f64"}, {"CastInt", "buchar_cast_to_i64"}, {"CastStrF64", "buchar_cast_f64_to_str"}, {"CastStrI64", "buchar_cast_i64_to_str"}, {"Ceil", "ceil"}, {"Cos", "cos"}, {"Exp", "exp"}, {"Floor", "floor"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintQuantity", "buchar_print_quantity"}, {"PrintQuantityNoEol", "buchar_print_quantity_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"Round", "buchar_round_to_i64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}, {"Trunc", "buchar_trunc_to_i64"}});
+        {{"Abs", "buchar_abs_i64"}, {"AbsReal", "fabs"}, {"ArcCapacity", "buchar_string_ref_capacity"}, {"ArcData", "buchar_string_view_data"}, {"ArcDelete", "buchar_string_ref_delete"}, {"ArcInsert", "buchar_string_ref_insert"}, {"ArcLength", "buchar_string_view_length"}, {"ArcLengthAddress", "buchar_string_ref_length_address"}, {"ArcReserve", "buchar_string_reserve"}, {"CastFloat", "buchar_cast_to_f64"}, {"CastInt", "buchar_cast_to_i64"}, {"CastStrF64", "buchar_cast_f64_to_str"}, {"CastStrI64", "buchar_cast_i64_to_str"}, {"Ceil", "ceil"}, {"Cos", "cos"}, {"Exp", "exp"}, {"FixedData", "buchar_fixed_string_view_data"}, {"FixedDelete", "buchar_fixed_string_ref_delete"}, {"FixedInsert", "buchar_fixed_string_ref_insert"}, {"FixedLength", "buchar_fixed_string_view_length"}, {"FixedLengthAddress", "buchar_fixed_string_ref_length_address"}, {"Floor", "floor"}, {"Input", "buchar_input"}, {"Length", "buchar_string_length"}, {"Ln", "log"}, {"Log10", "log10"}, {"Max", "fmax"}, {"Min", "fmin"}, {"Print", "buchar_print_i64"}, {"PrintBool", "buchar_print_bool"}, {"PrintBoolNoEol", "buchar_print_bool_noeol"}, {"PrintF64", "buchar_print_f64"}, {"PrintF64NoEol", "buchar_print_f64_noeol"}, {"PrintNewline", "write_newline"}, {"PrintNoEol", "buchar_print_i64_noeol"}, {"PrintQuantity", "buchar_print_quantity"}, {"PrintQuantityNoEol", "buchar_print_quantity_noeol"}, {"PrintSep", "buchar_print_sep"}, {"PrintString", "buchar_print_string"}, {"PrintStringNoEol", "buchar_print_string_noeol"}, {"Round", "buchar_round_to_i64"}, {"Sin", "sin"}, {"Sqrt", "sqrt"}, {"Tan", "tan"}, {"Trunc", "buchar_trunc_to_i64"}, {"ViewConcat", "buchar_string_view_concat"}, {"ViewCopy", "buchar_string_view_copy"}, {"ViewPos", "buchar_string_view_pos"}});
   }
 
   void exec_UsesDeclarationASTNode(const ::bucle::ast::BaseASTNode& node) {

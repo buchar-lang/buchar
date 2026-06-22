@@ -500,6 +500,8 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Concat: kindName = "Concat"; break;
     case BuiltinKind::Copy:   kindName = "Copy";   break;
     case BuiltinKind::Pos:    kindName = "Pos";    break;
+    case BuiltinKind::Insert: kindName = "Insert"; break;
+    case BuiltinKind::Delete: kindName = "Delete"; break;
     // BUCHAR builtins (and any future language builtins using this table).
     case BuiltinKind::Print:     kindName = "Print";     break;
     case BuiltinKind::Input:     kindName = "Input";     break;

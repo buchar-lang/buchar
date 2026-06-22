@@ -1060,6 +1060,31 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
     }
 }
 
+void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+    if (!lhsNode || !rhsNode) return;
+    auto lhsIt = s.sem.resolvedType.find(lhsNode);
+    auto rhsIt = s.sem.resolvedType.find(rhsNode);
+    const auto* lhsType = lhsIt == s.sem.resolvedType.end() ? nullptr : lhsIt->second;
+    const auto* rhsType = rhsIt == s.sem.resolvedType.end() ? nullptr : rhsIt->second;
+    if (!::bucle::sem::helpers::isStringLike(lhsType)
+        || !::bucle::sem::helpers::isStringLike(rhsType))
+        return;
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper == "==" || oper == "!=" || oper == "=" || oper == "<>") {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+    } else if (oper == "+") {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "string");
+    }
+}
+
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* operand = nullptr;
@@ -3042,7 +3067,72 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
 // and argument expressions have been resolved.
 void hook_buchar_validate_fixed_string_call_arguments(
     ::bucle::sem::SemOpState& s) {
-    if (!s.currentNode || s.sem.resolvedCall.count(s.currentNode)) return;
+    if (!s.currentNode) return;
+    auto builtinIt = s.sem.resolvedCall.find(s.currentNode);
+    if (builtinIt != s.sem.resolvedCall.end()) {
+        using Bk = ::bucle::sem::BuiltinKind;
+        const Bk builtin = builtinIt->second.builtin;
+        if (builtin != Bk::Length && builtin != Bk::Concat && builtin != Bk::Copy
+            && builtin != Bk::Pos && builtin != Bk::Insert && builtin != Bk::Delete)
+            return;
+        std::vector<const ::bucle::ast::BaseASTNode*> values;
+        const ::bucle::ast::BaseASTNode* argument = nullptr;
+        s.currentNode->getField("ARGS", argument);
+        std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+        while (argument && seen.insert(argument).second) {
+            const ::bucle::ast::BaseASTNode* value = nullptr;
+            argument->getField("VALUE", value);
+            if (value) values.push_back(value);
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            argument->getField("NEXT", next);
+            argument = next;
+        }
+        const std::size_t expected = builtin == Bk::Length ? 1U
+            : (builtin == Bk::Concat || builtin == Bk::Pos ? 2U : 3U);
+        if (values.size() != expected) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode, "string builtin expects "
+                    + std::to_string(expected) + " argument(s)");
+            return;
+        }
+        const auto requireString = [&](std::size_t index) {
+            auto typeIt = s.sem.resolvedType.find(values[index]);
+            if (typeIt != s.sem.resolvedType.end()
+                && ::bucle::sem::helpers::isStringLike(typeIt->second))
+                return;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[index], "string builtin requires a string argument");
+        };
+        const auto requireInteger = [&](std::size_t index) {
+            auto typeIt = s.sem.resolvedType.find(values[index]);
+            if (typeIt != s.sem.resolvedType.end() && typeIt->second
+                && typeIt->second->kind == ::bucle::sem::TypeKind::Integer)
+                return;
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, values[index], "string builtin requires an integer argument");
+        };
+        requireString(0);
+        if (builtin == Bk::Concat || builtin == Bk::Pos) requireString(1);
+        if (builtin == Bk::Copy || builtin == Bk::Delete) {
+            requireInteger(1);
+            requireInteger(2);
+        }
+        if (builtin == Bk::Insert) {
+            requireString(1);
+            requireInteger(2);
+        }
+        if (builtin == Bk::Insert || builtin == Bk::Delete) {
+            const std::size_t targetIndex = builtin == Bk::Insert ? 1U : 0U;
+            auto symbolIt = s.sem.resolvedSymbol.find(values[targetIndex]);
+            if (symbolIt == s.sem.resolvedSymbol.end() || !symbolIt->second
+                || !symbolIt->second->isMutable) {
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, values[targetIndex],
+                    "string mutation requires a mutable target");
+            }
+        }
+        return;
+    }
     const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
     s.currentNode->getField("CALLEE", calleeNode);
     if (!calleeNode) return;
@@ -3488,6 +3578,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_binary_op",
         &hook_buchar_quantity_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_string_binary_op",
+        &hook_buchar_string_binary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_unary_op",
         &hook_buchar_quantity_unary_op);

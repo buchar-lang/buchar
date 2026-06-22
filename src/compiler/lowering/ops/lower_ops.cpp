@@ -257,6 +257,65 @@ static Function* ensure_fn(LoweringContext& C, const std::string& name,
   return &C.B.createFunction(name, C.B.typeFn(ret, params));
 }
 
+struct StringView { ValueId data = kNoValue; ValueId length = kNoValue; };
+
+struct MutableStringRef {
+  ValueId data = kNoValue;
+  ValueId lengthAddress = kNoValue;
+  ValueId capacity = kNoValue;
+};
+
+static std::string configured_fn(
+    const std::vector<std::pair<std::string, std::string>>& fns,
+    const std::string& key) {
+  for (const auto& [configuredKey, fn] : fns)
+    if (configuredKey == key) return fn;
+  return {};
+}
+
+static StringView make_string_view(
+    LoweringContext& C, ValueId value, const ::bucle::sem::Type* type,
+    const std::vector<std::pair<std::string, std::string>>& fns) {
+  StringView view;
+  if (!::bucle::sem::helpers::isStringLike(type) || value == kNoValue) return view;
+  const std::string prefix = type->kind == ::bucle::sem::TypeKind::FixedString
+                                 ? "Fixed" : "Arc";
+  const std::string dataFn = configured_fn(fns, prefix + "Data");
+  const std::string lengthFn = configured_fn(fns, prefix + "Length");
+  if (dataFn.empty() || lengthFn.empty()) return view;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* data = ensure_fn(C, dataFn, ptrTy, {ptrTy});
+  Function* length = ensure_fn(C, lengthFn, C.B.typeI64(), {ptrTy});
+  view.data = C.B.call(*data, {value}, ptrTy);
+  view.length = C.B.call(*length, {value}, C.B.typeI64());
+  return view;
+}
+
+static MutableStringRef make_mutable_string_ref(
+    LoweringContext& C, ValueId value, const ::bucle::sem::Type* type,
+    const std::vector<std::pair<std::string, std::string>>& fns) {
+  MutableStringRef ref;
+  if (!::bucle::sem::helpers::isStringLike(type) || value == kNoValue) return ref;
+  const bool fixed = type->kind == ::bucle::sem::TypeKind::FixedString;
+  const std::string prefix = fixed ? "Fixed" : "Arc";
+  const std::string dataFn = configured_fn(fns, prefix + "Data");
+  const std::string lengthAddressFn = configured_fn(fns, prefix + "LengthAddress");
+  const std::string capacityFn = configured_fn(fns, prefix + "Capacity");
+  if (dataFn.empty() || lengthAddressFn.empty() || (!fixed && capacityFn.empty())) return ref;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* data = ensure_fn(C, dataFn, ptrTy, {ptrTy});
+  Function* lengthAddress = ensure_fn(C, lengthAddressFn, ptrTy, {ptrTy});
+  ref.data = C.B.call(*data, {value}, ptrTy);
+  ref.lengthAddress = C.B.call(*lengthAddress, {value}, ptrTy);
+  if (fixed) {
+    ref.capacity = C.B.const_i64(static_cast<long long>(type->fixedStringCapacity));
+  } else {
+    Function* capacity = ensure_fn(C, capacityFn, C.B.typeI64(), {ptrTy});
+    ref.capacity = C.B.call(*capacity, {value}, C.B.typeI64());
+  }
+  return ref;
+}
+
 static Global* ensure_external_global(LoweringContext& C, const std::string& name, Type* ty) {
   for (auto& g : C.M.globals) if (g.name == name) return &g;
   return &C.B.createExternalGlobal(name, ty);
@@ -743,7 +802,8 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& lhsField,
                          const std::string& rhsField,
                          const std::string& stringConcatFn,
-                         const std::string& stringEqFn) {
+                         const std::string& stringEqFn,
+                         const std::vector<std::pair<std::string, std::string>>& stringViewFns) {
   std::string oper;
   node.getFieldStr(operField, oper);
   oper = canon_op(oper);
@@ -796,8 +856,23 @@ void impl_emit_binary_op(LoweringContext& C,
   // String concatenation: string + string → new ARC-managed string.
   // Check lTy first; fall back to nTy (result type) since apply_binary_operator_typing
   // sets it to String even when the identifier lTy is not yet propagated.
-  const bool lhsIsStr = lTy && lTy->kind == ::bucle::sem::TypeKind::String;
-  const bool resIsStr = nTy && nTy->kind == ::bucle::sem::TypeKind::String;
+  const auto* rTy = resolved_type(C, rhsNode);
+  const bool lhsIsStr = ::bucle::sem::helpers::isStringLike(lTy);
+  const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
+  const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
+  const std::string viewConcatFn = configured_fn(stringViewFns, "Concat");
+  if (!viewConcatFn.empty() && lhsIsStr && rhsIsStr && oper == "+") {
+    const StringView lhsView = make_string_view(C, L, lTy, stringViewFns);
+    const StringView rhsView = make_string_view(C, R, rTy, stringViewFns);
+    if (lhsView.data != kNoValue && rhsView.data != kNoValue) {
+      Type* ptrTy = C.B.typePtr(C.B.typeI8());
+      Function* concatFn = ensure_fn(C, viewConcatFn, ptrTy,
+          {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+      C.val[&node] = C.B.call_v(*concatFn,
+          {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+      return;
+    }
+  }
   if (!stringConcatFn.empty() && (lhsIsStr || resIsStr) && oper == "+") {
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
     Function* concatFn = ensure_fn(C, stringConcatFn, strPtrTy, {strPtrTy, strPtrTy});
@@ -929,7 +1004,25 @@ void impl_emit_binary_op(LoweringContext& C,
     if (oper == ">=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::SGE,L,R);  return; }
   } else {
     // String equality: use content comparison, not pointer comparison.
-    if (!stringEqFn.empty() && (lhsIsStr || (lTy && lTy->kind == ::bucle::sem::TypeKind::String))) {
+    const std::string viewEqFn = configured_fn(stringViewFns, "Equal");
+    if (!viewEqFn.empty() && lhsIsStr && rhsIsStr) {
+      const StringView lhsView = make_string_view(C, L, lTy, stringViewFns);
+      const StringView rhsView = make_string_view(C, R, rTy, stringViewFns);
+      Type* ptrTy = C.B.typePtr(C.B.typeI8());
+      Function* eqFn = ensure_fn(C, viewEqFn, C.B.typeI64(),
+          {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+      ValueId eqI64 = C.B.call_v(*eqFn,
+          {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, C.B.typeI64());
+      if (oper == "=" || oper == "==") {
+        C.val[&node] = C.B.icmp_i64(ICmpPred::NE, eqI64, C.B.const_i64(0));
+        return;
+      }
+      if (oper == "<>" || oper == "!=") {
+        C.val[&node] = C.B.icmp_i64(ICmpPred::EQ, eqI64, C.B.const_i64(0));
+        return;
+      }
+    }
+    if (!stringEqFn.empty() && lhsIsStr) {
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
       Function* eqFn = ensure_fn(C, stringEqFn, C.B.typeI64(), {strPtrTy, strPtrTy});
       ValueId eqI64  = C.B.call_v(*eqFn, std::vector<ValueId>{L, R}, C.B.typeI64());
@@ -1134,6 +1227,11 @@ static void emit_std_function(LoweringContext& C,
       C.val[&node] = argV;
       break;
     case Bk::Length: {
+      const StringView view = make_string_view(C, argV, argTy, builtinFns);
+      if (view.length != kNoValue) {
+        C.val[&node] = view.length;
+        break;
+      }
       const std::string fn = getFn("Length");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1145,6 +1243,18 @@ static void emit_std_function(LoweringContext& C,
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
+      const auto* a1Ty = resolved_type(C, items[1]);
+      const StringView lhs = make_string_view(C, argV, argTy, builtinFns);
+      const StringView rhs = make_string_view(C, a1, a1Ty, builtinFns);
+      const std::string viewFn = getFn("ViewConcat");
+      if (!viewFn.empty() && lhs.data != kNoValue && rhs.data != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Function* fnPtr = ensure_fn(C, viewFn, ptrTy,
+            {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+        C.val[&node] = C.B.call_v(*fnPtr,
+            {lhs.data, lhs.length, rhs.data, rhs.length}, ptrTy);
+        break;
+      }
       const std::string fn = getFn("Concat");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1158,6 +1268,16 @@ static void emit_std_function(LoweringContext& C,
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId a2 = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (a1 == kNoValue || a2 == kNoValue) break;
+      const StringView view = make_string_view(C, argV, argTy, builtinFns);
+      const std::string viewFn = getFn("ViewCopy");
+      if (!viewFn.empty() && view.data != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Function* fnPtr = ensure_fn(C, viewFn, ptrTy,
+            {ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+        C.val[&node] = C.B.call_v(*fnPtr,
+            {view.data, view.length, a1, a2}, ptrTy);
+        break;
+      }
       const std::string fn = getFn("Copy");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1171,6 +1291,18 @@ static void emit_std_function(LoweringContext& C,
       if (items.size() < 2) break;
       ValueId a1 = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       if (a1 == kNoValue) break;
+      const auto* a1Ty = resolved_type(C, items[1]);
+      const StringView needle = make_string_view(C, argV, argTy, builtinFns);
+      const StringView haystack = make_string_view(C, a1, a1Ty, builtinFns);
+      const std::string viewFn = getFn("ViewPos");
+      if (!viewFn.empty() && needle.data != kNoValue && haystack.data != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Function* fnPtr = ensure_fn(C, viewFn, C.B.typeI64(),
+            {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+        C.val[&node] = C.B.call_v(*fnPtr,
+            {needle.data, needle.length, haystack.data, haystack.length}, C.B.typeI64());
+        break;
+      }
       const std::string fn = getFn("Pos");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1185,6 +1317,34 @@ static void emit_std_function(LoweringContext& C,
       ValueId s   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId pos = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (s == kNoValue || pos == kNoValue) break;
+      const auto* targetTy = resolved_type(C, items[1]);
+      StringView source = make_string_view(C, argV, argTy, builtinFns);
+      if (source.data != kNoValue && ::bucle::sem::helpers::isStringLike(targetTy)) {
+        if (targetTy->kind == ::bucle::sem::TypeKind::String) {
+          const std::string reserveFn = getFn("ArcReserve");
+          const StringView oldTarget = make_string_view(C, s, targetTy, builtinFns);
+          if (!reserveFn.empty() && oldTarget.length != kNoValue) {
+            Type* ptrTy = C.B.typePtr(C.B.typeI8());
+            Function* reserve = ensure_fn(C, reserveFn, ptrTy,
+                {ptrTy, C.B.typeI64(), ptrTy});
+            source.data = C.B.call_v(*reserve,
+                {s, C.B.add_i64(oldTarget.length, source.length), source.data}, ptrTy);
+          }
+        }
+        const MutableStringRef target = make_mutable_string_ref(C, s, targetTy, builtinFns);
+        const std::string key = targetTy->kind == ::bucle::sem::TypeKind::FixedString
+                                    ? "FixedInsert" : "ArcInsert";
+        const std::string viewFn = getFn(key);
+        if (!viewFn.empty() && target.data != kNoValue) {
+          Type* ptrTy = C.B.typePtr(C.B.typeI8());
+          Function* fnPtr = ensure_fn(C, viewFn, C.B.typeVoid(),
+              {ptrTy, ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64(), C.B.typeI64()});
+          (void)C.B.call_v(*fnPtr,
+              {target.data, target.lengthAddress, target.capacity,
+               source.data, source.length, pos}, C.B.typeVoid());
+          break;
+        }
+      }
       const std::string fn = getFn("Insert");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -1200,6 +1360,21 @@ static void emit_std_function(LoweringContext& C,
       ValueId pos   = C.val.count(items[1]) ? C.val[items[1]] : kNoValue;
       ValueId count = C.val.count(items[2]) ? C.val[items[2]] : kNoValue;
       if (pos == kNoValue || count == kNoValue) break;
+      if (::bucle::sem::helpers::isStringLike(argTy)) {
+        const MutableStringRef target = make_mutable_string_ref(C, argV, argTy, builtinFns);
+        const std::string key = argTy->kind == ::bucle::sem::TypeKind::FixedString
+                                    ? "FixedDelete" : "ArcDelete";
+        const std::string viewFn = getFn(key);
+        if (!viewFn.empty() && target.data != kNoValue) {
+          Type* ptrTy = C.B.typePtr(C.B.typeI8());
+          Function* fnPtr = ensure_fn(C, viewFn, C.B.typeVoid(),
+              {ptrTy, ptrTy, C.B.typeI64(), C.B.typeI64(), C.B.typeI64()});
+          (void)C.B.call_v(*fnPtr,
+              {target.data, target.lengthAddress, target.capacity, pos, count},
+              C.B.typeVoid());
+          break;
+        }
+      }
       const std::string fn = getFn("Delete");
       if (fn.empty()) break;
       auto* strPtrTy = C.B.typePtr(C.B.typeI8());

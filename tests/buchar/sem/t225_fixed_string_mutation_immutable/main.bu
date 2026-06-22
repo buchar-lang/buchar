@@ -1,0 +1,2 @@
+let target: string[8] = "abc";
+insert("x", target, 2);

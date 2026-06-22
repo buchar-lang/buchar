@@ -283,12 +283,17 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   }
 
   if (op == "emit_binary_op") {
+    std::vector<std::pair<std::string, std::string>> stringViewFns;
+    if (args.contains("stringViewFns"))
+      for (const auto& [k, v] : args["stringViewFns"].items())
+        stringViewFns.push_back({k, v.get<std::string>()});
     ops::impl_emit_binary_op(C_, node,
       args.value("operField",       "oper"),
       args.value("lhsField",        "LHS"),
       args.value("rhsField",        "RHS"),
       args.value("stringConcatFn",  ""),
-      args.value("stringEqFn",      ""));
+      args.value("stringEqFn",      ""),
+      stringViewFns);
     return true;
   }
 

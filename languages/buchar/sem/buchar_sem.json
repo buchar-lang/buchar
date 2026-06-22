@@ -65,6 +65,11 @@
       "str": "CastStr",
       "bool": "CastBool",
       "len": "Length",
+      "concat": "Concat",
+      "copy": "Copy",
+      "pos": "Pos",
+      "insert": "Insert",
+      "delete": "Delete",
       "sqrt": "Sqrt",
       "sin": "Sin",
       "cos": "Cos",
@@ -92,6 +97,11 @@
       "CastStr": "string",
       "CastBool": "bool",
       "Length": "int",
+      "Concat": "string",
+      "Copy": "string",
+      "Pos": "int",
+      "Insert": "void",
+      "Delete": "void",
       "Sqrt": "float",
       "Sin": "float",
       "Cos": "float",
@@ -2479,6 +2489,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_quantity_binary_op"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_string_binary_op"
               }
             }
           ]

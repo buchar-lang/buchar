@@ -65,6 +65,7 @@ void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
 // Check dimension arithmetic for BinaryOpASTNode when operands are quantities.
 // Overrides the result type set by apply_binary_operator_typing if needed.
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s);
+void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s);
 
 // Enforce dimensionless arguments for math/transcendental functions.
 // For sqrt(q) where q is a PhysicalQuantity, overrides the return type to q^(1/2).
