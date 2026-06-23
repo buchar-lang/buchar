@@ -1,0 +1,31 @@
+# FS-9: additional mixed ARC/fixed builtin cases. t223 exercises the operations;
+# this case adds operand-order symmetry (fixed-vs-ARC and ARC-vs-fixed must agree),
+# a fixed-string used as the *needle* of pos (t223 only used a fixed haystack),
+# concat with the fixed operand on either side, and empty-fixed builtin edges.
+
+type Buf = string[16];
+var f: Buf = "hello";
+let a: string = "hello";
+
+# equality / inequality symmetry across representations
+print(f == a);
+print(a == f);
+print(f == "hello");
+print("hello" == f);
+print(f != a);
+print(f != "world");
+
+# pos: fixed needle in an ARC haystack, ARC needle in a fixed haystack, both fixed
+print(pos(f, "say hello now"));
+print(pos("ell", f));
+print(pos(f, a));
+
+# concat with the fixed operand on either side (both return ARC)
+print(concat(f, a));
+print(concat(a, f));
+
+# empty fixed string through the representation-neutral builtins
+var blank: string[4];
+print(len(blank));
+print(blank == "");
+print(concat(blank, f));

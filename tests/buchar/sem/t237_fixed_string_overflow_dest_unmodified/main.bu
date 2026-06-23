@@ -1,0 +1,16 @@
+# FS-9: prove a runtime capacity overflow leaves the destination unmodified.
+# The capacity check in buchar_fixed_string_copy / _from_arc fires BEFORE the
+# memcpy and length store, branching straight to the diagnostic + exit(1). So the
+# destination's prior content is never partially clobbered. We observe this: the
+# destination is printed first (proving it holds "abc"), then an overflowing
+# ARC -> fixed reassignment terminates the program. The captured output shows the
+# intact prior content followed by the runtime diagnostic; the trailing print is
+# unreachable.
+
+var dest: string[3] = "abc";
+print(dest);
+
+var src: string = "toolong";
+dest = src;
+
+print(dest);

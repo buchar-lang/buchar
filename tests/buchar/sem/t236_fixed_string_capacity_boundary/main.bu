@@ -1,0 +1,26 @@
+# FS-9: positive capacity boundaries. The error-side boundaries (zero, negative,
+# > 2^32-2, non-constant) are covered by t199-t202. This case proves the
+# *inclusive* upper boundary at runtime: a string whose length exactly equals the
+# declared capacity fits (the terminator lives in the extra N+1 byte), the minimum
+# capacity string[1] is usable, and shrink/exact-fill reassignments within
+# capacity round-trip without overflow.
+
+# exact fit: length == capacity
+var exact: string[3] = "abc";
+print(exact);
+print(len(exact));
+
+# minimum capacity
+var one: string[1] = "x";
+print(one);
+var one_empty: string[1];
+print(len(one_empty));
+
+# shrink then exact-fill within the same capacity
+var grow: string[5] = "abc";
+grow = "de";
+print(grow);
+print(len(grow));
+grow = "fghij";
+print(grow);
+print(len(grow));
