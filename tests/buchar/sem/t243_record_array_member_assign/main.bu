@@ -1,0 +1,12 @@
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+var pts: array[Point, 2] = [Point(x=1.0, y=2.0), Point(x=3.0, y=4.0)];
+pts[0].x = 10.0;
+pts[1].y = 40.0;
+print(pts[0].x);
+print(pts[0].y);
+print(pts[1].x);
+print(pts[1].y);

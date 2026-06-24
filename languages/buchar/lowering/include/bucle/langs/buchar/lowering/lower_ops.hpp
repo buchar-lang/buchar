@@ -148,6 +148,20 @@ void impl_buchar_lower_call(
     const std::string& argumentsField,
     const std::vector<std::pair<std::string, std::string>>& builtinFns);
 
+// BinaryOpASTNode: emits a field-by-field compare chain for `record == record`
+// / `record != record` (operands are the same record type); otherwise forwards
+// every argument unchanged to the generic impl_emit_binary_op. Shares its
+// signature so the JSON node mapping carries identical string arguments.
+void impl_buchar_lower_binary_op(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operField,
+    const std::string& lhsField,
+    const std::string& rhsField,
+    const std::string& stringConcatFn,
+    const std::string& stringEqFn,
+    const std::vector<std::pair<std::string, std::string>>& stringViewFns);
+
 // IdentifierASTNode: emits compile-time constants for Pi and Euler built-in
 // identifiers; otherwise delegates to impl_load_symbol_value.
 void impl_buchar_lower_identifier(

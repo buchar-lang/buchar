@@ -1,0 +1,2 @@
+An ARC string field in a record type must fail semantic analysis;
+use a fixed-capacity string[N] field instead.

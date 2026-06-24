@@ -200,7 +200,7 @@ public:
   }
 
   void exec_BinaryOpASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_emit_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq",
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_binary_op(C_, node, "op", "LHS", "RHS", "buchar_string_concat", "buchar_string_eq",
         {{"ArcData", "buchar_string_view_data"}, {"ArcLength", "buchar_string_view_length"}, {"Concat", "buchar_string_view_concat"}, {"Equal", "buchar_string_view_equal"}, {"FixedData", "buchar_fixed_string_view_data"}, {"FixedLength", "buchar_fixed_string_view_length"}});
   }
 

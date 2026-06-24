@@ -1825,6 +1825,103 @@ void impl_buchar_lower_call(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_binary_op  (BUCHAR-5-6 — field-wise record equality)
+//
+// Tier C wrapper around the generic impl_emit_binary_op. For `record == record`
+// / `record != record` (both operands the same record type, guaranteed by
+// hook_buchar_record_binary_op) emits a field-by-field compare chain AND-reduced
+// to i1. Every other operator / operand kind forwards unchanged to the core op.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+
+// Address of the struct backing a record-typed operand: a named record variable
+// uses its stack slot; a constructed/temporary record uses the address its
+// expression exposes in C.addr (lowered on demand). Mirrors the acquisition in
+// impl_buchar_lower_member_expr.
+static ValueId buchar_record_operand_addr(
+    Context& C, const ::bucle::ast::BaseASTNode* opNode) {
+  if (!opNode || !C.S) return kNoValue;
+  ValueId structPtr = kNoValue;
+  auto sit = C.S->resolvedSymbol.find(opNode);
+  const auto* sym = (sit != C.S->resolvedSymbol.end()) ? sit->second : nullptr;
+  if (sym) {
+    auto slit = C.slots.find(sym);
+    if (slit != C.slots.end()) structPtr = slit->second;
+  }
+  if (structPtr == kNoValue) {
+    if (!C.addr.count(opNode) && C.lowerExprCallback) C.lowerExprCallback(opNode);
+    auto ait = C.addr.find(opNode);
+    if (ait != C.addr.end()) structPtr = ait->second;
+  }
+  return structPtr;
+}
+
+// AND-reduced field equality of two record structs. Recurses into nested record
+// fields; numeric/quantity fields compare with fcmp, integer/bool with icmp.
+// Returns an i1 (true == all fields equal). Non-comparable field types are
+// rejected in sem (hook_buchar_record_binary_op), so none reach here.
+static ValueId buchar_emit_record_eq(
+    Context& C, const ::bucle::sem::Type* recTy, ValueId lhsAddr, ValueId rhsAddr) {
+  ::bucle::bir::Type* recBirTy = sem_to_bir(C, recTy);
+  ValueId acc = C.B.const_i1(true);
+  for (std::size_t i = 0; i < recTy->fieldTypes.size(); ++i) {
+    const auto* ft = recTy->fieldTypes[i];
+    ValueId lp = C.B.gep_struct(recBirTy, lhsAddr, static_cast<unsigned>(i));
+    ValueId rp = C.B.gep_struct(recBirTy, rhsAddr, static_cast<unsigned>(i));
+    ValueId eq = kNoValue;
+    if (ft && ft->kind == ::bucle::sem::TypeKind::Record) {
+      eq = buchar_emit_record_eq(C, ft, lp, rp);
+    } else {
+      ::bucle::bir::Type* fbt = sem_to_bir(C, ft);
+      ValueId lv = C.B.load_ty(fbt, lp);
+      ValueId rv = C.B.load_ty(fbt, rp);
+      const bool fp = ft && (ft->kind == ::bucle::sem::TypeKind::Real
+                          || ft->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+      eq = fp ? C.B.fcmp_f64(ICmpPred::EQ, lv, rv)
+              : C.B.icmp_i64(ICmpPred::EQ, lv, rv);
+    }
+    acc = C.B.and_i64(acc, eq);
+  }
+  return acc;
+}
+
+} // namespace
+
+void impl_buchar_lower_binary_op(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operField,
+    const std::string& lhsField,
+    const std::string& rhsField,
+    const std::string& stringConcatFn,
+    const std::string& stringEqFn,
+    const std::vector<std::pair<std::string, std::string>>& stringViewFns) {
+
+  std::string oper;
+  node.getFieldStr(operField, oper);
+  if (C.S && (oper == "==" || oper == "!=")) {
+    const auto* lhsNode = child_field(node, lhsField);
+    const auto* rhsNode = child_field(node, rhsField);
+    auto lit = lhsNode ? C.S->resolvedType.find(lhsNode) : C.S->resolvedType.end();
+    const ::bucle::sem::Type* lTy =
+        (lit != C.S->resolvedType.end()) ? lit->second : nullptr;
+    if (lTy && lTy->kind == ::bucle::sem::TypeKind::Record) {
+      ValueId lhsAddr = buchar_record_operand_addr(C, lhsNode);
+      ValueId rhsAddr = buchar_record_operand_addr(C, rhsNode);
+      if (lhsAddr != kNoValue && rhsAddr != kNoValue) {
+        ValueId eqAll = buchar_emit_record_eq(C, lTy, lhsAddr, rhsAddr);
+        C.val[&node] = (oper == "!=")
+            ? C.B.icmp_i64(ICmpPred::EQ, eqAll, C.B.const_i1(false))
+            : eqAll;
+        return;
+      }
+    }
+  }
+  ::bucle::lower::ops::impl_emit_binary_op(C, node, operField, lhsField, rhsField,
+      stringConcatFn, stringEqFn, stringViewFns);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_identifier
 // IdentifierASTNode: emit compile-time f64 constant for Pi and Euler built-in
 // identifiers bound via the valueBuiltins sem table; delegate to the generic

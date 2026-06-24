@@ -87,6 +87,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_binary_op",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_identifier",
       "kind": "expr"
     }
@@ -162,7 +166,7 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "emit_binary_op",
+          "op": "buchar_lower_binary_op",
           "args": {
             "operField": "op",
             "lhsField": "LHS",

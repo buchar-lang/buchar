@@ -1,0 +1,7 @@
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+let p: Point = Point(x="hello", y=2.0);
+print(p.y);

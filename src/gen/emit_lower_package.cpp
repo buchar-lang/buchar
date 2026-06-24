@@ -507,6 +507,26 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_binary_op") {
+    const Json& stringViewFns = A.contains("stringViewFns") ? A["stringViewFns"] : Json::object();
+    os << I << BNS << "impl_buchar_lower_binary_op(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operField",      "op"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stringConcatFn", ""))    << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("stringEqFn",     ""))    << ",\n";
+    os << I << "    {";
+    bool firstSVF = true;
+    for (const auto& [k, v] : stringViewFns.items()) {
+      if (!firstSVF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstSVF = false;
+    }
+    os << "});\n";
+    return true;
+  }
+
   if (op == "buchar_lower_identifier") {
     const std::string rf = A.value("roleField", "role");
     const std::string ar = A.value("addrRole",  "assignment_target");

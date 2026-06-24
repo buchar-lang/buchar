@@ -170,7 +170,7 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_binary_op";
+      step.op = "buchar_lower_binary_op";
       step.args = ::nlohmann::json::parse("{\"lhsField\":\"LHS\",\"operField\":\"op\",\"rhsField\":\"RHS\",\"stringConcatFn\":\"buchar_string_concat\",\"stringEqFn\":\"buchar_string_eq\",\"stringViewFns\":{\"ArcData\":\"buchar_string_view_data\",\"ArcLength\":\"buchar_string_view_length\",\"Concat\":\"buchar_string_view_concat\",\"Equal\":\"buchar_string_view_equal\",\"FixedData\":\"buchar_fixed_string_view_data\",\"FixedLength\":\"buchar_fixed_string_view_length\"}}");
       hook.steps.push_back(std::move(step));
     }

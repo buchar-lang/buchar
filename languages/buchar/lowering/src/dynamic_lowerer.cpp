@@ -159,6 +159,23 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_binary_op") {
+    const auto& svf_json = args.contains("stringViewFns") ? args["stringViewFns"] : nlohmann::json{};
+    std::vector<std::pair<std::string, std::string>> stringViewFns;
+    if (svf_json.is_object()) {
+      for (auto& [k, v] : svf_json.items())
+        if (v.is_string()) stringViewFns.emplace_back(k, v.get<std::string>());
+    }
+    ops::impl_buchar_lower_binary_op(C, node,
+        args.value("operField", "op"),
+        args.value("lhsField",  "LHS"),
+        args.value("rhsField",  "RHS"),
+        args.value("stringConcatFn", ""),
+        args.value("stringEqFn",     ""),
+        stringViewFns);
+    return true;
+  }
+
   if (opName == "buchar_lower_identifier") {
     ops::impl_buchar_lower_identifier(C, node,
         args.value("roleField", "role"),

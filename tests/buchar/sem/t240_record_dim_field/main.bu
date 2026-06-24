@@ -1,0 +1,14 @@
+basedim SI = meter kilogram second;
+dim length = meter;
+dim mass   = kilogram;
+
+type Particle = record:
+    pos: length = 0.0;
+    m:   mass = 0.0;
+::
+
+using SI:
+    let p: Particle = Particle(pos=3.0, m=5.0);
+    print(p.pos);
+    print(p.m);
+::

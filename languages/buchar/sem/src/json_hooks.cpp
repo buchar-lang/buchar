@@ -1116,6 +1116,71 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
     }
 }
 
+// Returns true iff every field of a record type is equality-comparable with the
+// field-compare chain emitted by buchar_lower_binary_op (numeric/bool/quantity
+// scalars and, recursively, nested records of comparable fields).
+static bool buchar_record_fields_comparable(const ::bucle::sem::Type* t) {
+    if (!t || t->kind != ::bucle::sem::TypeKind::Record) return false;
+    for (const auto* ft : t->fieldTypes) {
+        if (!ft) return false;
+        switch (ft->kind) {
+            case ::bucle::sem::TypeKind::Integer:
+            case ::bucle::sem::TypeKind::Longword:
+            case ::bucle::sem::TypeKind::Real:
+            case ::bucle::sem::TypeKind::Boolean:
+            case ::bucle::sem::TypeKind::PhysicalQuantity:
+                break;
+            case ::bucle::sem::TypeKind::Record:
+                if (!buchar_record_fields_comparable(ft)) return false;
+                break;
+            default:
+                return false;
+        }
+    }
+    return true;
+}
+
+// 5-6: structural record equality. Runs after apply_binary_operator_typing (which
+// leaves record operands typed `error`) and overrides the result to bool for
+// `==`/`!=` between two identical record types. Different record types or a
+// non-comparable field are SG1 errors caught here, before lowering.
+void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    std::string oper;
+    s.currentNode->getFieldStr("op", oper);
+    if (oper != "==" && oper != "!=") return;
+
+    const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
+    const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
+    s.currentNode->getField("LHS", lhsNode);
+    s.currentNode->getField("RHS", rhsNode);
+
+    auto lit = lhsNode ? s.sem.resolvedType.find(lhsNode) : s.sem.resolvedType.end();
+    auto rit = rhsNode ? s.sem.resolvedType.find(rhsNode) : s.sem.resolvedType.end();
+    const ::bucle::sem::Type* lTy = (lit != s.sem.resolvedType.end()) ? lit->second : nullptr;
+    const ::bucle::sem::Type* rTy = (rit != s.sem.resolvedType.end()) ? rit->second : nullptr;
+
+    const bool lRec = lTy && lTy->kind == ::bucle::sem::TypeKind::Record;
+    const bool rRec = rTy && rTy->kind == ::bucle::sem::TypeKind::Record;
+    if (!lRec && !rRec) return;  // no record operand — leave to other hooks
+
+    if (!lRec || !rRec || lTy->name != rTy->name
+        || lTy->fieldTypes.size() != rTy->fieldTypes.size()) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "cannot compare record types '"
+            + (lTy ? lTy->name : std::string("<unknown>")) + "' and '"
+            + (rTy ? rTy->name : std::string("<unknown>")) + "'");
+    } else if (!buchar_record_fields_comparable(lTy)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "record type '" + lTy->name + "' is not equality-comparable: a field "
+            "type does not support '=='");
+    }
+
+    // Keep downstream typing sane even on the error paths.
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+}
+
 void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* operand = nullptr;
@@ -2962,6 +3027,21 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             if (!fieldType)
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 
+            // 5-6: reject ARC `string` (heap, reference-counted) record fields.
+            // Records copy by trivial bulk MemCopy (FS-6c) and have no per-field
+            // ARC retain-on-copy / release-on-destruction, so an ARC pointer
+            // field would be shallow-copied (double-free) and never released
+            // (leak). Inline fixed `string[N]` fields are value bytes and remain
+            // supported. SG1: caught here, before lowering.
+            if (fieldType
+                && fieldType->kind == ::bucle::sem::TypeKind::String) {
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, typeNode ? typeNode : fieldNode,
+                    "record field '" + fieldName + "': ARC 'string' fields are "
+                    "not supported; use a fixed-capacity 'string[N]' field");
+                fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+            }
+
             const ::bucle::ast::BaseASTNode* defaultNode = nullptr;
             fieldNode->getField("DEFAULT", defaultNode);
             if (defaultNode) {
@@ -3785,6 +3865,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_string_binary_op",
         &hook_buchar_string_binary_op);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_record_binary_op",
+        &hook_buchar_record_binary_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_quantity_unary_op",
         &hook_buchar_quantity_unary_op);

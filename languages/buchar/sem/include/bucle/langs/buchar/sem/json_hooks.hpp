@@ -67,6 +67,12 @@ void hook_buchar_resolve_primitive_as_dim(::bucle::sem::SemOpState& s);
 void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s);
 void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s);
 
+// Structural equality for record types. Types `record == record` / `record != record`
+// as bool when both operands are the same record type and every field is
+// equality-comparable. Mismatched record types or non-comparable fields are
+// SG1 errors. The field-compare chain is lowered by buchar_lower_binary_op.
+void hook_buchar_record_binary_op(::bucle::sem::SemOpState& s);
+
 // Enforce dimensionless arguments for math/transcendental functions.
 // For sqrt(q) where q is a PhysicalQuantity, overrides the return type to q^(1/2).
 // For all other math functions, emits a dimensionless error if the argument is a quantity.

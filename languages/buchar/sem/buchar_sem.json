@@ -2496,6 +2496,12 @@
               "args": {
                 "fn": "hook_buchar_string_binary_op"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_record_binary_op"
+              }
             }
           ]
         },

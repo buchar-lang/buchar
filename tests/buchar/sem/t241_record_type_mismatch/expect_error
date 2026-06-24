@@ -1,0 +1,2 @@
+A record constructor argument whose type is incompatible with the
+declared field type must fail semantic analysis.

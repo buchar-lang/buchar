@@ -1,0 +1,13 @@
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+let a: Point = Point(x=1.0, y=2.0);
+let b: Point = Point(x=1.0, y=2.0);
+let c: Point = Point(x=3.0, y=2.0);
+
+print(a == b);
+print(a == c);
+print(a != c);
+print(a != b);
