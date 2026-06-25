@@ -9,7 +9,7 @@ The motivating example is the Legendre transform. The same transformation should
 The conclusion is that BUCHAR needs two related features:
 
 1. A generic `quantity` type whose dimension is inferred at the call site.
-2. An exportable compile-time symbolic block, tentatively written as `block name(...): ... ::`.
+2. An exportable compile-time symbolic block, tentatively written as `export block name(...): ... ::`.
 
 The `block` construct should not be a textual macro system. It should be a normal BUCHAR module member whose body is parsed, type-checked, and executed by the Symbolic VM on typed AST objects before lowering.
 
@@ -115,7 +115,7 @@ This option is powerful, but it may be too broad for the specific symbolic expor
 The recommended solution is a new construct:
 
 ```buchar
-block name(args...) -> ResultType:
+export block name(args...) -> ResultType:
     symbolic statements
 ::
 ```
