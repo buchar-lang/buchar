@@ -5,9 +5,9 @@ Node-to-op mapping is controlled by `languages/buchar/lowering/buchar_lower.json
 | AST Node Group | Lowering Behavior |
 | --- | --- |
 | literals | generic constant emission or BUCHAR string literal runtime helper |
-| identifiers | generic symbol value/address loading |
-| unary/binary ops | generic expression emission with BUCHAR string helpers |
-| calls | generic call emission with BUCHAR builtin function map |
+| identifiers | `buchar_lower_identifier` for BUCHAR symbol, assignment-target, input, and unit-display behavior |
+| unary and binary ops | generic unary emission plus `buchar_lower_binary_op` for BUCHAR-specific binary behavior |
+| calls | `buchar_lower_call` for BUCHAR builtin dispatch, string helpers, record construction, and related call behavior |
 | program and sequences | BUCHAR Tier C program/sequence ops |
 | value declarations | BUCHAR Tier C declaration ops |
 | grouped declarations | `buchar_lower_grouped_value_decl` |

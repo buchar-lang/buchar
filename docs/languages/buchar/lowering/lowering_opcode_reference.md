@@ -15,6 +15,7 @@ BUCHAR declares language-specific Tier C opcodes in
 | `buchar_lower_tuple_literal` | expr | lower tuple literal |
 | `buchar_lower_tuple_unpack` | stmt | lower tuple unpack assignment/declaration |
 | `buchar_lower_aug_assign` | stmt | lower augmented assignment |
+| `buchar_lower_binary_op` | expr | lower BUCHAR-specific binary behavior such as record equality |
 | `buchar_lower_subscript` | expr | lower subscript expression |
 | `buchar_lower_member_expr` | expr | lower member access and BUCHAR quantity dot specifiers |
 | `buchar_lower_call` | expr | lower calls that need BUCHAR-specific dispatch such as record construction |

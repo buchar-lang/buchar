@@ -71,13 +71,13 @@ independently.
 The normal development preset is:
 
 ```text
-clang-cl-debug (buchar/dev)
+clang-cl-release (buchar/dev)
 ```
 
 Its build preset is:
 
 ```text
-build-clang-cl-debug-(buchar/dev)
+build-clang-cl-release-(buchar/dev)
 ```
 
 This preset enables the known language set and explicitly selects `Dev` for

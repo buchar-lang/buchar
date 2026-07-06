@@ -10,9 +10,9 @@ This page summarizes the current state from the language tree and tests. Treat
 * AST generation from `languages/buchar/ast/buchar_ast.json` with 10 batches and
   85 submitted stable AST nodes.
 * Semantic package generation from `languages/buchar/sem/buchar_sem.json`; the
-  current package has seven passes and generated hardcoded/dynamic outputs.
+  current package has eight passes and generated hardcoded/dynamic outputs.
 * Lowering package generation from `languages/buchar/lowering/buchar_lower.json`;
-  the current package maps 51 AST nodes and declares 19 Tier C opcode entries.
+  the current package maps 51 AST nodes and declares 20 Tier C opcode entries.
 * Hardcoded and dynamic compile parity harness in `tests/buchar/harness/run_compile.py`.
 * Primitive declarations, expressions, calls, control flow, tuples, grouped typed
   declarations, strings, records and type aliases, function-typed values,
@@ -44,7 +44,7 @@ This page summarizes the current state from the language tree and tests. Treat
 
 Regression cases live in `tests/buchar/sem/`. The compile harness compiles each
 case in hardcoded and dynamic mode and compares executable output with goldens.
-As of the current tree there are 171 case directories: 4 skipped cases, 6
-compile-only cases, and 46 expected-error cases. Cases containing
-`compile_only` validate compilation only. Cases containing `harness.skip` are
-excluded by design.
+As of the current tree there are 230 case directories: 4 skipped cases, 7
+compile-only cases, 83 expected compile-error cases, and 4 expected
+runtime-error cases. Cases containing `compile_only` validate compilation only.
+Cases containing `harness.skip` are excluded by design.

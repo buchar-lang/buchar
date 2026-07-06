@@ -215,7 +215,7 @@ edit manually.
 | --- | --- | --- | --- |
 | PASCALLI | full package plus `resolve-uses` bridge preserving module-resolution fields | Tier A/B operations; empty `tierCOpcodes` | enabled |
 | BUBAS | empty package; `sem.enabled` is `false`; semantic composition adapter still emitted by init | language context, dispatcher, runtime, and 29 Tier C operations | enabled |
-| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and 6 Tier C statement operations | absent |
+| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and 20 Tier C opcode entries | absent |
 
 ## BUCHAR Semantic Rule Authoring — Three-Site Contract
 
@@ -250,7 +250,7 @@ automatically when `"op": "hook_call"` is found in a rule step.
 ```powershell
 bucle gen --language buchar
 bucle submit --language buchar --what sem
-cmake --build out/build/clang-release-win -- -j 1
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 python tests/buchar/harness/run_compile.py
 ```
 

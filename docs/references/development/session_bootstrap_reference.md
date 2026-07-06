@@ -69,8 +69,8 @@ path first.
 
 Default development presets:
 
-* configure: `clang-cl-debug (buchar/dev)`
-* build: `build-clang-cl-debug-(buchar/dev)`
+* configure: `clang-cl-release (buchar/dev)`
+* build: `build-clang-cl-release-(buchar/dev)`
 
 For parity-sensitive semantic and lowering changes, validate both dynamic and
 hardcoded paths through `bucle`, not through language-specific cut CLIs.

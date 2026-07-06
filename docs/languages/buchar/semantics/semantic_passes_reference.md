@@ -12,6 +12,7 @@ generated into stable C++ under `languages/buchar/sem/src/`.
 | `check_forward_refs` | preorder | rejects variable use before declaration and self-reference during initialization |
 | `resolve_builtins` | preorder | binds builtin call names |
 | `resolve_types` | postorder | resolves expression, declaration, tuple, quantity, dimension, static-array, record, function-type, unit, and call types |
+| `fixup_recursive_call_types` | postorder | repairs recursive call return types after function declaration types are available |
 
 The pass aliases and default pass plan are recorded in
 `languages/buchar/manifest.json`.

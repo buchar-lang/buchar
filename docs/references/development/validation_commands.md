@@ -15,8 +15,8 @@ Related references:
 Default development configure/build:
 
 ```text
-cmake --preset "clang-cl-debug (buchar/dev)"
-cmake --build --preset "build-clang-cl-debug-(buchar/dev)"
+cmake --preset "clang-cl-release (buchar/dev)"
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 ```
 
 Stable validation configure/build:
@@ -35,7 +35,6 @@ behavior.
 Common Windows build outputs:
 
 ```text
-out/build/clang-debug-win/bin/Debug/bucle.exe
 out/build/clang-release-win/bin/Release/bucle.exe
 ```
 
@@ -213,7 +212,7 @@ harness. For cut CLI behavior, also build and run the affected language CLI.
 Use a broader gate when the change touches shared infrastructure:
 
 ```text
-cmake --build --preset "build-clang-cl-debug-(buchar/dev)"
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 python tests/harness/python/run_sem.py
 python tests/bubas/harness/run_parse.py
 python tests/bubas/harness/run_compile.py

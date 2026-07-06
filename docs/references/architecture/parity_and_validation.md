@@ -100,8 +100,8 @@ overridden with environment variables such as `BUCLE` or `BUCLE_EXE`.
 Preferred development build path:
 
 ```text
-cmake --preset "clang-cl-debug (buchar/dev)"
-cmake --build --preset "build-clang-cl-debug-(buchar/dev)"
+cmake --preset "clang-cl-release (buchar/dev)"
+cmake --build --preset "build-clang-cl-release-(buchar/dev)"
 ```
 
 Stable validation path:

@@ -162,7 +162,7 @@ After regeneration, confirm which source tree is compiled:
 
 | Preset | Expected Source Mode |
 | --- | --- |
-| `clang-cl-debug (buchar/dev)` | generated development outputs where configured |
+| `clang-cl-release (buchar/dev)` | generated development outputs where configured |
 | `clang-cl-release (buchar/stable)` | stable language-tree outputs |
 
 If a change works in Dev mode but fails in Stable mode, the generated output may

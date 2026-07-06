@@ -44,7 +44,7 @@ It is a transpilation of the JSON rules into direct C++ calls. The interpreter
 
 ## Pass Plan
 
-BUCHAR runs seven passes in this order:
+BUCHAR runs eight passes in this order:
 
 1. `build_scopes` — pre-order scope creation
 2. `collect_decls` — pre-order symbol declaration
@@ -53,9 +53,11 @@ BUCHAR runs seven passes in this order:
 5. `check_forward_refs` — pre-order use-before-declaration/self-reference validation
 6. `resolve_builtins` — pre-order call binding
 7. `resolve_types` — **post-order** type and category resolution
+8. `fixup_recursive_call_types` - **post-order** recursive call return-type fixup
 
-All type and category work belongs in `resolve_types`. Rules run in declared
-order; all matching rules fire for each node (`control: "continue"`).
+Most type and category work belongs in `resolve_types`; recursive call return
+types are repaired afterward by `fixup_recursive_call_types`. Rules run in
+declared order; all matching rules fire for each node (`control: "continue"`).
 
 `FixedStringTypeASTNode` is resolved by
 `hook_buchar_resolve_fixed_string_type`. It evaluates the capacity as a
@@ -67,7 +69,7 @@ fields, and static-array elements.
 
 ## Pass Ordering Constraints
 
-The seven passes run in a fixed order and each pass can only rely on facts
+The eight passes run in a fixed order and each pass can only rely on facts
 produced by earlier passes. Several invariants follow directly from this order;
 violating them causes silent incorrect behavior rather than a build error.
 
