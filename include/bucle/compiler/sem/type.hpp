@@ -56,7 +56,14 @@ enum class TypeKind {
   Expression,
   // StaticArray: compile-time-shaped N-D array; element type in params[0];
   // shape stored in arrayDims. Stack-allocated ([n1*n2*...*nN x T] alloca).
-  StaticArray
+  StaticArray,
+  // DynArray: heap array of fixed compile-time rank (dynArrayRank) and variable
+  // capacity; element type in params[0]. ARC-managed opaque pointer. Shape and
+  // live-element count are runtime state. `dynarray[T]` is the rank-1 case.
+  DynArray,
+  // View: non-owning rank-1 slice into a DynArray/StaticArray's storage;
+  // element type in params[0]. Never ARC-released.
+  View
 };
 
 struct Type {
@@ -97,6 +104,9 @@ struct Type {
   // Shape for StaticArray types: arrayDims[0]*arrayDims[1]*...*arrayDims[N-1] elements.
   // Empty for non-StaticArray types. params[0] = element type.
   std::vector<long long> arrayDims;
+  // Compile-time rank for DynArray types (>= 1). Valid iff kind == TypeKind::DynArray.
+  // `dynarray[T]` ⇒ 1; `dynarray[T, N]` ⇒ N. The shape itself is runtime state.
+  long long dynArrayRank = 0;
 };
 
 inline constexpr std::uint32_t kMaxFixedStringCapacity =

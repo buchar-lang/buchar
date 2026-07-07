@@ -529,6 +529,63 @@ void ArrayConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fie
 
 }
 
+DynArrayConstructorASTNode::DynArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> RANK, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), RANK(std::move(RANK)), ARGS(std::move(ARGS)) {}
+
+void DynArrayConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "RANK",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->RANK;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->RANK;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "ARGS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ARGS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ARGS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 ListConstructorASTNode::ListConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
     : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), ARGS(std::move(ARGS)) {}
 
@@ -621,6 +678,7 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<SubscriptASTNode>("SubscriptASTNode");
     reg->add<ArrayLiteralASTNode>("ArrayLiteralASTNode");
     reg->add<ArrayConstructorASTNode>("ArrayConstructorASTNode");
+    reg->add<DynArrayConstructorASTNode>("DynArrayConstructorASTNode");
     reg->add<ListConstructorASTNode>("ListConstructorASTNode");
     reg->add<SetConstructorASTNode>("SetConstructorASTNode");
 }

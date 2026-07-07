@@ -460,6 +460,26 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "StaticArrayTypeASTNode")) {
       hook_buchar_resolve_static_array_type(_s);
   }
+  // rule: dynarray_type_resolve
+  if (nmatch(node, "DynArrayTypeASTNode")) {
+      hook_buchar_resolve_dynarray_type(_s);
+  }
+  // rule: view_type_resolve
+  if (nmatch(node, "ViewTypeASTNode")) {
+      hook_buchar_resolve_view_type(_s);
+  }
+  // rule: dynarray_construct_resolve
+  if (nmatch(node, "DynArrayConstructorASTNode")) {
+      hook_buchar_resolve_dynarray_construct(_s);
+  }
+  // rule: bare_array_type_reject
+  if (nmatch(node, "ArrayTypeASTNode")) {
+      hook_buchar_reject_bare_array(_s);
+  }
+  // rule: bare_array_construct_reject
+  if (nmatch(node, "ArrayConstructorASTNode")) {
+      hook_buchar_reject_bare_array(_s);
+  }
   // rule: fixed_string_type_resolve
   if (nmatch(node, "FixedStringTypeASTNode")) {
       hook_buchar_resolve_fixed_string_type(_s);

@@ -169,6 +169,32 @@
         }
     ;
 
+// Fork after element type inside dynarray[T ...]:
+//   ']'         → DynArrayTypeASTNode, rank 1 (RANK child omitted)
+//   ',' N ']'   → DynArrayTypeASTNode, rank N (RANK = NumberLiteralASTNode)
+// N is the compile-time *rank* of the dynamic array, not a dimension size. The
+// shape and live-element count are runtime state; only the rank is fixed here.
+// Uses <primary_expr> for the rank integer (same generator note as
+// <array_size_opt>: <primary_expr> is never inlined and its NUMBER alternative
+// captures "text" correctly).
+<dynarray_rank_opt> =
+    ']' : {
+            POP RA;                        // RA = element type
+            CREATE RB DynArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> ']' : {
+            POP RA;                        // RA = rank literal (NumberLiteralASTNode)
+            POP RC;                        // RC = element type
+            CREATE RB DynArrayTypeASTNode;
+            SETNODEB ELEMENT_TYPE RC;
+            SETNODEB RANK RA;
+            PUSH RB
+        }
+    ;
+
 // SYNERR-4b: `predict!` makes this a mandatory predictive fork. A type is always
 // required wherever <type_expr> appears, so a lookahead matching no alternative is a
 // hard, localized "expected one of {…}" error (not a soft backtrack). The branches'
@@ -279,7 +305,12 @@
     ,
     // array[T] → dynamic; array[T, n] or array[T, n1, n2, ...] → static.
     // Fork after element type: ']' = dynamic, ',' = start of size list = static.
+    // NOTE: bare array[T] is retired — it still builds an ArrayTypeASTNode here,
+    // and semantic analysis rejects it (use dynarray[T]) with an SG1 diagnostic.
     'array' '[' <type_expr> <array_size_opt>
+    ,
+    // dynarray[T] → rank 1; dynarray[T, N] → rank N (heap, variable capacity).
+    'dynarray' '[' <type_expr> <dynarray_rank_opt>
     ,
     'view' '[' <type_expr> ']' : {
             POP RA;

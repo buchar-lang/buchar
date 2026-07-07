@@ -169,6 +169,15 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       // Static array: pointer to element-zero of a contiguous alloca.
       if (!ty->params.empty()) return C.B.typePtr(bir_type(C, ty->params[0]));
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::DynArray:
+      // Dynamic array: ARC-managed opaque heap pointer (BucharDynArray*).
+      return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::View:
+      // Non-owning slice value: { T* data, i64 len }.
+      return C.B.typeStruct("view",
+          { C.B.typePtr(ty->params.empty() ? C.B.typeI8()
+                                           : bir_type(C, ty->params[0])),
+            C.B.typeI64() });
     case ::bucle::sem::TypeKind::Tuple: {
       std::vector<Type*> elemBirTypes;
       elemBirTypes.reserve(ty->params.size());
@@ -215,9 +224,10 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     // A set is a [W x i64] word array; W = ceil((high-low+1)/64).
     const long long W = ::bucle::sem::helpers::setWordCount(ty);
     C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
-  } else if (ty && ty->kind == ::bucle::sem::TypeKind::String) {
-    // String slot holds an ARC-managed heap pointer (i8*); initialised to null
-    // for null-safe copy-on-assign.
+  } else if (ty && (ty->kind == ::bucle::sem::TypeKind::String
+                    || ty->kind == ::bucle::sem::TypeKind::DynArray)) {
+    // String / dynarray slot holds an ARC-managed heap pointer (i8*);
+    // initialised to null for null-safe copy-on-assign and scope-exit release.
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());
     ValueId slot = C.B.alloca_ty(strPtrTy);
     C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));
@@ -463,10 +473,11 @@ static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
   return text == "forward" || text == "external";
 }
 
-// L1b-4: emit arc_release for every string-typed Variable slot in C.slots.
-// Called at scope-exit for both the program body and subroutine bodies.
-// Parameters are excluded (kind != Variable); the function result slot is also
-// excluded because its symbol has kind == Function, not Variable.
+// L1b-4: emit arc_release for every ARC-owning Variable slot in C.slots
+// (String and DynArray — see sem::helpers::isArcOwning; non-owning View is
+// excluded). Called at scope-exit for both the program body and subroutine
+// bodies. Parameters are excluded (kind != Variable); the function result slot
+// is also excluded because its symbol has kind == Function, not Variable.
 // Releases are emitted in alphabetical order by symbol name so that the BIR/IR
 // output is identical between dynamic and hardcoded compilation modes.
 static void emit_string_scope_releases(LoweringContext& C) {
@@ -474,8 +485,7 @@ static void emit_string_scope_releases(LoweringContext& C) {
   std::vector<std::pair<std::string, ValueId>> toRelease;
   for (const auto& [sym, slot] : C.slots) {
     if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
-    if (!sym->declaredType ||
-        sym->declaredType->kind != ::bucle::sem::TypeKind::String) continue;
+    if (!::bucle::sem::helpers::isArcOwning(sym->declaredType)) continue;
     toRelease.emplace_back(sym->name, slot);
   }
   std::sort(toRelease.begin(), toRelease.end(),

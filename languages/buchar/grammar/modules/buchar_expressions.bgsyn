@@ -177,6 +177,29 @@
         }
     ;
 
+// Fork after element type inside dynarray[T ...]( ... ):
+//   ']'         → DynArrayConstructorASTNode, rank 1 (RANK omitted)
+//   ',' N ']'   → DynArrayConstructorASTNode, rank N (RANK = NumberLiteralASTNode)
+// Mirrors <dynarray_rank_opt> in buchar_types.bgsyn but yields the constructor
+// node; the following <ctor_call_opt> wires ARGS (the dimension list).
+<dynarray_ctor_rank_opt> =
+    ']' : {
+            POP RA;                    // RA = element type
+            CREATE RB DynArrayConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> ']' : {
+            POP RA;                    // RA = rank literal (NumberLiteralASTNode)
+            POP RC;                    // RC = element type
+            CREATE RB DynArrayConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RC;
+            SETNODEB RANK RA;
+            PUSH RB
+        }
+    ;
+
 // Comma-separated expression sequence used by array literals and subscript
 // indices. The result is a SequenceItemASTNode chain.
 <expr_sequence> =
@@ -311,6 +334,11 @@
             SETNODEB ELEMENT_TYPE RA;
             PUSH RB
         }
+    <ctor_call_opt>
+    ,
+    // dynarray[T](...) / dynarray[T, N](...) — heap dynamic-array constructor.
+    // The (...) call carries N integer dimensions (rank-1: one, optional).
+    'dynarray' '[' <type_expr> <dynarray_ctor_rank_opt>
     <ctor_call_opt>
     ,
     'list' '[' <type_expr> ']' : {

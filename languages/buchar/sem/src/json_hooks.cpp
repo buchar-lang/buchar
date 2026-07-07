@@ -1852,6 +1852,136 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = t;
 }
 
+// ── BUCHAR-5-3: dynamic arrays (`dynarray`) and non-owning views (`view`) ─────
+
+// Find or create the canonical DynArray type for (elementType, rank). Interned
+// so that a declaration and its constructor share one Type* (assignment then
+// short-circuits on pointer identity).
+static const ::bucle::sem::Type* ensureDynArrayType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy, long long rank) {
+    if (rank < 1) rank = 1;
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::DynArray
+            && !t->params.empty() && t->params[0] == elemTy
+            && t->dynArrayRank == rank)
+            return t.get();
+    }
+    std::string name = "dynarray<" + elemTy->name + ">";
+    if (rank != 1) name += "[" + std::to_string(rank) + "]";
+    auto* t = sem.createType(::bucle::sem::TypeKind::DynArray, name);
+    t->params.push_back(elemTy);
+    t->dynArrayRank = rank;
+    return t;
+}
+
+static const ::bucle::sem::Type* ensureViewType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy) {
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::View
+            && !t->params.empty() && t->params[0] == elemTy)
+            return t.get();
+    }
+    auto* t = sem.createType(::bucle::sem::TypeKind::View,
+                             "view<" + elemTy->name + ">");
+    t->params.push_back(elemTy);
+    return t;
+}
+
+// Read the optional RANK child (NumberLiteralASTNode); default 1 (rank-1).
+static long long readDynArrayRank(const ::bucle::ast::BaseASTNode* node,
+                                  ::bucle::sem::Context& sem) {
+    const ::bucle::ast::BaseASTNode* rankNode = nullptr;
+    node->getField("RANK", rankNode);
+    if (!rankNode) return 1;
+    long long rank = 1;
+    if (!buchar_eval_integer_constant(rankNode, sem, rank) || rank < 1) return 1;
+    return rank;
+}
+
+// Resolve the ELEMENT_TYPE child's already-computed type (postorder), or error.
+static const ::bucle::sem::Type* dynArrayElementType(
+    ::bucle::sem::SemOpState& s) {
+    const ::bucle::ast::BaseASTNode* elemNode = nullptr;
+    s.currentNode->getField("ELEMENT_TYPE", elemNode);
+    const ::bucle::sem::Type* elemTy = nullptr;
+    if (elemNode) {
+        auto it = s.sem.resolvedType.find(elemNode);
+        if (it != s.sem.resolvedType.end()) elemTy = it->second;
+    }
+    if (!elemTy) elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    return elemTy;
+}
+
+// Resolve `dynarray[T]` / `dynarray[T, N]` type.
+void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    long long rank = readDynArrayRank(s.currentNode, s.sem);
+    s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, rank);
+}
+
+// Resolve `view[T]` non-owning slice type.
+void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy);
+}
+
+// Resolve the `dynarray[T](...)` / `dynarray[T, N](...)` constructor expression.
+// The constructor yields a DynArray rvalue; its call arguments are the initial
+// dimensions: rank-1 accepts 0 or 1 integer, rank-N requires exactly N integers.
+void hook_buchar_resolve_dynarray_construct(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    long long rank = readDynArrayRank(s.currentNode, s.sem);
+    s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, rank);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    long long argCount = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) {
+            ++argCount;
+            auto tit = s.sem.resolvedType.find(valNode);
+            if (tit != s.sem.resolvedType.end() && tit->second) {
+                const auto k = tit->second->kind;
+                if (k != ::bucle::sem::TypeKind::Integer
+                    && k != ::bucle::sem::TypeKind::Longword)
+                    s.sem.errors.push_back({valNode->getToken().loc, 1,
+                        "dynarray dimension argument must be an integer"});
+            }
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    const bool ok = (rank == 1) ? (argCount == 0 || argCount == 1)
+                                : (argCount == rank);
+    if (!ok) {
+        const std::string expected =
+            (rank == 1) ? std::string("0 or 1") : std::to_string(rank);
+        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+            "dynarray constructor of rank " + std::to_string(rank)
+            + " expects " + expected + " dimension argument(s) but got "
+            + std::to_string(argCount)});
+    }
+}
+
+// Reject the retired bare `array[T]` type / constructor with a positioned SG1
+// diagnostic pointing at the replacement spellings.
+void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        "bare 'array[T]' is retired; use 'dynarray[T]' for a dynamic array "
+        "or 'array[T, n]' for a fixed-size static array");
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+}
+
 void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -2198,17 +2328,31 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
             objTy = sit->second->declaredType;
     }
 
-    if (!objTy || objTy->kind != ::bucle::sem::TypeKind::StaticArray
-        || objTy->params.empty())
+    // Subscript is defined for StaticArray, DynArray, and View. Each supplies
+    // the element type (params[0]) and the expected index count (rank).
+    const ::bucle::sem::Type* elemTy = nullptr;
+    long long rank = 0;
+    if (objTy && objTy->kind == ::bucle::sem::TypeKind::StaticArray
+        && !objTy->params.empty()) {
+        elemTy = objTy->params[0];
+        rank = static_cast<long long>(objTy->arrayDims.size());
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::DynArray
+               && !objTy->params.empty()) {
+        elemTy = objTy->params[0];
+        rank = objTy->dynArrayRank;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::View
+               && !objTy->params.empty()) {
+        elemTy = objTy->params[0];
+        rank = 1;
+    } else {
         return;
+    }
 
-    const ::bucle::sem::Type* elemTy = objTy->params[0];
     s.sem.resolvedType[s.currentNode] = elemTy;
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
 
     // Validate that index count matches rank and every index is integer-typed.
-    long long rank = static_cast<long long>(objTy->arrayDims.size());
     const ::bucle::ast::BaseASTNode* idxHead = nullptr;
     s.currentNode->getField("INDICES", idxHead);
     long long indexCount = 0;
@@ -2389,6 +2533,47 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(sem, s.currentNode,
             "physical quantity '" + typeCanName
             + "' has no member '" + memberName + "'");
+        return;
+    }
+
+    // ── DynArray / View members and methods (BUCHAR-5-3) ───────────────────
+    if (objTy->kind == ::bucle::sem::TypeKind::DynArray
+        || objTy->kind == ::bucle::sem::TypeKind::View) {
+        const bool isView = (objTy->kind == ::bucle::sem::TypeKind::View);
+        const ::bucle::sem::Type* elemTy =
+            objTy->params.empty() ? nullptr : objTy->params[0];
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        const ::bucle::sem::Type* voidTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+
+        auto setResult = [&](const ::bucle::sem::Type* t) {
+            s.sem.resolvedType[s.currentNode] = t;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        };
+
+        // Scalar property reads (no call brackets): .len, .capacity, .rank, .shape.
+        if (memberName == "len" || memberName == "capacity"
+            || memberName == "rank" || memberName == "shape") {
+            setResult(intTy);
+            return;
+        }
+        // Mutating methods yield void. Views are read-only slices → no mutators.
+        if (!isView && (memberName == "append" || memberName == "extend"
+            || memberName == "resize" || memberName == "reserve"
+            || memberName == "reshape" || memberName == "clear")) {
+            setResult(voidTy);
+            return;
+        }
+        // .slice(i, j) → non-owning view[T] over the same element type.
+        if (memberName == "slice" && elemTy) {
+            setResult(ensureViewType(s.sem, elemTy));
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            std::string(isView ? "view" : "dynarray")
+            + " has no member '" + memberName + "'");
         return;
     }
 
@@ -3896,6 +4081,18 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_static_array_type",
         &hook_buchar_resolve_static_array_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_dynarray_type",
+        &hook_buchar_resolve_dynarray_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_view_type",
+        &hook_buchar_resolve_view_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_dynarray_construct",
+        &hook_buchar_resolve_dynarray_construct);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_reject_bare_array",
+        &hook_buchar_reject_bare_array);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_fixed_string_type",
         &hook_buchar_resolve_fixed_string_type);

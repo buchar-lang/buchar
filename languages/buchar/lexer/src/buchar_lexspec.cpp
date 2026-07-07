@@ -49,6 +49,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_DYNARRAY; d.name="TOK_DYNARRAY"; d.spelling="dynarray";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_QUANTITY; d.name="TOK_QUANTITY"; d.spelling="quantity";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

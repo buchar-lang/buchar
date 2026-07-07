@@ -104,6 +104,20 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class DynArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<DynArrayTypeASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> RANK;
+public:
+    DynArrayTypeASTNode() : ELEMENT_TYPE(nullptr), RANK(nullptr) {}
+    DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> RANK);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_RANK() const noexcept { return RANK.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class StaticArrayTypeASTNode : public ::bucle::ast::ReflectableASTNode<StaticArrayTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;

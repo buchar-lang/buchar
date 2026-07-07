@@ -2011,6 +2011,116 @@
           ]
         },
         {
+          "name": "dynarray_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DynArrayTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dynarray_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "view_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ViewTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_view_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "dynarray_construct_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DynArrayConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dynarray_construct"
+              }
+            }
+          ]
+        },
+        {
+          "name": "bare_array_type_reject",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ArrayTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_reject_bare_array"
+              }
+            }
+          ]
+        },
+        {
+          "name": "bare_array_construct_reject",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ArrayConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_reject_bare_array"
+              }
+            }
+          ]
+        },
+        {
           "name": "fixed_string_type_resolve",
           "control": "continue",
           "match": {

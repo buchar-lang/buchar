@@ -34,6 +34,11 @@ Type* ensureFixedStringType(Context& sem,
 // True for the ARC-managed String kind and the inline FixedString kind.
 bool isStringLike(const Type* type);
 
+// True for ARC-managed *owning* heap kinds whose local variable slots must be
+// arc_release'd at scope exit: the String kind and the DynArray kind. The
+// non-owning View kind is deliberately excluded (it never owns its storage).
+bool isArcOwning(const Type* type);
+
 // Exact structural equivalence. Fixed strings are equivalent only when their
 // capacities match; assignment compatibility across capacities is a separate
 // language rule.

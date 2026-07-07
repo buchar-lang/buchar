@@ -1247,9 +1247,9 @@ struct _Node_dim_rat_term {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_dim_rat_term g_nodes_dim_rat_term[] = {
-  { 2, 0, 1, -1, nullptr, 0, 11, "<dim_rat_unary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, nullptr, 0, 12, "<dim_rat_unary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, 3, nullptr, 0, 8, "<dim_mul_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 11, "<dim_rat_unary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 1, -1, g_code_dim_rat_term_2, (int)(sizeof(g_code_dim_rat_term_2)/sizeof(g_code_dim_rat_term_2[0])), 12, "<dim_rat_unary>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
@@ -1316,7 +1316,7 @@ int BucharParser::parse_dim_rat_term() {
       case 2: { // Nonterminal
         int mr = 0;
         switch (N.calleeTag) {
-          case 11: mr = this->parse_dim_rat_unary(); break;
+          case 12: mr = this->parse_dim_rat_unary(); break;
           case 8: mr = this->parse_dim_mul_op(); break;
           default: mr = 1; break;
         }
