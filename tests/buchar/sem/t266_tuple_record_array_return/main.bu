@@ -1,0 +1,14 @@
+type Row = record:
+    values: array[int, 2];
+::
+
+def make() -> tuple[Row, int]:
+    return Row(values=[10, 20]), 30;
+    ::
+
+var r: Row;
+var n: int = 0;
+r, n = make();
+print(r.values[0]);
+print(r.values[1]);
+print(n);

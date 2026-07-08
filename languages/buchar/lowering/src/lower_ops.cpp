@@ -71,7 +71,7 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->params.size());
     for (const auto* p : t->params)
-      elems.push_back(sem_to_bir(C, p));
+      elems.push_back(sem_to_bir_inline(C, p));
     return C.B.typeStruct("tuple_" + std::to_string(t->params.size()), elems);
   }
   if (t->kind == ::bucle::sem::TypeKind::Record) {
@@ -1213,6 +1213,12 @@ void impl_buchar_lower_seq_item_decl(
   }
 }
 
+// Forward declaration: tuple/record construction initialises an inline
+// static-array element from an array literal (defined below).
+static void store_static_array_literal(Context& C, ValueId basePtr,
+                                       const ::bucle::sem::Type* arrSemTy,
+                                       const ::bucle::ast::BaseASTNode* litNode);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_tuple_literal
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1245,12 +1251,32 @@ void impl_buchar_lower_tuple_literal(
     const ::bucle::ast::BaseASTNode* next = nullptr;
     cur->getField("NEXT", next);
     if (item && idx < semTy->params.size()) {
-      if (C.lowerExprCallback) C.lowerExprCallback(item);
-      auto vit = C.val.find(item);
-      if (vit != C.val.end() && vit->second != kNoValue) {
-        ::bucle::bir::Type* elemTy = sem_to_bir(C, semTy->params[idx]);
-        ValueId fieldPtr = C.B.gep_struct(tupleBirTy, structPtr, static_cast<unsigned>(idx));
-        C.B.store_ty(elemTy, fieldPtr, vit->second);
+      const auto* elemSemTy = semTy->params[idx];
+      ValueId fieldPtr =
+          C.B.gep_struct(tupleBirTy, structPtr, static_cast<unsigned>(idx));
+      if (elemSemTy
+          && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+        // Inline fixed-string element: checked init into the field storage.
+        ::bucle::lower::ops::impl_initialize_fixed_string(
+            C, fieldPtr, elemSemTy, item,
+            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+            "buchar_fixed_string_from_arc");
+      } else if (elemSemTy
+                 && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+        // Inline static-array element: initialise the inline field storage
+        // element-by-element from the array literal (mirrors record construct).
+        store_static_array_literal(C, fieldPtr, elemSemTy, item);
+      } else if (is_inline_aggregate_elem(elemSemTy)) {
+        // Inline record/tuple element: bulk aggregate copy from its address.
+        if (C.lowerExprCallback) C.lowerExprCallback(item);
+        ::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, fieldPtr, item);
+      } else {
+        if (C.lowerExprCallback) C.lowerExprCallback(item);
+        auto vit = C.val.find(item);
+        if (vit != C.val.end() && vit->second != kNoValue) {
+          ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+          C.B.store_ty(elemTy, fieldPtr, vit->second);
+        }
       }
     }
     ++idx;
@@ -1309,17 +1335,35 @@ void impl_buchar_lower_tuple_unpack(
         auto it = C.S->resolvedSymbol.find(item);
         return it != C.S->resolvedSymbol.end() ? it->second : nullptr;
       }() : nullptr;
-      ::bucle::bir::Type* elemTy = sem_to_bir(C, semTy->params[idx]);
-      ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
-      if (dstSlot == kNoValue && sym) {
-        // Declaration form: allocate a new slot for the target variable.
-        dstSlot = C.B.alloca_ty_hoisted(elemTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
-        C.slots[sym] = dstSlot;
-      }
-      if (dstSlot != kNoValue) {
-        ValueId fieldPtr = C.B.gep_struct(tupleBirTy, tmpPtr, static_cast<unsigned>(idx));
-        ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
-        C.B.store_ty(elemTy, dstSlot, elemVal);
+      const auto* elemSemTy = semTy->params[idx];
+      ValueId fieldPtr =
+          C.B.gep_struct(tupleBirTy, tmpPtr, static_cast<unsigned>(idx));
+      if (is_inline_aggregate_elem(elemSemTy)) {
+        // The element is stored inline in the tuple struct; its slot holds the
+        // inline aggregate buffer and the value is copied by bulk memory (a
+        // load-of-pointer would read only the first word of an [N x elem] slot).
+        ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, elemSemTy);
+        ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        if (dstSlot == kNoValue && sym) {
+          dstSlot = C.B.alloca_ty_hoisted(
+              inlineTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+          C.slots[sym] = dstSlot;
+        }
+        if (dstSlot != kNoValue)
+          C.B.memcpy(dstSlot, fieldPtr, C.B.size_of_ty(inlineTy));
+      } else {
+        ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+        ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        if (dstSlot == kNoValue && sym) {
+          // Declaration form: allocate a new slot for the target variable.
+          dstSlot = C.B.alloca_ty_hoisted(
+              elemTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+          C.slots[sym] = dstSlot;
+        }
+        if (dstSlot != kNoValue) {
+          ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
+          C.B.store_ty(elemTy, dstSlot, elemVal);
+        }
       }
     }
     ++idx;
