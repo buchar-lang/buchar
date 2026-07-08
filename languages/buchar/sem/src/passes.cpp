@@ -468,6 +468,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewTypeASTNode")) {
       hook_buchar_resolve_view_type(_s);
   }
+  // rule: list_type_resolve
+  if (nmatch(node, "ListTypeASTNode")) {
+      hook_buchar_resolve_list_type(_s);
+  }
+  // rule: list_constructor_resolve
+  if (nmatch(node, "ListConstructorASTNode")) {
+      hook_buchar_resolve_list_constructor(_s);
+  }
   // rule: bare_array_type_reject
   if (nmatch(node, "ArrayTypeASTNode")) {
       hook_buchar_reject_bare_array(_s);

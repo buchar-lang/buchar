@@ -108,6 +108,13 @@ void impl_buchar_lower_tuple_literal(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& elemsField);
 
+// List constructor `list[T]( … )`: alloca an empty ARC list, append each
+// positional element, produce the list pointer (BUCHAR-5-4).
+void impl_buchar_lower_list_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // Tuple unpack assignment/declaration: extract struct fields into target slots.
 void impl_buchar_lower_tuple_unpack(
     Context& C,

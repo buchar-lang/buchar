@@ -1607,6 +1607,526 @@ static void defineBucharDynArrayResizeNdBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-5-4: growable 1-D lists (`list`) — ARC-managed heap collections.
+// BucharList payload: { i8* data, i64 len, i64 cap, i64 elemSize }
+//   data     — contiguous backing store (cap * elemSize bytes), or null
+//   len      — number of live elements
+//   cap      — allocated element slots (doubling growth)
+//   elemSize — bytes per element
+// Field indices: 0 data, 1 len, 2 cap, 3 elemSize. The payload struct is
+// ARC-managed; its destructor frees `data` (ARC frees the struct itself).
+// Elements are POD/scalar in this phase (no per-element ARC).
+// ─────────────────────────────────────────────────────────────────────────────
+static llvm::StructType* getBucharListStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharList")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(C, {ptrTy, i64Ty, i64Ty, i64Ty}, "BucharList");
+}
+
+static llvm::Function* getOrCreateMemcmp(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "memcmp", llvm::Type::getInt32Ty(C),
+                          {ptrTy, ptrTy, llvm::Type::getInt64Ty(C)});
+}
+
+static llvm::GlobalVariable* getOrCreateBucharListTypeId(llvm::Module& M,
+                                                         llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharListTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantInt::get(i32Ty, 0),
+                                  "kBucharListTypeId");
+}
+
+static llvm::GlobalVariable* getOrCreateBucharListDesc(llvm::Module& M,
+                                                       llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharListDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* typeNameG = getOrCreateCString(M, C, ".str.buchar_list_typename", "list");
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,
+       llvm::ConstantInt::get(i64Ty, 32),  // payloadSize = sizeof(BucharList)
+       dtorF,
+       null, null, null});
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kBucharListDesc");
+}
+
+// buchar_list_arc_destructor(ptr payload) -> void — frees the backing store.
+static void defineBucharListArcDestructorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_arc_destructor");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 0), "data");
+  B.CreateCall(freeF, {data});   // free(NULL) is a no-op for empty lists
+  B.CreateRetVoid();
+}
+
+// buchar_list_init() -> void — idempotent ARC-type registration.
+static void defineBucharListInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* regF  = getOrCreateBucleArcRegisterType(M, C);
+  auto* descG = getOrCreateBucharListDesc(M, C);
+  auto* tidG  = getOrCreateBucharListTypeId(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* doRegBB = llvm::BasicBlock::Create(C, "do_reg", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  B.CreateCondBr(B.CreateICmpNE(tid, llvm::ConstantInt::get(i32Ty, 0)),
+                 exitBB, doRegBB);
+  B.SetInsertPoint(doRegBB);
+  auto* newTid = B.CreateCall(regF, {descG}, "new_tid");
+  B.CreateStore(newTid, tidG);
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// buchar_list_new(i64 elemSize) -> i8* — empty ARC-managed list (data null).
+static void defineBucharListNewBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_new");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* allocF = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG   = getOrCreateBucharListTypeId(M, C);
+  auto* initFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_init", initFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(initF, {});
+  auto* tid  = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* self = B.CreateCall(allocF, {tid}, "lst");
+  B.CreateStore(llvm::ConstantPointerNull::get(ptrTy), B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 1));
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 2));
+  B.CreateStore(W->getArg(0), B.CreateStructGEP(sTy, self, 3));
+  B.CreateRet(self);
+}
+
+// buchar_list_len(i8*) -> i64.
+static void defineBucharListLenBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_len");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* sTy = getBucharListStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(llvm::Type::getInt64Ty(C),
+                           B.CreateStructGEP(sTy, W->getArg(0), 1)));
+}
+
+// buchar_list_capacity(i8*) -> i64.
+static void defineBucharListCapacityBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_capacity");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* sTy = getBucharListStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(llvm::Type::getInt64Ty(C),
+                           B.CreateStructGEP(sTy, W->getArg(0), 2)));
+}
+
+// buchar_list_reserve(i8* arr, i64 mincap) -> void — ensure cap >= mincap by
+// doubling (minimum capacity 4). Reallocates the backing store when it grows.
+static void defineBucharListReserveBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_reserve");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* reallocF = getOrCreateRealloc(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* growBB  = llvm::BasicBlock::Create(C, "grow",  W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self   = W->getArg(0);
+  auto* mincap = W->getArg(1);
+  auto* cap0   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "cap0");
+  // Seed the growth loop at max(cap, 4). Computed in the entry block so it
+  // dominates the entry -> head PHI edge.
+  auto* four = llvm::ConstantInt::get(i64Ty, 4);
+  auto* seed = B.CreateSelect(B.CreateICmpSLT(cap0, four), four, cap0, "seed");
+  B.CreateCondBr(B.CreateICmpSGE(cap0, mincap), doneBB, headBB);
+  // Loop: double `ncap` until it reaches `mincap` so a single bulk insert
+  // (extend) still fits in one growth.
+  B.SetInsertPoint(headBB);
+  auto* ncap = B.CreatePHI(i64Ty, 2, "ncap");
+  ncap->addIncoming(seed, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(ncap, mincap), growBB, doneBB);
+  B.SetInsertPoint(growBB);
+  auto* dbl = B.CreateMul(ncap, llvm::ConstantInt::get(i64Ty, 2), "dbl");
+  ncap->addIncoming(dbl, growBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  auto* newcap = B.CreatePHI(i64Ty, 2, "newcap");
+  newcap->addIncoming(cap0, entryBB);
+  newcap->addIncoming(ncap, headBB);
+  // Reallocate only when capacity actually increased.
+  auto* changed = B.CreateICmpNE(newcap, cap0, "changed");
+  auto* reallocBB = llvm::BasicBlock::Create(C, "realloc", W);
+  auto* retBB     = llvm::BasicBlock::Create(C, "ret",     W);
+  B.CreateCondBr(changed, reallocBB, retBB);
+  B.SetInsertPoint(reallocBB);
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* oldData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "olddata");
+  auto* grown   = B.CreateCall(reallocF, {oldData, B.CreateMul(newcap, esz)}, "grown");
+  B.CreateStore(grown,  B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(newcap, B.CreateStructGEP(sTy, self, 2));
+  B.CreateBr(retBB);
+  B.SetInsertPoint(retBB);
+  B.CreateRetVoid();
+}
+
+// buchar_list_oob(i64 idx, i64 bound) -> void — terminating range diagnostic.
+static void defineBucharListOobBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_oob");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* exitF   = getOrCreateExitFn(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.list.oob",
+      "list index %lld out of range [0, %lld)\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateCall(exitF, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
+// buchar_list_addr(i8* arr, i64 i) -> i8* — bounds-checked element address.
+static void defineBucharListAddrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_addr");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* oobFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, i64Ty}, false);
+  auto* oobF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_oob", oobFT).getCallee());
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok",    W);
+  auto* badBB   = llvm::BasicBlock::Create(C, "bad",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* idx  = W->getArg(1);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* lo = B.CreateICmpSGE(idx, llvm::ConstantInt::get(i64Ty, 0));
+  auto* hi = B.CreateICmpSLT(idx, len);
+  B.CreateCondBr(B.CreateAnd(lo, hi), okBB, badBB);
+  B.SetInsertPoint(badBB);
+  B.CreateCall(oobF, {idx, len});
+  B.CreateUnreachable();
+  B.SetInsertPoint(okBB);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  B.CreateRet(B.CreateGEP(i8Ty, data, {B.CreateMul(idx, esz)}, "elem"));
+}
+
+// buchar_list_append(i8* arr, i8* elemPtr) -> void — push-back with growth.
+static void defineBucharListAppendBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_append");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcpyF   = getOrCreateMemcpy(M, C);
+  auto* reserveFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, i64Ty}, false);
+  auto* reserveF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_reserve", reserveFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  B.CreateCall(reserveF, {self, B.CreateAdd(len, llvm::ConstantInt::get(i64Ty, 1))});
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* dst  = B.CreateGEP(i8Ty, data, {B.CreateMul(len, esz)}, "dst");
+  B.CreateCall(memcpyF, {dst, W->getArg(1), esz});
+  B.CreateStore(B.CreateAdd(len, llvm::ConstantInt::get(i64Ty, 1)),
+                B.CreateStructGEP(sTy, self, 1));
+  B.CreateRetVoid();
+}
+
+// buchar_list_insert(i8* arr, i64 i, i8* elemPtr) -> void — shift-right + store.
+// i is clamped into [0, len]; i == len is an append.
+static void defineBucharListInsertBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_insert");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcpyF  = getOrCreateMemcpy(M, C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* reserveFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, i64Ty}, false);
+  auto* reserveF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_reserve", reserveFT).getCallee());
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  // Clamp i into [0, len].
+  llvm::Value* iC = W->getArg(1);
+  iC = B.CreateSelect(B.CreateICmpSLT(iC, c0), c0, iC, "iclo");
+  iC = B.CreateSelect(B.CreateICmpSGT(iC, len), len, iC, "ic");
+  B.CreateCall(reserveF, {self, B.CreateAdd(len, c1)});
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* at   = B.CreateGEP(i8Ty, data, {B.CreateMul(iC, esz)}, "at");
+  auto* nxt  = B.CreateGEP(i8Ty, at, {esz}, "nxt");
+  auto* tail = B.CreateMul(B.CreateSub(len, iC), esz, "tail");
+  B.CreateCall(memmoveF, {nxt, at, tail});
+  B.CreateCall(memcpyF, {at, W->getArg(2), esz});
+  B.CreateStore(B.CreateAdd(len, c1), B.CreateStructGEP(sTy, self, 1));
+  B.CreateRetVoid();
+}
+
+// buchar_list_pop_last(i8* arr, i8* outPtr) -> void — remove+return last.
+static void defineBucharListPopLastBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_pop_last");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* oobFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, i64Ty}, false);
+  auto* oobF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_oob", oobFT).getCallee());
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok",    W);
+  auto* badBB   = llvm::BasicBlock::Create(C, "bad",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  B.CreateCondBr(B.CreateICmpSGT(len, c0), okBB, badBB);
+  B.SetInsertPoint(badBB);
+  B.CreateCall(oobF, {c0, c0});   // pop from empty list
+  B.CreateUnreachable();
+  B.SetInsertPoint(okBB);
+  auto* nl   = B.CreateSub(len, c1, "nl");
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* src  = B.CreateGEP(i8Ty, data, {B.CreateMul(nl, esz)}, "src");
+  B.CreateCall(memcpyF, {W->getArg(1), src, esz});
+  B.CreateStore(nl, B.CreateStructGEP(sTy, self, 1));
+  B.CreateRetVoid();
+}
+
+// buchar_list_pop_at(i8* arr, i64 i, i8* outPtr) -> void — remove+return at i.
+static void defineBucharListPopAtBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_pop_at");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcpyF  = getOrCreateMemcpy(M, C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* oobFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, i64Ty}, false);
+  auto* oobF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_oob", oobFT).getCallee());
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok",    W);
+  auto* badBB   = llvm::BasicBlock::Create(C, "bad",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* idx  = W->getArg(1);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* lo = B.CreateICmpSGE(idx, c0);
+  auto* hi = B.CreateICmpSLT(idx, len);
+  B.CreateCondBr(B.CreateAnd(lo, hi), okBB, badBB);
+  B.SetInsertPoint(badBB);
+  B.CreateCall(oobF, {idx, len});
+  B.CreateUnreachable();
+  B.SetInsertPoint(okBB);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* at   = B.CreateGEP(i8Ty, data, {B.CreateMul(idx, esz)}, "at");
+  B.CreateCall(memcpyF, {W->getArg(2), at, esz});   // return removed element
+  auto* nxt  = B.CreateGEP(i8Ty, at, {esz}, "nxt");
+  auto* tail = B.CreateMul(B.CreateSub(B.CreateSub(len, idx), c1), esz, "tail");
+  B.CreateCall(memmoveF, {at, nxt, tail});
+  B.CreateStore(B.CreateSub(len, c1), B.CreateStructGEP(sTy, self, 1));
+  B.CreateRetVoid();
+}
+
+// buchar_list_remove(i8* arr, i8* elemPtr) -> void — remove first byte-equal
+// occurrence; no-op if not present.
+static void defineBucharListRemoveBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_remove");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcmpF  = getOrCreateMemcmp(M, C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "scan.head", W);
+  auto* testBB  = llvm::BasicBlock::Create(C, "scan.test", W);
+  auto* incBB   = llvm::BasicBlock::Create(C, "scan.inc",  W);
+  auto* foundBB = llvm::BasicBlock::Create(C, "found",     W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",      W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, len), testBB, doneBB);
+  B.SetInsertPoint(testBB);
+  auto* at  = B.CreateGEP(i8Ty, data, {B.CreateMul(i, esz)}, "at");
+  auto* cmp = B.CreateCall(memcmpF, {at, W->getArg(1), esz}, "cmp");
+  B.CreateCondBr(B.CreateICmpEQ(cmp, llvm::ConstantInt::get(i32Ty, 0)),
+                 foundBB, incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(foundBB);
+  auto* nxt  = B.CreateGEP(i8Ty, at, {esz}, "nxt");
+  auto* tail = B.CreateMul(B.CreateSub(B.CreateSub(len, i), c1), esz, "tail");
+  B.CreateCall(memmoveF, {at, nxt, tail});
+  B.CreateStore(B.CreateSub(len, c1), B.CreateStructGEP(sTy, self, 1));
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRetVoid();
+}
+
+// buchar_list_extend(i8* arr, i8* other) -> void — bulk append other's elements.
+static void defineBucharListExtendBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_extend");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memcpyF   = getOrCreateMemcpy(M, C);
+  auto* reserveFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, i64Ty}, false);
+  auto* reserveF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_reserve", reserveFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self  = W->getArg(0);
+  auto* other = W->getArg(1);
+  auto* len   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* esz   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* olen  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, other, 1), "olen");
+  auto* odata = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, other, 0), "odata");
+  auto* total = B.CreateAdd(len, olen, "total");
+  B.CreateCall(reserveF, {self, total});
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* dst  = B.CreateGEP(i8Ty, data, {B.CreateMul(len, esz)}, "dst");
+  B.CreateCall(memcpyF, {dst, odata, B.CreateMul(olen, esz)});
+  B.CreateStore(total, B.CreateStructGEP(sTy, self, 1));
+  B.CreateRetVoid();
+}
+
+// buchar_list_reverse(i8* arr) -> void — in-place element reversal.
+static void defineBucharListReverseBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_reverse");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* freeF   = getOrCreateFree(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* tmp  = B.CreateCall(mallocF, {esz}, "tmp");
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  auto* j = B.CreateSub(B.CreateSub(len, i), c1, "j");   // len-1-i
+  B.CreateCondBr(B.CreateICmpSLT(i, j), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* pi = B.CreateGEP(i8Ty, data, {B.CreateMul(i, esz)}, "pi");
+  auto* pj = B.CreateGEP(i8Ty, data, {B.CreateMul(j, esz)}, "pj");
+  B.CreateCall(memcpyF, {tmp, pi, esz});
+  B.CreateCall(memcpyF, {pi, pj, esz});
+  B.CreateCall(memcpyF, {pj, tmp, esz});
+  i->addIncoming(B.CreateAdd(i, c1), bodyBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateCall(freeF, {tmp});
+  B.CreateRetVoid();
+}
+
+// buchar_list_clear(i8* arr) -> void — set len to 0 (keeps capacity/buffer).
+static void defineBucharListClearBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_clear");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* sTy = getBucharListStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateStore(llvm::ConstantInt::get(llvm::Type::getInt64Ty(C), 0),
+                B.CreateStructGEP(sTy, W->getArg(0), 1));
+  B.CreateRetVoid();
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -1684,6 +2204,27 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharDynArrayAddrBodyIfNeeded(M, 4);
   defineBucharDynArrayOobBodyIfNeeded(M);
   defineBucharDynArrayResizeNdBodyIfNeeded(M);
+
+  // BUCHAR-5-4 lists. Order matters for the materialize-if-declared pattern:
+  // callers that declare a helper on demand (append/insert/extend → reserve;
+  // addr/pop_* → oob; new → init → desc → destructor) must be emitted before
+  // that helper's own define call.
+  defineBucharListNewBodyIfNeeded(M);
+  defineBucharListInitBodyIfNeeded(M);
+  defineBucharListArcDestructorBodyIfNeeded(M);
+  defineBucharListLenBodyIfNeeded(M);
+  defineBucharListCapacityBodyIfNeeded(M);
+  defineBucharListAppendBodyIfNeeded(M);
+  defineBucharListInsertBodyIfNeeded(M);
+  defineBucharListPopLastBodyIfNeeded(M);
+  defineBucharListPopAtBodyIfNeeded(M);
+  defineBucharListRemoveBodyIfNeeded(M);
+  defineBucharListExtendBodyIfNeeded(M);
+  defineBucharListReverseBodyIfNeeded(M);
+  defineBucharListClearBodyIfNeeded(M);
+  defineBucharListAddrBodyIfNeeded(M);
+  defineBucharListReserveBodyIfNeeded(M);
+  defineBucharListOobBodyIfNeeded(M);
 }
 
 void registerBucharRuntime() {

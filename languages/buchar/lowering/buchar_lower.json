@@ -71,6 +71,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_list_construct",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_tuple_unpack",
       "kind": "stmt"
     },
@@ -657,8 +661,10 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "buchar_lower_noop",
-          "args": {}
+          "op": "buchar_lower_list_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
         }
       ]
     },

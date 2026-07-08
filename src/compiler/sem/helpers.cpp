@@ -121,7 +121,8 @@ bool isStringLike(const Type* type) {
 
 bool isArcOwning(const Type* type) {
   return type && (type->kind == TypeKind::String
-                  || type->kind == TypeKind::DynArray);
+                  || type->kind == TypeKind::DynArray
+                  || type->kind == TypeKind::List);
 }
 
 bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {

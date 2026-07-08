@@ -2055,6 +2055,50 @@
           ]
         },
         {
+          "name": "list_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ListTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_list_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "list_constructor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ListConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_list_constructor"
+              }
+            }
+          ]
+        },
+        {
           "name": "bare_array_type_reject",
           "control": "continue",
           "match": {

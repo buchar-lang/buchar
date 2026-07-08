@@ -287,7 +287,7 @@ public:
   }
 
   void exec_ListConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_list_construct(C_, node, "ARGS");
   }
 
   void exec_MemberExprASTNode(const ::bucle::ast::BaseASTNode& node) {

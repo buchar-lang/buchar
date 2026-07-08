@@ -1,6 +1,19 @@
-var lst: list[float]  = list[float]();
-var nlst: list[int]   = list[int]();
-var slst: list[string] = list[string]();
+var lst: list[int] = list[int]();
+print(lst.len);        # 0
+print(lst.capacity);   # 0
+lst.append(10);
+lst.append(20);
+lst.append(30);
+print(lst.len);        # 3
+print(lst.capacity);   # 4 (doubling growth: 0 -> 4)
+print(lst[0]);         # 10
+print(lst[1]);         # 20
+print(lst[2]);         # 30
+lst[1] = 99;
+print(lst[1]);         # 99
 
-var n: int = lst.len;
-var x: float = lst[0];
+# Declaration-driven default construction (empty list).
+var other: list[int];
+print(other.len);      # 0
+other.append(7);
+print(other[0]);       # 7

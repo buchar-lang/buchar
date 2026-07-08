@@ -63,7 +63,11 @@ enum class TypeKind {
   DynArray,
   // View: non-owning rank-1 slice into a DynArray/StaticArray's storage;
   // element type in params[0]. Never ARC-released.
-  View
+  View,
+  // List: growable 1-D collection; element type in params[0]. ARC-managed
+  // opaque pointer to a doubling-growth heap buffer (BucharList*). Distinct
+  // from Array/DynArray: no fixed shape, Python-style mutation API.
+  List
 };
 
 struct Type {

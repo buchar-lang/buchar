@@ -1,0 +1,17 @@
+# extend bulk-appends another list's elements; clear resets len (keeps capacity).
+var a: list[int];
+a.append(1);
+a.append(2);
+var b: list[int];
+b.append(3);
+b.append(4);
+b.append(5);
+a.extend(b);           # a = [1, 2, 3, 4, 5]
+print(a.len);          # 5
+print(a[2]);           # 3
+print(a[4]);           # 5
+print(b.len);          # 3 (source unchanged)
+print(a.capacity);     # 8 (grew from 4 to fit 5)
+a.clear();
+print(a.len);          # 0
+print(a.capacity);     # 8 (clear keeps the buffer)

@@ -172,6 +172,9 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::DynArray:
       // Dynamic array: ARC-managed opaque heap pointer (BucharDynArray*).
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::List:
+      // List: ARC-managed opaque heap pointer (BucharList*).
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::View:
       // Non-owning slice value: { T* data, i64 len }.
       return C.B.typeStruct("view",
@@ -225,8 +228,9 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
     const long long W = ::bucle::sem::helpers::setWordCount(ty);
     C.slots[sym] = C.B.alloca_array(C.B.typeI64(), C.B.const_i64(W));
   } else if (ty && (ty->kind == ::bucle::sem::TypeKind::String
-                    || ty->kind == ::bucle::sem::TypeKind::DynArray)) {
-    // String / dynarray slot holds an ARC-managed heap pointer (i8*);
+                    || ty->kind == ::bucle::sem::TypeKind::DynArray
+                    || ty->kind == ::bucle::sem::TypeKind::List)) {
+    // String / dynarray / list slot holds an ARC-managed heap pointer (i8*);
     // initialised to null for null-safe copy-on-assign and scope-exit release.
     Type* strPtrTy = C.B.typePtr(C.B.typeI8());
     ValueId slot = C.B.alloca_ty(strPtrTy);

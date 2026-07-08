@@ -1,0 +1,7 @@
+# list[T](e1, ..., en) constructs a list pre-populated with the given elements.
+var l: list[int] = list[int](10, 20, 30);
+print(l.len);          # 3
+print(l[0]); print(l[1]); print(l[2]);   # 10 20 30
+print(l.capacity);     # 4
+l.append(40);
+print(l[3]);           # 40

@@ -116,6 +116,12 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_list_construct") {
+    ops::impl_buchar_lower_list_construct(C, node,
+        args.value("argumentsField", "ARGS"));
+    return true;
+  }
+
   if (opName == "buchar_lower_tuple_unpack") {
     ops::impl_buchar_lower_tuple_unpack(C, node,
         args.value("targetsField", "TARGETS"),

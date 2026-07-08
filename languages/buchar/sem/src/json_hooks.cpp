@@ -1955,6 +1955,104 @@ void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy);
 }
 
+// ── BUCHAR-5-4: growable 1-D lists (`list`) ─────────────────────────────────
+
+// Whether a value of type `argTy` may be stored into a list of element type
+// `elemTy`. Unknown/Error types are permissive (no error). Structurally
+// equivalent types match; the numeric kinds are mutually compatible (BUCHAR
+// arithmetic promotes int/float), as are the exact non-numeric scalar kinds.
+static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
+                                        const ::bucle::sem::Type* elemTy) {
+    using K = ::bucle::sem::TypeKind;
+    if (!argTy || !elemTy) return true;
+    if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
+    if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
+        return true;
+    auto isNumeric = [](K k) {
+        return k == K::Integer || k == K::Real || k == K::Longword
+            || k == K::Byte || k == K::Shortint || k == K::Word;
+    };
+    if (isNumeric(argTy->kind) && isNumeric(elemTy->kind)) return true;
+    return false;
+}
+
+// Find or create the canonical List type for an element type (interned by
+// element). params[0] = element type; there is no fixed shape (runtime len/cap).
+static const ::bucle::sem::Type* ensureListType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy) {
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::List
+            && !t->params.empty() && t->params[0] == elemTy)
+            return t.get();
+    }
+    auto* t = sem.createType(::bucle::sem::TypeKind::List,
+                             "list<" + elemTy->name + ">");
+    t->params.push_back(elemTy);
+    return t;
+}
+
+// This phase supports POD/scalar element types only. An ARC-owning element type
+// (string, dynarray, nested list) would need per-element retain/release on
+// append/pop/destroy; that is deferred (mirrors the dynarray element-ARC
+// deferral and the 5-6 record ARC-string guard). Reject it with a positioned
+// SG1 diagnostic so no such construct reaches lowering. Returns true if rejected.
+static bool rejectArcElementList(::bucle::sem::SemOpState& s,
+                                 const ::bucle::sem::Type* elemTy) {
+    if (elemTy && ::bucle::sem::helpers::isArcOwning(elemTy)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "list of an ARC-managed element type ('" + elemTy->name
+            + "') is not yet supported — use a POD/scalar element type "
+              "(int, float, bool, char) in this phase");
+        return true;
+    }
+    return false;
+}
+
+// Resolve `list[T]` type.
+void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    if (rejectArcElementList(s, elemTy)) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureListType(s.sem, elemTy);
+}
+
+// Resolve the `list[T]( … )` constructor expression to a List rvalue. Any
+// positional ARGS are initial elements: each must be assignable to T.
+void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    if (rejectArcElementList(s, elemTy)) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    // Type-check initial-element arguments (ArgItemASTNode VALUE/NEXT chain).
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) {
+            auto tit = s.sem.resolvedType.find(valNode);
+            if (tit != s.sem.resolvedType.end()
+                && !buchar_list_elem_compatible(tit->second, elemTy))
+                s.sem.errors.push_back({valNode->getToken().loc, 1,
+                    "list element initializer type does not match '"
+                    + elemTy->name + "'"});
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureListType(s.sem, elemTy);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
 // Reject the retired bare `array[T]` type / constructor with a positioned SG1
 // diagnostic pointing at the replacement spellings.
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s) {
@@ -2328,6 +2426,11 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
                && !objTy->params.empty()) {
         elemTy = objTy->params[0];
         rank = 1;
+    } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::List
+               && !objTy->params.empty()) {
+        // list[T] is a 1-D collection: lst[i] is a single-index element access.
+        elemTy = objTy->params[0];
+        rank = 1;
     } else {
         return;
     }
@@ -2595,6 +2698,115 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             std::string(isView ? "view" : "dynarray")
             + " has no member '" + memberName + "'");
+        return;
+    }
+
+    // ── List members and methods (BUCHAR-5-4) ──────────────────────────────
+    if (objTy->kind == ::bucle::sem::TypeKind::List) {
+        const ::bucle::sem::Type* elemTy =
+            objTy->params.empty() ? nullptr : objTy->params[0];
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        const ::bucle::sem::Type* voidTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        auto setResult = [&](const ::bucle::sem::Type* t) {
+            s.sem.resolvedType[s.currentNode] = t;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        };
+
+        // Collect method-call arguments (ArgItemASTNode VALUE/NEXT chain).
+        std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+        {
+            const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+            s.currentNode->getField("ARGS", argsHead);
+            for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+                const ::bucle::ast::BaseASTNode* valNode = nullptr;
+                cur->getField("VALUE", valNode);
+                if (valNode) argVals.push_back(valNode);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+        }
+        const long long argc = static_cast<long long>(argVals.size());
+        auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+            -> const ::bucle::sem::Type* {
+            auto it = s.sem.resolvedType.find(n);
+            return it != s.sem.resolvedType.end() ? it->second : nullptr;
+        };
+        auto requireInt = [&](const ::bucle::ast::BaseASTNode* n) {
+            const auto* t = typeOf(n);
+            if (t && t->kind != ::bucle::sem::TypeKind::Integer
+                  && t->kind != ::bucle::sem::TypeKind::Longword)
+                s.sem.errors.push_back({n->getToken().loc, 1,
+                    "list index argument must be an integer"});
+        };
+        auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
+            if (!buchar_list_elem_compatible(typeOf(n), elemTy))
+                s.sem.errors.push_back({n->getToken().loc, 1,
+                    "list element argument type does not match '"
+                    + (elemTy ? elemTy->name : std::string("?")) + "'"});
+        };
+        auto arityError = [&](const std::string& form) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "list ." + memberName + " expects " + form
+                + " but got " + std::to_string(argc) + " argument(s)");
+        };
+
+        // Inspection properties: .len and .capacity (no arguments).
+        if (memberName == "len" || memberName == "capacity") {
+            setResult(intTy);
+            return;
+        }
+        if (memberName == "append") {              // .append(x)
+            if (argc != 1) arityError("1 argument (the element)");
+            else requireElem(argVals[0]);
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "insert") {              // .insert(i, x)
+            if (argc != 2) arityError("2 arguments (index, element)");
+            else { requireInt(argVals[0]); requireElem(argVals[1]); }
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "pop") {                 // .pop() or .pop(i) → T
+            if (argc == 1) requireInt(argVals[0]);
+            else if (argc != 0) arityError("0 or 1 argument");
+            setResult(elemTy ? elemTy
+                : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error"));
+            return;
+        }
+        if (memberName == "remove") {              // .remove(x)
+            if (argc != 1) arityError("1 argument (the element)");
+            else requireElem(argVals[0]);
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "extend") {              // .extend(other: list[T])
+            if (argc != 1) {
+                arityError("1 argument (another list)");
+            } else {
+                const auto* ot = typeOf(argVals[0]);
+                if (ot && !(ot->kind == ::bucle::sem::TypeKind::List
+                            && !ot->params.empty()
+                            && ::bucle::sem::helpers::areTypesStructurallyEquivalent(
+                                   ot->params[0], elemTy)))
+                    s.sem.errors.push_back({argVals[0]->getToken().loc, 1,
+                        "list .extend argument must be a list of the same "
+                        "element type"});
+            }
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "reverse" || memberName == "clear") {  // .reverse()/.clear()
+            if (argc != 0) arityError("no arguments");
+            setResult(voidTy);
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "list has no member '" + memberName + "'");
         return;
     }
 
@@ -4108,6 +4320,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_type",
         &hook_buchar_resolve_view_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_list_type",
+        &hook_buchar_resolve_list_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_list_constructor",
+        &hook_buchar_resolve_list_constructor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_reject_bare_array",
         &hook_buchar_reject_bare_array);

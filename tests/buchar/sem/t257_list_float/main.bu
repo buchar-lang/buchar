@@ -1,0 +1,12 @@
+# f64 element list (exercises non-integer element size and value round-trip).
+var l: list[float];
+l.append(1.5);
+l.append(2.5);
+l.append(3.0);
+print(l.len);              # 3
+print(l[0]);               # 1.5
+print(l[1]);               # 2.5
+print(l[2]);               # 3
+print(l[0] + l[1] + l[2]); # 7
+l[0] = 10.25;
+print(l[0]);               # 10.25
