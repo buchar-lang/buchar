@@ -1,3 +1,9 @@
+# LISTCONSISTENCYFIX intent note: `rows` stores each array element inline BY
+# VALUE, so `append(a)`/`append(b)` copy the array bytes into the list's own
+# slots. The list elements are independent copies, NOT aliases of `a`/`b` (the
+# earlier pointer-based model). The printed output is unchanged because every
+# read/mutation here goes through the list element; t271 proves independence by
+# mutating the source after the append.
 var a: array[int, 2] = [1, 2];
 var b: array[int, 2] = [3, 4];
 var rows: list[array[int, 2]];

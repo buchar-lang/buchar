@@ -1,0 +1,21 @@
+# A tuple element of a list is stored inline and consumed by value: both a
+# subscript read (`x, y = lst[i]`) and a pop (`px, py = lst.pop()`) destructure
+# the inline tuple element correctly.
+var lst: list[tuple[int, int]];
+var t: tuple[int, int] = (1, 2);
+var u: tuple[int, int] = (3, 4);
+lst.append(t);
+lst.append(u);
+
+var x: int = 0;
+var y: int = 0;
+x, y = lst[0];                 # subscript unpack
+print(x);                      # 1
+print(y);                      # 2
+
+var px: int = 0;
+var py: int = 0;
+px, py = lst.pop();            # pop unpack — removes (3, 4)
+print(px);                     # 3
+print(py);                     # 4
+print(lst.len);                # 1

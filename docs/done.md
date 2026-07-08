@@ -1,5 +1,150 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/AGGREGATEVALUECOPY — static-array copy-by-value + fixed-string list elements
+
+**Commit:** (pending, 2026-07-08)
+
+**Summary:**
+
+Closed the two aggregate-materialisation gaps LISTCONSISTENCYFIX surfaced (records
+and tuples already worked; this brings static arrays and fixed strings to parity).
+Both were confirmed by probe before the fix and are covered by new tests.
+
+**Phase A — whole static-array copy-by-value.** `var b: array[T,n] = a`, the
+statement `b = a`, and `var popped: array[T,n] = rows.pop()` were all broken:
+`bir_type(StaticArray)` decays to a pointer, so `impl_copy_aggregate` declined it
+and the fallback stored a pointer as a scalar into `slot[0]` (garbage; the rest of
+the buffer uninitialised).
+
+- **BUCHAR var-decl** (`impl_buchar_lower_value_decl`, language-local): before the
+  array-literal flatten path, a non-literal RHS resolving to a StaticArray now
+  bulk-copies its inline `[total x elem]` buffer from the source address
+  (`C.addr` else `C.val`; a static-array value *is* its base address, and
+  pop/subscript expose it) via `sem_to_bir_inline` sizing + `memcpy`.
+- **Statement assignment** (core `impl_lower_assign`, Tier A — BUCHAR
+  `AssignmentASTNode` → `lower_assign`): a StaticArray store now bulk-copies the
+  inline buffer from the resolved source address (`C.addr` → source symbol slot →
+  `C.val`) before the declining `impl_copy_aggregate`/scalar-store fallback. Fires
+  only when a source address is resolvable, so an array-literal / unresolved
+  source falls through to existing behavior. Generic — Pascal-style value-copy
+  semantics; **PASCALLI `run_sem.py` unaffected** (no PASCALLI fixture does
+  whole-array assignment; its arrays are not `TypeKind::StaticArray`).
+- Grouped static-array decls (`impl_buchar_lower_grouped_value_decl` allocates a
+  pointer-sized slot for a StaticArray) remain separately mis-allocated and out of
+  scope (no fixture).
+
+**Phase B — fixed strings as list elements.** `list[string[N]]` append/insert/ctor
+stored a fixed string with a plain `store_ty` (as if an SSA struct) → garbage even
+for append+read. The element copy into the inline slot is now fixed-string-aware:
+`elemArgToPtr` (append/insert/remove) and the `list[T](…)` ctor loop call
+`impl_initialize_fixed_string` (checked copy: literal / fixed-string / ARC source)
+into the inline temp. pop/subscript already expose the element address, so
+`var s: string[N] = lst.pop()` and `lst[i]` materialise through the existing
+FixedString branch in `impl_buchar_lower_value_decl` once the stored bytes are
+valid (verified, not re-plumbed).
+
+**Discipline:** implementation-only in existing op bodies — no new op, no
+`lower.json`/runtime change, no regeneration; both pipelines share the bodies, so
+parity holds by construction (P6).
+
+**Tests** (`tests/buchar/sem/`): `t277_static_array_value_copy` (decl + statement
+copy, both independent of the source), `t278_list_array_pop_materialize`
+(`var popped = rows.pop()` reads the whole element; remaining intact),
+`t279_list_fixed_string_element` (append/len/index-read/pop-materialise). Full
+BUCHAR `run_compile.py` green (dynamic == hardcoded) and PASCALLI `run_sem.py`
+green (core change).
+
+## BUCHAR/LISTCONSISTENCYFIX — uniform inline-by-value `list` element storage
+
+**Commit:** (pending, 2026-07-08)
+
+**Summary:**
+
+Made `list` element storage uniformly **inline by value**, matching `dynarray`
+and records and closing a latent use-after-scope hazard. Previously element
+storage was inconsistent by type: a record element was stored inline
+(`elemSize = sizeof(struct)`) but a static-array element was stored **by
+pointer** (`sem_to_bir(StaticArray)` decays to a pointer), so
+`list[array[T,n]].append(a)` copied `a`'s *base pointer* — the list element
+aliased the caller's stack variable and dangled once it left scope. t262 only
+"passed" because `a`/`b` outlived the reads. `dynarray` already stored elements
+inline; the list now matches.
+
+**Decision gate resolved: inline-by-value** (over keep-by-reference), chosen by
+the developer — it removes the dangling-alias hazard, gives the list clear
+ownership of its element bytes (freed en masse with the list), and unifies the
+layout with `dynarray`. The primary win is correctness/ownership, not leak count
+(static-array elements are stack values, not heap objects); a secondary win is
+cheaper memory management for POD/aggregate elements (one contiguous buffer, no
+per-element indirection). Trade-off accepted: `append` now `memcpy`s the
+aggregate bytes rather than copying an 8-byte pointer.
+
+**Implementation (all in hand-written impl bodies in
+`languages/buchar/lowering/src/lower_ops.cpp` — no new op, no `lower.json`
+change, no runtime-signature change, no regeneration; both pipelines call the
+same bodies, so parity holds by construction, P6). The `buchar_list_*` runtime
+is byte-generic (memcpy of `elemSize`), so no runtime edit was needed.**
+
+The fix is uniform across every element-touching op — half-migrating would turn
+the dangling read into a stack overflow once `buchar_list_new` is sized inline:
+
+- `emit_list_default_alloc` — element size via `sem_to_bir_inline` (a
+  static-array element gets its `[n x T]` size, not a pointer size).
+- List `append`/`insert`/`remove` (`elemArgToPtr`) and the `list[T](…)`
+  constructor loop — allocate the element temp with the inline type and store
+  the element by value: a static-array element bulk-copies its inline buffer via
+  `memcpy` (done locally, because core `impl_copy_aggregate` deliberately
+  declines `StaticArray` — its value type decays to a pointer — mirroring the
+  tuple/dynarray inline path); record/tuple/fixed-string use
+  `impl_copy_aggregate`; scalars SSA-store.
+- List `pop` — inline-sized temp (a pointer-sized temp would overflow when the
+  runtime copies `elemSize` inline bytes); an inline-aggregate element is
+  returned by address, scalars load.
+- List subscript (`lst[i]`) — an inline-aggregate element (static
+  array/record/tuple/fixed string, via `is_inline_aggregate_elem`) exposes its
+  slot **address** so a chained subscript/member access GEPs into it, matching
+  the dynarray branch; scalars load by value.
+
+**Tuple-unpack address consumption (found while writing the aggregate-element
+read-back tests).** Exposing a tuple element by address (above) regressed
+`x, y = lst[i]` / `px, py = lst.pop()`: `impl_buchar_lower_tuple_unpack` read
+`C.val` as a struct *value*, so an address was misinterpreted. Fix: the unpack
+now prefers the source's exposed `C.addr` (a subscript/pop/member of an inline
+aggregate) and only materialises a temp from `C.val` when no address is present.
+This makes a tuple element behave like a record element (address-exposed;
+whole-value var-init still flows through `impl_copy_aggregate`), keeps
+`is_inline_aggregate_elem` uniform, and also fixes the same latent
+dynarray-of-tuple unpack case. Existing tuple tests (t37–t40, t265–t270)
+unaffected.
+
+**Semantics shift recorded in the goldens:** t262's element is now an
+independent inline copy rather than an alias, but its printed output is unchanged
+(every read/mutation goes through the list element) — an intent note was added
+to `t262_list_static_array_element_assign/main.bu`.
+
+**Tests** (`tests/buchar/sem/`): `t271_list_array_element_independent_copy`
+proves independence — after `rows.append(a)`, mutating the source `a` does not
+change the stored element (prints `1, 2, 99, 88`; the old pointer model would
+have printed `99, 88, 99, 88`). A follow-up series verifies aggregate-element
+read-back through the address-exposure path: `t272_list_record_pop` (pop returns
+a record, fields read after removal, remaining element intact),
+`t273_list_record_read_independent` (whole-record subscript read is an
+independent copy), `t274_list_record_pop_at` (`pop(i)` + remaining order),
+`t275_list_tuple_element_unpack` (tuple element destructured via both subscript
+and pop), `t276_list_array_pop_index` (array element list: `pop()` shrink +
+index read/mutate of remaining). Full `run_compile.py` green with dynamic ==
+hardcoded on every case (t47, t253–t264, t271–t276 included).
+
+**Follow-up gap — RESOLVED by BUCHAR/AGGREGATEVALUECOPY (above, same day).**
+Materialising a *whole* static-array or fixed-string element out of a list into a
+fresh variable (`var popped: array[int,2] = rows.pop()`, `var s: string[8] =
+names.pop()`) did not copy correctly: static-array copy stored a decayed pointer,
+and fixed-string list append used a plain `store_ty`. AGGREGATEVALUECOPY added the
+inline-buffer copy for static arrays (BUCHAR var-decl + core assign) and the
+checked fixed-string copy for list elements. Records and tuples already worked via
+`impl_copy_aggregate` / the unpack fix above. The in-list operations
+(store/mutate/index-read/independence) were correct throughout.
+
 ## BUCHAR/TUPLELITERALTYPING — expected-type propagation into tuple literals
 
 **Commit:** (pending, 2026-07-08)

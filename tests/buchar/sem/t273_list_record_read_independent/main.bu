@@ -1,0 +1,16 @@
+# Reading a whole record element out of a list (subscript, whole-aggregate copy)
+# yields an INDEPENDENT copy: mutating the copy must not change the list element.
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+var pts: list[Point];
+pts.append(Point(x=1.0, y=2.0));
+pts.append(Point(x=3.0, y=4.0));
+var q: Point = pts[0];         # whole-element read
+print(q.x);                    # 1
+print(q.y);                    # 2
+q.x = 99.0;                    # mutate the copy
+print(pts[0].x);               # 1  (list element unchanged — independent copy)
+print(q.x);                    # 99

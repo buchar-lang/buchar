@@ -1,0 +1,17 @@
+# AGGREGATEVALUECOPY Phase A: a whole static array is copied BY VALUE both in a
+# declaration (`var b = a`) and in a statement assignment (`c = a`). The copies
+# are independent — mutating a copy must not change the source.
+var a: array[int, 2] = [1, 2];
+
+var b: array[int, 2] = a;      # declaration copy
+print(b[0]);                   # 1
+print(b[1]);                   # 2
+b[0] = 99;                     # mutate the copy
+print(a[0]);                   # 1  (source unchanged)
+
+var c: array[int, 2] = [0, 0];
+c = a;                         # statement assignment copy
+print(c[0]);                   # 1
+print(c[1]);                   # 2
+c[1] = 77;                     # mutate the copy
+print(a[1]);                   # 2  (source unchanged)

@@ -1,0 +1,17 @@
+# LISTCONSISTENCYFIX / aggregate-element read-back: pop() returns an inline
+# record element by address; its fields are read after removal, and the
+# remaining element stays intact.
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+var pts: list[Point];
+pts.append(Point(x=1.0, y=2.0));
+pts.append(Point(x=3.0, y=4.0));
+var p: Point = pts.pop();      # pops (3, 4)
+print(p.x);                    # 3
+print(p.y);                    # 4
+print(pts.len);                # 1
+print(pts[0].x);               # 1  (remaining element intact)
+print(pts[0].y);               # 2

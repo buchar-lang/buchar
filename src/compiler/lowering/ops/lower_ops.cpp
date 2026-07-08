@@ -2021,6 +2021,30 @@ void impl_lower_assign(LoweringContext& C,
                                    fixedInitLiteralFn, fixedCopyFn, arcToFixedFn))
     return;
 
+  // AGGREGATEVALUECOPY: whole static-array assignment (`b = a`). bir_type of a
+  // StaticArray decays to a pointer, so impl_copy_aggregate declines it and the
+  // scalar store below would write a pointer into the destination buffer. Bulk-
+  // copy the inline [total x elem] buffer from the source's address instead.
+  // Only fires when a source address is resolvable (a static-array lvalue or an
+  // address-exposed aggregate rvalue); an array literal / unresolved source
+  // falls through to the existing behavior. Generic Tier A — any language with
+  // StaticArray value semantics benefits.
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+    ValueId srcAddr = kNoValue;
+    auto ait = C.addr.find(rhsNode);
+    if (ait != C.addr.end()) srcAddr = ait->second;
+    if (srcAddr == kNoValue) {
+      const auto* srcSym = resolved_symbol(C, rhsNode);
+      if (srcSym) srcAddr = slot_for(C, srcSym);
+    }
+    if (srcAddr == kNoValue && C.val.count(rhsNode))
+      srcAddr = C.val[rhsNode];
+    if (srcAddr != kNoValue && srcAddr != addrV) {
+      C.B.memcpy(addrV, srcAddr, C.B.size_of_ty(bir_type_inline(C, storeSemTy)));
+      return;
+    }
+  }
+
   // DG-FS6-A: trivially-copyable inline aggregate (record/tuple/static array)
   // assignment is a single bulk MemCopy from the source's storage.
   if (impl_copy_aggregate(C, storeSemTy, addrV, rhsNode))

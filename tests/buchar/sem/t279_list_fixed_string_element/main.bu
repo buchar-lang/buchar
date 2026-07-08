@@ -1,0 +1,15 @@
+# AGGREGATEVALUECOPY Phase B: a list of fixed strings stores each element inline
+# via a checked fixed-string copy; elements are read by index, and pop()
+# materialises a whole fixed-string element into a fresh variable.
+var names: list[string[8]];
+var n1: string[8] = "abc";
+var n2: string[8] = "wxyz";
+names.append(n1);
+names.append(n2);
+print(names.len);              # 2
+print(names[0]);               # abc
+print(names[1]);               # wxyz
+var got: string[8] = names.pop();   # pops "wxyz"
+print(got);                    # wxyz
+print(names.len);              # 1
+print(names[0]);               # abc

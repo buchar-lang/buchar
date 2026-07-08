@@ -778,9 +778,39 @@ void impl_buchar_lower_value_decl(
                                           C.allocaInsertIdx);
     C.slots[sym] = slot;
 
+    const auto* valNode = child_field(node, valueField);
+
+    // Whole static-array copy-by-value (AGGREGATEVALUECOPY): when the RHS is not
+    // an array literal but resolves to a StaticArray (an identifier/field/element,
+    // or an aggregate rvalue such as `list.pop()`/`lst[i]`), bulk-copy its inline
+    // [total x elem] buffer from the source address. A static-array value IS its
+    // base address (pop/subscript expose it via C.addr). Without this the RHS
+    // falls into the per-leaf path below and a decayed pointer is mis-stored as a
+    // scalar into slot[0]. The array-literal case keeps the flatten path.
+    if (valNode && C.lowerExprCallback) {
+      std::string vtn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), vtn);
+      const bool isArrayLiteral = vtn.find("ArrayLiteralASTNode") != std::string::npos;
+      const ::bucle::sem::Type* rhsTy =
+          C.S->resolvedType.count(valNode) ? C.S->resolvedType.at(valNode) : nullptr;
+      if (!isArrayLiteral && rhsTy
+          && rhsTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+        C.lowerExprCallback(valNode);
+        ValueId srcAddr = kNoValue;
+        auto ait = C.addr.find(valNode);
+        if (ait != C.addr.end()) srcAddr = ait->second;
+        if (srcAddr == kNoValue) {
+          auto vit = C.val.find(valNode);
+          if (vit != C.val.end()) srcAddr = vit->second;
+        }
+        if (srcAddr != kNoValue && srcAddr != slot)
+          C.B.memcpy(slot, srcAddr, C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+        return;
+      }
+    }
+
     // If there is an ArrayLiteralASTNode initializer, flatten it and store
     // each leaf element at the corresponding row-major GEP offset.
-    const auto* valNode = child_field(node, valueField);
     if (valNode && C.lowerExprCallback) {
       // Collect all scalar leaf expressions in row-major order.
       std::vector<const ::bucle::ast::BaseASTNode*> leafExprs;
@@ -1323,11 +1353,8 @@ void impl_buchar_lower_tuple_unpack(
   const auto* valueNode = child_field(node, valueField);
   if (!valueNode) return;
 
-  // Lower the VALUE expression — produces a struct value in C.val.
+  // Lower the VALUE expression.
   if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
-  auto vit = C.val.find(valueNode);
-  if (vit == C.val.end() || vit->second == kNoValue) return;
-  ValueId structVal = vit->second;
 
   // Determine the tuple type.
   const ::bucle::sem::Type* semTy = nullptr;
@@ -1338,10 +1365,24 @@ void impl_buchar_lower_tuple_unpack(
   if (!semTy || semTy->kind != ::bucle::sem::TypeKind::Tuple) return;
   ::bucle::bir::Type* tupleBirTy = sem_to_bir(C, semTy);
 
-  // Alloca a temporary to hold the struct value for field extraction.
-  ValueId tmpPtr = C.B.alloca_ty_hoisted(
-      tupleBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
-  C.B.store_ty(tupleBirTy, tmpPtr, structVal);
+  // The source tuple may be exposed either BY ADDRESS (a subscript/pop/member of
+  // an inline-aggregate element stores the element address in C.addr — see
+  // is_inline_aggregate_elem) or BY VALUE (a struct SSA, e.g. a plain tuple
+  // variable or a function-return value). Prefer the address so an in-place
+  // inline tuple element unpacks directly; otherwise materialise the struct
+  // value into a temp. (LISTCONSISTENCYFIX: without this, a list/dynarray tuple
+  // element — now address-exposed — would be misread as a struct value.)
+  ValueId tmpPtr = kNoValue;
+  auto ait = C.addr.find(valueNode);
+  if (ait != C.addr.end() && ait->second != kNoValue) {
+    tmpPtr = ait->second;
+  } else {
+    auto vit = C.val.find(valueNode);
+    if (vit == C.val.end() || vit->second == kNoValue) return;
+    tmpPtr = C.B.alloca_ty_hoisted(
+        tupleBirTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+    C.B.store_ty(tupleBirTy, tmpPtr, vit->second);
+  }
 
   // Extract each element and store into the target's slot.
   const auto* head = child_field(node, targetsField);
@@ -1572,21 +1613,56 @@ void impl_buchar_lower_member_expr(
     const ::bucle::sem::Type* elemSemTy =
         arrTy->params.empty() ? nullptr : arrTy->params[0];
     ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+    // Inline storage type for element temps/slots (LISTCONSISTENCYFIX): a list
+    // owns its element bytes, so a static-array element is stored by value as
+    // its [n x T] buffer, not a decayed pointer. Identical to elemBir for
+    // scalars/records/tuples/strings.
+    ::bucle::bir::Type* elemInlineBir =
+        elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
     ValueId lst = load_dynarray_ptr(C, objNode);   // generic ARC-pointer load
     if (lst == kNoValue) return;
     const auto args = collect_sequence_items(child_field(node, "ARGS"));
 
-    // Lower an element-valued argument into a fresh temp slot and return its
-    // address (i8*). Handles scalars (SSA store) and POD aggregates (bulk copy).
+    // Lower an element-valued argument into a fresh inline temp slot and return
+    // its address (i8*). Stores the element BY VALUE so the list owns its bytes:
+    //   • fixed string — checked fixed-string copy into the inline slot
+    //     (AGGREGATEVALUECOPY: a fixed string is not an SSA struct, so a plain
+    //     store_ty would write garbage);
+    //   • static array — bulk-copy the inline [n x T] buffer from its base
+    //     address (impl_copy_aggregate declines a StaticArray because its value
+    //     type decays to a pointer — mirror the dynarray/tuple inline copy);
+    //   • record/tuple — impl_copy_aggregate bulk copy;
+    //   • scalar — SSA store.
     auto elemArgToPtr = [&](const ::bucle::ast::BaseASTNode* argN) -> ValueId {
       if (C.lowerExprCallback) C.lowerExprCallback(argN);
-      ValueId tmp = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
+      ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
+                                          &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
+      if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+        ::bucle::lower::ops::impl_initialize_fixed_string(
+            C, tmp, elemSemTy, argN,
+            "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+            "buchar_fixed_string_from_arc");
+        return tmp;
+      }
+      if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+          && !elemSemTy->params.empty()) {
+        ValueId srcAddr = kNoValue;
+        auto ait = C.addr.find(argN);
+        if (ait != C.addr.end()) srcAddr = ait->second;
+        if (srcAddr == kNoValue) {
+          auto vit = C.val.find(argN);
+          if (vit != C.val.end()) srcAddr = vit->second;
+        }
+        if (srcAddr != kNoValue)
+          C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
+        return tmp;
+      }
       if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN))
         return tmp;
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
-        C.B.store_ty(elemBir, tmp, vit->second);
+        C.B.store_ty(elemInlineBir, tmp, vit->second);
       return tmp;
     };
     // Lower an integer-valued argument to its i64 SSA value.
@@ -1618,7 +1694,11 @@ void impl_buchar_lower_member_expr(
       return;
     }
     if (memberName == "pop") {
-      ValueId tmp = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
+      // The runtime copies elemSize (inline) bytes into the temp, so the temp
+      // must be inline-sized (LISTCONSISTENCYFIX) — a pointer-sized temp would
+      // overflow for a static-array element.
+      ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
+                                          &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
       if (args.empty()) {
         dynarray_rt_call(C, "buchar_list_pop_last", voidTy, {ptrTy, ptrTy},
@@ -1630,7 +1710,12 @@ void impl_buchar_lower_member_expr(
                          {lst, iv, tmp});
       }
       C.addr[&node] = tmp;
-      C.val[&node]  = C.B.load_ty(elemBir, tmp);
+      // An inline-aggregate element (static array/record/tuple/fixed string) is
+      // returned by address (the temp holds its inline bytes); scalars load.
+      if (is_inline_aggregate_elem(elemSemTy))
+        C.val[&node] = tmp;
+      else
+        C.val[&node] = C.B.load_ty(elemBir, tmp);
       return;
     }
     if (memberName == "remove" && args.size() == 1) {
@@ -2477,7 +2562,12 @@ static ValueId emit_list_default_alloc(Context& C,
       semTy->params.empty() ? nullptr : semTy->params[0];
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  // Inline element sizing (LISTCONSISTENCYFIX): a list stores each element BY
+  // VALUE in its slot buffer, so a static-array element occupies its inline
+  // [n x T] size, not a decayed pointer — mirroring dynarray/record layout.
+  // Identical to sem_to_bir for scalars/records/tuples/strings.
+  ::bucle::bir::Type* elemBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   ValueId elemSize = C.B.size_of_ty(elemBir);
   return dynarray_rt_call(C, "buchar_list_new", ptrTy, {i64Ty}, {elemSize});
 }
@@ -2503,17 +2593,41 @@ void impl_buchar_lower_list_construct(
 
   const ::bucle::sem::Type* elemSemTy =
       semTy->params.empty() ? nullptr : semTy->params[0];
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  // Inline element storage (LISTCONSISTENCYFIX): see emit_list_default_alloc.
+  ::bucle::bir::Type* elemInlineBir =
+      elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* voidTy = C.B.typeVoid();
   for (const auto* argN : collect_sequence_items(child_field(node, argumentsField))) {
     if (C.lowerExprCallback) C.lowerExprCallback(argN);
-    ValueId tmp = C.B.alloca_ty_hoisted(elemBir, &C.currentFn->blocks.front(),
+    ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
+                                        &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
-    if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN)) {
+    // Store the initializer element BY VALUE: a fixed string does a checked
+    // fixed-string copy into the inline slot (AGGREGATEVALUECOPY); a static
+    // array bulk-copies its inline [n x T] buffer (impl_copy_aggregate declines
+    // a StaticArray, whose value type decays to a pointer); record/tuple use the
+    // bulk-copy helper; scalars SSA-store.
+    if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+      ::bucle::lower::ops::impl_initialize_fixed_string(
+          C, tmp, elemSemTy, argN,
+          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+          "buchar_fixed_string_from_arc");
+    } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+        && !elemSemTy->params.empty()) {
+      ValueId srcAddr = kNoValue;
+      auto ait = C.addr.find(argN);
+      if (ait != C.addr.end()) srcAddr = ait->second;
+      if (srcAddr == kNoValue) {
+        auto vit = C.val.find(argN);
+        if (vit != C.val.end()) srcAddr = vit->second;
+      }
+      if (srcAddr != kNoValue)
+        C.B.memcpy(tmp, srcAddr, C.B.size_of_ty(elemInlineBir));
+    } else if (!::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, tmp, argN)) {
       auto vit = C.val.find(argN);
       if (vit != C.val.end() && vit->second != kNoValue)
-        C.B.store_ty(elemBir, tmp, vit->second);
+        C.B.store_ty(elemInlineBir, tmp, vit->second);
     }
     dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, tmp});
   }
@@ -2609,7 +2723,11 @@ void impl_buchar_lower_subscript(
     ValueId elemAddr = dynarray_rt_call(C, "buchar_list_addr", ptrTy,
                                         {ptrTy, i64Ty}, {lst, iit->second});
     C.addr[&node] = elemAddr;
-    if (elemSemTy->kind == ::bucle::sem::TypeKind::FixedString)
+    // Inline-aggregate elements (static array/record/tuple/fixed string) are
+    // stored by value in the slot: expose the address so a chained subscript /
+    // member access GEPs into it. Scalars load by value. (LISTCONSISTENCYFIX —
+    // matches the dynarray branch above.)
+    if (is_inline_aggregate_elem(elemSemTy))
       C.val[&node] = elemAddr;
     else
       C.val[&node] = C.B.load_ty(elemBir, elemAddr);

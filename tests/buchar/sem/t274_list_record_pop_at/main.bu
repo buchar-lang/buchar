@@ -1,0 +1,17 @@
+# pop(i) removes and returns the record element at an index; the remaining
+# elements shift down and keep their values.
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+
+var pts: list[Point];
+pts.append(Point(x=1.0, y=2.0));
+pts.append(Point(x=3.0, y=4.0));
+pts.append(Point(x=5.0, y=6.0));
+var p: Point = pts.pop(0);     # pops (1, 2)
+print(p.x);                    # 1
+print(p.y);                    # 2
+print(pts.len);                # 2
+print(pts[0].x);               # 3
+print(pts[1].x);               # 5

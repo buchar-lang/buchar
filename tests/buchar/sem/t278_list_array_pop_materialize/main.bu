@@ -1,0 +1,14 @@
+# AGGREGATEVALUECOPY Phase A: popping a static-array element materialises the
+# whole element into a fresh variable (inline buffer copy), and the remaining
+# element stays intact.
+var a: array[int, 2] = [1, 2];
+var b: array[int, 2] = [3, 4];
+var rows: list[array[int, 2]];
+rows.append(a);
+rows.append(b);
+var popped: array[int, 2] = rows.pop();   # pops (3, 4)
+print(popped[0]);              # 3
+print(popped[1]);              # 4
+print(rows.len);               # 1
+print(rows[0][0]);             # 1  (remaining element intact)
+print(rows[0][1]);             # 2

@@ -1,0 +1,12 @@
+# LISTCONSISTENCYFIX: a list stores each element inline BY VALUE, so appending a
+# static array copies its bytes into the list's own slot. Mutating the source
+# array after the append must NOT change the stored element (no dangling alias).
+var a: array[int, 2] = [1, 2];
+var rows: list[array[int, 2]];
+rows.append(a);
+a[0] = 99;               # mutate the source AFTER append
+a[1] = 88;
+print(rows[0][0]);       # 1  — independent copy, unaffected by the mutation
+print(rows[0][1]);       # 2
+print(a[0]);             # 99 — the source itself did change
+print(a[1]);             # 88
