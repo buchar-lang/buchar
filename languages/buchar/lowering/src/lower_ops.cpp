@@ -151,6 +151,36 @@ static std::vector<const ::bucle::ast::BaseASTNode*> collect_sequence_items(
   return items;
 }
 
+// ── BUCHAR-5-3 dynarray lowering helpers ─────────────────────────────────────
+// Emit a call to a `buchar_dynarray_*` runtime helper, declaring it lazily.
+static ValueId dynarray_rt_call(Context& C, const std::string& name,
+                                ::bucle::bir::Type* retTy,
+                                const std::vector<::bucle::bir::Type*>& paramTys,
+                                const std::vector<ValueId>& args) {
+  ::bucle::bir::Function* fn = find_function(C.M, name);
+  if (!fn) fn = &C.B.createFunction(name, C.B.typeFnV(retTy, paramTys));
+  return C.B.call_v(*fn, args, retTy);
+}
+
+// Load the ARC-managed dynarray pointer (i8*) referenced by an object node.
+// A named binding loads its slot (the slot holds the pointer value); a nested
+// expression uses the value it already lowered to.
+static ValueId load_dynarray_ptr(Context& C, const ::bucle::ast::BaseASTNode* objNode) {
+  if (!C.S || !objNode) return kNoValue;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ::bucle::sem::Symbol* sym = nullptr;
+  auto sit = C.S->resolvedSymbol.find(objNode);
+  if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
+  if (sym && C.slots.count(sym))
+    return C.B.load_ty(ptrTy, C.slots.at(sym));
+  auto vit = C.val.find(objNode);
+  if ((vit == C.val.end() || vit->second == kNoValue) && C.lowerExprCallback) {
+    C.lowerExprCallback(objNode);
+    vit = C.val.find(objNode);
+  }
+  return (vit != C.val.end()) ? vit->second : kNoValue;
+}
+
 static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& typeName) {
   std::string tn;
   ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n.nodeTypeId(), tn);
@@ -170,6 +200,10 @@ static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
          typeName.find("NumberLiteralASTNode")   != std::string::npos ||
          typeName.find("BoolLiteralASTNode")     != std::string::npos ||
          typeName.find("StringLiteralASTNode")   != std::string::npos ||
+         // MemberExprASTNode covers dynarray/list method-call statements such as
+         // `a.append(x);`; SubscriptASTNode a bare `a[i];` expression statement.
+         typeName.find("MemberExprASTNode")      != std::string::npos ||
+         typeName.find("SubscriptASTNode")       != std::string::npos ||
          typeName.find("IdentifierASTNode")      != std::string::npos;
 }
 
@@ -651,6 +685,11 @@ void impl_buchar_lower_program(
   C.currentFn = nullptr;
 }
 
+// Declaration-driven default allocation of a dynarray (defined below in this
+// namespace; used by the value-declaration lowering).
+static ValueId emit_dynarray_default_alloc(Context& C,
+                                           const ::bucle::sem::Type* semTy);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_value_decl
 // ─────────────────────────────────────────────────────────────────────────────
@@ -746,6 +785,19 @@ void impl_buchar_lower_value_decl(
         }
       }
     }
+    return;
+  }
+
+  // DynArray: declaration-driven default-zero heap allocation. There is no
+  // call-style constructor (mirrors static-array default init); the slot holds
+  // the ARC-managed pointer and scope exit releases it via isArcOwning.
+  if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
+    ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+                                          C.allocaInsertIdx);
+    C.slots[sym] = slot;
+    ValueId arr = emit_dynarray_default_alloc(C, semType);
+    if (arr == kNoValue) arr = C.B.ptr_null(birType);
+    C.B.store_ty(birType, slot, arr);
     return;
   }
 
@@ -1281,6 +1333,57 @@ void impl_buchar_lower_member_expr(
       C.val[&node] = fieldPtr;
     else
       C.val[&node] = C.B.load_ty(fieldBirTy, fieldPtr);
+    return;
+  }
+
+  // ── DynArray / View members and methods (BUCHAR-5-3) ───────────────────
+  if (arrTy && (arrTy->kind == ::bucle::sem::TypeKind::DynArray
+                || arrTy->kind == ::bucle::sem::TypeKind::View)) {
+    auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty  = C.B.typeI64();
+    auto* voidTy = C.B.typeVoid();
+    ValueId arr = load_dynarray_ptr(C, objNode);
+    if (arr == kNoValue) return;
+    const auto args = collect_sequence_items(child_field(node, "ARGS"));
+
+    // Inspection API mirrors `array`: .rank (compile-time) and .dimensions(i)
+    // (current runtime extent of axis i).
+    if (memberName == "rank") {
+      const long long rank =
+          (arrTy->kind == ::bucle::sem::TypeKind::DynArray) ? arrTy->dynArrayRank : 1;
+      C.val[&node] = C.B.const_i64(rank);
+      return;
+    }
+    if (memberName == "dimensions" && !args.empty()) {
+      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      auto vit = C.val.find(args[0]);
+      if (vit == C.val.end() || vit->second == kNoValue) return;
+      C.val[&node] = dynarray_rt_call(C, "buchar_dynarray_dimension", i64Ty,
+                                      {ptrTy, i64Ty}, {arr, vit->second});
+      return;
+    }
+    // .resize(p1, …, pn): pack the n new extents into a temp [n x i64] buffer
+    // and hand its base pointer to the runtime, which performs the per-dimension
+    // truncate/zero-fill. Arity (== rank) is already enforced by semantics.
+    if (memberName == "resize"
+        && arrTy->kind == ::bucle::sem::TypeKind::DynArray) {
+      const long long rank = arrTy->dynArrayRank;
+      if (rank < 1 || static_cast<long long>(args.size()) != rank) return;
+      ValueId sizes = C.B.alloca_array_const(i64Ty, rank,
+                                             &C.currentFn->blocks.front(),
+                                             C.allocaInsertIdx);
+      for (long long i = 0; i < rank; ++i) {
+        if (C.lowerExprCallback) C.lowerExprCallback(args[i]);
+        auto vit = C.val.find(args[i]);
+        if (vit == C.val.end() || vit->second == kNoValue) return;
+        ValueId slotp = C.B.gep(i64Ty, sizes, C.B.const_i64(i));
+        C.B.store_ty(i64Ty, slotp, vit->second);
+      }
+      dynarray_rt_call(C, "buchar_dynarray_resize_nd", voidTy, {ptrTy, ptrTy},
+                       {arr, sizes});
+      return;
+    }
+    // slice/view: not yet lowered (deferred within 5-3).
     return;
   }
 
@@ -1992,6 +2095,38 @@ void impl_buchar_lower_using(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// emit_dynarray_default_alloc
+// Allocate a default-zero, ARC-managed BucharDynArray for a DynArray sem type:
+// new(rank, elemSize) + set_extent for each declared initial extent + commit.
+// Returns the array pointer (i8*), or kNoValue if `semTy` is not a DynArray.
+// This is the declaration-driven construction of a dynarray (mirrors how a
+// static array default-zero-initialises from its type); dynarray has no
+// call-style constructor.
+// ─────────────────────────────────────────────────────────────────────────────
+static ValueId emit_dynarray_default_alloc(Context& C,
+                                            const ::bucle::sem::Type* semTy) {
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  const long long rank = semTy->dynArrayRank >= 1 ? semTy->dynArrayRank : 1;
+  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty  = C.B.typeI64();
+  auto* voidTy = C.B.typeVoid();
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  ValueId elemSize = C.B.size_of_ty(elemBir);
+  ValueId arr = dynarray_rt_call(C, "buchar_dynarray_new", ptrTy,
+                                 {i64Ty, i64Ty}, {C.B.const_i64(rank), elemSize});
+  const long long ndims = static_cast<long long>(semTy->arrayDims.size());
+  for (long long i = 0; i < rank && i < ndims; ++i) {
+    dynarray_rt_call(C, "buchar_dynarray_set_extent", voidTy,
+                     {ptrTy, i64Ty, i64Ty},
+                     {arr, C.B.const_i64(i), C.B.const_i64(semTy->arrayDims[i])});
+  }
+  dynarray_rt_call(C, "buchar_dynarray_commit", voidTy, {ptrTy}, {arr});
+  return arr;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_subscript
 // Handles a[i] for 1-D static arrays, and a[i, j, ...] (via multiple
 // chained subscript nodes) for N-D. Computes a flat GEP offset, stores the
@@ -2023,6 +2158,41 @@ void impl_buchar_lower_subscript(
         auto tit = C.S->resolvedType.find(objNode);
         if (tit != C.S->resolvedType.end()) objSemTy = tit->second;
     }
+  }
+
+  // DynArray subscript: index through the runtime addrK helper (row-major,
+  // bounds-checked), exposing the element address (LHS) and its loaded value.
+  if (objSemTy && (objSemTy->kind == ::bucle::sem::TypeKind::DynArray
+                   || objSemTy->kind == ::bucle::sem::TypeKind::View)
+      && !objSemTy->params.empty()) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    auto* i64Ty = C.B.typeI64();
+    const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
+    ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
+    ValueId arr = load_dynarray_ptr(C, objNode);
+    if (arr == kNoValue) return;
+    if (C.lowerExprCallback) C.lowerExprCallback(idxNode);
+    auto idxItems = collect_sequence_items(idxNode);
+    if (idxItems.empty() || idxItems.size() > 4) return;
+    std::vector<ValueId> callArgs;
+    std::vector<::bucle::bir::Type*> paramTys;
+    callArgs.push_back(arr);
+    paramTys.push_back(ptrTy);
+    for (const auto* item : idxItems) {
+      auto iit = C.val.find(item);
+      if (iit == C.val.end() || iit->second == kNoValue) return;
+      callArgs.push_back(iit->second);
+      paramTys.push_back(i64Ty);
+    }
+    const std::string addrFn =
+        "buchar_dynarray_addr" + std::to_string(idxItems.size());
+    ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
+    C.addr[&node] = elemAddr;
+    if (elemSemTy->kind == ::bucle::sem::TypeKind::FixedString)
+      C.val[&node] = elemAddr;
+    else
+      C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+    return;
   }
 
   if (!objSemTy || objSemTy->kind != ::bucle::sem::TypeKind::StaticArray

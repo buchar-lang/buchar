@@ -195,8 +195,8 @@ void ArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescr
 
 }
 
-DynArrayTypeASTNode::DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> RANK)
-    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), RANK(std::move(RANK)) {}
+DynArrayTypeASTNode::DynArrayTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)) {}
 
 void DynArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -217,15 +217,15 @@ void DynArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
-        "RANK",
+        "DIMS",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<DynArrayTypeASTNode*>(obj)->RANK;
+            auto& fieldPtr = static_cast<DynArrayTypeASTNode*>(obj)->DIMS;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<DynArrayTypeASTNode*>(obj)->RANK;
+            auto& fieldPtr = static_cast<DynArrayTypeASTNode*>(obj)->DIMS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

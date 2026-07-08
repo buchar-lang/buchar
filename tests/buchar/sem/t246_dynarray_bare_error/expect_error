@@ -1,0 +1,3 @@
+Bare `dynarray[T]` (no dimensions) must fail semantic analysis: a dynarray
+carries a fixed rank, so at least one extent is required. The diagnostic directs
+the user to `dynarray[T, d1, ...]` or to `list[T]` for a 1-D collection.

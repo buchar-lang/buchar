@@ -2055,28 +2055,6 @@
           ]
         },
         {
-          "name": "dynarray_construct_resolve",
-          "control": "continue",
-          "match": {
-            "all": [
-              {
-                "op": "match_node_type",
-                "args": {
-                  "nodeType": "DynArrayConstructorASTNode"
-                }
-              }
-            ]
-          },
-          "steps": [
-            {
-              "op": "hook_call",
-              "args": {
-                "fn": "hook_buchar_resolve_dynarray_construct"
-              }
-            }
-          ]
-        },
-        {
           "name": "bare_array_type_reject",
           "control": "continue",
           "match": {

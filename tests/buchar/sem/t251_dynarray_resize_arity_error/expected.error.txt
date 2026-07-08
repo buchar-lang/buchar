@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t251_dynarray_resize_arity_error\main.bu:2:3: error: .resize requires exactly 2 argument(s) â€” one new extent per dimension â€” but got 3
+m.resize(3, 3, 3);
+--^

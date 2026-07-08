@@ -162,14 +162,6 @@
           ]
         },
         {
-          "name": "DynArrayConstructorASTNode",
-          "fields": [
-            { "name": "ELEMENT_TYPE", "kind": "child" },
-            { "name": "RANK",         "kind": "child" },
-            { "name": "ARGS",         "kind": "child" }
-          ]
-        },
-        {
           "name": "ListConstructorASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" },
@@ -236,7 +228,7 @@
           "name": "DynArrayTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" },
-            { "name": "RANK",         "kind": "child" }
+            { "name": "DIMS",         "kind": "child" }
           ]
         },
         {

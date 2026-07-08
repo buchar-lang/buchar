@@ -1,0 +1,9 @@
+var c: dynarray[int, 2, 2, 2];
+print(c.rank);            # 3
+print(c.dimensions(0));   # 2
+c[0,0,0] = 11; c[1,1,1] = 88;
+print(c[0,0,0]); print(c[1,1,1]);   # 11 88
+c.resize(3, 2, 2);   # grow leading axis; overlap preserved, new plane zeroed
+print(c.dimensions(0));   # 3
+print(c[0,0,0]);          # 11
+print(c[2,0,0]);          # 0

@@ -1,0 +1,7 @@
+def make() -> int:
+    var g: dynarray[float, 2, 3];
+    g[1, 2] = 9.0;
+    return g.dimensions(1);
+::
+
+print(make());       # 3

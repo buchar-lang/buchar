@@ -1,0 +1,3 @@
+The retired bare `array[T]` spelling must fail semantic analysis with a
+positioned SG1 diagnostic directing the user to `dynarray[T]` (dynamic) or
+`array[T, n]` (fixed-size static).

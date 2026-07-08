@@ -1057,6 +1057,556 @@ static void defineBucharStringViewDeleteBodyIfNeeded(
   B.CreateRetVoid();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-5-3: dynamic arrays (`dynarray`) — ARC-managed heap arrays.
+// BucharDynArray payload: { i8* data, i64* shape, i64 rank, i64 cap, i64 elemSize }
+//   data     — flat row-major backing store (cap * elemSize bytes)
+//   shape    — `rank` int64 extents; product(shape) == live element count
+//   rank     — compile-time rank (>= 1)
+//   cap      — allocated element slots (>= product(shape))
+//   elemSize — bytes per element
+// Field indices: 0 data, 1 shape, 2 rank, 3 cap, 4 elemSize. The payload struct
+// is ARC-managed; its destructor frees `data` and `shape` (ARC frees the struct
+// itself). Addressing is computed row-major from `shape` directly, so no
+// separate stride vector is stored.
+// ─────────────────────────────────────────────────────────────────────────────
+static llvm::StructType* getBucharDynArrayStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharDynArray")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(C, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+                                  "BucharDynArray");
+}
+
+static llvm::Function* getOrCreateCalloc(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  return getOrCreateStrFn(M, C, "calloc", ptrTy, {i64Ty, i64Ty});
+}
+static llvm::Function* getOrCreateMemset(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return getOrCreateStrFn(M, C, "memset", ptrTy,
+      {ptrTy, llvm::Type::getInt32Ty(C), llvm::Type::getInt64Ty(C)});
+}
+static llvm::Function* getOrCreateExitFn(llvm::Module& M, llvm::LLVMContext& C) {
+  return getOrCreateStrFn(M, C, "exit", llvm::Type::getVoidTy(C),
+      {llvm::Type::getInt32Ty(C)});
+}
+
+static llvm::GlobalVariable* getOrCreateBucharDynArrayTypeId(llvm::Module& M,
+                                                             llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharDynArrayTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantInt::get(i32Ty, 0),
+                                  "kBucharDynArrayTypeId");
+}
+
+static llvm::GlobalVariable* getOrCreateBucharDynArrayDesc(llvm::Module& M,
+                                                           llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharDynArrayDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* typeNameG = getOrCreateCString(M, C, ".str.buchar_dynarray_typename",
+                                       "dynarray");
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_dynarray_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,
+       llvm::ConstantInt::get(i64Ty, 40),  // payloadSize = sizeof(BucharDynArray)
+       dtorF,
+       null, null, null});
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kBucharDynArrayDesc");
+}
+
+// buchar_dynarray_arc_destructor(ptr payload) -> void — frees data and shape.
+static void defineBucharDynArrayArcDestructorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_arc_destructor");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self  = W->getArg(0);
+  auto* data  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  B.CreateCall(freeF, {data});   // free(NULL) is a no-op for empty arrays
+  B.CreateCall(freeF, {shape});
+  B.CreateRetVoid();
+}
+
+// buchar_dynarray_init() -> void — idempotent ARC-type registration.
+static void defineBucharDynArrayInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* regF  = getOrCreateBucleArcRegisterType(M, C);
+  auto* descG = getOrCreateBucharDynArrayDesc(M, C);
+  auto* tidG  = getOrCreateBucharDynArrayTypeId(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* doRegBB = llvm::BasicBlock::Create(C, "do_reg", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  B.CreateCondBr(B.CreateICmpNE(tid, llvm::ConstantInt::get(i32Ty, 0)),
+                 exitBB, doRegBB);
+  B.SetInsertPoint(doRegBB);
+  auto* newTid = B.CreateCall(regF, {descG}, "new_tid");
+  B.CreateStore(newTid, tidG);
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// buchar_dynarray_new(i64 rank, i64 elemSize) -> i8*
+// Allocates an empty ARC-managed dynarray: shape zero-filled, cap 0, data null.
+static void defineBucharDynArrayNewBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_new");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* allocF  = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG    = getOrCreateBucharDynArrayTypeId(M, C);
+  auto* initFT  = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF   = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_dynarray_init", initFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* rank     = W->getArg(0);
+  auto* elemSize = W->getArg(1);
+  B.CreateCall(initF, {});
+  auto* tid  = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* self = B.CreateCall(allocF, {tid}, "arr");
+  auto* shape = B.CreateCall(callocF, {rank, llvm::ConstantInt::get(i64Ty, 8)}, "shape");
+  B.CreateStore(llvm::ConstantPointerNull::get(ptrTy), B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(shape,    B.CreateStructGEP(sTy, self, 1));
+  B.CreateStore(rank,     B.CreateStructGEP(sTy, self, 2));
+  B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 3));
+  B.CreateStore(elemSize, B.CreateStructGEP(sTy, self, 4));
+  B.CreateRet(self);
+}
+
+// buchar_dynarray_set_extent(i8* arr, i64 dim, i64 size) -> void
+static void defineBucharDynArraySetExtentBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_set_extent");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 1), "shape");
+  auto* slot  = B.CreateGEP(i64Ty, shape, {W->getArg(1)}, "extslot");
+  B.CreateStore(W->getArg(2), slot);
+  B.CreateRetVoid();
+}
+
+// Emit an inline product(shape[0..rank)) loop; returns the product value.
+static llvm::Value* emitProductOfShape(llvm::IRBuilder<>& B, llvm::Function* W,
+                                       llvm::Value* shape, llvm::Value* rank) {
+  auto& C = B.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* headBB = llvm::BasicBlock::Create(C, "prod.head", W);
+  auto* bodyBB = llvm::BasicBlock::Create(C, "prod.body", W);
+  auto* doneBB = llvm::BasicBlock::Create(C, "prod.done", W);
+  auto* entryBB = B.GetInsertBlock();
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* idx  = B.CreatePHI(i64Ty, 2, "d");
+  auto* prod = B.CreatePHI(i64Ty, 2, "prod");
+  idx->addIncoming(llvm::ConstantInt::get(i64Ty, 0), entryBB);
+  prod->addIncoming(llvm::ConstantInt::get(i64Ty, 1), entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(idx, rank), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* ext = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, shape, {idx}), "ext");
+  auto* prod2 = B.CreateMul(prod, ext, "prod2");
+  auto* idx2  = B.CreateAdd(idx, llvm::ConstantInt::get(i64Ty, 1), "d2");
+  idx->addIncoming(idx2, bodyBB);
+  prod->addIncoming(prod2, bodyBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  return prod;
+}
+
+// buchar_dynarray_commit(i8* arr) -> void
+// cap = product(shape); (re)allocate a zero-filled data buffer of that size.
+static void defineBucharDynArrayCommitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_commit");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* freeF   = getOrCreateFree(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self  = W->getArg(0);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* rank  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "rank");
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* prod  = emitProductOfShape(B, W, shape, rank);
+  auto* oldData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "olddata");
+  B.CreateCall(freeF, {oldData});
+  auto* data  = B.CreateCall(callocF, {prod, elemSize}, "data");
+  B.CreateStore(data, B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(prod, B.CreateStructGEP(sTy, self, 3));
+  B.CreateRetVoid();
+}
+
+// buchar_dynarray_len(i8* arr) -> i64 = product(shape).
+static void defineBucharDynArrayLenBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_len");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self  = W->getArg(0);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* rank  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "rank");
+  auto* prod  = emitProductOfShape(B, W, shape, rank);
+  B.CreateRet(prod);
+}
+
+// buchar_dynarray_capacity(i8* arr) -> i64.
+static void defineBucharDynArrayCapacityBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_capacity");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, W->getArg(0), 3)));
+}
+
+// buchar_dynarray_dimension(i8* arr, i64 idx) -> i64 — current extent of axis idx.
+// The runtime counterpart of `array`'s .dimensions(i); returns shape[idx].
+static void defineBucharDynArrayDimensionBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_dimension");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, W->getArg(0), 1), "shape");
+  auto* slot  = B.CreateGEP(i64Ty, shape, {W->getArg(1)}, "dimslot");
+  B.CreateRet(B.CreateLoad(i64Ty, slot));
+}
+
+// buchar_dynarray_append(i8* arr, i8* elemPtr) -> void — rank-1 push-back.
+static void defineBucharDynArrayAppendBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_append");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* reallocF = getOrCreateRealloc(M, C);
+  auto* memcpyF  = getOrCreateMemcpy(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* growBB  = llvm::BasicBlock::Create(C, "grow",  W);
+  auto* storeBB = llvm::BasicBlock::Create(C, "store", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self  = W->getArg(0);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* n     = B.CreateLoad(i64Ty, shape, "n");                 // shape[0]
+  auto* cap   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  auto* esz   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  B.CreateCondBr(B.CreateICmpSGE(n, cap), growBB, storeBB);
+  B.SetInsertPoint(growBB);
+  auto* four   = llvm::ConstantInt::get(i64Ty, 4);
+  auto* dbl    = B.CreateMul(cap, llvm::ConstantInt::get(i64Ty, 2), "dbl");
+  auto* newcap = B.CreateSelect(B.CreateICmpSLT(cap, four), four, dbl, "newcap");
+  auto* oldData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "olddata");
+  auto* nbytes  = B.CreateMul(newcap, esz, "nbytes");
+  auto* grown   = B.CreateCall(reallocF, {oldData, nbytes}, "grown");
+  B.CreateStore(grown,  B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(newcap, B.CreateStructGEP(sTy, self, 3));
+  B.CreateBr(storeBB);
+  B.SetInsertPoint(storeBB);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* off  = B.CreateMul(n, esz, "off");
+  auto* dst  = B.CreateGEP(i8Ty, data, {off}, "dst");
+  B.CreateCall(memcpyF, {dst, W->getArg(1), esz});
+  B.CreateStore(B.CreateAdd(n, llvm::ConstantInt::get(i64Ty, 1)), shape);  // shape[0]++
+  B.CreateRetVoid();
+}
+
+// buchar_dynarray_resize(i8* arr, i64 n) -> void — rank-1 length change.
+static void defineBucharDynArrayResizeBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_resize");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* reallocF = getOrCreateRealloc(M, C);
+  auto* memsetF  = getOrCreateMemset(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",   W);
+  auto* growBB  = llvm::BasicBlock::Create(C, "grow",    W);
+  auto* afterGrowBB = llvm::BasicBlock::Create(C, "aftergrow", W);
+  auto* fillBB  = llvm::BasicBlock::Create(C, "fill",    W);
+  auto* setBB   = llvm::BasicBlock::Create(C, "set",     W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self  = W->getArg(0);
+  auto* n     = W->getArg(1);
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* oldn  = B.CreateLoad(i64Ty, shape, "oldn");
+  auto* cap   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  auto* esz   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  B.CreateCondBr(B.CreateICmpSGT(n, cap), growBB, afterGrowBB);
+  B.SetInsertPoint(growBB);
+  auto* oldData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "olddata");
+  auto* grown   = B.CreateCall(reallocF, {oldData, B.CreateMul(n, esz)}, "grown");
+  B.CreateStore(grown, B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(n,     B.CreateStructGEP(sTy, self, 3));
+  B.CreateBr(afterGrowBB);
+  B.SetInsertPoint(afterGrowBB);
+  B.CreateCondBr(B.CreateICmpSGT(n, oldn), fillBB, setBB);
+  B.SetInsertPoint(fillBB);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* dst  = B.CreateGEP(i8Ty, data, {B.CreateMul(oldn, esz)}, "dst");
+  auto* fillBytes = B.CreateMul(B.CreateSub(n, oldn), esz, "fillbytes");
+  B.CreateCall(memsetF, {dst, llvm::ConstantInt::get(i32Ty, 0), fillBytes});
+  B.CreateBr(setBB);
+  B.SetInsertPoint(setBB);
+  B.CreateStore(n, shape);  // shape[0] = n
+  B.CreateRetVoid();
+}
+
+// buchar_dynarray_oob(i64 idx, i64 bound) -> void — terminating range diagnostic.
+static void defineBucharDynArrayOobBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_oob");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* exitF   = getOrCreateExitFn(M, C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* fmtG = getOrCreateCString(M, C, ".fmt.buchar.dynarray.oob",
+      "dynarray index %lld out of range [0, %lld)\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), W->getArg(0), W->getArg(1)});
+  B.CreateCall(exitF, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
+// buchar_dynarray_addr{K}(i8* arr, i64 i0, ... i{K-1}) -> i8* — element address.
+// Row-major flat offset from `shape`, with per-axis bounds checks.
+static void defineBucharDynArrayAddrBodyIfNeeded(llvm::Module& M, int K) {
+  const std::string name = "buchar_dynarray_addr" + std::to_string(K);
+  llvm::Function* W = M.getFunction(name);
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* oobFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, i64Ty}, false);
+  auto* oobF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_dynarray_oob", oobFT).getCallee());
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self  = W->getArg(0);
+  auto* data  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* esz   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  llvm::Value* flat = llvm::ConstantInt::get(i64Ty, 0);
+  for (int d = 0; d < K; ++d) {
+    auto* id    = W->getArg(1 + d);
+    auto* bound = B.CreateLoad(i64Ty,
+        B.CreateGEP(i64Ty, shape, {llvm::ConstantInt::get(i64Ty, d)}), "bound");
+    auto* okBB  = llvm::BasicBlock::Create(C, "ok" + std::to_string(d), W);
+    auto* badBB = llvm::BasicBlock::Create(C, "bad" + std::to_string(d), W);
+    auto* lo = B.CreateICmpSGE(id, llvm::ConstantInt::get(i64Ty, 0));
+    auto* hi = B.CreateICmpSLT(id, bound);
+    B.CreateCondBr(B.CreateAnd(lo, hi), okBB, badBB);
+    B.SetInsertPoint(badBB);
+    B.CreateCall(oobF, {id, bound});
+    B.CreateUnreachable();
+    B.SetInsertPoint(okBB);
+    flat = B.CreateAdd(B.CreateMul(flat, bound), id, "flat");
+  }
+  auto* off = B.CreateMul(flat, esz, "off");
+  B.CreateRet(B.CreateGEP(i8Ty, data, {off}, "elem"));
+}
+
+// buchar_dynarray_resize_nd(i8* arr, i64* newshape) -> void
+// Per-dimension resize (rank unchanged): the overlapping [0..min(old,new)) block
+// per axis is preserved by multi-index position, grown regions are zero-filled,
+// shrunk regions dropped. Reallocates the flat row-major backing store.
+static void defineBucharDynArrayResizeNdBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_resize_nd");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* freeF   = getOrCreateFree(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* cm1 = llvm::ConstantInt::get(i64Ty, -1);
+
+  auto* self = W->getArg(0);
+  auto* newshape = W->getArg(1);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(entry);
+  auto* rank = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "rank");
+  auto* rm1  = B.CreateSub(rank, c1, "rm1");   // rank-1 (dominates all loops)
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* shape   = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* oldData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "olddata");
+  auto* bytes = B.CreateMul(rank, llvm::ConstantInt::get(i64Ty, 8));
+  auto* oBuf  = B.CreateCall(mallocF, {bytes}, "obuf");   // overlap extents
+  auto* osBuf = B.CreateCall(mallocF, {bytes}, "osbuf");  // old row-major strides
+  auto* nsBuf = B.CreateCall(mallocF, {bytes}, "nsbuf");  // new row-major strides
+
+  // ── L1 forward: o[i] = min(shape[i], newshape[i]); newTotal, overlapTotal ──
+  auto* l1h = llvm::BasicBlock::Create(C, "l1.head", W);
+  auto* l1b = llvm::BasicBlock::Create(C, "l1.body", W);
+  auto* l2h = llvm::BasicBlock::Create(C, "l2.head", W);
+  B.CreateBr(l1h);
+  B.SetInsertPoint(l1h);
+  auto* i1  = B.CreatePHI(i64Ty, 2, "i1");
+  auto* nt  = B.CreatePHI(i64Ty, 2, "nt");
+  auto* ot  = B.CreatePHI(i64Ty, 2, "ot");
+  i1->addIncoming(c0, entry); nt->addIncoming(c1, entry); ot->addIncoming(c1, entry);
+  B.CreateCondBr(B.CreateICmpSLT(i1, rank), l1b, l2h);
+  B.SetInsertPoint(l1b);
+  auto* os_i = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, shape,    {i1}), "os_i");
+  auto* ns_i = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, newshape, {i1}), "ns_i");
+  auto* oi   = B.CreateSelect(B.CreateICmpSLT(os_i, ns_i), os_i, ns_i, "oi");
+  B.CreateStore(oi, B.CreateGEP(i64Ty, oBuf, {i1}));
+  auto* nt2 = B.CreateMul(nt, ns_i, "nt2");
+  auto* ot2 = B.CreateMul(ot, oi, "ot2");
+  auto* i1n = B.CreateAdd(i1, c1, "i1n");
+  i1->addIncoming(i1n, l1b); nt->addIncoming(nt2, l1b); ot->addIncoming(ot2, l1b);
+  B.CreateBr(l1h);
+
+  // ── L2 backward: row-major strides osBuf[i]=prod(shape[i+1..]), nsBuf likewise
+  B.SetInsertPoint(l2h);
+  auto* newTotal = nt;        // final loop values dominate here
+  auto* overlapTotal = ot;
+  auto* l2b = llvm::BasicBlock::Create(C, "l2.body", W);
+  auto* allocBB = llvm::BasicBlock::Create(C, "alloc", W);
+  auto* i2  = B.CreatePHI(i64Ty, 2, "i2");
+  auto* ao  = B.CreatePHI(i64Ty, 2, "accOld");
+  auto* an  = B.CreatePHI(i64Ty, 2, "accNew");
+  i2->addIncoming(rm1, l1h);
+  ao->addIncoming(c1, l1h); an->addIncoming(c1, l1h);
+  B.CreateCondBr(B.CreateICmpSGE(i2, c0), l2b, allocBB);
+  B.SetInsertPoint(l2b);
+  B.CreateStore(ao, B.CreateGEP(i64Ty, osBuf, {i2}));
+  B.CreateStore(an, B.CreateGEP(i64Ty, nsBuf, {i2}));
+  auto* os_i2 = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, shape,    {i2}), "os_i2");
+  auto* ns_i2 = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, newshape, {i2}), "ns_i2");
+  auto* ao2 = B.CreateMul(ao, os_i2, "ao2");
+  auto* an2 = B.CreateMul(an, ns_i2, "an2");
+  auto* i2n = B.CreateAdd(i2, cm1, "i2n");
+  i2->addIncoming(i2n, l2b); ao->addIncoming(ao2, l2b); an->addIncoming(an2, l2b);
+  B.CreateBr(l2h);
+
+  // ── allocate new zero-filled backing store ────────────────────────────────
+  B.SetInsertPoint(allocBB);
+  auto* newData = B.CreateCall(callocF, {newTotal, esz}, "newdata");
+
+  // ── L3 outer: for k in [0, overlapTotal) copy one element ──────────────────
+  auto* kh = llvm::BasicBlock::Create(C, "k.head", W);
+  auto* kb = llvm::BasicBlock::Create(C, "k.body", W);
+  auto* dh = llvm::BasicBlock::Create(C, "d.head", W);   // inner decompose
+  auto* db = llvm::BasicBlock::Create(C, "d.body", W);
+  auto* cp = llvm::BasicBlock::Create(C, "copy", W);
+  auto* fin = llvm::BasicBlock::Create(C, "fin", W);
+  B.CreateBr(kh);
+  B.SetInsertPoint(kh);
+  auto* k = B.CreatePHI(i64Ty, 2, "k");
+  k->addIncoming(c0, allocBB);
+  B.CreateCondBr(B.CreateICmpSLT(k, overlapTotal), kb, fin);
+  B.SetInsertPoint(kb);
+  B.CreateBr(dh);
+  // inner: i = rank-1 downTo 0; ci = rem % o[i]; rem /= o[i]; accumulate offsets
+  B.SetInsertPoint(dh);
+  auto* di   = B.CreatePHI(i64Ty, 2, "di");
+  auto* rem  = B.CreatePHI(i64Ty, 2, "rem");
+  auto* oOff = B.CreatePHI(i64Ty, 2, "oOff");
+  auto* nOff = B.CreatePHI(i64Ty, 2, "nOff");
+  di->addIncoming(rm1, kb); rem->addIncoming(k, kb);
+  oOff->addIncoming(c0, kb); nOff->addIncoming(c0, kb);
+  B.CreateCondBr(B.CreateICmpSGE(di, c0), db, cp);
+  B.SetInsertPoint(db);
+  auto* oi_d = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, oBuf, {di}), "oi_d");
+  auto* ci   = B.CreateSRem(rem, oi_d, "ci");
+  auto* rem2 = B.CreateSDiv(rem, oi_d, "rem2");
+  auto* osd  = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, osBuf, {di}), "osd");
+  auto* nsd  = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, nsBuf, {di}), "nsd");
+  auto* oOff2 = B.CreateAdd(oOff, B.CreateMul(ci, osd), "oOff2");
+  auto* nOff2 = B.CreateAdd(nOff, B.CreateMul(ci, nsd), "nOff2");
+  auto* din  = B.CreateAdd(di, cm1, "din");
+  di->addIncoming(din, db); rem->addIncoming(rem2, db);
+  oOff->addIncoming(oOff2, db); nOff->addIncoming(nOff2, db);
+  B.CreateBr(dh);
+  // copy element at oOff -> nOff
+  B.SetInsertPoint(cp);
+  auto* src = B.CreateGEP(i8Ty, oldData, {B.CreateMul(oOff, esz)}, "src");
+  auto* dst = B.CreateGEP(i8Ty, newData, {B.CreateMul(nOff, esz)}, "dst");
+  B.CreateCall(memcpyF, {dst, src, esz});
+  auto* kn = B.CreateAdd(k, c1, "kn");
+  k->addIncoming(kn, cp);
+  B.CreateBr(kh);
+
+  // ── finalize: free old data + temps; write back data/cap; copy shape ───────
+  B.SetInsertPoint(fin);
+  B.CreateCall(freeF, {oldData});
+  B.CreateStore(newData,  B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(newTotal, B.CreateStructGEP(sTy, self, 3));  // cap = product(new)
+  auto* sh = llvm::BasicBlock::Create(C, "shape.head", W);
+  auto* sb = llvm::BasicBlock::Create(C, "shape.body", W);
+  auto* done = llvm::BasicBlock::Create(C, "done", W);
+  B.CreateBr(sh);
+  B.SetInsertPoint(sh);
+  auto* si = B.CreatePHI(i64Ty, 2, "si");
+  si->addIncoming(c0, fin);
+  B.CreateCondBr(B.CreateICmpSLT(si, rank), sb, done);
+  B.SetInsertPoint(sb);
+  auto* nv = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, newshape, {si}), "nv");
+  B.CreateStore(nv, B.CreateGEP(i64Ty, shape, {si}));
+  auto* sin = B.CreateAdd(si, c1, "sin");
+  si->addIncoming(sin, sb);
+  B.CreateBr(sh);
+  B.SetInsertPoint(done);
+  B.CreateCall(freeF, {oBuf});
+  B.CreateCall(freeF, {osBuf});
+  B.CreateCall(freeF, {nsBuf});
+  B.CreateRetVoid();
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -1116,6 +1666,24 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharStringViewInsertBodyIfNeeded(M, "buchar_fixed_string_ref_insert", true);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_string_ref_delete", false);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_fixed_string_ref_delete", true);
+  // Dynamic arrays (BUCHAR-5-3) — dependency order: new declares init; init's
+  // descriptor declares the destructor; addrK declares the OOB trap.
+  defineBucharDynArrayNewBodyIfNeeded(M);
+  defineBucharDynArrayInitBodyIfNeeded(M);
+  defineBucharDynArrayArcDestructorBodyIfNeeded(M);
+  defineBucharDynArraySetExtentBodyIfNeeded(M);
+  defineBucharDynArrayCommitBodyIfNeeded(M);
+  defineBucharDynArrayLenBodyIfNeeded(M);
+  defineBucharDynArrayCapacityBodyIfNeeded(M);
+  defineBucharDynArrayDimensionBodyIfNeeded(M);
+  defineBucharDynArrayAppendBodyIfNeeded(M);
+  defineBucharDynArrayResizeBodyIfNeeded(M);
+  defineBucharDynArrayAddrBodyIfNeeded(M, 1);
+  defineBucharDynArrayAddrBodyIfNeeded(M, 2);
+  defineBucharDynArrayAddrBodyIfNeeded(M, 3);
+  defineBucharDynArrayAddrBodyIfNeeded(M, 4);
+  defineBucharDynArrayOobBodyIfNeeded(M);
+  defineBucharDynArrayResizeNdBodyIfNeeded(M);
 }
 
 void registerBucharRuntime() {

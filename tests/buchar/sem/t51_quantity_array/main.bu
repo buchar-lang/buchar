@@ -2,6 +2,6 @@ basedim SI = meter kilogram second;
 dim newton = kilogram * meter / second^2;
 
 using SI:
-    var force_vec: quantity[newton, 3] = array[float]();
-    var stiffness_mat: quantity[newton/meter, 4] = array[float]();
+    var force_vec: quantity[newton, 3];
+    var stiffness_mat: quantity[newton/meter, 4];
 ::

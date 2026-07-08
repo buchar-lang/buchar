@@ -1,0 +1,2 @@
+.resize must take exactly one new extent per dimension (= the type's rank). A
+rank-2 dynarray given three .resize arguments must fail semantic analysis.

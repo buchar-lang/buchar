@@ -1,0 +1,10 @@
+def build() -> int:
+    var a: dynarray[int, 4];
+    a[0] = 1; a[3] = 4;
+    return a.dimensions(0);
+::
+
+print(build());      # 4
+var b: dynarray[int, 2, 2];
+b[1, 1] = 9;
+print(b[1, 1]);      # 9

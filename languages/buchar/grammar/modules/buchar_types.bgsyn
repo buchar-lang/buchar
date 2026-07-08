@@ -169,29 +169,48 @@
         }
     ;
 
-// Fork after element type inside dynarray[T ...]:
-//   ']'         → DynArrayTypeASTNode, rank 1 (RANK child omitted)
-//   ',' N ']'   → DynArrayTypeASTNode, rank N (RANK = NumberLiteralASTNode)
-// N is the compile-time *rank* of the dynamic array, not a dimension size. The
-// shape and live-element count are runtime state; only the rank is fixed here.
-// Uses <primary_expr> for the rank integer (same generator note as
-// <array_size_opt>: <primary_expr> is never inlined and its NUMBER alternative
-// captures "text" correctly).
-<dynarray_rank_opt> =
+// Fork after element type inside dynarray[T ...] — mirrors <array_size_opt>:
+//   ']'          → DynArrayTypeASTNode with no DIMS (bare dynarray[T]; semantic
+//                  analysis rejects it, exactly like bare array[T])
+//   ',' d1,… ']' → DynArrayTypeASTNode { ELEMENT_TYPE, DIMS }
+// The d1…dn are the compile-time *initial* extents; the rank n = their count is
+// the type's fixed rank. Runtime shape starts here and changes via .resize(…).
+<dynarray_size_opt> =
     ']' : {
-            POP RA;                        // RA = element type
+            POP RA;
             CREATE RB DynArrayTypeASTNode;
             SETNODEB ELEMENT_TYPE RA;
             PUSH RB
         }
     ,
-    ',' <primary_expr> ']' : {
-            POP RA;                        // RA = rank literal (NumberLiteralASTNode)
-            POP RC;                        // RC = element type
-            CREATE RB DynArrayTypeASTNode;
-            SETNODEB ELEMENT_TYPE RC;
-            SETNODEB RANK RA;
+    ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
             PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD DynArrayTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
         }
     ;
 
@@ -309,8 +328,9 @@
     // and semantic analysis rejects it (use dynarray[T]) with an SG1 diagnostic.
     'array' '[' <type_expr> <array_size_opt>
     ,
-    // dynarray[T] → rank 1; dynarray[T, N] → rank N (heap, variable capacity).
-    'dynarray' '[' <type_expr> <dynarray_rank_opt>
+    // dynarray[T, d1, …, dn] → resizable N-D field (rank n = number of extents);
+    // bare dynarray[T] parses but is a semantic error (like bare array[T]).
+    'dynarray' '[' <type_expr> <dynarray_size_opt>
     ,
     'view' '[' <type_expr> ']' : {
             POP RA;

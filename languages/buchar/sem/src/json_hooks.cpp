@@ -1854,22 +1854,28 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
 
 // ── BUCHAR-5-3: dynamic arrays (`dynarray`) and non-owning views (`view`) ─────
 
-// Find or create the canonical DynArray type for (elementType, rank). Interned
-// so that a declaration and its constructor share one Type* (assignment then
-// short-circuits on pointer identity).
+// Find or create the canonical DynArray type for (elementType, initial dims).
+// arrayDims holds the compile-time *initial* extents; dynArrayRank = dims.size()
+// is the type's fixed rank. Interned by (element, dims).
 static const ::bucle::sem::Type* ensureDynArrayType(
-    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy, long long rank) {
-    if (rank < 1) rank = 1;
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims) {
+    const long long rank = static_cast<long long>(dims.size());
     for (const auto& t : sem.types) {
         if (t && t->kind == ::bucle::sem::TypeKind::DynArray
             && !t->params.empty() && t->params[0] == elemTy
-            && t->dynArrayRank == rank)
+            && t->dynArrayRank == rank && t->arrayDims == dims)
             return t.get();
     }
-    std::string name = "dynarray<" + elemTy->name + ">";
-    if (rank != 1) name += "[" + std::to_string(rank) + "]";
+    std::string name = "dynarray<" + elemTy->name + ">[";
+    for (std::size_t i = 0; i < dims.size(); ++i) {
+        if (i) name += ",";
+        name += std::to_string(dims[i]);
+    }
+    name += "]";
     auto* t = sem.createType(::bucle::sem::TypeKind::DynArray, name);
     t->params.push_back(elemTy);
+    t->arrayDims = dims;
     t->dynArrayRank = rank;
     return t;
 }
@@ -1887,17 +1893,6 @@ static const ::bucle::sem::Type* ensureViewType(
     return t;
 }
 
-// Read the optional RANK child (NumberLiteralASTNode); default 1 (rank-1).
-static long long readDynArrayRank(const ::bucle::ast::BaseASTNode* node,
-                                  ::bucle::sem::Context& sem) {
-    const ::bucle::ast::BaseASTNode* rankNode = nullptr;
-    node->getField("RANK", rankNode);
-    if (!rankNode) return 1;
-    long long rank = 1;
-    if (!buchar_eval_integer_constant(rankNode, sem, rank) || rank < 1) return 1;
-    return rank;
-}
-
 // Resolve the ELEMENT_TYPE child's already-computed type (postorder), or error.
 static const ::bucle::sem::Type* dynArrayElementType(
     ::bucle::sem::SemOpState& s) {
@@ -1912,12 +1907,45 @@ static const ::bucle::sem::Type* dynArrayElementType(
     return elemTy;
 }
 
-// Resolve `dynarray[T]` / `dynarray[T, N]` type.
+// Resolve `dynarray[T, d1, …, dn]` type. Rank n = number of extents; bare
+// `dynarray[T]` (no dims) is a semantic error, like bare `array[T]`.
 void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
-    long long rank = readDynArrayRank(s.currentNode, s.sem);
-    s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, rank);
+
+    std::vector<long long> dims;
+    const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
+    s.currentNode->getField("DIMS", dimsNode);
+    for (const ::bucle::ast::BaseASTNode* cur = dimsNode; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            long long sz = 0;
+            if (!buchar_eval_integer_constant(itemNode, s.sem, sz)) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "dynarray dimension must be a compile-time integer constant");
+            } else if (sz < 0) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "dynarray dimension must be non-negative");
+                sz = 0;
+            }
+            dims.push_back(sz);
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+
+    if (dims.empty()) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "bare 'dynarray[T]' requires at least one dimension — write "
+            "'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' "
+            "for a growable 1-D collection");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, dims);
 }
 
 // Resolve `view[T]` non-owning slice type.
@@ -1927,57 +1955,13 @@ void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy);
 }
 
-// Resolve the `dynarray[T](...)` / `dynarray[T, N](...)` constructor expression.
-// The constructor yields a DynArray rvalue; its call arguments are the initial
-// dimensions: rank-1 accepts 0 or 1 integer, rank-N requires exactly N integers.
-void hook_buchar_resolve_dynarray_construct(::bucle::sem::SemOpState& s) {
-    if (!s.currentNode) return;
-    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
-    long long rank = readDynArrayRank(s.currentNode, s.sem);
-    s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, rank);
-    ::bucle::sem::helpers::setValueCategory(
-        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
-
-    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
-    s.currentNode->getField("ARGS", argsHead);
-    long long argCount = 0;
-    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
-        const ::bucle::ast::BaseASTNode* valNode = nullptr;
-        cur->getField("VALUE", valNode);
-        if (valNode) {
-            ++argCount;
-            auto tit = s.sem.resolvedType.find(valNode);
-            if (tit != s.sem.resolvedType.end() && tit->second) {
-                const auto k = tit->second->kind;
-                if (k != ::bucle::sem::TypeKind::Integer
-                    && k != ::bucle::sem::TypeKind::Longword)
-                    s.sem.errors.push_back({valNode->getToken().loc, 1,
-                        "dynarray dimension argument must be an integer"});
-            }
-        }
-        const ::bucle::ast::BaseASTNode* next = nullptr;
-        cur->getField("NEXT", next);
-        cur = next;
-    }
-    const bool ok = (rank == 1) ? (argCount == 0 || argCount == 1)
-                                : (argCount == rank);
-    if (!ok) {
-        const std::string expected =
-            (rank == 1) ? std::string("0 or 1") : std::to_string(rank);
-        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "dynarray constructor of rank " + std::to_string(rank)
-            + " expects " + expected + " dimension argument(s) but got "
-            + std::to_string(argCount)});
-    }
-}
-
 // Reject the retired bare `array[T]` type / constructor with a positioned SG1
 // diagnostic pointing at the replacement spellings.
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-        "bare 'array[T]' is retired; use 'dynarray[T]' for a dynamic array "
-        "or 'array[T, n]' for a fixed-size static array");
+        "bare 'array[T]' is retired; use 'array[T, n, ...]' for a fixed-size "
+        "static array or 'dynarray[T, d, ...]' for a resizable N-D field");
     s.sem.resolvedType[s.currentNode] =
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 }
@@ -2547,28 +2531,65 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         const ::bucle::sem::Type* voidTy =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
 
+        (void)elemTy;
         auto setResult = [&](const ::bucle::sem::Type* t) {
             s.sem.resolvedType[s.currentNode] = t;
             ::bucle::sem::helpers::setValueCategory(
                 s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
         };
 
-        // Scalar property reads (no call brackets): .len, .capacity, .rank, .shape.
-        if (memberName == "len" || memberName == "capacity"
-            || memberName == "rank" || memberName == "shape") {
+        // Inspection API mirrors `array` (see t63): .rank and .dimensions(i).
+        // (.len / .capacity are list[T] concepts and are intentionally absent —
+        // a rectangular field is described by its rank and per-axis extents.)
+        if (memberName == "rank") {
             setResult(intTy);
             return;
         }
-        // Mutating methods yield void. Views are read-only slices → no mutators.
-        if (!isView && (memberName == "append" || memberName == "extend"
-            || memberName == "resize" || memberName == "reserve"
-            || memberName == "reshape" || memberName == "clear")) {
-            setResult(voidTy);
+        if (memberName == "dimensions") {
+            const ::bucle::ast::BaseASTNode* argsNode = nullptr;
+            s.currentNode->getField("ARGS", argsNode);
+            if (argsNode) {           // .dimensions(i) → current extent of axis i
+                setResult(intTy);
+                return;
+            }
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "'.dimensions' on a dynarray requires an axis index, "
+                "e.g. .dimensions(0)");
             return;
         }
-        // .slice(i, j) → non-owning view[T] over the same element type.
-        if (memberName == "slice" && elemTy) {
-            setResult(ensureViewType(s.sem, elemTy));
+        // .resize(p1, …, pn) — the only runtime shape mutation: exactly `rank`
+        // integer new-extent arguments; per-dimension truncate/zero-fill is
+        // handled at lowering. Views are read-only slices → no mutation.
+        if (!isView && memberName == "resize") {
+            const long long rank = objTy->dynArrayRank;
+            const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+            s.currentNode->getField("ARGS", argsHead);
+            long long argCount = 0;
+            for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+                const ::bucle::ast::BaseASTNode* valNode = nullptr;
+                cur->getField("VALUE", valNode);
+                if (valNode) {
+                    ++argCount;
+                    auto tit = s.sem.resolvedType.find(valNode);
+                    if (tit != s.sem.resolvedType.end() && tit->second) {
+                        const auto k = tit->second->kind;
+                        if (k != ::bucle::sem::TypeKind::Integer
+                            && k != ::bucle::sem::TypeKind::Longword)
+                            s.sem.errors.push_back({valNode->getToken().loc, 1,
+                                "dynarray .resize argument must be an integer"});
+                    }
+                }
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+            if (argCount != rank) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    ".resize requires exactly " + std::to_string(rank)
+                    + " argument(s) — one new extent per dimension — but got "
+                    + std::to_string(argCount));
+            }
+            setResult(voidTy);
             return;
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
@@ -4087,9 +4108,6 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_type",
         &hook_buchar_resolve_view_type);
-    ::bucle::sem::registerSemStateHook(
-        "buchar", "hook_buchar_resolve_dynarray_construct",
-        &hook_buchar_resolve_dynarray_construct);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_reject_bare_array",
         &hook_buchar_reject_bare_array);

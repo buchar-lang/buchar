@@ -1,0 +1,6 @@
+var a: dynarray[int, 3];
+print(a.rank);            # 1
+print(a.dimensions(0));   # 3
+print(a[0]);              # 0 (default-zero)
+a[0] = 5; a[1] = 6; a[2] = 7;
+print(a[0]); print(a[1]); print(a[2]);   # 5 6 7

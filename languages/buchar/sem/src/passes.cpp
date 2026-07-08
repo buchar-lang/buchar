@@ -468,10 +468,6 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewTypeASTNode")) {
       hook_buchar_resolve_view_type(_s);
   }
-  // rule: dynarray_construct_resolve
-  if (nmatch(node, "DynArrayConstructorASTNode")) {
-      hook_buchar_resolve_dynarray_construct(_s);
-  }
   // rule: bare_array_type_reject
   if (nmatch(node, "ArrayTypeASTNode")) {
       hook_buchar_reject_bare_array(_s);

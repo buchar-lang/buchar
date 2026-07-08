@@ -1,15 +1,7 @@
-var data: array[float] = array[float]();
+var data: dynarray[float, 5];
 
-var n: int   = data.len;
-var cap: int = data.capacity;
+var r:  int = data.rank;
+var d0: int = data.dimensions(0);
 
 var first:  float = data[0];
 var second: float = data[1];
-
-var slice: view[float] = data[0 ..< 10];
-
-var sum: float = 0.0;
-for i in range(data.len):
-    var elem: float = data[i];
-    sum = sum + elem;
-    ::

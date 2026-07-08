@@ -1,9 +1,9 @@
-var a: array[float] = array[float]();
-var b: array[int]   = array[int](100);
-var c: array[float] = array[float](1000);
+var a: dynarray[float, 4];
+var b: dynarray[int, 3, 3];
 
-var n: int   = a.len;
-var cap: int = a.capacity;
+var r1: int = a.rank;
+var d0: int = a.dimensions(0);
+var r2: int = b.rank;
 
 var x: float = a[0];
-var y: float = b[0];
+var y: int   = b[0, 0];
