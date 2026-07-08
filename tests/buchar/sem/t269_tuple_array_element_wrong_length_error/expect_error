@@ -1,0 +1,3 @@
+A bare array-literal tuple element whose length disagrees with the declared
+static-array size must fail semantic analysis (DG-TLT-C), positioned at the
+array literal, before any LLVM emission.

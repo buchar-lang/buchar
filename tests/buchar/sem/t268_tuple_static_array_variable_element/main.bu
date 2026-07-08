@@ -1,0 +1,10 @@
+var arr0: array[int, 2] = [10, 20];
+var t: tuple[array[int, 2], int] = (arr0, 30);
+arr0[0] = 77;
+var arr1: array[int, 2];
+var n: int = 0;
+arr1, n = t;
+print(arr1[0]);
+print(arr1[1]);
+print(n);
+print(arr0[0]);

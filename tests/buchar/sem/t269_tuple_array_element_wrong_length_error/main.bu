@@ -1,0 +1,2 @@
+var t: tuple[int, array[int, 2], int] = (1, [10, 20, 30], 99);
+print(1);

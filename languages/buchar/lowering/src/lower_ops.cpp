@@ -1263,9 +1263,33 @@ void impl_buchar_lower_tuple_literal(
             "buchar_fixed_string_from_arc");
       } else if (elemSemTy
                  && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
-        // Inline static-array element: initialise the inline field storage
-        // element-by-element from the array literal (mirrors record construct).
-        store_static_array_literal(C, fieldPtr, elemSemTy, item);
+        std::string itemTn;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(item->nodeTypeId(), itemTn);
+        if (itemTn.find("ArrayLiteralASTNode") != std::string::npos) {
+          // Inline static-array element from a bare array literal: initialise the
+          // inline field storage element-by-element (mirrors record construct).
+          store_static_array_literal(C, fieldPtr, elemSemTy, item);
+        } else {
+          // Static-array lvalue source (variable/field/element): bulk-copy the
+          // inline [n x elem] buffer from its base address into the inline tuple
+          // field (DG-TLT-B). A static-array lvalue exposes its base address as
+          // its value; the tuple unpack side uses the same inline-view memcpy.
+          // Done locally (not via impl_copy_aggregate) because a StaticArray's
+          // value type decays to a pointer, which the shared helper — relied on
+          // by the pointer-based list model — must keep declining.
+          if (C.lowerExprCallback) C.lowerExprCallback(item);
+          ValueId srcAddr = kNoValue;
+          auto ait = C.addr.find(item);
+          if (ait != C.addr.end()) srcAddr = ait->second;
+          if (srcAddr == kNoValue) {
+            auto vit = C.val.find(item);
+            if (vit != C.val.end()) srcAddr = vit->second;
+          }
+          if (srcAddr != kNoValue) {
+            ::bucle::bir::Type* inlineTy = sem_to_bir_inline(C, elemSemTy);
+            C.B.memcpy(fieldPtr, srcAddr, C.B.size_of_ty(inlineTy));
+          }
+        }
       } else if (is_inline_aggregate_elem(elemSemTy)) {
         // Inline record/tuple element: bulk aggregate copy from its address.
         if (C.lowerExprCallback) C.lowerExprCallback(item);

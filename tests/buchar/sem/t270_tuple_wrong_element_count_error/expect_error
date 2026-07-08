@@ -1,0 +1,2 @@
+A positional tuple literal with fewer elements than the declared tuple type
+must fail semantic analysis (DG-TLT-C) with a single positioned arity error.

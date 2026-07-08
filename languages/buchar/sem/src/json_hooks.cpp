@@ -36,6 +36,14 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
+// BUCHAR/TUPLELITERALTYPING: thread a declared tuple type into a positional
+// tuple literal used as an initializer / assignment RHS / return value. Returns
+// true when it fully owns the check (value is a tuple literal against a declared
+// tuple type), so the caller skips its generic compatibility check.
+static bool buchar_propagate_tuple_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode);
 
 static bool buchar_checked_add(long long lhs, long long rhs, long long& result) {
     if ((rhs > 0 && lhs > std::numeric_limits<long long>::max() - rhs)
@@ -235,7 +243,11 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     // Type-compatibility check: only for typed declarations (typeNode present)
     // that also have an initializer value. Type-inferred (:= form) and
     // parameter declarations (no VALUE) are intentionally excluded.
-    if (typeNode && valueNode) {
+    // BUCHAR/TUPLELITERALTYPING: a tuple-literal initializer against a declared
+    // tuple type is fully validated (and its element types rewritten) by the
+    // propagate helper; when it owns the check, skip the generic one below.
+    if (typeNode && valueNode
+        && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
@@ -1549,6 +1561,152 @@ static void buchar_report_type_mismatch(
         s.sem, node,
         "type mismatch: cannot initialize '" + expectedName
             + "' from '" + actualName + "'");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_check_static_array_literal
+//
+// Validate an ArrayLiteralASTNode against a declared StaticArray type: the flat
+// leaf-element count must equal the declared size (product of dimensions), and
+// each leaf must be type-compatible with the element type. The element-count
+// diagnostic is positioned at `countErrNode` so the same routine can serve both
+// a declaration (report at the decl) and a tuple-literal element (report at the
+// literal). SG1: all mismatches are reported here, never at LLVM emission.
+// ─────────────────────────────────────────────────────────────────────────────
+static void buchar_check_static_array_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declTy,
+    const ::bucle::ast::BaseASTNode* valNode,
+    const ::bucle::ast::BaseASTNode* countErrNode) {
+    if (!declTy || declTy->kind != ::bucle::sem::TypeKind::StaticArray || !valNode)
+        return;
+
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
+    if (tn.find("ArrayLiteralASTNode") == std::string::npos) return;
+
+    const long long expected = declTy->arraySize > 0 ? declTy->arraySize : 1;
+
+    // Recursively count scalar leaf elements (flattening nested ArrayLiterals).
+    long long leafCount = 0;
+    std::vector<const ::bucle::ast::BaseASTNode*> leafNodes;
+    std::function<void(const ::bucle::ast::BaseASTNode*)> countLeaves =
+        [&](const ::bucle::ast::BaseASTNode* n) {
+        std::string tname;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tname);
+        if (tname.find("ArrayLiteralASTNode") != std::string::npos) {
+            const ::bucle::ast::BaseASTNode* head = nullptr;
+            n->getField("ELEMENTS", head);
+            const ::bucle::ast::BaseASTNode* cur = head;
+            while (cur) {
+                const ::bucle::ast::BaseASTNode* item = nullptr;
+                cur->getField("ITEM", item);
+                if (item) countLeaves(item);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+        } else {
+            ++leafCount;
+            leafNodes.push_back(n);
+        }
+    };
+    countLeaves(valNode);
+
+    if (leafCount != expected) {
+        s.sem.errors.push_back({countErrNode->getToken().loc, 1,
+            "array initializer has " + std::to_string(leafCount)
+            + " element(s) but declared size is " + std::to_string(expected)});
+    }
+
+    const ::bucle::sem::Type* elementType =
+        declTy->params.empty() ? nullptr : declTy->params.front();
+    for (const auto* leaf : leafNodes) {
+        auto typeIt = s.sem.resolvedType.find(leaf);
+        const ::bucle::sem::Type* leafType =
+            typeIt == s.sem.resolvedType.end() ? nullptr : typeIt->second;
+        if (!buchar_types_compatible(elementType, leafType))
+            buchar_report_type_mismatch(s, leaf, elementType, leafType);
+        else
+            buchar_validate_fixed_string_value(s, elementType, leaf);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_propagate_tuple_literal_expected_type  (BUCHAR/TUPLELITERALTYPING)
+//
+// Threads a declared tuple type into a positional tuple literal used as a
+// var/let initializer, an assignment RHS, or a return value. Because
+// resolve_types is a single post-order pass with no top-down expected-type
+// channel, a *bare* aggregate literal element (e.g. [10, 20]) is otherwise typed
+// structurally, so the literal's self-type disagrees with the declared slot
+// layout and a downstream aggregate copy corrupts every field. This runs at the
+// parent node — where the declared type and the resolved literal are both
+// available — and rewrites the literal's (and its array-literal elements')
+// resolved types to the declared element types, mirroring the static-array
+// length/element validation (DG-TLT-C). It lives in the shared hook body, so the
+// dynamic and hardcoded pipelines run identical logic (P6).
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_propagate_tuple_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!expected || expected->kind != ::bucle::sem::TypeKind::Tuple || !valueNode)
+        return false;
+    if (!fwd_nmatch(*valueNode, "TupleLiteralASTNode")) return false;
+
+    const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+    valueNode->getField("ELEMENTS", elemsHead);
+    const auto elems = collect_seq_items(elemsHead);
+
+    // DG-TLT-C: an element-count mismatch is a positioned SG1 error. Report it
+    // and stop (a mis-arity'd literal has no unambiguous layout to rewrite); the
+    // caller skips its generic check, so this is the sole diagnostic.
+    if (elems.size() != expected->params.size()) {
+        s.sem.errors.push_back({valueNode->getToken().loc, 1,
+            "tuple literal has " + std::to_string(elems.size())
+            + " element(s) but declared type has "
+            + std::to_string(expected->params.size()) + " element(s)"});
+        return true;
+    }
+
+    // Validate every element against its declared type (the helper now owns the
+    // whole tuple check, so nothing else re-validates the elements).
+    for (std::size_t i = 0; i < elems.size(); ++i) {
+        const ::bucle::sem::Type* expectedElem = expected->params[i];
+        const ::bucle::ast::BaseASTNode* elem = elems[i];
+        if (!expectedElem || !elem) continue;
+
+        if (expectedElem->kind == ::bucle::sem::TypeKind::StaticArray
+            && fwd_nmatch(*elem, "ArrayLiteralASTNode")) {
+            // Bare array-literal element: adopt the declared StaticArray type so
+            // its own sem_to_bir yields the inline [n x elem] layout, and check
+            // the leaf count / element types here (SG1), reporting at the literal.
+            buchar_check_static_array_literal(s, expectedElem, elem, elem);
+            s.sem.resolvedType[elem] = expectedElem;
+        } else if (expectedElem->kind == ::bucle::sem::TypeKind::Tuple
+                   && fwd_nmatch(*elem, "TupleLiteralASTNode")) {
+            // Nested tuple literal: recurse so inner bare aggregates type too.
+            buchar_propagate_tuple_literal_expected_type(s, expectedElem, elem);
+        } else {
+            // Scalar / record / variable element: ordinary compatibility check
+            // positioned at the element (mirrors the generic decl check, which
+            // is skipped for a rewritten tuple literal).
+            auto it = s.sem.resolvedType.find(elem);
+            const ::bucle::sem::Type* elemType =
+                (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+            if (!buchar_types_compatible(expectedElem, elemType))
+                buchar_report_type_mismatch(s, elem, expectedElem, elemType);
+            else
+                buchar_validate_fixed_string_value(s, expectedElem, elem);
+        }
+    }
+
+    // Rewrite the literal's own type to the declared tuple type so the tuple
+    // lowering builds a struct whose field layout matches the initializer slot,
+    // eliminating the corrupting {i64,i64,i64} -> {i64,[2 x i64],i64} copy.
+    s.sem.resolvedType[valueNode] = expected;
+    return true;
 }
 
 void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
@@ -2918,59 +3076,12 @@ void hook_buchar_validate_static_array_decl(::bucle::sem::SemOpState& s) {
     }
     if (!declTy || declTy->kind != ::bucle::sem::TypeKind::StaticArray) return;
 
-    const long long expected = declTy->arraySize > 0 ? declTy->arraySize : 1;
-
     const ::bucle::ast::BaseASTNode* valNode = nullptr;
     s.currentNode->getField("VALUE", valNode);
     if (!valNode) return;
 
-    std::string tn;
-    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
-    if (tn.find("ArrayLiteralASTNode") == std::string::npos) return;
-
-    // Recursively count scalar leaf elements (flattening nested ArrayLiterals).
-    long long leafCount = 0;
-    std::vector<const ::bucle::ast::BaseASTNode*> leafNodes;
-    std::function<void(const ::bucle::ast::BaseASTNode*)> countLeaves =
-        [&](const ::bucle::ast::BaseASTNode* n) {
-        std::string tname;
-        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tname);
-        if (tname.find("ArrayLiteralASTNode") != std::string::npos) {
-            const ::bucle::ast::BaseASTNode* head = nullptr;
-            n->getField("ELEMENTS", head);
-            const ::bucle::ast::BaseASTNode* cur = head;
-            while (cur) {
-                const ::bucle::ast::BaseASTNode* item = nullptr;
-                cur->getField("ITEM", item);
-                if (item) countLeaves(item);
-                const ::bucle::ast::BaseASTNode* next = nullptr;
-                cur->getField("NEXT", next);
-                cur = next;
-            }
-        } else {
-            ++leafCount;
-            leafNodes.push_back(n);
-        }
-    };
-    countLeaves(valNode);
-
-    if (leafCount != expected) {
-        s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-            "array initializer has " + std::to_string(leafCount)
-            + " element(s) but declared size is " + std::to_string(expected)});
-    }
-
-    const ::bucle::sem::Type* elementType =
-        declTy->params.empty() ? nullptr : declTy->params.front();
-    for (const auto* leaf : leafNodes) {
-        auto typeIt = s.sem.resolvedType.find(leaf);
-        const ::bucle::sem::Type* leafType =
-            typeIt == s.sem.resolvedType.end() ? nullptr : typeIt->second;
-        if (!buchar_types_compatible(elementType, leafType))
-            buchar_report_type_mismatch(s, leaf, elementType, leafType);
-        else
-            buchar_validate_fixed_string_value(s, elementType, leaf);
-    }
+    // Report the element-count mismatch at the declaration (unchanged behavior).
+    buchar_check_static_array_literal(s, declTy, valNode, s.currentNode);
 }
 
 void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
@@ -2990,6 +3101,10 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
             targetType = targetSymbolIt->second->declaredType;
     }
 
+    // BUCHAR/TUPLELITERALTYPING: a tuple-literal RHS against a tuple target is
+    // fully validated by the propagate helper; when it owns the check, return.
+    if (buchar_propagate_tuple_literal_expected_type(s, targetType, valueNode))
+        return;
     auto valueTypeIt = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType =
         valueTypeIt == s.sem.resolvedType.end() ? nullptr : valueTypeIt->second;
@@ -3374,6 +3489,11 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
         return;
     }
 
+    // BUCHAR/TUPLELITERALTYPING: a tuple-literal return value against a declared
+    // tuple return type is fully validated by the propagate helper; when it owns
+    // the check, return.
+    if (buchar_propagate_tuple_literal_expected_type(s, retType, valueNode))
+        return;
     auto vit = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType = (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
     if (!buchar_types_compatible(retType, valueType))
