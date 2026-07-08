@@ -1,0 +1,15 @@
+type Row = record:
+    values: array[int, 2];
+::
+
+var a: Row = Row(values=[1, 2]);
+var b: Row = Row(values=[3, 4]);
+var rows: list[Row];
+rows.append(a);
+rows.append(b);
+rows[0].values[0] = 10;
+rows[1].values[1] = 40;
+print(rows[0].values[0]);
+print(rows[0].values[1]);
+print(rows[1].values[0]);
+print(rows[1].values[1]);

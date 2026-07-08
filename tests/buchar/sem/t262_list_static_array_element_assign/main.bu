@@ -1,0 +1,11 @@
+var a: array[int, 2] = [1, 2];
+var b: array[int, 2] = [3, 4];
+var rows: list[array[int, 2]];
+rows.append(a);
+rows.append(b);
+rows[0][0] = 10;
+rows[1][1] = 40;
+print(rows[0][0]);
+print(rows[0][1]);
+print(rows[1][0]);
+print(rows[1][1]);

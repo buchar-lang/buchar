@@ -2471,6 +2471,22 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
     }
 }
 
+// Element type of an indexable aggregate (static array, dynarray, view, list),
+// or nullptr when `t` is not indexable.
+static const ::bucle::sem::Type* buchar_subscript_elem_type(
+    const ::bucle::sem::Type* t) {
+    if (!t || t->params.empty()) return nullptr;
+    switch (t->kind) {
+        case ::bucle::sem::TypeKind::StaticArray:
+        case ::bucle::sem::TypeKind::DynArray:
+        case ::bucle::sem::TypeKind::View:
+        case ::bucle::sem::TypeKind::List:
+            return t->params[0];
+        default:
+            return nullptr;
+    }
+}
+
 // Resolve MemberExprASTNode when the OBJECT has TypeKind::StaticArray.
 //   "rank"       → int (compile-time scalar: number of dimensions)
 //   "dimensions" → array<int>[N] (a 1-D static array of N ints, subscriptable)
@@ -2502,7 +2518,29 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
     if (objTy->kind == ::bucle::sem::TypeKind::Record) {
         for (std::size_t i = 0; i < objTy->fieldNames.size(); ++i) {
             if (objTy->fieldNames[i] == memberName) {
-                s.sem.resolvedType[s.currentNode] = objTy->fieldTypes[i];
+                const ::bucle::sem::Type* fieldTy = objTy->fieldTypes[i];
+                // `obj.field[i, ...]` — the parser folds a trailing subscript on
+                // a field into this MemberExpr as bracket_kind="[]". When the
+                // field is an indexable aggregate, the access reduces to its
+                // element type (not the field's own array type).
+                std::string bk;
+                s.currentNode->getField("bracket_kind", bk);
+                if (bk == "[]") {
+                    const ::bucle::sem::Type* elemTy =
+                        buchar_subscript_elem_type(fieldTy);
+                    if (elemTy) {
+                        s.sem.resolvedType[s.currentNode] = elemTy;
+                        ::bucle::sem::helpers::setValueCategory(
+                            s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
+                        return;
+                    }
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                        "field '" + memberName + "' of type '"
+                        + (fieldTy ? fieldTy->name : std::string("<unknown>"))
+                        + "' is not indexable");
+                    return;
+                }
+                s.sem.resolvedType[s.currentNode] = fieldTy;
                 ::bucle::sem::helpers::setValueCategory(
                     s.sem, s.currentNode, ::bucle::sem::ValueCategory::LValue);
                 return;

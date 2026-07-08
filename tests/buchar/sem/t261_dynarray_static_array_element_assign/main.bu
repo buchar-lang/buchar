@@ -1,0 +1,11 @@
+var rows: dynarray[array[int, 2], 2];
+print(rows[0][0]);
+print(rows[0][1]);
+rows[0][0] = 10;
+rows[0][1] = 20;
+rows[1][0] = 30;
+rows[1][1] = 40;
+print(rows[0][0]);
+print(rows[0][1]);
+print(rows[1][0]);
+print(rows[1][1]);

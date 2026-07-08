@@ -41,6 +41,11 @@ static bool has_terminator(const BasicBlock* BB) {
   return op == Op::Ret || op == Op::Br || op == Op::CondBr;
 }
 
+// Forward declaration: sem_to_bir(Record) lays out aggregate-typed fields with
+// their inline storage type (see sem_to_bir_inline below).
+static ::bucle::bir::Type* sem_to_bir_inline(Context& C,
+                                             const ::bucle::sem::Type* t);
+
 static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (!t) return C.B.typeF64();
   if (t->name == "void"   || t->kind == ::bucle::sem::TypeKind::Void)    return C.B.typeVoid();
@@ -72,8 +77,11 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->kind == ::bucle::sem::TypeKind::Record) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->fieldTypes.size());
+    // A record embeds each field by value: an aggregate field (e.g. a static
+    // array) must use its inline storage type so the struct's size and field
+    // offsets are correct (sem_to_bir(StaticArray) is the decayed pointer).
     for (const auto* ft : t->fieldTypes)
-      elems.push_back(sem_to_bir(C, ft));
+      elems.push_back(sem_to_bir_inline(C, ft));
     return C.B.typeStruct(t->name, elems);
   }
   if (t->kind == ::bucle::sem::TypeKind::Function) {
@@ -95,6 +103,38 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   if (t->name == "int32" || t->name == "uint32") return C.B.typeI32();
   // int, int16, int64, uint16, uint64 and unknown integer types → i64
   return C.B.typeI64();
+}
+
+// Inline storage type: the BIR type occupying bytes when a value of sem type
+// `t` is embedded by value inside an aggregate (a record field or a dynarray
+// element buffer). Identical to sem_to_bir except a StaticArray — whose *value*
+// representation decays to a pointer — is laid out inline as its [total x elem]
+// buffer, matching how a static-array variable is allocated.
+static ::bucle::bir::Type* sem_to_bir_inline(Context& C,
+                                             const ::bucle::sem::Type* t) {
+  if (t && t->kind == ::bucle::sem::TypeKind::StaticArray && !t->params.empty()) {
+    long long total = t->arraySize > 0 ? t->arraySize : 1;
+    return C.B.typeArray(sem_to_bir(C, t->params[0]),
+                         static_cast<unsigned>(total));
+  }
+  return sem_to_bir(C, t);
+}
+
+// True when an element/field of sem type `t` is stored inline as an aggregate,
+// so indexing/member access must expose its address (never a scalar load of a
+// pointer-sized value). ARC-managed collections (list/dynarray/view) are stored
+// as pointers and are deliberately excluded.
+static bool is_inline_aggregate_elem(const ::bucle::sem::Type* t) {
+  if (!t) return false;
+  switch (t->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+    case ::bucle::sem::TypeKind::Record:
+    case ::bucle::sem::TypeKind::Tuple:
+    case ::bucle::sem::TypeKind::FixedString:
+      return true;
+    default:
+      return false;
+  }
 }
 
 static ::bucle::bir::Function* find_function(const ::bucle::bir::Module& M,
@@ -1353,12 +1393,52 @@ void impl_buchar_lower_member_expr(
     }
     if (structPtr == kNoValue) return;
 
+    const ::bucle::sem::Type* fieldSemTy = arrTy->fieldTypes[fieldIdx];
     ::bucle::bir::Type* recBirTy = sem_to_bir(C, arrTy);
     ValueId fieldPtr = C.B.gep_struct(recBirTy, structPtr, static_cast<unsigned>(fieldIdx));
-    ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, arrTy->fieldTypes[fieldIdx]);
 
+    // `obj.field[i, ...]` — the parser folds a trailing subscript on the field
+    // into this MemberExpr (bracket_kind="[]"). When the field is an inline
+    // static array, GEP into its inline storage to the indexed element.
+    std::string bk;
+    node.getFieldStr("bracket_kind", bk);
+    if (bk == "[]" && fieldSemTy
+        && fieldSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+        && !fieldSemTy->params.empty()) {
+      const ::bucle::sem::Type* elemSemTy = fieldSemTy->params[0];
+      ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+      const auto* bargs = child_field(node, "BRACKET_ARGS");
+      if (bargs && C.lowerExprCallback) C.lowerExprCallback(bargs);
+      auto idxItems = collect_sequence_items(bargs);
+      if (idxItems.empty()) return;
+      std::vector<ValueId> idxVals;
+      idxVals.reserve(idxItems.size());
+      for (const auto* item : idxItems) {
+        auto iit = C.val.find(item);
+        if (iit == C.val.end() || iit->second == kNoValue) return;
+        idxVals.push_back(iit->second);
+      }
+      // Row-major flat offset (mirrors impl_buchar_lower_subscript).
+      ValueId flatIdx = idxVals[0];
+      const auto& dims = fieldSemTy->arrayDims;
+      if (idxVals.size() > 1 && idxVals.size() == dims.size()) {
+        for (std::size_t k = 1; k < idxVals.size(); ++k)
+          flatIdx = C.B.add_i64(C.B.mul_i64(flatIdx, C.B.const_i64(dims[k])),
+                                idxVals[k]);
+      }
+      ValueId elemPtr = C.B.gep(elemTy, fieldPtr, flatIdx);
+      C.addr[&node] = elemPtr;
+      if (is_inline_aggregate_elem(elemSemTy))
+        C.val[&node] = elemPtr;
+      else
+        C.val[&node] = C.B.load_ty(elemTy, elemPtr);
+      return;
+    }
+
+    ::bucle::bir::Type* fieldBirTy = sem_to_bir(C, fieldSemTy);
     C.addr[&node] = fieldPtr;
-    if (arrTy->fieldTypes[fieldIdx]->kind == ::bucle::sem::TypeKind::FixedString)
+    // Inline-aggregate fields expose their address; scalars are loaded by value.
+    if (is_inline_aggregate_elem(fieldSemTy))
       C.val[&node] = fieldPtr;
     else
       C.val[&node] = C.B.load_ty(fieldBirTy, fieldPtr);
@@ -1646,6 +1726,63 @@ void impl_buchar_lower_member_expr(
   }
 }
 
+// Store an array-literal (possibly nested) into inline static-array storage at
+// `basePtr`, row-major. Mirrors the static-array variable initializer path so a
+// static-array record field (`Row(values=[1, 2])`) is initialised inline rather
+// than silently dropped.
+static void store_static_array_literal(
+    Context& C, ValueId basePtr,
+    const ::bucle::sem::Type* arrSemTy,
+    const ::bucle::ast::BaseASTNode* litNode) {
+  if (!C.lowerExprCallback || !litNode || !arrSemTy
+      || arrSemTy->kind != ::bucle::sem::TypeKind::StaticArray
+      || arrSemTy->params.empty())
+    return;
+  const ::bucle::sem::Type* elemSemTy = arrSemTy->params[0];
+  ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
+  const long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
+
+  std::vector<const ::bucle::ast::BaseASTNode*> leaves;
+  std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
+      [&](const ::bucle::ast::BaseASTNode* n) {
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tn);
+    if (tn.find("ArrayLiteralASTNode") != std::string::npos) {
+      const ::bucle::ast::BaseASTNode* head = nullptr;
+      n->getField("ELEMENTS", head);
+      for (const auto* item : collect_sequence_items(head)) flatten(item);
+    } else {
+      leaves.push_back(n);
+    }
+  };
+  flatten(litNode);
+  if (leaves.empty() || static_cast<long long>(leaves.size()) > total) return;
+
+  const bool elemFixed =
+      elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString;
+  long long idx = 0;
+  for (const auto* leaf : leaves) {
+    ValueId elemPtr = C.B.gep(elemTy, basePtr, C.B.const_i64(idx));
+    if (elemFixed) {
+      ::bucle::lower::ops::impl_initialize_fixed_string(
+          C, elemPtr, elemSemTy, leaf,
+          "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
+          "buchar_fixed_string_from_arc");
+      ++idx;
+      continue;
+    }
+    C.lowerExprCallback(leaf);
+    if (::bucle::lower::ops::impl_copy_aggregate(C, elemSemTy, elemPtr, leaf)) {
+      ++idx;
+      continue;
+    }
+    auto vit = C.val.find(leaf);
+    if (vit != C.val.end() && vit->second != kNoValue)
+      C.B.store_ty(elemTy, elemPtr, vit->second);
+    ++idx;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_record_construct  (BUCHAR-5-6 Sub-phase C)
 //
@@ -1697,6 +1834,9 @@ static void impl_buchar_lower_record_construct(
                             C, fp, fSemTy, defNode,
                             "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
                             "buchar_fixed_string_from_arc");
+                    } else if (fSemTy
+                               && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+                        store_static_array_literal(C, fp, fSemTy, defNode);
                     } else {
                         C.lowerExprCallback(defNode);
                         auto dv = C.val.find(defNode);
@@ -1748,6 +1888,11 @@ static void impl_buchar_lower_record_construct(
                     C, fieldPtr, fSemTy, valueNode,
                     "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
                     "buchar_fixed_string_from_arc");
+            } else if (fSemTy
+                       && fSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+                // A static-array field argument (`Row(values=[1, 2])`) initialises
+                // the inline array storage element-by-element.
+                store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
             } else {
                 if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
                 auto vit = C.val.find(valueNode);
@@ -2233,7 +2378,10 @@ static ValueId emit_dynarray_default_alloc(Context& C,
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* i64Ty  = C.B.typeI64();
   auto* voidTy = C.B.typeVoid();
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  // Element size is the inline storage size: a dynarray stores each element by
+  // value in its flat buffer, so a static-array element occupies [N x T], not a
+  // decayed pointer. This is the byte stride used by buchar_dynarray_addrK.
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   ValueId elemSize = C.B.size_of_ty(elemBir);
   ValueId arr = dynarray_rt_call(C, "buchar_dynarray_new", ptrTy,
                                  {i64Ty, i64Ty}, {C.B.const_i64(rank), elemSize});
@@ -2366,7 +2514,10 @@ void impl_buchar_lower_subscript(
         "buchar_dynarray_addr" + std::to_string(idxItems.size());
     ValueId elemAddr = dynarray_rt_call(C, addrFn, ptrTy, paramTys, callArgs);
     C.addr[&node] = elemAddr;
-    if (elemSemTy->kind == ::bucle::sem::TypeKind::FixedString)
+    // An inline-aggregate element (static array, record, ...) is stored by value
+    // in the buffer: expose its address as the element value so a chained
+    // subscript/member access GEPs into it. Scalars are loaded by value.
+    if (is_inline_aggregate_elem(elemSemTy))
       C.val[&node] = elemAddr;
     else
       C.val[&node] = C.B.load_ty(elemBir, elemAddr);

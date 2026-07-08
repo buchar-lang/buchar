@@ -95,6 +95,13 @@ static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sy
   return it != C.slots.end() ? it->second : kNoValue;
 }
 
+// Inline storage type: the BIR type a value of sem type `ty` occupies when
+// embedded by value inside an aggregate (a record field). Identical to bir_type
+// except a StaticArray — whose value representation decays to a pointer — is
+// laid out inline as its [total x elem] buffer. This keeps a record's struct
+// size and field offsets consistent with how its inline array field is stored.
+static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty);
+
 static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (!ty) return C.B.typeI64();
   switch (ty->kind) {
@@ -107,7 +114,7 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       std::vector<Type*> fieldBirTypes;
       fieldBirTypes.reserve(ty->fieldTypes.size());
       for (const auto* ft : ty->fieldTypes)
-        fieldBirTypes.push_back(bir_type(C, ft));
+        fieldBirTypes.push_back(bir_type_inline(C, ft));
       return C.B.typeStruct(ty->name, fieldBirTypes);
     }
     case ::bucle::sem::TypeKind::Pointer:
@@ -190,6 +197,15 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     }
     default:                              return C.B.typeI64();
   }
+}
+
+static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
+  if (ty && ty->kind == ::bucle::sem::TypeKind::StaticArray && !ty->params.empty()) {
+    long long total = ty->arraySize > 0 ? ty->arraySize : 1;
+    return C.B.typeArray(bir_type(C, ty->params[0]),
+                         static_cast<unsigned>(total));
+  }
+  return bir_type(C, ty);
 }
 
 static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
