@@ -1,5 +1,101 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/DYNARRAYVALUEINIT — dynarray value semantics + element-ARC (through phase B2)
+
+**Commit:** (pending, 2026-07-09)
+
+**Summary:**
+
+Closed the `dynarray` array-literal-init / value-copy residual of BUCHAR-5-3 and
+built the element-ARC foundation for ARC collections through the bare-`string`
+element case. Surfaced by `local/playground/buchar/experimento_mortale/main12.bu`,
+where a grouped `var a, b: dynarray[Point,2] = […], […]` segfaulted before first
+output. Follow-up B/B3 (aggregate-with-ARC and value-collection elements) remains
+open in `todo.md`.
+
+**Core — literal init, value copy, grouped-decl crash.** Three defects, root-caused
+from BIR/LL dumps:
+
+- **Grouped-decl crash.** `impl_buchar_lower_grouped_value_decl`
+  (`languages/buchar/lowering/src/lower_ops.cpp`) had branches for StaticArray,
+  FixedString, inline-aggregate, and scalars — but **no DynArray branch**, so each
+  grouped name got an uninitialised pointer slot (stack garbage; the first `a[0]`
+  dereferenced it — an SG1-class silent leak, the same shape as the grouped
+  static-array leak fixed in 479216cd).
+- **Literal initializer dropped.** The single-decl DynArray branch only
+  `emit_dynarray_default_alloc`'d, so `var a: dynarray[…] = [ … ]` silently yielded
+  default zeros (no path — decl or assignment — populated a dynarray from a literal).
+- **Whole-array copy aliased.** `var c, d = a, b` lowered the RHS to a shallow
+  ARC-pointer store, so `c` aliased `a` (mutating `c[0]` corrupted `a`; double-free
+  at scope exit).
+
+Fix: two `buchar_*` runtime helpers — `buchar_dynarray_flat_addr` (row-major flat
+element address) and `buchar_dynarray_clone` (independent deep copy) — plus shared
+value-semantics lowering (populate-from-literal; borrowed-clone / owned-move /
+default-alloc), routed through both the single- and grouped-decl DynArray branches
+so they lower identically (P6). Test `t281`; `main12.bu` now runs to completion.
+
+**Follow-up A — standalone assignment deep-copy + core Tier-B promotion (DG-5-K
+resolved: Tier B).** A non-declaration `c = a` still did a shallow store (alias +
+double-free). Resolved as Tier B (weighed against a Tier C wrapper on implementation
+complexity, compile speed, and generated program IR — Tier B ties-or-wins and avoids
+a new op). The value-semantics helpers were **promoted to core Tier B**
+(`impl_dynarray_default_alloc`, `impl_populate_dynarray_from_literal`,
+`impl_dynarray_value_from_init`, plus a `DynArrayRuntimeFns` name bundle) in
+`src/compiler/lowering/ops/lower_ops.cpp`, shared by the BUCHAR decl ops and core
+`impl_lower_assign`. Feasible because the BUCHAR lowering `Context` is a subclass of
+core `LoweringContext` and core has `bir_type_inline` (the twin of the BUCHAR-tree
+`sem_to_bir_inline`). `impl_lower_assign` gained a `collectionCloneFns` map param
+(`{"dynarray":"buchar_dynarray_clone"}`) — clone(borrowed)/move(owned) → release-old
+→ store; PASCALLI omits the map (unchanged). Three-site op plumbing (core signature,
+`emit_lower_package.cpp`, `dyn-lower/interpreter.cpp`) + `buchar_lower.json`,
+regenerated; no new op. Test `t282`. Residual: array-literal RHS in a *standalone
+assignment* (`c = [1,2,3]`) still no-ops (assign is given only the clone fn) — low
+value, tracked.
+
+**Follow-up B/B1 — container-layout foundation.** Appended an `elemDesc` pointer
+field to `BucharDynArray` (payloadSize 40→48) and `BucharList` (32→40), NULL in the
+`_new` constructors and carried through `buchar_dynarray_clone`. Landed alone first
+to prove the enlarged `payloadSize` / field-init / clone-carry cause zero regression
+before any behaviour — the field is inert (NULL) for POD collections.
+
+**Follow-up B/B2 — bare-`string` elements (DG-5-L specifics, partial).**
+`dynarray[string]` and `list[string]` correct end-to-end. Ownership model:
+**retain-always on enter / release on leave+destroy / transfer on pop**, applied
+inside the runtime helpers and gated on `elemDesc != NULL` (a no-op for POD
+collections — same stdout, so no golden churn, since BUCHAR cases are stdout-only).
+
+- **Runtime** (`buchar_runtime.cpp`): element-ARC helpers (`buchar_arc_elem_retain`
+  /`_release`, `_elems_retain_n`/`_release_n`) + markers
+  (`buchar_{dynarray,list}_mark_arc_elems` storing the string descriptor into
+  `elemDesc`). Element-aware: list `append`/`insert`/`extend` retain,
+  `remove`/`clear`/destructor release, `pop` transfers; dynarray destructor
+  release-all, `clone` retain-each (closes the aliasing note), `resize_nd`
+  retain-survivors + release-all-old. Element overwrite `a[i]=s` is handled by the
+  existing String assign branch; the core literal-populate retains string elements.
+- **Sem** (`src/compiler/sem/helpers.cpp`): `transitivelyOwnsArc(Type)`. The list +
+  new dynarray element guards allow `string` and reject value-collection /
+  aggregate-owning elements (deferred to B3). `t258` repointed to `list[list[int]]`.
+- Tests `t283` (`list[string]`), `t284` (`dynarray[string]`).
+
+**Discipline:** core value-semantics helpers are Tier B (every runtime name is
+caller-supplied; core hardcodes none); element-ARC runtime is Tier C in
+`buchar_runtime.cpp` and shared by `list`/`dynarray`. Only the assignment op's
+signature was extended (three canonical sites + `lower.json`, regenerated); no new
+op. Dynamic == hardcoded for every case (P6).
+
+**Known B2 limitations (documented in `todo.md`, not ARC bugs):** `list.remove`/
+membership on strings match by object identity, not content; `var s = a[i]`
+(read-into-owning-variable) is unsafe because BUCHAR value-decl does not retain a
+borrowed `string` RHS (pre-existing string value-semantics gap) — safe patterns are
+`print(a[i])` and `var s = l.pop()`; literal element temporaries leak one reference
+(the same edge as existing string assignment).
+
+**Tests** (`tests/buchar/sem/`): `t281` (literal init + copy), `t282` (assignment
+copy), `t283` (`list[string]`), `t284` (`dynarray[string]`); `t258` repointed to the
+value-collection-element guard. Full BUCHAR `run_compile.py` + PASCALLI `run_sem.py`
++ `check_regen_idempotence.py` green.
+
 ## BUCHAR/AGGREGATEVALUECOPY — static-array copy-by-value + fixed-string list elements
 
 **Commit:** (pending, 2026-07-08)

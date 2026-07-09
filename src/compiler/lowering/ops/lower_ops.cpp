@@ -1991,8 +1991,14 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
       if (srcAddr != kNoValue)
         C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
     } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
-      if (C.val.count(leaf) && C.val[leaf] != kNoValue)
+      if (C.val.count(leaf) && C.val[leaf] != kNoValue) {
         C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
+        // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
+        // (string) element stored by value — retain it. Balanced by the
+        // per-element release in the dynarray destructor.
+        if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+          C.B.arc_retain(C.val[leaf]);
+      }
     }
     ++idx;
   }

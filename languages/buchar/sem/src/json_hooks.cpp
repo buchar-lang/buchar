@@ -2065,6 +2065,12 @@ static const ::bucle::sem::Type* dynArrayElementType(
     return elemTy;
 }
 
+// Forward declaration: defined below (with the list-type resolver); the dynarray
+// resolver uses the same element-ARC support gate.
+static bool rejectUnsupportedArcElement(::bucle::sem::SemOpState& s,
+                                        const ::bucle::sem::Type* elemTy,
+                                        const char* collection);
+
 // Resolve `dynarray[T, d1, …, dn]` type. Rank n = number of extents; bare
 // `dynarray[T]` (no dims) is a semantic error, like bare `array[T]`.
 void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
@@ -2099,6 +2105,13 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
             "bare 'dynarray[T]' requires at least one dimension — write "
             "'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' "
             "for a growable 1-D collection");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    // Element-ARC gate (follow-up B): POD/scalar and `string` elements are
+    // supported; value-collection / aggregate-owning elements are deferred to B3.
+    if (rejectUnsupportedArcElement(s, elemTy, "dynarray")) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
@@ -2149,18 +2162,23 @@ static const ::bucle::sem::Type* ensureListType(
     return t;
 }
 
-// This phase supports POD/scalar element types only. An ARC-owning element type
-// (string, dynarray, nested list) would need per-element retain/release on
-// append/pop/destroy; that is deferred (mirrors the dynarray element-ARC
-// deferral and the 5-6 record ARC-string guard). Reject it with a positioned
-// SG1 diagnostic so no such construct reaches lowering. Returns true if rejected.
-static bool rejectArcElementList(::bucle::sem::SemOpState& s,
-                                 const ::bucle::sem::Type* elemTy) {
-    if (elemTy && ::bucle::sem::helpers::isArcOwning(elemTy)) {
+// Element-ARC support gate (follow-up B). Phase B2 supports POD/scalar elements
+// and the shared-immutable `string` element (per-element retain/release). Element
+// types that are *value collections* (dynarray, list, set) or *aggregates that
+// transitively own ARC references* (a record/tuple/static-array containing a
+// string/collection) need clone-not-retain element semantics and are deferred to
+// phase B3; reject them with a positioned SG1 diagnostic so no such construct
+// reaches lowering. Returns true if rejected. `collection` names the container in
+// the diagnostic ("list" / "dynarray").
+static bool rejectUnsupportedArcElement(::bucle::sem::SemOpState& s,
+                                        const ::bucle::sem::Type* elemTy,
+                                        const char* collection) {
+    if (elemTy && elemTy->kind != ::bucle::sem::TypeKind::String
+        && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            "list of an ARC-managed element type ('" + elemTy->name
-            + "') is not yet supported — use a POD/scalar element type "
-              "(int, float, bool, char) in this phase");
+            std::string(collection) + " of an ARC-managed aggregate/collection "
+            "element type ('" + elemTy->name + "') is not yet supported — use a "
+            "POD/scalar or `string` element type in this phase");
         return true;
     }
     return false;
@@ -2170,7 +2188,7 @@ static bool rejectArcElementList(::bucle::sem::SemOpState& s,
 void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
-    if (rejectArcElementList(s, elemTy)) {
+    if (rejectUnsupportedArcElement(s, elemTy, "list")) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
@@ -2183,7 +2201,7 @@ void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s) {
 void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
-    if (rejectArcElementList(s, elemTy)) {
+    if (rejectUnsupportedArcElement(s, elemTy, "list")) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;

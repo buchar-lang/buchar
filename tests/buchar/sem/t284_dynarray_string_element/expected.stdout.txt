@@ -1,0 +1,11 @@
+foo
+bar
+baz
+qux
+foo
+zzz
+x
+y
+x
+1
+0

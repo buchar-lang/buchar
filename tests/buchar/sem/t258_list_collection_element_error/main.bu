@@ -1,0 +1,4 @@
+# Value-collection / aggregate element types remain unsupported (guard, phase B2);
+# `string` elements are now allowed, but a nested collection needs clone-not-retain
+# element semantics (deferred to B3).
+var l: list[list[int]];

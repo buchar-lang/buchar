@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t258_list_string_element_error\main.bu:2:19: error: list of an ARC-managed element type ('string') is not yet supported â€” use a POD/scalar element type (int, float, bool, char) in this phase
-var l: list[string];
-------------------^

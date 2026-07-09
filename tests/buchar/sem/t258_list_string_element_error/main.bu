@@ -1,3 +1,0 @@
-# ARC-managed element types are not yet supported for lists (guard).
-var l: list[string];
-l.append("hi");

@@ -2595,6 +2595,17 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
   C.slots[sym] = slot;
   ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
       C, semType, valNode, kNoValue, buchar_dynarray_fns());
+  // Element-ARC (B2): tag a `string`-element dynarray so its destructor / clone /
+  // resize apply per-element retain/release. Idempotent for a cloned source (which
+  // already carries the descriptor). Element type is params[0].
+  const ::bucle::sem::Type* elemSemTy =
+      semType && !semType->params.empty() ? semType->params[0] : nullptr;
+  if (arr != kNoValue && elemSemTy
+      && elemSemTy->kind == ::bucle::sem::TypeKind::String) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    dynarray_rt_call(C, "buchar_dynarray_mark_arc_elems", C.B.typeVoid(),
+                     {ptrTy}, {arr});
+  }
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
   C.B.store_ty(birType, slot, arr);
 }
@@ -2620,7 +2631,13 @@ static ValueId emit_list_default_alloc(Context& C,
   ::bucle::bir::Type* elemBir =
       elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   ValueId elemSize = C.B.size_of_ty(elemBir);
-  return dynarray_rt_call(C, "buchar_list_new", ptrTy, {i64Ty}, {elemSize});
+  ValueId lst = dynarray_rt_call(C, "buchar_list_new", ptrTy, {i64Ty}, {elemSize});
+  // Element-ARC (B2): a `string`-element list co-owns each element; tag it so the
+  // runtime append/pop/remove/clear/destructor apply retain/release. Done before
+  // any element is appended (list_construct appends after this).
+  if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+    dynarray_rt_call(C, "buchar_list_mark_arc_elems", C.B.typeVoid(), {ptrTy}, {lst});
+  return lst;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

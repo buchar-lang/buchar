@@ -125,6 +125,25 @@ bool isArcOwning(const Type* type) {
                   || type->kind == TypeKind::List);
 }
 
+bool transitivelyOwnsArc(const Type* type) {
+  if (!type) return false;
+  if (isArcOwning(type)) return true;   // String, DynArray, List
+  switch (type->kind) {
+    case TypeKind::Record:
+      for (const Type* ft : type->fieldTypes)
+        if (transitivelyOwnsArc(ft)) return true;
+      return false;
+    case TypeKind::Tuple:
+      for (const Type* pt : type->params)
+        if (transitivelyOwnsArc(pt)) return true;
+      return false;
+    case TypeKind::StaticArray:
+      return !type->params.empty() && transitivelyOwnsArc(type->params[0]);
+    default:
+      return false;
+  }
+}
+
 bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
   if (lhs == rhs) return true;
   if (!lhs || !rhs || lhs->kind != rhs->kind) return false;

@@ -1,0 +1,27 @@
+# BUCHAR/DYNARRAYVALUEINIT follow-up B/B2: list[string] — a bare shared-immutable
+# ARC element. append/insert retain the element, pop transfers ownership, clear
+# and scope-exit release. Built inside a function so the list's scope-exit
+# destructor runs (release each live element; no leak/double-free).
+
+def use_list() -> int:
+    var l: list[string];
+    var w: string = "world";
+    l.append("hello");
+    l.append(w);            # append a variable (retained; balanced at scope exit)
+    l.append("!");
+    print(l.len);           # 3
+    print(l[0]);            # hello
+    print(l[1]);            # world
+    print(l[2]);            # !
+    var last: string = l.pop();   # ownership transfers to `last`
+    print(last);            # !
+    print(l.len);           # 2
+    l.insert(1, "mid");     # [hello, mid, world]
+    print(l[1]);            # mid
+    print(l.len);           # 3
+    l.clear();              # releases every live element
+    print(l.len);           # 0
+    return 0;
+::
+
+print(use_list());          # 0

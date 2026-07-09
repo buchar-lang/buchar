@@ -39,6 +39,14 @@ bool isStringLike(const Type* type);
 // non-owning View kind is deliberately excluded (it never owns its storage).
 bool isArcOwning(const Type* type);
 
+// True when a value of `type` transitively owns at least one ARC-managed
+// reference: `type` itself is ARC-owning (String/DynArray/List), or it is an
+// inline aggregate (Record/Tuple/StaticArray) that recursively contains such a
+// field/element. Used to decide whether an aggregate/collection needs
+// per-element ARC handling (element-ARC, follow-up B) and, in phase B2, to
+// gate which collection element types are supported.
+bool transitivelyOwnsArc(const Type* type);
+
 // Exact structural equivalence. Fixed strings are equivalent only when their
 // capacities match; assignment compatibility across capacities is a separate
 // language rule.
