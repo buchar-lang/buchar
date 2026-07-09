@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <functional>
 #include <string>
+#include <tuple>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -495,25 +496,140 @@ static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
   return text == "forward" || text == "external";
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Aggregate ARC field-walk (BUCHAR/DYNARRAYVALUEINIT follow-up B/B3b, Stage C).
+// An inline aggregate (Record/Tuple/StaticArray) that transitively owns ARC
+// references (a `string`/collection field/element) must retain those references
+// when the aggregate value is copied and release them when its storage dies —
+// otherwise the shared bytes leak or double-free. `emit_aggregate_arc_walk`
+// visits every ARC-owning leaf at its static GEP offset and either retains
+// (copy) or releases (destroy) it, recursing into nested inline aggregates. This
+// is generic Tier-A machinery: destroy is a uniform ARC-pointer release for any
+// leaf kind; the copy path currently retains `string` leaves only (deep-cloning
+// a collection leaf needs a runtime name and is Stage A). `agg_arc_leaves_all_
+// string` gates both sites to aggregates whose ARC leaves are all `string`, so
+// collection-containing aggregates keep their current (pre-B3b) behaviour until
+// Stage A wires the clone discipline.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// True when `t` is an aggregate whose transitively-owned ARC leaves are all the
+// `string` kind (no dynarray/list leaf). POD types return true (no ARC leaf).
+static bool agg_arc_leaves_all_string(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return true;
+  switch (t->kind) {
+    case K::String:   return true;
+    case K::DynArray:
+    case K::List:     return false;   // a collection ARC leaf — Stage A
+    case K::Record:
+      for (const auto* ft : t->fieldTypes)
+        if (!agg_arc_leaves_all_string(ft)) return false;
+      return true;
+    case K::Tuple:
+      for (const auto* p : t->params)
+        if (!agg_arc_leaves_all_string(p)) return false;
+      return true;
+    case K::StaticArray:
+      return t->params.empty() || agg_arc_leaves_all_string(t->params[0]);
+    default:          return true;    // POD leaf
+  }
+}
+
+// Whether Stage C applies to an aggregate local slot of type `t`: it owns at
+// least one ARC reference and every such leaf is a `string`.
+static bool aggregate_needs_stage_c_arc(const ::bucle::sem::Type* t) {
+  return ::bucle::sem::helpers::transitivelyOwnsArc(t)
+      && agg_arc_leaves_all_string(t);
+}
+
+// Retain (copy) or release (destroy) every ARC leaf of the aggregate at `addr`.
+static void emit_aggregate_arc_walk(LoweringContext& C,
+                                    const ::bucle::sem::Type* semTy,
+                                    ValueId addr, bool isRelease) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy || addr == kNoValue) return;
+  auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  auto handleLeaf = [&](const ::bucle::sem::Type* ft, ValueId fieldAddr) {
+    if (!ft || fieldAddr == kNoValue) return;
+    if (::bucle::sem::helpers::isArcOwning(ft)) {
+      // String / DynArray / List: an ARC pointer stored inline in the slot.
+      if (isRelease) {
+        C.B.arc_release(C.B.load_ty(strPtrTy, fieldAddr));
+      } else if (ft->kind == K::String) {
+        // Shared-immutable copy = retain. (Collection copy = deep clone; Stage A.)
+        (void)C.B.arc_retain(C.B.load_ty(strPtrTy, fieldAddr));
+      }
+    } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
+      emit_aggregate_arc_walk(C, ft, fieldAddr, isRelease);   // nested aggregate
+    }
+  };
+  switch (semTy->kind) {
+    case K::Record: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i)
+        handleLeaf(semTy->fieldTypes[i],
+                   C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      break;
+    }
+    case K::Tuple: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->params.size(); ++i)
+        handleLeaf(semTy->params[i],
+                   C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)));
+      break;
+    }
+    case K::StaticArray: {
+      const auto* elemTy = semTy->params.empty() ? nullptr : semTy->params[0];
+      if (!elemTy) break;
+      Type* inlineTy = bir_type_inline(C, semTy);            // [n x elem]
+      const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
+      for (long long i = 0; i < n; ++i)
+        handleLeaf(elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)));
+      break;
+    }
+    default: break;
+  }
+}
+
 // L1b-4: emit arc_release for every ARC-owning Variable slot in C.slots
 // (String and DynArray — see sem::helpers::isArcOwning; non-owning View is
 // excluded). Called at scope-exit for both the program body and subroutine
 // bodies. Parameters are excluded (kind != Variable); the function result slot
 // is also excluded because its symbol has kind == Function, not Variable.
+// B3b Stage C: aggregate slots that transitively own `string` references are
+// also released, via emit_aggregate_arc_walk (release each ARC leaf).
 // Releases are emitted in alphabetical order by symbol name so that the BIR/IR
 // output is identical between dynamic and hardcoded compilation modes.
 static void emit_string_scope_releases(LoweringContext& C) {
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-  std::vector<std::pair<std::string, ValueId>> toRelease;
+  // (name, slot, aggregate-sem-type-or-null): a null semTy marks a direct
+  // ARC-owning slot (load+release the pointer); a non-null semTy marks an
+  // aggregate slot walked by emit_aggregate_arc_walk.
+  std::vector<std::tuple<std::string, ValueId, const ::bucle::sem::Type*>> toRelease;
   for (const auto& [sym, slot] : C.slots) {
     if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
-    if (!::bucle::sem::helpers::isArcOwning(sym->declaredType)) continue;
-    toRelease.emplace_back(sym->name, slot);
+    if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
+      toRelease.emplace_back(sym->name, slot, nullptr);
+    } else if (aggregate_needs_stage_c_arc(sym->declaredType) &&
+               sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray) {
+      // Record/Tuple locals: their copy flows through impl_copy_aggregate, which
+      // retains the ARC leaves — so releasing them here is balanced. A *top-level*
+      // static-array-of-`string` local is excluded: its whole-array copy uses the
+      // separate AGGREGATEVALUECOPY path (not impl_copy_aggregate), which does not
+      // yet retain elements, so releasing them would double-free. (A static array
+      // *nested inside* a Record/Tuple is still handled — emit_aggregate_arc_walk
+      // recurses into it, and that container's copy does retain.)
+      toRelease.emplace_back(sym->name, slot, sym->declaredType);
+    }
   }
   std::sort(toRelease.begin(), toRelease.end(),
-            [](const auto& a, const auto& b) { return a.first < b.first; });
-  for (const auto& [name, slot] : toRelease)
-    C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+            [](const auto& a, const auto& b) {
+              return std::get<0>(a) < std::get<0>(b);
+            });
+  for (const auto& [name, slot, aggTy] : toRelease) {
+    if (aggTy) emit_aggregate_arc_walk(C, aggTy, slot, /*isRelease=*/true);
+    else       C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+  }
 }
 
 static void lower_subroutine_body(
@@ -1904,6 +2020,14 @@ bool impl_copy_aggregate(LoweringContext& C,
   if (srcAddr == kNoValue) return false;
 
   C.B.memcpy(destination, srcAddr, C.B.size_of_ty(birTy));
+  // B3b Stage C: a bulk memcpy aliases any ARC pointer the aggregate owns. Retain
+  // each `string` leaf in the destination so the copy independently owns its
+  // references and neither the source's nor the copy's scope-exit release frees a
+  // still-live object (a double-free). Gated to string-only ARC leaves; a
+  // collection leaf needs a deep clone (Stage A) and its aggregate keeps the
+  // pre-B3b behaviour here.
+  if (aggregate_needs_stage_c_arc(storeSemTy))
+    emit_aggregate_arc_walk(C, storeSemTy, destination, /*isRelease=*/false);
   return true;
 }
 

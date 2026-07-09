@@ -1504,6 +1504,13 @@ void impl_buchar_lower_tuple_unpack(
         }
         if (dstSlot != kNoValue) {
           ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
+          // B3b Stage C: unpacking reads the tuple's inline field into an owning
+          // target var. For an ARC `string` element this is a borrowed→owned copy,
+          // so retain: the target's own scope-exit release must not free a string
+          // the source tuple still owns (a double-free once aggregate slots are
+          // released). arc_retain is null-safe and returns the same pointer.
+          if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+            elemVal = C.B.arc_retain(elemVal);
           C.B.store_ty(elemTy, dstSlot, elemVal);
         }
       }

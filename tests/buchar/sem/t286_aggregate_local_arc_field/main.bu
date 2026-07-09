@@ -1,0 +1,38 @@
+# BUCHAR/DYNARRAYVALUEINIT follow-up B/B3b Stage C: aggregate LOCAL slots that
+# transitively own `string` ARC references. A Record/Tuple value is retained on
+# copy (impl_copy_aggregate field-walk) and released at scope exit
+# (emit_aggregate_arc_walk), and unpacking a `string` element retains the borrowed
+# reference — so a copied-and-unpacked aggregate keeps every shared (immutable)
+# string alive exactly once: no leak, no double-free. Covers a direct `string`
+# leaf and a nested `array[string, n]` leaf (recursive field-walk).
+
+def tuple_string() -> int:
+    var t: tuple[string, int] = ("hello", 5);
+    var u: tuple[string, int] = t;      # aggregate copy: retains the string leaf
+    var s1: string = "";
+    var n1: int = 0;
+    var s2: string = "";
+    var n2: int = 0;
+    s1, n1 = t;                         # unpack: retains the borrowed string
+    s2, n2 = u;
+    print(s1);        # hello
+    print(n1);        # 5
+    print(s2);        # hello
+    print(n2);        # 5
+    return 0;
+::
+
+def nested_array() -> int:
+    var t: tuple[array[string, 2], int] = (["aa", "bb"], 7);
+    var u: tuple[array[string, 2], int] = t;   # copy recurses into nested array[string]
+    var a: array[string, 2];
+    var n: int = 0;
+    a, n = t;
+    print(a[0]);      # aa
+    print(a[1]);      # bb
+    print(n);         # 7
+    return 0;
+::
+
+print(tuple_string());    # 0
+print(nested_array());    # 0
