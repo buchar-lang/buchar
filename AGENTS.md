@@ -109,6 +109,30 @@ as a decision gate and present options before editing code.
     a build validation step is always wrong, even when it appears to be faster or
     more convenient. There are no exceptions to this rule.
 
+11. **Executable and compile-artifact output is restricted to `out/` or `local/`.**
+    Any BUCHAR / PASCALLI / BUBAS executable, DLL, object file, LLVM IR, BIR dump,
+    bitcode file, or other compile artifact produced during development, ad-hoc
+    validation, harness work, or agent-driven testing must be written only under
+    repository subfolders rooted at `out/` or `local/`. Do not write generated
+    executables or compile artifacts into source directories such as `languages/`,
+    `tests/`, `docs/`, the repository root, Windows user-profile folders,
+    temporary folders outside this repository, or any other location on the local
+    machine. When invoking compiler commands, pass an explicit output directory
+    such as `--output-dir out/ir/...`, `--output-dir out/run/...`, or
+    `--output-dir local/playground/...` whenever the command can emit artifacts.
+
+12. **Temporary experimental source code is restricted to `local/playground/`.**
+    When an AI agent needs to write throwaway source files for experimentation,
+    reproduction, or ad-hoc validation (e.g. scratch `.bu` / `.pas` / `.bas`
+    programs, probe scripts, one-off test inputs), those files must be created
+    only under `local/playground/` subfolders, which are gitignored. Do not
+    scatter experimental source into the repository root, `languages/`,
+    `tests/`, `docs/`, Windows user-profile folders, temporary folders outside
+    this repository, or any other location on the local machine. This
+    complements rule 11: experimental *inputs* live under `local/playground/`,
+    and any compile *artifacts* they produce go under `out/` or `local/` per
+    rule 11.
+
 ### Pipeline parity design rules
 
 These rules describe how to design and implement new features so that dynamic and hardcoded pipelines produce identical results from the start. Apply them whenever a new pass, op, or node type is introduced.
@@ -645,8 +669,10 @@ starting files for a new language. It is not part of ordinary regeneration.
 - validate using the relevant compile path
 - check the narrowest affected language frontend first
 - preserve LLVM/LLD integration assumptions
-- direct any `.ll` / BIR / IR output produced during ad-hoc validation to
-  `out/ir/` or `local/playground/` — never leave such files in the project root
+- direct every `.exe`, `.dll`, `.obj`, `.bc`, `.ll`, BIR, IR, and related
+  compile artifact produced during ad-hoc validation to a subfolder of `out/`
+  or `local/` — never leave such files in the project root, source trees,
+  user-profile directories, or external temp directories
 
 ### If you changed CLI behavior
 - validate the affected command
@@ -676,6 +702,8 @@ When fixing a bug:
 - manual edits to `out/build/`
 - broad refactors without request
 - replacing the current Windows + VS Code + CMake workflow with a different workflow without request
+- writing BUCHAR / PASCALLI / BUBAS executables or compile artifacts outside
+  repository subfolders rooted at `out/` or `local/`
 - leaving ad-hoc `.ll` / BIR / IR output files in the project root — during
   implementation-phase validation always direct output explicitly to `out/ir/`
   or `local/playground/`; harness goldens under `tests/` are exempt

@@ -1,0 +1,18 @@
+# AGGREGATEVALUECOPY (grouped-decl parity): a grouped declaration whose shared
+# type is a static array allocates each name's inline [total x elem] buffer and
+# initialises it by value — from array literals and from whole-array rvalues
+# (identifiers). Copies are independent. Before the fix the grouped path allocated
+# a pointer-sized slot and printed garbage.
+var a, b: array[int, 2] = [1, 2], [3, 4];   # literal initializers
+print(a[0]);                 # 1
+print(a[1]);                 # 2
+print(b[0]);                 # 3
+print(b[1]);                 # 4
+
+var c, d: array[int, 2] = a, b;             # whole-array copy from identifiers
+c[0] = 99;                                   # mutate a copy
+print(c[0]);                 # 99
+print(c[1]);                 # 2
+print(d[0]);                 # 3
+print(d[1]);                 # 4
+print(a[0]);                 # 1  (source unchanged — independent copy)

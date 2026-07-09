@@ -29,9 +29,16 @@ the buffer uninitialised).
   source falls through to existing behavior. Generic — Pascal-style value-copy
   semantics; **PASCALLI `run_sem.py` unaffected** (no PASCALLI fixture does
   whole-array assignment; its arrays are not `TypeKind::StaticArray`).
-- Grouped static-array decls (`impl_buchar_lower_grouped_value_decl` allocates a
-  pointer-sized slot for a StaticArray) remain separately mis-allocated and out of
-  scope (no fixture).
+- Grouped static-array decls (`impl_buchar_lower_grouped_value_decl`) **also
+  fixed** (folded in): `var a, b: array[T,n] = …` allocated a pointer-sized slot
+  per name and printed garbage (a silent SG1-style leak — ill-formed lowering
+  reached execution with no diagnostic). The function now has a StaticArray branch
+  mirroring the single-decl path: `alloca_array_const` for the inline buffer, then
+  init per paired initializer — an array literal via the shared
+  `store_static_array_literal` helper (forward-declared into the named namespace
+  so the grouped function, which precedes the definition, can call it), a
+  whole-array rvalue via the `sem_to_bir_inline` + `memcpy` copy. Test
+  `t280_grouped_static_array_decl` (literal + identifier-copy forms, independence).
 
 **Phase B — fixed strings as list elements.** `list[string[N]]` append/insert/ctor
 stored a fixed string with a plain `store_ty` (as if an SSA struct) → garbage even

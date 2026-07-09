@@ -663,6 +663,15 @@ static void lower_module_program(
 
 } // namespace
 
+// Forward declaration: recursively stores a (possibly nested) array literal into
+// inline static-array storage at basePtr (defined below, in this named
+// namespace). Declared here so impl_buchar_lower_grouped_value_decl's
+// static-array branch can reuse it. Not in the anonymous namespace above — the
+// definition lives in the named namespace, so the declaration must match it.
+static void store_static_array_literal(Context& C, ValueId basePtr,
+                                       const ::bucle::sem::Type* arrSemTy,
+                                       const ::bucle::ast::BaseASTNode* litNode);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_program
 // ─────────────────────────────────────────────────────────────────────────────
@@ -969,6 +978,40 @@ void impl_buchar_lower_grouped_value_decl(
     if (symIt == C.S->resolvedSymbol.end() || !symIt->second) continue;
     const auto* sym = symIt->second;
     const ::bucle::sem::Type* semType = sym->declaredType ? sym->declaredType : fallbackType;
+
+    // AGGREGATEVALUECOPY: a static-array element of a grouped declaration needs
+    // its inline [total x elem] buffer, not the pointer-sized slot that
+    // sem_to_bir(StaticArray) would alloca below. Mirror the single-decl path:
+    // allocate the buffer, then initialise from the paired initializer — an
+    // array literal via the recursive store helper, a whole-array rvalue
+    // (identifier/field/element) via an inline memcpy from the source address.
+    if (semType && semType->kind == ::bucle::sem::TypeKind::StaticArray
+        && !semType->params.empty()) {
+      ::bucle::bir::Type* elemTy = sem_to_bir(C, semType->params[0]);
+      long long total = semType->arraySize > 0 ? semType->arraySize : 1;
+      ValueId slot = C.B.alloca_array_const(elemTy, total,
+                                            &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+      C.slots[sym] = slot;
+      std::string vtn;
+      ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), vtn);
+      if (vtn.find("ArrayLiteralASTNode") != std::string::npos) {
+        store_static_array_literal(C, slot, semType, valueNode);
+      } else {
+        if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+        ValueId srcAddr = kNoValue;
+        auto ait = C.addr.find(valueNode);
+        if (ait != C.addr.end()) srcAddr = ait->second;
+        if (srcAddr == kNoValue) {
+          auto vit = C.val.find(valueNode);
+          if (vit != C.val.end()) srcAddr = vit->second;
+        }
+        if (srcAddr != kNoValue && srcAddr != slot)
+          C.B.memcpy(slot, srcAddr, C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+      }
+      continue;
+    }
+
     ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
     ValueId slot = C.B.alloca_ty_hoisted(
