@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t258_list_collection_element_error\main.bu:4:22: error: list of an ARC-managed aggregate/collection element type ('list<int>') is not yet supported â€” use a POD/scalar or `string` element type in this phase
-var l: list[list[int]];
----------------------^

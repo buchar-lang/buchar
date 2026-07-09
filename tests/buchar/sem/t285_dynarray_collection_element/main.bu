@@ -1,0 +1,21 @@
+# BUCHAR/DYNARRAYVALUEINIT follow-up B/B3: value-collection elements. A dynarray
+# (or list) whose element is itself an ARC value collection (here list[int]) owns
+# each element; whole-array copy DEEP-clones each element (value semantics), so a
+# mutation of the copy's inner collection does not affect the source; scope exit
+# releases the outer buffer and recurses into each inner collection.
+
+def use() -> int:
+    var a: dynarray[list[int], 2] = [list[int](1, 2), list[int](3, 4)];
+    print(a[0].len);        # 2
+    print(a[0][0]);         # 1
+    print(a[1][1]);         # 4
+
+    var c: dynarray[list[int], 2] = a;   # deep clone (independent inner lists)
+    c[0].append(99);                     # mutate a copy's inner list
+    print(a[0].len);        # 2   (source inner list unchanged)
+    print(c[0].len);        # 3
+    print(c[0][2]);         # 99
+    return 0;
+::
+
+print(use());               # 0 (nested collections released at scope exit)

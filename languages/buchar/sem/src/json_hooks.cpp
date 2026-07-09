@@ -2173,12 +2173,19 @@ static const ::bucle::sem::Type* ensureListType(
 static bool rejectUnsupportedArcElement(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* elemTy,
                                         const char* collection) {
-    if (elemTy && elemTy->kind != ::bucle::sem::TypeKind::String
-        && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) {
+    if (!elemTy) return false;
+    // Supported: POD, `string` (B2), and value collections dynarray/list (B3).
+    // Deferred to B3b: an inline *aggregate* (record/tuple/static-array) that
+    // transitively owns ARC references — those need field-walk element witnesses.
+    const bool aggregate =
+        elemTy->kind == ::bucle::sem::TypeKind::Record ||
+        elemTy->kind == ::bucle::sem::TypeKind::Tuple ||
+        elemTy->kind == ::bucle::sem::TypeKind::StaticArray;
+    if (aggregate && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            std::string(collection) + " of an ARC-managed aggregate/collection "
-            "element type ('" + elemTy->name + "') is not yet supported — use a "
-            "POD/scalar or `string` element type in this phase");
+            std::string(collection) + " of an aggregate element type that owns "
+            "ARC references ('" + elemTy->name + "') is not yet supported — use a "
+            "POD/scalar, `string`, or collection element type in this phase");
         return true;
     }
     return false;

@@ -746,6 +746,19 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
                                      const ::bucle::sem::Type* semType,
                                      const ::bucle::ast::BaseASTNode* valNode);
 
+// Element-ARC copy-in kind for a collection element type (follow-up B):
+//   0 = POD (no per-element ARC), 1 = string (retain), 2 = dynarray (deep clone),
+//   3 = list (deep clone). Matches buchar_{dynarray,list}_mark_elem's `kind`.
+static long long elem_arc_kind(const ::bucle::sem::Type* t) {
+  if (!t) return 0;
+  switch (t->kind) {
+    case ::bucle::sem::TypeKind::String:   return 1;
+    case ::bucle::sem::TypeKind::DynArray: return 2;
+    case ::bucle::sem::TypeKind::List:     return 3;
+    default:                               return 0;
+  }
+}
+
 // The BUCHAR runtime helper names threaded to the core dynarray value-semantics
 // facility (a Tier C op may name BUCHAR runtime — LA4).
 static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
@@ -2595,16 +2608,19 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
   C.slots[sym] = slot;
   ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
       C, semType, valNode, kNoValue, buchar_dynarray_fns());
-  // Element-ARC (B2): tag a `string`-element dynarray so its destructor / clone /
-  // resize apply per-element retain/release. Idempotent for a cloned source (which
+  // Element-ARC (B2/B3): tag an ARC-element dynarray with the per-element copy-in
+  // kind (string=retain, dynarray/list=deep-clone) so its clone / destructor /
+  // resize apply the right discipline. Idempotent for a cloned source (which
   // already carries the descriptor). Element type is params[0].
   const ::bucle::sem::Type* elemSemTy =
       semType && !semType->params.empty() ? semType->params[0] : nullptr;
-  if (arr != kNoValue && elemSemTy
-      && elemSemTy->kind == ::bucle::sem::TypeKind::String) {
+  const long long elemKind = elem_arc_kind(elemSemTy);
+  if (arr != kNoValue && elemKind != 0) {
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
-    dynarray_rt_call(C, "buchar_dynarray_mark_arc_elems", C.B.typeVoid(),
-                     {ptrTy}, {arr});
+    const char* mfn = elemKind == 1 ? "buchar_dynarray_mark_string"
+                    : elemKind == 2 ? "buchar_dynarray_mark_dynarray"
+                                    : "buchar_dynarray_mark_list";
+    dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {arr});
   }
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
   C.B.store_ty(birType, slot, arr);
@@ -2632,11 +2648,17 @@ static ValueId emit_list_default_alloc(Context& C,
       elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   ValueId elemSize = C.B.size_of_ty(elemBir);
   ValueId lst = dynarray_rt_call(C, "buchar_list_new", ptrTy, {i64Ty}, {elemSize});
-  // Element-ARC (B2): a `string`-element list co-owns each element; tag it so the
-  // runtime append/pop/remove/clear/destructor apply retain/release. Done before
+  // Element-ARC (B2/B3): an ARC-element list co-owns each element; tag it with the
+  // copy-in kind (string=retain, dynarray/list=deep-clone) so append / pop /
+  // remove / clear / destructor / clone apply the right discipline. Done before
   // any element is appended (list_construct appends after this).
-  if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
-    dynarray_rt_call(C, "buchar_list_mark_arc_elems", C.B.typeVoid(), {ptrTy}, {lst});
+  const long long elemKind = elem_arc_kind(elemSemTy);
+  if (elemKind != 0) {
+    const char* mfn = elemKind == 1 ? "buchar_list_mark_string"
+                    : elemKind == 2 ? "buchar_list_mark_dynarray"
+                                    : "buchar_list_mark_list";
+    dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {lst});
+  }
   return lst;
 }
 

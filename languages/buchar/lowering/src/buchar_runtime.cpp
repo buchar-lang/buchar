@@ -1059,9 +1059,20 @@ static void defineBucharStringViewDeleteBodyIfNeeded(
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR-5-3: dynamic arrays (`dynarray`) — ARC-managed heap arrays.
-// ── Element-ARC callee accessors (phase B2) ──────────────────────────────────
-// Declare the element retain/release helpers so the dynarray/list op bodies can
-// call them; the bodies are materialised at the end of materializeBucharRuntime.
+// ── Element-ARC callee accessors (phase B2/B3) ───────────────────────────────
+// Declare the element copy-in / release helpers so the dynarray/list op bodies
+// can call them; bodies are materialised at the end of materializeBucharRuntime.
+// "copy-in" applies the per-element-type copy discipline recorded in `elemDesc`
+// (a copy-in function pointer: retain for a shared-immutable `string`, deep-clone
+// for a value collection); "release" is uniform for all pointer elements.
+static llvm::Function* getElemCopyin1(llvm::Module& M, llvm::LLVMContext& C) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, ptrTy}, false);
+  return llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_arc_elem_copyin", ft).getCallee());
+}
+// Plain retain of one element (move-via-retain, not a value copy) — used only by
+// resize, which retains survivors and then releases all old elements.
 static llvm::Function* getElemRetain1(llvm::Module& M, llvm::LLVMContext& C) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, ptrTy}, false);
@@ -1074,14 +1085,15 @@ static llvm::Function* getElemRelease1(llvm::Module& M, llvm::LLVMContext& C) {
   return llvm::cast<llvm::Function>(
       M.getOrInsertFunction("buchar_arc_elem_release", ft).getCallee());
 }
-static llvm::Function* getElemApplyN(llvm::Module& M, llvm::LLVMContext& C, bool retain) {
+// copyin=true selects the copy-in-each variant; copyin=false the release-each.
+static llvm::Function* getElemApplyN(llvm::Module& M, llvm::LLVMContext& C, bool copyin) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C),
                                      {ptrTy, ptrTy, i64Ty, i64Ty}, false);
   return llvm::cast<llvm::Function>(
       M.getOrInsertFunction(
-          retain ? "buchar_arc_elems_retain_n" : "buchar_arc_elems_release_n",
+          copyin ? "buchar_arc_elems_copyin_n" : "buchar_arc_elems_release_n",
           ft).getCallee());
 }
 
@@ -1174,7 +1186,7 @@ static void defineBucharDynArrayArcDestructorBodyIfNeeded(llvm::Module& M) {
   auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 5), "edesc");
   auto* cap      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
   auto* esz      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/false), {elemDesc, data, cap, esz});
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/false), {elemDesc, data, cap, esz});
   B.CreateCall(freeF, {data});   // free(NULL) is a no-op for empty arrays
   B.CreateCall(freeF, {shape});
   B.CreateRetVoid();
@@ -1564,7 +1576,7 @@ static void defineBucharDynArrayCloneBodyIfNeeded(llvm::Module& M) {
   // Value-semantics deep copy: the clone co-owns each (shared-immutable) ARC
   // element, so retain each. A no-op when elemDesc is NULL (POD elements).
   auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 5), "edesc");
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/true), {elemDesc, data, cap, esz});
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/true), {elemDesc, data, cap, esz});
   B.CreateBr(doneBB);
   B.SetInsertPoint(doneBB);
   B.CreateRet(self);
@@ -1575,21 +1587,92 @@ static void defineBucharDynArrayCloneBodyIfNeeded(llvm::Module& M) {
 static llvm::StructType* getBucharListStructTy(llvm::LLVMContext& C);
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Element-ARC helpers (BUCHAR/DYNARRAYVALUEINIT follow-up B, phase B2).
-// A collection whose `elemDesc` field is non-NULL owns a +1 ARC reference on each
-// live element (a bare ARC pointer — a `string` in this phase). These helpers
-// apply the retain/release discipline; when `elemDesc` is NULL (POD elements)
-// every one is a no-op, so POD collections are unaffected (same stdout).
+// Element-ARC helpers (BUCHAR/DYNARRAYVALUEINIT follow-up B, phases B2/B3).
+// A collection's `elemDesc` field holds an **element copy-in function pointer**
+// (NULL = POD): the per-element-type copy discipline applied when an element
+// enters the container or a container is cloned. `destroy` is uniform for all
+// pointer elements (release the element pointer, which recurses via the object's
+// own ARC destructor). When `elemDesc` is NULL every helper is a no-op, so POD
+// collections are unaffected (same stdout).
 //
-// B2 assumption: a non-NULL `elemDesc` implies a *shared-immutable* element
-// (string) — copy = retain, drop = release, dispatched via the element's own ARC
-// header (the descriptor value is only a non-NULL gate here). The sem guard
-// rejects value-collection / aggregate elements (which need clone-not-retain);
-// B3 will branch on the descriptor kind.
+//   string element (B2)      → copy-in = retain  (shared-immutable)
+//   dynarray/list element(B3)→ copy-in = deep clone (value semantics)
+//
+// Aggregate-with-ARC elements (record/tuple/static-array containing ARC) still
+// need field-walk witnesses (B3b) and remain rejected by the sem guard.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Forward declaration: the list deep-clone is defined later; the list copy-in
+// function below references it.
+static void defineBucharListCloneBodyIfNeeded(llvm::Module& M);
+
+// Accessor for a copy-in function `void(i8* slot)` (slot = address of the element
+// pointer). Used by the markers to store the function's address into `elemDesc`.
+static llvm::Function* getCopyinFn(llvm::Module& M, llvm::LLVMContext& C,
+                                   const char* name) {
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  return llvm::cast<llvm::Function>(M.getOrInsertFunction(name, ft).getCallee());
+}
+
+// Shared body for a copy-in function: *(i8**)slot = <op>(*(i8**)slot), where
+// <op> is a runtime helper of signature i8*(i8*) (retain / dynarray-clone /
+// list-clone). Applies value-copy semantics for one element in place.
+static void defineElemCopyin(llvm::Module& M, const char* name,
+                             const char* opFnName) {
+  // Materialise only if a marker declared this copy-in (so POD / string-only
+  // programs never pull in the clone copy-ins or their targets).
+  llvm::Function* W = M.getFunction(name);
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* opTy = llvm::FunctionType::get(ptrTy, {ptrTy}, false);
+  auto* opF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction(opFnName, opTy).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* slot = W->getArg(0);
+  auto* p    = B.CreateLoad(ptrTy, slot, "p");
+  B.CreateStore(B.CreateCall(opF, {p}, "p2"), slot);
+  B.CreateRetVoid();
+}
+
+// The three copy-in disciplines. `bucle_arc_retain` returns the same pointer
+// (refcount++); the clones return a fresh independent object.
+static void defineBucharElemCopyinFnsIfNeeded(llvm::Module& M) {
+  defineElemCopyin(M, "buchar_elem_copyin_retain",         "bucle_arc_retain");
+  defineElemCopyin(M, "buchar_elem_copyin_clone_dynarray", "buchar_dynarray_clone");
+  // clone_list's body references buchar_list_clone (declares it on demand); then
+  // materialise that deep-clone.
+  defineElemCopyin(M, "buchar_elem_copyin_clone_list",     "buchar_list_clone");
+  defineBucharListCloneBodyIfNeeded(M);
+}
+
+// buchar_arc_elem_copyin(i8* elemDesc, i8* slotAddr) -> void
+// if elemDesc != NULL: ((void(*)(i8*))elemDesc)(slotAddr)   — dispatch copy-in.
+static void defineBucharArcElemCopyinBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_arc_elem_copyin");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* copyinTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* doBB  = llvm::BasicBlock::Create(C, "do",   W);
+  auto* ret   = llvm::BasicBlock::Create(C, "ret",  W);
+  llvm::IRBuilder<> B(entry);
+  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
+                 llvm::ConstantPointerNull::get(ptrTy)), doBB, ret);
+  B.SetInsertPoint(doBB);
+  B.CreateCall(copyinTy, W->getArg(0), {W->getArg(1)});   // indirect call
+  B.CreateBr(ret);
+  B.SetInsertPoint(ret);
+  B.CreateRetVoid();
+}
+
 // buchar_arc_elem_retain(i8* elemDesc, i8* slotAddr) -> void
-// if elemDesc != NULL: bucle_arc_retain(*(i8**)slotAddr)
+// if elemDesc != NULL: bucle_arc_retain(*(i8**)slotAddr)  — plain retain (move).
 static void defineBucharArcElemRetainBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_arc_elem_retain");
   if (!W || !W->empty()) return;
@@ -1611,7 +1694,7 @@ static void defineBucharArcElemRetainBodyIfNeeded(llvm::Module& M) {
 }
 
 // buchar_arc_elem_release(i8* elemDesc, i8* slotAddr) -> void
-// if elemDesc != NULL: bucle_arc_release(*(i8**)slotAddr)
+// if elemDesc != NULL: bucle_arc_release(*(i8**)slotAddr)  — uniform destroy.
 static void defineBucharArcElemReleaseBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_arc_elem_release");
   if (!W || !W->empty()) return;
@@ -1632,10 +1715,10 @@ static void defineBucharArcElemReleaseBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
-// Shared body for the count-loop variants: apply retain or release to each of
-// `count` bare-ARC element pointers at data + j*esz, guarded on elemDesc.
+// Count-loop variants over `count` pointer elements at data + j*esz, guarded on
+// elemDesc. copyin=true dispatches the per-element copy-in; false releases each.
 static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
-                                       bool retain) {
+                                       bool copyin) {
   llvm::Function* W = M.getFunction(name);
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
@@ -1643,15 +1726,14 @@ static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
-  auto* fn = retain ? getOrCreateBucleArcRetain(M, C)
-                    : getOrCreateBucleArcRelease(M, C);
+  auto* copyinTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* releaseF = copyin ? nullptr : getOrCreateBucleArcRelease(M, C);
   // args: (0) elemDesc, (1) data, (2) count, (3) esz
   auto* entry = llvm::BasicBlock::Create(C, "entry", W);
   auto* head  = llvm::BasicBlock::Create(C, "head",  W);
   auto* body  = llvm::BasicBlock::Create(C, "body",  W);
   auto* ret   = llvm::BasicBlock::Create(C, "ret",   W);
   llvm::IRBuilder<> B(entry);
-  // Gate: elemDesc == NULL → nothing to do.
   B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
                  llvm::ConstantPointerNull::get(ptrTy)), head, ret);
   B.SetInsertPoint(head);
@@ -1661,53 +1743,109 @@ static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
   B.SetInsertPoint(body);
   auto* slot = B.CreateGEP(i8Ty, W->getArg(1),
                            {B.CreateMul(j, W->getArg(3))}, "slot");
-  B.CreateCall(fn, {B.CreateLoad(ptrTy, slot)});
+  if (copyin)
+    B.CreateCall(copyinTy, W->getArg(0), {slot});         // indirect copy-in
+  else
+    B.CreateCall(releaseF, {B.CreateLoad(ptrTy, slot)});  // release element
   j->addIncoming(B.CreateAdd(j, llvm::ConstantInt::get(i64Ty, 1)), body);
   B.CreateBr(head);
   B.SetInsertPoint(ret);
   B.CreateRetVoid();
 }
 
-// buchar_arc_elems_retain_n(i8* elemDesc, i8* data, i64 count, i64 esz) -> void
-static void defineBucharArcElemsRetainNBodyIfNeeded(llvm::Module& M) {
-  defineBucharArcElemsApplyN(M, "buchar_arc_elems_retain_n", /*retain=*/true);
+// buchar_arc_elems_copyin_n(i8* elemDesc, i8* data, i64 count, i64 esz) -> void
+static void defineBucharArcElemsCopyinNBodyIfNeeded(llvm::Module& M) {
+  defineBucharArcElemsApplyN(M, "buchar_arc_elems_copyin_n", /*copyin=*/true);
 }
 // buchar_arc_elems_release_n(i8* elemDesc, i8* data, i64 count, i64 esz) -> void
 static void defineBucharArcElemsReleaseNBodyIfNeeded(llvm::Module& M) {
-  defineBucharArcElemsApplyN(M, "buchar_arc_elems_release_n", /*retain=*/false);
+  defineBucharArcElemsApplyN(M, "buchar_arc_elems_release_n", /*copyin=*/false);
 }
 
-// buchar_dynarray_mark_arc_elems(i8* arr) -> void — set elemDesc = string desc,
-// tagging the dynarray as owning a +1 on each (string) element.
-static void defineBucharDynArrayMarkArcElemsBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("buchar_dynarray_mark_arc_elems");
+// Store a single copy-in function pointer into a container's elemDesc slot.
+// One marker per (container, element-kind) so that materialising a marker pulls
+// in ONLY that kind's copy-in helper (and its clone target) — a string-element
+// list must not drag in the dynarray clone machinery.
+static void emitMarkElemFn(llvm::Module& M, llvm::Function* W,
+                           llvm::StructType* sTy, unsigned elemDescFieldIdx,
+                           const char* copyinFnName) {
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
   auto& C = M.getContext();
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* sTy   = getBucharDynArrayStructTy(C);
-  auto* descG = getOrCreateBucharStringDesc(M, C);
+  auto* fn = getCopyinFn(M, C, copyinFnName);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
-  B.CreateStore(B.CreateBitCast(descG, ptrTy),
-                B.CreateStructGEP(sTy, W->getArg(0), 5));
+  B.CreateStore(B.CreateBitCast(fn, ptrTy),
+                B.CreateStructGEP(sTy, W->getArg(0), elemDescFieldIdx));
   B.CreateRetVoid();
 }
 
-// buchar_list_mark_arc_elems(i8* lst) -> void — set elemDesc = string desc.
-static void defineBucharListMarkArcElemsBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("buchar_list_mark_arc_elems");
+// Per-kind markers (materialise-if-declared). Names: buchar_{dynarray,list}_mark_
+// {string,dynarray,list}(i8* coll) -> void.
+static void defineBucharMarkElemBodiesIfNeeded(llvm::Module& M) {
+  auto* dynTy  = getBucharDynArrayStructTy(M.getContext());
+  auto* listTy = getBucharListStructTy(M.getContext());
+  emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_string"),   dynTy, 5,
+                 "buchar_elem_copyin_retain");
+  emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_dynarray"), dynTy, 5,
+                 "buchar_elem_copyin_clone_dynarray");
+  emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_list"),     dynTy, 5,
+                 "buchar_elem_copyin_clone_list");
+  emitMarkElemFn(M, M.getFunction("buchar_list_mark_string"),   listTy, 4,
+                 "buchar_elem_copyin_retain");
+  emitMarkElemFn(M, M.getFunction("buchar_list_mark_dynarray"), listTy, 4,
+                 "buchar_elem_copyin_clone_dynarray");
+  emitMarkElemFn(M, M.getFunction("buchar_list_mark_list"),     listTy, 4,
+                 "buchar_elem_copyin_clone_list");
+}
+
+// buchar_list_clone(i8* src) -> i8* — independent (deep) copy of a list.
+// Copies len/cap/elemDesc + the backing buffer, then applies the per-element
+// copy-in (retain for a string element, deep clone for a value-collection
+// element). B2/B3 value semantics; recurses for nested collections.
+static void defineBucharListCloneBodyIfNeeded(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  // Materialise only if declared (by the list copy-in wrapper that targets it).
+  llvm::Function* W = M.getFunction("buchar_list_clone");
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
-  auto& C = M.getContext();
-  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* sTy   = getBucharListStructTy(C);
-  auto* descG = getOrCreateBucharStringDesc(M, C);
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  B.CreateStore(B.CreateBitCast(descG, ptrTy),
-                B.CreateStructGEP(sTy, W->getArg(0), 4));
-  B.CreateRetVoid();
+  auto* sTy = getBucharListStructTy(C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty}, false);
+  auto* newF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_list_new", newFT).getCallee());
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* copyinN = getElemApplyN(M, C, /*copyin=*/true);
+  auto* entry  = llvm::BasicBlock::Create(C, "entry",    W);
+  auto* copyBB = llvm::BasicBlock::Create(C, "copydata", W);
+  auto* doneBB = llvm::BasicBlock::Create(C, "done",     W);
+  llvm::IRBuilder<> B(entry);
+  auto* src  = W->getArg(0);
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 3), "esz");
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 1), "len");
+  auto* self = B.CreateCall(newF, {esz}, "clone");   // empty list (len 0, elemDesc NULL)
+  // Carry the element copy-in descriptor.
+  auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 4), "edesc");
+  B.CreateStore(elemDesc, B.CreateStructGEP(sTy, self, 4));
+  B.CreateCondBr(B.CreateICmpSGT(len, llvm::ConstantInt::get(i64Ty, 0)),
+                 copyBB, doneBB);
+  B.SetInsertPoint(copyBB);
+  auto* bytes   = B.CreateMul(len, esz, "bytes");
+  auto* data    = B.CreateCall(mallocF, {bytes}, "data");
+  auto* srcData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 0), "sdata");
+  B.CreateCall(memcpyF, {data, srcData, bytes});
+  B.CreateStore(data, B.CreateStructGEP(sTy, self, 0));
+  B.CreateStore(len,  B.CreateStructGEP(sTy, self, 1));   // len
+  B.CreateStore(len,  B.CreateStructGEP(sTy, self, 2));   // cap = len
+  // Value-copy each element (retain string / deep-clone collection).
+  B.CreateCall(copyinN, {elemDesc, data, len, esz});
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(self);
 }
 
 // buchar_dynarray_resize_nd(i8* arr, i64* newshape) -> void
@@ -1840,7 +1978,8 @@ static void defineBucharDynArrayResizeNdBodyIfNeeded(llvm::Module& M) {
   auto* src = B.CreateGEP(i8Ty, oldData, {B.CreateMul(oOff, esz)}, "src");
   auto* dst = B.CreateGEP(i8Ty, newData, {B.CreateMul(nOff, esz)}, "dst");
   B.CreateCall(memcpyF, {dst, src, esz});
-  // Retain the survivor now held by the new buffer (no-op for POD elements).
+  // Retain the survivor now held by the new buffer — a move (not a value copy),
+  // balanced by the release-all-old below. No-op for POD elements.
   B.CreateCall(getElemRetain1(M, C), {elemDesc, dst});
   auto* kn = B.CreateAdd(k, c1, "kn");
   k->addIncoming(kn, cp);
@@ -1850,7 +1989,7 @@ static void defineBucharDynArrayResizeNdBodyIfNeeded(llvm::Module& M) {
   B.SetInsertPoint(fin);
   // Release every old element (survivors were re-retained above, so their
   // ownership moves to the new buffer; dropped elements are freed here).
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/false),
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/false),
                {elemDesc, oldData, oldCap, esz});
   B.CreateCall(freeF, {oldData});
   B.CreateStore(newData,  B.CreateStructGEP(sTy, self, 0));
@@ -1951,7 +2090,7 @@ static void defineBucharListArcDestructorBodyIfNeeded(llvm::Module& M) {
   auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 4), "edesc");
   auto* len      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
   auto* esz      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/false), {elemDesc, data, len, esz});
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/false), {elemDesc, data, len, esz});
   B.CreateCall(freeF, {data});   // free(NULL) is a no-op for empty lists
   B.CreateRetVoid();
 }
@@ -2158,7 +2297,7 @@ static void defineBucharListAppendBodyIfNeeded(llvm::Module& M) {
   B.CreateCall(memcpyF, {dst, W->getArg(1), esz});
   // Element-ARC (B2): the list co-owns the appended element — retain it (no-op
   // for POD elements). elemDesc is list field 4.
-  B.CreateCall(getElemRetain1(M, C),
+  B.CreateCall(getElemCopyin1(M, C),
                {B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 4)), dst});
   B.CreateStore(B.CreateAdd(len, llvm::ConstantInt::get(i64Ty, 1)),
                 B.CreateStructGEP(sTy, self, 1));
@@ -2199,7 +2338,7 @@ static void defineBucharListInsertBodyIfNeeded(llvm::Module& M) {
   B.CreateCall(memmoveF, {nxt, at, tail});
   B.CreateCall(memcpyF, {at, W->getArg(2), esz});
   // Element-ARC (B2): the list co-owns the inserted element — retain it.
-  B.CreateCall(getElemRetain1(M, C),
+  B.CreateCall(getElemCopyin1(M, C),
                {B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 4)), at});
   B.CreateStore(B.CreateAdd(len, c1), B.CreateStructGEP(sTy, self, 1));
   B.CreateRetVoid();
@@ -2361,7 +2500,7 @@ static void defineBucharListExtendBodyIfNeeded(llvm::Module& M) {
   B.CreateCall(memcpyF, {dst, odata, B.CreateMul(olen, esz)});
   // Element-ARC (B2): the list co-owns each appended element — retain the olen
   // freshly-copied elements (no-op for POD elements).
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/true),
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/true),
                {B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 4)), dst, olen, esz});
   B.CreateStore(total, B.CreateStructGEP(sTy, self, 1));
   B.CreateRetVoid();
@@ -2426,7 +2565,7 @@ static void defineBucharListClearBodyIfNeeded(llvm::Module& M) {
   auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
   auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
   auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
-  B.CreateCall(getElemApplyN(M, C, /*retain=*/false), {elemDesc, data, len, esz});
+  B.CreateCall(getElemApplyN(M, C, /*copyin=*/false), {elemDesc, data, len, esz});
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 0),
                 B.CreateStructGEP(sTy, self, 1));
   B.CreateRetVoid();
@@ -2491,56 +2630,66 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharStringViewInsertBodyIfNeeded(M, "buchar_fixed_string_ref_insert", true);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_string_ref_delete", false);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_fixed_string_ref_delete", true);
-  // Dynamic arrays (BUCHAR-5-3) — dependency order: new declares init; init's
-  // descriptor declares the destructor; addrK declares the OOB trap.
-  defineBucharDynArrayNewBodyIfNeeded(M);
-  defineBucharDynArrayInitBodyIfNeeded(M);
-  defineBucharDynArrayArcDestructorBodyIfNeeded(M);
-  defineBucharDynArraySetExtentBodyIfNeeded(M);
-  defineBucharDynArrayCommitBodyIfNeeded(M);
-  defineBucharDynArrayLenBodyIfNeeded(M);
-  defineBucharDynArrayCapacityBodyIfNeeded(M);
-  defineBucharDynArrayDimensionBodyIfNeeded(M);
-  defineBucharDynArrayAppendBodyIfNeeded(M);
-  defineBucharDynArrayResizeBodyIfNeeded(M);
-  defineBucharDynArrayAddrBodyIfNeeded(M, 1);
-  defineBucharDynArrayAddrBodyIfNeeded(M, 2);
-  defineBucharDynArrayAddrBodyIfNeeded(M, 3);
-  defineBucharDynArrayAddrBodyIfNeeded(M, 4);
-  defineBucharDynArrayFlatAddrBodyIfNeeded(M);
-  defineBucharDynArrayCloneBodyIfNeeded(M);
-  defineBucharDynArrayOobBodyIfNeeded(M);
-  defineBucharDynArrayResizeNdBodyIfNeeded(M);
-
-  // BUCHAR-5-4 lists. Order matters for the materialize-if-declared pattern:
-  // callers that declare a helper on demand (append/insert/extend → reserve;
-  // addr/pop_* → oob; new → init → desc → destructor) must be emitted before
-  // that helper's own define call.
-  defineBucharListNewBodyIfNeeded(M);
-  defineBucharListInitBodyIfNeeded(M);
-  defineBucharListArcDestructorBodyIfNeeded(M);
-  defineBucharListLenBodyIfNeeded(M);
-  defineBucharListCapacityBodyIfNeeded(M);
-  defineBucharListAppendBodyIfNeeded(M);
-  defineBucharListInsertBodyIfNeeded(M);
-  defineBucharListPopLastBodyIfNeeded(M);
-  defineBucharListPopAtBodyIfNeeded(M);
-  defineBucharListRemoveBodyIfNeeded(M);
-  defineBucharListExtendBodyIfNeeded(M);
-  defineBucharListReverseBodyIfNeeded(M);
-  defineBucharListClearBodyIfNeeded(M);
-  defineBucharListAddrBodyIfNeeded(M);
-  defineBucharListReserveBodyIfNeeded(M);
-  defineBucharListOobBodyIfNeeded(M);
-
-  // Element-ARC (phase B2): materialised last so the dynarray/list op bodies
-  // above have already declared these on-demand callees.
-  defineBucharArcElemRetainBodyIfNeeded(M);
-  defineBucharArcElemReleaseBodyIfNeeded(M);
-  defineBucharArcElemsRetainNBodyIfNeeded(M);
-  defineBucharArcElemsReleaseNBodyIfNeeded(M);
-  defineBucharDynArrayMarkArcElemsBodyIfNeeded(M);
-  defineBucharListMarkArcElemsBodyIfNeeded(M);
+  // Dynarray (5-3) + list (5-4) + element-ARC (B2/B3) runtime. These reference
+  // each other on demand under the materialize-if-declared pattern — and the
+  // element-ARC clones cross the layers (a `list[dynarray[…]]` marker pulls in
+  // the dynarray clone, which pulls in the whole dynarray sub-runtime, none of
+  // which the program constructs directly). A single ordered pass can therefore
+  // leave a late-declared body unfilled. Run the whole batch to a fixpoint: each
+  // define is a no-op once its body exists, so convergence is fast (dependency
+  // depth is small) and re-running is cheap.
+  auto collectionPass = [](llvm::Module& M) {
+    defineBucharDynArrayNewBodyIfNeeded(M);
+    defineBucharDynArrayInitBodyIfNeeded(M);
+    defineBucharDynArrayArcDestructorBodyIfNeeded(M);
+    defineBucharDynArraySetExtentBodyIfNeeded(M);
+    defineBucharDynArrayCommitBodyIfNeeded(M);
+    defineBucharDynArrayLenBodyIfNeeded(M);
+    defineBucharDynArrayCapacityBodyIfNeeded(M);
+    defineBucharDynArrayDimensionBodyIfNeeded(M);
+    defineBucharDynArrayAppendBodyIfNeeded(M);
+    defineBucharDynArrayResizeBodyIfNeeded(M);
+    defineBucharDynArrayAddrBodyIfNeeded(M, 1);
+    defineBucharDynArrayAddrBodyIfNeeded(M, 2);
+    defineBucharDynArrayAddrBodyIfNeeded(M, 3);
+    defineBucharDynArrayAddrBodyIfNeeded(M, 4);
+    defineBucharDynArrayFlatAddrBodyIfNeeded(M);
+    defineBucharDynArrayCloneBodyIfNeeded(M);
+    defineBucharDynArrayOobBodyIfNeeded(M);
+    defineBucharDynArrayResizeNdBodyIfNeeded(M);
+    defineBucharListNewBodyIfNeeded(M);
+    defineBucharListInitBodyIfNeeded(M);
+    defineBucharListArcDestructorBodyIfNeeded(M);
+    defineBucharListLenBodyIfNeeded(M);
+    defineBucharListCapacityBodyIfNeeded(M);
+    defineBucharListAppendBodyIfNeeded(M);
+    defineBucharListInsertBodyIfNeeded(M);
+    defineBucharListPopLastBodyIfNeeded(M);
+    defineBucharListPopAtBodyIfNeeded(M);
+    defineBucharListRemoveBodyIfNeeded(M);
+    defineBucharListExtendBodyIfNeeded(M);
+    defineBucharListReverseBodyIfNeeded(M);
+    defineBucharListClearBodyIfNeeded(M);
+    defineBucharListAddrBodyIfNeeded(M);
+    defineBucharListReserveBodyIfNeeded(M);
+    defineBucharListOobBodyIfNeeded(M);
+    defineBucharArcElemCopyinBodyIfNeeded(M);
+    defineBucharArcElemRetainBodyIfNeeded(M);
+    defineBucharArcElemReleaseBodyIfNeeded(M);
+    defineBucharArcElemsCopyinNBodyIfNeeded(M);
+    defineBucharArcElemsReleaseNBodyIfNeeded(M);
+    defineBucharMarkElemBodiesIfNeeded(M);
+    defineBucharElemCopyinFnsIfNeeded(M);
+  };
+  std::size_t prevDefined = 0;
+  for (int pass = 0; pass < 8; ++pass) {
+    collectionPass(M);
+    std::size_t nDefined = 0;
+    for (llvm::Function& f : M.functions())
+      if (!f.isDeclaration()) ++nDefined;
+    if (nDefined == prevDefined) break;
+    prevDefined = nDefined;
+  }
 }
 
 void registerBucharRuntime() {

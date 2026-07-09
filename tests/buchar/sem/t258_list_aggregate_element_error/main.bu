@@ -1,0 +1,4 @@
+# Value-collection elements (list/dynarray) are supported (B3); an inline
+# *aggregate* element that transitively owns ARC references (here a tuple with a
+# string) needs field-walk element witnesses and remains rejected (deferred B3b).
+var l: list[tuple[string, int]];
