@@ -310,6 +310,10 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
   }
 
   if (op == "lower_assign") {
+    std::vector<std::pair<std::string, std::string>> collectionCloneFns;
+    if (args.contains("collectionCloneFns"))
+      for (const auto& [k, fn] : args["collectionCloneFns"].items())
+        collectionCloneFns.push_back({k, fn.get<std::string>()});
     ops::impl_lower_assign(C_, node,
       args.value("lhsField",       "LHS"),
       args.value("rhsField",       "RHS"),
@@ -317,7 +321,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
       args.value("fixedInitLiteralFn", ""),
       args.value("fixedCopyFn", ""),
       args.value("arcToFixedFn", ""),
-      args.value("fixedToArcFn", ""));
+      args.value("fixedToArcFn", ""),
+      collectionCloneFns);
     return true;
   }
 

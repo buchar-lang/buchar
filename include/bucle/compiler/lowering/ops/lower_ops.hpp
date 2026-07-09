@@ -129,8 +129,63 @@ void impl_lower_set_literal(LoweringContext& C,
 
 // ---- Statement opcodes ----
 
+// BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
+// value-semantics (Tier B — the caller supplies every name; core hardcodes none).
+// Field roles:
+//   newFn         (i64 rank, i64 elemSize) -> i8*   declaration-driven alloc
+//   setExtentFn   (i8*, i64 dim, i64 size) -> void  per-dimension extent
+//   commitFn      (i8*) -> void                     allocate the backing buffer
+//   flatAddrFn    (i8*, i64 flat) -> i8*            row-major element address
+//   cloneFn       (i8* src) -> i8*                  independent deep copy
+//   fixed*Fn                                        fixed-string element init/copy
+// Any name left empty disables the corresponding step (the helper degrades to
+// kNoValue), so a caller that supplies only cloneFn still gets correct clone/move.
+struct DynArrayRuntimeFns {
+  std::string newFn;
+  std::string setExtentFn;
+  std::string commitFn;
+  std::string flatAddrFn;
+  std::string cloneFn;
+  std::string fixedInitLiteralFn;
+  std::string fixedCopyFn;
+  std::string arcToFixedFn;
+};
+
+// Declaration-driven default-zero allocation of a dynarray (rank/extents from
+// semTy). Returns the ARC pointer (i8*), or kNoValue if semTy is not a DynArray
+// or fns.newFn is empty.
+::bucle::bir::ValueId impl_dynarray_default_alloc(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const DynArrayRuntimeFns& fns);
+
+// Populate an already-allocated, committed dynarray `arr` from an array literal,
+// row-major, storing each element BY VALUE (via fns.flatAddrFn). POD/aggregate
+// elements only (element-ARC deferred).
+void impl_populate_dynarray_from_literal(
+    LoweringContext& C, ::bucle::bir::ValueId arr,
+    const ::bucle::sem::Type* semTy, const ::bucle::ast::BaseASTNode* litNode,
+    const DynArrayRuntimeFns& fns);
+
+// Produce an OWNED (refcount-1) dynarray value for an initializer / assignment
+// RHS, applying value semantics:
+//   • ArrayLiteral        → default-alloc + populate
+//   • borrowed lvalue     → clone (independent copy)
+//   • owned rvalue        → move (return preLowered)
+//   • null / unsupported  → default-alloc (or kNoValue if fns lack the step)
+// `preLowered` is the RHS's already-lowered value (kNoValue ⇒ the helper lowers
+// `valNode` itself). Shared by the BUCHAR value-declaration ops and core
+// impl_lower_assign so both lower dynarray copies identically.
+::bucle::bir::ValueId impl_dynarray_value_from_init(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const ::bucle::ast::BaseASTNode* valNode, ::bucle::bir::ValueId preLowered,
+    const DynArrayRuntimeFns& fns);
+
 // setFillRangeFn: runtime function for set-range filling (e.g. "pascal_set_fill_range").
 //   If empty, range elements in inline set-literal fallbacks are skipped.
+// collectionCloneFns: (kind-token, clone-fn) pairs for value-semantics ARC
+//   collections (e.g. {"dynarray","buchar_dynarray_clone"}). When the LHS type's
+//   kind is present, assignment deep-copies (clone/move + release-old); empty ⇒
+//   plain store (PASCALLI and non-collection assignments are unaffected).
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
@@ -139,7 +194,9 @@ void impl_lower_assign(LoweringContext& C,
                        const std::string& fixedInitLiteralFn = "",
                        const std::string& fixedCopyFn = "",
                        const std::string& arcToFixedFn = "",
-                       const std::string& fixedToArcFn = "");
+                       const std::string& fixedToArcFn = "",
+                       const std::vector<std::pair<std::string, std::string>>&
+                           collectionCloneFns = {});
 
 bool impl_initialize_fixed_string(
     LoweringContext& C,

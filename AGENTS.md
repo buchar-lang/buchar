@@ -57,6 +57,39 @@ as a decision gate and present options before editing code.
 
 ---
 
+## Collaboration model
+
+### Work tracking
+
+Multi-phase or ongoing work is tracked in two files:
+
+- `docs/todo.md` — active tracking: planned phases and ongoing work only.
+  Before starting any multi-step implementation, add the roadmap to `todo.md`
+  under a named phase. This is the alignment checkpoint before code is written.
+- `docs/done.md` — historical record: completed phases moved here when finished,
+  each entry annotated with the commit hash and a concise per-phase summary.
+- `docs/visions.md` — long-term architectural vision and strategic direction.
+  This is not a roadmap; it records the *why* behind design decisions.
+
+Rules:
+- Do not begin a multi-phase implementation without first recording the phase
+  plan in `todo.md`. This is a decision-gate prerequisite.
+- When a phase is complete and validated, move its entry from `todo.md` to
+  `done.md`. Do not leave finished phases in `todo.md`.
+- Do not put implementation phases inside `visions.md`. Visions captures
+  architectural reasoning; `todo.md` captures execution.
+- Keep `todo.md` lean. It should reflect the current state of work, not the
+  full history.
+
+### Completion summary
+Every completed task must end with a structured summary:
+- **Files changed:** list each file and what was changed
+- **Generated files regenerated:** yes/no — and which ones
+- **Validated:** what was configured/built/run to confirm correctness
+- **Remaining risk:** anything unverified, anything that might need follow-up
+
+---
+
 ## Non-negotiable operating rules
 
 1. **Do not guess project philosophy.**
@@ -165,7 +198,7 @@ Design features so both pipelines produce identical output before committing tes
 
 These rules govern how semantic passes and lowering ops are designed for any
 language implemented on BUCLE. They exist to prevent the recurrence of the
-core / language contamination audited in May 2026 (see `docs/to-do.md` SEP
+core / language contamination audited in May 2026 (see `docs/todo.md` SEP
 phase). Apply them whenever a new language feature introduces a new op, a new
 runtime helper, or new lowering context state.
 

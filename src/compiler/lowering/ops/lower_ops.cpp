@@ -18,8 +18,10 @@
 #include <bucle/compiler/sem/type.hpp>
 
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 using namespace bucle::bir;
@@ -1905,6 +1907,141 @@ bool impl_copy_aggregate(LoweringContext& C,
   return true;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Dynarray value-semantics helpers (BUCHAR/DYNARRAYVALUEINIT, DG-5-K).
+// Tier B: every runtime name arrives via DynArrayRuntimeFns; core hardcodes none.
+// Shared by the BUCHAR value-declaration ops and impl_lower_assign below so that
+// declaration copy and assignment copy lower identically.
+// ─────────────────────────────────────────────────────────────────────────────
+::bucle::bir::ValueId impl_dynarray_default_alloc(LoweringContext& C,
+                                                  const ::bucle::sem::Type* semTy,
+                                                  const DynArrayRuntimeFns& fns) {
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
+  if (fns.newFn.empty() || fns.commitFn.empty()) return kNoValue;
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  const long long rank = semTy->dynArrayRank >= 1 ? semTy->dynArrayRank : 1;
+  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty  = C.B.typeI64();
+  auto* voidTy = C.B.typeVoid();
+  // Inline element storage size (the byte stride used by the addr helpers).
+  Type* elemBir = elemSemTy ? bir_type_inline(C, elemSemTy) : C.B.typeI8();
+  ValueId elemSize = C.B.size_of_ty(elemBir);
+  Function* newF = ensure_fn(C, fns.newFn, ptrTy, {i64Ty, i64Ty});
+  ValueId arr = C.B.call(*newF, {C.B.const_i64(rank), elemSize}, ptrTy);
+  const long long ndims = static_cast<long long>(semTy->arrayDims.size());
+  if (!fns.setExtentFn.empty()) {
+    Function* setF = ensure_fn(C, fns.setExtentFn, voidTy, {ptrTy, i64Ty, i64Ty});
+    for (long long i = 0; i < rank && i < ndims; ++i)
+      (void)C.B.call(*setF,
+                     {arr, C.B.const_i64(i), C.B.const_i64(semTy->arrayDims[i])},
+                     voidTy);
+  }
+  Function* commitF = ensure_fn(C, fns.commitFn, voidTy, {ptrTy});
+  (void)C.B.call(*commitF, {arr}, voidTy);
+  return arr;
+}
+
+void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
+                                         const ::bucle::sem::Type* semTy,
+                                         const ::bucle::ast::BaseASTNode* litNode,
+                                         const DynArrayRuntimeFns& fns) {
+  if (arr == kNoValue || !semTy || !litNode || fns.flatAddrFn.empty()) return;
+  if (!C.lowerExprCallback) return;
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  Type* elemInlineBir = elemSemTy ? bir_type_inline(C, elemSemTy) : C.B.typeI8();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  long long total = 1;
+  for (long long d : semTy->arrayDims) total *= (d > 0 ? d : 1);
+
+  // Flatten nested array literals to row-major leaves (as the static-array path).
+  std::vector<const ::bucle::ast::BaseASTNode*> leaves;
+  std::function<void(const ::bucle::ast::BaseASTNode*)> flatten =
+      [&](const ::bucle::ast::BaseASTNode* n) {
+    if (node_type_is(*n, "ArrayLiteralASTNode")) {
+      const ::bucle::ast::BaseASTNode* head = nullptr;
+      n->getField("ELEMENTS", head);
+      for (const auto* item : collect_sequence_items(head)) flatten(item);
+    } else {
+      leaves.push_back(n);
+    }
+  };
+  flatten(litNode);
+  if (leaves.empty() || static_cast<long long>(leaves.size()) > total) return;
+
+  Function* flatF = ensure_fn(C, fns.flatAddrFn, ptrTy, {ptrTy, i64Ty});
+  long long idx = 0;
+  for (const auto* leaf : leaves) {
+    C.lowerExprCallback(leaf);
+    ValueId dst = C.B.call(*flatF, {arr, C.B.const_i64(idx)}, ptrTy);
+    if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
+      (void)impl_initialize_fixed_string(C, dst, elemSemTy, leaf,
+          fns.fixedInitLiteralFn, fns.fixedCopyFn, fns.arcToFixedFn);
+    } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
+               && !elemSemTy->params.empty()) {
+      // A static-array element is its base address (exposed via C.addr); bulk-copy
+      // its inline [n x T] buffer (impl_copy_aggregate declines a StaticArray).
+      ValueId srcAddr = kNoValue;
+      auto ait = C.addr.find(leaf);
+      if (ait != C.addr.end()) srcAddr = ait->second;
+      if (srcAddr == kNoValue && C.val.count(leaf)) srcAddr = C.val[leaf];
+      if (srcAddr != kNoValue)
+        C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
+    } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
+      if (C.val.count(leaf) && C.val[leaf] != kNoValue)
+        C.B.store_ty(elemInlineBir, dst, C.val[leaf]);
+    }
+    ++idx;
+  }
+}
+
+::bucle::bir::ValueId impl_dynarray_value_from_init(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const ::bucle::ast::BaseASTNode* valNode, ValueId preLowered,
+    const DynArrayRuntimeFns& fns) {
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+
+  // No initializer → declaration-driven default-zero allocation.
+  if (!valNode) return impl_dynarray_default_alloc(C, semTy, fns);
+
+  // Array-literal initializer → allocate + populate by value.
+  if (node_type_is(*valNode, "ArrayLiteralASTNode")) {
+    ValueId arr = impl_dynarray_default_alloc(C, semTy, fns);
+    if (arr == kNoValue) return kNoValue;
+    impl_populate_dynarray_from_literal(C, arr, semTy, valNode, fns);
+    return arr;
+  }
+
+  // Resolve the source dynarray pointer (borrowed from an lvalue, or an rvalue).
+  ValueId src = preLowered;
+  const auto* sym = resolved_symbol(C, valNode);
+  if (src == kNoValue) {
+    if (sym && slot_for(C, sym) != kNoValue) {
+      src = C.B.load_ty(ptrTy, slot_for(C, sym));
+    } else if (C.lowerExprCallback) {
+      C.lowerExprCallback(valNode);
+      if (C.val.count(valNode)) src = C.val[valNode];
+    }
+  }
+  if (src == kNoValue) return kNoValue;
+
+  // Borrowed lvalue (identifier / member / subscript) → deep clone (value
+  // semantics). Owned rvalue (e.g. a call result) → move (return as-is).
+  const bool borrowed =
+      (sym && sym->kind == ::bucle::sem::SymbolKind::Variable) ||
+      node_type_is(*valNode, "MemberExprASTNode") ||
+      node_type_is(*valNode, "SubscriptASTNode");
+  if (borrowed && !fns.cloneFn.empty()) {
+    Function* cloneF = ensure_fn(C, fns.cloneFn, ptrTy, {ptrTy});
+    return C.B.call(*cloneF, {src}, ptrTy);
+  }
+  return src;  // move
+}
+
 void impl_lower_assign(LoweringContext& C,
                        const ::bucle::ast::BaseASTNode& node,
                        const std::string& lhsField,
@@ -1913,7 +2050,9 @@ void impl_lower_assign(LoweringContext& C,
                        const std::string& fixedInitLiteralFn,
                        const std::string& fixedCopyFn,
                        const std::string& arcToFixedFn,
-                       const std::string& fixedToArcFn) {
+                       const std::string& fixedToArcFn,
+                       const std::vector<std::pair<std::string, std::string>>&
+                           collectionCloneFns) {
   const auto* rhsNode = child_field(node, rhsField);
   const auto* lhsNode = child_field(node, lhsField);
   if (!lhsNode || !rhsNode) return;
@@ -2096,6 +2235,31 @@ void impl_lower_assign(LoweringContext& C,
   }
 
   if (rhsV == kNoValue) return;
+
+  // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): whole-dynarray assignment is a value copy.
+  // A plain pointer store would alias the source and double-free at scope exit.
+  // Clone a borrowed source (or move an owned rvalue) into a fresh ARC array,
+  // release the old array, then store — mirroring the String retain/release/store
+  // discipline. The clone fn is language-supplied (collectionCloneFns); when absent
+  // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    std::string cloneFn;
+    for (const auto& [k, fn] : collectionCloneFns)
+      if (k == "dynarray") { cloneFn = fn; break; }
+    if (!cloneFn.empty()) {
+      DynArrayRuntimeFns fns;
+      fns.cloneFn = cloneFn;
+      ValueId owned =
+          impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
+      if (owned != kNoValue) {
+        auto* ptrTy = C.B.typePtr(C.B.typeI8());
+        ValueId oldV = C.B.load_ty(ptrTy, addrV);
+        C.B.arc_release(oldV);
+        C.B.store_ty(ptrTy, addrV, owned);
+        return;
+      }
+    }
+  }
 
   // Store type: use return type for the function result-variable pattern
   // (FuncName := value inside the function body), since lhsSym->declaredType

@@ -736,10 +736,24 @@ void impl_buchar_lower_program(
   C.currentFn = nullptr;
 }
 
-// Declaration-driven default allocation of a dynarray (defined below in this
-// namespace; used by the value-declaration lowering).
-static ValueId emit_dynarray_default_alloc(Context& C,
-                                           const ::bucle::sem::Type* semTy);
+// BUCHAR/DYNARRAYVALUEINIT (DG-5-K): dynarray declaration-initializer lowering.
+// The value-semantics logic (default-alloc, array-literal population, clone/move)
+// lives in the shared core Tier-B helpers (impl_dynarray_value_from_init et al.,
+// src/compiler/lowering/ops/lower_ops.cpp); this thin BUCHAR wrapper only allocates
+// the slot and supplies the BUCHAR runtime helper names. Used by both the
+// single-decl and grouped-decl paths so they lower identically (P6).
+static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
+                                     const ::bucle::sem::Type* semType,
+                                     const ::bucle::ast::BaseASTNode* valNode);
+
+// The BUCHAR runtime helper names threaded to the core dynarray value-semantics
+// facility (a Tier C op may name BUCHAR runtime — LA4).
+static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
+  return {"buchar_dynarray_new", "buchar_dynarray_set_extent",
+          "buchar_dynarray_commit", "buchar_dynarray_flat_addr",
+          "buchar_dynarray_clone", "buchar_fixed_string_init_literal",
+          "buchar_fixed_string_copy", "buchar_fixed_string_from_arc"};
+}
 
 // Allocate a default-empty, ARC-managed BucharList for a List sem type
 // (defined below in this namespace; used by value-decl and the constructor op).
@@ -874,16 +888,13 @@ void impl_buchar_lower_value_decl(
     return;
   }
 
-  // DynArray: declaration-driven default-zero heap allocation. There is no
-  // call-style constructor (mirrors static-array default init); the slot holds
-  // the ARC-managed pointer and scope exit releases it via isArcOwning.
+  // DynArray: the slot holds the ARC-managed pointer; scope exit releases it via
+  // isArcOwning. BUCHAR/DYNARRAYVALUEINIT: an array-literal initializer populates
+  // the buffer by value and a dynarray-valued initializer deep-copies the source;
+  // with no initializer this is a declaration-driven default-zero allocation
+  // (mirrors static-array default init — dynarray has no call-style constructor).
   if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
-    ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
-                                          C.allocaInsertIdx);
-    C.slots[sym] = slot;
-    ValueId arr = emit_dynarray_default_alloc(C, semType);
-    if (arr == kNoValue) arr = C.B.ptr_null(birType);
-    C.B.store_ty(birType, slot, arr);
+    lower_dynarray_decl_init(C, sym, semType, child_field(node, valueField));
     return;
   }
 
@@ -1009,6 +1020,16 @@ void impl_buchar_lower_grouped_value_decl(
         if (srcAddr != kNoValue && srcAddr != slot)
           C.B.memcpy(slot, srcAddr, C.B.size_of_ty(sem_to_bir_inline(C, semType)));
       }
+      continue;
+    }
+
+    // BUCHAR/DYNARRAYVALUEINIT: a dynarray element of a grouped declaration needs
+    // a real ARC allocation stored into its slot, not the bare uninitialised
+    // pointer the generic path below would leave (which read as stack garbage and
+    // crashed on first access). Route through the same helper as the single-decl
+    // path: array-literal init populates by value, an identifier/rvalue deep-copies.
+    if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
+      lower_dynarray_decl_init(C, sym, semType, valueNode);
       continue;
     }
 
@@ -2557,38 +2578,25 @@ void impl_buchar_lower_using(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// emit_dynarray_default_alloc
-// Allocate a default-zero, ARC-managed BucharDynArray for a DynArray sem type:
-// new(rank, elemSize) + set_extent for each declared initial extent + commit.
-// Returns the array pointer (i8*), or kNoValue if `semTy` is not a DynArray.
-// This is the declaration-driven construction of a dynarray (mirrors how a
-// static array default-zero-initialises from its type); dynarray has no
-// call-style constructor.
+// lower_dynarray_decl_init (BUCHAR/DYNARRAYVALUEINIT, DG-5-K)
+// Allocate the pointer slot for a dynarray declaration and initialise it. The
+// value-semantics logic — array-literal population, borrowed-source clone, owned
+// rvalue move, default-zero alloc — lives in the shared core Tier-B helper
+// impl_dynarray_value_from_init, so declaration copy and assignment copy lower
+// identically. This wrapper only owns the slot allocation and the BUCHAR runtime
+// helper names (a Tier C op may name BUCHAR runtime — LA4).
 // ─────────────────────────────────────────────────────────────────────────────
-static ValueId emit_dynarray_default_alloc(Context& C,
-                                            const ::bucle::sem::Type* semTy) {
-  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
-  const ::bucle::sem::Type* elemSemTy =
-      semTy->params.empty() ? nullptr : semTy->params[0];
-  const long long rank = semTy->dynArrayRank >= 1 ? semTy->dynArrayRank : 1;
-  auto* ptrTy  = C.B.typePtr(C.B.typeI8());
-  auto* i64Ty  = C.B.typeI64();
-  auto* voidTy = C.B.typeVoid();
-  // Element size is the inline storage size: a dynarray stores each element by
-  // value in its flat buffer, so a static-array element occupies [N x T], not a
-  // decayed pointer. This is the byte stride used by buchar_dynarray_addrK.
-  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
-  ValueId elemSize = C.B.size_of_ty(elemBir);
-  ValueId arr = dynarray_rt_call(C, "buchar_dynarray_new", ptrTy,
-                                 {i64Ty, i64Ty}, {C.B.const_i64(rank), elemSize});
-  const long long ndims = static_cast<long long>(semTy->arrayDims.size());
-  for (long long i = 0; i < rank && i < ndims; ++i) {
-    dynarray_rt_call(C, "buchar_dynarray_set_extent", voidTy,
-                     {ptrTy, i64Ty, i64Ty},
-                     {arr, C.B.const_i64(i), C.B.const_i64(semTy->arrayDims[i])});
-  }
-  dynarray_rt_call(C, "buchar_dynarray_commit", voidTy, {ptrTy}, {arr});
-  return arr;
+static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
+                                     const ::bucle::sem::Type* semType,
+                                     const ::bucle::ast::BaseASTNode* valNode) {
+  ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+                                        C.allocaInsertIdx);
+  C.slots[sym] = slot;
+  ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
+      C, semType, valNode, kNoValue, buchar_dynarray_fns());
+  if (arr == kNoValue) arr = C.B.ptr_null(birType);
+  C.B.store_ty(birType, slot, arr);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

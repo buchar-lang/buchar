@@ -1059,22 +1059,26 @@ static void defineBucharStringViewDeleteBodyIfNeeded(
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR-5-3: dynamic arrays (`dynarray`) — ARC-managed heap arrays.
-// BucharDynArray payload: { i8* data, i64* shape, i64 rank, i64 cap, i64 elemSize }
+// BucharDynArray payload:
+//   { i8* data, i64* shape, i64 rank, i64 cap, i64 elemSize, i8* elemDesc }
 //   data     — flat row-major backing store (cap * elemSize bytes)
 //   shape    — `rank` int64 extents; product(shape) == live element count
 //   rank     — compile-time rank (>= 1)
 //   cap      — allocated element slots (>= product(shape))
 //   elemSize — bytes per element
-// Field indices: 0 data, 1 shape, 2 rank, 3 cap, 4 elemSize. The payload struct
-// is ARC-managed; its destructor frees `data` and `shape` (ARC frees the struct
-// itself). Addressing is computed row-major from `shape` directly, so no
-// separate stride vector is stored.
+//   elemDesc — element ownership descriptor (BUCHAR/DYNARRAYVALUEINIT follow-up B,
+//              phase B1): NULL for POD/plain elements; a BucleArcTypeDesc* once
+//              element-ARC (B2/B3) sets it. Borrowed (a static global), never freed.
+// Field indices: 0 data, 1 shape, 2 rank, 3 cap, 4 elemSize, 5 elemDesc. The
+// payload struct is ARC-managed; its destructor frees `data` and `shape` (ARC
+// frees the struct itself). Addressing is computed row-major from `shape`
+// directly, so no separate stride vector is stored.
 // ─────────────────────────────────────────────────────────────────────────────
 static llvm::StructType* getBucharDynArrayStructTy(llvm::LLVMContext& C) {
   if (auto* ty = llvm::StructType::getTypeByName(C, "BucharDynArray")) return ty;
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  return llvm::StructType::create(C, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty},
+  return llvm::StructType::create(C, {ptrTy, ptrTy, i64Ty, i64Ty, i64Ty, ptrTy},
                                   "BucharDynArray");
 }
 
@@ -1116,7 +1120,7 @@ static llvm::GlobalVariable* getOrCreateBucharDynArrayDesc(llvm::Module& M,
       M.getOrInsertFunction("buchar_dynarray_arc_destructor", dtorFT).getCallee());
   auto* descVal = llvm::ConstantStruct::get(descTy,
       {typeNameG,
-       llvm::ConstantInt::get(i64Ty, 40),  // payloadSize = sizeof(BucharDynArray)
+       llvm::ConstantInt::get(i64Ty, 48),  // payloadSize = sizeof(BucharDynArray)
        dtorF,
        null, null, null});
   return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
@@ -1196,6 +1200,8 @@ static void defineBucharDynArrayNewBodyIfNeeded(llvm::Module& M) {
   B.CreateStore(rank,     B.CreateStructGEP(sTy, self, 2));
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 3));
   B.CreateStore(elemSize, B.CreateStructGEP(sTy, self, 4));
+  // elemDesc (B1): NULL until element-ARC (B2/B3) registers a per-element descriptor.
+  B.CreateStore(llvm::ConstantPointerNull::get(ptrTy), B.CreateStructGEP(sTy, self, 5));
   B.CreateRet(self);
 }
 
@@ -1454,6 +1460,78 @@ static void defineBucharDynArrayAddrBodyIfNeeded(llvm::Module& M, int K) {
   B.CreateRet(B.CreateGEP(i8Ty, data, {off}, "elem"));
 }
 
+// buchar_dynarray_flat_addr(i8* arr, i64 flat) -> i8* = data + flat*elemSize.
+// Row-major flat element address, no bounds check — an internal helper for
+// declaration-time array-literal population, where the caller emits exactly
+// product(shape) writes with compile-time-known flat indices in range.
+static void defineBucharDynArrayFlatAddrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_flat_addr");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* off  = B.CreateMul(W->getArg(1), esz, "off");
+  B.CreateRet(B.CreateGEP(i8Ty, data, {off}, "elem"));
+}
+
+// buchar_dynarray_clone(i8* src) -> i8* — independent (deep) copy.
+// Allocates a fresh ARC dynarray (refcount 1), copies the shape vector and the
+// flat backing buffer (cap * elemSize bytes) verbatim. POD/aggregate elements
+// only: element sub-buffers are NOT retained/deep-copied (element-ARC is a
+// deferred 5-3 residual), so cloning a dynarray of ARC-managed elements would
+// alias them — guarded against at the language layer until element-ARC lands.
+static void defineBucharDynArrayCloneBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_clone");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty, i64Ty}, false);
+  auto* newF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_dynarray_new", newFT).getCallee());
+  auto* mallocF = getOrCreateMalloc(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",    W);
+  auto* copyBB  = llvm::BasicBlock::Create(C, "copydata", W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",     W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* src  = W->getArg(0);
+  auto* rank = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 2), "rank");
+  auto* cap  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 3), "cap");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 4), "esz");
+  // new(rank, esz): fresh shape buffer (rank int64s, zeroed), cap 0, data null.
+  auto* self = B.CreateCall(newF, {rank, esz}, "clone");
+  // elemDesc (B1): carry the element descriptor so a clone knows its element type
+  // (NULL in B1; meaningful once element-ARC lands in B2). Borrowed pointer copy.
+  B.CreateStore(B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 5), "sdesc"),
+                B.CreateStructGEP(sTy, self, 5));
+  auto* dstShape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "dshape");
+  auto* srcShape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 1),  "sshape");
+  B.CreateCall(memcpyF, {dstShape, srcShape,
+                         B.CreateMul(rank, llvm::ConstantInt::get(i64Ty, 8))});
+  B.CreateStore(cap, B.CreateStructGEP(sTy, self, 3));
+  B.CreateCondBr(B.CreateICmpSGT(cap, llvm::ConstantInt::get(i64Ty, 0)),
+                 copyBB, doneBB);
+  B.SetInsertPoint(copyBB);
+  auto* bytes   = B.CreateMul(cap, esz, "bytes");
+  auto* data    = B.CreateCall(mallocF, {bytes}, "data");
+  auto* srcData = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 0), "sdata");
+  B.CreateCall(memcpyF, {data, srcData, bytes});
+  B.CreateStore(data, B.CreateStructGEP(sTy, self, 0));
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(self);
+}
+
 // buchar_dynarray_resize_nd(i8* arr, i64* newshape) -> void
 // Per-dimension resize (rank unchanged): the overlapping [0..min(old,new)) block
 // per axis is preserved by multi-index position, grown regions are zero-filled,
@@ -1609,20 +1687,24 @@ static void defineBucharDynArrayResizeNdBodyIfNeeded(llvm::Module& M) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BUCHAR-5-4: growable 1-D lists (`list`) — ARC-managed heap collections.
-// BucharList payload: { i8* data, i64 len, i64 cap, i64 elemSize }
+// BucharList payload: { i8* data, i64 len, i64 cap, i64 elemSize, i8* elemDesc }
 //   data     — contiguous backing store (cap * elemSize bytes), or null
 //   len      — number of live elements
 //   cap      — allocated element slots (doubling growth)
 //   elemSize — bytes per element
-// Field indices: 0 data, 1 len, 2 cap, 3 elemSize. The payload struct is
-// ARC-managed; its destructor frees `data` (ARC frees the struct itself).
+//   elemDesc — element ownership descriptor (follow-up B phase B1): NULL for
+//              POD/plain elements; a BucleArcTypeDesc* once element-ARC (B2/B3)
+//              sets it. Borrowed (a static global), never freed.
+// Field indices: 0 data, 1 len, 2 cap, 3 elemSize, 4 elemDesc. The payload struct
+// is ARC-managed; its destructor frees `data` (ARC frees the struct itself).
 // Elements are POD/scalar in this phase (no per-element ARC).
 // ─────────────────────────────────────────────────────────────────────────────
 static llvm::StructType* getBucharListStructTy(llvm::LLVMContext& C) {
   if (auto* ty = llvm::StructType::getTypeByName(C, "BucharList")) return ty;
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  return llvm::StructType::create(C, {ptrTy, i64Ty, i64Ty, i64Ty}, "BucharList");
+  return llvm::StructType::create(C, {ptrTy, i64Ty, i64Ty, i64Ty, ptrTy},
+                                  "BucharList");
 }
 
 static llvm::Function* getOrCreateMemcmp(llvm::Module& M, llvm::LLVMContext& C) {
@@ -1653,7 +1735,7 @@ static llvm::GlobalVariable* getOrCreateBucharListDesc(llvm::Module& M,
       M.getOrInsertFunction("buchar_list_arc_destructor", dtorFT).getCallee());
   auto* descVal = llvm::ConstantStruct::get(descTy,
       {typeNameG,
-       llvm::ConstantInt::get(i64Ty, 32),  // payloadSize = sizeof(BucharList)
+       llvm::ConstantInt::get(i64Ty, 40),  // payloadSize = sizeof(BucharList)
        dtorF,
        null, null, null});
   return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
@@ -1724,6 +1806,8 @@ static void defineBucharListNewBodyIfNeeded(llvm::Module& M) {
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 1));
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 0), B.CreateStructGEP(sTy, self, 2));
   B.CreateStore(W->getArg(0), B.CreateStructGEP(sTy, self, 3));
+  // elemDesc (B1): NULL until element-ARC (B2/B3) registers a per-element descriptor.
+  B.CreateStore(llvm::ConstantPointerNull::get(ptrTy), B.CreateStructGEP(sTy, self, 4));
   B.CreateRet(self);
 }
 
@@ -2202,6 +2286,8 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharDynArrayAddrBodyIfNeeded(M, 2);
   defineBucharDynArrayAddrBodyIfNeeded(M, 3);
   defineBucharDynArrayAddrBodyIfNeeded(M, 4);
+  defineBucharDynArrayFlatAddrBodyIfNeeded(M);
+  defineBucharDynArrayCloneBodyIfNeeded(M);
   defineBucharDynArrayOobBodyIfNeeded(M);
   defineBucharDynArrayResizeNdBodyIfNeeded(M);
 

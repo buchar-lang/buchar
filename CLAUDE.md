@@ -91,8 +91,8 @@ If a concept from LLVM, compiler theory, or systems design is relevant, briefly 
 
 Multi-phase or ongoing work is tracked in two files:
 
-- `docs/to-do.md` — active tracking: planned phases and ongoing work only.
-  Before starting any multi-step implementation, add the roadmap to `to-do.md`
+- `docs/todo.md` — active tracking: planned phases and ongoing work only.
+  Before starting any multi-step implementation, add the roadmap to `todo.md`
   under a named phase. This is the alignment checkpoint before code is written.
 - `docs/done.md` — historical record: completed phases moved here when finished,
   each entry annotated with the commit hash and a concise per-phase summary.
@@ -101,12 +101,12 @@ Multi-phase or ongoing work is tracked in two files:
 
 Rules:
 - Do not begin a multi-phase implementation without first recording the phase
-  plan in `to-do.md`. This is a decision-gate prerequisite.
-- When a phase is complete and validated, move its entry from `to-do.md` to
-  `done.md`. Do not leave finished phases in `to-do.md`.
+  plan in `todo.md`. This is a decision-gate prerequisite.
+- When a phase is complete and validated, move its entry from `todo.md` to
+  `done.md`. Do not leave finished phases in `todo.md`.
 - Do not put implementation phases inside `visions.md`. Visions captures
-  architectural reasoning; `to-do.md` captures execution.
-- Keep `to-do.md` lean. It should reflect the current state of work, not the
+  architectural reasoning; `todo.md` captures execution.
+- Keep `todo.md` lean. It should reflect the current state of work, not the
   full history.
 
 ### Completion summary
@@ -228,7 +228,7 @@ Design features so both pipelines produce identical output before committing tes
 
 These rules govern how semantic passes and lowering ops are designed for any
 language implemented on BUCLE. They exist to prevent the recurrence of the
-core / language contamination audited in May 2026 (see `docs/to-do.md` SEP
+core / language contamination audited in May 2026 (see `docs/todo.md` SEP
 phase). Apply them whenever a new language feature introduces a new op, a new
 runtime helper, or new lowering context state.
 

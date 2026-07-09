@@ -135,7 +135,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "lower_assign";
-      step.args = ::nlohmann::json::parse("{\"arcToFixedFn\":\"buchar_fixed_string_from_arc\",\"fixedCopyFn\":\"buchar_fixed_string_copy\",\"fixedInitLiteralFn\":\"buchar_fixed_string_init_literal\",\"fixedToArcFn\":\"buchar_fixed_string_to_arc\",\"lhsField\":\"TARGET\",\"rhsField\":\"VALUE\",\"setFillRangeFn\":\"\"}");
+      step.args = ::nlohmann::json::parse("{\"arcToFixedFn\":\"buchar_fixed_string_from_arc\",\"collectionCloneFns\":{\"dynarray\":\"buchar_dynarray_clone\"},\"fixedCopyFn\":\"buchar_fixed_string_copy\",\"fixedInitLiteralFn\":\"buchar_fixed_string_init_literal\",\"fixedToArcFn\":\"buchar_fixed_string_to_arc\",\"lhsField\":\"TARGET\",\"rhsField\":\"VALUE\",\"setFillRangeFn\":\"\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["AssignmentASTNode"] = std::move(hook);

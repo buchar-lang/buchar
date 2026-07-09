@@ -667,16 +667,32 @@ void emit_lower_step_body(std::ostringstream& os,
   }
 
   if (op == "lower_assign") {
+    const Json& cloneFns = A.contains("collectionCloneFns")
+                               ? A["collectionCloneFns"] : Json::object();
     os << I << NS << "impl_lower_assign(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("lhsField",       "LHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("rhsField",       "RHS")) << ", "
        << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn", ""));
+    // The fixed-string args must precede the trailing collectionCloneFns map
+    // positionally, so emit them whenever either group is present.
     if (A.contains("fixedInitLiteralFn") || A.contains("fixedCopyFn") ||
-        A.contains("arcToFixedFn") || A.contains("fixedToArcFn")) {
+        A.contains("arcToFixedFn") || A.contains("fixedToArcFn") ||
+        !cloneFns.empty()) {
       os << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedInitLiteralFn", ""))
          << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn", ""))
          << ", " << ::bucle::gen::cxx_string_literal(A.value("arcToFixedFn", ""))
          << ", " << ::bucle::gen::cxx_string_literal(A.value("fixedToArcFn", ""));
+    }
+    if (!cloneFns.empty()) {
+      os << ",\n" << I << "    {";
+      bool firstCF = true;
+      for (const auto& [k, fn] : cloneFns.items()) {
+        if (!firstCF) os << ", ";
+        os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+           << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
+        firstCF = false;
+      }
+      os << "}";
     }
     os << ");\n";
     return;
