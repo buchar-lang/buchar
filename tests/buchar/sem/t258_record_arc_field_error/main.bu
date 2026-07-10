@@ -1,9 +1,0 @@
-# A record field may not transitively own an ARC reference (`string`, `list`,
-# `dynarray`, or an aggregate containing them): records copy by trivial bulk
-# memcpy with no per-field ARC retain/release, so such a field would double-free /
-# leak (and a collection field reaches LLVM IR verification uncaught — an SG1
-# defect). Fixed `string[N]` and POD fields remain supported. Record ARC fields
-# are a future records feature (see docs/todo.md B3b residual).
-type R = record:
-    data: list[int];
-::

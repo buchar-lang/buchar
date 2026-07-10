@@ -1,0 +1,15 @@
+# B3b Stage D: a record may own a `list`/`dynarray` field. The record is a value
+# type — its copy DEEP-CLONES the collection (value semantics) via the per-type
+# element witness (DG-5-M); mutating the copy leaves the source unchanged.
+type Bag = record:
+    items: list[int];
+::
+def use() -> int:
+    var a: Bag = Bag(items = list[int](1, 2, 3));
+    var b: Bag = a;          # value copy: deep-clones the list
+    b.items.append(99);      # mutate the copy's list
+    print(a.items.len);      # 3  (source independent)
+    print(b.items.len);      # 4
+    return 0;
+::
+print(use());                # 0

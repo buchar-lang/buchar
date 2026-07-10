@@ -1,7 +1,0 @@
-type Person = record:
-    name: string;
-    age: int = 0;
-::
-
-let p: Person = Person(age=30);
-print(p.age);

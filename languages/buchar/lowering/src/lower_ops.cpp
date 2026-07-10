@@ -11,6 +11,7 @@
 #include <bucle/compiler/bir/instruction.hpp>
 #include <bucle/compiler/bir/module.hpp>
 #include <bucle/compiler/sem/context.hpp>
+#include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
@@ -202,6 +203,65 @@ static ValueId dynarray_rt_call(Context& C, const std::string& name,
   ::bucle::bir::Function* fn = find_function(C.M, name);
   if (!fn) fn = &C.B.createFunction(name, C.B.typeFnV(retTy, paramTys));
   return C.B.call_v(*fn, args, retTy);
+}
+
+// B3b / DG-5-M: dispatch a per-type element-ARC witness op (0 copy-in / 1 retain /
+// 2 destroy) on an ARC-owning aggregate at `addr`. Ensures the witness is emitted
+// (BUCHAR supplies the Tier-B clone-fn names), then calls it. A no-op when `semTy`
+// is not an ARC-owning aggregate. Used by the BUCHAR static-array value-copy sites
+// (the core copy/scope paths call the witness directly); keeps a single per-type
+// ARC copy/destroy engine across every site.
+static void aggregate_arc_op(Context& C, ValueId addr,
+                             const ::bucle::sem::Type* semTy, long long op) {
+  if (addr == kNoValue) return;
+  std::string wn = ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+      C, semTy, "buchar_dynarray_clone", "buchar_list_clone");
+  if (wn.empty()) return;
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  dynarray_rt_call(C, wn, C.B.typeVoid(), {i64Ty, ptrTy}, {C.B.const_i64(op), addr});
+}
+
+// B3b (borrowed→owned copy-in): whether an initializer expression is a BORROWED
+// lvalue (an identifier bound to a Variable, a member access `r.field`, or a
+// subscript `a[i]`) — read into an owning variable, an ARC value there needs a
+// value copy-in (retain `string` / deep-clone `list`) — vs an OWNED rvalue
+// (literal / constructor / call), which is moved unchanged. Mirrors the core
+// dynarray value-init borrowed/owned classification for consistency across types.
+static bool arc_init_is_borrowed(Context& C, const ::bucle::ast::BaseASTNode* valNode) {
+  if (!valNode) return false;
+  std::string tn;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
+  if (tn.find("MemberExprASTNode") != std::string::npos
+      || tn.find("SubscriptASTNode") != std::string::npos)
+    return true;
+  const ::bucle::sem::Symbol* sym = nullptr;
+  if (C.S) {
+    auto it = C.S->resolvedSymbol.find(valNode);
+    if (it != C.S->resolvedSymbol.end()) sym = it->second;
+  }
+  return sym && sym->kind == ::bucle::sem::SymbolKind::Variable;
+}
+
+// B3b: copy-in an ARC scalar/pointer value declared into an owning variable when
+// its initializer is a borrowed lvalue — retain a `string`, deep-clone a `list` —
+// so the new variable independently owns it (value semantics) and scope-exit
+// release cannot double-free a still-live reference. Owned rvalues and non-ARC
+// values pass through unchanged. (Records/tuples/static arrays copy via the
+// per-type witness; dynarray via impl_dynarray_value_from_init — this closes the
+// remaining `string`/`list` value-decl cases for cross-type consistency.)
+static ValueId copyin_arc_decl_value(Context& C,
+                                     const ::bucle::ast::BaseASTNode* valNode,
+                                     const ::bucle::sem::Type* semType,
+                                     ValueId storeVal) {
+  if (storeVal == kNoValue || !semType) return storeVal;
+  using K = ::bucle::sem::TypeKind;
+  if ((semType->kind != K::String && semType->kind != K::List)
+      || !arc_init_is_borrowed(C, valNode))
+    return storeVal;
+  if (semType->kind == K::String) return C.B.arc_retain(storeVal);
+  auto* p = C.B.typePtr(C.B.typeI8());
+  return dynarray_rt_call(C, "buchar_list_clone", p, {p}, {storeVal});
 }
 
 // Load the ARC-managed dynarray pointer (i8*) referenced by an object node.
@@ -801,6 +861,13 @@ void impl_buchar_lower_value_decl(
   if (!semType && sym->declaredType) semType = sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
 
+  // DG-5-M: ensure the per-type element-ARC witness exists for an ARC-owning
+  // aggregate local, so the core copy (impl_copy_aggregate) and scope-exit release
+  // dispatch through it by name (retain string / deep-clone collection leaves).
+  // BUCHAR supplies the Tier-B clone-fn names; a no-op for non-ARC-owning types.
+  (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+      C, semType, "buchar_dynarray_clone", "buchar_list_clone");
+
   // StaticArray: allocate a contiguous buffer in the entry block.
   // Use alloca_array_const so the count is embedded in immI64 — avoids the
   // forward-reference problem that occurs when a const_i64 ValueId is used as
@@ -813,6 +880,13 @@ void impl_buchar_lower_value_decl(
                                           &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
     C.slots[sym] = slot;
+    // E1 (B3b): zero-init an ARC-element static-array buffer so unassigned elements
+    // are null (a valid empty ARC slot), not stack garbage — reading an
+    // uninitialised ARC element otherwise segfaults, and a scope-exit release would
+    // touch garbage. No-op for POD-element arrays.
+    if (::bucle::sem::helpers::transitivelyOwnsArc(semType->params[0]))
+      C.B.memset(slot, C.B.const_i64(0),
+                 C.B.size_of_ty(sem_to_bir_inline(C, semType)));
 
     const auto* valNode = child_field(node, valueField);
 
@@ -839,8 +913,12 @@ void impl_buchar_lower_value_decl(
           auto vit = C.val.find(valNode);
           if (vit != C.val.end()) srcAddr = vit->second;
         }
-        if (srcAddr != kNoValue && srcAddr != slot)
+        if (srcAddr != kNoValue && srcAddr != slot) {
           C.B.memcpy(slot, srcAddr, C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+          // E2/E3: the fresh (zero-init) destination copy-ins its ARC elements —
+          // retain string / deep-clone collection — via the per-type witness.
+          aggregate_arc_op(C, slot, semType, /*copy-in=*/0);
+        }
         return;
       }
     }
@@ -926,6 +1004,9 @@ void impl_buchar_lower_value_decl(
       C.lowerExprCallback(valNode);
       auto vit = C.val.find(valNode);
       if (vit != C.val.end()) lst = vit->second;
+      // B3b: a borrowed list source (identifier/field/subscript) is deep-cloned;
+      // an owned rvalue (list[T](...) / call) moves.
+      lst = copyin_arc_decl_value(C, valNode, semType, lst);
     }
     if (lst == kNoValue) lst = emit_list_default_alloc(C, semType);
     if (lst == kNoValue) lst = C.B.ptr_null(ptrTy);
@@ -959,9 +1040,12 @@ void impl_buchar_lower_value_decl(
       ValueId storeVal = it->second;
       const auto* valueType = C.S && valNode && C.S->resolvedType.count(valNode)
                                   ? C.S->resolvedType.at(valNode) : nullptr;
+      bool ownedByConversion = false;
       if (semType && semType->kind == ::bucle::sem::TypeKind::String &&
-          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString)
-        storeVal = fixed_string_to_arc(C, storeVal);
+          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString) {
+        storeVal = fixed_string_to_arc(C, storeVal);   // fresh owned ARC string
+        ownedByConversion = true;
+      }
       if (C.S) {
         auto scaleIt = C.S->sourceUnitScales.find(&node);
         if (scaleIt != C.S->sourceUnitScales.end()) {
@@ -969,6 +1053,10 @@ void impl_buchar_lower_value_decl(
           storeVal = C.B.mul_f64(storeVal, factorV);
         }
       }
+      // B3b: retain a borrowed `string` (or clone a borrowed `list`) read into an
+      // owning var — unless it is a fresh conversion result (already owned).
+      if (!ownedByConversion)
+        storeVal = copyin_arc_decl_value(C, valNode, semType, storeVal);
       C.B.store_ty(birType, slot, storeVal);
     }
   }
@@ -1003,6 +1091,11 @@ void impl_buchar_lower_grouped_value_decl(
     const auto* sym = symIt->second;
     const ::bucle::sem::Type* semType = sym->declaredType ? sym->declaredType : fallbackType;
 
+    // DG-5-M: ensure the per-type element-ARC witness for an ARC-owning aggregate
+    // local (see impl_buchar_lower_value_decl).
+    (void)::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+        C, semType, "buchar_dynarray_clone", "buchar_list_clone");
+
     // AGGREGATEVALUECOPY: a static-array element of a grouped declaration needs
     // its inline [total x elem] buffer, not the pointer-sized slot that
     // sem_to_bir(StaticArray) would alloca below. Mirror the single-decl path:
@@ -1017,6 +1110,10 @@ void impl_buchar_lower_grouped_value_decl(
                                             &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
       C.slots[sym] = slot;
+      // E1 (B3b): zero-init an ARC-element static-array buffer (see value_decl).
+      if (::bucle::sem::helpers::transitivelyOwnsArc(semType->params[0]))
+        C.B.memset(slot, C.B.const_i64(0),
+                   C.B.size_of_ty(sem_to_bir_inline(C, semType)));
       std::string vtn;
       ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), vtn);
       if (vtn.find("ArrayLiteralASTNode") != std::string::npos) {
@@ -1030,8 +1127,10 @@ void impl_buchar_lower_grouped_value_decl(
           auto vit = C.val.find(valueNode);
           if (vit != C.val.end()) srcAddr = vit->second;
         }
-        if (srcAddr != kNoValue && srcAddr != slot)
+        if (srcAddr != kNoValue && srcAddr != slot) {
           C.B.memcpy(slot, srcAddr, C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+          aggregate_arc_op(C, slot, semType, /*copy-in=*/0);   // E2/E3
+        }
       }
       continue;
     }
@@ -1069,9 +1168,15 @@ void impl_buchar_lower_grouped_value_decl(
       ValueId storeVal = vit->second;
       const auto* valueType = C.S->resolvedType.count(valueNode)
                                   ? C.S->resolvedType.at(valueNode) : nullptr;
+      bool ownedByConversion = false;
       if (semType && semType->kind == ::bucle::sem::TypeKind::String &&
-          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString)
+          valueType && valueType->kind == ::bucle::sem::TypeKind::FixedString) {
         storeVal = fixed_string_to_arc(C, storeVal);
+        ownedByConversion = true;
+      }
+      // B3b: retain a borrowed `string` / clone a borrowed `list` (value semantics).
+      if (!ownedByConversion)
+        storeVal = copyin_arc_decl_value(C, valueNode, semType, storeVal);
       C.B.store_ty(birType, slot, storeVal);
     }
   }
@@ -2153,6 +2258,28 @@ static void impl_buchar_lower_record_construct(
                 // A static-array field argument (`Row(values=[1, 2])`) initialises
                 // the inline array storage element-by-element.
                 store_static_array_literal(C, fieldPtr, fSemTy, valueNode);
+            } else if (fSemTy
+                       && (fSemTy->kind == ::bucle::sem::TypeKind::Record
+                           || fSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
+                // B3b Stage D3: an inline record/tuple field argument is bulk-copied
+                // from the argument's exposed address (a scalar store would write a
+                // decayed pointer, corrupting the inline struct — the record-in-
+                // record bug). The arg is typically an owned rvalue (`Inner(...)`),
+                // so move (memcpy); copy-in its ARC leaves via the per-type witness
+                // only for a borrowed arg (identifier/field/subscript), so a whole
+                // record copy still deep-clones recursively.
+                if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
+                ValueId srcAddr = kNoValue;
+                auto ait = C.addr.find(valueNode);
+                if (ait != C.addr.end()) srcAddr = ait->second;
+                if (srcAddr == kNoValue && C.val.count(valueNode))
+                    srcAddr = C.val[valueNode];
+                if (srcAddr != kNoValue && srcAddr != fieldPtr) {
+                    C.B.memcpy(fieldPtr, srcAddr,
+                               C.B.size_of_ty(sem_to_bir_inline(C, fSemTy)));
+                    if (arc_init_is_borrowed(C, valueNode))
+                        aggregate_arc_op(C, fieldPtr, fSemTy, /*copy-in=*/0);
+                }
             } else {
                 if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
                 auto vit = C.val.find(valueNode);

@@ -1,0 +1,17 @@
+# B3b Stage D: a record may own a `string` field. The record is a value type — its
+# copy retains the shared-immutable string, field read/print borrow it, and scope
+# exit releases it, all via the per-type element witness (DG-5-M) — the single ARC
+# copy/destroy engine shared across every aggregate.
+type Person = record:
+    name: string;
+    age: int = 0;
+::
+def use() -> int:
+    var p: Person = Person(name = "Ada", age = 36);
+    print(p.name);        # Ada
+    print(p.age);         # 36
+    var q: Person = p;    # value copy: retains the shared string
+    print(q.name);        # Ada
+    return 0;
+::
+print(use());             # 0

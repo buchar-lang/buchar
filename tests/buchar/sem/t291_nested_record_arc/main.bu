@@ -1,0 +1,21 @@
+# B3b Stage D3: nested aggregates owning ARC compose via the recursive per-type
+# witness. An Outer record embeds an Inner record that owns a `list` — a whole
+# Outer copy deep-clones recursively (Outer witness → Inner leaf → list clone), so
+# mutating the copy's deeply-nested list leaves the source unchanged.
+type Inner = record:
+    data: list[int];
+::
+type Outer = record:
+    inner: Inner;
+    tag: int = 0;
+::
+def use() -> int:
+    var a: Outer = Outer(inner = Inner(data = list[int](1, 2, 3)), tag = 5);
+    var b: Outer = a;              # recursive deep clone
+    b.inner.data.append(99);       # mutate the copy's nested list
+    print(a.inner.data.len);       # 3  (source independent)
+    print(b.inner.data.len);       # 4
+    print(a.tag);                  # 5
+    return 0;
+::
+print(use());                      # 0

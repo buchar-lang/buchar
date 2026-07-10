@@ -1,0 +1,33 @@
+# BUCHAR/DYNARRAYVALUEINIT B3b Stage E: top-level `array[T,n]` locals owning ARC.
+# E1 zero-inits the buffer (null = valid empty ARC slot; no uninit-read of an
+# assigned-then-released element). E2/E3: the whole-array value copy (var b = a)
+# copy-ins each element via the per-type witness — retain `string`, deep-clone a
+# collection — and scope exit releases each; value semantics, no leak/double-free.
+
+def string_array() -> int:
+    var a: array[string, 3];
+    a[0] = "x";
+    a[1] = "y";
+    a[2] = "z";
+    var b: array[string, 3] = a;   # copy-in retains each string
+    b[1] = "Y";                    # mutate the copy
+    print(a[1]);                   # y  (source unchanged — shared-immutable)
+    print(b[1]);                   # Y
+    print(a[2]);                   # z
+    return 0;
+::
+
+def list_array() -> int:
+    var a: array[list[int], 2];
+    a[0] = list[int](1, 2, 3);
+    a[1] = list[int](4, 5);
+    var b: array[list[int], 2] = a;   # deep-clones each list
+    a[0].append(99);                  # grow the source's inner list
+    print(a[0].len);                  # 4
+    print(b[0].len);                  # 3  (copy independent)
+    print(b[1].len);                  # 2
+    return 0;
+::
+
+print(string_array());   # 0
+print(list_array());     # 0

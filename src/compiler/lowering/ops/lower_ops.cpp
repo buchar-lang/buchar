@@ -615,6 +615,38 @@ static std::string sanitize_witness_ident(const std::string& s) {
   return out;
 }
 
+// DG-5-M (M-b): the per-type element-ARC witness is the single per-type ARC
+// copy/destroy function for *every* aggregate site (elements, locals, record
+// fields). Core copy/scope machinery dispatches through it by name convention;
+// the language ensures its emission (with its Tier-B clone-fn names) at every
+// ARC-owning aggregate declaration. `aggregate_witness_name` is the shared
+// mangling (identical to impl_ensure_aggregate_elem_witness's).
+static std::string aggregate_witness_name(const ::bucle::sem::Type* semTy) {
+  return semTy ? "__arc_elem_witness_" + sanitize_witness_ident(semTy->name)
+               : std::string{};
+}
+
+// The witness function if the module DEFINES it (has a body); nullptr otherwise
+// (a declaration-only stub is treated as absent — calling it would not link).
+static Function* aggregate_witness_if_defined(LoweringContext& C,
+                                              const ::bucle::sem::Type* semTy) {
+  if (!semTy) return nullptr;
+  const std::string name = aggregate_witness_name(semTy);
+  for (auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return &f;
+  return nullptr;
+}
+
+// Dispatch the per-type witness op (0 copy-in / 1 retain / 2 destroy) on the
+// aggregate at `addr`. The caller has confirmed the witness exists.
+static void call_aggregate_witness(LoweringContext& C, Function* witness,
+                                   long long op, ValueId addr) {
+  (void)C.B.call(*witness, {C.B.const_i64(op), addr}, C.B.typeVoid());
+}
+
+// The three witness op codes (mirror AggArcOp / the emitted witness's branches).
+enum : long long { kWitnessCopyin = 0, kWitnessRetain = 1, kWitnessDestroy = 2 };
+
 // L1b-4: emit arc_release for every ARC-owning Variable slot in C.slots
 // (String and DynArray — see sem::helpers::isArcOwning; non-owning View is
 // excluded). Called at scope-exit for both the program body and subroutine
@@ -634,16 +666,20 @@ static void emit_string_scope_releases(LoweringContext& C) {
     if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
     if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
       toRelease.emplace_back(sym->name, slot, nullptr);
-    } else if (aggregate_needs_stage_c_arc(sym->declaredType) &&
-               sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray) {
-      // Record/Tuple locals: their copy flows through impl_copy_aggregate, which
-      // retains the ARC leaves — so releasing them here is balanced. A *top-level*
-      // static-array-of-`string` local is excluded: its whole-array copy uses the
-      // separate AGGREGATEVALUECOPY path (not impl_copy_aggregate), which does not
-      // yet retain elements, so releasing them would double-free. (A static array
-      // *nested inside* a Record/Tuple is still handled — emit_aggregate_arc_walk
-      // recurses into it, and that container's copy does retain.)
-      toRelease.emplace_back(sym->name, slot, sym->declaredType);
+    } else if (::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType)) {
+      // Record/Tuple/StaticArray locals owning ARC (DG-5-M / Stage E): destroy each
+      // ARC leaf at scope exit via the per-type witness (uniform release; the
+      // clone-aware copy-in balance is ensured at the aggregate's declaration + its
+      // value-copy sites). A top-level static array is released only when its
+      // per-type witness is defined — the language that emits the witness also
+      // zero-initialises the buffer (BUCHAR E1), so an unassigned element is a
+      // null-safe release; a language that does neither (no witness) keeps the
+      // pre-existing behaviour and is not released here (its elements may be
+      // uninitialised). Record/Tuple locals are always constructed, so their
+      // uniform-release fallback is safe without a witness.
+      if (sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray
+          || aggregate_witness_if_defined(C, sym->declaredType))
+        toRelease.emplace_back(sym->name, slot, sym->declaredType);
     }
   }
   std::sort(toRelease.begin(), toRelease.end(),
@@ -651,8 +687,13 @@ static void emit_string_scope_releases(LoweringContext& C) {
               return std::get<0>(a) < std::get<0>(b);
             });
   for (const auto& [name, slot, aggTy] : toRelease) {
-    if (aggTy) emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);
-    else       C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+    if (!aggTy) {
+      C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+    } else if (Function* w = aggregate_witness_if_defined(C, aggTy)) {
+      call_aggregate_witness(C, w, kWitnessDestroy, slot);
+    } else {
+      emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);   // uniform release
+    }
   }
 }
 
@@ -2044,14 +2085,19 @@ bool impl_copy_aggregate(LoweringContext& C,
   if (srcAddr == kNoValue) return false;
 
   C.B.memcpy(destination, srcAddr, C.B.size_of_ty(birTy));
-  // B3b Stage C: a bulk memcpy aliases any ARC pointer the aggregate owns. Retain
-  // each `string` leaf in the destination so the copy independently owns its
-  // references and neither the source's nor the copy's scope-exit release frees a
-  // still-live object (a double-free). Gated to string-only ARC leaves; a
-  // collection leaf needs a deep clone (Stage A) and its aggregate keeps the
-  // pre-B3b behaviour here.
-  if (aggregate_needs_stage_c_arc(storeSemTy))
-    emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
+  // B3b / DG-5-M: a bulk memcpy aliases any ARC pointer the aggregate owns, so
+  // copy-in each ARC leaf in the destination — retain a `string` (shared-immutable),
+  // deep-clone a collection (value semantics) — so the copy independently owns its
+  // references and neither side's scope-exit release double-frees. The per-type
+  // witness is the single copy-in engine; call it by name when the language emitted
+  // it (with its clone-fn names), else fall back to the inline string-retain walk
+  // (correct for a string-only aggregate whose witness was not emitted).
+  if (::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
+    if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
+      call_aggregate_witness(C, w, kWitnessCopyin, destination);
+    else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+      emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
+  }
   return true;
 }
 
@@ -2397,7 +2443,26 @@ void impl_lower_assign(LoweringContext& C,
     if (srcAddr == kNoValue && C.val.count(rhsNode))
       srcAddr = C.val[rhsNode];
     if (srcAddr != kNoValue && srcAddr != addrV) {
+      // E2/E3 (B3b/DG-5-M): for an ARC-owning static array, release the
+      // destination's old elements, bulk-copy, then copy-in the new ones (retain
+      // string / clone collection) via the per-type witness — same discipline as
+      // impl_copy_aggregate, which declines a StaticArray (its value decays to a
+      // pointer). Destroy is uniform release; falls back to the inline walk if the
+      // witness was not emitted (string-only).
+      const bool arcArray =
+          ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy);
+      Function* w = arcArray ? aggregate_witness_if_defined(C, storeSemTy) : nullptr;
+      if (arcArray) {
+        if (w) call_aggregate_witness(C, w, kWitnessDestroy, addrV);
+        else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+          emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
+      }
       C.B.memcpy(addrV, srcAddr, C.B.size_of_ty(bir_type_inline(C, storeSemTy)));
+      if (arcArray) {
+        if (w) call_aggregate_witness(C, w, kWitnessCopyin, addrV);
+        else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+          emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Copyin);
+      }
       return;
     }
   }

@@ -3623,25 +3623,13 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             if (!fieldType)
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 
-            // 5-6 / B3b: reject record fields that transitively own an ARC
-            // reference (`string`, `list`, `dynarray`, or an aggregate containing
-            // them). Records copy by trivial bulk MemCopy (FS-6c) and have no
-            // per-field ARC retain-on-copy / release-on-destruction, so an ARC
-            // pointer field would be shallow-copied (double-free) and never
-            // released (leak) — and reaches LLVM IR verification uncaught (an SG1
-            // defect) for a collection field. Inline fixed `string[N]` and POD
-            // aggregate fields are value bytes and remain supported. Record ARC
-            // fields are a future records feature (see docs/todo.md B3b residual).
-            if (fieldType
-                && ::bucle::sem::helpers::transitivelyOwnsArc(fieldType)) {
-                ::bucle::sem::helpers::addDiagnostic(
-                    s.sem, typeNode ? typeNode : fieldNode,
-                    "record field '" + fieldName + "': fields that own ARC "
-                    "references ('string', 'list', 'dynarray', or an aggregate "
-                    "containing them) are not supported; use a fixed-capacity "
-                    "'string[N]' or a POD field");
-                fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-            }
+            // B3b Stage D: record fields may own ARC references (`string`, `list`,
+            // `dynarray`, or an aggregate containing them). The record is a value
+            // type (DG-5-N): its copy deep-clones / retains each ARC field and its
+            // destruction releases them, via the per-type element witness
+            // (DG-5-M) — the same single ARC copy/destroy engine used for every
+            // other aggregate. Inline fixed `string[N]` and POD fields remain plain
+            // value bytes. (Previously all ARC record fields were rejected.)
 
             const ::bucle::ast::BaseASTNode* defaultNode = nullptr;
             fieldNode->getField("DEFAULT", defaultNode);

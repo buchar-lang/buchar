@@ -1,0 +1,22 @@
+# BUCHAR/DYNARRAYVALUEINIT B3b Stage C2 (via DG-5-M): a collection-leaf aggregate
+# LOCAL (`var t: tuple[list[int], int]`) now has value semantics — `var u = t`
+# deep-clones the inner list (the per-type element witness is the single ARC
+# copy/destroy engine, dispatched by name from core impl_copy_aggregate and
+# scope-exit). Mutating one copy leaves the other unchanged; both release at scope
+# exit with no leak / double-free.
+def use() -> int:
+    var t: tuple[list[int], int] = (list[int](1, 2, 3), 9);
+    var u: tuple[list[int], int] = t;   # aggregate copy: deep-clones the list leaf
+    var tl: list[int] = list[int]();
+    var ta: int = 0;
+    tl, ta = t;
+    tl.append(100);                     # grow t's inner list (via the cloned-out view)
+    var ul: list[int] = list[int]();
+    var ua: int = 0;
+    ul, ua = u;
+    print(tl.len);                      # 4
+    print(ul.len);                      # 3  (u independent of t)
+    print(ua);                          # 9
+    return 0;
+::
+print(use());                           # 0
