@@ -138,6 +138,7 @@ private:
   int parse_expr_sequence();
   int parse_member_access_tail();
   int parse_ctor_call_opt();
+  int parse_array_literal_rest();
   int parse_postfix_suffix();
   int parse_postfix_expr();
   int parse_after_ident_primary();

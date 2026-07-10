@@ -204,6 +204,24 @@
         }
     ;
 
+// Array-literal remainder after the opening '['. Left-factored so the empty
+// literal '[]' and the non-empty '[' <expr_sequence> ']' share the '[' prefix.
+// Both branches create the ArrayLiteralASTNode and leave it on the stack; the
+// empty branch leaves ELEMENTS unset (collect_seq_items yields no elements).
+<array_literal_rest> =
+    ']' : {
+            CREATE RB ArrayLiteralASTNode;
+            PUSH RB
+        }
+    ,
+    <expr_sequence> ']' : {
+            POP RA;
+            CREATE RB ArrayLiteralASTNode;
+            SETNODEB ELEMENTS RA;
+            PUSH RB
+        }
+    ;
+
 // ── Postfix suffix (one step): function call, member access, or subscript ─────
 // No 'empty' alternative — callers use [<postfix_suffix>]* to loop.
 
@@ -296,12 +314,12 @@
     ,
     // Flat row-major array literal. Phase 1 only guarantees parse shape;
     // semantic element count/type validation belongs to static-array phase 2.
-    '[' <expr_sequence> ']' : {
-            POP RA;
-            CREATE RB ArrayLiteralASTNode;
-            SETNODEB ELEMENTS RA;
-            PUSH RB
-        }
+    // Left-factored on the token after '[' so an empty literal '[]' (an
+    // ArrayLiteralASTNode with no ELEMENTS — used for an empty `list[T]`
+    // initializer) and a non-empty '[' <expr_sequence> ']' share the '[' prefix
+    // without an LL(1) conflict. Both branches leave the finished node on the
+    // stack for the postfix chain.
+    '[' <array_literal_rest>
     ,
     // Collection constructors: array[T]([args]), list[T]([args]), set[T]([args])
     // Parsed entirely in <primary_expr> so the postfix chain sees the finished node.

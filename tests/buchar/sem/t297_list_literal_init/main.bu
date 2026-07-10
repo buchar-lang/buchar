@@ -1,0 +1,13 @@
+# BUCHAR/LISTLITERALINIT: a bracket literal `= [ … ]` initializes a list[T],
+# a peer of the array/dynarray literal, driven by the declared type. The list
+# is pre-populated by value; further mutation (append/index) works as usual.
+var l: list[int] = [10, 20, 30];
+print(l.len);          # 3
+print(l.capacity);     # 4 (doubling growth 0 -> 4 across three appends)
+print(l[0]);           # 10
+print(l[1]);           # 20
+print(l[2]);           # 30
+l.append(40);
+print(l[3]);           # 40
+l[1] = 99;
+print(l[1]);           # 99

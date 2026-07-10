@@ -1,0 +1,9 @@
+# BUCHAR/LISTLITERALINIT: string-element list literal — each element is an ARC
+# string retained into the list (element-ARC discipline, same as list[string]()).
+var s: list[string] = ["hi", "yo", "there"];
+print(s.len);          # 3
+print(s[0]);           # hi
+print(s[1]);           # yo
+print(s[2]);           # there
+s.append("more");
+print(s[3]);           # more

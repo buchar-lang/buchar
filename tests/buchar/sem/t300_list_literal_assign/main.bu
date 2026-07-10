@@ -1,0 +1,17 @@
+# BUCHAR/LISTLITERALINIT: whole-list assignment from a bracket literal
+# `l = [ … ]` releases the old list (no leak) and installs a fresh independent
+# value; a later mutation of the source literal target grows only itself.
+var a: list[int] = [1, 2];
+print(a.len);          # 2
+a = [9, 8, 7];         # old [1,2] released; a becomes [9,8,7]
+print(a.len);          # 3
+print(a[0]);           # 9
+print(a[1]);           # 8
+print(a[2]);           # 7
+a.append(6);
+print(a.len);          # 4
+print(a[3]);           # 6
+
+# Assigning the empty literal clears to an empty (fresh) list.
+a = [];
+print(a.len);          # 0

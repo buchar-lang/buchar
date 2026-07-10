@@ -1,0 +1,12 @@
+# BUCHAR/LISTLITERALINIT: record-element list literal — each element is stored
+# by value (independent copy), consistent with list[Record] append semantics.
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+var pts: list[Point] = [Point(x=1.0, y=2.0), Point(x=3.0, y=4.0)];
+print(pts.len);        # 2
+print(pts[0].x);       # 1
+print(pts[0].y);       # 2
+print(pts[1].x);       # 3
+print(pts[1].y);       # 4

@@ -1,0 +1,8 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t304_list_literal_type_mismatch_error\main.bu:4:21: error: list element initializer type does not match 'int'
+var l: list[int] = ["a", "b"];
+--------------------^
+<repo>\tests\buchar\sem\t304_list_literal_type_mismatch_error\main.bu:4:26: error: list element initializer type does not match 'int'
+var l: list[int] = ["a", "b"];
+-------------------------^

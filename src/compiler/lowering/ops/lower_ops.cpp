@@ -2281,6 +2281,10 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
 
   // Array-literal initializer → allocate + populate by value.
   if (node_type_is(*valNode, "ArrayLiteralASTNode")) {
+    // A `list` literal is materialised to an owned list by the language's
+    // ArrayLiteral lowering and passed here as `preLowered` (BUCHAR/LISTLITERALINIT);
+    // move it. A `dynarray` literal is populated here via the threaded init helpers.
+    if (semTy->kind == ::bucle::sem::TypeKind::List) return preLowered;
     ValueId arr = impl_dynarray_default_alloc(C, semTy, fns);
     if (arr == kNoValue) return kNoValue;
     impl_populate_dynarray_from_literal(C, arr, semTy, valNode, fns);

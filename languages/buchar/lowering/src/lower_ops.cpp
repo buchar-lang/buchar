@@ -833,6 +833,14 @@ static ::bucle::lower::ops::DynArrayRuntimeFns buchar_dynarray_fns() {
 static ValueId emit_list_default_alloc(Context& C,
                                        const ::bucle::sem::Type* semTy);
 
+// BUCHAR/LISTLITERALINIT: append each element node to an already-allocated ARC
+// list (element sem type `elemSemTy`), each stored BY VALUE. Shared by the
+// `list[T]( … )` constructor and the `= [ … ]` bracket literal (which maps to the
+// same buchar_lower_list_construct op).
+static void append_list_elements(
+    Context& C, ValueId lst, const ::bucle::sem::Type* elemSemTy,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& elems);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_value_decl
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1000,12 +1008,16 @@ void impl_buchar_lower_value_decl(
     C.slots[sym] = slot;
     const auto* valNode = child_field(node, valueField);
     ValueId lst = kNoValue;
+    // A bracket-literal initializer `= [ … ]` (BUCHAR/LISTLITERALINIT) lowers via
+    // the callback exactly like a `list[T]( … )` constructor: ArrayLiteralASTNode
+    // is mapped to buchar_lower_list_construct, which builds an owned list when
+    // its resolved type is List. The empty `[]` yields an empty list.
     if (valNode && C.lowerExprCallback) {
       C.lowerExprCallback(valNode);
       auto vit = C.val.find(valNode);
       if (vit != C.val.end()) lst = vit->second;
       // B3b: a borrowed list source (identifier/field/subscript) is deep-cloned;
-      // an owned rvalue (list[T](...) / call) moves.
+      // an owned rvalue (list[T](...) / [ … ] literal / call) moves.
       lst = copyin_arc_decl_value(C, valNode, semType, lst);
     }
     if (lst == kNoValue) lst = emit_list_default_alloc(C, semType);
@@ -1142,6 +1154,29 @@ void impl_buchar_lower_grouped_value_decl(
     // path: array-literal init populates by value, an identifier/rvalue deep-copies.
     if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
       lower_dynarray_decl_init(C, sym, semType, valueNode);
+      continue;
+    }
+
+    // BUCHAR/LISTLITERALINIT: a list element of a grouped declaration. A bracket
+    // literal `= [ … ]` (incl. empty `[]`) builds an owned list via the callback
+    // (ArrayLiteralASTNode → buchar_lower_list_construct), a `list[T]( … )` /
+    // identifier / rvalue initializer moves-or-clones — mirrors the single-decl
+    // list branch in impl_buchar_lower_value_decl.
+    if (semType && semType->kind == ::bucle::sem::TypeKind::List) {
+      auto* ptrTy = C.B.typePtr(C.B.typeI8());
+      ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+      C.slots[sym] = slot;
+      ValueId lst = kNoValue;
+      if (C.lowerExprCallback) {
+        C.lowerExprCallback(valueNode);
+        auto vit = C.val.find(valueNode);
+        if (vit != C.val.end()) lst = vit->second;
+        lst = copyin_arc_decl_value(C, valueNode, semType, lst);
+      }
+      if (lst == kNoValue) lst = emit_list_default_alloc(C, semType);
+      if (lst == kNoValue) lst = C.B.ptr_null(ptrTy);
+      C.B.store_ty(ptrTy, slot, lst);
       continue;
     }
 
@@ -2856,32 +2891,22 @@ static ValueId emit_list_default_alloc(Context& C,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// impl_buchar_lower_list_construct
-// Lowers `list[T]( e1, …, en )`: allocate an empty ARC-managed list, then
-// append each positional initializer element. The result (i8*) is exposed in
-// C.val[node] as an rvalue with refcount 1 (balanced by scope-exit release).
+// append_list_elements (BUCHAR/LISTLITERALINIT)
+// Append each element node to an already-allocated ARC list, each stored BY
+// VALUE. Shared by the `list[T]( … )` constructor and the `= [ … ]` bracket
+// literal (declaration init / assignment). See emit_list_default_alloc for the
+// inline-element-storage rationale (LISTCONSISTENCYFIX).
 // ─────────────────────────────────────────────────────────────────────────────
-void impl_buchar_lower_list_construct(
-    Context& C,
-    const ::bucle::ast::BaseASTNode& node,
-    const std::string& argumentsField) {
-  if (!C.S) return;
-  const ::bucle::sem::Type* semTy = nullptr;
-  auto it = C.S->resolvedType.find(&node);
-  if (it != C.S->resolvedType.end()) semTy = it->second;
-  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::List) return;
-
-  ValueId lst = emit_list_default_alloc(C, semTy);
+static void append_list_elements(
+    Context& C, ValueId lst, const ::bucle::sem::Type* elemSemTy,
+    const std::vector<const ::bucle::ast::BaseASTNode*>& elems) {
   if (lst == kNoValue) return;
-
-  const ::bucle::sem::Type* elemSemTy =
-      semTy->params.empty() ? nullptr : semTy->params[0];
-  // Inline element storage (LISTCONSISTENCYFIX): see emit_list_default_alloc.
   ::bucle::bir::Type* elemInlineBir =
       elemSemTy ? sem_to_bir_inline(C, elemSemTy) : C.B.typeI8();
   auto* ptrTy  = C.B.typePtr(C.B.typeI8());
   auto* voidTy = C.B.typeVoid();
-  for (const auto* argN : collect_sequence_items(child_field(node, argumentsField))) {
+  for (const auto* argN : elems) {
+    if (!argN) continue;
     if (C.lowerExprCallback) C.lowerExprCallback(argN);
     ValueId tmp = C.B.alloca_ty_hoisted(elemInlineBir,
                                         &C.currentFn->blocks.front(),
@@ -2914,6 +2939,34 @@ void impl_buchar_lower_list_construct(
     }
     dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy}, {lst, tmp});
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_list_construct
+// Lowers `list[T]( e1, …, en )` — and, via the ArrayLiteralASTNode → this-op
+// mapping, the bracket literal `[ e1, …, en ]` when its resolved type is List:
+// allocate an empty ARC-managed list, then
+// append each positional initializer element. The result (i8*) is exposed in
+// C.val[node] as an rvalue with refcount 1 (balanced by scope-exit release).
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_list_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S) return;
+  const ::bucle::sem::Type* semTy = nullptr;
+  auto it = C.S->resolvedType.find(&node);
+  if (it != C.S->resolvedType.end()) semTy = it->second;
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::List) return;
+
+  ValueId lst = emit_list_default_alloc(C, semTy);
+  if (lst == kNoValue) return;
+
+  const ::bucle::sem::Type* elemSemTy =
+      semTy->params.empty() ? nullptr : semTy->params[0];
+  append_list_elements(
+      C, lst, elemSemTy,
+      collect_sequence_items(child_field(node, argumentsField)));
   C.val[&node] = lst;
 }
 

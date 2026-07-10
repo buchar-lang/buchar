@@ -1,0 +1,7 @@
+# BUCHAR/LISTLITERALINIT: float-element list literal (non-integer element size).
+var fl: list[float] = [1.5, 2.5, 3.0];
+print(fl.len);              # 3
+print(fl[0]);               # 1.5
+print(fl[1]);               # 2.5
+print(fl[2]);               # 3
+print(fl[0] + fl[1] + fl[2]);   # 7

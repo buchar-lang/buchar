@@ -1,0 +1,5 @@
+# BUCHAR/LISTLITERALINIT / SG1: a bracket-literal element whose type is not
+# assignable to the list element type is a positioned semantic error — the
+# semantic layer is the exclusive gate, so no ill-typed construct reaches LLVM.
+var l: list[int] = ["a", "b"];
+print(l.len);

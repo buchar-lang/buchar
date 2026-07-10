@@ -1,0 +1,10 @@
+# BUCHAR/LISTLITERALINIT: the empty literal `[]` constructs an empty list —
+# the Python-natural spelling, equivalent to `list[T]()` / a bare declaration.
+var em: list[int] = [];
+print(em.len);         # 0
+print(em.capacity);    # 0
+em.append(7);
+em.append(8);
+print(em.len);         # 2
+print(em[0]);          # 7
+print(em[1]);          # 8

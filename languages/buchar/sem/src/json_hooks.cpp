@@ -44,6 +44,18 @@ static bool buchar_propagate_tuple_literal_expected_type(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* expected,
     const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/LISTLITERALINIT: thread a declared `list[T]` type into a bracket array
+// literal used as an initializer / assignment RHS. Returns true when it owns the
+// check (value is an array literal against a declared list type), so the caller
+// skips its generic compatibility check. The empty literal `[]` is a valid empty
+// list. Element types are validated against `T` here (SG1), mirroring the
+// `list[T]( … )` constructor check.
+static bool buchar_propagate_list_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode);
+static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
+                                        const ::bucle::sem::Type* elemTy);
 
 static bool buchar_checked_add(long long lhs, long long rhs, long long& result) {
     if ((rhs > 0 && lhs > std::numeric_limits<long long>::max() - rhs)
@@ -247,7 +259,8 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     // tuple type is fully validated (and its element types rewritten) by the
     // propagate helper; when it owns the check, skip the generic one below.
     if (typeNode && valueNode
-        && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)) {
+        && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)
+        && !buchar_propagate_list_literal_expected_type(s, t, valueNode)) {
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
@@ -1709,6 +1722,51 @@ static bool buchar_propagate_tuple_literal_expected_type(
     return true;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_propagate_list_literal_expected_type  (BUCHAR/LISTLITERALINIT)
+//
+// A bracket array literal `[e1, …, en]` (or the empty `[]`) used as the
+// initializer / assignment RHS for a declared `list[T]` slot constructs a list
+// pre-populated with the elements. Because `resolve_types` is a single post-order
+// pass with no top-down expected-type channel and `ArrayLiteralASTNode` has no
+// self-typing hook, the literal reaches this parent node untyped; here — where
+// both the declared list type and the resolved elements are available — each
+// element is validated against `T` (SG1, mirroring the `list[T]( … )` constructor
+// check) and the literal's own type is set to the declared list type. Owning the
+// check lets the caller skip the generic compatibility test. Returns true only
+// for an array-literal RHS against a declared `list` type.
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_propagate_list_literal_expected_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!expected || expected->kind != ::bucle::sem::TypeKind::List || !valueNode)
+        return false;
+    if (!fwd_nmatch(*valueNode, "ArrayLiteralASTNode")) return false;
+
+    const ::bucle::sem::Type* elemTy =
+        expected->params.empty() ? nullptr : expected->params[0];
+
+    const ::bucle::ast::BaseASTNode* elemsHead = nullptr;
+    valueNode->getField("ELEMENTS", elemsHead);
+    // Empty literal `[]` → no elements to validate (an empty list).
+    for (const auto* elem : collect_seq_items(elemsHead)) {
+        if (!elem) continue;
+        auto it = s.sem.resolvedType.find(elem);
+        const ::bucle::sem::Type* elemType =
+            (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+        if (!buchar_list_elem_compatible(elemType, elemTy))
+            s.sem.errors.push_back({elem->getToken().loc, 1,
+                "list element initializer type does not match '"
+                + (elemTy ? elemTy->name : std::string("?")) + "'"});
+    }
+
+    // Type the literal as the declared list so any later reader sees a List
+    // rvalue; lowering keys the list-construction path off the declared slot type.
+    s.sem.resolvedType[valueNode] = expected;
+    return true;
+}
+
 void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
     if (!s.currentNode || !s.enclosingScope) return;
     std::string mut;
@@ -1774,6 +1832,10 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
                 s.sem.usingInventoryStack.back().push_back(sym);
             }
         }
+        // BUCHAR/LISTLITERALINIT: a bracket-literal initializer against a declared
+        // list[T] element of the group is validated (and owned) by the list helper.
+        if (buchar_propagate_list_literal_expected_type(s, declaredType, valueNode))
+            continue;
         auto vit = s.sem.resolvedType.find(valueNode);
         const ::bucle::sem::Type* valueType =
             (vit != s.sem.resolvedType.end()) ? vit->second : nullptr;
@@ -3124,6 +3186,10 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/TUPLELITERALTYPING: a tuple-literal RHS against a tuple target is
     // fully validated by the propagate helper; when it owns the check, return.
     if (buchar_propagate_tuple_literal_expected_type(s, targetType, valueNode))
+        return;
+    // BUCHAR/LISTLITERALINIT: a bracket-literal RHS against a declared list[T]
+    // target is validated and owned by the list helper (whole-list value assign).
+    if (buchar_propagate_list_literal_expected_type(s, targetType, valueNode))
         return;
     auto valueTypeIt = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* valueType =
