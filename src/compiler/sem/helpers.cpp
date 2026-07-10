@@ -144,6 +144,27 @@ bool transitivelyOwnsArc(const Type* type) {
   }
 }
 
+bool arcLeavesAllString(const Type* type) {
+  if (!type) return true;
+  switch (type->kind) {
+    case TypeKind::String:   return true;
+    case TypeKind::DynArray:
+    case TypeKind::List:
+    case TypeKind::Set:      return false;   // a collection ARC leaf
+    case TypeKind::Record:
+      for (const Type* ft : type->fieldTypes)
+        if (!arcLeavesAllString(ft)) return false;
+      return true;
+    case TypeKind::Tuple:
+      for (const Type* pt : type->params)
+        if (!arcLeavesAllString(pt)) return false;
+      return true;
+    case TypeKind::StaticArray:
+      return type->params.empty() || arcLeavesAllString(type->params[0]);
+    default:                 return true;    // POD leaf
+  }
+}
+
 bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
   if (lhs == rhs) return true;
   if (!lhs || !rhs || lhs->kind != rhs->kind) return false;

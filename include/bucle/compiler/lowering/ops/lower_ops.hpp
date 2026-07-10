@@ -223,6 +223,18 @@ bool impl_copy_aggregate(
     ::bucle::bir::ValueId destination,
     const ::bucle::ast::BaseASTNode* sourceNode);
 
+// B3b Stage A (element-ARC): ensure a per-type element-ARC witness function
+//   void __arc_elem_witness_<T>(i64 op, i8* slot)   (op 0 copy-in / 1 retain / 2 destroy)
+// exists in the module (emit-once by name) for an inline aggregate element type
+// that transitively owns ARC references, all of whose ARC leaves are `string`
+// (arcLeavesAllString). Returns the witness function name for the caller to take
+// its address (fn_addr) and store into a `dynarray`/`list` element descriptor;
+// returns "" when `semTy` is not such an aggregate. Tier A — the container marker
+// that consumes the address is the language's concern.
+std::string impl_ensure_aggregate_elem_witness(
+    LoweringContext& C,
+    const ::bucle::sem::Type* semTy);
+
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,
                                const std::string& sequenceField);

@@ -18,6 +18,7 @@
 #include <bucle/compiler/sem/type.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <functional>
 #include <string>
 #include <tuple>
@@ -512,34 +513,14 @@ static bool is_forward_or_external(const ::bucle::ast::BaseASTNode* impl) {
 // Stage A wires the clone discipline.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// True when `t` is an aggregate whose transitively-owned ARC leaves are all the
-// `string` kind (no dynarray/list leaf). POD types return true (no ARC leaf).
-static bool agg_arc_leaves_all_string(const ::bucle::sem::Type* t) {
-  using K = ::bucle::sem::TypeKind;
-  if (!t) return true;
-  switch (t->kind) {
-    case K::String:   return true;
-    case K::DynArray:
-    case K::List:     return false;   // a collection ARC leaf — Stage A
-    case K::Record:
-      for (const auto* ft : t->fieldTypes)
-        if (!agg_arc_leaves_all_string(ft)) return false;
-      return true;
-    case K::Tuple:
-      for (const auto* p : t->params)
-        if (!agg_arc_leaves_all_string(p)) return false;
-      return true;
-    case K::StaticArray:
-      return t->params.empty() || agg_arc_leaves_all_string(t->params[0]);
-    default:          return true;    // POD leaf
-  }
-}
-
 // Whether Stage C applies to an aggregate local slot of type `t`: it owns at
-// least one ARC reference and every such leaf is a `string`.
+// least one ARC reference and every such leaf is a `string` (collection leaves
+// need a deep-clone discipline, deferred). `arcLeavesAllString` is the shared
+// sem::helpers predicate — the single source of truth also used by the sem
+// element-support guard.
 static bool aggregate_needs_stage_c_arc(const ::bucle::sem::Type* t) {
   return ::bucle::sem::helpers::transitivelyOwnsArc(t)
-      && agg_arc_leaves_all_string(t);
+      && ::bucle::sem::helpers::arcLeavesAllString(t);
 }
 
 // Retain (copy) or release (destroy) every ARC leaf of the aggregate at `addr`.
@@ -589,6 +570,15 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
     }
     default: break;
   }
+}
+
+// Sanitize a sem type name into a valid identifier suffix for a witness fn.
+static std::string sanitize_witness_ident(const std::string& s) {
+  std::string out;
+  out.reserve(s.size());
+  for (char c : s)
+    out.push_back((std::isalnum(static_cast<unsigned char>(c)) || c == '_') ? c : '_');
+  return out;
 }
 
 // L1b-4: emit arc_release for every ARC-owning Variable slot in C.slots
@@ -2029,6 +2019,61 @@ bool impl_copy_aggregate(LoweringContext& C,
   if (aggregate_needs_stage_c_arc(storeSemTy))
     emit_aggregate_arc_walk(C, storeSemTy, destination, /*isRelease=*/false);
   return true;
+}
+
+// B3b Stage A (element-ARC): emit (emit-once, by name) a per-type element-ARC
+// witness function `void __arc_elem_witness_<T>(i64 op, i8* slot)` for an inline
+// aggregate element type that transitively owns ARC references (string leaves), so
+// a `dynarray`/`list` of that element can copy-in / move / destroy each element via
+// the generic `elemDesc` dispatch. op 0 (copy-in) / 1 (retain-move) → retain each
+// ARC leaf; op 2 (destroy) → release each leaf; nested aggregates recurse through
+// the same emit_aggregate_arc_walk. Returns the witness name (for the caller's
+// fn_addr + container mark), or "" when `semTy` is not a string-leaf ARC-owning
+// aggregate. Emitted as a standalone BIR function because BIR globals take only
+// scalar initialisers (no fn-ptr table), while a function's address is available
+// via fn_addr.
+std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
+                                               const ::bucle::sem::Type* semTy) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy) return {};
+  const bool aggregate = semTy->kind == K::Record || semTy->kind == K::Tuple
+                       || semTy->kind == K::StaticArray;
+  if (!aggregate || !::bucle::sem::helpers::transitivelyOwnsArc(semTy)
+      || !::bucle::sem::helpers::arcLeavesAllString(semTy))
+    return {};
+
+  const std::string name = "__arc_elem_witness_" + sanitize_witness_ident(semTy->name);
+  for (const auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return name;   // emit-once
+
+  // Save the builder / lowering cursor; the witness is a standalone function.
+  auto* savedF  = C.B.F;
+  auto* savedBB = C.B.BB;
+  auto* savedFn = C.currentFn;
+
+  Type* i64Ty = C.B.typeI64();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Type* fnTy  = C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy});
+  Function& W = C.B.createFunction(name, fnTy);
+  BasicBlock& entry = C.B.createBlock(W, "entry");
+  C.B.positionAtEnd(&entry);
+  ValueId op   = C.B.arg(0, i64Ty);
+  ValueId slot = C.B.arg(1, ptrTy);
+  // op == 2 → destroy (release leaves); op 0/1 (copy-in / retain-move) → retain
+  // leaves. For a shared-immutable `string` leaf, copy-in and retain-move coincide.
+  ValueId isDestroy = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(2));
+  C.B.cond_br(isDestroy, "destroy", "retain");
+  (void)C.B.createBlock(W, "retain");
+  emit_aggregate_arc_walk(C, semTy, slot, /*isRelease=*/false);
+  C.B.ret_void();
+  (void)C.B.createBlock(W, "destroy");
+  emit_aggregate_arc_walk(C, semTy, slot, /*isRelease=*/true);
+  C.B.ret_void();
+
+  C.B.F = savedF;
+  C.B.BB = savedBB;
+  C.currentFn = savedFn;
+  return name;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

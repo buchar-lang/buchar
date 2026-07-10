@@ -1,5 +1,5 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t258_list_aggregate_element_error\main.bu:4:31: error: list of an aggregate element type that owns ARC references ('tuple') is not yet supported â€” use a POD/scalar, `string`, or collection element type in this phase
-var l: list[tuple[string, int]];
-------------------------------^
+<repo>\tests\buchar\sem\t258_list_aggregate_element_error\main.bu:5:34: error: list of an aggregate element type that owns a collection (dynarray/list) reference ('tuple') is not yet supported â€” use a POD/scalar, `string`, or string-owning aggregate element type in this phase
+var l: list[tuple[list[int], int]];
+---------------------------------^

@@ -47,6 +47,13 @@ bool isArcOwning(const Type* type);
 // gate which collection element types are supported.
 bool transitivelyOwnsArc(const Type* type);
 
+// True when every ARC-managed reference `type` transitively owns is the `string`
+// kind (no dynarray/list/set collection leaf). POD types (no ARC leaf) return
+// true. Used to distinguish string-leaf aggregates — which element-ARC supports
+// (B3b Stage A) — from collection-leaf aggregates, still deferred. Single source
+// of truth shared by the sem element-support guard and the lowering witness gate.
+bool arcLeavesAllString(const Type* type);
+
 // Exact structural equivalence. Fixed strings are equivalent only when their
 // capacities match; assignment compatibility across capacities is a separate
 // language rule.

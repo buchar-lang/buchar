@@ -1,0 +1,45 @@
+# BUCHAR/DYNARRAYVALUEINIT follow-up B/B3b Stage A: `list`/`dynarray` of a
+# string-leaf inline aggregate element (tuple[string, int]). A per-type element
+# witness (__arc_elem_witness_<T>) retains each `string` leaf on copy-in (append /
+# whole-array clone) and releases it on removal / scope exit — value semantics with
+# no leak and no double-free. The sem guard now admits string-leaf aggregate
+# elements (only collection-leaf aggregates remain rejected — see t258).
+
+def list_case() -> int:
+    var lst: list[tuple[string, int]];
+    var t: tuple[string, int] = ("alpha", 1);
+    var u: tuple[string, int] = ("beta", 2);
+    lst.append(t);                 # copy-in: retains "alpha"
+    lst.append(u);                 # copy-in: retains "beta"
+    var s: string = "";
+    var n: int = 0;
+    s, n = lst[0];                 # borrowed subscript unpack
+    print(s);                      # alpha
+    print(n);                      # 1
+    var ps: string = "";
+    var pn: int = 0;
+    ps, pn = lst.pop();            # removes ("beta", 2)
+    print(ps);                     # beta
+    print(pn);                     # 2
+    print(lst.len);                # 1
+    return 0;
+::
+
+def dynarray_case() -> int:
+    var a: dynarray[tuple[string, int], 2] = [("x", 10), ("y", 20)];
+    var c: dynarray[tuple[string, int], 2] = a;   # deep copy: retains each string leaf
+    var s: string = "";
+    var n: int = 0;
+    s, n = a[0];
+    print(s);                      # x
+    print(n);                      # 10
+    var cs: string = "";
+    var cn: int = 0;
+    cs, cn = c[1];
+    print(cs);                     # y
+    print(cn);                     # 20
+    return 0;
+::
+
+print(list_case());                # 0
+print(dynarray_case());            # 0

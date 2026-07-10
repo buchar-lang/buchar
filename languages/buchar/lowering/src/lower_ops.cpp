@@ -2597,6 +2597,28 @@ void impl_buchar_lower_using(
   if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
 }
 
+// B3b Stage A: mark a dynarray/list whose element is a string-leaf inline
+// aggregate (tuple/record/static-array owning `string`) with its per-type
+// element-ARC witness. The witness is emitted on demand by the core Tier-A helper
+// impl_ensure_aggregate_elem_witness; its address is installed into the
+// container's elemDesc via the generic runtime marker (mark_witness). Returns true
+// when a witness was installed (the element is such an aggregate). Non-aggregate
+// and POD elements return false and are handled by the fixed per-kind markers.
+static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
+                                        const ::bucle::sem::Type* elemSemTy,
+                                        const char* markWitnessFn) {
+  if (coll == kNoValue) return false;
+  std::string wname =
+      ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(C, elemSemTy);
+  if (wname.empty()) return false;
+  auto* i64Ty   = C.B.typeI64();
+  auto* ptrTy   = C.B.typePtr(C.B.typeI8());
+  auto* fnPtrTy = C.B.typePtr(C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy}));
+  ValueId waddr = C.B.fn_addr(wname, fnPtrTy);
+  dynarray_rt_call(C, markWitnessFn, C.B.typeVoid(), {ptrTy, ptrTy}, {coll, waddr});
+  return true;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // lower_dynarray_decl_init (BUCHAR/DYNARRAYVALUEINIT, DG-5-K)
 // Allocate the pointer slot for a dynarray declaration and initialise it. The
@@ -2628,6 +2650,9 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
                     : elemKind == 2 ? "buchar_dynarray_mark_dynarray"
                                     : "buchar_dynarray_mark_list";
     dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {arr});
+  } else if (arr != kNoValue) {
+    // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
+    mark_aggregate_elem_witness(C, arr, elemSemTy, "buchar_dynarray_mark_witness");
   }
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
   C.B.store_ty(birType, slot, arr);
@@ -2665,6 +2690,9 @@ static ValueId emit_list_default_alloc(Context& C,
                     : elemKind == 2 ? "buchar_list_mark_dynarray"
                                     : "buchar_list_mark_list";
     dynarray_rt_call(C, mfn, C.B.typeVoid(), {ptrTy}, {lst});
+  } else {
+    // B3b Stage A: string-leaf inline-aggregate element → per-type witness.
+    mark_aggregate_elem_witness(C, lst, elemSemTy, "buchar_list_mark_witness");
   }
   return lst;
 }

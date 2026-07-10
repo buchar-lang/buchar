@@ -1062,9 +1062,10 @@ static void defineBucharStringViewDeleteBodyIfNeeded(
 // ── Element-ARC callee accessors (phase B2/B3) ───────────────────────────────
 // Declare the element copy-in / release helpers so the dynarray/list op bodies
 // can call them; bodies are materialised at the end of materializeBucharRuntime.
-// "copy-in" applies the per-element-type copy discipline recorded in `elemDesc`
-// (a copy-in function pointer: retain for a shared-immutable `string`, deep-clone
-// for a value collection); "release" is uniform for all pointer elements.
+// `elemDesc` is a per-element-type witness fn `void(i64 op, i8* slot)` (op 0
+// copy-in, 1 retain/move, 2 destroy); these accessors declare the guarded-
+// dispatch helpers (buchar_arc_elem_{copyin,retain,release} + the _n loops) that
+// call it. Bodies are materialised at the end of materializeBucharRuntime.
 static llvm::Function* getElemCopyin1(llvm::Module& M, llvm::LLVMContext& C) {
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy, ptrTy}, false);
@@ -1606,119 +1607,138 @@ static llvm::StructType* getBucharListStructTy(llvm::LLVMContext& C);
 // function below references it.
 static void defineBucharListCloneBodyIfNeeded(llvm::Module& M);
 
-// Accessor for a copy-in function `void(i8* slot)` (slot = address of the element
-// pointer). Used by the markers to store the function's address into `elemDesc`.
-static llvm::Function* getCopyinFn(llvm::Module& M, llvm::LLVMContext& C,
-                                   const char* name) {
+// ── Element-ARC value-witness (B2/B3; op-dispatch form, B3b Stage A) ──────────
+// `elemDesc` holds a per-element-type **witness function pointer** (NULL = POD):
+//     void witness(i64 op, i8* slot)
+// dispatching the element's ownership discipline by `op`:
+//   op 0  COPYIN  — value copy-in (string: retain; collection: deep clone;
+//                   aggregate: field-walk retain/clone). Applied when an element
+//                   enters the container or a container is cloned.
+//   op 1  RETAIN  — shallow retain / move-balance (bump each ARC leaf refcount,
+//                   never clone); used by resize to move survivors before the
+//                   old buffer is released.
+//   op 2  DESTROY — release each ARC leaf; used by destructor / resize drop /
+//                   remove / pop. For a pointer element this is a plain release;
+//                   for an inline aggregate element it walks the ARC fields.
+// This single-function-per-type form (rather than a `{copyin,destroy}` table
+// global) is what BIR can emit: BIR globals take only scalar initialisers, but a
+// function's address is available via fn_addr — so an aggregate element gets a
+// per-type witness emitted at lowering (B3b Stage A) with the same op contract.
+
+// The witness function type `void(i64 op, i8* slot)` used for indirect calls
+// through `elemDesc`.
+static llvm::FunctionType* witnessFnTy(llvm::LLVMContext& C) {
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* ft = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
-  return llvm::cast<llvm::Function>(M.getOrInsertFunction(name, ft).getCallee());
+  return llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, ptrTy}, false);
 }
 
-// Shared body for a copy-in function: *(i8**)slot = <op>(*(i8**)slot), where
-// <op> is a runtime helper of signature i8*(i8*) (retain / dynarray-clone /
-// list-clone). Applies value-copy semantics for one element in place.
-static void defineElemCopyin(llvm::Module& M, const char* name,
-                             const char* opFnName) {
-  // Materialise only if a marker declared this copy-in (so POD / string-only
-  // programs never pull in the clone copy-ins or their targets).
+// Accessor for a witness function `void(i64 op, i8* slot)`. Used by the markers
+// to store the function's address into `elemDesc`.
+static llvm::Function* getWitnessFn(llvm::Module& M, llvm::LLVMContext& C,
+                                    const char* name) {
+  return llvm::cast<llvm::Function>(
+      M.getOrInsertFunction(name, witnessFnTy(C)).getCallee());
+}
+
+// Parameterised pointer-element witness body (slot = address of the element
+// pointer): p = *(i8**)slot; op 0 → *(i8**)slot = copyinOp(p) (retain for a
+// shared-immutable `string`, deep clone for a value collection); op 1 →
+// bucle_arc_retain(p); op 2 → bucle_arc_release(p). Materialised only if a marker
+// declared it (so POD / string-only programs never pull the clone targets).
+static void defineElemWitnessPtr(llvm::Module& M, const char* name,
+                                 const char* copyinOpFnName) {
   llvm::Function* W = M.getFunction(name);
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
   auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* opTy = llvm::FunctionType::get(ptrTy, {ptrTy}, false);
-  auto* opF = llvm::cast<llvm::Function>(
-      M.getOrInsertFunction(opFnName, opTy).getCallee());
-  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
-  llvm::IRBuilder<> B(BB);
-  auto* slot = W->getArg(0);
-  auto* p    = B.CreateLoad(ptrTy, slot, "p");
-  B.CreateStore(B.CreateCall(opF, {p}, "p2"), slot);
+  auto* opTy  = llvm::FunctionType::get(ptrTy, {ptrTy}, false);
+  auto* copyinF = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction(copyinOpFnName, opTy).getCallee());
+  auto* retainF  = getOrCreateBucleArcRetain(M, C);
+  auto* releaseF = getOrCreateBucleArcRelease(M, C);
+  auto* op   = W->getArg(0);
+  auto* slot = W->getArg(1);
+  auto* entry   = llvm::BasicBlock::Create(C, "entry",   W);
+  auto* bCopyin = llvm::BasicBlock::Create(C, "copyin",  W);
+  auto* bRetain = llvm::BasicBlock::Create(C, "retain",  W);
+  auto* bDestr  = llvm::BasicBlock::Create(C, "destroy", W);
+  auto* ret     = llvm::BasicBlock::Create(C, "ret",     W);
+  llvm::IRBuilder<> B(entry);
+  auto* p  = B.CreateLoad(ptrTy, slot, "p");
+  auto* sw = B.CreateSwitch(op, ret, 3);
+  sw->addCase(llvm::ConstantInt::get(i64Ty, 0), bCopyin);
+  sw->addCase(llvm::ConstantInt::get(i64Ty, 1), bRetain);
+  sw->addCase(llvm::ConstantInt::get(i64Ty, 2), bDestr);
+  B.SetInsertPoint(bCopyin);
+  B.CreateStore(B.CreateCall(copyinF, {p}, "cp"), slot);
+  B.CreateBr(ret);
+  B.SetInsertPoint(bRetain);
+  B.CreateCall(retainF, {p});
+  B.CreateBr(ret);
+  B.SetInsertPoint(bDestr);
+  B.CreateCall(releaseF, {p});
+  B.CreateBr(ret);
+  B.SetInsertPoint(ret);
   B.CreateRetVoid();
 }
 
-// The three copy-in disciplines. `bucle_arc_retain` returns the same pointer
-// (refcount++); the clones return a fresh independent object.
-static void defineBucharElemCopyinFnsIfNeeded(llvm::Module& M) {
-  defineElemCopyin(M, "buchar_elem_copyin_retain",         "bucle_arc_retain");
-  defineElemCopyin(M, "buchar_elem_copyin_clone_dynarray", "buchar_dynarray_clone");
-  // clone_list's body references buchar_list_clone (declares it on demand); then
+// The three fixed pointer-element witnesses. `bucle_arc_retain` returns the same
+// pointer (refcount++); the clones return a fresh independent object.
+static void defineBucharElemWitnessFnsIfNeeded(llvm::Module& M) {
+  defineElemWitnessPtr(M, "buchar_elem_witness_string",   "bucle_arc_retain");
+  defineElemWitnessPtr(M, "buchar_elem_witness_dynarray", "buchar_dynarray_clone");
+  // clone_list is referenced by the list witness (declared on demand); then
   // materialise that deep-clone.
-  defineElemCopyin(M, "buchar_elem_copyin_clone_list",     "buchar_list_clone");
+  defineElemWitnessPtr(M, "buchar_elem_witness_list",     "buchar_list_clone");
   defineBucharListCloneBodyIfNeeded(M);
 }
 
-// buchar_arc_elem_copyin(i8* elemDesc, i8* slotAddr) -> void
-// if elemDesc != NULL: ((void(*)(i8*))elemDesc)(slotAddr)   — dispatch copy-in.
+// Emit the guarded-indirect-dispatch body of buchar_arc_elem_{copyin,retain,
+// release}(i8* elemDesc, i8* slot): if elemDesc != NULL, call it as the witness
+// with the given op; else no-op.
+static void defineBucharArcElemDispatch(llvm::Module& M, const char* name,
+                                        long long opVal) {
+  llvm::Function* W = M.getFunction(name);
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* wty = witnessFnTy(C);
+  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
+  auto* doBB  = llvm::BasicBlock::Create(C, "do",   W);
+  auto* ret   = llvm::BasicBlock::Create(C, "ret",  W);
+  llvm::IRBuilder<> B(entry);
+  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
+                 llvm::ConstantPointerNull::get(ptrTy)), doBB, ret);
+  B.SetInsertPoint(doBB);
+  B.CreateCall(wty, W->getArg(0),
+               {llvm::ConstantInt::get(i64Ty, opVal), W->getArg(1)});
+  B.CreateBr(ret);
+  B.SetInsertPoint(ret);
+  B.CreateRetVoid();
+}
+
+// buchar_arc_elem_copyin(i8* elemDesc, i8* slot) -> void : witness(0, slot)
 static void defineBucharArcElemCopyinBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("buchar_arc_elem_copyin");
-  if (!W || !W->empty()) return;
-  W->setLinkage(llvm::Function::InternalLinkage);
-  auto& C = M.getContext();
-  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* copyinTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
-  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
-  auto* doBB  = llvm::BasicBlock::Create(C, "do",   W);
-  auto* ret   = llvm::BasicBlock::Create(C, "ret",  W);
-  llvm::IRBuilder<> B(entry);
-  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
-                 llvm::ConstantPointerNull::get(ptrTy)), doBB, ret);
-  B.SetInsertPoint(doBB);
-  B.CreateCall(copyinTy, W->getArg(0), {W->getArg(1)});   // indirect call
-  B.CreateBr(ret);
-  B.SetInsertPoint(ret);
-  B.CreateRetVoid();
+  defineBucharArcElemDispatch(M, "buchar_arc_elem_copyin", /*op=*/0);
 }
-
-// buchar_arc_elem_retain(i8* elemDesc, i8* slotAddr) -> void
-// if elemDesc != NULL: bucle_arc_retain(*(i8**)slotAddr)  — plain retain (move).
+// buchar_arc_elem_retain(i8* elemDesc, i8* slot) -> void : witness(1, slot)
 static void defineBucharArcElemRetainBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("buchar_arc_elem_retain");
-  if (!W || !W->empty()) return;
-  W->setLinkage(llvm::Function::InternalLinkage);
-  auto& C = M.getContext();
-  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* retainF = getOrCreateBucleArcRetain(M, C);
-  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
-  auto* doBB  = llvm::BasicBlock::Create(C, "do",   W);
-  auto* ret   = llvm::BasicBlock::Create(C, "ret",  W);
-  llvm::IRBuilder<> B(entry);
-  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
-                 llvm::ConstantPointerNull::get(ptrTy)), doBB, ret);
-  B.SetInsertPoint(doBB);
-  B.CreateCall(retainF, {B.CreateLoad(ptrTy, W->getArg(1))});
-  B.CreateBr(ret);
-  B.SetInsertPoint(ret);
-  B.CreateRetVoid();
+  defineBucharArcElemDispatch(M, "buchar_arc_elem_retain", /*op=*/1);
 }
-
-// buchar_arc_elem_release(i8* elemDesc, i8* slotAddr) -> void
-// if elemDesc != NULL: bucle_arc_release(*(i8**)slotAddr)  — uniform destroy.
+// buchar_arc_elem_release(i8* elemDesc, i8* slot) -> void : witness(2, slot)
 static void defineBucharArcElemReleaseBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("buchar_arc_elem_release");
-  if (!W || !W->empty()) return;
-  W->setLinkage(llvm::Function::InternalLinkage);
-  auto& C = M.getContext();
-  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* releaseF = getOrCreateBucleArcRelease(M, C);
-  auto* entry = llvm::BasicBlock::Create(C, "entry", W);
-  auto* doBB  = llvm::BasicBlock::Create(C, "do",   W);
-  auto* ret   = llvm::BasicBlock::Create(C, "ret",  W);
-  llvm::IRBuilder<> B(entry);
-  B.CreateCondBr(B.CreateICmpNE(W->getArg(0),
-                 llvm::ConstantPointerNull::get(ptrTy)), doBB, ret);
-  B.SetInsertPoint(doBB);
-  B.CreateCall(releaseF, {B.CreateLoad(ptrTy, W->getArg(1))});
-  B.CreateBr(ret);
-  B.SetInsertPoint(ret);
-  B.CreateRetVoid();
+  defineBucharArcElemDispatch(M, "buchar_arc_elem_release", /*op=*/2);
 }
 
-// Count-loop variants over `count` pointer elements at data + j*esz, guarded on
-// elemDesc. copyin=true dispatches the per-element copy-in; false releases each.
+// Count-loop variants over `count` elements at data + j*esz, guarded on elemDesc;
+// each dispatches the witness with `opVal` (0 copy-in / 2 destroy).
 static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
-                                       bool copyin) {
+                                       long long opVal) {
   llvm::Function* W = M.getFunction(name);
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
@@ -1726,8 +1746,7 @@ static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
   auto* i8Ty  = llvm::Type::getInt8Ty(C);
   auto* i64Ty = llvm::Type::getInt64Ty(C);
   auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
-  auto* copyinTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
-  auto* releaseF = copyin ? nullptr : getOrCreateBucleArcRelease(M, C);
+  auto* wty = witnessFnTy(C);
   // args: (0) elemDesc, (1) data, (2) count, (3) esz
   auto* entry = llvm::BasicBlock::Create(C, "entry", W);
   auto* head  = llvm::BasicBlock::Create(C, "head",  W);
@@ -1743,10 +1762,8 @@ static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
   B.SetInsertPoint(body);
   auto* slot = B.CreateGEP(i8Ty, W->getArg(1),
                            {B.CreateMul(j, W->getArg(3))}, "slot");
-  if (copyin)
-    B.CreateCall(copyinTy, W->getArg(0), {slot});         // indirect copy-in
-  else
-    B.CreateCall(releaseF, {B.CreateLoad(ptrTy, slot)});  // release element
+  B.CreateCall(wty, W->getArg(0),
+               {llvm::ConstantInt::get(i64Ty, opVal), slot});   // indirect
   j->addIncoming(B.CreateAdd(j, llvm::ConstantInt::get(i64Ty, 1)), body);
   B.CreateBr(head);
   B.SetInsertPoint(ret);
@@ -1755,25 +1772,25 @@ static void defineBucharArcElemsApplyN(llvm::Module& M, const char* name,
 
 // buchar_arc_elems_copyin_n(i8* elemDesc, i8* data, i64 count, i64 esz) -> void
 static void defineBucharArcElemsCopyinNBodyIfNeeded(llvm::Module& M) {
-  defineBucharArcElemsApplyN(M, "buchar_arc_elems_copyin_n", /*copyin=*/true);
+  defineBucharArcElemsApplyN(M, "buchar_arc_elems_copyin_n", /*op=*/0);
 }
 // buchar_arc_elems_release_n(i8* elemDesc, i8* data, i64 count, i64 esz) -> void
 static void defineBucharArcElemsReleaseNBodyIfNeeded(llvm::Module& M) {
-  defineBucharArcElemsApplyN(M, "buchar_arc_elems_release_n", /*copyin=*/false);
+  defineBucharArcElemsApplyN(M, "buchar_arc_elems_release_n", /*op=*/2);
 }
 
-// Store a single copy-in function pointer into a container's elemDesc slot.
+// Store a single witness function pointer into a container's elemDesc slot.
 // One marker per (container, element-kind) so that materialising a marker pulls
-// in ONLY that kind's copy-in helper (and its clone target) — a string-element
-// list must not drag in the dynarray clone machinery.
+// in ONLY that kind's witness (and its clone target) — a string-element list
+// must not drag in the dynarray clone machinery.
 static void emitMarkElemFn(llvm::Module& M, llvm::Function* W,
                            llvm::StructType* sTy, unsigned elemDescFieldIdx,
-                           const char* copyinFnName) {
+                           const char* witnessFnName) {
   if (!W || !W->empty()) return;
   W->setLinkage(llvm::Function::InternalLinkage);
   auto& C = M.getContext();
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
-  auto* fn = getCopyinFn(M, C, copyinFnName);
+  auto* fn = getWitnessFn(M, C, witnessFnName);
   auto* BB = llvm::BasicBlock::Create(C, "entry", W);
   llvm::IRBuilder<> B(BB);
   B.CreateStore(B.CreateBitCast(fn, ptrTy),
@@ -1781,23 +1798,42 @@ static void emitMarkElemFn(llvm::Module& M, llvm::Function* W,
   B.CreateRetVoid();
 }
 
+// Generic witness marker (materialise-if-declared): store a caller-supplied
+// witness fn pointer into the container's elemDesc slot. Used for aggregate
+// element types (B3b Stage A), whose witness is a per-type function emitted at
+// lowering — so, unlike the fixed per-kind markers, the address is passed in.
+//   buchar_{dynarray,list}_mark_witness(i8* coll, i8* witness) -> void
+static void emitMarkWitnessFn(llvm::Module& M, llvm::Function* W,
+                              llvm::StructType* sTy, unsigned elemDescFieldIdx) {
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateStore(W->getArg(1),
+                B.CreateStructGEP(sTy, W->getArg(0), elemDescFieldIdx));
+  B.CreateRetVoid();
+}
+
 // Per-kind markers (materialise-if-declared). Names: buchar_{dynarray,list}_mark_
-// {string,dynarray,list}(i8* coll) -> void.
+// {string,dynarray,list}(i8* coll) -> void, plus the generic _mark_witness form.
 static void defineBucharMarkElemBodiesIfNeeded(llvm::Module& M) {
   auto* dynTy  = getBucharDynArrayStructTy(M.getContext());
   auto* listTy = getBucharListStructTy(M.getContext());
   emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_string"),   dynTy, 5,
-                 "buchar_elem_copyin_retain");
+                 "buchar_elem_witness_string");
   emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_dynarray"), dynTy, 5,
-                 "buchar_elem_copyin_clone_dynarray");
+                 "buchar_elem_witness_dynarray");
   emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_list"),     dynTy, 5,
-                 "buchar_elem_copyin_clone_list");
+                 "buchar_elem_witness_list");
   emitMarkElemFn(M, M.getFunction("buchar_list_mark_string"),   listTy, 4,
-                 "buchar_elem_copyin_retain");
+                 "buchar_elem_witness_string");
   emitMarkElemFn(M, M.getFunction("buchar_list_mark_dynarray"), listTy, 4,
-                 "buchar_elem_copyin_clone_dynarray");
+                 "buchar_elem_witness_dynarray");
   emitMarkElemFn(M, M.getFunction("buchar_list_mark_list"),     listTy, 4,
-                 "buchar_elem_copyin_clone_list");
+                 "buchar_elem_witness_list");
+  emitMarkWitnessFn(M, M.getFunction("buchar_dynarray_mark_witness"), dynTy, 5);
+  emitMarkWitnessFn(M, M.getFunction("buchar_list_mark_witness"),     listTy, 4);
 }
 
 // buchar_list_clone(i8* src) -> i8* — independent (deep) copy of a list.
@@ -2679,7 +2715,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharArcElemsCopyinNBodyIfNeeded(M);
     defineBucharArcElemsReleaseNBodyIfNeeded(M);
     defineBucharMarkElemBodiesIfNeeded(M);
-    defineBucharElemCopyinFnsIfNeeded(M);
+    defineBucharElemWitnessFnsIfNeeded(M);
   };
   std::size_t prevDefined = 0;
   for (int pass = 0; pass < 8; ++pass) {

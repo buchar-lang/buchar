@@ -2174,18 +2174,22 @@ static bool rejectUnsupportedArcElement(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* elemTy,
                                         const char* collection) {
     if (!elemTy) return false;
-    // Supported: POD, `string` (B2), and value collections dynarray/list (B3).
-    // Deferred to B3b: an inline *aggregate* (record/tuple/static-array) that
-    // transitively owns ARC references — those need field-walk element witnesses.
+    // Supported: POD, `string` (B2), value collections dynarray/list (B3), and a
+    // string-leaf inline *aggregate* (record/tuple/static-array all of whose ARC
+    // leaves are `string` — B3b Stage A, per-type element witness). Deferred: an
+    // aggregate that transitively owns a *collection* ARC leaf — its element
+    // witness needs a deep-clone discipline (a B3b follow-up).
     const bool aggregate =
         elemTy->kind == ::bucle::sem::TypeKind::Record ||
         elemTy->kind == ::bucle::sem::TypeKind::Tuple ||
         elemTy->kind == ::bucle::sem::TypeKind::StaticArray;
-    if (aggregate && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) {
+    if (aggregate && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)
+        && !::bucle::sem::helpers::arcLeavesAllString(elemTy)) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            std::string(collection) + " of an aggregate element type that owns "
-            "ARC references ('" + elemTy->name + "') is not yet supported — use a "
-            "POD/scalar, `string`, or collection element type in this phase");
+            std::string(collection) + " of an aggregate element type that owns a "
+            "collection (dynarray/list) reference ('" + elemTy->name + "') is not "
+            "yet supported — use a POD/scalar, `string`, or string-owning aggregate "
+            "element type in this phase");
         return true;
     }
     return false;
