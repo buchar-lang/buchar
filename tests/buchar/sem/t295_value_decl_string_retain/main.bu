@@ -1,0 +1,19 @@
+# BUCHAR/DYNARRAYVALUEINIT-B5-4 (regression lock, B4.2 already implemented in B3b-DGM):
+# `var s = l[i]` reads a BORROWED string element into an owning variable and must
+# RETAIN it, so overwriting the source slot (which releases the old element) leaves
+# `s` holding a still-live, independent reference — no use-after-free, no double-free.
+
+var l: list[string];
+l.append("hello");
+
+var s: string = l[0];        # borrowed read → retained (independent owning copy)
+l[0] = "world";              # overwrites element 0, releasing the old "hello" ...
+print(s);                    # hello  (... but s retained it, so it is still valid)
+print(l[0]);                 # world
+
+# Same for a plain string variable read.
+var a: string = "keep";
+var b: string = a;           # borrowed read → retained
+a = "changed";               # releases a's old "keep"
+print(b);                    # keep   (b independent)
+print(a);                    # changed

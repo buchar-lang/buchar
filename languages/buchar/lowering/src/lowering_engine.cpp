@@ -189,7 +189,7 @@ public:
 
   void exec_AssignmentASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_lower_assign(C_, node, "TARGET", "VALUE", "", "buchar_fixed_string_init_literal", "buchar_fixed_string_copy", "buchar_fixed_string_from_arc", "buchar_fixed_string_to_arc",
-        {{"dynarray", "buchar_dynarray_clone"}});
+        {{"dynarray", "buchar_dynarray_clone"}, {"dynarray_commit", "buchar_dynarray_commit"}, {"dynarray_flat_addr", "buchar_dynarray_flat_addr"}, {"dynarray_new", "buchar_dynarray_new"}, {"dynarray_set_extent", "buchar_dynarray_set_extent"}, {"list", "buchar_list_clone"}});
   }
 
   void exec_UsingDeclASTNode(const ::bucle::ast::BaseASTNode& node) {

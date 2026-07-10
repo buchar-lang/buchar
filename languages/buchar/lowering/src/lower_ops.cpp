@@ -1932,7 +1932,14 @@ void impl_buchar_lower_member_expr(
     }
     if (memberName == "remove" && args.size() == 1) {
       ValueId ep = elemArgToPtr(args[0]);
-      dynarray_rt_call(C, "buchar_list_remove", voidTy, {ptrTy, ptrTy}, {lst, ep});
+      // B5-3 (DG-B5-1a): a `string` element slot holds an ARC `i8*`, so the generic
+      // byte-compare remove matches by pointer identity, not content. Select the
+      // content-comparing variant (uses `buchar_string_eq`) for a `string` element;
+      // POD/other elements keep the byte-compare `buchar_list_remove`.
+      const char* removeFn =
+          (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+              ? "buchar_list_remove_str" : "buchar_list_remove";
+      dynarray_rt_call(C, removeFn, voidTy, {ptrTy, ptrTy}, {lst, ep});
       return;
     }
     if (memberName == "extend" && args.size() == 1) {

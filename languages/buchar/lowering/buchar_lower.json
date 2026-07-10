@@ -336,7 +336,12 @@
             "arcToFixedFn": "buchar_fixed_string_from_arc",
             "fixedToArcFn": "buchar_fixed_string_to_arc",
             "collectionCloneFns": {
-              "dynarray": "buchar_dynarray_clone"
+              "dynarray": "buchar_dynarray_clone",
+              "list": "buchar_list_clone",
+              "dynarray_new": "buchar_dynarray_new",
+              "dynarray_set_extent": "buchar_dynarray_set_extent",
+              "dynarray_commit": "buchar_dynarray_commit",
+              "dynarray_flat_addr": "buchar_dynarray_flat_addr"
             }
           }
         }

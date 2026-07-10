@@ -1,0 +1,8 @@
+alpha
+1
+alpha
+gamma
+alpha
+alpha
+x
+x

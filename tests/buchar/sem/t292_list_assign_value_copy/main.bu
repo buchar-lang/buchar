@@ -1,0 +1,25 @@
+# BUCHAR/DYNARRAYVALUEINIT-B5-1: a standalone whole-`list` assignment `b = a` is a
+# value copy (deep clone), not a shared-pointer store. Before the fix it aliased the
+# source (a later append to either side grew both) and leaked the overwritten target.
+
+var a: list[int];
+a.append(1);
+a.append(2);
+
+var b: list[int];
+b.append(7);          # b owns its own [7] ...
+b = a;                # ... which is released here; b becomes an independent copy of a
+
+b.append(99);         # grows only b
+a.append(5);          # grows only a
+print(a.len);         # 3
+print(b.len);         # 3
+print(a[0]);          # 1
+print(b[0]);          # 1
+print(a[2]);          # 5   (source independent)
+print(b[2]);          # 99  (target independent)
+
+# Self-assignment leaves the contents intact and does not double-free.
+b = b;
+print(b.len);         # 3
+print(b[2]);          # 99

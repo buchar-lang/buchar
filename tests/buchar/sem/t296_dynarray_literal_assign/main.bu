@@ -1,0 +1,22 @@
+# BUCHAR/DYNARRAYVALUEINIT-B5-5 (B4.3): a standalone assignment of an array literal
+# to a `dynarray` (`c = [1,2,3]`) allocates and populates a fresh array, releases the
+# old one, and stores it — previously it silently no-op'd (the assign op was handed
+# only the clone fn, not the dynarray init helpers). The init helpers now ride the
+# collectionCloneFns map, so the value-from-init literal path fires.
+
+var c: dynarray[int, 3] = [9, 9, 9];
+c = [1, 2, 3];               # was a no-op; now replaces the contents by value
+print(c[0]);                 # 1
+print(c[1]);                 # 2
+print(c[2]);                 # 3
+
+c = [7, 8, 9];               # reassign again; old array released, not leaked
+print(c[0]);                 # 7
+print(c[2]);                 # 9
+
+# A borrowed-variable RHS still deep-copies (unchanged behaviour).
+var s: dynarray[int, 3] = [4, 5, 6];
+c = s;
+c[0] = 99;
+print(c[0]);                 # 99
+print(s[0]);                 # 4  (source independent)

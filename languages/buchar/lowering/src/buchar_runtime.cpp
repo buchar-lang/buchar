@@ -2508,6 +2508,71 @@ static void defineBucharListRemoveBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// buchar_list_remove_str(i8* arr, i8* elemPtr) -> void — B5-3 (DG-B5-1a): the
+// `string`-element variant of remove. A `string` element slot holds an ARC `i8*`
+// pointer, so the generic byte-compare `buchar_list_remove` matches by object
+// identity (equal pointers) rather than content. This variant loads the two `i8*`
+// string pointers (the stored element and the `elemPtr` target) and compares them
+// with `buchar_string_eq`, so `l.remove("lit")` drops an equal-but-distinct string.
+// The lowering selects this fn when the element type is `String`; POD elements keep
+// the byte-compare `buchar_list_remove`. Removal/shift/release logic is identical.
+static void defineBucharListRemoveStrBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_remove_str");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* memmoveF = getOrCreateMemmove(M, C);
+  auto* eqFT = llvm::FunctionType::get(i64Ty, {ptrTy, ptrTy}, false);
+  auto* eqF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_string_eq", eqFT).getCallee());
+  // The string helpers are materialised earlier in the pipeline than this
+  // collection-pass helper, so `buchar_string_eq` may still be a bare declaration
+  // here (it is only referenced now). Fill its body immediately so the reference
+  // resolves; the guard inside makes a second fill a no-op.
+  defineBucharStringEqBodyIfNeeded(M);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "scan.head", W);
+  auto* testBB  = llvm::BasicBlock::Create(C, "scan.test", W);
+  auto* incBB   = llvm::BasicBlock::Create(C, "scan.inc",  W);
+  auto* foundBB = llvm::BasicBlock::Create(C, "found",     W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",      W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* want = B.CreateLoad(ptrTy, W->getArg(1), "want");   // target string pointer
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, len), testBB, doneBB);
+  B.SetInsertPoint(testBB);
+  auto* at  = B.CreateGEP(i8Ty, data, {B.CreateMul(i, esz)}, "at");
+  auto* cur = B.CreateLoad(ptrTy, at, "cur");               // stored string pointer
+  auto* eq  = B.CreateCall(eqF, {cur, want}, "eq");         // 1 iff content-equal
+  B.CreateCondBr(B.CreateICmpNE(eq, c0), foundBB, incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(foundBB);
+  // Element-ARC (B2): release the removed element before it is shifted over.
+  B.CreateCall(getElemRelease1(M, C),
+               {B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 4)), at});
+  auto* nxt  = B.CreateGEP(i8Ty, at, {esz}, "nxt");
+  auto* tail = B.CreateMul(B.CreateSub(B.CreateSub(len, i), c1), esz, "tail");
+  B.CreateCall(memmoveF, {at, nxt, tail});
+  B.CreateStore(B.CreateSub(len, c1), B.CreateStructGEP(sTy, self, 1));
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRetVoid();
+}
+
 // buchar_list_extend(i8* arr, i8* other) -> void — bulk append other's elements.
 static void defineBucharListExtendBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_list_extend");
@@ -2703,6 +2768,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharListPopLastBodyIfNeeded(M);
     defineBucharListPopAtBodyIfNeeded(M);
     defineBucharListRemoveBodyIfNeeded(M);
+    defineBucharListRemoveStrBodyIfNeeded(M);
     defineBucharListExtendBodyIfNeeded(M);
     defineBucharListReverseBodyIfNeeded(M);
     defineBucharListClearBodyIfNeeded(M);

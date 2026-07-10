@@ -2266,7 +2266,14 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     LoweringContext& C, const ::bucle::sem::Type* semTy,
     const ::bucle::ast::BaseASTNode* valNode, ValueId preLowered,
     const DynArrayRuntimeFns& fns) {
-  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
+  // Also serves `list` (B5-1): a `list` is an ARC-pointer collection with the same
+  // borrowed→clone / owned→move value semantics as a `dynarray`. Only the
+  // clone/move path is meaningful for `list` — the default-alloc and array-literal
+  // paths call `impl_dynarray_default_alloc`, which is dynarray-shaped and returns
+  // kNoValue for a `list` (so a list-literal RHS falls through to the caller).
+  if (!semTy || (semTy->kind != ::bucle::sem::TypeKind::DynArray &&
+                 semTy->kind != ::bucle::sem::TypeKind::List))
+    return kNoValue;
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
 
   // No initializer → declaration-driven default-zero allocation.
@@ -2424,15 +2431,21 @@ void impl_lower_assign(LoweringContext& C,
                                    fixedInitLiteralFn, fixedCopyFn, arcToFixedFn))
     return;
 
-  // AGGREGATEVALUECOPY: whole static-array assignment (`b = a`). bir_type of a
-  // StaticArray decays to a pointer, so impl_copy_aggregate declines it and the
-  // scalar store below would write a pointer into the destination buffer. Bulk-
-  // copy the inline [total x elem] buffer from the source's address instead.
-  // Only fires when a source address is resolvable (a static-array lvalue or an
-  // address-exposed aggregate rvalue); an array literal / unresolved source
-  // falls through to the existing behavior. Generic Tier A — any language with
-  // StaticArray value semantics benefits.
-  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+  // AGGREGATEVALUECOPY + B5-2: whole inline-aggregate assignment (`b = a`) for a
+  // StaticArray, Record, or Tuple is a bulk copy of the inline buffer from the
+  // source's address. A StaticArray must be handled here because its bir_type
+  // decays to a pointer (impl_copy_aggregate declines it and a scalar store would
+  // write a pointer into the buffer); Record/Tuple are routed here as well so that
+  // an ARC-owning aggregate gets full assignment value semantics — release the
+  // destination's OLD leaves before the memcpy (B5-2), which impl_copy_aggregate
+  // cannot do because it also serves the declaration path where there is no prior
+  // value. Only fires when a source address is resolvable and distinct from the
+  // destination (the `src != dst` guard also makes self-assignment `a = a` skip the
+  // release/copy-in and fall through harmlessly). A non-ARC aggregate here reduces
+  // to the same plain memcpy impl_copy_aggregate would emit. Generic Tier A.
+  if (storeSemTy && (storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray ||
+                     storeSemTy->kind == ::bucle::sem::TypeKind::Record ||
+                     storeSemTy->kind == ::bucle::sem::TypeKind::Tuple)) {
     ValueId srcAddr = kNoValue;
     auto ait = C.addr.find(rhsNode);
     if (ait != C.addr.end()) srcAddr = ait->second;
@@ -2440,15 +2453,19 @@ void impl_lower_assign(LoweringContext& C,
       const auto* srcSym = resolved_symbol(C, rhsNode);
       if (srcSym) srcAddr = slot_for(C, srcSym);
     }
-    if (srcAddr == kNoValue && C.val.count(rhsNode))
+    // C.val fallback only for StaticArray (its value *is* the buffer address); for a
+    // Record/Tuple C.val may hold a non-address scalar, so leave srcAddr unresolved
+    // and let impl_copy_aggregate below resolve the source via addr/slot as before.
+    if (srcAddr == kNoValue && C.val.count(rhsNode) &&
+        storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray)
       srcAddr = C.val[rhsNode];
     if (srcAddr != kNoValue && srcAddr != addrV) {
-      // E2/E3 (B3b/DG-5-M): for an ARC-owning static array, release the
-      // destination's old elements, bulk-copy, then copy-in the new ones (retain
-      // string / clone collection) via the per-type witness — same discipline as
-      // impl_copy_aggregate, which declines a StaticArray (its value decays to a
-      // pointer). Destroy is uniform release; falls back to the inline walk if the
-      // witness was not emitted (string-only).
+      // E2/E3 (B3b/DG-5-M): for an ARC-owning aggregate, release the destination's
+      // old leaves, bulk-copy, then copy-in the new ones (retain string / clone
+      // collection) via the per-type witness — same discipline as
+      // impl_copy_aggregate's copy-in, extended with the release-old that the
+      // reassignment case requires. Destroy is uniform release; falls back to the
+      // inline walk if the witness was not emitted (string-only).
       const bool arcArray =
           ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy);
       Function* w = arcArray ? aggregate_witness_if_defined(C, storeSemTy) : nullptr;
@@ -2517,18 +2534,66 @@ void impl_lower_assign(LoweringContext& C,
     }
   }
 
-  if (rhsV == kNoValue) return;
+  // A DynArray LHS with an array-literal RHS (`c = [1,2,3]`, B5-5) produces no scalar
+  // rhsV — the literal is materialised into a fresh array by the value-from-init
+  // engine from the AST node, not from a lowered value. Let that case through the
+  // rhsV guard; every other unlowered RHS is still a no-op.
+  if (rhsV == kNoValue) {
+    const bool dynArrayLiteral =
+        storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray &&
+        rhsNode && node_type_is(*rhsNode, "ArrayLiteralASTNode");
+    if (!dynArrayLiteral) return;
+  }
 
   // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): whole-dynarray assignment is a value copy.
   // A plain pointer store would alias the source and double-free at scope exit.
-  // Clone a borrowed source (or move an owned rvalue) into a fresh ARC array,
-  // release the old array, then store — mirroring the String retain/release/store
-  // discipline. The clone fn is language-supplied (collectionCloneFns); when absent
+  // Clone a borrowed source (or move an owned rvalue), or — B5-5 — allocate + populate
+  // from an array literal, then release the old array and store, mirroring the String
+  // retain/release/store discipline. The runtime fn names are language-supplied
+  // (collectionCloneFns, extended with the dynarray init helpers); when absent
   // (e.g. PASCALLI) this is skipped and the plain store below runs unchanged.
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    std::string cloneFn, newFn, setExtentFn, commitFn, flatAddrFn;
+    for (const auto& [k, fn] : collectionCloneFns) {
+      if (k == "dynarray") cloneFn = fn;
+      else if (k == "dynarray_new") newFn = fn;
+      else if (k == "dynarray_set_extent") setExtentFn = fn;
+      else if (k == "dynarray_commit") commitFn = fn;
+      else if (k == "dynarray_flat_addr") flatAddrFn = fn;
+    }
+    if (!cloneFn.empty()) {
+      DynArrayRuntimeFns fns;
+      fns.cloneFn = cloneFn;
+      // The init helpers (present for BUCHAR) enable the array-literal RHS path;
+      // absent, only the borrowed-clone / owned-move paths are exercised.
+      fns.newFn = newFn;
+      fns.setExtentFn = setExtentFn;
+      fns.commitFn = commitFn;
+      fns.flatAddrFn = flatAddrFn;
+      ValueId owned =
+          impl_dynarray_value_from_init(C, storeSemTy, rhsNode, rhsV, fns);
+      if (owned != kNoValue) {
+        auto* ptrTy = C.B.typePtr(C.B.typeI8());
+        ValueId oldV = C.B.load_ty(ptrTy, addrV);
+        C.B.arc_release(oldV);
+        C.B.store_ty(ptrTy, addrV, owned);
+        return;
+      }
+    }
+  }
+
+  // BUCHAR/DYNARRAYVALUEINIT-B5-1: whole-`list` assignment is a value copy, exactly
+  // as for `dynarray` above — a plain pointer store aliases the source (so a later
+  // mutation of either side is seen by both) and leaks the overwritten target. Clone
+  // a borrowed source / move an owned rvalue via the shared value-from-init engine
+  // (a `list` is ARC-pointer-represented like a `dynarray`, so the same borrowed →
+  // `cloneFn` / owned → move / release-old / store discipline applies), keyed on the
+  // language-supplied `"list"` clone fn. Also covers single-slot `list` field/element
+  // reassignment (`r.lf = x`, `a[i] = x`) — `addrV` is the field/element address.
+  if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::List) {
     std::string cloneFn;
     for (const auto& [k, fn] : collectionCloneFns)
-      if (k == "dynarray") { cloneFn = fn; break; }
+      if (k == "list") { cloneFn = fn; break; }
     if (!cloneFn.empty()) {
       DynArrayRuntimeFns fns;
       fns.cloneFn = cloneFn;

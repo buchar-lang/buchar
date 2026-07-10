@@ -1,0 +1,26 @@
+# BUCHAR/DYNARRAYVALUEINIT-B5-3 (B4.1): `list.remove(x)` on a `string` element must
+# match by CONTENT, not object identity. A string element slot holds an ARC `i8*`,
+# so the generic byte-compare remove only matched a pointer-identical object; the
+# lowering now selects `buchar_list_remove_str` (content compare via buchar_string_eq)
+# for a string element, while POD elements keep the byte-compare path.
+
+var l: list[string];
+l.append("apple");
+l.append("pear");
+l.append("plum");
+l.remove("pear");            # equal-but-distinct literal → dropped by content
+print(l.len);               # 2
+print(l[0]);                # apple
+print(l[1]);                # plum
+l.remove("nope");           # not present → no-op
+print(l.len);               # 2
+
+# POD element remove is unchanged (value match).
+var n: list[int];
+n.append(1);
+n.append(2);
+n.append(3);
+n.remove(2);
+print(n.len);               # 2
+print(n[0]);                # 1
+print(n[1]);                # 3

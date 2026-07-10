@@ -1,0 +1,37 @@
+# BUCHAR/DYNARRAYVALUEINIT-B5-2: reassigning an ARC-owning record/tuple (`b = a`,
+# `b = R(...)`) releases the destination's OLD leaves before the bulk copy and
+# copies-in the new ones, so no old string/collection leaks and the two sides stay
+# independent. Self-assignment must not corrupt or double-free.
+
+type R = record:
+    name: string;
+    tag: int;
+::
+
+var a: R = R(name="alpha", tag=1);
+var b: R = R(name="beta", tag=2);
+
+b = a;                       # b's old "beta" released; b is now an independent copy
+print(b.name);               # alpha
+print(b.tag);                # 1
+print(a.name);               # alpha  (source intact)
+
+b = R(name="gamma", tag=3);  # reassign from a fresh rvalue; old "alpha" copy released
+print(b.name);               # gamma
+print(a.name);               # alpha  (a still intact — b was a real copy, not an alias)
+
+a = a;                       # self-assignment leaves contents intact
+print(a.name);               # alpha
+
+# Tuple with a string leaf: same discipline.
+var t: tuple[string, int] = ("x", 10);
+var u: tuple[string, int] = ("y", 20);
+u = t;
+var us: string;
+var un: int;
+us, un = u;
+print(us);                   # x
+var ts: string;
+var tn: int;
+ts, tn = t;
+print(ts);                   # x   (source intact after the reassignment)
