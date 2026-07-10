@@ -1,5 +1,0 @@
-# A string-leaf aggregate element is now supported (B3b Stage A); an aggregate
-# element that transitively owns a *collection* ARC leaf (here a tuple with a
-# `list`) still needs a deep-clone element witness and remains rejected (a B3b
-# follow-up).
-var l: list[tuple[list[int], int]];

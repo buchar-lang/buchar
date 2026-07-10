@@ -1,0 +1,26 @@
+# BUCHAR/DYNARRAYVALUEINIT follow-up B/B3b (1): collection-leaf aggregate elements.
+# A `list`/`dynarray` element that is an inline aggregate transitively owning a
+# *collection* ARC leaf (here `tuple[list[int], int]`) now works: the per-type
+# element witness DEEP-CLONES each collection leaf on copy-in (append / whole-array
+# clone) and releases it recursively on removal / scope exit — value semantics with
+# unlimited nesting, no leak / double-free. Unpacking a collection field out of an
+# element also deep-clones into the owning target.
+
+def use() -> int:
+    var inner: list[int] = list[int](1, 2, 3);
+    var lst: list[tuple[list[int], int]];
+    var pair: tuple[list[int], int] = (inner, 99);
+    lst.append(pair);            # copy-in: deep-clones `inner`
+    inner.append(4);             # mutate the ORIGINAL inner list
+    print(inner.len);            # 4  (original grew)
+    var got: list[int] = list[int]();
+    var tag: int = 0;
+    got, tag = lst[0];           # unpack: clones the container's copy out
+    print(got.len);              # 3  (container's copy is independent)
+    print(got[0]);               # 1
+    print(tag);                  # 99
+    print(lst.len);              # 1
+    return 0;
+::
+
+print(use());                    # 0

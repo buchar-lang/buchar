@@ -523,25 +523,59 @@ static bool aggregate_needs_stage_c_arc(const ::bucle::sem::Type* t) {
       && ::bucle::sem::helpers::arcLeavesAllString(t);
 }
 
-// Retain (copy) or release (destroy) every ARC leaf of the aggregate at `addr`.
+// The element-ARC discipline applied to each ARC leaf of an aggregate:
+//   Copyin  — value copy-in: `string` leaf → retain (shared-immutable); collection
+//             leaf → deep clone (`*slot = clone(*slot)`, clone name supplied).
+//   Retain  — shallow retain/move-balance: every leaf pointer arc_retain'd (never
+//             cloned); used by resize to move survivors.
+//   Destroy — every leaf pointer arc_release'd.
+enum class AggArcOp { Copyin, Retain, Destroy };
+
+// Apply `op` to every ARC leaf of the aggregate at `addr`, recursing into nested
+// inline aggregates. `dynarrayCloneFn`/`listCloneFn` name the deep-clone runtime
+// helpers for a collection leaf on the Copyin path (Tier B — supplied by the
+// language); they may be null for string-only call sites (impl_copy_aggregate /
+// scope-exit), where a collection leaf is never reached (the caller gates on
+// arcLeavesAllString).
 static void emit_aggregate_arc_walk(LoweringContext& C,
                                     const ::bucle::sem::Type* semTy,
-                                    ValueId addr, bool isRelease) {
+                                    ValueId addr, AggArcOp op,
+                                    const char* dynarrayCloneFn = nullptr,
+                                    const char* listCloneFn = nullptr) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy || addr == kNoValue) return;
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  auto cloneLeaf = [&](const char* cloneFn, ValueId fieldAddr) {
+    // *slot = cloneFn(*slot) — deep-clone a collection leaf in place.
+    ValueId cur = C.B.load_ty(strPtrTy, fieldAddr);
+    Function* cf = ensure_fn(C, cloneFn, strPtrTy, {strPtrTy});
+    C.B.store_ty(strPtrTy, fieldAddr, C.B.call(*cf, {cur}, strPtrTy));
+  };
   auto handleLeaf = [&](const ::bucle::sem::Type* ft, ValueId fieldAddr) {
     if (!ft || fieldAddr == kNoValue) return;
     if (::bucle::sem::helpers::isArcOwning(ft)) {
       // String / DynArray / List: an ARC pointer stored inline in the slot.
-      if (isRelease) {
-        C.B.arc_release(C.B.load_ty(strPtrTy, fieldAddr));
-      } else if (ft->kind == K::String) {
-        // Shared-immutable copy = retain. (Collection copy = deep clone; Stage A.)
-        (void)C.B.arc_retain(C.B.load_ty(strPtrTy, fieldAddr));
+      switch (op) {
+        case AggArcOp::Destroy:
+          C.B.arc_release(C.B.load_ty(strPtrTy, fieldAddr));
+          break;
+        case AggArcOp::Retain:
+          (void)C.B.arc_retain(C.B.load_ty(strPtrTy, fieldAddr));
+          break;
+        case AggArcOp::Copyin:
+          if (ft->kind == K::DynArray && dynarrayCloneFn) {
+            cloneLeaf(dynarrayCloneFn, fieldAddr);      // deep clone (value copy)
+          } else if (ft->kind == K::List && listCloneFn) {
+            cloneLeaf(listCloneFn, fieldAddr);
+          } else {
+            // `string` (shared-immutable → retain), or a collection leaf at a
+            // string-only call site (never reached — gated by the caller).
+            (void)C.B.arc_retain(C.B.load_ty(strPtrTy, fieldAddr));
+          }
+          break;
       }
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
-      emit_aggregate_arc_walk(C, ft, fieldAddr, isRelease);   // nested aggregate
+      emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn);
     }
   };
   switch (semTy->kind) {
@@ -617,7 +651,7 @@ static void emit_string_scope_releases(LoweringContext& C) {
               return std::get<0>(a) < std::get<0>(b);
             });
   for (const auto& [name, slot, aggTy] : toRelease) {
-    if (aggTy) emit_aggregate_arc_walk(C, aggTy, slot, /*isRelease=*/true);
+    if (aggTy) emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);
     else       C.B.arc_release(C.B.load_ty(strPtrTy, slot));
   }
 }
@@ -2017,29 +2051,33 @@ bool impl_copy_aggregate(LoweringContext& C,
   // collection leaf needs a deep clone (Stage A) and its aggregate keeps the
   // pre-B3b behaviour here.
   if (aggregate_needs_stage_c_arc(storeSemTy))
-    emit_aggregate_arc_walk(C, storeSemTy, destination, /*isRelease=*/false);
+    emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
   return true;
 }
 
 // B3b Stage A (element-ARC): emit (emit-once, by name) a per-type element-ARC
 // witness function `void __arc_elem_witness_<T>(i64 op, i8* slot)` for an inline
-// aggregate element type that transitively owns ARC references (string leaves), so
-// a `dynarray`/`list` of that element can copy-in / move / destroy each element via
-// the generic `elemDesc` dispatch. op 0 (copy-in) / 1 (retain-move) → retain each
-// ARC leaf; op 2 (destroy) → release each leaf; nested aggregates recurse through
-// the same emit_aggregate_arc_walk. Returns the witness name (for the caller's
-// fn_addr + container mark), or "" when `semTy` is not a string-leaf ARC-owning
-// aggregate. Emitted as a standalone BIR function because BIR globals take only
-// scalar initialisers (no fn-ptr table), while a function's address is available
-// via fn_addr.
+// aggregate element type that transitively owns ARC references, so a
+// `dynarray`/`list` of that element can copy-in / move / destroy each element via
+// the generic `elemDesc` dispatch:
+//   op 0 COPY-IN — `string` leaf → retain; collection leaf → deep clone
+//                  (`dynarrayCloneFn`/`listCloneFn`); nested aggregate → recurse.
+//   op 1 RETAIN  — every leaf pointer retained (shallow move-balance for resize).
+//   op 2 DESTROY — every leaf pointer released.
+// Returns the witness name (for the caller's fn_addr + container mark), or "" when
+// `semTy` is not an ARC-owning aggregate. Emitted as a standalone BIR function
+// because BIR globals take only scalar initialisers (no fn-ptr table), while a
+// function's address is available via fn_addr. `dynarrayCloneFn`/`listCloneFn` are
+// the language's deep-clone runtime helpers (Tier B).
 std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
-                                               const ::bucle::sem::Type* semTy) {
+                                               const ::bucle::sem::Type* semTy,
+                                               const char* dynarrayCloneFn,
+                                               const char* listCloneFn) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy) return {};
   const bool aggregate = semTy->kind == K::Record || semTy->kind == K::Tuple
                        || semTy->kind == K::StaticArray;
-  if (!aggregate || !::bucle::sem::helpers::transitivelyOwnsArc(semTy)
-      || !::bucle::sem::helpers::arcLeavesAllString(semTy))
+  if (!aggregate || !::bucle::sem::helpers::transitivelyOwnsArc(semTy))
     return {};
 
   const std::string name = "__arc_elem_witness_" + sanitize_witness_ident(semTy->name);
@@ -2055,19 +2093,24 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   Type* ptrTy = C.B.typePtr(C.B.typeI8());
   Type* fnTy  = C.B.typeFnV(C.B.typeVoid(), {i64Ty, ptrTy});
   Function& W = C.B.createFunction(name, fnTy);
-  BasicBlock& entry = C.B.createBlock(W, "entry");
-  C.B.positionAtEnd(&entry);
+  (void)C.B.createBlock(W, "entry");
   ValueId op   = C.B.arg(0, i64Ty);
   ValueId slot = C.B.arg(1, ptrTy);
-  // op == 2 → destroy (release leaves); op 0/1 (copy-in / retain-move) → retain
-  // leaves. For a shared-immutable `string` leaf, copy-in and retain-move coincide.
+  // Three-way op dispatch: op==2 destroy; op==1 retain; else (0) copy-in.
   ValueId isDestroy = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(2));
-  C.B.cond_br(isDestroy, "destroy", "retain");
+  C.B.cond_br(isDestroy, "destroy", "chk_retain");
+  (void)C.B.createBlock(W, "chk_retain");
+  ValueId isRetain = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(1));
+  C.B.cond_br(isRetain, "retain", "copyin");
+  (void)C.B.createBlock(W, "copyin");
+  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Copyin,
+                          dynarrayCloneFn, listCloneFn);
+  C.B.ret_void();
   (void)C.B.createBlock(W, "retain");
-  emit_aggregate_arc_walk(C, semTy, slot, /*isRelease=*/false);
+  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain);
   C.B.ret_void();
   (void)C.B.createBlock(W, "destroy");
-  emit_aggregate_arc_walk(C, semTy, slot, /*isRelease=*/true);
+  emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Destroy);
   C.B.ret_void();
 
   C.B.F = savedF;

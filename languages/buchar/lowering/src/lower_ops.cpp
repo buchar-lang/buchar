@@ -1495,7 +1495,8 @@ void impl_buchar_lower_tuple_unpack(
           C.B.memcpy(dstSlot, fieldPtr, C.B.size_of_ty(inlineTy));
       } else {
         ::bucle::bir::Type* elemTy = sem_to_bir(C, elemSemTy);
-        ValueId dstSlot = sym && C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        const bool preexisting = sym && C.slots.count(sym) != 0;
+        ValueId dstSlot = preexisting ? C.slots.at(sym) : kNoValue;
         if (dstSlot == kNoValue && sym) {
           // Declaration form: allocate a new slot for the target variable.
           dstSlot = C.B.alloca_ty_hoisted(
@@ -1504,13 +1505,35 @@ void impl_buchar_lower_tuple_unpack(
         }
         if (dstSlot != kNoValue) {
           ValueId elemVal = C.B.load_ty(elemTy, fieldPtr);
-          // B3b Stage C: unpacking reads the tuple's inline field into an owning
-          // target var. For an ARC `string` element this is a borrowed→owned copy,
-          // so retain: the target's own scope-exit release must not free a string
-          // the source tuple still owns (a double-free once aggregate slots are
-          // released). arc_retain is null-safe and returns the same pointer.
-          if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
-            elemVal = C.B.arc_retain(elemVal);
+          // Unpacking reads the tuple's inline field into an owning target var — a
+          // borrowed→owned copy, so apply the ARC copy-in discipline so the target
+          // independently owns the value and its scope-exit release cannot free a
+          // reference the source tuple still owns (a double-free). `string` →
+          // retain (shared-immutable); a value collection → deep clone (value
+          // semantics — B3b (1)). POD elements are unchanged.
+          using EK = ::bucle::sem::TypeKind;
+          const bool elemIsArc = elemSemTy
+              && (elemSemTy->kind == EK::String
+                  || elemSemTy->kind == EK::DynArray
+                  || elemSemTy->kind == EK::List);
+          if (elemSemTy) {
+            auto* p = C.B.typePtr(C.B.typeI8());
+            if (elemSemTy->kind == EK::String) {
+              elemVal = C.B.arc_retain(elemVal);
+            } else if (elemSemTy->kind == EK::DynArray) {
+              elemVal = dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {elemVal});
+            } else if (elemSemTy->kind == EK::List) {
+              elemVal = dynarray_rt_call(C, "buchar_list_clone", p, {p}, {elemVal});
+            }
+          }
+          // B3b (4): reassigning a pre-existing owning ARC target releases its old
+          // value before overwriting (mirrors the `string` assignment branch); the
+          // new value was already retained/cloned above, so aliasing is safe. Fresh
+          // declaration-form targets have no prior value and are skipped. ARC var
+          // slots are always valid-or-null (the scope-exit release relies on the
+          // same invariant), so the release is safe.
+          if (preexisting && elemIsArc)
+            C.B.arc_release(C.B.load_ty(elemTy, dstSlot));
           C.B.store_ty(elemTy, dstSlot, elemVal);
         }
       }
@@ -2608,8 +2631,9 @@ static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
                                         const ::bucle::sem::Type* elemSemTy,
                                         const char* markWitnessFn) {
   if (coll == kNoValue) return false;
-  std::string wname =
-      ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(C, elemSemTy);
+  // BUCHAR deep-clone runtime helpers for collection leaves (Tier B — LA4).
+  std::string wname = ::bucle::lower::ops::impl_ensure_aggregate_elem_witness(
+      C, elemSemTy, "buchar_dynarray_clone", "buchar_list_clone");
   if (wname.empty()) return false;
   auto* i64Ty   = C.B.typeI64();
   auto* ptrTy   = C.B.typePtr(C.B.typeI8());

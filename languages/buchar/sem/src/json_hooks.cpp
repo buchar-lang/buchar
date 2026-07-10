@@ -2174,24 +2174,15 @@ static bool rejectUnsupportedArcElement(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* elemTy,
                                         const char* collection) {
     if (!elemTy) return false;
-    // Supported: POD, `string` (B2), value collections dynarray/list (B3), and a
-    // string-leaf inline *aggregate* (record/tuple/static-array all of whose ARC
-    // leaves are `string` — B3b Stage A, per-type element witness). Deferred: an
-    // aggregate that transitively owns a *collection* ARC leaf — its element
-    // witness needs a deep-clone discipline (a B3b follow-up).
-    const bool aggregate =
-        elemTy->kind == ::bucle::sem::TypeKind::Record ||
-        elemTy->kind == ::bucle::sem::TypeKind::Tuple ||
-        elemTy->kind == ::bucle::sem::TypeKind::StaticArray;
-    if (aggregate && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)
-        && !::bucle::sem::helpers::arcLeavesAllString(elemTy)) {
-        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-            std::string(collection) + " of an aggregate element type that owns a "
-            "collection (dynarray/list) reference ('" + elemTy->name + "') is not "
-            "yet supported — use a POD/scalar, `string`, or string-owning aggregate "
-            "element type in this phase");
-        return true;
-    }
+    // Supported: POD, `string` (B2), value collections dynarray/list (B3), and any
+    // inline *aggregate* (tuple/static-array) that transitively owns `string`
+    // and/or collection ARC references — a per-type element witness
+    // (impl_ensure_aggregate_elem_witness) retains string leaves and deep-clones
+    // collection leaves (B3b Stage A + collection-leaf follow-up). Records cannot
+    // own ARC (rejected at the record definition), so no unsupported aggregate
+    // element remains — nothing to reject here.
+    (void)elemTy;
+    (void)collection;
     return false;
 }
 
@@ -3632,18 +3623,23 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             if (!fieldType)
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 
-            // 5-6: reject ARC `string` (heap, reference-counted) record fields.
-            // Records copy by trivial bulk MemCopy (FS-6c) and have no per-field
-            // ARC retain-on-copy / release-on-destruction, so an ARC pointer
-            // field would be shallow-copied (double-free) and never released
-            // (leak). Inline fixed `string[N]` fields are value bytes and remain
-            // supported. SG1: caught here, before lowering.
+            // 5-6 / B3b: reject record fields that transitively own an ARC
+            // reference (`string`, `list`, `dynarray`, or an aggregate containing
+            // them). Records copy by trivial bulk MemCopy (FS-6c) and have no
+            // per-field ARC retain-on-copy / release-on-destruction, so an ARC
+            // pointer field would be shallow-copied (double-free) and never
+            // released (leak) — and reaches LLVM IR verification uncaught (an SG1
+            // defect) for a collection field. Inline fixed `string[N]` and POD
+            // aggregate fields are value bytes and remain supported. Record ARC
+            // fields are a future records feature (see docs/todo.md B3b residual).
             if (fieldType
-                && fieldType->kind == ::bucle::sem::TypeKind::String) {
+                && ::bucle::sem::helpers::transitivelyOwnsArc(fieldType)) {
                 ::bucle::sem::helpers::addDiagnostic(
                     s.sem, typeNode ? typeNode : fieldNode,
-                    "record field '" + fieldName + "': ARC 'string' fields are "
-                    "not supported; use a fixed-capacity 'string[N]' field");
+                    "record field '" + fieldName + "': fields that own ARC "
+                    "references ('string', 'list', 'dynarray', or an aggregate "
+                    "containing them) are not supported; use a fixed-capacity "
+                    "'string[N]' or a POD field");
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
             }
 
