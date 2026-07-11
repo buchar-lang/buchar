@@ -1,0 +1,13 @@
+5-11a: a unit that exports a non-scalar interface var (`var Data: array[1..3] of
+Integer;`) is a compile error until cross-unit composite Type* materialization
+(5-11b) lands. The scalar-returning function `GetVal: Integer` still resolves and
+is importable; only the composite export is diagnosed by
+PascalliModuleResolutionPass:
+  unit 'mylib': exported value 'Data' has a non-scalar type that cannot yet
+  cross a unit boundary; only scalar globals and scalar-returning functions
+  can be imported.
+Skipped from the automatic sem harness (which expects rc=0 and comparable sem
+output); an expected-compile-error path is not part of run_sem.py. Both
+pipelines (hardcoded == dynamic) produce the identical diagnostic because the
+pass runs in both. Verified manually via `bucle compile --language pascalli`
+in both --mode hardcoded and --mode dynamic.

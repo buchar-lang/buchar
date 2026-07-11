@@ -1,0 +1,4 @@
+module store;
+
+let scale: int = 10;
+var data: list[int] = list[int](1, 2, 3);

@@ -112,9 +112,49 @@ static void inject_symbol(::bucle::sem::Scope* us,
   us->names[key]    = sym;
 }
 
+// 5-11a: classifies whether `typeNode` is a *composite* (non-scalar) type spec
+// whose equivalent Type* cannot yet be materialized in the importing context
+// (each sem::Context owns its own Type instances; cross-context composite
+// materialization is deferred to 5-11b). Scalar builtins (a named type spec
+// whose `tname` resolves to a builtin) remain importable exactly as before -
+// only aggregate/layout specs (array, record, set, pointer) and non-builtin
+// named types (record/enum/alias names) are flagged. Such an export is
+// diagnosed, not silently injected with an Error type, which would otherwise
+// cause memory-level type confusion at any cross-unit use site.
+static bool is_composite_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
+                                   ::bucle::sem::Context& sem) {
+  if (!typeNode) return false;  // no annotation -> out of scope
+  static const char* const kComposite[] = {
+      "ArrayTypeSpecificationASTNode", "RecordTypeSpecificationASTNode",
+      "SetTypeSpecASTNode",            "PointerTypeASTNode"};
+  for (const char* n : kComposite)
+    if (node_is(*typeNode, n)) return true;
+  // A named type that is not a builtin scalar (record/enum/alias name) resolves
+  // to an Error-kind placeholder - also unsupported cross-unit.
+  const ::bucle::sem::Type* t = resolve_external_type(sem, typeNode);
+  if (t && t->kind == ::bucle::sem::TypeKind::Error) return true;
+  return false;
+}
+
+// 5-11a diagnostic emitter: reports a composite cross-unit export and returns
+// true so the caller skips injecting the symbol. Empty SourceLocation matches
+// the existing unit-resolution diagnostic style (the offending declaration
+// lives in the imported unit file, not the importing translation unit).
+static bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
+                                      const std::string& unitName,
+                                      const std::string& kindWord,
+                                      const std::string& symName) {
+  sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+      "unit '" + unitName + "': exported " + kindWord + " '" + symName +
+      "' has a non-scalar type that cannot yet cross a unit boundary; only "
+      "scalar globals and scalar-returning functions can be imported"});
+  return true;
+}
+
 static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                                     ::bucle::sem::Scope* us,
-                                    ::bucle::sem::Context& sem) {
+                                    ::bucle::sem::Context& sem,
+                                    const std::string& unitName) {
   for (const auto* cur = declHead; cur; ) {
     const auto* item = get_child(*cur, "ITEM");
     const auto* next = get_child(*cur, "NEXT");
@@ -126,21 +166,35 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
 
       } else if (node_is(*item, "FunctionDeclarationASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "IDENT"));
-        const auto* retTy = resolve_external_type(sem, get_child(*item, "RETURNTYPE"));
-        if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, retTy);
+        const auto* retType = get_child(*item, "RETURNTYPE");
+        if (!name.empty()) {
+          if (is_composite_type_spec(retType, sem))
+            diagnose_nonscalar_export(sem, unitName, "function", name);
+          else
+            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item,
+                          resolve_external_type(sem, retType));
+        }
 
       } else if (node_is(*item, "VarDeclarationBlockASTNode")) {
         for (const auto* vc = get_child(*item, "VARIABLES"); vc; ) {
           const auto* vi   = get_child(*vc, "ITEM");
           const auto* vnxt = get_child(*vc, "NEXT");
           if (vi && node_is(*vi, "VarDeclarationItemASTNode")) {
-            const auto* varTy = resolve_external_type(sem, get_child(*vi, "TYPE"));
+            const auto* typeNode = get_child(*vi, "TYPE");
+            const bool composite = is_composite_type_spec(typeNode, sem);
+            const auto* varTy =
+                composite ? nullptr : resolve_external_type(sem, typeNode);
             for (const auto* ic = get_child(*vi, "IDENTIFIERS"); ic; ) {
               const auto* ii   = get_child(*ic, "ITEM");
               const auto* inxt = get_child(*ic, "NEXT");
               if (ii) {
                 const std::string name = get_ident_text(ii);
-                if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, vi, varTy);
+                if (!name.empty()) {
+                  if (composite)
+                    diagnose_nonscalar_export(sem, unitName, "value", name);
+                  else
+                    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, vi, varTy);
+                }
               }
               ic = inxt;
             }
@@ -240,7 +294,7 @@ static void resolve_unit(const std::string&              name,
   }
 
   ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
-  extract_decls_from_seq(declHead, us, sem);
+  extract_decls_from_seq(declHead, us, sem, name);
   sem.unitScopes.push_back(us);
 
   // Track init/final ordering and file paths (all parallel, DFS order).

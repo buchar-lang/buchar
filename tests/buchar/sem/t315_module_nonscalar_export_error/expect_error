@@ -1,0 +1,9 @@
+5-11a: a module that exports a non-scalar global (`var data: list[int]`) is a
+compile error until cross-module composite Type* materialization (5-11b) lands.
+The scalar export (`let scale: int`) still resolves and is importable; only the
+composite export is diagnosed by BucharModuleResolutionPass:
+  module 'store': exported value 'data' has a non-scalar type that cannot yet
+  cross a module boundary; only scalar globals and scalar-returning functions
+  can be imported.
+Both pipelines (hardcoded == dynamic) produce the identical diagnostic because
+the pass runs in both. No LLVM fragments — the semantic layer gates it (SG1).
