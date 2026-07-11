@@ -1,0 +1,8 @@
+var s: set[int] = set[int]();
+s.add(10);
+s.add(20);
+s.add(30);
+s.add(10);
+print(s.len);
+print(s.contains(20));
+print(s.contains(99));

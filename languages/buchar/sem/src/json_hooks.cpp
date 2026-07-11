@@ -2293,6 +2293,112 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
 
+// ── Sets (`set[T]`, BUCHAR-5-5) ──────────────────────────────────────────────
+// Find or create the canonical HashSet type for an element type (interned by
+// element). BUCHAR's `set[T]` is TypeKind::HashSet — distinct from PASCALLI's
+// value bitset TypeKind::Set.
+static const ::bucle::sem::Type* ensureSetType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy) {
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::HashSet
+            && !t->params.empty() && t->params[0] == elemTy)
+            return t.get();
+    }
+    auto* t = sem.createType(::bucle::sem::TypeKind::HashSet,
+                             "set<" + elemTy->name + ">");
+    t->params.push_back(elemTy);
+    return t;
+}
+
+// SG1 key-type gate. A set hashes/compares its elements by value, so the element
+// must be a supported key type. Returns nullptr when supported, else a reason
+// naming the first unsupported leaf. Mirrors the lowering witness's
+// set_key_type_supported (S-2/S-2b) so sem rejects exactly what lowering cannot
+// emit a `__set_key_witness_<T>` for — no ill-typed set key reaches LLVM (SG1).
+static const char* buchar_set_key_unsupported_reason(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    if (!t) return nullptr;
+    switch (t->kind) {
+        case K::Error:                         // already diagnosed elsewhere
+        case K::Integer:
+        case K::String:
+            return nullptr;
+        case K::Real:
+            return "'float' elements are not hashable "
+                   "(IEEE-754 equality is not reflexive: NaN != NaN)";
+        case K::HashSet:
+            return "a 'set' cannot be an element of a 'set' "
+                   "(nested set keys are not supported)";
+        case K::Record:
+            for (const auto* f : t->fieldTypes)
+                if (const char* r = buchar_set_key_unsupported_reason(f)) return r;
+            return nullptr;
+        case K::Tuple:
+            for (const auto* p : t->params)
+                if (const char* r = buchar_set_key_unsupported_reason(p)) return r;
+            return nullptr;
+        case K::StaticArray:
+        case K::List:
+        case K::DynArray:
+            return t->params.empty()
+                       ? "the collection element type is unknown"
+                       : buchar_set_key_unsupported_reason(t->params[0]);
+        default:
+            return "this element type is not supported as a set key";
+    }
+}
+
+// Emit the SG1 key-type diagnostic and mark the node Error; returns true when the
+// element type was rejected (the caller stops).
+static bool rejectUnsupportedSetKey(::bucle::sem::SemOpState& s,
+                                    const ::bucle::sem::Type* elemTy) {
+    if (const char* reason = buchar_set_key_unsupported_reason(elemTy)) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, s.currentNode,
+            std::string("set element type is not a valid key: ") + reason);
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return true;
+    }
+    return false;
+}
+
+// Resolve `set[T]` type.
+void hook_buchar_resolve_set_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    if (rejectUnsupportedSetKey(s, elemTy)) return;
+    s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
+}
+
+// Resolve the `set[T]( … )` constructor expression to a Set rvalue. Positional
+// ARGS are initial elements: each must be assignable to T.
+void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    if (rejectUnsupportedSetKey(s, elemTy)) return;
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) {
+            auto tit = s.sem.resolvedType.find(valNode);
+            if (tit != s.sem.resolvedType.end()
+                && !buchar_list_elem_compatible(tit->second, elemTy))
+                s.sem.errors.push_back({valNode->getToken().loc, 1,
+                    "set element initializer type does not match '"
+                    + elemTy->name + "'"});
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
 // Reject the retired bare `array[T]` type / constructor with a positioned SG1
 // diagnostic pointing at the replacement spellings.
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s) {
@@ -3085,6 +3191,80 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         }
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "list has no member '" + memberName + "'");
+        return;
+    }
+
+    // ── Set members and methods (BUCHAR-5-5) ───────────────────────────────
+    if (objTy->kind == ::bucle::sem::TypeKind::HashSet) {
+        const ::bucle::sem::Type* elemTy =
+            objTy->params.empty() ? nullptr : objTy->params[0];
+        const ::bucle::sem::Type* intTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+        const ::bucle::sem::Type* boolTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
+        const ::bucle::sem::Type* voidTy =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+        auto setResult = [&](const ::bucle::sem::Type* t) {
+            s.sem.resolvedType[s.currentNode] = t;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        };
+
+        // Collect method-call arguments (ArgItemASTNode VALUE/NEXT chain).
+        std::vector<const ::bucle::ast::BaseASTNode*> argVals;
+        {
+            const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+            s.currentNode->getField("ARGS", argsHead);
+            for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+                const ::bucle::ast::BaseASTNode* valNode = nullptr;
+                cur->getField("VALUE", valNode);
+                if (valNode) argVals.push_back(valNode);
+                const ::bucle::ast::BaseASTNode* next = nullptr;
+                cur->getField("NEXT", next);
+                cur = next;
+            }
+        }
+        const long long argc = static_cast<long long>(argVals.size());
+        auto typeOf = [&](const ::bucle::ast::BaseASTNode* n)
+            -> const ::bucle::sem::Type* {
+            auto it = s.sem.resolvedType.find(n);
+            return it != s.sem.resolvedType.end() ? it->second : nullptr;
+        };
+        auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
+            if (!buchar_list_elem_compatible(typeOf(n), elemTy))
+                s.sem.errors.push_back({n->getToken().loc, 1,
+                    "set element argument type does not match '"
+                    + (elemTy ? elemTy->name : std::string("?")) + "'"});
+        };
+        auto arityError = [&](const std::string& form) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "set ." + memberName + " expects " + form
+                + " but got " + std::to_string(argc) + " argument(s)");
+        };
+
+        if (memberName == "len") {                 // .len → int (no arguments)
+            setResult(intTy);
+            return;
+        }
+        if (memberName == "add" || memberName == "remove") {   // .add(x) / .remove(x)
+            if (argc != 1) arityError("1 argument (the element)");
+            else requireElem(argVals[0]);
+            setResult(voidTy);
+            return;
+        }
+        if (memberName == "contains") {            // .contains(x) → bool
+            if (argc != 1) arityError("1 argument (the element)");
+            else requireElem(argVals[0]);
+            setResult(boolTy);
+            return;
+        }
+        if (memberName == "clear") {               // .clear()
+            if (argc != 0) arityError("no arguments");
+            setResult(voidTy);
+            return;
+        }
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "set has no member '" + memberName + "'");
         return;
     }
 
@@ -4563,6 +4743,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_list_constructor",
         &hook_buchar_resolve_list_constructor);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_set_type",
+        &hook_buchar_resolve_set_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_set_constructor",
+        &hook_buchar_resolve_set_constructor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_reject_bare_array",
         &hook_buchar_reject_bare_array);

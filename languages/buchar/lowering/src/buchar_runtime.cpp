@@ -1694,6 +1694,9 @@ static void defineBucharElemWitnessFnsIfNeeded(llvm::Module& M) {
   // materialise that deep-clone.
   defineElemWitnessPtr(M, "buchar_elem_witness_list",     "buchar_list_clone");
   defineBucharListCloneBodyIfNeeded(M);
+  // S-5: a `set` element of a list/dynarray/aggregate deep-clones via
+  // buchar_set_clone (filled by the collection-pass fixpoint).
+  defineElemWitnessPtr(M, "buchar_elem_witness_set",      "buchar_set_clone");
 }
 
 // Emit the guarded-indirect-dispatch body of buchar_arc_elem_{copyin,retain,
@@ -1832,6 +1835,11 @@ static void defineBucharMarkElemBodiesIfNeeded(llvm::Module& M) {
                  "buchar_elem_witness_dynarray");
   emitMarkElemFn(M, M.getFunction("buchar_list_mark_list"),     listTy, 4,
                  "buchar_elem_witness_list");
+  // S-5: a `set` element of a list/dynarray.
+  emitMarkElemFn(M, M.getFunction("buchar_dynarray_mark_set"), dynTy, 5,
+                 "buchar_elem_witness_set");
+  emitMarkElemFn(M, M.getFunction("buchar_list_mark_set"),     listTy, 4,
+                 "buchar_elem_witness_set");
   emitMarkWitnessFn(M, M.getFunction("buchar_dynarray_mark_witness"), dynTy, 5);
   emitMarkWitnessFn(M, M.getFunction("buchar_list_mark_witness"),     listTy, 4);
 }
@@ -2672,6 +2680,986 @@ static void defineBucharListClearBodyIfNeeded(llvm::Module& M) {
   B.CreateRetVoid();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-5-5: sets (`set[T]`) — ARC-managed open-addressing hash table.
+//
+// BucharSet payload (field indices):
+//   0 buckets    — one allocation of `cap` AoS slots, or null when cap == 0
+//   1 count      — live element count
+//   2 used       — occupied + tombstone slots (drives the 0.75 growth trigger)
+//   3 cap        — slot count; always a power of two → probe index = hash & (cap-1)
+//   4 elemSize   — bytes per key (esz)
+//   5 elemDesc   — ARC key witness fn ptr (copy-in/destroy), or null for POD keys.
+//                  Same convention as the list/dynarray elemDesc; drives the
+//                  guarded buchar_arc_elem_{copyin,release} dispatch. Borrowed.
+//   6 keyWitness — per-type hash/eq witness `i64(i64 op, i8* a, i8* b)`
+//                  (op 0 = HASH of *a; op 1 = EQ of *a vs *b). Installed at
+//                  construction (S-2/S-4); never null once the set is used.
+//
+// AoS slot layout (DG-5-B, layout confirmed 2026-07-11):
+//   { i8 state; i8[7] pad; i64 hash; i8[esz] key }   stride = 16 + align8(esz)
+//   state: 0 = empty, 1 = occupied, 2 = tombstone.
+// Slot buffers come from calloc, so a fresh slot's state byte is 0 (empty).
+// Growth is grow-only (shrink-on-remove deferred to a later phase); linear
+// probing; tombstone deletion. The payload is ARC-managed — its destructor frees
+// `buckets` (ARC frees the struct itself). See docs/todo.md 5-5.
+// ─────────────────────────────────────────────────────────────────────────────
+static constexpr int8_t kBucharSetEmpty     = 0;
+static constexpr int8_t kBucharSetOccupied  = 1;
+static constexpr int8_t kBucharSetTombstone = 2;
+static constexpr int64_t kBucharSetKeyOpHash = 0;
+static constexpr int64_t kBucharSetKeyOpEq   = 1;
+
+static llvm::StructType* getBucharSetStructTy(llvm::LLVMContext& C) {
+  if (auto* ty = llvm::StructType::getTypeByName(C, "BucharSet")) return ty;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  return llvm::StructType::create(
+      C, {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy}, "BucharSet");
+}
+
+// slot stride = 16 + align8(esz): a state byte + 7 pad, an i64 cached hash, then
+// the inline key rounded up to 8 so the next slot's hash/key stay 8-aligned.
+static llvm::Value* bucharSetStride(llvm::IRBuilder<>& B, llvm::Value* esz) {
+  auto* i64Ty = B.getInt64Ty();
+  auto* aligned = B.CreateAnd(B.CreateAdd(esz, llvm::ConstantInt::get(i64Ty, 7)),
+                              llvm::ConstantInt::get(i64Ty, ~UINT64_C(7)), "esz.a8");
+  return B.CreateAdd(llvm::ConstantInt::get(i64Ty, 16), aligned, "stride");
+}
+
+// Indirect call into the per-type key witness stored in field 6.
+static llvm::Value* bucharSetCallKeyWitness(llvm::IRBuilder<>& B, llvm::LLVMContext& C,
+                                            llvm::Value* wptr, int64_t op,
+                                            llvm::Value* a, llvm::Value* b,
+                                            const char* name) {
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* ft = llvm::FunctionType::get(i64Ty, {i64Ty, ptrTy, ptrTy}, false);
+  auto* nul = llvm::ConstantPointerNull::get(ptrTy);
+  return B.CreateCall(ft, wptr,
+                      {llvm::ConstantInt::get(i64Ty, op), a, b ? b : nul}, name);
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSetTypeId(llvm::Module& M,
+                                                        llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSetTypeId")) return G;
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
+                                  llvm::ConstantInt::get(i32Ty, 0), "kBucharSetTypeId");
+}
+
+static llvm::GlobalVariable* getOrCreateBucharSetDesc(llvm::Module& M,
+                                                      llvm::LLVMContext& C) {
+  if (auto* G = M.getNamedGlobal("kBucharSetDesc")) return G;
+  auto* ptrTy  = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* descTy = getBucleArcTypeDescStructTy(C);
+  auto* null   = llvm::ConstantPointerNull::get(ptrTy);
+  auto* typeNameG = getOrCreateCString(M, C, ".str.buchar_set_typename", "set");
+  auto* dtorFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  auto* dtorF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_set_arc_destructor", dtorFT).getCallee());
+  auto* descVal = llvm::ConstantStruct::get(descTy,
+      {typeNameG,
+       llvm::ConstantInt::get(i64Ty, 56),  // payloadSize = sizeof(BucharSet)
+       dtorF,
+       null, null, null});
+  return new llvm::GlobalVariable(M, descTy, /*isConstant=*/true,
+                                  llvm::GlobalValue::InternalLinkage,
+                                  descVal, "kBucharSetDesc");
+}
+
+// buchar_hash_bytes(i8* p, i64 n) -> i64 — FNV-1a 64-bit content hash. The shared
+// leaf hasher: `buchar_string_hash` hashes the string bytes through it, and the
+// S-2 aggregate key witness combines member hashes with it.
+static void defineBucharHashBytesBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_hash_bytes");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* basis = llvm::ConstantInt::get(i64Ty, UINT64_C(0xcbf29ce484222325));
+  auto* prime = llvm::ConstantInt::get(i64Ty, UINT64_C(0x100000001b3));
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* p = W->getArg(0);
+  auto* n = W->getArg(1);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* h = B.CreatePHI(i64Ty, 2, "h");
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  h->addIncoming(basis, entryBB);
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, n), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* byte = B.CreateLoad(i8Ty, B.CreateGEP(i8Ty, p, {i}, "bp"), "byte");
+  auto* xored = B.CreateXor(h, B.CreateZExt(byte, i64Ty), "xored");
+  auto* nh = B.CreateMul(xored, prime, "nh");
+  h->addIncoming(nh, bodyBB);
+  i->addIncoming(B.CreateAdd(i, c1), bodyBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(h);
+}
+
+// buchar_string_hash(ptr s) -> i64 — content hash of a BucharString.
+static void defineBucharStringHashBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_hash");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* hbFT = llvm::FunctionType::get(i64Ty, {ptrTy, i64Ty}, false);
+  auto* hbF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_hash_bytes", hbFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* s    = W->getArg(0);
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(strTy, s, 0), "len");
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(strTy, s, 2), "data");
+  B.CreateRet(B.CreateCall(hbF, {data, len}));
+}
+
+// buchar_set_init() -> void — idempotent ARC-type registration (mirrors list).
+static void defineBucharSetInitBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_init");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* regF  = getOrCreateBucleArcRegisterType(M, C);
+  auto* descG = getOrCreateBucharSetDesc(M, C);
+  auto* tidG  = getOrCreateBucharSetTypeId(M, C);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* doRegBB = llvm::BasicBlock::Create(C, "do_reg", W);
+  auto* exitBB  = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* tid = B.CreateLoad(i32Ty, tidG, "tid");
+  B.CreateCondBr(B.CreateICmpNE(tid, llvm::ConstantInt::get(i32Ty, 0)),
+                 exitBB, doRegBB);
+  B.SetInsertPoint(doRegBB);
+  auto* newTid = B.CreateCall(regF, {descG}, "new_tid");
+  B.CreateStore(newTid, tidG);
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+}
+
+// buchar_set_new(i64 elemSize, i8* elemDesc, i8* keyWitness) -> i8* — empty
+// ARC-managed set (buckets null, cap 0). The witnesses are installed at
+// construction by lowering (S-4): elemDesc is null for POD keys.
+static void defineBucharSetNewBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_new");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* allocF = getOrCreateBucleArcAlloc(M, C);
+  auto* tidG   = getOrCreateBucharSetTypeId(M, C);
+  auto* initFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {}, false);
+  auto* initF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_set_init", initFT).getCallee());
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(initF, {});
+  auto* tid  = B.CreateLoad(i32Ty, tidG, "tid");
+  auto* self = B.CreateCall(allocF, {tid}, "set");
+  auto* nullP = llvm::ConstantPointerNull::get(ptrTy);
+  auto* zero  = llvm::ConstantInt::get(i64Ty, 0);
+  B.CreateStore(nullP,          B.CreateStructGEP(sTy, self, 0));  // buckets
+  B.CreateStore(zero,           B.CreateStructGEP(sTy, self, 1));  // count
+  B.CreateStore(zero,           B.CreateStructGEP(sTy, self, 2));  // used
+  B.CreateStore(zero,           B.CreateStructGEP(sTy, self, 3));  // cap
+  B.CreateStore(W->getArg(0),   B.CreateStructGEP(sTy, self, 4));  // elemSize
+  B.CreateStore(W->getArg(1),   B.CreateStructGEP(sTy, self, 5));  // elemDesc
+  B.CreateStore(W->getArg(2),   B.CreateStructGEP(sTy, self, 6));  // keyWitness
+  B.CreateRet(self);
+}
+
+// buchar_set_len(i8*) -> i64 — live element count.
+static void defineBucharSetLenBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_len");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* sTy = getBucharSetStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(llvm::Type::getInt64Ty(C),
+                           B.CreateStructGEP(sTy, W->getArg(0), 1)));
+}
+
+// buchar_set_arc_destructor(ptr) -> void — release each occupied key, free buckets.
+static void defineBucharSetArcDestructorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_arc_destructor");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* freeF = getOrCreateFree(M, C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* relBB   = llvm::BasicBlock::Create(C, "rel",   W);
+  auto* incBB   = llvm::BasicBlock::Create(C, "inc",   W);
+  auto* freeBB  = llvm::BasicBlock::Create(C, "free",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self    = W->getArg(0);
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* cap     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 5), "edesc");
+  auto* stride  = bucharSetStride(B, esz);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, cap), bodyBB, freeBB);
+  B.SetInsertPoint(bodyBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(i, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateCondBr(B.CreateICmpEQ(state, llvm::ConstantInt::get(i8Ty, kBucharSetOccupied)),
+                 relBB, incBB);
+  B.SetInsertPoint(relBB);
+  B.CreateCall(getElemRelease1(M, C),
+               {elemDesc, B.CreateGEP(i8Ty, slot, {c16}, "key")});
+  B.CreateBr(incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(freeBB);
+  B.CreateCall(freeF, {buckets});   // free(NULL) is a no-op for empty sets
+  B.CreateRetVoid();
+}
+
+// buchar_set_rehash(i8* self, i64 newcap) -> void — reallocate to `newcap` slots
+// (a power of two) and reinsert every occupied key by move (tombstones dropped).
+static void defineBucharSetRehashBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_rehash");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* callocF = getOrCreateCalloc(M, C);
+  auto* freeF   = getOrCreateFree(M, C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* c0  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c8  = llvm::ConstantInt::get(i64Ty, 8);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* occ = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* entryBB   = llvm::BasicBlock::Create(C, "entry",    W);
+  auto* headBB    = llvm::BasicBlock::Create(C, "scan.head", W);
+  auto* bodyBB    = llvm::BasicBlock::Create(C, "scan.body", W);
+  auto* moveBB    = llvm::BasicBlock::Create(C, "move",      W);
+  auto* probeBB   = llvm::BasicBlock::Create(C, "probe",     W);
+  auto* nextBB    = llvm::BasicBlock::Create(C, "probe.next", W);
+  auto* placeBB   = llvm::BasicBlock::Create(C, "place",     W);
+  auto* incBB     = llvm::BasicBlock::Create(C, "scan.inc",  W);
+  auto* doneBB    = llvm::BasicBlock::Create(C, "done",      W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self    = W->getArg(0);
+  auto* newcap  = W->getArg(1);
+  auto* oldB    = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "oldb");
+  auto* count   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "count");
+  auto* oldCap  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "oldcap");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* newB    = B.CreateCall(callocF, {newcap, stride}, "newb");
+  auto* newMask = B.CreateSub(newcap, c1, "newmask");
+  B.CreateBr(headBB);
+  // Scan the old buffer for occupied slots.
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, oldCap), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* oslot  = B.CreateGEP(i8Ty, oldB, {B.CreateMul(i, stride)}, "oslot");
+  auto* ostate = B.CreateLoad(i8Ty, oslot, "ostate");
+  B.CreateCondBr(B.CreateICmpEQ(ostate, occ), moveBB, incBB);
+  // Move one occupied key into the new buffer (linear probe; no dup check).
+  B.SetInsertPoint(moveBB);
+  auto* oh   = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, oslot, {c8}, "ohp"), "oh");
+  auto* okey = B.CreateGEP(i8Ty, oslot, {c16}, "okey");
+  auto* midx0 = B.CreateAnd(oh, newMask, "midx0");   // in moveBB → dominates the PHI edge
+  B.CreateBr(probeBB);
+  B.SetInsertPoint(probeBB);
+  auto* idx = B.CreatePHI(i64Ty, 2, "idx");
+  idx->addIncoming(midx0, moveBB);
+  auto* nslot  = B.CreateGEP(i8Ty, newB, {B.CreateMul(idx, stride)}, "nslot");
+  auto* nstate = B.CreateLoad(i8Ty, nslot, "nstate");
+  // calloc-zeroed → an empty slot is the only non-occupied state here.
+  B.CreateCondBr(B.CreateICmpEQ(nstate, occ), nextBB, placeBB);
+  B.SetInsertPoint(nextBB);
+  idx->addIncoming(B.CreateAnd(B.CreateAdd(idx, c1), newMask), nextBB);
+  B.CreateBr(probeBB);
+  B.SetInsertPoint(placeBB);
+  B.CreateStore(occ, nslot);
+  B.CreateStore(oh, B.CreateGEP(i8Ty, nslot, {c8}, "nhp"));
+  B.CreateCall(memcpyF, {B.CreateGEP(i8Ty, nslot, {c16}, "nkey"), okey, esz});
+  B.CreateBr(incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateCall(freeF, {oldB});
+  B.CreateStore(newB,   B.CreateStructGEP(sTy, self, 0));  // buckets
+  B.CreateStore(count,  B.CreateStructGEP(sTy, self, 2));  // used = count (no tombs)
+  B.CreateStore(newcap, B.CreateStructGEP(sTy, self, 3));  // cap
+  B.CreateRetVoid();
+}
+
+// buchar_set_add(i8* self, i8* keyptr) -> i64 — 1 if newly inserted, 0 if the key
+// was already present. Copies the key in with value semantics (memcpy + ARC
+// copy-in), growing (grow-only) when the 0.75 load factor would be exceeded.
+static void defineBucharSetAddBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_add");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* memcpyF = getOrCreateMemcpy(M, C);
+  auto* rehashFT = llvm::FunctionType::get(llvm::Type::getVoidTy(C),
+                                           {ptrTy, i64Ty}, false);
+  auto* rehashF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_set_rehash", rehashFT).getCallee());
+  auto* c0  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c3  = llvm::ConstantInt::get(i64Ty, 3);
+  auto* c4  = llvm::ConstantInt::get(i64Ty, 4);
+  auto* c8  = llvm::ConstantInt::get(i64Ty, 8);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* cm1 = llvm::ConstantInt::get(i64Ty, ~UINT64_C(0));  // -1 sentinel
+  auto* empty = llvm::ConstantInt::get(i8Ty, kBucharSetEmpty);
+  auto* tomb  = llvm::ConstantInt::get(i8Ty, kBucharSetTombstone);
+  auto* occ   = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",   W);
+  auto* growBB  = llvm::BasicBlock::Create(C, "grow",    W);
+  auto* probeBB = llvm::BasicBlock::Create(C, "probe",   W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "probe.head", W);
+  auto* tombBB  = llvm::BasicBlock::Create(C, "tomb",    W);
+  auto* occBB   = llvm::BasicBlock::Create(C, "occ",     W);
+  auto* eqBB    = llvm::BasicBlock::Create(C, "occ.eq",  W);
+  auto* nextBB  = llvm::BasicBlock::Create(C, "probe.next", W);
+  auto* insertBB= llvm::BasicBlock::Create(C, "insert",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self   = W->getArg(0);
+  auto* keyptr = W->getArg(1);
+  auto* cap0   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap0");
+  auto* used0  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "used0");
+  // grow when cap == 0, or when (used+1)/cap would exceed 0.75.
+  auto* capZero = B.CreateICmpEQ(cap0, c0, "capzero");
+  auto* over    = B.CreateICmpSGT(B.CreateMul(B.CreateAdd(used0, c1), c4),
+                                  B.CreateMul(cap0, c3), "over");
+  B.CreateCondBr(B.CreateOr(capZero, over), growBB, probeBB);
+  B.SetInsertPoint(growBB);
+  auto* dbl = B.CreateMul(cap0, llvm::ConstantInt::get(i64Ty, 2), "dbl");
+  auto* newcap = B.CreateSelect(capZero, c8, dbl, "newcap");
+  B.CreateCall(rehashF, {self, newcap});
+  B.CreateBr(probeBB);
+  // Probe (in the possibly-grown table) for the key, tracking the first tombstone.
+  B.SetInsertPoint(probeBB);
+  auto* kw      = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 6), "kw");
+  auto* h       = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpHash, keyptr, nullptr, "h");
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* cap     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* mask    = B.CreateSub(cap, c1, "mask");
+  auto* idx0    = B.CreateAnd(h, mask, "idx0");   // in probeBB → dominates the PHI edge
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* idx  = B.CreatePHI(i64Ty, 3, "idx");
+  auto* ftmb = B.CreatePHI(i64Ty, 3, "ftomb");   // first tombstone idx, or -1
+  idx->addIncoming(idx0, probeBB);
+  ftmb->addIncoming(cm1, probeBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(idx, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  // empty → insert here; otherwise dispatch tombstone vs occupied in tombBB.
+  B.CreateCondBr(B.CreateICmpEQ(state, empty), insertBB, tombBB);
+  B.SetInsertPoint(tombBB);
+  auto* isTomb = B.CreateICmpEQ(state, tomb, "istomb");
+  auto* tombThenBB = llvm::BasicBlock::Create(C, "tomb.mark", W);
+  B.CreateCondBr(isTomb, tombThenBB, occBB);
+  B.SetInsertPoint(tombThenBB);
+  // Remember the first tombstone so a reused slot doesn't lengthen probes.
+  auto* newFtmb = B.CreateSelect(B.CreateICmpEQ(ftmb, cm1), idx, ftmb, "newftomb");
+  auto* nidxT = B.CreateAnd(B.CreateAdd(idx, c1), mask, "nidx.t");
+  idx->addIncoming(nidxT, tombThenBB);
+  ftmb->addIncoming(newFtmb, tombThenBB);
+  B.CreateBr(headBB);
+  // Occupied: compare cached hash, then the key witness EQ.
+  B.SetInsertPoint(occBB);
+  auto* sh = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, slot, {c8}, "shp"), "sh");
+  B.CreateCondBr(B.CreateICmpEQ(sh, h), eqBB, nextBB);
+  B.SetInsertPoint(eqBB);
+  auto* key = B.CreateGEP(i8Ty, slot, {c16}, "key");
+  auto* eq  = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpEq, key, keyptr, "eq");
+  auto* present = B.CreateICmpNE(eq, c0, "present");
+  auto* retPresentBB = llvm::BasicBlock::Create(C, "ret.present", W);
+  B.CreateCondBr(present, retPresentBB, nextBB);
+  B.SetInsertPoint(retPresentBB);
+  B.CreateRet(c0);   // already present
+  B.SetInsertPoint(nextBB);
+  auto* nidx = B.CreateAnd(B.CreateAdd(idx, c1), mask, "nidx");
+  idx->addIncoming(nidx, nextBB);
+  ftmb->addIncoming(ftmb, nextBB);
+  B.CreateBr(headBB);
+  // Insert: reuse the first tombstone if we saw one, else the empty slot at idx.
+  B.SetInsertPoint(insertBB);
+  auto* usedTomb = B.CreateICmpNE(ftmb, cm1, "usedtomb");
+  auto* pos   = B.CreateSelect(usedTomb, ftmb, idx, "pos");
+  auto* pslot = B.CreateGEP(i8Ty, buckets, {B.CreateMul(pos, stride)}, "pslot");
+  B.CreateStore(occ, pslot);
+  B.CreateStore(h, B.CreateGEP(i8Ty, pslot, {c8}, "phash"));
+  auto* pkey = B.CreateGEP(i8Ty, pslot, {c16}, "pkey");
+  B.CreateCall(memcpyF, {pkey, keyptr, esz});              // shallow copy
+  B.CreateCall(getElemCopyin1(M, C),
+               {B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 5)), pkey});  // borrowed→owned
+  B.CreateStore(B.CreateAdd(B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1)), c1),
+                B.CreateStructGEP(sTy, self, 1));   // count++
+  // used++ only when filling a genuinely empty slot (a tombstone was already used).
+  auto* usedNow = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "usednow");
+  auto* usedInc = B.CreateSelect(usedTomb, usedNow, B.CreateAdd(usedNow, c1), "usedinc");
+  B.CreateStore(usedInc, B.CreateStructGEP(sTy, self, 2));
+  B.CreateRet(c1);
+}
+
+// buchar_set_contains(i8* self, i8* keyptr) -> i64 — 1 if present, else 0.
+static void defineBucharSetContainsBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_contains");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* c0  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c8  = llvm::ConstantInt::get(i64Ty, 8);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* empty = llvm::ConstantInt::get(i8Ty, kBucharSetEmpty);
+  auto* occ   = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* probeBB = llvm::BasicBlock::Create(C, "probe",  W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",   W);
+  auto* occBB   = llvm::BasicBlock::Create(C, "occ",    W);
+  auto* eqBB    = llvm::BasicBlock::Create(C, "eq",     W);
+  auto* nextBB  = llvm::BasicBlock::Create(C, "next",   W);
+  auto* miss0BB = llvm::BasicBlock::Create(C, "miss0",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self   = W->getArg(0);
+  auto* keyptr = W->getArg(1);
+  auto* cap    = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  B.CreateCondBr(B.CreateICmpEQ(cap, c0), miss0BB, probeBB);
+  B.SetInsertPoint(miss0BB);
+  B.CreateRet(c0);
+  B.SetInsertPoint(probeBB);
+  auto* kw      = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 6), "kw");
+  auto* h       = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpHash, keyptr, nullptr, "h");
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* mask    = B.CreateSub(cap, c1, "mask");
+  auto* idx0    = B.CreateAnd(h, mask, "idx0");   // in probeBB → dominates the PHI edge
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* idx = B.CreatePHI(i64Ty, 2, "idx");
+  idx->addIncoming(idx0, probeBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(idx, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateCondBr(B.CreateICmpEQ(state, empty), miss0BB, occBB);
+  B.SetInsertPoint(occBB);
+  auto* isOcc = B.CreateICmpEQ(state, occ, "isocc");
+  B.CreateCondBr(isOcc, eqBB, nextBB);
+  B.SetInsertPoint(eqBB);
+  auto* sh = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, slot, {c8}, "shp"), "sh");
+  auto* hashEq = B.CreateICmpEQ(sh, h, "hasheq");
+  auto* eqCallBB = llvm::BasicBlock::Create(C, "eq.call", W);
+  B.CreateCondBr(hashEq, eqCallBB, nextBB);
+  B.SetInsertPoint(eqCallBB);
+  auto* key = B.CreateGEP(i8Ty, slot, {c16}, "key");
+  auto* eq  = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpEq, key, keyptr, "eq");
+  auto* hitBB = llvm::BasicBlock::Create(C, "hit", W);
+  B.CreateCondBr(B.CreateICmpNE(eq, c0), hitBB, nextBB);
+  B.SetInsertPoint(hitBB);
+  B.CreateRet(c1);
+  B.SetInsertPoint(nextBB);
+  idx->addIncoming(B.CreateAnd(B.CreateAdd(idx, c1), mask), nextBB);
+  B.CreateBr(headBB);
+}
+
+// buchar_set_remove(i8* self, i8* keyptr) -> i64 — 1 if a live key was removed
+// (tombstoned), else 0. Shrink-on-remove is deferred.
+static void defineBucharSetRemoveBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_remove");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* c0  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c8  = llvm::ConstantInt::get(i64Ty, 8);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* empty = llvm::ConstantInt::get(i8Ty, kBucharSetEmpty);
+  auto* occ   = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* tomb  = llvm::ConstantInt::get(i8Ty, kBucharSetTombstone);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* probeBB = llvm::BasicBlock::Create(C, "probe",  W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",   W);
+  auto* occBB   = llvm::BasicBlock::Create(C, "occ",    W);
+  auto* eqBB    = llvm::BasicBlock::Create(C, "eq",     W);
+  auto* delBB   = llvm::BasicBlock::Create(C, "del",    W);
+  auto* nextBB  = llvm::BasicBlock::Create(C, "next",   W);
+  auto* miss0BB = llvm::BasicBlock::Create(C, "miss0",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self   = W->getArg(0);
+  auto* keyptr = W->getArg(1);
+  auto* cap    = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  B.CreateCondBr(B.CreateICmpEQ(cap, c0), miss0BB, probeBB);
+  B.SetInsertPoint(miss0BB);
+  B.CreateRet(c0);
+  B.SetInsertPoint(probeBB);
+  auto* kw      = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 6), "kw");
+  auto* h       = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpHash, keyptr, nullptr, "h");
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 5), "edesc");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* mask    = B.CreateSub(cap, c1, "mask");
+  auto* idx0    = B.CreateAnd(h, mask, "idx0");   // in probeBB → dominates the PHI edge
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* idx = B.CreatePHI(i64Ty, 2, "idx");
+  idx->addIncoming(idx0, probeBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(idx, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateCondBr(B.CreateICmpEQ(state, empty), miss0BB, occBB);
+  B.SetInsertPoint(occBB);
+  B.CreateCondBr(B.CreateICmpEQ(state, occ), eqBB, nextBB);
+  B.SetInsertPoint(eqBB);
+  auto* sh = B.CreateLoad(i64Ty, B.CreateGEP(i8Ty, slot, {c8}, "shp"), "sh");
+  auto* eqCallBB = llvm::BasicBlock::Create(C, "eq.call", W);
+  B.CreateCondBr(B.CreateICmpEQ(sh, h), eqCallBB, nextBB);
+  B.SetInsertPoint(eqCallBB);
+  auto* key = B.CreateGEP(i8Ty, slot, {c16}, "key");
+  auto* eq  = bucharSetCallKeyWitness(B, C, kw, kBucharSetKeyOpEq, key, keyptr, "eq");
+  B.CreateCondBr(B.CreateICmpNE(eq, c0), delBB, nextBB);
+  B.SetInsertPoint(delBB);
+  B.CreateCall(getElemRelease1(M, C), {elemDesc, key});   // destroy owned key
+  B.CreateStore(tomb, slot);                               // occupied → tombstone
+  B.CreateStore(B.CreateSub(B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1)), c1),
+                B.CreateStructGEP(sTy, self, 1));           // count-- (used unchanged)
+  B.CreateRet(c1);
+  B.SetInsertPoint(nextBB);
+  idx->addIncoming(B.CreateAnd(B.CreateAdd(idx, c1), mask), nextBB);
+  B.CreateBr(headBB);
+}
+
+// buchar_set_clear(i8* self) -> void — release every live key and reset all slots
+// to empty; keeps the buckets buffer and capacity.
+static void defineBucharSetClearBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_clear");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* memsetF = getOrCreateMemset(M, C);
+  auto* c0  = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1  = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* occ = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* relBB   = llvm::BasicBlock::Create(C, "rel",   W);
+  auto* incBB   = llvm::BasicBlock::Create(C, "inc",   W);
+  auto* wipeBB  = llvm::BasicBlock::Create(C, "wipe",  W);
+  auto* skipBB  = llvm::BasicBlock::Create(C, "skip",  W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self    = W->getArg(0);
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* cap     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 5), "edesc");
+  auto* stride  = bucharSetStride(B, esz);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, cap), bodyBB, wipeBB);
+  B.SetInsertPoint(bodyBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(i, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateCondBr(B.CreateICmpEQ(state, occ), relBB, incBB);
+  B.SetInsertPoint(relBB);
+  B.CreateCall(getElemRelease1(M, C),
+               {elemDesc, B.CreateGEP(i8Ty, slot, {c16}, "key")});
+  B.CreateBr(incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(wipeBB);
+  // Reset states to empty in one memset (only when a buffer exists).
+  B.CreateCondBr(B.CreateICmpSGT(cap, c0), skipBB, doneBB);
+  B.SetInsertPoint(skipBB);
+  B.CreateCall(memsetF, {buckets, llvm::ConstantInt::get(i32Ty, 0),
+                         B.CreateMul(cap, stride)});
+  B.CreateBr(doneBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateStore(c0, B.CreateStructGEP(sTy, self, 1));   // count = 0
+  B.CreateStore(c0, B.CreateStructGEP(sTy, self, 2));   // used = 0
+  B.CreateRetVoid();
+}
+
+// buchar_set_clone(i8* src) -> i8* — S-5: independent (deep) copy of a set. Builds
+// a fresh set carrying the same elemSize/elemDesc/keyWitness, then re-adds every
+// live key; buchar_set_add copies each key in by value (deep-cloning ARC keys via
+// elemDesc), so the clone shares no ARC storage with the source. Signature matches
+// the pointer-element copy-in op (i8* -> i8*), so buchar_elem_witness_set can use it.
+static void defineBucharSetCloneBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_clone");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* newFT = llvm::FunctionType::get(ptrTy, {i64Ty, ptrTy, ptrTy}, false);
+  auto* newF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_set_new", newFT).getCallee());
+  auto* addFT = llvm::FunctionType::get(i64Ty, {ptrTy, ptrTy}, false);
+  auto* addF  = llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_set_add", addFT).getCallee());
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* occ = llvm::ConstantInt::get(i8Ty, kBucharSetOccupied);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* addBB   = llvm::BasicBlock::Create(C, "add",   W);
+  auto* incBB   = llvm::BasicBlock::Create(C, "inc",   W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* src      = W->getArg(0);
+  auto* elemSize = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 4), "esz");
+  auto* elemDesc = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 5), "edesc");
+  auto* keyW     = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 6), "kw");
+  auto* dst      = B.CreateCall(newF, {elemSize, elemDesc, keyW}, "dst");
+  auto* buckets  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, src, 0), "buckets");
+  auto* cap      = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, src, 3), "cap");
+  auto* stride   = bucharSetStride(B, elemSize);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, cap), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* slot  = B.CreateGEP(i8Ty, buckets, {B.CreateMul(i, stride)}, "slot");
+  auto* state = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateCondBr(B.CreateICmpEQ(state, occ), addBB, incBB);
+  B.SetInsertPoint(addBB);
+  B.CreateCall(addF, {dst, B.CreateGEP(i8Ty, slot, {c16}, "key")});
+  B.CreateBr(incBB);
+  B.SetInsertPoint(incBB);
+  i->addIncoming(B.CreateAdd(i, c1), incBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(dst);
+}
+
+// Per-kind + generic element-ARC witness markers for a set's elemDesc (field 5),
+// mirroring the list/dynarray markers. Installed after buchar_set_new so an ARC
+// key (string/dynarray/list/aggregate) copies-in and destroys correctly. Reuses
+// the shared emitMarkElemFn / emitMarkWitnessFn definers.
+static void defineBucharSetMarkBodiesIfNeeded(llvm::Module& M) {
+  auto* setTy = getBucharSetStructTy(M.getContext());
+  emitMarkElemFn(M, M.getFunction("buchar_set_mark_string"),   setTy, 5,
+                 "buchar_elem_witness_string");
+  emitMarkElemFn(M, M.getFunction("buchar_set_mark_dynarray"), setTy, 5,
+                 "buchar_elem_witness_dynarray");
+  emitMarkElemFn(M, M.getFunction("buchar_set_mark_list"),     setTy, 5,
+                 "buchar_elem_witness_list");
+  emitMarkWitnessFn(M, M.getFunction("buchar_set_mark_witness"), setTy, 5);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-5-5 S-2b: collection-leaf key helpers. A `list`/`dynarray` used as (or
+// inside) a set key hashes/compares by *content*. The core set-key witness holds
+// no per-element knowledge, so it delegates a collection leaf to these helpers,
+// passing the element type's own `__set_key_witness_<E>` — Option 1 (delegation):
+// the helper iterates the collection and indirect-calls that element witness per
+// element (op 0 hash / op 1 eq). FNV-1a combine, matching the core witness.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// acc = (acc ^ x) * FNV_prime.
+static llvm::Value* bucharFnvCombine(llvm::IRBuilder<>& B, llvm::Value* acc, llvm::Value* x) {
+  auto* prime = llvm::ConstantInt::get(B.getInt64Ty(), UINT64_C(0x100000001b3));
+  return B.CreateMul(B.CreateXor(acc, x), prime);
+}
+
+// Indirect call into an element key witness `i64(i64 op, i8* a, i8* b)`.
+static llvm::Value* bucharCallElemWitness(llvm::IRBuilder<>& B, llvm::LLVMContext& C,
+                                          llvm::Value* wptr, int64_t op,
+                                          llvm::Value* a, llvm::Value* b) {
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* ft = llvm::FunctionType::get(i64Ty, {i64Ty, ptrTy, ptrTy}, false);
+  auto* nul = llvm::ConstantPointerNull::get(ptrTy);
+  return B.CreateCall(ft, wptr, {llvm::ConstantInt::get(i64Ty, op), a, b ? b : nul});
+}
+
+// buchar_list_hash_with(i8* list, i8* elemWitness) -> i64.
+static void defineBucharListHashWithBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_hash_with");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* basis = llvm::ConstantInt::get(i64Ty, UINT64_C(0xcbf29ce484222325));
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* wptr = W->getArg(1);
+  auto* data = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* len  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 1), "len");
+  auto* esz  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "esz");
+  auto* acc0 = bucharFnvCombine(B, basis, len);   // fold length so [] ≠ [0]
+  B.CreateBr(headBB);
+  B.SetInsertPoint(headBB);
+  auto* acc = B.CreatePHI(i64Ty, 2, "acc");
+  auto* i   = B.CreatePHI(i64Ty, 2, "i");
+  acc->addIncoming(acc0, entryBB);
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, len), bodyBB, doneBB);
+  B.SetInsertPoint(bodyBB);
+  auto* ea = B.CreateGEP(i8Ty, data, {B.CreateMul(i, esz)}, "ea");
+  auto* eh = bucharCallElemWitness(B, C, wptr, 0, ea, nullptr);
+  acc->addIncoming(bucharFnvCombine(B, acc, eh), bodyBB);
+  i->addIncoming(B.CreateAdd(i, c1), bodyBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(acc);
+}
+
+// buchar_list_eq_with(i8* a, i8* b, i8* elemWitness) -> i64.
+static void defineBucharListEqWithBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_list_eq_with");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharListStructTy(C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* headBB  = llvm::BasicBlock::Create(C, "head",  W);
+  auto* bodyBB  = llvm::BasicBlock::Create(C, "body",  W);
+  auto* neBB    = llvm::BasicBlock::Create(C, "ne",    W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok",    W);
+  auto* ret0BB  = llvm::BasicBlock::Create(C, "ret0",  W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* a = W->getArg(0);
+  auto* b = W->getArg(1);
+  auto* wptr = W->getArg(2);
+  auto* la = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, a, 1), "la");
+  auto* lb = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, b, 1), "lb");
+  auto* da = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, a, 0), "da");
+  auto* db = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, b, 0), "db");
+  auto* esz = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, a, 3), "esz");
+  B.CreateCondBr(B.CreateICmpEQ(la, lb), headBB, ret0BB);
+  B.SetInsertPoint(headBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, la), bodyBB, okBB);
+  B.SetInsertPoint(bodyBB);
+  auto* off = B.CreateMul(i, esz);
+  auto* ea = B.CreateGEP(i8Ty, da, {off}, "ea");
+  auto* eb = B.CreateGEP(i8Ty, db, {off}, "eb");
+  auto* r  = bucharCallElemWitness(B, C, wptr, 1, ea, eb);
+  B.CreateCondBr(B.CreateICmpNE(r, c0), neBB, ret0BB);   // equal → continue
+  B.SetInsertPoint(neBB);
+  i->addIncoming(B.CreateAdd(i, c1), neBB);
+  B.CreateBr(headBB);
+  B.SetInsertPoint(okBB);
+  B.CreateRet(c1);
+  B.SetInsertPoint(ret0BB);
+  B.CreateRet(c0);
+}
+
+// buchar_dynarray_hash_with(i8* arr, i8* elemWitness) -> i64 — folds rank, each
+// shape extent, then every flat element's witness hash.
+static void defineBucharDynArrayHashWithBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_hash_with");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* basis = llvm::ConstantInt::get(i64Ty, UINT64_C(0xcbf29ce484222325));
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* wptr = W->getArg(1);
+  auto* data  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "data");
+  auto* shape = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 1), "shape");
+  auto* rank  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 2), "rank");
+  auto* esz   = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* shapePtr = B.CreateBitCast(shape, ptrTy);   // i8* → treated as i64* via GEP
+  // shape folding loop.
+  auto* sHeadBB = llvm::BasicBlock::Create(C, "sh.head", W);
+  auto* sBodyBB = llvm::BasicBlock::Create(C, "sh.body", W);
+  auto* eHeadBB = llvm::BasicBlock::Create(C, "el.head", W);
+  auto* eBodyBB = llvm::BasicBlock::Create(C, "el.body", W);
+  auto* doneBB  = llvm::BasicBlock::Create(C, "done",    W);
+  auto* acc0 = bucharFnvCombine(B, basis, rank);
+  B.CreateBr(sHeadBB);
+  B.SetInsertPoint(sHeadBB);
+  auto* sacc = B.CreatePHI(i64Ty, 2, "sacc");
+  auto* sj   = B.CreatePHI(i64Ty, 2, "sj");
+  auto* prod = B.CreatePHI(i64Ty, 2, "prod");
+  sacc->addIncoming(acc0, entryBB);
+  sj->addIncoming(c0, entryBB);
+  prod->addIncoming(c1, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(sj, rank), sBodyBB, eHeadBB);
+  B.SetInsertPoint(sBodyBB);
+  auto* dim = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, shapePtr, {sj}, "dimp"), "dim");
+  sacc->addIncoming(bucharFnvCombine(B, sacc, dim), sBodyBB);
+  prod->addIncoming(B.CreateMul(prod, dim), sBodyBB);
+  sj->addIncoming(B.CreateAdd(sj, c1), sBodyBB);
+  B.CreateBr(sHeadBB);
+  // element folding loop over the flat count (== prod at sHead exit).
+  B.SetInsertPoint(eHeadBB);
+  auto* acc = B.CreatePHI(i64Ty, 2, "acc");
+  auto* i   = B.CreatePHI(i64Ty, 2, "i");
+  acc->addIncoming(sacc, sHeadBB);
+  i->addIncoming(c0, sHeadBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, prod), eBodyBB, doneBB);
+  B.SetInsertPoint(eBodyBB);
+  auto* ea = B.CreateGEP(i8Ty, data, {B.CreateMul(i, esz)}, "ea");
+  auto* eh = bucharCallElemWitness(B, C, wptr, 0, ea, nullptr);
+  acc->addIncoming(bucharFnvCombine(B, acc, eh), eBodyBB);
+  i->addIncoming(B.CreateAdd(i, c1), eBodyBB);
+  B.CreateBr(eHeadBB);
+  B.SetInsertPoint(doneBB);
+  B.CreateRet(acc);
+}
+
+// buchar_dynarray_eq_with(i8* a, i8* b, i8* elemWitness) -> i64 — equal rank, equal
+// shape, then elementwise witness equality.
+static void defineBucharDynArrayEqWithBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_dynarray_eq_with");
+  if (!W || !W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharDynArrayStructTy(C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* c1 = llvm::ConstantInt::get(i64Ty, 1);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry",   W);
+  auto* shHeadBB= llvm::BasicBlock::Create(C, "sh.head", W);
+  auto* shBodyBB= llvm::BasicBlock::Create(C, "sh.body", W);
+  auto* shContBB= llvm::BasicBlock::Create(C, "sh.cont", W);
+  auto* elHeadBB= llvm::BasicBlock::Create(C, "el.head", W);
+  auto* elBodyBB= llvm::BasicBlock::Create(C, "el.body", W);
+  auto* elContBB= llvm::BasicBlock::Create(C, "el.cont", W);
+  auto* okBB    = llvm::BasicBlock::Create(C, "ok",      W);
+  auto* ret0BB  = llvm::BasicBlock::Create(C, "ret0",    W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* a = W->getArg(0);
+  auto* b = W->getArg(1);
+  auto* wptr = W->getArg(2);
+  auto* ranka = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, a, 2), "ranka");
+  auto* rankb = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, b, 2), "rankb");
+  auto* sha = B.CreateBitCast(B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, a, 1)), ptrTy);
+  auto* shb = B.CreateBitCast(B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, b, 1)), ptrTy);
+  auto* da  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, a, 0), "da");
+  auto* db  = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, b, 0), "db");
+  auto* esz = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, a, 4), "esz");
+  B.CreateCondBr(B.CreateICmpEQ(ranka, rankb), shHeadBB, ret0BB);
+  // shape-equality loop, accumulating the flat product of a's shape.
+  B.SetInsertPoint(shHeadBB);
+  auto* prod = B.CreatePHI(i64Ty, 2, "prod");
+  auto* sj   = B.CreatePHI(i64Ty, 2, "sj");
+  prod->addIncoming(c1, entryBB);
+  sj->addIncoming(c0, entryBB);
+  B.CreateCondBr(B.CreateICmpSLT(sj, ranka), shBodyBB, elHeadBB);
+  B.SetInsertPoint(shBodyBB);
+  auto* dima = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, sha, {sj}, "dap"), "dima");
+  auto* dimb = B.CreateLoad(i64Ty, B.CreateGEP(i64Ty, shb, {sj}, "dbp"), "dimb");
+  B.CreateCondBr(B.CreateICmpEQ(dima, dimb), shContBB, ret0BB);
+  B.SetInsertPoint(shContBB);
+  prod->addIncoming(B.CreateMul(prod, dima), shContBB);
+  sj->addIncoming(B.CreateAdd(sj, c1), shContBB);
+  B.CreateBr(shHeadBB);
+  // elementwise equality loop over the flat count.
+  B.SetInsertPoint(elHeadBB);
+  auto* i = B.CreatePHI(i64Ty, 2, "i");
+  i->addIncoming(c0, shHeadBB);
+  B.CreateCondBr(B.CreateICmpSLT(i, prod), elBodyBB, okBB);
+  B.SetInsertPoint(elBodyBB);
+  auto* off = B.CreateMul(i, esz);
+  auto* ea = B.CreateGEP(i8Ty, da, {off}, "ea");
+  auto* eb = B.CreateGEP(i8Ty, db, {off}, "eb");
+  auto* r  = bucharCallElemWitness(B, C, wptr, 1, ea, eb);
+  B.CreateCondBr(B.CreateICmpNE(r, c0), elContBB, ret0BB);
+  B.SetInsertPoint(elContBB);
+  i->addIncoming(B.CreateAdd(i, c1), elContBB);
+  B.CreateBr(elHeadBB);
+  B.SetInsertPoint(okBB);
+  B.CreateRet(c1);
+  B.SetInsertPoint(ret0BB);
+  B.CreateRet(c0);
+}
+
 } // namespace
 
 // Called by materializeBuiltinRuntime via registerLanguageRuntime("buchar", ...).
@@ -2775,6 +3763,26 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharListAddrBodyIfNeeded(M);
     defineBucharListReserveBodyIfNeeded(M);
     defineBucharListOobBodyIfNeeded(M);
+    // Sets (5-5) — leaf hashers + open-addressing hash table. Materialised under
+    // the same if-declared pattern; no-ops until lowering (S-4) references them.
+    defineBucharHashBytesBodyIfNeeded(M);
+    defineBucharStringHashBodyIfNeeded(M);
+    defineBucharSetInitBodyIfNeeded(M);
+    defineBucharSetNewBodyIfNeeded(M);
+    defineBucharSetArcDestructorBodyIfNeeded(M);
+    defineBucharSetRehashBodyIfNeeded(M);
+    defineBucharSetAddBodyIfNeeded(M);
+    defineBucharSetContainsBodyIfNeeded(M);
+    defineBucharSetRemoveBodyIfNeeded(M);
+    defineBucharSetClearBodyIfNeeded(M);
+    defineBucharSetLenBodyIfNeeded(M);
+    defineBucharSetCloneBodyIfNeeded(M);
+    defineBucharSetMarkBodiesIfNeeded(M);
+    // S-2b: collection-leaf key hash/eq (delegated element-witness recursion).
+    defineBucharListHashWithBodyIfNeeded(M);
+    defineBucharListEqWithBodyIfNeeded(M);
+    defineBucharDynArrayHashWithBodyIfNeeded(M);
+    defineBucharDynArrayEqWithBodyIfNeeded(M);
     defineBucharArcElemCopyinBodyIfNeeded(M);
     defineBucharArcElemRetainBodyIfNeeded(M);
     defineBucharArcElemReleaseBodyIfNeeded(M);

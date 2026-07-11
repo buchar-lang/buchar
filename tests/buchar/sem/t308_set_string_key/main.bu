@@ -1,0 +1,7 @@
+var s: set[string] = set[string]();
+s.add("apple");
+s.add("banana");
+s.add("apple");
+print(s.len);
+print(s.contains("banana"));
+print(s.contains("cherry"));

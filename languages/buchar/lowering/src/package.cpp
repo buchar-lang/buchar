@@ -530,8 +530,8 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_noop";
-      step.args = ::nlohmann::json::parse("{}");
+      step.op = "buchar_lower_set_construct";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["SetConstructorASTNode"] = std::move(hook);

@@ -67,7 +67,13 @@ enum class TypeKind {
   // List: growable 1-D collection; element type in params[0]. ARC-managed
   // opaque pointer to a doubling-growth heap buffer (BucharList*). Distinct
   // from Array/DynArray: no fixed shape, Python-style mutation API.
-  List
+  List,
+  // HashSet: BUCHAR's `set[T]` — an ARC-managed open-addressing hash set of
+  // arbitrary hashable element type (params[0]). Opaque heap pointer
+  // (BucharSet*). Deliberately DISTINCT from `Set`, which is PASCALLI's value
+  // bitset (`set of ordinal`, lowBound/highBound word array): the two share no
+  // representation, ARC model, or runtime, so they are separate kinds.
+  HashSet
 };
 
 struct Type {

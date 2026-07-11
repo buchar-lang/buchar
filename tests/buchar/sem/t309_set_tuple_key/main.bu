@@ -1,0 +1,7 @@
+var s: set[tuple[int, int]] = set[tuple[int, int]]();
+s.add((1, 2));
+s.add((3, 4));
+s.add((1, 2));
+print(s.len);
+print(s.contains((3, 4)));
+print(s.contains((5, 6)));

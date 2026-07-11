@@ -237,7 +237,34 @@ std::string impl_ensure_aggregate_elem_witness(
     LoweringContext& C,
     const ::bucle::sem::Type* semTy,
     const char* dynarrayCloneFn,
-    const char* listCloneFn);
+    const char* listCloneFn,
+    const char* setCloneFn = nullptr);
+
+// BUCHAR-5-5 (S-2): per-type set key witness. Emits (emit-once, at BIR level like
+// impl_ensure_aggregate_elem_witness) a function
+//   __set_key_witness_<T>(i64 op, i8* a, i8* b) -> i64
+// where op 0 hashes the key at `a` (ignoring `b`) and op 1 returns 1/0 for the
+// structural equality of the keys at `a` and `b`. The structural walk is generic
+// (Tier B); leaf runtime fn names arrive via SetKeyRuntimeFns. The caller takes the
+// returned name's address (fn_addr) and passes it to `buchar_set_new`.
+//
+// Returns the witness fn name, or "" when `semTy` is not a supported key type.
+// S-2 supports Integer + String + fixed-layout aggregates (Record/Tuple/StaticArray)
+// of those; list/dynarray leaves are S-2b (supply the *With names then); float is a
+// sem-level SG1 error (S-3); Boolean/Char/Byte scalar leaves are a deferred gap.
+struct SetKeyRuntimeFns {
+  const char* stringHash = nullptr;   // (i8*) -> i64
+  const char* stringEq   = nullptr;   // (i8*, i8*) -> i64
+  // S-2b collection-leaf recursion (unused in S-2):
+  const char* listHashWith     = nullptr;  // (i8* list, i8* elemWitness) -> i64
+  const char* listEqWith       = nullptr;  // (i8* a, i8* b, i8* elemWitness) -> i64
+  const char* dynarrayHashWith = nullptr;
+  const char* dynarrayEqWith   = nullptr;
+};
+std::string impl_ensure_set_key_witness(
+    LoweringContext& C,
+    const ::bucle::sem::Type* semTy,
+    const SetKeyRuntimeFns& fns);
 
 void impl_lower_sequence_stmts(LoweringContext& C,
                                const ::bucle::ast::BaseASTNode& node,

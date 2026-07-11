@@ -2099,6 +2099,50 @@
           ]
         },
         {
+          "name": "set_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_set_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "set_constructor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_set_constructor"
+              }
+            }
+          ]
+        },
+        {
           "name": "bare_array_type_reject",
           "control": "continue",
           "match": {

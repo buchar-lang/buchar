@@ -122,7 +122,8 @@ bool isStringLike(const Type* type) {
 bool isArcOwning(const Type* type) {
   return type && (type->kind == TypeKind::String
                   || type->kind == TypeKind::DynArray
-                  || type->kind == TypeKind::List);
+                  || type->kind == TypeKind::List
+                  || type->kind == TypeKind::HashSet);
 }
 
 bool transitivelyOwnsArc(const Type* type) {
@@ -150,6 +151,7 @@ bool arcLeavesAllString(const Type* type) {
     case TypeKind::String:   return true;
     case TypeKind::DynArray:
     case TypeKind::List:
+    case TypeKind::HashSet:
     case TypeKind::Set:      return false;   // a collection ARC leaf
     case TypeKind::Record:
       for (const Type* ft : type->fieldTypes)
@@ -208,6 +210,8 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
       return lhs->lowBound == rhs->lowBound
           && lhs->highBound == rhs->highBound
           && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
+    case TypeKind::HashSet:   // BUCHAR set[T]: equal iff element types match
+      return paramsEquivalent();
     case TypeKind::Procedure:
     case TypeKind::Function:
       return lhs->paramModes == rhs->paramModes && paramsEquivalent();

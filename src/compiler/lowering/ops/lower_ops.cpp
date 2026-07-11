@@ -135,9 +135,12 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Subrange:
       return bir_type(C, ty->subrangeBase);
     case ::bucle::sem::TypeKind::Set:
-      // A set variable is a [W x i64] word array on the stack.
+      // PASCALLI value bitset: a [W x i64] word array on the stack.
       // The BIR type for the slot pointer is ptr-to-i64.
       return C.B.typePtr(C.B.typeI64());
+    case ::bucle::sem::TypeKind::HashSet:
+      // BUCHAR set[T]: ARC-managed opaque heap pointer (BucharSet*).
+      return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::Procedure: {
       // sem: params[0..n-1] = parameter types; paramModes parallel
       std::vector<Type*> paramBirTypes;
@@ -541,7 +544,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
                                     const ::bucle::sem::Type* semTy,
                                     ValueId addr, AggArcOp op,
                                     const char* dynarrayCloneFn = nullptr,
-                                    const char* listCloneFn = nullptr) {
+                                    const char* listCloneFn = nullptr,
+                                    const char* setCloneFn = nullptr) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy || addr == kNoValue) return;
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
@@ -567,6 +571,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
             cloneLeaf(dynarrayCloneFn, fieldAddr);      // deep clone (value copy)
           } else if (ft->kind == K::List && listCloneFn) {
             cloneLeaf(listCloneFn, fieldAddr);
+          } else if (ft->kind == K::HashSet && setCloneFn) {
+            cloneLeaf(setCloneFn, fieldAddr);           // S-5: set leaf deep clone
           } else {
             // `string` (shared-immutable → retain), or a collection leaf at a
             // string-only call site (never reached — gated by the caller).
@@ -575,7 +581,8 @@ static void emit_aggregate_arc_walk(LoweringContext& C,
           break;
       }
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(ft)) {
-      emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn);
+      emit_aggregate_arc_walk(C, ft, fieldAddr, op, dynarrayCloneFn, listCloneFn,
+                              setCloneFn);
     }
   };
   switch (semTy->kind) {
@@ -2118,7 +2125,8 @@ bool impl_copy_aggregate(LoweringContext& C,
 std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
                                                const ::bucle::sem::Type* semTy,
                                                const char* dynarrayCloneFn,
-                                               const char* listCloneFn) {
+                                               const char* listCloneFn,
+                                               const char* setCloneFn) {
   using K = ::bucle::sem::TypeKind;
   if (!semTy) return {};
   const bool aggregate = semTy->kind == K::Record || semTy->kind == K::Tuple
@@ -2150,7 +2158,7 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   C.B.cond_br(isRetain, "retain", "copyin");
   (void)C.B.createBlock(W, "copyin");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Copyin,
-                          dynarrayCloneFn, listCloneFn);
+                          dynarrayCloneFn, listCloneFn, setCloneFn);
   C.B.ret_void();
   (void)C.B.createBlock(W, "retain");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Retain);
@@ -2158,6 +2166,215 @@ std::string impl_ensure_aggregate_elem_witness(LoweringContext& C,
   (void)C.B.createBlock(W, "destroy");
   emit_aggregate_arc_walk(C, semTy, slot, AggArcOp::Destroy);
   C.B.ret_void();
+
+  C.B.F = savedF;
+  C.B.BB = savedBB;
+  C.currentFn = savedFn;
+  return name;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR-5-5 (S-2): per-type set key witness (Option 1).
+//
+// A set hashes and compares its elements by *value* (the `==` contract). Rather
+// than a hash-only or eq-only function, one op-dispatched witness per key type T,
+// `__set_key_witness_<T>(i64 op, i8* a, i8* b) -> i64`, does both — mirroring the
+// ARC element witness. HASH (op 0) folds an FNV accumulator over the type's leaves;
+// EQ (op 1) chains per-leaf comparisons. Both consume the *same* flattened leaf
+// list (`collect_key_leaves`), so equality and the hash agree by construction —
+// `contains(x)` cannot disagree with `x == y`.
+//
+// S-2 leaf kinds: Integer (inline i64) and String (runtime string hash/eq), plus
+// Record/Tuple/StaticArray of those. Collection leaves (list/dynarray) recurse via
+// the runtime `*_with(elemWitness)` helpers and are wired in S-2b. `set`, float,
+// and (for now) narrow scalars are unsupported → the witness is not emitted.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Pure structural predicate (no emission): can a witness be built for this key
+// type under the current (S-2) leaf support? Mirrors collect_key_leaves' switch.
+static bool set_key_type_supported(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return false;
+  switch (t->kind) {
+    case K::Integer:
+    case K::String:
+      return true;
+    case K::Record:
+      for (const auto* f : t->fieldTypes)
+        if (!set_key_type_supported(f)) return false;
+      return true;
+    case K::Tuple:
+      for (const auto* p : t->params)
+        if (!set_key_type_supported(p)) return false;
+      return true;
+    case K::StaticArray:
+    case K::List:
+    case K::DynArray:
+      // Collection leaf (S-2b): supported when its element type is a supported key.
+      return !t->params.empty() && set_key_type_supported(t->params[0]);
+    default:
+      return false;   // Real → SG1; Set → rejected; narrow scalars → deferred gap
+  }
+}
+
+// Flatten the key type into its scalar/string leaves in a fixed pre-order, emitting
+// the GEP that addresses each leaf within the aggregate at `addr`. The order is
+// deterministic and identical for the `a` and `b` operands, so the HASH fold and
+// the EQ chain zip the two flattenings by index.
+static void collect_key_leaves(
+    LoweringContext& C, const ::bucle::sem::Type* semTy, ValueId addr,
+    std::vector<std::pair<const ::bucle::sem::Type*, ValueId>>& out) {
+  using K = ::bucle::sem::TypeKind;
+  if (!semTy || addr == kNoValue) return;
+  switch (semTy->kind) {
+    case K::Integer:
+    case K::String:
+    // Collection leaves (S-2b) are leaves here: the slot holds the ARC pointer;
+    // their *contents* are hashed/compared by the runtime `*_with` helpers.
+    case K::List:
+    case K::DynArray:
+      out.emplace_back(semTy, addr);
+      break;
+    case K::Record: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->fieldTypes.size(); ++i)
+        collect_key_leaves(C, semTy->fieldTypes[i],
+                           C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)), out);
+      break;
+    }
+    case K::Tuple: {
+      Type* birTy = bir_type(C, semTy);
+      for (std::size_t i = 0; i < semTy->params.size(); ++i)
+        collect_key_leaves(C, semTy->params[i],
+                           C.B.gep_struct(birTy, addr, static_cast<unsigned>(i)), out);
+      break;
+    }
+    case K::StaticArray: {
+      const auto* elemTy = semTy->params.empty() ? nullptr : semTy->params[0];
+      if (!elemTy) break;
+      Type* inlineTy = bir_type_inline(C, semTy);
+      const long long n = semTy->arraySize > 0 ? semTy->arraySize : 0;
+      for (long long i = 0; i < n; ++i)
+        collect_key_leaves(C, elemTy, C.B.gep_array(inlineTy, addr, C.B.const_i64(i)), out);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+std::string impl_ensure_set_key_witness(LoweringContext& C,
+                                        const ::bucle::sem::Type* semTy,
+                                        const SetKeyRuntimeFns& fns) {
+  if (!semTy || !set_key_type_supported(semTy)) return {};
+
+  const std::string name = "__set_key_witness_" + sanitize_witness_ident(semTy->name);
+  for (const auto& f : C.B.M->funcs)
+    if (f.name == name && !f.blocks.empty()) return name;   // emit-once
+
+  auto* savedF  = C.B.F;
+  auto* savedBB = C.B.BB;
+  auto* savedFn = C.currentFn;
+
+  using K = ::bucle::sem::TypeKind;
+  Type* i64Ty = C.B.typeI64();
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Type* fnTy  = C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy});
+  Type* witnessPtrTy = C.B.typePtr(fnTy);   // for fn_addr of an element witness
+  Function& W = C.B.createFunction(name, fnTy);
+  (void)C.B.createBlock(W, "entry");
+  ValueId op = C.B.arg(0, i64Ty);
+  ValueId a  = C.B.arg(1, ptrTy);
+  ValueId b  = C.B.arg(2, ptrTy);
+
+  // FNV-1a 64 accumulation — a leaf hash mixed as acc = (acc ^ leaf) * prime.
+  const long long basisI = static_cast<long long>(UINT64_C(0xcbf29ce484222325));
+  const long long primeC = static_cast<long long>(UINT64_C(0x100000001b3));
+
+  // Address of a collection leaf's element key witness (S-2b): recursively ensure
+  // `__set_key_witness_<E>` exists (the ensure call saves/restores the builder
+  // cursor, so it is safe mid-emission) and take its address for the runtime
+  // `*_with` helper to indirect-call per element.
+  auto elemWitnessAddr = [&](const ::bucle::sem::Type* lt) -> ValueId {
+    const ::bucle::sem::Type* elemTy = lt->params.empty() ? nullptr : lt->params[0];
+    const std::string ew = impl_ensure_set_key_witness(C, elemTy, fns);
+    return C.B.fn_addr(ew, witnessPtrTy);
+  };
+
+  // Hash of one leaf value at `laddr`.
+  auto leafHash = [&](const ::bucle::sem::Type* lt, ValueId laddr) -> ValueId {
+    if (lt->kind == K::String) {
+      ValueId sp = C.B.load_ty(ptrTy, laddr);
+      Function* hf = ensure_fn(C, fns.stringHash ? fns.stringHash : "", i64Ty, {ptrTy});
+      return C.B.call(*hf, {sp}, i64Ty);
+    }
+    if (lt->kind == K::List || lt->kind == K::DynArray) {
+      ValueId ew = elemWitnessAddr(lt);                 // element witness (may emit)
+      ValueId cp = C.B.load_ty(ptrTy, laddr);           // the collection ARC pointer
+      const char* hf = (lt->kind == K::List) ? fns.listHashWith : fns.dynarrayHashWith;
+      Function* f = ensure_fn(C, hf ? hf : "", i64Ty, {ptrTy, ptrTy});
+      return C.B.call(*f, {cp, ew}, i64Ty);
+    }
+    // Integer: the raw i64 value; the FNV combine supplies the mixing.
+    return C.B.load_ty(i64Ty, laddr);
+  };
+
+  // i1 "leaf a == leaf b".
+  auto leafEq = [&](const ::bucle::sem::Type* lt, ValueId aAddr, ValueId bAddr) -> ValueId {
+    if (lt->kind == K::String) {
+      ValueId pa = C.B.load_ty(ptrTy, aAddr);
+      ValueId pb = C.B.load_ty(ptrTy, bAddr);
+      Function* ef = ensure_fn(C, fns.stringEq ? fns.stringEq : "", i64Ty, {ptrTy, ptrTy});
+      ValueId e = C.B.call(*ef, {pa, pb}, i64Ty);
+      return C.B.icmp_i64(::bucle::bir::ICmpPred::NE, e, C.B.const_i64(0));
+    }
+    if (lt->kind == K::List || lt->kind == K::DynArray) {
+      ValueId ew = elemWitnessAddr(lt);
+      ValueId pa = C.B.load_ty(ptrTy, aAddr);
+      ValueId pb = C.B.load_ty(ptrTy, bAddr);
+      const char* ef = (lt->kind == K::List) ? fns.listEqWith : fns.dynarrayEqWith;
+      Function* f = ensure_fn(C, ef ? ef : "", i64Ty, {ptrTy, ptrTy, ptrTy});
+      ValueId e = C.B.call(*f, {pa, pb, ew}, i64Ty);
+      return C.B.icmp_i64(::bucle::bir::ICmpPred::NE, e, C.B.const_i64(0));
+    }
+    ValueId va = C.B.load_ty(i64Ty, aAddr);
+    ValueId vb = C.B.load_ty(i64Ty, bAddr);
+    return C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, va, vb);
+  };
+
+  ValueId isEq = C.B.icmp_i64(::bucle::bir::ICmpPred::EQ, op, C.B.const_i64(1));
+  C.B.cond_br(isEq, "eq", "hash");
+
+  // ---- HASH path (op 0) ----
+  (void)C.B.createBlock(W, "hash");
+  std::vector<std::pair<const ::bucle::sem::Type*, ValueId>> hLeaves;
+  collect_key_leaves(C, semTy, a, hLeaves);
+  ValueId acc   = C.B.const_i64(basisI);
+  ValueId prime = C.B.const_i64(primeC);
+  for (const auto& [lt, laddr] : hLeaves)
+    acc = C.B.mul_i64(C.B.xor_i64(acc, leafHash(lt, laddr)), prime);
+  C.B.ret_val(i64Ty, acc);
+
+  // ---- EQ path (op 1) ----
+  (void)C.B.createBlock(W, "eq");
+  std::vector<std::pair<const ::bucle::sem::Type*, ValueId>> aLeaves, bLeaves;
+  collect_key_leaves(C, semTy, a, aLeaves);
+  collect_key_leaves(C, semTy, b, bLeaves);
+  if (aLeaves.empty()) {
+    C.B.br("eq_ok");   // no leaves (e.g. empty record) → vacuously equal
+  } else {
+    for (std::size_t k = 0; k < aLeaves.size(); ++k) {
+      ValueId cond = leafEq(aLeaves[k].first, aLeaves[k].second, bLeaves[k].second);
+      const bool last = (k + 1 == aLeaves.size());
+      const std::string cont = last ? "eq_ok" : ("eq_c" + std::to_string(k));
+      C.B.cond_br(cond, cont, "eq_fail");
+      if (!last) (void)C.B.createBlock(W, cont);
+    }
+  }
+  (void)C.B.createBlock(W, "eq_ok");
+  C.B.ret_val(i64Ty, C.B.const_i64(1));
+  (void)C.B.createBlock(W, "eq_fail");
+  C.B.ret_val(i64Ty, C.B.const_i64(0));
 
   C.B.F = savedF;
   C.B.BB = savedBB;

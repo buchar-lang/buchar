@@ -1,0 +1,9 @@
+var s1: set[int] = set[int]();
+s1.add(1);
+s1.add(2);
+var s2: set[int] = s1;
+s2.add(3);
+print(s1.len);
+print(s2.len);
+print(s1.contains(3));
+print(s2.contains(1));

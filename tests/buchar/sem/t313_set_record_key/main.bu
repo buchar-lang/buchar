@@ -1,0 +1,12 @@
+type Point = record:
+    x: int = 0;
+    y: int = 0;
+::
+
+var s: set[Point] = set[Point]();
+s.add(Point(x=1, y=2));
+s.add(Point(x=3, y=4));
+s.add(Point(x=1, y=2));
+print(s.len);
+print(s.contains(Point(x=3, y=4)));
+print(s.contains(Point(x=9, y=9)));

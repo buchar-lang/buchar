@@ -1,0 +1,8 @@
+var a: list[int] = [1, 2, 3];
+var b: list[int] = [4, 5];
+var s: set[list[int]] = set[list[int]]();
+s.add(a);
+s.add(b);
+s.add(a);
+print(s.len);
+print(s.contains(b));

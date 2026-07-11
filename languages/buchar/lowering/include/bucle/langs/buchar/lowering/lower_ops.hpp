@@ -115,6 +115,11 @@ void impl_buchar_lower_list_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+void impl_buchar_lower_set_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // Tuple unpack assignment/declaration: extract struct fields into target slots.
 void impl_buchar_lower_tuple_unpack(
     Context& C,

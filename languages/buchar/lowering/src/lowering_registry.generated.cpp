@@ -26,6 +26,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_noop",
         "buchar_lower_tuple_literal",
         "buchar_lower_list_construct",
+        "buchar_lower_set_construct",
         "buchar_lower_subscript",
         "buchar_lower_member_expr",
         "buchar_lower_call",

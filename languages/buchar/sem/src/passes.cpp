@@ -476,6 +476,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ListConstructorASTNode")) {
       hook_buchar_resolve_list_constructor(_s);
   }
+  // rule: set_type_resolve
+  if (nmatch(node, "SetTypeASTNode")) {
+      hook_buchar_resolve_set_type(_s);
+  }
+  // rule: set_constructor_resolve
+  if (nmatch(node, "SetConstructorASTNode")) {
+      hook_buchar_resolve_set_constructor(_s);
+  }
   // rule: bare_array_type_reject
   if (nmatch(node, "ArrayTypeASTNode")) {
       hook_buchar_reject_bare_array(_s);

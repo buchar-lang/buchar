@@ -1,0 +1,9 @@
+var a: set[int] = set[int]();
+a.add(10);
+a.add(20);
+var lst: list[set[int]] = list[set[int]]();
+lst.append(a);
+a.add(30);
+print(lst[0].len);
+print(a.len);
+print(lst[0].contains(30));

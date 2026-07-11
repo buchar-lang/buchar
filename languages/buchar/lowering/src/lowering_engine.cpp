@@ -324,7 +324,7 @@ public:
   }
 
   void exec_SetConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_set_construct(C_, node, "ARGS");
   }
 
   void exec_StaticArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
