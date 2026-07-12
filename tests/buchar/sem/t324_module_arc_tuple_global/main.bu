@@ -1,0 +1,7 @@
+import store;
+
+var s: string = "";
+var n: int = 0;
+s, n = labeled;
+print(s);
+print(n);

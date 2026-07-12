@@ -480,15 +480,15 @@ static void lower_module_program(
         return 1;                             // path as a string global
       case ::bucle::sem::TypeKind::FixedString:
         return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
-      // 5-11b Stage 1b-2: value-composite (address-only) globals — static array,
-      // tuple, record — get inline global storage populated by a deferred init
-      // (store_static_array_literal / impl_copy_aggregate). Only the POD case
-      // (no ARC leaf) is supported here: no release is needed. Aggregates that
-      // transitively own ARC are still gated (need a destroy-at-final witness).
+      // 5-11b Stage 1b-2 / Stage 4: value-composite (address-only) globals —
+      // static array, tuple, record — get inline global storage populated by a
+      // deferred init (store_static_array_literal / impl_copy_aggregate). POD
+      // leaves need no release; ARC-leaf-owning aggregates are destroyed once at
+      // `<mod>_final` via emit_aggregate_arc_walk(Destroy) — see emit_deferred_releases.
       case ::bucle::sem::TypeKind::StaticArray:
       case ::bucle::sem::TypeKind::Tuple:
       case ::bucle::sem::TypeKind::Record:
-        return ::bucle::sem::helpers::transitivelyOwnsArc(semType) ? -1 : 3;
+        return 3;
       case ::bucle::sem::TypeKind::Subrange:
         return classify(semType->subrangeBase);
       default:
@@ -539,9 +539,9 @@ static void lower_module_program(
     if (cls < 0) {
       set_lower_error(C, declNode,
           "module '" + moduleName + "': global '" + sym->name +
-          "' has a value-composite type (static array / tuple / record / "
-          "dynarray) that is not yet supported for cross-module storage "
-          "(5-11b Stage 1b supports scalar, string, list, and set globals)");
+          "' has a type (dynarray) that is not yet supported for cross-module "
+          "storage (5-11b supports scalar, string, fixed-string, list, set, and "
+          "value-composite — static array / tuple / record — globals)");
       return;
     }
 
@@ -656,9 +656,23 @@ static void lower_module_program(
   // ARC finaliser frees the collection's buffer and any element ARC leaves.
   auto emit_deferred_releases = [&]() {
     for (const auto& d : deferredInits) {
-      if (!d.isArcPtr) continue;
-      ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
-      C.B.arc_release(C.B.load_ty(d.birType, ptr));
+      // A single ARC-pointer global (string / list / set / dynarray): one
+      // arc_release drops the owning reference; the ARC finaliser frees the
+      // collection's buffer and any element ARC leaves.
+      if (d.isArcPtr) {
+        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+        C.B.arc_release(C.B.load_ty(d.birType, ptr));
+        continue;
+      }
+      // 5-11b Stage 4: an inline value-composite global owning ARC leaves
+      // (tuple[string,int], record/static-array owning ARC) releases those leaves
+      // once here via the per-type destroy witness (op 2). POD aggregates own
+      // nothing → aggregate_arc_op is a no-op (empty witness name).
+      if (d.aggregateSemTy &&
+          ::bucle::sem::helpers::transitivelyOwnsArc(d.aggregateSemTy)) {
+        ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
+        aggregate_arc_op(C, ptr, d.aggregateSemTy, /*op=destroy*/ 2);
+      }
     }
   };
 

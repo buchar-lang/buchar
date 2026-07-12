@@ -1,4 +1,4 @@
 module store;
 
 let scale: int = 10;
-var labeled: tuple[string, int] = ("hi", 7);
+var buffer: dynarray[int, 3] = [1, 2, 3];

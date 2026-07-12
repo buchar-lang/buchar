@@ -1,0 +1,5 @@
+import store;
+
+var p: Person = person;
+print(p.name);
+print(p.age);

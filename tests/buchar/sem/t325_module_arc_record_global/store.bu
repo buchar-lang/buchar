@@ -1,0 +1,8 @@
+module store;
+
+type Person = record:
+    name: string = "";
+    age: int = 0;
+::
+
+var person: Person = Person(name = "Ada", age = 36);
