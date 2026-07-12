@@ -1,0 +1,7 @@
+module nest_store;
+
+def grid() -> list[list[int]]:
+    var row: list[int] = list[int](1, 2, 3);
+    var g: list[list[int]] = list[list[int]](row);
+    return g;
+::

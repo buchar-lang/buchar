@@ -186,6 +186,14 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s);
 // callee's return type. Never clobbers an already-resolved call type.
 void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s);
 
+// 5-11b Stage 3: general call-site argument checker. Runs in the
+// fixup_recursive_call_types follow-up pass (after all in-file and imported
+// callee signatures are ready). For a non-builtin, non-constructor callee with a
+// Function/Procedure signature, validates the argument count and each argument's
+// type against the corresponding parameter (buchar_types_compatible). Applies
+// uniformly to in-file and cross-module calls.
+void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s);
+
 // SEX-3: Infer and validate the concrete result type for a symbolic-expression call.
 // Fires in resolve_types on LetValueDeclASTNode / VarValueDeclASTNode after
 // validate_typed_call has tagged the call result as SymbolicExpr.

@@ -1,0 +1,5 @@
+import store;
+
+var xs := make();
+print(xs.len);
+print(total(xs));

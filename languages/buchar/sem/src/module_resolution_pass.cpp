@@ -309,6 +309,51 @@ materialize_named_type(const ::bucle::ast::BaseASTNode* typeDeclNode,
   return aliasTy;
 }
 
+// 5-11b Stage 3 (DG-5-Q → Q-A): materialise a module-exported function's full
+// signature into an equivalent `TypeKind::Function` type in the importing
+// Context — params[0] = return type (or void), params[1..n] = materialised
+// parameter types. BUCHAR parameters are Value-mode only (mirrors
+// hook_buchar_resolve_def_fn_type), so every mode is `Value`. Returns nullptr if
+// the return type or any parameter type is a composite that cannot yet be
+// materialised cross-module (the caller then keeps the 5-11a diagnostic).
+// Injecting the real Function type — rather than the bare return type, as prior
+// stages did — lets the shared core `impl_sem_set_type_from_callee_return_type`
+// derive the call's return type and lets the general call-site argument checker
+// (hook_buchar_validate_call_arguments) see the parameter list, so an imported
+// function behaves identically to an in-file one.
+const ::bucle::sem::Type*
+materialize_function_signature(const ::bucle::ast::BaseASTNode* defFnNode,
+                              ::bucle::sem::Context& sem,
+                              ::bucle::sem::Scope* us) {
+  if (!defFnNode) return nullptr;
+
+  std::vector<const ::bucle::sem::Type*> paramTypes;
+  std::vector<::bucle::sem::ParamMode>   paramModes;
+
+  const auto* retNode = get_child(*defFnNode, "RETURN_TYPE");
+  const ::bucle::sem::Type* retTy =
+      retNode ? materialize_type_spec(retNode, sem, us)
+              : ::bucle::sem::helpers::ensureBuiltinType(sem, "void");
+  if (!retTy) return nullptr;   // composite return not yet materialisable
+  paramTypes.push_back(retTy);
+
+  // PARAMS is a DefParamASTNode linked list threaded by NEXT (no SequenceItem
+  // wrapper), each carrying a TYPE child — same shape hook_buchar_resolve_def_fn_type
+  // walks in-file.
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+  for (const auto* param = get_child(*defFnNode, "PARAMS");
+       param && seen.insert(param).second;
+       param = get_child(*param, "NEXT")) {
+    const auto* pTy = materialize_type_spec(get_child(*param, "TYPE"), sem, us);
+    if (!pTy) return nullptr;   // composite parameter not yet materialisable
+    paramTypes.push_back(pTy);
+    paramModes.push_back(::bucle::sem::ParamMode::Value);
+  }
+
+  return ::bucle::sem::helpers::ensureRoutineType(
+      sem, ::bucle::sem::TypeKind::Function, paramTypes, paramModes);
+}
+
 // Whether a materialised type can back a cross-module *global variable* under
 // the current 5-1b storage lowering (scalar / string / fixed-string / enum /
 // subrange). Mirrors `classify` in lower_module_program (lower_ops.cpp): a known,
@@ -360,6 +405,20 @@ void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
                    ::bucle::sem::SymbolKind kind,
                    const ::bucle::ast::BaseASTNode* declNode,
                    const ::bucle::ast::BaseASTNode* typeNode) {
+  // 5-11b Stage 3: a function exports its full signature (return + params), not
+  // just its return type — so the importer resolves return-from-callee typing and
+  // call-site argument checking exactly as for an in-file function. `declNode` is
+  // the DefFunctionDeclASTNode; `typeNode` (its RETURN_TYPE) is subsumed here.
+  if (kind == ::bucle::sem::SymbolKind::Function) {
+    if (const ::bucle::sem::Type* sig =
+            materialize_function_signature(declNode, sem, us)) {
+      inject_symbol(us, sem, name, kind, declNode, sig);
+      return;
+    }
+    diagnose_nonscalar_export(sem, moduleName, "function", name);
+    return;
+  }
+
   if (const ::bucle::sem::Type* mat = materialize_type_spec(typeNode, sem, us)) {
     if (kind == ::bucle::sem::SymbolKind::Variable && !is_global_storable(mat)) {
       diagnose_nonstorable_global(sem, moduleName, name);
@@ -369,8 +428,7 @@ void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
     return;
   }
   if (is_composite_type_spec(typeNode, sem)) {
-    diagnose_nonscalar_export(sem, moduleName,
-        kind == ::bucle::sem::SymbolKind::Function ? "function" : "value", name);
+    diagnose_nonscalar_export(sem, moduleName, "value", name);
     return;
   }
   inject_symbol(us, sem, name, kind, declNode,

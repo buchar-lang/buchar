@@ -1,0 +1,10 @@
+module store;
+
+def make() -> list[int]:
+    var l: list[int] = list[int](1, 2, 3, 4);
+    return l;
+::
+
+def total(xs: list[int]) -> int:
+    return xs.len;
+::

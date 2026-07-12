@@ -677,6 +677,7 @@ static bool buchar_fixup_recursive_call_types_process(
   // rule: fixup_call_return_type
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_fixup_call_return_type(_s);
+      hook_buchar_validate_call_arguments(_s);
   }
   return true;
 }

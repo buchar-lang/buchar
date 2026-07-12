@@ -3222,6 +3222,12 @@
               "args": {
                 "fn": "hook_buchar_fixup_call_return_type"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_call_arguments"
+              }
             }
           ]
         }

@@ -4293,6 +4293,103 @@ void hook_buchar_validate_fixed_string_call_arguments(
     }
 }
 
+// hook_buchar_validate_call_arguments  (5-11b Stage 3 — general call-site check)
+//
+// BUCHAR previously had no general arity/argument-type check for user routine
+// calls (only fixed-string overflow and symbolic-Expression arity). This hook
+// runs in the fixup_recursive_call_types follow-up pass — after every in-file
+// function's Function declaredType is assembled and after imported functions'
+// full signatures are injected by module resolution — so a forward-declared or
+// imported callee's parameter list is available. For any non-builtin,
+// non-constructor callee carrying a Function/Procedure signature it checks the
+// argument count, then each argument's type against the corresponding parameter
+// via the same compatibility predicate used for assignment (buchar_types_compatible).
+// Builtins (resolvedCall), record/enum constructors (TypeName → Record/Enum) and
+// symbolic Expression callees (arity-checked by hook_buchar_validate_typed_call)
+// are out of scope by construction.
+void hook_buchar_validate_call_arguments(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    if (s.sem.resolvedCall.count(s.currentNode)) return;   // builtin — handled elsewhere
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    s.currentNode->getField("CALLEE", calleeNode);
+    if (!calleeNode) return;
+
+    std::string calleeName;
+    calleeNode->getField("name", calleeName);
+    // `range` is a for-loop pseudo-function resolved at lowering, invisible to sem.
+    if (calleeName == "range") return;
+
+    auto symIt = s.sem.resolvedSymbol.find(calleeNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    const ::bucle::sem::Type* decl = symIt->second->declaredType;
+    if (!decl) return;
+    if (decl->kind != ::bucle::sem::TypeKind::Function &&
+        decl->kind != ::bucle::sem::TypeKind::Procedure) return;
+
+    // Function reserves params[0] for the return type; Procedure has none.
+    const std::size_t paramOffset =
+        decl->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
+    const std::size_t expected =
+        decl->params.size() >= paramOffset ? decl->params.size() - paramOffset : 0U;
+
+    // Collect argument value nodes (ArgItemASTNode VALUE/NEXT chain).
+    std::vector<const ::bucle::ast::BaseASTNode*> args;
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    const ::bucle::ast::BaseASTNode* argItem = nullptr;
+    s.currentNode->getField("ARGS", argItem);
+    while (argItem && seen.insert(argItem).second) {
+        const ::bucle::ast::BaseASTNode* value = nullptr;
+        argItem->getField("VALUE", value);
+        args.push_back(value);
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        argItem->getField("NEXT", next);
+        argItem = next;
+    }
+
+    if (args.size() != expected) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, calleeNode,
+            "'" + (calleeName.empty() ? std::string("function") : calleeName) +
+            "' expects " + std::to_string(expected) + " argument(s), got " +
+            std::to_string(args.size()));
+        return;
+    }
+
+    // Per-argument type compatibility. The core op impl_sem_validate_call_arguments
+    // has already run in resolve_types and reports the coarse kind-mismatch cases,
+    // setting the offending argument's type to `error`. buchar_types_compatible
+    // treats null/error as compatible, so those never double-report here — this
+    // pass adds the finer, same-kind-but-incompatible cases the core op misses
+    // (e.g. list[int] vs list[float], two records of different name).
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const ::bucle::ast::BaseASTNode* value = args[i];
+        if (!value) continue;
+        const ::bucle::sem::Type* paramTy = decl->params[paramOffset + i];
+        auto tit = s.sem.resolvedType.find(value);
+        const ::bucle::sem::Type* argTy =
+            (tit != s.sem.resolvedType.end()) ? tit->second : nullptr;
+        if (buchar_types_compatible(paramTy, argTy)) continue;
+        // Mirror the core op's exception: a bare function/procedure name passed to
+        // a Function/Procedure-typed parameter is valid (sem resolves the name to
+        // its return type, lowering emits the function address).
+        if (paramTy && (paramTy->kind == ::bucle::sem::TypeKind::Function ||
+                        paramTy->kind == ::bucle::sem::TypeKind::Procedure)) {
+            auto argSymIt = s.sem.resolvedSymbol.find(value);
+            if (argSymIt != s.sem.resolvedSymbol.end() && argSymIt->second &&
+                (argSymIt->second->kind == ::bucle::sem::SymbolKind::Function ||
+                 argSymIt->second->kind == ::bucle::sem::SymbolKind::Procedure))
+                continue;
+        }
+        const std::string expectedName = paramTy ? paramTy->name : "<unknown>";
+        const std::string actualName   = argTy   ? argTy->name   : "<unknown>";
+        ::bucle::sem::helpers::addDiagnostic(s.sem, value,
+            "argument " + std::to_string(i + 1) + " to '" +
+            (calleeName.empty() ? std::string("function") : calleeName) +
+            "': cannot pass '" + actualName + "' where '" + expectedName +
+            "' is expected");
+    }
+}
+
 // SEX-3b: Recursive body dimension inference with formal-to-actual substitution.
 // Computes the physical quantity type that the body expression evaluates to when
 // each formal parameter is replaced by the corresponding actual argument type.
@@ -4687,6 +4784,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_fixup_call_return_type",
         &hook_buchar_fixup_call_return_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_call_arguments",
+        &hook_buchar_validate_call_arguments);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_frame_storage",
         &hook_buchar_check_frame_storage);
