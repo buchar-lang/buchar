@@ -61,6 +61,15 @@ struct Context {
   std::unordered_set<std::string> unitInitSet;
   // Units that actually define a finalization section (subset of unitFinalNames).
   std::unordered_set<std::string> unitFinalSet;
+  // Imported module/unit ASTs retained for the lifetime of this Context
+  // (5-11b / DG-5-T). ModuleResolutionPass parses each imported file and moves
+  // its root here so pointers into that AST — injected symbols' declNode (record
+  // field defaults walked at lowering) and, later, 3-3 `derive` bodies expanded
+  // in the importer — stay valid after resolution. Previously each module root
+  // was a local that dropped on return, leaving declNode dangling (harmless only
+  // while nothing dereferenced it). Saved/restored across interpretSemanticPackage's
+  // reset alongside `types` (rule P2).
+  std::vector<std::unique_ptr<::bucle::ast::BaseASTNode>> retainedModuleAsts;
 
   // Physical dimension system registry — BUCHAR-2.
   // Named dimensional systems: system_name → ordered list of base dim names.

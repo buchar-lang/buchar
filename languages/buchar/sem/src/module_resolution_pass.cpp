@@ -161,6 +161,144 @@ bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
   return true;
 }
 
+// Reads a compile-time integer *literal* dimension/capacity node. The imported
+// module is not sem-analysed, so only a bare NumberLiteral is resolvable here
+// (named-constant dims fall through to nullptr → the shape stays diagnosed).
+bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out) {
+  if (!n || !node_is(*n, "NumberLiteralASTNode")) return false;
+  double v = 0.0;
+  if (!n->getField("value", v)) return false;
+  out = static_cast<long long>(v);
+  return true;
+}
+
+// 5-11b Stage 1 walker: recursively materialise a BUCHAR type-spec AST node into
+// an equivalent Type* in this (importing) Context via the shared Tier-A builders
+// (DG-5-O = O-C). Returns nullptr for shapes not yet supported cross-module
+// (named/record types = Stage 2, quantity, non-literal dims) — the caller then
+// keeps the 5-11a diagnostic. Interning in the builders guarantees one canonical
+// Type* per shape, so nested element pointers compare equal.
+const ::bucle::sem::Type*
+materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
+                      ::bucle::sem::Context& sem) {
+  if (!typeNode) return nullptr;
+
+  if (node_is(*typeNode, "PrimitiveTypeASTNode")) {
+    const ::bucle::sem::Type* t = resolve_external_type(sem, typeNode);
+    // Non-builtin named types (record/enum/alias) resolve to Error here — those
+    // are Stage 2 (named-type materialisation), unsupported for now.
+    return (t && t->kind != ::bucle::sem::TypeKind::Error) ? t : nullptr;
+  }
+
+  if (node_is(*typeNode, "FixedStringTypeASTNode")) {
+    long long cap = 0;
+    if (!read_int_literal(get_child(*typeNode, "CAPACITY"), cap)) return nullptr;
+    return ::bucle::sem::helpers::ensureFixedStringType(sem, cap, nullptr);
+  }
+
+  if (node_is(*typeNode, "ListTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    return e ? ::bucle::sem::helpers::ensureListType(sem, e) : nullptr;
+  }
+  if (node_is(*typeNode, "SetTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    return e ? ::bucle::sem::helpers::ensureHashSetType(sem, e) : nullptr;
+  }
+  if (node_is(*typeNode, "ViewTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    return e ? ::bucle::sem::helpers::ensureViewType(sem, e) : nullptr;
+  }
+
+  if (node_is(*typeNode, "DynArrayTypeASTNode") ||
+      node_is(*typeNode, "StaticArrayTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    if (!e) return nullptr;
+    std::vector<long long> dims;
+    for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
+      long long d = 0;
+      if (!read_int_literal(get_child(*c, "ITEM"), d) || d < 0) return nullptr;
+      dims.push_back(d);
+    }
+    if (dims.empty()) return nullptr;
+    return node_is(*typeNode, "DynArrayTypeASTNode")
+        ? ::bucle::sem::helpers::ensureDynArrayType(sem, e, dims)
+        : ::bucle::sem::helpers::ensureStaticArrayType(sem, e, dims);
+  }
+
+  if (node_is(*typeNode, "TupleTypeASTNode")) {
+    std::vector<const ::bucle::sem::Type*> elems;
+    for (const auto* c = get_child(*typeNode, "ELEMENTS"); c; c = get_child(*c, "NEXT")) {
+      const auto* e = materialize_type_spec(get_child(*c, "ITEM"), sem);
+      if (!e) return nullptr;
+      elems.push_back(e);
+    }
+    if (elems.empty()) return nullptr;
+    return ::bucle::sem::helpers::ensureTupleType(sem, elems);
+  }
+
+  // QuantityType / QuantityArrayType and anything else: not yet supported.
+  return nullptr;
+}
+
+// Whether a materialised type can back a cross-module *global variable* under
+// the current 5-1b storage lowering (scalar / string / fixed-string / enum /
+// subrange). Mirrors `classify` in lower_module_program (lower_ops.cpp): a known,
+// documented sem↔lowering coupling. Composite type *materialisation* (this stage)
+// already enables composite function returns; aggregate/collection *global
+// storage* (ARC lifecycle) is a later stage, so a composite global is gated here
+// — at sem time, earlier and parity-clean — instead of reaching the 5-1b error.
+bool is_global_storable(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return false;
+  switch (t->kind) {
+    case K::Integer: case K::Real: case K::Boolean: case K::Char:
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+    case K::Enum: case K::String: case K::FixedString:
+      return true;
+    case K::Subrange:
+      return is_global_storable(t->subrangeBase);
+    default:
+      return false;
+  }
+}
+
+void diagnose_nonstorable_global(::bucle::sem::Context& sem,
+                                 const std::string& moduleName,
+                                 const std::string& symName) {
+  sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
+      "module '" + moduleName + "': exported global '" + symName +
+      "' has an aggregate/collection type; cross-module storage of composite "
+      "globals is not yet supported (only scalar and string globals) — expose "
+      "it through a function returning the value instead"});
+}
+
+// 5-11b: materialise an exported symbol's declared type and inject it. Composite
+// function returns are enabled; a composite *global variable* is gated to sem
+// (is_global_storable). A still-unmaterialisable composite (named/record types =
+// Stage 2, quantity) keeps the 5-11a diagnostic; scalar/quantity fixed-string
+// fall back to the scalar resolver, preserving prior behaviour.
+void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
+                   const std::string& moduleName, const std::string& name,
+                   ::bucle::sem::SymbolKind kind,
+                   const ::bucle::ast::BaseASTNode* declNode,
+                   const ::bucle::ast::BaseASTNode* typeNode) {
+  if (const ::bucle::sem::Type* mat = materialize_type_spec(typeNode, sem)) {
+    if (kind == ::bucle::sem::SymbolKind::Variable && !is_global_storable(mat)) {
+      diagnose_nonstorable_global(sem, moduleName, name);
+      return;
+    }
+    inject_symbol(us, sem, name, kind, declNode, mat);
+    return;
+  }
+  if (is_composite_type_spec(typeNode, sem)) {
+    diagnose_nonscalar_export(sem, moduleName,
+        kind == ::bucle::sem::SymbolKind::Function ? "function" : "value", name);
+    return;
+  }
+  inject_symbol(us, sem, name, kind, declNode,
+                resolve_external_type(sem, typeNode));
+}
+
 // Declaration-shaped top-level node types legal inside a module file (besides
 // `module Name;` and the `initialization:`/`finalization:` lifecycle blocks,
 // which are tracked separately by validate_module_structure). Mirrors the
@@ -329,53 +467,35 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
       if (node_is(*item, "LetValueDeclASTNode") ||
           node_is(*item, "VarValueDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
-        const auto* typeNode = get_child(*item, "TYPE");
-        if (is_exported_name(name)) {
-          if (is_composite_type_spec(typeNode, sem))
-            diagnose_nonscalar_export(sem, moduleName, "value", name);
-          else
-            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item,
-                          resolve_external_type(sem, typeNode));
-        }
+        if (is_exported_name(name))
+          inject_export(us, sem, moduleName, name,
+                        ::bucle::sem::SymbolKind::Variable, item,
+                        get_child(*item, "TYPE"));
 
       } else if (node_is(*item, "LetSymbolicDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
-        const auto* typeNode = get_child(*item, "RESULT_TYPE");
-        if (is_exported_name(name)) {
-          if (is_composite_type_spec(typeNode, sem))
-            diagnose_nonscalar_export(sem, moduleName, "value", name);
-          else
-            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item,
-                          resolve_external_type(sem, typeNode));
-        }
+        if (is_exported_name(name))
+          inject_export(us, sem, moduleName, name,
+                        ::bucle::sem::SymbolKind::Variable, item,
+                        get_child(*item, "RESULT_TYPE"));
 
       } else if (node_is(*item, "DefFunctionDeclASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "NAME"));
-        const auto* typeNode = get_child(*item, "RETURN_TYPE");
-        if (is_exported_name(name)) {
-          if (is_composite_type_spec(typeNode, sem))
-            diagnose_nonscalar_export(sem, moduleName, "function", name);
-          else
-            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item,
-                          resolve_external_type(sem, typeNode));
-        }
+        if (is_exported_name(name))
+          inject_export(us, sem, moduleName, name,
+                        ::bucle::sem::SymbolKind::Function, item,
+                        get_child(*item, "RETURN_TYPE"));
 
       } else if (node_is(*item, "GroupedValueDeclASTNode")) {
         const auto* typeNode = get_child(*item, "TYPE");
-        const bool composite = is_composite_type_spec(typeNode, sem);
-        const auto* groupTy =
-            composite ? nullptr : resolve_external_type(sem, typeNode);
         for (const auto* nc = get_child(*item, "NAMES"); nc; ) {
           const auto* ni   = get_child(*nc, "ITEM");
           const auto* nnxt = get_child(*nc, "NEXT");
           if (ni) {
             const std::string name = get_ident_text(ni);
-            if (is_exported_name(name)) {
-              if (composite)
-                diagnose_nonscalar_export(sem, moduleName, "value", name);
-              else
-                inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, item, groupTy);
-            }
+            if (is_exported_name(name))
+              inject_export(us, sem, moduleName, name,
+                            ::bucle::sem::SymbolKind::Variable, item, typeNode);
           }
           nc = nnxt;
         }
@@ -458,6 +578,11 @@ void resolve_module(const std::string&               name,
   sem.unitFilePaths.push_back(file.string());
   sem.unitInitNames.push_back(name);
   sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
+
+  // 5-11b/DG-5-T: retain this module's AST for the Context lifetime so injected
+  // symbols' declNode (and later `derive` bodies) stay valid. `declHead` and the
+  // item pointers reference heap nodes that survive the ownership move.
+  sem.retainedModuleAsts.push_back(std::move(moduleRoot));
 
   inProgress.erase(name);
   resolved.insert(name);

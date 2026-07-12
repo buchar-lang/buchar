@@ -687,6 +687,104 @@ long long setWordCount(const Type* setType) {
   return (count + 63) / 64;
 }
 
+// ── 5-11b Tier-A composite Type builders ─────────────────────────────────────
+
+Type* ensureListType(Context& sem, const Type* elementType) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::List
+        && !t->params.empty() && t->params[0] == elementType)
+      return t.get();
+  }
+  auto* t = sem.createType(TypeKind::List,
+                           "list<" + (elementType ? elementType->name : "") + ">");
+  t->params.push_back(elementType);
+  return t;
+}
+
+Type* ensureHashSetType(Context& sem, const Type* elementType) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::HashSet
+        && !t->params.empty() && t->params[0] == elementType)
+      return t.get();
+  }
+  auto* t = sem.createType(TypeKind::HashSet,
+                           "set<" + (elementType ? elementType->name : "") + ">");
+  t->params.push_back(elementType);
+  return t;
+}
+
+Type* ensureViewType(Context& sem, const Type* elementType) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::View
+        && !t->params.empty() && t->params[0] == elementType)
+      return t.get();
+  }
+  auto* t = sem.createType(TypeKind::View,
+                           "view<" + (elementType ? elementType->name : "") + ">");
+  t->params.push_back(elementType);
+  return t;
+}
+
+Type* ensureDynArrayType(Context& sem,
+                         const Type* elementType,
+                         const std::vector<long long>& dims) {
+  const long long rank = static_cast<long long>(dims.size());
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::DynArray
+        && !t->params.empty() && t->params[0] == elementType
+        && t->dynArrayRank == rank && t->arrayDims == dims)
+      return t.get();
+  }
+  std::string name = "dynarray<" + (elementType ? elementType->name : "") + ">[";
+  for (std::size_t i = 0; i < dims.size(); ++i) {
+    if (i) name += ",";
+    name += std::to_string(dims[i]);
+  }
+  name += "]";
+  auto* t = sem.createType(TypeKind::DynArray, name);
+  t->params.push_back(elementType);
+  t->arrayDims = dims;
+  t->dynArrayRank = rank;
+  return t;
+}
+
+Type* ensureStaticArrayType(Context& sem,
+                            const Type* elementType,
+                            const std::vector<long long>& dims) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::StaticArray
+        && !t->params.empty() && t->params[0] == elementType
+        && t->arrayDims == dims)
+      return t.get();
+  }
+  std::string name = "array<" + (elementType ? elementType->name : "") + ">[";
+  for (std::size_t i = 0; i < dims.size(); ++i) {
+    if (i) name += ",";
+    name += std::to_string(dims[i]);
+  }
+  name += "]";
+  auto* t = sem.createType(TypeKind::StaticArray, name);
+  t->params.push_back(elementType);
+  t->arrayDims = dims;
+  return t;
+}
+
+Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes) {
+  for (const auto& t : sem.types) {
+    if (t && t->kind == TypeKind::Tuple && t->params == elementTypes)
+      return t.get();
+  }
+  std::string name = "tuple<";
+  for (std::size_t i = 0; i < elementTypes.size(); ++i) {
+    if (i) name += ",";
+    name += elementTypes[i] ? elementTypes[i]->name : "";
+  }
+  name += ">";
+  auto* t = sem.createType(TypeKind::Tuple, name);
+  t->params = elementTypes;
+  return t;
+}
+
 const Type* getSubrangeBase(const Type* subrangeType) {
   if (!subrangeType || subrangeType->kind != TypeKind::Subrange) return nullptr;
   return subrangeType->subrangeBase;

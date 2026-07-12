@@ -1,9 +1,10 @@
-5-11a: a module that exports a non-scalar global (`var data: list[int]`) is a
-compile error until cross-module composite Type* materialization (5-11b) lands.
-The scalar export (`let scale: int`) still resolves and is importable; only the
-composite export is diagnosed by BucharModuleResolutionPass:
-  module 'store': exported value 'data' has a non-scalar type that cannot yet
-  cross a module boundary; only scalar globals and scalar-returning functions
-  can be imported.
-Both pipelines (hardcoded == dynamic) produce the identical diagnostic because
-the pass runs in both. No LLVM fragments — the semantic layer gates it (SG1).
+5-11b: composite *type* materialisation now lets composite types cross a module
+boundary (see t316 — a function returning `list[int]` works), but cross-module
+storage of a composite *global variable* (`var data: list[int]`) is still gated:
+the ARC-global lifecycle is a later 5-11b stage. The gate fires in sem
+(is_global_storable), earlier and parity-clean, instead of reaching the 5-1b
+lowering error:
+  module 'store': exported global 'data' has an aggregate/collection type;
+  cross-module storage of composite globals is not yet supported (only scalar
+  and string globals) — expose it through a function returning the value instead.
+The scalar export (`let scale: int`) still resolves. Hardcoded == dynamic.

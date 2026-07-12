@@ -302,6 +302,10 @@ static void resolve_unit(const std::string&              name,
   sem.unitInitNames.push_back(name);
   sem.unitFinalNames.insert(sem.unitFinalNames.begin(), name);
 
+  // 5-11b/DG-5-T: retain this unit's AST for the Context lifetime so injected
+  // symbols' declNode stay valid after resolution (heap nodes survive the move).
+  sem.retainedModuleAsts.push_back(std::move(unitRoot));
+
   inProgress.erase(name);
   resolved.insert(name);
 }

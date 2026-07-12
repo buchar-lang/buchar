@@ -1,0 +1,4 @@
+import store;
+
+var l: list[int] = make();
+print(l.len);

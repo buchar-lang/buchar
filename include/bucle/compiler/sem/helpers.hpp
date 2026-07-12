@@ -204,6 +204,36 @@ Type* ensureSetType(Context& sem,
 // Returns 1 for any non-Set type (safe fallback).
 long long setWordCount(const Type* setType);
 
+// ── 5-11b Tier-A composite Type builders ─────────────────────────────────────
+// Find-or-create (interning) builders for the container/aggregate kinds, keyed
+// by structure so a single canonical Type* per shape exists in a Context. Pure
+// Type construction with no language policy (the kinds live in the core enum);
+// shared by the per-language cross-module type-spec walkers (DG-5-O = O-C) and
+// available to in-file resolvers. Interning matches by kind + element/params +
+// shape, independent of the display `name`.
+
+// List<elem> — growable 1-D collection (ARC). params[0] = element type.
+Type* ensureListType(Context& sem, const Type* elementType);
+
+// HashSet<elem> — BUCHAR `set[T]` (ARC hash set). params[0] = element type.
+Type* ensureHashSetType(Context& sem, const Type* elementType);
+
+// View<elem> — non-owning rank-1 slice. params[0] = element type.
+Type* ensureViewType(Context& sem, const Type* elementType);
+
+// DynArray<elem>[dims] — heap N-D array, rank = dims.size(). params[0] = element.
+Type* ensureDynArrayType(Context& sem,
+                         const Type* elementType,
+                         const std::vector<long long>& dims);
+
+// StaticArray<elem>[dims] — compile-time-shaped N-D array. params[0] = element.
+Type* ensureStaticArrayType(Context& sem,
+                            const Type* elementType,
+                            const std::vector<long long>& dims);
+
+// Tuple<elems...> — ordered heterogeneous product. params[] = element types.
+Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes);
+
 // Return the base type of a subrange type, or nullptr if not a subrange.
 const Type* getSubrangeBase(const Type* subrangeType);
 

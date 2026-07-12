@@ -647,6 +647,9 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   auto bridgeUnitFinalNames= std::move(sem.unitFinalNames);
   auto bridgeUnitInitSet   = std::move(sem.unitInitSet);
   auto bridgeUnitFinalSet  = std::move(sem.unitFinalSet);
+  // 5-11b/DG-5-T: retained imported-module ASTs. Injected external symbols'
+  // declNode point into these trees; they must outlive the reset (rule P2).
+  auto bridgeRetainedModuleAsts = std::move(sem.retainedModuleAsts);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimVectors       = std::move(sem.dimVectors);
   auto bridgeDimScales        = std::move(sem.dimScales);
@@ -680,6 +683,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.unitFinalNames= std::move(bridgeUnitFinalNames);
   sem.unitInitSet   = std::move(bridgeUnitInitSet);
   sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
+  sem.retainedModuleAsts = std::move(bridgeRetainedModuleAsts);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimVectors      = std::move(bridgeDimVectors);
   sem.dimScales       = std::move(bridgeDimScales);
