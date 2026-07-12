@@ -1,3 +1,4 @@
 b init
 a init
+A
 ok

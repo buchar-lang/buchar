@@ -3,18 +3,26 @@ module bucle-module {
     entry:
       call void @pascal_strings_init()
       call void @mylib_init()
+      call void @greet()
       %1 = const.cstr "ok"
       %2 = const.i64 2
       %3 = call ptr @pascal_string_from_literal(%1, %2)
       call void @write_cstr(%3)
       call void @write_newline()
+      %4 = op.ptr()
+      %5 = load.i64(%4)
+      call void @write_i64(%5)
       call void @write_newline()
-      %4 = const.i64 1
-      %5 = add.i64 %0, %4
+      %6 = load.i64(%4)
+      %7 = const.i64 1
+      %8 = add.i64 %6, %7
+      store.i64(%4, %8)
+      %9 = load.i64(%4)
+      call void @write_i64(%9)
       call void @write_newline()
       call void @mylib_final()
-      %6 = const.i64 0
-      ret.i32 %6
+      %10 = const.i64 0
+      ret.i32 %10
   }
   func pascal_strings_init(): void {
   }
@@ -29,6 +37,8 @@ module bucle-module {
   func write_cstr(): void {
   }
   func write_newline(): void {
+  }
+  func write_i64(): void {
   }
   func mylib_final(): void {
   }

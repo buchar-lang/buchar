@@ -112,6 +112,115 @@ static void inject_symbol(::bucle::sem::Scope* us,
   us->names[key]    = sym;
 }
 
+// 5-11b Stage 2 (PASCALLI mirror): resolve a named type (record / alias) to its
+// materialised Type* via the injected TypeName symbols — the current unit (`us`)
+// then every already-resolved unit scope (uses resolve DFS-first). Reuses the
+// injected symbols as the interning cache, as in BUCHAR.
+static const ::bucle::sem::Type*
+lookup_named_type(::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                  const std::string& name) {
+  if (name.empty()) return nullptr;
+  const std::string key =
+      ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
+  auto probe = [&](const ::bucle::sem::Scope* scope) -> const ::bucle::sem::Type* {
+    if (!scope) return nullptr;
+    auto it = scope->names.find(key);
+    if (it != scope->names.end() && it->second
+        && it->second->kind == ::bucle::sem::SymbolKind::TypeName)
+      return it->second->declaredType;
+    return nullptr;
+  };
+  if (const auto* t = probe(us)) return t;
+  for (const auto* other : sem.unitScopes)
+    if (const auto* t = probe(other)) return t;
+  return nullptr;
+}
+
+// 5-11b Stage 2 (PASCALLI mirror): recursively materialise a PASCALLI type-spec
+// AST node into an equivalent Type* in the importing Context. A named type
+// (TypeSpecificationItem.tname) resolves to a builtin scalar or, failing that,
+// to a record/alias via lookup_named_type. Returns nullptr for shapes not yet
+// supported cross-unit (arrays/sets/enums/subranges — deferred), so the caller
+// keeps the 5-11a diagnostic for those.
+static const ::bucle::sem::Type*
+materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
+                      ::bucle::sem::Context& sem, ::bucle::sem::Scope* us) {
+  if (!typeNode) return nullptr;
+
+  if (node_is(*typeNode, "TypeSpecificationItemASTNode")) {
+    const ::bucle::sem::Type* t = resolve_external_type(sem, typeNode);
+    if (t && t->kind != ::bucle::sem::TypeKind::Error) return t;
+    std::string tname;
+    typeNode->getFieldStr("tname", tname);
+    return lookup_named_type(sem, us, tname);
+  }
+
+  if (node_is(*typeNode, "PointerTypeASTNode")) {
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    return e ? ::bucle::sem::helpers::createPointerType(sem, e) : nullptr;
+  }
+
+  if (node_is(*typeNode, "RecordTypeSpecificationASTNode")) {
+    // Anonymous inline record: build a Record Type* from its fields.
+    ::bucle::sem::Type* recTy =
+        sem.createType(::bucle::sem::TypeKind::Record, "record");
+    for (const auto* fseq = get_child(*typeNode, "FIELDS"); fseq;
+         fseq = get_child(*fseq, "NEXT")) {
+      const auto* f = get_child(*fseq, "ITEM");
+      if (!f) continue;
+      const std::string fname = get_ident_text(get_child(*f, "IDENT"));
+      if (fname.empty()) continue;
+      const auto* fty = materialize_type_spec(get_child(*f, "TYPE"), sem, us);
+      recTy->fieldNames.push_back(fname);
+      recTy->fieldTypes.push_back(
+          fty ? fty : ::bucle::sem::helpers::ensureBuiltinType(sem, "error"));
+    }
+    return recTy;
+  }
+
+  // Array / Set / Enum / Subrange: not yet materialised cross-unit.
+  return nullptr;
+}
+
+// 5-11b Stage 2 (PASCALLI mirror): materialise one `type Name = <spec>` interface
+// declaration (TypeAliasDeclarationItem) into a Type* and inject it as a TypeName
+// symbol. Two-phase (DG-5-P) for records: register the empty Record shell BEFORE
+// filling fields so a self-referential field resolves to the shell.
+static const ::bucle::sem::Type*
+materialize_named_type(const ::bucle::ast::BaseASTNode* aliasItem,
+                       ::bucle::sem::Scope* us, ::bucle::sem::Context& sem) {
+  if (!aliasItem) return nullptr;
+  const std::string name = get_ident_text(get_child(*aliasItem, "IDENT"));
+  if (name.empty()) return nullptr;
+  if (const auto* existing = lookup_named_type(sem, us, name)) return existing;
+
+  const auto* body = get_child(*aliasItem, "TYPE");
+  if (body && node_is(*body, "RecordTypeSpecificationASTNode")) {
+    ::bucle::sem::Type* recTy =
+        sem.createType(::bucle::sem::TypeKind::Record, name);
+    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
+                  aliasItem, recTy);   // register shell first (two-phase)
+    for (const auto* fseq = get_child(*body, "FIELDS"); fseq;
+         fseq = get_child(*fseq, "NEXT")) {
+      const auto* f = get_child(*fseq, "ITEM");
+      if (!f) continue;
+      const std::string fname = get_ident_text(get_child(*f, "IDENT"));
+      if (fname.empty()) continue;
+      const auto* fty = materialize_type_spec(get_child(*f, "TYPE"), sem, us);
+      recTy->fieldNames.push_back(fname);
+      recTy->fieldTypes.push_back(
+          fty ? fty : ::bucle::sem::helpers::ensureBuiltinType(sem, "error"));
+    }
+    return recTy;
+  }
+
+  const auto* aliasTy = materialize_type_spec(body, sem, us);
+  if (aliasTy)
+    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
+                  aliasItem, aliasTy);
+  return aliasTy;
+}
+
 // 5-11a: classifies whether `typeNode` is a *composite* (non-scalar) type spec
 // whose equivalent Type* cannot yet be materialized in the importing context
 // (each sem::Context owns its own Type instances; cross-context composite
@@ -155,6 +264,21 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                                     ::bucle::sem::Scope* us,
                                     ::bucle::sem::Context& sem,
                                     const std::string& unitName) {
+  // 5-11b Stage 2 (PASCALLI mirror): pre-materialise this unit's interface
+  // `type` declarations (records / aliases, in declaration order) and inject
+  // them as TypeName symbols, so function-return types and cross-unit importers
+  // can resolve references to these named types.
+  for (const auto* cur = declHead; cur; cur = get_child(*cur, "NEXT")) {
+    const auto* item = get_child(*cur, "ITEM");
+    if (item && node_is(*item, "TypeAliasDeclarationBlockASTNode")) {
+      for (const auto* tc = get_child(*item, "ALIASES"); tc; tc = get_child(*tc, "NEXT")) {
+        const auto* ti = get_child(*tc, "ITEM");
+        if (ti && node_is(*ti, "TypeAliasDeclarationItemASTNode"))
+          materialize_named_type(ti, us, sem);
+      }
+    }
+  }
+
   for (const auto* cur = declHead; cur; ) {
     const auto* item = get_child(*cur, "ITEM");
     const auto* next = get_child(*cur, "NEXT");
@@ -168,7 +292,12 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
         const std::string name = get_ident_text(get_child(*item, "IDENT"));
         const auto* retType = get_child(*item, "RETURNTYPE");
         if (!name.empty()) {
-          if (is_composite_type_spec(retType, sem))
+          // 5-11b Stage 1/2: materialise the return type (scalar or a record /
+          // named type). A still-unmaterialisable composite (array/set) keeps the
+          // 5-11a diagnostic.
+          if (const ::bucle::sem::Type* mat = materialize_type_spec(retType, sem, us))
+            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, mat);
+          else if (is_composite_type_spec(retType, sem))
             diagnose_nonscalar_export(sem, unitName, "function", name);
           else
             inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item,
@@ -213,17 +342,10 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
           cc = cnxt;
         }
 
-      } else if (node_is(*item, "TypeAliasDeclarationBlockASTNode")) {
-        for (const auto* tc = get_child(*item, "ALIASES"); tc; ) {
-          const auto* ti   = get_child(*tc, "ITEM");
-          const auto* tnxt = get_child(*tc, "NEXT");
-          if (ti && node_is(*ti, "TypeAliasDeclarationItemASTNode")) {
-            const std::string name = get_ident_text(get_child(*ti, "IDENT"));
-            if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName, ti);
-          }
-          tc = tnxt;
-        }
       }
+      // TypeAliasDeclarationBlockASTNode is materialised in the Stage-2 pre-pass
+      // above (records/aliases → TypeName symbols with a real declaredType), so
+      // it is intentionally not re-handled here.
     }
     cur = next;
   }
@@ -316,6 +438,14 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
                                 ::bucle::passes::ASTPassContext& ctx) {
   if (!ctx.sem) return true;
   auto& sem = *ctx.sem;
+
+  // PASCALLI is case-insensitive. `sem.identifiersCaseSensitive` is populated as
+  // post-pass metadata, so at this bridge-pass point it may still hold the `true`
+  // default — which would make inject_symbol key imported symbols case-preserved
+  // while resolve-time lookups canonicalise with the (false) package policy,
+  // so every uppercase cross-unit import (function / var / type) would silently
+  // fail to resolve. Pin the correct policy before injecting any symbol.
+  sem.identifiersCaseSensitive = false;
 
   const auto* usesNode = get_child(root, "USES");
   if (!usesNode) return true;

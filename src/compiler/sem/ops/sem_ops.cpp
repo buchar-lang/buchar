@@ -169,11 +169,27 @@ void impl_sem_set_type_from_scalar_field(SemOpState& s, const std::string& field
   }
   const std::string key = canonicalize_name(typeName, s.package.namePolicy.caseSensitive);
   helpers::setBuiltinType(s.sem, s.currentNode, key);
-  // Fall back to scope lookup for user-defined type aliases
+  // Fall back to scope lookup for user-defined type aliases.
   auto tyIt = s.sem.resolvedType.find(s.currentNode);
   if (tyIt != s.sem.resolvedType.end() && tyIt->second &&
-      tyIt->second->kind == TypeKind::Error && s.enclosingScope) {
-    const Symbol* sym = helpers::lookupSymbol(s.enclosingScope, typeName, s.package);
+      tyIt->second->kind == TypeKind::Error) {
+    const Symbol* sym = s.enclosingScope
+        ? helpers::lookupSymbol(s.enclosingScope, typeName, s.package) : nullptr;
+    // 5-11b: the type name may be *imported* — a TypeName symbol injected into a
+    // unit scope by module/unit resolution, which is not on the enclosing-scope
+    // parent chain (mirrors bindIdentifier's unit-scope fallback).
+    if (!sym || sym->kind != SymbolKind::TypeName || !sym->declaredType) {
+      for (const Scope* us : s.sem.unitScopes) {
+        if (!us) continue;
+        auto it = us->names.find(key);
+        if (it != us->names.end() && it->second
+            && it->second->kind == SymbolKind::TypeName
+            && it->second->declaredType) {
+          sym = it->second;
+          break;
+        }
+      }
+    }
     if (sym && sym->kind == SymbolKind::TypeName && sym->declaredType)
       s.sem.resolvedType[s.currentNode] = sym->declaredType;
   }

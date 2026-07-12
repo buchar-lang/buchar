@@ -4,6 +4,7 @@ module bucle-module {
       call void @pascal_strings_init()
       call void @b_init()
       call void @a_init()
+      call void @aproc()
       %1 = const.cstr "ok"
       %2 = const.i64 2
       %3 = call ptr @pascal_string_from_literal(%1, %2)
