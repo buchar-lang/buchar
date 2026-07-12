@@ -1,0 +1,4 @@
+module store;
+
+var data: list[int] = list[int](10, 20, 30);
+var tags: set[int] = set[int](1, 2, 3, 4);

@@ -389,14 +389,14 @@ static void call_unit_lifecycle_fns(Context& C,
 // `<module>_init`, before the user's own initialization body — DECLS order
 // guarantees every value declaration precedes any init/final block (enforced
 // by validate_module_structure's stage check), so plain declaration order is
-// also construction order. ARC-managed (string) globals are *always*
-// deferred this way and additionally released once in `<module>_final`
-// (`isString` gates the epilogue release).
+// also construction order. ARC-owning heap-pointer globals (string / list / set)
+// are *always* deferred this way and additionally released once in
+// `<module>_final` (`isArcPtr` gates the epilogue arc_release).
 struct DeferredGlobalInit {
   ::bucle::bir::Global* global = nullptr;
   ::bucle::bir::Type* birType = nullptr;
   const ::bucle::ast::BaseASTNode* valueNode = nullptr;
-  bool isString = false;
+  bool isArcPtr = false;
   // FS-6 / DG-FS6-C: when set, the deferred init is a fixed-string checked init
   // (length + payload + terminator) into the global's inline storage rather than
   // a scalar store. Used for non-literal initializers that cannot be folded.
@@ -429,13 +429,23 @@ static void lower_module_program(
   predeclare_external_function_stubs(C);
 
   std::vector<DeferredGlobalInit> deferredInits;
+  // Whether this module created at least one global. The importer emits
+  // `<module>_init`/`_final` calls whenever the module has a value declaration
+  // (validate_module_structure widened unitInit/FinalSet), but that set is only
+  // populated during *import* resolution — it is empty when the module is
+  // compiled standalone as a unit, so gating synthesis on it alone left the
+  // lifecycle functions undefined (link error). Gate on this flag too.
+  bool anyGlobalCreated = false;
 
   // Classify a module-level value declaration's resolved type for global
   // storage purposes: 0 = scalar (data-section foldable candidate),
-  // 1 = string (always ARC-managed — runtime construction + release),
-  // -1 = unsupported (composite/aggregate types are out of scope for 5-1b;
-  // sharing those across modules needs layout/ARC infrastructure this phase
-  // does not build).
+  // 1 = ARC-pointer collection (string / list / set — a single owning heap
+  // pointer: runtime construction in `<module>_init` + arc_release in
+  // `<module>_final`; 5-11b Stage 1b adds list/set to the string case),
+  // 2 = fixed-string inline storage,
+  // -1 = unsupported (value-composite globals — static array / tuple / record /
+  // dynarray — are Stage 1b-2; their inline/default-alloc storage is not yet
+  // built).
   std::function<int(const ::bucle::sem::Type*)> classify =
       [&](const ::bucle::sem::Type* semType) -> int {
     if (!semType) return -1;
@@ -451,7 +461,9 @@ static void lower_module_program(
       case ::bucle::sem::TypeKind::Enum:
         return 0;
       case ::bucle::sem::TypeKind::String:
-        return 1;
+      case ::bucle::sem::TypeKind::List:      // 5-11b Stage 1b: ARC-owning heap
+      case ::bucle::sem::TypeKind::HashSet:   // pointer — same construct+release
+        return 1;                             // path as a string global
       case ::bucle::sem::TypeKind::FixedString:
         return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
       case ::bucle::sem::TypeKind::Subrange:
@@ -504,13 +516,14 @@ static void lower_module_program(
     if (cls < 0) {
       set_lower_error(C, declNode,
           "module '" + moduleName + "': global '" + sym->name +
-          "' has a type that is not yet supported for cross-module storage "
-          "(phase 5-1b supports scalar and string values only)");
+          "' has a value-composite type (static array / tuple / record / "
+          "dynarray) that is not yet supported for cross-module storage "
+          "(5-11b Stage 1b supports scalar, string, list, and set globals)");
       return;
     }
 
     ::bucle::bir::Type* birType = sem_to_bir(C, semType);
-    const bool isString = (cls == 1);
+    const bool isArcPtr = (cls == 1);
     const bool isFixed  = (cls == 2);
 
     // PU-B: look up source unit scale factor for this declaration node.
@@ -522,7 +535,7 @@ static void lower_module_program(
     }
 
     ::bucle::bir::GlobalInit init;
-    bool folded = !isString && !isFixed && fold_const_init(valueNode, birType, init);
+    bool folded = !isArcPtr && !isFixed && fold_const_init(valueNode, birType, init);
     if (folded && srcScale != 1.0) {
       using GK = ::bucle::bir::GlobalInitKind;
       if (init.kind == GK::F64) init.f64Value *= srcScale;
@@ -548,11 +561,12 @@ static void lower_module_program(
     ::bucle::bir::Global& global =
         C.B.createGlobal(sym->name, birType, !sym->isMutable && folded, init);
     C.symToGlobal[sym] = &global;
+    anyGlobalCreated = true;
     if (is_exported_name(sym->name))
       C.M.exportedGlobals.insert(sym->name);
 
     if (!folded)
-      deferredInits.push_back({&global, birType, valueNode, isString,
+      deferredInits.push_back({&global, birType, valueNode, isArcPtr,
                                isFixed ? semType : nullptr, srcScale});
   };
 
@@ -585,11 +599,13 @@ static void lower_module_program(
     }
   };
 
-  // Emit ARC releases at the end of `<module>_final` for every ARC-managed
-  // (string) global — symmetric with the construction in `<module>_init`.
+  // Emit ARC releases at the end of `<module>_final` for every ARC-owning
+  // heap-pointer global (string / list / set) — symmetric with the construction
+  // in `<module>_init`. A single arc_release drops the owning reference; the
+  // ARC finaliser frees the collection's buffer and any element ARC leaves.
   auto emit_deferred_releases = [&]() {
     for (const auto& d : deferredInits) {
-      if (!d.isString) continue;
+      if (!d.isArcPtr) continue;
       ValueId ptr = C.B.global_addr(d.global->name, C.B.typePtr(d.birType));
       C.B.arc_release(C.B.load_ty(d.birType, ptr));
     }
@@ -713,13 +729,15 @@ static void lower_module_program(
   // 'initialization:'/'finalization:' blocks (validate_module_structure
   // already widened unitInitSet/unitFinalSet to cover this — Decision 3 = A).
   // Synthesize empty section functions when no explicit block supplied one.
-  if (!initEmitted && C.S && C.S->unitInitSet.count(moduleName)) {
+  if (!initEmitted &&
+      (anyGlobalCreated || (C.S && C.S->unitInitSet.count(moduleName)))) {
     C.M.exportedFunctions.insert(moduleName + "_init");
     const std::function<void()> prelude =
         deferredInits.empty() ? std::function<void()>{} : emit_deferred_inits;
     lower_section_fn(moduleName + "_init", nullptr, prelude, {});
   }
-  if (!finalEmitted && C.S && C.S->unitFinalSet.count(moduleName)) {
+  if (!finalEmitted &&
+      (anyGlobalCreated || (C.S && C.S->unitFinalSet.count(moduleName)))) {
     C.M.exportedFunctions.insert(moduleName + "_final");
     const std::function<void()> epilogue =
         deferredInits.empty() ? std::function<void()>{} : emit_deferred_releases;

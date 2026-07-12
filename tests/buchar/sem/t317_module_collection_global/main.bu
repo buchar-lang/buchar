@@ -1,0 +1,8 @@
+import store;
+
+print(data.len);
+print(tags.len);
+var mine: list[int] = data;
+mine.append(99);
+print(mine.len);
+print(data.len);

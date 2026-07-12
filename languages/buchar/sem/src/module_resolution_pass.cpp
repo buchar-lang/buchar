@@ -255,6 +255,10 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     case K::Byte: case K::Shortint: case K::Word: case K::Longword:
     case K::Enum: case K::String: case K::FixedString:
       return true;
+    // 5-11b Stage 1b: ARC-owning heap-pointer collections cross as globals
+    // (module constructs in _init, releases in _final; importer read/borrows).
+    case K::List: case K::HashSet:
+      return true;
     case K::Subrange:
       return is_global_storable(t->subrangeBase);
     default:
