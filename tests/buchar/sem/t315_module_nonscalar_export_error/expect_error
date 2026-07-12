@@ -1,8 +1,10 @@
-5-11b: ARC-collection globals (list/set) now cross a module boundary (see t317),
-but *value-composite* globals (tuple / static array / record / dynarray) still
-lack cross-module storage lowering (Stage 1b-2), so `var pair: tuple[int, int]`
-is gated in sem (is_global_storable), earlier and parity-clean:
-  module 'store': exported global 'pair' has an aggregate/collection type;
-  cross-module storage of composite globals is not yet supported (only scalar
-  and string globals) — expose it through a function returning the value instead.
+5-11b: scalar, string, list/set (Stage 1b-1), and POD value-composite globals —
+static array / tuple / record with no ARC leaf (Stage 1b-2, see t317/t318) —
+now cross a module boundary. An aggregate that *owns* ARC references
+(`tuple[string, int]` — a string leaf), or a dynarray, still lacks cross-module
+storage lowering, so it is gated in sem (is_global_storable), earlier and
+parity-clean:
+  module 'store': exported global 'labeled' has a type whose cross-module
+  storage is not yet supported (an aggregate owning string/collection leaves,
+  or a dynarray) — expose it through a function returning the value instead.
 The scalar export (`let scale: int`) still resolves. Hardcoded == dynamic.

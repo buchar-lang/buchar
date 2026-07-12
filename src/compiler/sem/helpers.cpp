@@ -757,6 +757,8 @@ Type* ensureStaticArrayType(Context& sem,
         && t->arrayDims == dims)
       return t.get();
   }
+  // Name matches the in-file resolver's `shapeName` ("array<elem>[d0,d1]") so
+  // BUCHAR's name-based type-compatibility check treats them as equivalent.
   std::string name = "array<" + (elementType ? elementType->name : "") + ">[";
   for (std::size_t i = 0; i < dims.size(); ++i) {
     if (i) name += ",";
@@ -766,6 +768,11 @@ Type* ensureStaticArrayType(Context& sem,
   auto* t = sem.createType(TypeKind::StaticArray, name);
   t->params.push_back(elementType);
   t->arrayDims = dims;
+  // arraySize = product of all dimensions (the lowering reads this to size the
+  // buffer; a zero value would under-allocate to a single element).
+  long long total = 1;
+  for (long long d : dims) total *= d;
+  t->arraySize = total;
   return t;
 }
 
@@ -774,13 +781,9 @@ Type* ensureTupleType(Context& sem, const std::vector<const Type*>& elementTypes
     if (t && t->kind == TypeKind::Tuple && t->params == elementTypes)
       return t.get();
   }
-  std::string name = "tuple<";
-  for (std::size_t i = 0; i < elementTypes.size(); ++i) {
-    if (i) name += ",";
-    name += elementTypes[i] ? elementTypes[i]->name : "";
-  }
-  name += ">";
-  auto* t = sem.createType(TypeKind::Tuple, name);
+  // Named "tuple" to match the in-file resolver (BUCHAR's type-compatibility
+  // check compares by name then params; the params disambiguate element types).
+  auto* t = sem.createType(TypeKind::Tuple, "tuple");
   t->params = elementTypes;
   return t;
 }

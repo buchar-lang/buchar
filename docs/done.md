@@ -1,5 +1,80 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/5-11b Stage 2 — Named types & records cross-module
+
+**Commit:** (pending, 2026-07-12)
+
+Unlocks user-defined **record types** across a module boundary: a module declares
+`type Point = record: x: int = 0; y: int = 0; ::` and exports a `Point` global; importers
+reconstruct the `Point` `Type*`, resolve `var p: Point`, read `p.x`/`p.y`, with correct
+values (t319: 3/4, both modes). No grammar change was needed — `<top_decl>` already admits
+`<type_decl>`; the blocker was purely sem.
+
+**Module-level type decls.** `is_module_level_declaration` (module_resolution_pass.cpp) now
+accepts `TypeDeclASTNode`, so `validate_module_structure` permits a record/alias at module
+scope.
+
+**Named-type materialisation (DG-5-O = O-C, DG-5-P = P-A).** New `materialize_named_type`
+two-phase-materialises each module `type` decl: create the empty `Record` shell, inject it as
+a `TypeName` symbol into the unit scope *before* filling fields (so a self-referential field
+resolves to the shell), then materialise each field type via `materialize_type_spec`. A
+pre-pass over the module decls runs this in declaration order before value/function extraction.
+`materialize_type_spec` resolves a non-builtin named type through new `lookup_named_type`, which
+reuses the injected `TypeName` symbols as the interning cache (searching the current `us` then
+prior unit scopes — imports resolve DFS-first, so cross-module types are present). Aliases
+(`type T = <spec>`) forward to the aliased type.
+
+**Importer type-annotation resolution.** BUCHAR resolves a bare type-name annotation via the
+dimension path; the local record-type shortcut walked only the owning-scope parent chain. Added
+a **unit-scope fallback** (`json_hooks.cpp`) so `var p: Point` finds an *imported* record's
+`TypeName` symbol before falling through to "unknown dimension".
+
+**Record global init fix.** The value-composite deferred init now mirrors the local value-decl
+path exactly — `lowerExprCallback(valueNode)` *then* `impl_copy_aggregate` (a record construct
+exposes an address; without the prior lowering it copied nothing → a zero record), else store
+the SSA struct value (tuple literal).
+
+**Tests.** t319_module_record_global (record type + global cross-module; importer field access;
+hardcoded == dynamic). Full run_compile.py / run_sem.py / check_regen_idempotence.py green.
+
+**Pre-existing BUCHAR record-lowering gaps (in-file, orthogonal — recorded in `docs/todo.md`):**
+record **by-value function return** emits `ret void` (IR-verify failure), and **nested
+record-in-record** field access (`o.a.v`) fails in-file. So cross-module record *function
+returns* and nested record fields wait on those; record composition still materialises correctly
+(a top-level field like `o.n` reads fine).
+
+## BUCHAR/5-11b Stage 1b-2 — POD value-composite module globals
+
+**Commit:** (pending, 2026-07-12)
+
+Extends cross-module variable export to **value composites**: a module can now export a
+`array[T,n]` or POD `tuple[…]` global and importers read it. `module store; var grid:
+array[int,3] = [10,20,30]; var pair: tuple[int,int] = (7,42)` → importer `grid[0]`=10,
+`grid[2]`=30, `a,b = pair`→7,42. Full hardcoded == dynamic.
+
+**Storage** (`lower_module_program`). `classify` returns a value-composite class (3) for
+`StaticArray`/`Tuple`/`Record` when `!transitivelyOwnsArc`. The global is created with the
+**inline** aggregate BIR type via `sem_to_bir_inline` — the trap: plain `sem_to_bir` decays a
+top-level static array to a bare `ptr`, so the global was sized at 8 bytes and
+`store_static_array_literal`'s 3×i64 writes overflowed into the adjacent global (observed as a
+neighbour reading a wrong value). The deferred init dispatches: static array →
+`store_static_array_literal`; address aggregate (record construct / tuple from id/call) →
+`impl_copy_aggregate`; tuple *literal* (an SSA struct value that `impl_copy_aggregate` declines)
+→ falls through to `store_ty`. POD leaves only, so no `<module>_final` release. `is_global_storable`
+(sem gate) mirrors `classify`.
+
+**Builder fixes** (`src/compiler/sem/helpers.cpp`). BUCHAR's `buchar_types_compatible` compares
+by type **name** then params, so the materialized composite must name-match the in-file resolver:
+`ensureTupleType` now names it `"tuple"` (was `"tuple<…>"`), and `ensureStaticArrayType` sets
+`arraySize` = product of dims (the lowering reads it to size the buffer; 0 under-allocates).
+
+**Tests.** t318_module_value_composite_global (static-array + tuple globals; hardcoded == dynamic,
+prints 10/30/7/42). t315 repointed to a still-gated ARC-leaf aggregate global (`tuple[string,int]`).
+
+**Still gated (recorded in `docs/todo.md`):** ARC-leaf aggregate globals (need a destroy-at-final
+witness), dynarray globals (ARC pointer + default-alloc), record globals (blocked on module-level
+`type` grammar, Stage 2). Full run_compile.py / run_sem.py / check_regen_idempotence.py green.
+
 ## BUCHAR/5-11b Stage 1b-1 — ARC-collection module globals (export variables)
 
 **Commit:** (pending, 2026-07-12)

@@ -172,22 +172,50 @@ bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out) {
   return true;
 }
 
-// 5-11b Stage 1 walker: recursively materialise a BUCHAR type-spec AST node into
-// an equivalent Type* in this (importing) Context via the shared Tier-A builders
-// (DG-5-O = O-C). Returns nullptr for shapes not yet supported cross-module
-// (named/record types = Stage 2, quantity, non-literal dims) — the caller then
-// keeps the 5-11a diagnostic. Interning in the builders guarantees one canonical
-// Type* per shape, so nested element pointers compare equal.
+// 5-11b Stage 2: resolve a named type (record / alias) to its materialised Type*
+// by consulting the injected TypeName symbols — first the module currently being
+// extracted (`us`), then every already-resolved unit scope (imports resolve DFS-
+// first, so a cross-module type is present). Reusing the injected symbols as the
+// interning cache avoids a separate side table.
+const ::bucle::sem::Type*
+lookup_named_type(::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                  const std::string& name) {
+  if (name.empty()) return nullptr;
+  const std::string key =
+      ::bucle::sem::canonicalize_name(name, sem.identifiersCaseSensitive);
+  auto probe = [&](const ::bucle::sem::Scope* scope) -> const ::bucle::sem::Type* {
+    if (!scope) return nullptr;
+    auto it = scope->names.find(key);
+    if (it != scope->names.end() && it->second
+        && it->second->kind == ::bucle::sem::SymbolKind::TypeName)
+      return it->second->declaredType;
+    return nullptr;
+  };
+  if (const auto* t = probe(us)) return t;
+  for (const auto* other : sem.unitScopes)
+    if (const auto* t = probe(other)) return t;
+  return nullptr;
+}
+
+// 5-11b walker: recursively materialise a BUCHAR type-spec AST node into an
+// equivalent Type* in this (importing) Context via the shared Tier-A builders
+// (DG-5-O = O-C). A non-builtin named type resolves through lookup_named_type
+// (Stage 2). Returns nullptr for shapes not yet supported cross-module (quantity,
+// non-literal dims, unknown names) — the caller then keeps the 5-11a diagnostic.
 const ::bucle::sem::Type*
 materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
-                      ::bucle::sem::Context& sem) {
+                      ::bucle::sem::Context& sem,
+                      ::bucle::sem::Scope* us) {
   if (!typeNode) return nullptr;
 
   if (node_is(*typeNode, "PrimitiveTypeASTNode")) {
     const ::bucle::sem::Type* t = resolve_external_type(sem, typeNode);
-    // Non-builtin named types (record/enum/alias) resolve to Error here — those
-    // are Stage 2 (named-type materialisation), unsupported for now.
-    return (t && t->kind != ::bucle::sem::TypeKind::Error) ? t : nullptr;
+    if (t && t->kind != ::bucle::sem::TypeKind::Error) return t;
+    // A non-builtin name may be a record/alias declared in this or an imported
+    // module — resolve via the injected TypeName symbols (Stage 2).
+    std::string tname;
+    typeNode->getFieldStr("name", tname);
+    return lookup_named_type(sem, us, tname);
   }
 
   if (node_is(*typeNode, "FixedStringTypeASTNode")) {
@@ -197,21 +225,21 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
   }
 
   if (node_is(*typeNode, "ListTypeASTNode")) {
-    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     return e ? ::bucle::sem::helpers::ensureListType(sem, e) : nullptr;
   }
   if (node_is(*typeNode, "SetTypeASTNode")) {
-    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     return e ? ::bucle::sem::helpers::ensureHashSetType(sem, e) : nullptr;
   }
   if (node_is(*typeNode, "ViewTypeASTNode")) {
-    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     return e ? ::bucle::sem::helpers::ensureViewType(sem, e) : nullptr;
   }
 
   if (node_is(*typeNode, "DynArrayTypeASTNode") ||
       node_is(*typeNode, "StaticArrayTypeASTNode")) {
-    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem);
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     if (!e) return nullptr;
     std::vector<long long> dims;
     for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
@@ -228,7 +256,7 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
   if (node_is(*typeNode, "TupleTypeASTNode")) {
     std::vector<const ::bucle::sem::Type*> elems;
     for (const auto* c = get_child(*typeNode, "ELEMENTS"); c; c = get_child(*c, "NEXT")) {
-      const auto* e = materialize_type_spec(get_child(*c, "ITEM"), sem);
+      const auto* e = materialize_type_spec(get_child(*c, "ITEM"), sem, us);
       if (!e) return nullptr;
       elems.push_back(e);
     }
@@ -238,6 +266,47 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
 
   // QuantityType / QuantityArrayType and anything else: not yet supported.
   return nullptr;
+}
+
+// 5-11b Stage 2: materialise a module-level `type Name = record: … ::` (or a
+// type alias) into an equivalent Type* in the importing Context and inject it as
+// a TypeName symbol so value/function decls (and cross-module importers) resolve
+// it. Two-phase (DG-5-P): the empty Record shell is created and registered
+// BEFORE its fields are filled, so a self-referential field resolves to the
+// shell. Field types materialise via materialize_type_spec, which resolves
+// references to earlier-declared / imported types through the injected symbols
+// (declaration-order; a forward reference to a later type stays Error for now).
+const ::bucle::sem::Type*
+materialize_named_type(const ::bucle::ast::BaseASTNode* typeDeclNode,
+                       ::bucle::sem::Scope* us, ::bucle::sem::Context& sem) {
+  if (!typeDeclNode) return nullptr;
+  const std::string name = get_ident_text(get_child(*typeDeclNode, "NAME"));
+  if (name.empty()) return nullptr;
+  if (const auto* existing = lookup_named_type(sem, us, name)) return existing;
+
+  const auto* body = get_child(*typeDeclNode, "BODY");
+  if (body && node_is(*body, "RecordTypeBodyASTNode")) {
+    ::bucle::sem::Type* recTy =
+        sem.createType(::bucle::sem::TypeKind::Record, name);
+    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
+                  typeDeclNode, recTy);   // register the shell (two-phase)
+    for (const auto* f = get_child(*body, "FIELDS"); f; f = get_child(*f, "NEXT")) {
+      const std::string fname = get_ident_text(get_child(*f, "NAME"));
+      if (fname.empty()) continue;
+      const auto* fty = materialize_type_spec(get_child(*f, "TYPE"), sem, us);
+      recTy->fieldNames.push_back(fname);
+      recTy->fieldTypes.push_back(
+          fty ? fty : ::bucle::sem::helpers::ensureBuiltinType(sem, "error"));
+    }
+    return recTy;
+  }
+
+  // Type alias: materialise the aliased type and register it under the name.
+  const auto* aliasTy = materialize_type_spec(body, sem, us);
+  if (aliasTy)
+    inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
+                  typeDeclNode, aliasTy);
+  return aliasTy;
 }
 
 // Whether a materialised type can back a cross-module *global variable* under
@@ -255,10 +324,15 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     case K::Byte: case K::Shortint: case K::Word: case K::Longword:
     case K::Enum: case K::String: case K::FixedString:
       return true;
-    // 5-11b Stage 1b: ARC-owning heap-pointer collections cross as globals
+    // 5-11b Stage 1b-1: ARC-owning heap-pointer collections cross as globals
     // (module constructs in _init, releases in _final; importer read/borrows).
     case K::List: case K::HashSet:
       return true;
+    // 5-11b Stage 1b-2: POD value composites (static array / tuple / record with
+    // no ARC leaf) get inline global storage. ARC-leaf aggregates are still gated
+    // (they need a destroy-at-final witness) — mirror lower_module_program.classify.
+    case K::StaticArray: case K::Tuple: case K::Record:
+      return !::bucle::sem::helpers::transitivelyOwnsArc(t);
     case K::Subrange:
       return is_global_storable(t->subrangeBase);
     default:
@@ -271,9 +345,9 @@ void diagnose_nonstorable_global(::bucle::sem::Context& sem,
                                  const std::string& symName) {
   sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported global '" + symName +
-      "' has an aggregate/collection type; cross-module storage of composite "
-      "globals is not yet supported (only scalar and string globals) — expose "
-      "it through a function returning the value instead"});
+      "' has a type whose cross-module storage is not yet supported (an "
+      "aggregate owning string/collection leaves, or a dynarray) — expose it "
+      "through a function returning the value instead"});
 }
 
 // 5-11b: materialise an exported symbol's declared type and inject it. Composite
@@ -286,7 +360,7 @@ void inject_export(::bucle::sem::Scope* us, ::bucle::sem::Context& sem,
                    ::bucle::sem::SymbolKind kind,
                    const ::bucle::ast::BaseASTNode* declNode,
                    const ::bucle::ast::BaseASTNode* typeNode) {
-  if (const ::bucle::sem::Type* mat = materialize_type_spec(typeNode, sem)) {
+  if (const ::bucle::sem::Type* mat = materialize_type_spec(typeNode, sem, us)) {
     if (kind == ::bucle::sem::SymbolKind::Variable && !is_global_storable(mat)) {
       diagnose_nonstorable_global(sem, moduleName, name);
       return;
@@ -327,7 +401,8 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "LetValueDeclASTNode")     ||
          node_is(n, "VarValueDeclASTNode")     ||
          node_is(n, "LetSymbolicDeclASTNode")  ||
-         node_is(n, "GroupedValueDeclASTNode");
+         node_is(n, "GroupedValueDeclASTNode") ||
+         node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
 
 // Enforces the strict module-file shape (decision gate, confirmed 2026-06-07):
@@ -463,6 +538,16 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                              ::bucle::sem::Scope* us,
                              ::bucle::sem::Context& sem,
                              const std::string& moduleName) {
+  // 5-11b Stage 2: pre-materialise this module's record / alias type declarations
+  // (in declaration order) and inject them as TypeName symbols, so the value and
+  // function declarations processed below — and cross-module importers — can
+  // resolve references to these named types.
+  for (const auto* cur = declHead; cur; cur = get_child(*cur, "NEXT")) {
+    const auto* item = get_child(*cur, "ITEM");
+    if (item && node_is(*item, "TypeDeclASTNode"))
+      materialize_named_type(item, us, sem);
+  }
+
   for (const auto* cur = declHead; cur; ) {
     const auto* item = get_child(*cur, "ITEM");
     const auto* next = get_child(*cur, "NEXT");

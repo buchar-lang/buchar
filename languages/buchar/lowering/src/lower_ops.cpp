@@ -27,6 +27,15 @@ using namespace bucle::bir;
 
 namespace bucle::langs::buchar::lowering::ops {
 
+// Forward-declared in the enclosing named namespace (definition below) so the
+// anonymous-namespace module lowering (lower_module_program's value-composite
+// global init, 5-11b Stage 1b-2) can reach it as well as the later value-decl
+// paths. Enclosing-namespace names are visible inside the nested anonymous
+// namespace.
+static void store_static_array_literal(Context& C, ValueId basePtr,
+                                       const ::bucle::sem::Type* arrSemTy,
+                                       const ::bucle::ast::BaseASTNode* litNode);
+
 namespace {
 
 static const ::bucle::ast::BaseASTNode* child_field(
@@ -402,6 +411,11 @@ struct DeferredGlobalInit {
   // a scalar store. Used for non-literal initializers that cannot be folded.
   const ::bucle::sem::Type* fixedSemTy = nullptr;
   double sourceUnitScale = 1.0;
+  // 5-11b Stage 1b-2: when set, the deferred init constructs a value-composite
+  // (static array via store_static_array_literal; tuple/record via
+  // impl_copy_aggregate) into the global's inline storage. POD leaves only, so
+  // no release is emitted in `<module>_final`.
+  const ::bucle::sem::Type* aggregateSemTy = nullptr;
 };
 
 // Lower a `module Name;` file: the program never gets a `main`. The BIR
@@ -466,6 +480,15 @@ static void lower_module_program(
         return 1;                             // path as a string global
       case ::bucle::sem::TypeKind::FixedString:
         return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
+      // 5-11b Stage 1b-2: value-composite (address-only) globals — static array,
+      // tuple, record — get inline global storage populated by a deferred init
+      // (store_static_array_literal / impl_copy_aggregate). Only the POD case
+      // (no ARC leaf) is supported here: no release is needed. Aggregates that
+      // transitively own ARC are still gated (need a destroy-at-final witness).
+      case ::bucle::sem::TypeKind::StaticArray:
+      case ::bucle::sem::TypeKind::Tuple:
+      case ::bucle::sem::TypeKind::Record:
+        return ::bucle::sem::helpers::transitivelyOwnsArc(semType) ? -1 : 3;
       case ::bucle::sem::TypeKind::Subrange:
         return classify(semType->subrangeBase);
       default:
@@ -522,9 +545,15 @@ static void lower_module_program(
       return;
     }
 
-    ::bucle::bir::Type* birType = sem_to_bir(C, semType);
-    const bool isArcPtr = (cls == 1);
-    const bool isFixed  = (cls == 2);
+    const bool isArcPtr        = (cls == 1);
+    const bool isFixed         = (cls == 2);
+    const bool isValueComposite = (cls == 3);
+    // A value-composite global needs its *inline* aggregate BIR type: sem_to_bir
+    // decays a top-level static array to a bare pointer, which would under-size
+    // the global storage and let store_static_array_literal overflow into the
+    // next global. sem_to_bir_inline preserves the full [N x elem] / struct type.
+    ::bucle::bir::Type* birType =
+        isValueComposite ? sem_to_bir_inline(C, semType) : sem_to_bir(C, semType);
 
     // PU-B: look up source unit scale factor for this declaration node.
     double srcScale = 1.0;
@@ -535,7 +564,8 @@ static void lower_module_program(
     }
 
     ::bucle::bir::GlobalInit init;
-    bool folded = !isArcPtr && !isFixed && fold_const_init(valueNode, birType, init);
+    bool folded = !isArcPtr && !isFixed && !isValueComposite
+               && fold_const_init(valueNode, birType, init);
     if (folded && srcScale != 1.0) {
       using GK = ::bucle::bir::GlobalInitKind;
       if (init.kind == GK::F64) init.f64Value *= srcScale;
@@ -567,7 +597,8 @@ static void lower_module_program(
 
     if (!folded)
       deferredInits.push_back({&global, birType, valueNode, isArcPtr,
-                               isFixed ? semType : nullptr, srcScale});
+                               isFixed ? semType : nullptr, srcScale,
+                               isValueComposite ? semType : nullptr});
   };
 
   // Emit deferred-init thunks at the top of `<module>_init` — global_addr
@@ -584,6 +615,26 @@ static void lower_module_program(
             C, ptr, d.fixedSemTy, d.valueNode,
             "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
             "buchar_fixed_string_from_arc");
+        continue;
+      }
+      // 5-11b Stage 1b-2: a value-composite (POD static array / tuple / record)
+      // global is constructed directly into its inline storage — mirroring the
+      // local value-decl path: a static-array literal stores element-by-element;
+      // otherwise lower the initializer first, then bulk-copy from its address
+      // (record construct / aggregate rvalue) via impl_copy_aggregate, or store
+      // the SSA struct value directly (a tuple literal, which it declines).
+      if (d.aggregateSemTy) {
+        if (d.aggregateSemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+          store_static_array_literal(C, ptr, d.aggregateSemTy, d.valueNode);
+          continue;
+        }
+        if (d.valueNode && C.lowerExprCallback) C.lowerExprCallback(d.valueNode);
+        if (!::bucle::lower::ops::impl_copy_aggregate(C, d.aggregateSemTy, ptr,
+                                                      d.valueNode)) {
+          auto vit = C.val.find(d.valueNode);
+          if (vit != C.val.end() && vit->second != kNoValue)
+            C.B.store_ty(d.birType, ptr, vit->second);
+        }
         continue;
       }
       C.lowerExprCallback(d.valueNode);

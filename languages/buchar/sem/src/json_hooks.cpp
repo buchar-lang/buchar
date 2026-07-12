@@ -859,6 +859,21 @@ void hook_buchar_resolve_dim_type(::bucle::sem::SemOpState& s) {
                 }
                 scope = scope->parent;
             }
+            // 5-11b Stage 2: imported record/alias types are injected as TypeName
+            // symbols into unit scopes, which are not on the owning-scope parent
+            // chain — search them before falling through to the dimension path.
+            for (const ::bucle::sem::Scope* us : s.sem.unitScopes) {
+                if (!us) continue;
+                auto nit = us->names.find(name);
+                if (nit != us->names.end() && nit->second &&
+                    nit->second->kind == ::bucle::sem::SymbolKind::TypeName &&
+                    nit->second->declaredType) {
+                    s.sem.resolvedType[s.currentNode] = nit->second->declaredType;
+                    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+                        ::bucle::sem::ValueCategory::RValue);
+                    return;
+                }
+            }
         }
     }
 

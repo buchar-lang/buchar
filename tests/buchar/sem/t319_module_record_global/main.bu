@@ -1,0 +1,5 @@
+import shapes;
+
+var p: Point = origin;
+print(p.x);
+print(p.y);

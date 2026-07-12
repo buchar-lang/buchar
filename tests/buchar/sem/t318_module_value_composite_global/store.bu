@@ -1,0 +1,4 @@
+module store;
+
+var grid: array[int, 3] = [10, 20, 30];
+var pair: tuple[int, int] = (7, 42);
