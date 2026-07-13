@@ -136,12 +136,24 @@ lookup_named_type(::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
   return nullptr;
 }
 
-// 5-11b Stage 2 (PASCALLI mirror): recursively materialise a PASCALLI type-spec
-// AST node into an equivalent Type* in the importing Context. A named type
-// (TypeSpecificationItem.tname) resolves to a builtin scalar or, failing that,
-// to a record/alias via lookup_named_type. Returns nullptr for shapes not yet
-// supported cross-unit (arrays/sets/enums/subranges — deferred), so the caller
-// keeps the 5-11a diagnostic for those.
+// Reads a compile-time integer *literal* bound (NumberASTNode.value). The imported
+// unit is not sem-analysed, so only a bare numeric literal is resolvable here;
+// a named-constant bound falls through to nullptr → the shape stays diagnosed.
+static bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out) {
+  if (!n) return false;
+  double v = 0.0;
+  if (!n->getField("value", v)) return false;
+  out = static_cast<long long>(v);
+  return true;
+}
+
+// 5-11b Stage 2 / 5-11c G4a (PASCALLI mirror): recursively materialise a PASCALLI
+// type-spec AST node into an equivalent Type* in the importing Context. A named
+// type (TypeSpecificationItem.tname) resolves to a builtin scalar or, failing
+// that, to a record/alias via lookup_named_type. G4a adds array / set / enum /
+// subrange (mirroring the in-file impl_sem_resolve_*_type_spec ops). Returns
+// nullptr for shapes not yet supported cross-unit (non-literal bounds, unknown
+// names), so the caller keeps the 5-11a diagnostic for those.
 static const ::bucle::sem::Type*
 materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
                       ::bucle::sem::Context& sem, ::bucle::sem::Scope* us) {
@@ -159,6 +171,31 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     return e ? ::bucle::sem::helpers::createPointerType(sem, e) : nullptr;
   }
+
+  // 5-11c G4a: `array[lo..hi] of T` — inclusive integer bounds + element type
+  // (mirrors impl_sem_resolve_array_type_spec → helpers::createArrayType).
+  if (node_is(*typeNode, "ArrayTypeSpecificationASTNode")) {
+    long long low = 0, high = 0;
+    if (!read_int_literal(get_child(*typeNode, "LOW"), low) ||
+        !read_int_literal(get_child(*typeNode, "HIGH"), high)) return nullptr;
+    const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    return e ? ::bucle::sem::helpers::createArrayType(sem, e, low, high) : nullptr;
+  }
+
+  // 5-11c G4a: `lo..hi` subrange over an integer base (mirrors
+  // impl_sem_resolve_subrange_type_spec → helpers::createSubrangeType).
+  if (node_is(*typeNode, "SubrangeTypeASTNode")) {
+    long long low = 0, high = 0;
+    if (!read_int_literal(get_child(*typeNode, "LOW"), low) ||
+        !read_int_literal(get_child(*typeNode, "HIGH"), high)) return nullptr;
+    const auto* base = ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
+    return ::bucle::sem::helpers::createSubrangeType(sem, base, low, high);
+  }
+
+  // 5-11c G4a: `(A, B, C)` enumeration — ordered value names (mirrors
+  // impl_sem_resolve_enum_type_spec → helpers::createEnumType). VALUES is an
+  // ITEM/NEXT sequence of EnumValueASTNode, each carrying an IDENT.
+  // (Enum / Set deferred — see the note below the Record arm.)
 
   if (node_is(*typeNode, "RecordTypeSpecificationASTNode")) {
     // Anonymous inline record: build a Record Type* from its fields.
@@ -178,7 +215,16 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return recTy;
   }
 
-  // Array / Set / Enum / Subrange: not yet materialised cross-unit.
+  // Enum / Set are DEFERRED: their Type* would materialise cleanly, but *using* an
+  // imported enum across a unit boundary needs the enum's value names injected as
+  // cross-unit ordinal constants (and `set` literals `[A, B]` build on those).
+  // Materialising the type without that lets `c := Green` / `[Red, Blue]`
+  // miscompile (the value resolves to 0 / an IR-verify failure) — trading the clean
+  // 5-11a diagnostic for a wrong result (SG1). That enum-value injection, plus the
+  // PASCALLI imported-function-signature gap (the analogue of BUCHAR Stage 3 — an
+  // imported function is injected with declaredType == its *return type* rather than
+  // a TypeKind::Function, so even a scalar `x := GetVal` cross-unit returns 0), is a
+  // follow-on. Array / Subrange are handled above and cross cleanly.
   return nullptr;
 }
 
