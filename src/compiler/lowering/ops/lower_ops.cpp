@@ -215,6 +215,32 @@ static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
   return bir_type(C, ty);
 }
 
+// 5-11c G4d/L9c: the BIR *storage* type for a module/unit-level global backing a
+// `var` of type `ty`. A global must reserve the full aggregate footprint, exactly
+// like the local alloca in `ensure_slot` — but plain `bir_type` decays a value
+// array/set to a scalar (Array/Set → `default → i64`), which under-allocates the
+// global and lets an index write overflow into the next global. This mirrors
+// `ensure_slot`'s per-kind sizing so a cross-unit array/set global is laid out
+// identically to a local one (opaque pointers make the pointee annotation
+// irrelevant; only the reserved size matters). Scalars, enums, subranges, records,
+// tuples, and static arrays already size correctly via `bir_type_inline`.
+static Type* global_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Array && ty->elementType) {
+    long long totalCount = 1;
+    const ::bucle::sem::Type* cursor = ty;
+    while (cursor && cursor->kind == ::bucle::sem::TypeKind::Array) {
+      totalCount *= cursor->highBound - cursor->lowBound + 1;
+      cursor = cursor->elementType;
+    }
+    return C.B.typeArray(bir_type(C, cursor), static_cast<unsigned>(totalCount));
+  }
+  if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
+    const long long W = ::bucle::sem::helpers::setWordCount(ty);
+    return C.B.typeArray(C.B.typeI64(), static_cast<unsigned>(W));
+  }
+  return bir_type_inline(C, ty);
+}
+
 static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   if (!sym) return;
   if (slot_for(C, sym) != kNoValue) return;
@@ -3443,7 +3469,7 @@ void impl_lower_program(LoweringContext& C,
           C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
         } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
           if (C.symToGlobal.count(sym)) continue;
-          C.symToGlobal[sym] = ensure_external_global(C, extName, bir_type(C, sym->declaredType));
+          C.symToGlobal[sym] = ensure_external_global(C, extName, global_storage_type(C, sym->declaredType));
         }
       }
     }
@@ -3501,7 +3527,7 @@ void impl_lower_unit(LoweringContext& C,
           C.symToFn[sym] = ensure_fn(C, extName, retTy, {});
         } else if (sym->kind == ::bucle::sem::SymbolKind::Variable) {
           if (C.symToGlobal.count(sym)) continue;
-          C.symToGlobal[sym] = ensure_external_global(C, extName, bir_type(C, sym->declaredType));
+          C.symToGlobal[sym] = ensure_external_global(C, extName, global_storage_type(C, sym->declaredType));
         }
       }
     }
@@ -3533,7 +3559,7 @@ void impl_lower_unit(LoweringContext& C,
           if (C.symToGlobal.count(sym)) continue;
           const std::string gName = ::bucle::sem::canonicalize_name(
               sym->name, C.identifiersCaseSensitive());
-          Global& g = C.B.createGlobal(gName, bir_type(C, sym->declaredType), /*isConst=*/false);
+          Global& g = C.B.createGlobal(gName, global_storage_type(C, sym->declaredType), /*isConst=*/false);
           C.symToGlobal[sym] = &g;
           if (exported) C.M.exportedGlobals.insert(gName);
         }

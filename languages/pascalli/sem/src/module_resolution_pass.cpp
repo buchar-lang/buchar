@@ -419,6 +419,27 @@ static bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
   return true;
 }
 
+// 5-11c G4d/L9c: whether a materialised unit-var type can back a cross-unit BIR
+// global under the generic impl_lower_unit storage — a zero-initialised value
+// global with no ARC lifecycle. PASCALLI value kinds qualify; an ARC-owning type
+// (`String`) does not — its init/release lifecycle across a unit boundary is a
+// separate stage, so it keeps the 5-11a diagnostic rather than lowering to a
+// null/leaking global. Mirrors BUCHAR's is_global_storable (its lower_ops.cpp).
+static bool is_unit_var_storable(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return false;
+  switch (t->kind) {
+    case K::Integer: case K::Real: case K::Boolean: case K::Char:
+    case K::Byte: case K::Shortint: case K::Word: case K::Longword:
+    case K::Enum: case K::Subrange:
+    case K::Record: case K::Array: case K::StaticArray:
+    case K::Set: case K::Pointer:
+      return true;
+    default:
+      return false;  // String (ARC), Error, and not-yet-supported kinds
+  }
+}
+
 static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
                                     ::bucle::sem::Scope* us,
                                     ::bucle::sem::Context& sem,
@@ -480,19 +501,24 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
           const auto* vnxt = get_child(*vc, "NEXT");
           if (vi && node_is(*vi, "VarDeclarationItemASTNode")) {
             const auto* typeNode = get_child(*vi, "TYPE");
-            const bool composite = is_composite_type_spec(typeNode, sem);
-            const auto* varTy =
-                composite ? nullptr : resolve_external_type(sem, typeNode);
+            // 5-11c G4d/L9c: materialise the var's type (scalar or any composite
+            // G4a/b/c can build) so a unit-level `var` of that type gets real
+            // cross-unit storage via the generic impl_lower_unit global. A type
+            // that still cannot materialise, or one whose cross-unit *storage* is
+            // not yet supported (ARC-owning — PASCALLI `String`), keeps the 5-11a
+            // diagnostic rather than producing a broken/null global.
+            const ::bucle::sem::Type* varTy = materialize_type_spec(typeNode, sem, us);
+            const bool storable = is_unit_var_storable(varTy);
             for (const auto* ic = get_child(*vi, "IDENTIFIERS"); ic; ) {
               const auto* ii   = get_child(*ic, "ITEM");
               const auto* inxt = get_child(*ic, "NEXT");
               if (ii) {
                 const std::string name = get_ident_text(ii);
                 if (!name.empty()) {
-                  if (composite)
-                    diagnose_nonscalar_export(sem, unitName, "value", name);
-                  else
+                  if (varTy && storable)
                     inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Variable, vi, varTy);
+                  else
+                    diagnose_nonscalar_export(sem, unitName, "value", name);
                 }
               }
               ic = inxt;
