@@ -12,6 +12,7 @@
 #include <bucle/compiler/sem/scope.hpp>
 #include <bucle/compiler/sem/symbol.hpp>
 #include <bucle/compiler/sem/type.hpp>
+#include <bucle/compiler/sem/value.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
@@ -192,10 +193,63 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return ::bucle::sem::helpers::createSubrangeType(sem, base, low, high);
   }
 
-  // 5-11c G4a: `(A, B, C)` enumeration — ordered value names (mirrors
-  // impl_sem_resolve_enum_type_spec → helpers::createEnumType). VALUES is an
-  // ITEM/NEXT sequence of EnumValueASTNode, each carrying an IDENT.
-  // (Enum / Set deferred — see the note below the Record arm.)
+  // 5-11c G4b: `(A, B, C)` enumeration — create the enum Type* AND inject each value
+  // name as a cross-unit ordinal Constant (declaredType = the enum, constValue = the
+  // ordinal, keyed on the value's decl node). Mirrors the in-file pair
+  // impl_sem_declare_enum_values + impl_sem_resolve_enum_type_spec. VALUES is an
+  // ITEM/NEXT sequence of EnumValueASTNode, each carrying an IDENT. The value decl
+  // nodes stay alive via retainedModuleAsts, and the core lowerExprCallback resolves a
+  // use through `symbol->declNode → constValue[declNode]` (its enum fallback), so an
+  // importer's `c := Green` and set literals `[Red, Blue]` lower to the right ordinals
+  // in both pipelines — no lowering change is needed.
+  if (node_is(*typeNode, "EnumTypeASTNode")) {
+    std::vector<std::string> valueNames;
+    std::vector<const ::bucle::ast::BaseASTNode*> valueIdents;
+    for (const auto* vseq = get_child(*typeNode, "VALUES"); vseq;
+         vseq = get_child(*vseq, "NEXT")) {
+      const auto* ev = get_child(*vseq, "ITEM");
+      if (!ev) continue;
+      const auto* ident = get_child(*ev, "IDENT");
+      const std::string vn = get_ident_text(ident);
+      if (vn.empty()) continue;
+      valueNames.push_back(vn);
+      valueIdents.push_back(ident);
+    }
+    const ::bucle::sem::Type* enumTy =
+        ::bucle::sem::helpers::createEnumType(sem, "enum", valueNames);
+    for (std::size_t i = 0; i < valueNames.size(); ++i) {
+      inject_symbol(us, sem, valueNames[i], ::bucle::sem::SymbolKind::Constant,
+                    valueIdents[i], enumTy);
+      ::bucle::sem::ConstValue cv;
+      cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+      cv.intValue = static_cast<long long>(i);
+      sem.constValue[valueIdents[i]] = cv;
+    }
+    return enumTy;
+  }
+
+  // 5-11c G4b: `set of T` — materialise the element type and intern the set type over
+  // its ordinal bounds (mirrors impl_sem_resolve_set_type_spec → helpers::ensureSetType).
+  if (node_is(*typeNode, "SetTypeSpecASTNode")) {
+    const auto* elemTy =
+        materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
+    if (!elemTy) return nullptr;
+    long long low = 0, high = 255;
+    switch (elemTy->kind) {
+      case ::bucle::sem::TypeKind::Char:     low = 0; high = 255; break;
+      case ::bucle::sem::TypeKind::Boolean:  low = 0; high = 1;   break;
+      case ::bucle::sem::TypeKind::Byte:     low = 0; high = 255; break;
+      case ::bucle::sem::TypeKind::Enum:
+        low = 0;
+        high = static_cast<long long>(elemTy->enumValues.size()) - 1;
+        break;
+      case ::bucle::sem::TypeKind::Subrange:
+        low = elemTy->subrangeLow; high = elemTy->subrangeHigh;
+        break;
+      default:                               low = 0; high = 255; break;
+    }
+    return ::bucle::sem::helpers::ensureSetType(sem, elemTy, low, high);
+  }
 
   if (node_is(*typeNode, "RecordTypeSpecificationASTNode")) {
     // Anonymous inline record: build a Record Type* from its fields.
@@ -215,14 +269,10 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return recTy;
   }
 
-  // Enum / Set are DEFERRED (G4b): their Type* would materialise cleanly, but
-  // *using* an imported enum across a unit boundary needs the enum's value names
-  // injected as cross-unit ordinal constants (and `set` literals `[A, B]` build on
-  // those). Materialising the type without that lets `c := Green` / `[Red, Blue]`
-  // miscompile (the value resolves to 0 / an IR-verify failure) — trading the clean
-  // 5-11a diagnostic for a wrong result (SG1). Array / Subrange are handled above
-  // and cross cleanly. (The imported-function-signature gap is closed by G4c —
-  // materialize_routine_signature below.)
+  // Any shape without an arm above (e.g. a non-literal bound, an unknown named type)
+  // stays unmaterialised → the caller keeps the 5-11a diagnostic. Array / Subrange
+  // (G4a) and Enum / Set (G4b) are handled above; the imported-function-signature gap
+  // is closed by G4c (materialize_routine_signature below).
   return nullptr;
 }
 

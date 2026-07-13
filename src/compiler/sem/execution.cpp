@@ -125,6 +125,14 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     result.sem.dimDeclaredNames    = std::move(pre.dimDeclaredNames);
     result.sem.dimCanonicalUnit    = std::move(pre.dimCanonicalUnit);
     result.sem.dimVecKeyToDimName  = std::move(pre.dimVecKeyToDimName);
+    // 5-11c G4b / DG-5-T: the bridge's retained imported-module ASTs must outlive
+    // `pre` — injected symbols' declNode point into them, and cross-module enum-value
+    // ordinals are keyed (in constValue) by those same decl nodes. Without moving
+    // both across, the unit ASTs are freed when `pre` is destroyed here (dangling
+    // declNode) and the ordinals are lost, so a cross-unit enum silently reads 0 in
+    // the dynamic pipeline (a hardcoded-only miscompile — parity defect, rule P2).
+    result.sem.retainedModuleAsts = std::move(pre.retainedModuleAsts);
+    result.sem.constValue         = std::move(pre.constValue);
   }
 
   // Populate literal type names BEFORE interpretSemanticPackage so the

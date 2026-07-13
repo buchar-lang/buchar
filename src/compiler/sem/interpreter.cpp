@@ -650,6 +650,12 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // 5-11b/DG-5-T: retained imported-module ASTs. Injected external symbols'
   // declNode point into these trees; they must outlive the reset (rule P2).
   auto bridgeRetainedModuleAsts = std::move(sem.retainedModuleAsts);
+  // 5-11c G4b: constant values a bridge pass stamps on imported decl nodes (e.g.
+  // cross-module enum-value ordinals, keyed by the value's decl node inside a
+  // retained module AST). The lowering resolves an enum-value use through
+  // `symbol->declNode → constValue[declNode]`, so these entries must outlive the
+  // reset or the value silently reads as 0 in the dynamic pipeline (rule P2).
+  auto bridgeConstValue       = std::move(sem.constValue);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimVectors       = std::move(sem.dimVectors);
   auto bridgeDimScales        = std::move(sem.dimScales);
@@ -684,6 +690,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.unitInitSet   = std::move(bridgeUnitInitSet);
   sem.unitFinalSet  = std::move(bridgeUnitFinalSet);
   sem.retainedModuleAsts = std::move(bridgeRetainedModuleAsts);
+  sem.constValue      = std::move(bridgeConstValue);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimVectors      = std::move(bridgeDimVectors);
   sem.dimScales       = std::move(bridgeDimScales);
