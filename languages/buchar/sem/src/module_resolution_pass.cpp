@@ -387,11 +387,11 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     case K::Byte: case K::Shortint: case K::Word: case K::Longword:
     case K::Enum: case K::String: case K::FixedString:
       return true;
-    // 5-11b Stage 1b-1: ARC-owning heap-pointer collections cross as globals
-    // (module constructs in _init, arc_release in _final; importer read/borrows).
-    // `dynarray[T,n]` is still gated: its BIR handle is an i64, not the i8* ARC
-    // pointer list/set use, so it needs a distinct construct/release path (deferred).
-    case K::List: case K::HashSet:
+    // 5-11b Stage 1b-1 / 5-11c G3: ARC-owning heap-pointer collections cross as
+    // globals (module constructs in _init, arc_release in _final; importer
+    // read/borrows). `dynarray[T,n]` joined in G3 once sem_to_bir gained its i8*
+    // ARC-pointer arm (it shares the list/set class-1 lowering path).
+    case K::List: case K::HashSet: case K::DynArray:
       return true;
     // 5-11b Stage 1b-2 / Stage 4: value composites get inline global storage.
     // POD leaves copy in directly; ARC-leaf-owning aggregates (tuple[string,int],
@@ -412,8 +412,8 @@ void diagnose_nonstorable_global(::bucle::sem::Context& sem,
                                  const std::string& symName) {
   sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported global '" + symName +
-      "' has a type whose cross-module storage is not yet supported (a dynarray) "
-      "— expose it through a function returning the value instead"});
+      "' has a type whose cross-module storage is not yet supported — expose it "
+      "through a function returning the value instead"});
 }
 
 // 5-11b: materialise an exported symbol's declared type and inject it. Composite

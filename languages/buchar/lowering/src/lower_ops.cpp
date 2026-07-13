@@ -36,6 +36,16 @@ static void store_static_array_literal(Context& C, ValueId basePtr,
                                        const ::bucle::sem::Type* arrSemTy,
                                        const ::bucle::ast::BaseASTNode* litNode);
 
+// 5-11c G3: construct (and ARC-mark) a dynarray value from its declaration/global
+// initializer, returning the owning i8* pointer (or a null ptr of `birType` when
+// there is no value). Shared by the local dynarray decl path and the module-global
+// deferred-init path so both build the dynarray identically. Forward-declared here
+// so lower_module_program (earlier in the file) can reach it.
+static ValueId construct_dynarray_value(Context& C,
+                                        const ::bucle::sem::Type* semType,
+                                        const ::bucle::ast::BaseASTNode* valNode,
+                                        ::bucle::bir::Type* birType);
+
 namespace {
 
 static const ::bucle::ast::BaseASTNode* child_field(
@@ -79,6 +89,13 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
     return C.B.typePtr(C.B.typeI8());   // ARC-managed opaque heap pointer
   if (t->kind == ::bucle::sem::TypeKind::HashSet)
     return C.B.typePtr(C.B.typeI8());   // set[T]: ARC-managed opaque heap pointer
+  // 5-11c G3: dynarray is also an ARC-managed opaque heap pointer (a BucharDynArray*),
+  // the same i8* representation as list/set. Previously there was no DynArray arm, so
+  // this fell through to i64 — harmless for locals (opaque pointers pun an i64 slot as
+  // a ptr) but it under-typed a dynarray *global*, making arc_release(load i64) fail IR
+  // verification. Representing it as ptr(i8) makes dynarray consistent everywhere.
+  if (t->kind == ::bucle::sem::TypeKind::DynArray)
+    return C.B.typePtr(C.B.typeI8());
   if (t->kind == ::bucle::sem::TypeKind::Tuple) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->params.size());
@@ -444,6 +461,12 @@ struct DeferredGlobalInit {
   // impl_copy_aggregate) into the global's inline storage. POD leaves only, so
   // no release is emitted in `<module>_final`.
   const ::bucle::sem::Type* aggregateSemTy = nullptr;
+  // 5-11c G3: when set, the deferred init constructs a dynarray value (via
+  // construct_dynarray_value) and stores the owning i8* pointer into the global.
+  // An array literal does not self-construct as a dynarray, so the generic
+  // class-1 lowerExprCallback+store path does not apply. Still an ARC pointer
+  // (isArcPtr is also true), so `<module>_final` arc_releases it.
+  const ::bucle::sem::Type* dynArraySemTy = nullptr;
 };
 
 // Lower a `module Name;` file: the program never gets a `main`. The BIR
@@ -505,6 +528,7 @@ static void lower_module_program(
       case ::bucle::sem::TypeKind::String:
       case ::bucle::sem::TypeKind::List:      // 5-11b Stage 1b: ARC-owning heap
       case ::bucle::sem::TypeKind::HashSet:   // pointer — same construct+release
+      case ::bucle::sem::TypeKind::DynArray:  // 5-11c G3: dynarray is an i8* ARC ptr
         return 1;                             // path as a string global
       case ::bucle::sem::TypeKind::FixedString:
         return 2; // inline static storage (FS-6 / DG-FS6-C); never ARC-managed
@@ -567,8 +591,8 @@ static void lower_module_program(
     if (cls < 0) {
       set_lower_error(C, declNode,
           "module '" + moduleName + "': global '" + sym->name +
-          "' has a type (dynarray) that is not yet supported for cross-module "
-          "storage (5-11b supports scalar, string, fixed-string, list, set, and "
+          "' has a type that is not yet supported for cross-module storage "
+          "(5-11 supports scalar, string, fixed-string, list, set, dynarray, and "
           "value-composite — static array / tuple / record — globals)");
       return;
     }
@@ -623,10 +647,13 @@ static void lower_module_program(
     if (is_exported_name(sym->name))
       C.M.exportedGlobals.insert(sym->name);
 
+    const bool isDynArray =
+        isArcPtr && semType && semType->kind == ::bucle::sem::TypeKind::DynArray;
     if (!folded)
       deferredInits.push_back({&global, birType, valueNode, isArcPtr,
                                isFixed ? semType : nullptr, srcScale,
-                               isValueComposite ? semType : nullptr});
+                               isValueComposite ? semType : nullptr,
+                               isDynArray ? semType : nullptr});
   };
 
   // Emit deferred-init thunks at the top of `<module>_init` — global_addr
@@ -663,6 +690,15 @@ static void lower_module_program(
           if (vit != C.val.end() && vit->second != kNoValue)
             C.B.store_ty(d.birType, ptr, vit->second);
         }
+        continue;
+      }
+      // 5-11c G3: a dynarray global — an array literal does not self-construct as
+      // a dynarray, so build it through the shared construct_dynarray_value helper
+      // (same path as a local dynarray decl) and store the owning i8* pointer.
+      if (d.dynArraySemTy) {
+        ValueId arr =
+            construct_dynarray_value(C, d.dynArraySemTy, d.valueNode, d.birType);
+        C.B.store_ty(d.birType, ptr, arr);
         continue;
       }
       C.lowerExprCallback(d.valueNode);
@@ -1899,6 +1935,18 @@ void impl_buchar_lower_member_expr(
       auto ait = C.addr.find(objNode);
       if (ait != C.addr.end()) structPtr = ait->second;
     }
+    if (structPtr == kNoValue) {
+      // G7: an aggregate rvalue exposed only as an SSA value with no address —
+      // e.g. a by-value record returned from a call, `make().x`. Spill it to a
+      // temp alloca so the field GEP below has a base pointer to work from.
+      auto vit = C.val.find(objNode);
+      if (vit != C.val.end() && vit->second != kNoValue) {
+        ::bucle::bir::Type* objBirTy = sem_to_bir(C, arrTy);
+        ValueId tmp = C.B.alloca_ty(objBirTy);
+        C.B.store_ty(objBirTy, tmp, vit->second);
+        structPtr = tmp;
+      }
+    }
     if (structPtr == kNoValue) return;
 
     const ::bucle::sem::Type* fieldSemTy = arrTy->fieldTypes[fieldIdx];
@@ -3005,27 +3053,21 @@ static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// lower_dynarray_decl_init (BUCHAR/DYNARRAYVALUEINIT, DG-5-K)
-// Allocate the pointer slot for a dynarray declaration and initialise it. The
-// value-semantics logic — array-literal population, borrowed-source clone, owned
-// rvalue move, default-zero alloc — lives in the shared core Tier-B helper
-// impl_dynarray_value_from_init, so declaration copy and assignment copy lower
-// identically. This wrapper only owns the slot allocation and the BUCHAR runtime
-// helper names (a Tier C op may name BUCHAR runtime — LA4).
+// construct_dynarray_value (5-11c G3)
+// Build a dynarray value from its initializer via the shared core Tier-B helper
+// impl_dynarray_value_from_init (array-literal population, borrowed-source clone,
+// owned rvalue move, default-zero alloc), then apply the per-element ARC marking
+// (string=retain, dynarray/list/set=deep-clone; string-leaf inline aggregate →
+// per-type witness). Returns the owning i8* pointer, or a null ptr of `birType`
+// when there is no value. Shared by the local dynarray decl and the module-global
+// deferred-init paths so both construct identically.
 // ─────────────────────────────────────────────────────────────────────────────
-static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
-                                     const ::bucle::sem::Type* semType,
-                                     const ::bucle::ast::BaseASTNode* valNode) {
-  ::bucle::bir::Type* birType = sem_to_bir(C, semType);
-  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
-                                        C.allocaInsertIdx);
-  C.slots[sym] = slot;
+static ValueId construct_dynarray_value(Context& C,
+                                        const ::bucle::sem::Type* semType,
+                                        const ::bucle::ast::BaseASTNode* valNode,
+                                        ::bucle::bir::Type* birType) {
   ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
       C, semType, valNode, kNoValue, buchar_dynarray_fns());
-  // Element-ARC (B2/B3): tag an ARC-element dynarray with the per-element copy-in
-  // kind (string=retain, dynarray/list=deep-clone) so its clone / destructor /
-  // resize apply the right discipline. Idempotent for a cloned source (which
-  // already carries the descriptor). Element type is params[0].
   const ::bucle::sem::Type* elemSemTy =
       semType && !semType->params.empty() ? semType->params[0] : nullptr;
   const long long elemKind = elem_arc_kind(elemSemTy);
@@ -3041,6 +3083,23 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
     mark_aggregate_elem_witness(C, arr, elemSemTy, "buchar_dynarray_mark_witness");
   }
   if (arr == kNoValue) arr = C.B.ptr_null(birType);
+  return arr;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// lower_dynarray_decl_init (BUCHAR/DYNARRAYVALUEINIT, DG-5-K)
+// Allocate the pointer slot for a dynarray declaration and initialise it via the
+// shared construct_dynarray_value helper (so declaration, module-global, and
+// assignment copy all lower identically). This wrapper owns only the slot alloca.
+// ─────────────────────────────────────────────────────────────────────────────
+static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
+                                     const ::bucle::sem::Type* semType,
+                                     const ::bucle::ast::BaseASTNode* valNode) {
+  ::bucle::bir::Type* birType = sem_to_bir(C, semType);
+  ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
+                                        C.allocaInsertIdx);
+  C.slots[sym] = slot;
+  ValueId arr = construct_dynarray_value(C, semType, valNode, birType);
   C.B.store_ty(birType, slot, arr);
 }
 

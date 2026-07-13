@@ -1,4 +1,4 @@
 module store;
 
-let scale: int = 10;
-var buffer: dynarray[int, 3] = [1, 2, 3];
+var backing: dynarray[int, 3] = [1, 2, 3];
+var v: view[int] = backing.view();

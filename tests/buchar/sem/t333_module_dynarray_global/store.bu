@@ -1,0 +1,3 @@
+module store;
+
+var buffer: dynarray[int, 3] = [10, 20, 30];
