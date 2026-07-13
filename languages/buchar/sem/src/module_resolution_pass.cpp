@@ -156,8 +156,9 @@ bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
                                const std::string& symName) {
   sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported " + kindWord + " '" + symName +
-      "' has a non-scalar type that cannot yet cross a module boundary; only "
-      "scalar globals and scalar-returning functions can be imported"});
+      "' has a type that cannot yet cross a module boundary (a by-value aggregate "
+      "function return — record / tuple / static array — is not yet supported; "
+      "aggregate parameters and globals are)"});
   return true;
 }
 
@@ -213,6 +214,20 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     if (t && t->kind != ::bucle::sem::TypeKind::Error) return t;
     // A non-builtin name may be a record/alias declared in this or an imported
     // module — resolve via the injected TypeName symbols (Stage 2).
+    std::string tname;
+    typeNode->getFieldStr("name", tname);
+    return lookup_named_type(sem, us, tname);
+  }
+
+  // 5-11c G1: a bare named-type reference (record / alias) parses as a
+  // DimNameASTNode in every annotation position — `var x: Point`, a `def`
+  // parameter `p: Point`, and a return `-> Point` — whereas a builtin parses as
+  // PrimitiveTypeASTNode. Resolve it through the injected TypeName symbols, the
+  // same interning cache Stage 2 uses. Without this arm a named-type function
+  // signature was wrongly 5-11a-diagnosed and a named-type global was injected
+  // with a null declaredType (it only resolved because the importer re-typed its
+  // own annotation).
+  if (node_is(*typeNode, "DimNameASTNode")) {
     std::string tname;
     typeNode->getFieldStr("name", tname);
     return lookup_named_type(sem, us, tname);
@@ -335,6 +350,20 @@ materialize_function_signature(const ::bucle::ast::BaseASTNode* defFnNode,
       retNode ? materialize_type_spec(retNode, sem, us)
               : ::bucle::sem::helpers::ensureBuiltinType(sem, "void");
   if (!retTy) return nullptr;   // composite return not yet materialisable
+  // 5-11c G1: a by-value *aggregate* RETURN (record / tuple / static array — the
+  // sret ABI) does not yet cross a module boundary correctly: the importer's call
+  // site and the separately-compiled unit function disagree on the sret hidden
+  // pointer, so only the first register-width of the aggregate is returned
+  // (record/tuple → first field only). Aggregate *parameters* and aggregate
+  // *globals* of these same types DO cross; only the return position is affected.
+  // Gate it as a still-unsupported cross-module shape (clean diagnostic, no
+  // miscompile) until the aggregate-return ABI is unified (roadmap 5-11c G1b).
+  // Scalars, string, list, set, fixed-string returns (register / pointer / already
+  // sret-correct) are unaffected.
+  using RK = ::bucle::sem::TypeKind;
+  if (retTy->kind == RK::Record || retTy->kind == RK::Tuple ||
+      retTy->kind == RK::StaticArray)
+    return nullptr;
   paramTypes.push_back(retTy);
 
   // PARAMS is a DefParamASTNode linked list threaded by NEXT (no SequenceItem

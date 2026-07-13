@@ -1,0 +1,5 @@
+module store;
+
+def pair() -> tuple[int, int]:
+    return (3, 4);
+::

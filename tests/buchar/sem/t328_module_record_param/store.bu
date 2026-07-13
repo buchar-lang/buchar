@@ -1,0 +1,12 @@
+module store;
+
+type Point = record:
+    x: int = 0;
+    y: int = 0;
+::
+
+def sumxy(p: Point) -> int:
+    return p.x + p.y;
+::
+
+var origin: Point = Point(x = 3, y = 4);

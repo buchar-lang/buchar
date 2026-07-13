@@ -1,0 +1,4 @@
+import store;
+
+var q: Point = origin;
+print(sumxy(q));

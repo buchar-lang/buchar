@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t329_module_aggregate_return_error\main.bu:1:1: error: module 'store': exported function 'pair' has a type that cannot yet cross a module boundary (a by-value aggregate function return â€” record / tuple / static array â€” is not yet supported; aggregate parameters and globals are)
+import store;
+^
