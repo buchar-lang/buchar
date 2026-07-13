@@ -156,9 +156,7 @@ bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
                                const std::string& symName) {
   sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
       "module '" + moduleName + "': exported " + kindWord + " '" + symName +
-      "' has a type that cannot yet cross a module boundary (a by-value aggregate "
-      "function return — record / tuple / static array — is not yet supported; "
-      "aggregate parameters and globals are)"});
+      "' has a parameter or return type that cannot yet cross a module boundary"});
   return true;
 }
 
@@ -349,21 +347,12 @@ materialize_function_signature(const ::bucle::ast::BaseASTNode* defFnNode,
   const ::bucle::sem::Type* retTy =
       retNode ? materialize_type_spec(retNode, sem, us)
               : ::bucle::sem::helpers::ensureBuiltinType(sem, "void");
-  if (!retTy) return nullptr;   // composite return not yet materialisable
-  // 5-11c G1: a by-value *aggregate* RETURN (record / tuple / static array — the
-  // sret ABI) does not yet cross a module boundary correctly: the importer's call
-  // site and the separately-compiled unit function disagree on the sret hidden
-  // pointer, so only the first register-width of the aggregate is returned
-  // (record/tuple → first field only). Aggregate *parameters* and aggregate
-  // *globals* of these same types DO cross; only the return position is affected.
-  // Gate it as a still-unsupported cross-module shape (clean diagnostic, no
-  // miscompile) until the aggregate-return ABI is unified (roadmap 5-11c G1b).
-  // Scalars, string, list, set, fixed-string returns (register / pointer / already
-  // sret-correct) are unaffected.
-  using RK = ::bucle::sem::TypeKind;
-  if (retTy->kind == RK::Record || retTy->kind == RK::Tuple ||
-      retTy->kind == RK::StaticArray)
-    return nullptr;
+  if (!retTy) return nullptr;   // return type not yet materialisable
+  // 5-11c G1b: a by-value aggregate return (record / tuple / static array) now
+  // crosses a module boundary correctly — the importer's forward-declaration stub
+  // is built with the unit definition's exact ABI (predeclare_external_function_stubs
+  // in lower_ops.cpp), so both sides agree on the by-value struct return. No return
+  // gate is needed.
   paramTypes.push_back(retTy);
 
   // PARAMS is a DefParamASTNode linked list threaded by NEXT (no SequenceItem

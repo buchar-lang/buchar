@@ -1,0 +1,6 @@
+module store;
+
+def triple() -> array[int, 3]:
+    var a: array[int, 3] = [10, 20, 30];
+    return a;
+::

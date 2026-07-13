@@ -359,7 +359,35 @@ static void predeclare_external_function_stubs(Context& C) {
         if (C.symToFn.count(sym)) continue;
         ::bucle::bir::Function* fn = find_function(C.M, sym->name);
         if (!fn) {
-          auto* ft = C.B.typeFn(C.B.typeI64(), {});
+          // G1b: build the stub's signature to MATCH the owning unit's definition
+          // ABI (impl_buchar_lower_def_fn), from the materialised Function type
+          // (params[0] = return, params[1..] = parameters). A FixedString return
+          // uses sret (void return + a leading destination-pointer parameter);
+          // every other return — including a by-value aggregate (record / tuple /
+          // static array) — is returned by value; a FixedString parameter is passed
+          // by pointer. The previous hardcoded `i64 ()` signature silently truncated
+          // an aggregate return to its first 8 bytes (record/tuple → first field
+          // only) and dropped the parameter list.
+          const ::bucle::sem::Type* fty = sym->declaredType;
+          ::bucle::bir::Type* fnRetBir = C.B.typeI64();  // fallback (no signature)
+          std::vector<::bucle::bir::Type*> paramBir;
+          if (fty && fty->kind == ::bucle::sem::TypeKind::Function &&
+              !fty->params.empty()) {
+            const ::bucle::sem::Type* retSem = fty->params.front();
+            const bool fixedRet =
+                retSem && retSem->kind == ::bucle::sem::TypeKind::FixedString;
+            fnRetBir = fixedRet ? C.B.typeVoid() : sem_to_bir(C, retSem);
+            if (fixedRet)
+              paramBir.push_back(C.B.typePtr(sem_to_bir(C, retSem)));
+            for (std::size_t i = 1; i < fty->params.size(); ++i) {
+              const ::bucle::sem::Type* pt = fty->params[i];
+              ::bucle::bir::Type* pb = sem_to_bir(C, pt);
+              if (pt && pt->kind == ::bucle::sem::TypeKind::FixedString)
+                pb = C.B.typePtr(pb);
+              paramBir.push_back(pb);
+            }
+          }
+          auto* ft = C.B.typeFnV(fnRetBir, paramBir);
           fn = &C.B.createFunction(sym->name, ft);
         }
         C.symToFn[sym] = fn;
@@ -1514,20 +1542,30 @@ void impl_buchar_lower_return(
   }
 
   auto it = C.val.find(valNode);
-  if (it == C.val.end() || it->second == kNoValue) { C.B.ret_void(); return; }
+  ValueId retVal = (it != C.val.end()) ? it->second : kNoValue;
+
+  // An aggregate rvalue that exposes its result by ADDRESS rather than as an SSA
+  // value — a record constructor (`return Point(x=3)`), a member/subscript
+  // aggregate, etc. — leaves C.val empty but sets C.addr. Load the whole aggregate
+  // from that address into a struct value so it flows through the by-value return
+  // below. Without this, such a return fell to ret_void despite a non-void struct
+  // return type (`func make(): struct Point { … ret.void }` → IR-verify failure).
+  // A record *variable* return and a tuple *literal* return already set C.val, so
+  // they are unaffected.
+  if (retVal == kNoValue && C.resultType && C.resultSlot != kNoValue) {
+    auto ait = C.addr.find(valNode);
+    if (ait != C.addr.end() && ait->second != kNoValue)
+      retVal = C.B.load_ty(sem_to_bir(C, C.resultType), ait->second);
+  }
+
+  if (retVal == kNoValue) { C.B.ret_void(); return; }
 
   if (C.resultSlot != kNoValue && C.resultType) {
     auto* birType = sem_to_bir(C, C.resultType);
-    ValueId retVal = it->second;
-    if (C.resultType->kind == ::bucle::sem::TypeKind::Tuple) {
-      // VALUE is a struct value (from TupleLiteralASTNode). Store directly.
-      C.B.store_ty(birType, C.resultSlot, retVal);
-    } else {
-      C.B.store_ty(birType, C.resultSlot, retVal);
-    }
+    C.B.store_ty(birType, C.resultSlot, retVal);
     C.B.ret_val(birType, C.B.load_ty(birType, C.resultSlot));
   } else {
-    C.B.ret_val(C.B.typeI64(), it->second);
+    C.B.ret_val(C.B.typeI64(), retVal);
   }
 }
 

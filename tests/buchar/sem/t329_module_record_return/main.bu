@@ -1,0 +1,5 @@
+import store;
+
+var q: Point = make();
+print(q.x);
+print(q.y);

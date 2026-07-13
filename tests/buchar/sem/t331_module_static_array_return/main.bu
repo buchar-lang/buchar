@@ -1,0 +1,5 @@
+import store;
+
+var a: array[int, 3] = triple();
+print(a[0]);
+print(a[2]);

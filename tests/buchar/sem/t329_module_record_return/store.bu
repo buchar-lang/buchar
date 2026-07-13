@@ -1,0 +1,10 @@
+module store;
+
+type Point = record:
+    x: int = 0;
+    y: int = 0;
+::
+
+def make() -> Point:
+    return Point(x = 5, y = 6);
+::
