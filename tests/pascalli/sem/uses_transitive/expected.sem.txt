@@ -1,17 +1,18 @@
 -- SEM --
 language: pascalli
 types:
-  t0: kind=Error name=error
-  t1: kind=Void name=void
-  t2: kind=Integer name=integer
-  t3: kind=Real name=real
-  t4: kind=Boolean name=boolean
-  t5: kind=String name=string
-  t6: kind=Char name=char
-  t7: kind=Byte name=byte
-  t8: kind=Shortint name=shortint
-  t9: kind=Word name=word
-  t10: kind=Longword name=longword
+  t0: kind=Procedure name=procedure
+  t1: kind=Error name=error
+  t2: kind=Void name=void
+  t3: kind=Integer name=integer
+  t4: kind=Real name=real
+  t5: kind=Boolean name=boolean
+  t6: kind=String name=string
+  t7: kind=Char name=char
+  t8: kind=Byte name=byte
+  t9: kind=Shortint name=shortint
+  t10: kind=Word name=word
+  t11: kind=Longword name=longword
 scopes:
   s0: kind=Unit parent=- owner=-
     name b_const -> y1
@@ -22,9 +23,9 @@ scopes:
     name writeln -> y3
   s3: kind=Block parent=s2 owner=n5
 symbols:
-  y0: kind=Procedure name=BProc scope=- decl=? type=- mutable=false external=true
+  y0: kind=Procedure name=BProc scope=- decl=? type=t0 mutable=false external=true
   y1: kind=Constant name=B_CONST scope=- decl=? type=- mutable=false external=true
-  y2: kind=Procedure name=AProc scope=- decl=? type=- mutable=false external=true
+  y2: kind=Procedure name=AProc scope=- decl=? type=t0 mutable=false external=true
   y3: kind=Builtin name=writeln scope=s2 decl=- type=- mutable=false external=false
 facts:
   owningScope:
@@ -46,13 +47,13 @@ facts:
     n8 pascalli::IdentifierASTNode -> y2
     n11 pascalli::IdentifierASTNode -> y3
   resolvedType:
-    n1 pascalli::IdentifierASTNode -> t0
-    n4 pascalli::IdentifierASTNode -> t0
-    n7 pascalli::ProcedureCallStatementASTNode -> t1
+    n1 pascalli::IdentifierASTNode -> t1
+    n4 pascalli::IdentifierASTNode -> t1
+    n7 pascalli::ProcedureCallStatementASTNode -> t2
     n8 pascalli::IdentifierASTNode -> t0
-    n10 pascalli::ProcedureCallStatementASTNode -> t1
-    n11 pascalli::IdentifierASTNode -> t0
-    n13 pascalli::StringASTNode -> t5
+    n10 pascalli::ProcedureCallStatementASTNode -> t2
+    n11 pascalli::IdentifierASTNode -> t1
+    n13 pascalli::StringASTNode -> t6
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n4 pascalli::IdentifierASTNode -> Invalid

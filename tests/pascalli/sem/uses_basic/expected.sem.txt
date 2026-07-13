@@ -1,17 +1,19 @@
 -- SEM --
 language: pascalli
 types:
-  t0: kind=Integer name=integer
-  t1: kind=Error name=error
-  t2: kind=Void name=void
-  t3: kind=Real name=real
-  t4: kind=Boolean name=boolean
-  t5: kind=String name=string
-  t6: kind=Char name=char
-  t7: kind=Byte name=byte
-  t8: kind=Shortint name=shortint
-  t9: kind=Word name=word
-  t10: kind=Longword name=longword
+  t0: kind=Procedure name=procedure
+  t1: kind=Integer name=integer
+  t2: kind=Function name=function params=[t1]
+  t3: kind=Error name=error
+  t4: kind=Void name=void
+  t5: kind=Real name=real
+  t6: kind=Boolean name=boolean
+  t7: kind=String name=string
+  t8: kind=Char name=char
+  t9: kind=Byte name=byte
+  t10: kind=Shortint name=shortint
+  t11: kind=Word name=word
+  t12: kind=Longword name=longword
 scopes:
   s0: kind=Unit parent=- owner=-
     name getval -> y1
@@ -22,10 +24,10 @@ scopes:
     name writeln -> y4
   s2: kind=Block parent=s1 owner=n5
 symbols:
-  y0: kind=Procedure name=Greet scope=- decl=? type=- mutable=false external=true
-  y1: kind=Function name=GetVal scope=- decl=? type=t0 mutable=false external=true
+  y0: kind=Procedure name=Greet scope=- decl=? type=t0 mutable=false external=true
+  y1: kind=Function name=GetVal scope=- decl=? type=t2 mutable=false external=true
   y2: kind=Constant name=MAGIC scope=- decl=? type=- mutable=false external=true
-  y3: kind=Variable name=RunCount scope=- decl=? type=t0 mutable=true external=true
+  y3: kind=Variable name=RunCount scope=- decl=? type=t1 mutable=true external=true
   y4: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
 facts:
   owningScope:
@@ -69,23 +71,23 @@ facts:
     n27 pascalli::IdentifierASTNode -> y4
     n29 pascalli::IdentifierASTNode -> y3
   resolvedType:
-    n1 pascalli::IdentifierASTNode -> t1
-    n4 pascalli::IdentifierASTNode -> t1
-    n7 pascalli::ProcedureCallStatementASTNode -> t2
-    n8 pascalli::IdentifierASTNode -> t1
-    n10 pascalli::ProcedureCallStatementASTNode -> t2
-    n11 pascalli::IdentifierASTNode -> t1
-    n13 pascalli::StringASTNode -> t5
-    n15 pascalli::ProcedureCallStatementASTNode -> t2
-    n16 pascalli::IdentifierASTNode -> t1
-    n18 pascalli::IdentifierASTNode -> t0
-    n21 pascalli::IdentifierASTNode -> t0
-    n22 pascalli::BinaryOperatorASTNode -> t0
-    n23 pascalli::IdentifierASTNode -> t0
-    n24 pascalli::NumberASTNode -> t0
-    n26 pascalli::ProcedureCallStatementASTNode -> t2
-    n27 pascalli::IdentifierASTNode -> t1
-    n29 pascalli::IdentifierASTNode -> t0
+    n1 pascalli::IdentifierASTNode -> t3
+    n4 pascalli::IdentifierASTNode -> t3
+    n7 pascalli::ProcedureCallStatementASTNode -> t4
+    n8 pascalli::IdentifierASTNode -> t0
+    n10 pascalli::ProcedureCallStatementASTNode -> t4
+    n11 pascalli::IdentifierASTNode -> t3
+    n13 pascalli::StringASTNode -> t7
+    n15 pascalli::ProcedureCallStatementASTNode -> t4
+    n16 pascalli::IdentifierASTNode -> t3
+    n18 pascalli::IdentifierASTNode -> t1
+    n21 pascalli::IdentifierASTNode -> t1
+    n22 pascalli::BinaryOperatorASTNode -> t1
+    n23 pascalli::IdentifierASTNode -> t1
+    n24 pascalli::NumberASTNode -> t1
+    n26 pascalli::ProcedureCallStatementASTNode -> t4
+    n27 pascalli::IdentifierASTNode -> t3
+    n29 pascalli::IdentifierASTNode -> t1
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n4 pascalli::IdentifierASTNode -> Invalid

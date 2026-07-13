@@ -215,16 +215,14 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return recTy;
   }
 
-  // Enum / Set are DEFERRED: their Type* would materialise cleanly, but *using* an
-  // imported enum across a unit boundary needs the enum's value names injected as
-  // cross-unit ordinal constants (and `set` literals `[A, B]` build on those).
-  // Materialising the type without that lets `c := Green` / `[Red, Blue]`
+  // Enum / Set are DEFERRED (G4b): their Type* would materialise cleanly, but
+  // *using* an imported enum across a unit boundary needs the enum's value names
+  // injected as cross-unit ordinal constants (and `set` literals `[A, B]` build on
+  // those). Materialising the type without that lets `c := Green` / `[Red, Blue]`
   // miscompile (the value resolves to 0 / an IR-verify failure) — trading the clean
-  // 5-11a diagnostic for a wrong result (SG1). That enum-value injection, plus the
-  // PASCALLI imported-function-signature gap (the analogue of BUCHAR Stage 3 — an
-  // imported function is injected with declaredType == its *return type* rather than
-  // a TypeKind::Function, so even a scalar `x := GetVal` cross-unit returns 0), is a
-  // follow-on. Array / Subrange are handled above and cross cleanly.
+  // 5-11a diagnostic for a wrong result (SG1). Array / Subrange are handled above
+  // and cross cleanly. (The imported-function-signature gap is closed by G4c —
+  // materialize_routine_signature below.)
   return nullptr;
 }
 
@@ -265,6 +263,71 @@ materialize_named_type(const ::bucle::ast::BaseASTNode* aliasItem,
     inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::TypeName,
                   aliasItem, aliasTy);
   return aliasTy;
+}
+
+// Pascal parameter modes: `var` (by-ref), `const`, `out`, else value. Mirrors the
+// core static parse_param_mode in sem_ops.cpp (not exported), so the imported
+// signature's modes match what the in-file resolver records.
+static ::bucle::sem::ParamMode param_mode_from_str(const std::string& s) {
+  if (s == "var")   return ::bucle::sem::ParamMode::Var;
+  if (s == "const") return ::bucle::sem::ParamMode::Const;
+  if (s == "out")   return ::bucle::sem::ParamMode::Out;
+  return ::bucle::sem::ParamMode::Value;
+}
+
+// 5-11c G4c (PASCALLI mirror of BUCHAR Stage 3 / DG-5-Q → Q-A): materialise an
+// imported procedure/function's full signature into an equivalent routine Type*
+// in the importing Context — for a function, params[0] = return type;
+// params[1..n] = one materialised parameter type per formal identifier, with a
+// parallel ParamMode. Mirrors the in-file core impl_sem_build_routine_type.
+// Injecting the real Function type — rather than the bare return type, as G4a did
+// — lets the shared core impl_sem_set_type_from_callee_return_type (which requires
+// kind==Function) derive a call's return type, so an imported function behaves
+// identically to an in-file one: a scalar `x := GetVal` no longer resolves to 0.
+// Returns nullptr if the return type or any parameter type is a composite not yet
+// materialisable cross-unit; the caller then keeps the 5-11a diagnostic.
+static const ::bucle::sem::Type*
+materialize_routine_signature(const ::bucle::ast::BaseASTNode* routineNode,
+                              ::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                              bool isFunction) {
+  if (!routineNode) return nullptr;
+
+  std::vector<const ::bucle::sem::Type*> paramTypes;
+  std::vector<::bucle::sem::ParamMode>   paramModes;
+
+  // A function contributes params[0] = return type; a procedure has none.
+  if (isFunction) {
+    const ::bucle::sem::Type* retTy =
+        materialize_type_spec(get_child(*routineNode, "RETURNTYPE"), sem, us);
+    if (!retTy) return nullptr;   // return type not yet materialisable
+    paramTypes.push_back(retTy);
+  }
+
+  // PARAMETERS -> ParamDeclarationBlock -> PARAMETERS (ITEM/NEXT sequence of
+  // ParamDeclarationItem); each item groups IDENTIFIERS sharing one TYPE + mode.
+  const auto* paramsBlock = get_child(*routineNode, "PARAMETERS");
+  const auto* itemsHead =
+      paramsBlock ? get_child(*paramsBlock, "PARAMETERS") : nullptr;
+  for (const auto* pc = itemsHead; pc; pc = get_child(*pc, "NEXT")) {
+    const auto* item = get_child(*pc, "ITEM");
+    if (!item) continue;
+    const auto* pTy = materialize_type_spec(get_child(*item, "TYPE"), sem, us);
+    if (!pTy) return nullptr;     // composite parameter not yet materialisable
+    std::string modeStr;
+    item->getFieldStr("mode", modeStr);
+    const ::bucle::sem::ParamMode pm = param_mode_from_str(modeStr);
+    for (const auto* ic = get_child(*item, "IDENTIFIERS"); ic;
+         ic = get_child(*ic, "NEXT")) {
+      if (!get_child(*ic, "ITEM")) continue;
+      paramTypes.push_back(pTy);
+      paramModes.push_back(pm);
+    }
+  }
+
+  const ::bucle::sem::TypeKind kind =
+      isFunction ? ::bucle::sem::TypeKind::Function
+                 : ::bucle::sem::TypeKind::Procedure;
+  return ::bucle::sem::helpers::ensureRoutineType(sem, kind, paramTypes, paramModes);
 }
 
 // 5-11a: classifies whether `typeNode` is a *composite* (non-scalar) type spec
@@ -332,17 +395,28 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
     if (item) {
       if (node_is(*item, "ProcedureDeclarationASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "IDENT"));
-        if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Procedure, item);
+        if (!name.empty()) {
+          // 5-11c G4c: inject the full Procedure signature (params + modes), as
+          // the in-file resolver does. A composite parameter that cannot yet be
+          // materialised leaves the signature null → inject untyped (the prior
+          // behaviour), so no procedure regresses.
+          const ::bucle::sem::Type* sig =
+              materialize_routine_signature(item, sem, us, /*isFunction=*/false);
+          inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Procedure, item, sig);
+        }
 
       } else if (node_is(*item, "FunctionDeclarationASTNode")) {
         const std::string name = get_ident_text(get_child(*item, "IDENT"));
         const auto* retType = get_child(*item, "RETURNTYPE");
         if (!name.empty()) {
-          // 5-11b Stage 1/2: materialise the return type (scalar or a record /
-          // named type). A still-unmaterialisable composite (array/set) keeps the
-          // 5-11a diagnostic.
-          if (const ::bucle::sem::Type* mat = materialize_type_spec(retType, sem, us))
-            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, mat);
+          // 5-11c G4c: inject the full TypeKind::Function signature (return +
+          // params), so the shared core return-from-callee typing resolves an
+          // imported function call exactly like an in-file one. A composite return
+          // or parameter that cannot yet be materialised falls back to the 5-11a
+          // diagnostic (composite return) or the scalar-return path.
+          if (const ::bucle::sem::Type* sig =
+                  materialize_routine_signature(item, sem, us, /*isFunction=*/true))
+            inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Function, item, sig);
           else if (is_composite_type_spec(retType, sem))
             diagnose_nonscalar_export(sem, unitName, "function", name);
           else
