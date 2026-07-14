@@ -88,6 +88,10 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);
 // Assign the built-in `int` type to the ForASTNode iterator variable.
 void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
 
+// Stamp the ForASTNode iterator symbol's declaredType = int during collect_decls
+// (before its body is walked) so strict body consumers see a typed iterator (5-15).
+void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s);
+
 // ── BUCHAR-2a: units, using, rebase ──────────────────────────────────────────
 void hook_buchar_declare_prefix(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_using_context(::bucle::sem::SemOpState& s);

@@ -248,6 +248,7 @@ static bool buchar_collect_decls_process(
   if (nmatch(node, "ForASTNode")) {
       { static constexpr bool kMut_NAME = true;
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
+      hook_buchar_declare_for_var_int_type(_s);
       return true;
   }
   return true;

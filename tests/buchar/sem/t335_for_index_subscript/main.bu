@@ -1,0 +1,7 @@
+var data: array[int, 4];
+for i in range(4):
+    data[i] = i * 10;
+::
+for i in range(4):
+    print(data[i]);
+::

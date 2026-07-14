@@ -1,0 +1,11 @@
+var tab: array[int, 3, 2];
+for i in range(3):
+    for j in range(2):
+        tab[i, j] = i * 2 + j;
+    ::
+::
+for i in range(3):
+    for j in range(2):
+        print(tab[i, j]);
+    ::
+::

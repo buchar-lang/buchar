@@ -1357,6 +1357,12 @@
                   "value": true
                 }
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_for_var_int_type"
+              }
             }
           ]
         }

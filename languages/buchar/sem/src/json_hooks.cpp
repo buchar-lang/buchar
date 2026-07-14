@@ -2746,6 +2746,32 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     s.sem.valueCategory[nameNode] = ::bucle::sem::ValueCategory::LValue;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_declare_for_var_int_type
+//
+// Stamp the for-loop iterator symbol's declaredType = int during collect_decls
+// (preorder), before its body is walked. This is the root-cause fix for 5-15:
+// resolve_types walks the loop BODY post-order and resolves body references to
+// the iterator (e.g. an index NAME in `tab[i, j]`) *before* the ForASTNode rule
+// fires. Without an early declaredType, strict consumers such as the subscript
+// index check see an untyped index and reject it. The ForASTNode symbol already
+// exists here (declared by the declare_for_var rule with recordDeclIdentifier),
+// so we only set the symbol type; the resolvedType/value-category stamp on the
+// NAME node stays in resolve_types (hook_buchar_set_for_var_int_type).
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    if (!nameNode) return;
+    auto symIt = s.sem.resolvedSymbol.find(nameNode);
+    if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
+    const ::bucle::sem::Type* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+    if (!intTy) return;
+    const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = intTy;
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -4833,6 +4859,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_set_for_var_int_type",
         &hook_buchar_set_for_var_int_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_for_var_int_type",
+        &hook_buchar_declare_for_var_int_type);
     // BUCHAR-2a: units, using, rebase
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_prefix",

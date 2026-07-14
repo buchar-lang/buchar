@@ -1,0 +1,6 @@
+var data: array[int, 5] = [10, 20, 30, 40, 50];
+var total: int = 0;
+for i in range(4):
+    total = total + data[i + 1];
+::
+print(total);
