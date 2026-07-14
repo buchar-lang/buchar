@@ -148,6 +148,18 @@ static bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out)
   return true;
 }
 
+// 5-11c G5: forward declaration — build a Procedure/Function Type* from a
+// PARAMETERS block (+ return-type node for functions). Shared by a routine
+// declaration (materialize_routine_signature) and a procedural TYPE SPEC
+// (ProcedureTypeSpec/FunctionTypeSpec arms of materialize_type_spec below);
+// defined after param_mode_from_str. Mutually recursive with materialize_type_spec
+// (a routine param/return may itself be procedural), hence the forward decl.
+static const ::bucle::sem::Type*
+build_routine_type_from(const ::bucle::ast::BaseASTNode* paramsBlock,
+                        const ::bucle::ast::BaseASTNode* retNode,
+                        ::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                        bool isFunction);
+
 // 5-11b Stage 2 / 5-11c G4a (PASCALLI mirror): recursively materialise a PASCALLI
 // type-spec AST node into an equivalent Type* in the importing Context. A named
 // type (TypeSpecificationItem.tname) resolves to a builtin scalar or, failing
@@ -251,6 +263,19 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return ::bucle::sem::helpers::ensureSetType(sem, elemTy, low, high);
   }
 
+  // 5-11c G5: procedural type spec — `procedure(...)` / `function(...): T`. Build a
+  // Procedure/Function Type* (a function pointer) so a fn-ptr-typed cross-unit `var`
+  // and an imported higher-order routine's function-typed parameter materialise.
+  // Mirrors the in-file build_routine_type op (PARAMETERS = ParamDeclarationBlock;
+  // the function form adds RETURN_TYPE — note the underscore, vs a decl's RETURNTYPE).
+  if (node_is(*typeNode, "ProcedureTypeSpecASTNode"))
+    return build_routine_type_from(get_child(*typeNode, "PARAMETERS"),
+                                   nullptr, sem, us, /*isFunction=*/false);
+  if (node_is(*typeNode, "FunctionTypeSpecASTNode"))
+    return build_routine_type_from(get_child(*typeNode, "PARAMETERS"),
+                                   get_child(*typeNode, "RETURN_TYPE"), sem, us,
+                                   /*isFunction=*/true);
+
   if (node_is(*typeNode, "RecordTypeSpecificationASTNode")) {
     // Anonymous inline record: build a Record Type* from its fields.
     ::bucle::sem::Type* recTy =
@@ -337,25 +362,22 @@ static ::bucle::sem::ParamMode param_mode_from_str(const std::string& s) {
 // Returns nullptr if the return type or any parameter type is a composite not yet
 // materialisable cross-unit; the caller then keeps the 5-11a diagnostic.
 static const ::bucle::sem::Type*
-materialize_routine_signature(const ::bucle::ast::BaseASTNode* routineNode,
-                              ::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
-                              bool isFunction) {
-  if (!routineNode) return nullptr;
-
+build_routine_type_from(const ::bucle::ast::BaseASTNode* paramsBlock,
+                        const ::bucle::ast::BaseASTNode* retNode,
+                        ::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                        bool isFunction) {
   std::vector<const ::bucle::sem::Type*> paramTypes;
   std::vector<::bucle::sem::ParamMode>   paramModes;
 
   // A function contributes params[0] = return type; a procedure has none.
   if (isFunction) {
-    const ::bucle::sem::Type* retTy =
-        materialize_type_spec(get_child(*routineNode, "RETURNTYPE"), sem, us);
+    const ::bucle::sem::Type* retTy = materialize_type_spec(retNode, sem, us);
     if (!retTy) return nullptr;   // return type not yet materialisable
     paramTypes.push_back(retTy);
   }
 
   // PARAMETERS -> ParamDeclarationBlock -> PARAMETERS (ITEM/NEXT sequence of
   // ParamDeclarationItem); each item groups IDENTIFIERS sharing one TYPE + mode.
-  const auto* paramsBlock = get_child(*routineNode, "PARAMETERS");
   const auto* itemsHead =
       paramsBlock ? get_child(*paramsBlock, "PARAMETERS") : nullptr;
   for (const auto* pc = itemsHead; pc; pc = get_child(*pc, "NEXT")) {
@@ -378,6 +400,16 @@ materialize_routine_signature(const ::bucle::ast::BaseASTNode* routineNode,
       isFunction ? ::bucle::sem::TypeKind::Function
                  : ::bucle::sem::TypeKind::Procedure;
   return ::bucle::sem::helpers::ensureRoutineType(sem, kind, paramTypes, paramModes);
+}
+
+static const ::bucle::sem::Type*
+materialize_routine_signature(const ::bucle::ast::BaseASTNode* routineNode,
+                              ::bucle::sem::Context& sem, ::bucle::sem::Scope* us,
+                              bool isFunction) {
+  if (!routineNode) return nullptr;
+  return build_routine_type_from(get_child(*routineNode, "PARAMETERS"),
+                                 get_child(*routineNode, "RETURNTYPE"),
+                                 sem, us, isFunction);
 }
 
 // 5-11a: classifies whether `typeNode` is a *composite* (non-scalar) type spec
@@ -434,6 +466,10 @@ static bool is_unit_var_storable(const ::bucle::sem::Type* t) {
     case K::Enum: case K::Subrange:
     case K::Record: case K::Array: case K::StaticArray:
     case K::Set: case K::Pointer:
+    // 5-11c G5: a procedural/functional type lowers to a function pointer, so a
+    // fn-ptr-typed unit `var` is a pointer-sized global (zero/null-init, then
+    // assigned a `fn_addr`) — storable like any other pointer.
+    case K::Function: case K::Procedure:
       return true;
     default:
       return false;  // String (ARC), Error, and not-yet-supported kinds
