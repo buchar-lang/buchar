@@ -215,7 +215,8 @@ public:
 
   void exec_IdentifierASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_load_symbol_value(C_, node, "role", "variable_assignment_lhs",
-        {{::bucle::sem::BuiltinKind::InputLn, "read_line"}});
+        {{::bucle::sem::BuiltinKind::InputLn, "read_line"}},
+        "pascal_string_from_literal");
   }
 
   void exec_VarDeclarationBlockASTNode(const ::bucle::ast::BaseASTNode& node) {

@@ -55,7 +55,8 @@ void impl_load_symbol_value(LoweringContext& C,
                             const std::string& roleField,
                             const std::string& addrRole,
                             const std::vector<std::pair<::bucle::sem::BuiltinKind,
-                                                        std::string>>& inputFns);
+                                                        std::string>>& inputFns,
+                            const std::string& stringFromLiteralFn = "");
 
 void impl_emit_unary_op(LoweringContext& C,
                         const ::bucle::ast::BaseASTNode& node,

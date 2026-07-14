@@ -267,7 +267,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "load_symbol_value";
-      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"inputFns\":{\"InputLn\":\"read_line\"},\"roleField\":\"role\"}");
+      step.args = ::nlohmann::json::parse("{\"addrRole\":\"variable_assignment_lhs\",\"inputFns\":{\"InputLn\":\"read_line\"},\"roleField\":\"role\",\"stringFromLiteralFn\":\"pascal_string_from_literal\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["IdentifierASTNode"] = std::move(hook);

@@ -1,0 +1,44 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = const.cstr "hello world"
+      %2 = const.i64 11
+      %3 = call ptr @pascal_string_from_literal(%1, %2)
+      call void @write_cstr(%3)
+      call void @write_newline()
+      %4 = const.i64 42
+      call void @write_i64(%4)
+      call void @write_newline()
+      %5 = const.f64 3.5
+      call void @write_f64(%5)
+      call void @write_newline()
+      %6 = const.i64 1
+      condbr %6, if.then0, if.else2
+    if.then0:
+      %7 = const.i64 1
+      call void @write_i64(%7)
+      call void @write_newline()
+      br if.merge1
+    if.merge1:
+      %9 = const.i64 0
+      ret.i32 %9
+    if.else2:
+      %8 = const.i64 0
+      call void @write_i64(%8)
+      call void @write_newline()
+      br if.merge1
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_f64(): void {
+  }
+}

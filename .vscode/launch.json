@@ -145,7 +145,7 @@
         "compile",
         "--output-dir", "out/ir",
         "--emit", "exe",
-        "${workspaceFolder}/tests/pascalli/sem/uses_basic/main.pas"
+        "${workspaceFolder}/local/playground/pascalli/use_string/main.pas"
       ],
       "cwd": "${workspaceFolder}",
       "stopAtEntry": false,

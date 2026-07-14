@@ -623,7 +623,8 @@ void emit_lower_step_body(std::ostringstream& os,
          << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
       firstIF = false;
     }
-    os << "});\n";
+    os << "},\n";
+    os << I << "    " << ::bucle::gen::cxx_string_literal(A.value("stringFromLiteralFn", std::string{})) << ");\n";
     return;
     (void)inputFns2;
   }

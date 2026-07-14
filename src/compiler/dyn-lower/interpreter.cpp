@@ -271,7 +271,8 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     ops::impl_load_symbol_value(C_, node,
       args.value("roleField", "role"),
       args.value("addrRole",  "variable_assignment_lhs"),
-      inputFns);
+      inputFns,
+      args.value("stringFromLiteralFn", std::string{}));
     return true;
   }
 

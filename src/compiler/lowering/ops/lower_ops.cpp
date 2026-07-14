@@ -241,6 +241,24 @@ static Type* global_storage_type(LoweringContext& C, const ::bucle::sem::Type* t
   return bir_type_inline(C, ty);
 }
 
+// A top-level ARC-owning global holds a single owning heap reference (`i8*`) that
+// must be released once at unit/module teardown. Used by the generic unit-lowering
+// path to emit `arc_release` in `<unit>_final` for an ARC-typed unit `var` (the
+// PASCALLI `String` cross-unit lifecycle; structurally the same for list / set /
+// dynarray). Value globals (scalar / record / array / set-bitset) own no ARC ref.
+static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
+  if (!ty) return false;
+  switch (ty->kind) {
+    case ::bucle::sem::TypeKind::String:
+    case ::bucle::sem::TypeKind::List:
+    case ::bucle::sem::TypeKind::HashSet:
+    case ::bucle::sem::TypeKind::DynArray:
+      return true;
+    default:
+      return false;
+  }
+}
+
 static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   if (!sym) return;
   if (slot_for(C, sym) != kNoValue) return;
@@ -697,6 +715,12 @@ static void emit_string_scope_releases(LoweringContext& C) {
   std::vector<std::tuple<std::string, ValueId, const ::bucle::sem::Type*>> toRelease;
   for (const auto& [sym, slot] : C.slots) {
     if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
+    // A symbol backed by a BIR global (module/unit-level `var`, or a cross-unit
+    // import) has module lifetime: its ARC reference is released once by the
+    // owning unit's `<unit>_final`, never by a borrowing function's scope exit.
+    // Releasing it here would double-free an imported ARC global (5-11c String
+    // unit vars). Genuine local String slots are allocas, absent from symToGlobal.
+    if (C.symToGlobal.count(sym)) continue;
     if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
       toRelease.emplace_back(sym->name, slot, nullptr);
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType)) {
@@ -878,7 +902,8 @@ void impl_load_symbol_value(LoweringContext& C,
                             const std::string& roleField,
                             const std::string& addrRole,
                             const std::vector<std::pair<::bucle::sem::BuiltinKind,
-                                                        std::string>>& inputFns) {
+                                                        std::string>>& inputFns,
+                            const std::string& stringFromLiteralFn) {
   if (!inputFns.empty() && C.S) {
     auto callIt = C.S->resolvedCall.find(&node);
     if (callIt != C.S->resolvedCall.end()) {
@@ -950,9 +975,28 @@ void impl_load_symbol_value(LoweringContext& C,
       // by resolve_enum_type_spec but not propagated to every use site.
       if (it == C.S->constValue.end() && sym->declNode)
         it = C.S->constValue.find(sym->declNode);
-      if (it != C.S->constValue.end() &&
-          it->second.kind == ::bucle::sem::ConstValue::Kind::Int)
-        C.val[&node] = C.B.const_i64(it->second.intValue);
+      if (it != C.S->constValue.end()) {
+        if (it->second.kind == ::bucle::sem::ConstValue::Kind::Int) {
+          C.val[&node] = C.B.const_i64(it->second.intValue);
+        } else if (it->second.kind == ::bucle::sem::ConstValue::Kind::Real) {
+          C.val[&node] = C.B.const_f64(it->second.realValue);
+        } else if (it->second.kind == ::bucle::sem::ConstValue::Kind::Bool) {
+          C.val[&node] = C.B.const_i1(it->second.boolValue);
+        } else if (it->second.kind == ::bucle::sem::ConstValue::Kind::String &&
+                   !stringFromLiteralFn.empty()) {
+          // A string constant read materialises identically to the string literal
+          // it was bound to — construct a fresh language string from the stored
+          // text via the Tier-B `stringFromLiteralFn` (same call shape as
+          // impl_emit_const_cstr), so its ARC lifetime matches a literal.
+          const std::string& text = it->second.stringValue;
+          Type* strPtrTy = C.B.typePtr(C.B.typeI8());
+          Function* fn = ensure_fn(C, stringFromLiteralFn, strPtrTy,
+                                    {strPtrTy, C.B.typeI64()});
+          ValueId cstrV = C.B.const_cstr(text);
+          ValueId lenV  = C.B.const_i64(static_cast<long long>(text.size()));
+          C.val[&node]  = C.B.call(*fn, {cstrV, lenV}, strPtrTy);
+        }
+      }
     }
     return;
   }
@@ -3541,6 +3585,13 @@ void impl_lower_unit(LoweringContext& C,
   // PASCALLI's `var` declarations carry no initializer, so every such global
   // is always zero-initialised — no constant-folding or deferred-init thunks
   // are needed (unlike BUCHAR's module-level `let`/`var`, phase 5-1b).
+  // ARC-owning unit-var globals (String / list / set / dynarray): each holds one
+  // owning heap reference that must be released once at `<unit>_final`. Collected
+  // here (in interface + implementation order) and released in the final section
+  // below — the cross-unit ARC lifecycle (5-11c String unit vars). Its BIR type is
+  // the i8* pointer type, so `arc_release(load i8*)` verifies (mirrors the string
+  // scope-release path; POD value globals never enter this list).
+  std::vector<std::pair<Global*, Type*>> arcGlobals;
   auto lower_unit_level_vars = [&](const ::bucle::ast::BaseASTNode* sectionNode, bool exported) {
     if (!sectionNode) return;
     const ::bucle::ast::BaseASTNode* declHead = nullptr;
@@ -3562,6 +3613,8 @@ void impl_lower_unit(LoweringContext& C,
           Global& g = C.B.createGlobal(gName, global_storage_type(C, sym->declaredType), /*isConst=*/false);
           C.symToGlobal[sym] = &g;
           if (exported) C.M.exportedGlobals.insert(gName);
+          if (is_arc_pointer_global(sym->declaredType))
+            arcGlobals.push_back({&g, bir_type_inline(C, sym->declaredType)});
         }
       }
     }
@@ -3602,7 +3655,8 @@ void impl_lower_unit(LoweringContext& C,
   // lowering context so the outer state (main function, slot map) is undisturbed.
   auto lower_section_fn = [&](const std::string& fnName,
                                const ::bucle::ast::BaseASTNode* sectionNode,
-                               bool emitStringsInit) {
+                               bool emitStringsInit,
+                               const std::function<void()>& epilogue) {
     Function& fn = C.B.createFunction(fnName, C.B.typeFn(C.B.typeVoid(), {}));
     auto* sv_BB  = C.B.BB;  auto* sv_F  = C.B.F;  auto* sv_Fn = C.currentFn;
     auto  sv_loops  = std::move(C.loopStack);
@@ -3623,7 +3677,10 @@ void impl_lower_unit(LoweringContext& C,
         (void)C.B.call(*sf, {}, C.B.typeVoid());
       }
     }
-    if (C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
+    if (sectionNode && C.lowerStmtCallback) C.lowerStmtCallback(sectionNode);
+    // Splice deferred global-lifecycle code (ARC releases) after the user body,
+    // before the return — only if the body did not already terminate the block.
+    if (epilogue && !block_has_terminator(C.B.BB)) epilogue();
     if (!block_has_terminator(C.B.BB)) C.B.ret_void();
 
     C.B.BB = sv_BB;  C.B.F = sv_F;  C.currentFn = sv_Fn;
@@ -3632,16 +3689,31 @@ void impl_lower_unit(LoweringContext& C,
     C.blockCounter = sv_cnt;  C.slots = std::move(sv_slots);
   };
 
+  // Release each ARC-owning unit-var global once — the finalization epilogue.
+  // arc_release is null-safe, so a var never assigned (still null) is a no-op.
+  auto emit_arc_global_releases = [&]() {
+    for (const auto& ag : arcGlobals) {
+      ValueId ptr = C.B.global_addr(ag.first->name, C.B.typePtr(ag.second));
+      C.B.arc_release(C.B.load_ty(ag.second, ptr));
+    }
+  };
+
   const auto* initNode  = child_field(node, initField);
   if (initNode) {
     C.M.exportedFunctions.insert(unitName + "_init");
-    lower_section_fn(unitName + "_init", initNode, true);
+    lower_section_fn(unitName + "_init", initNode, true, {});
   }
 
+  // Emit `<unit>_final` when the source declares a finalization section OR the
+  // unit owns ARC globals needing release. Synthesizing it for the ARC-only case
+  // mirrors BUCHAR's lower_module_program (5-1b) — the importer's `_final` call
+  // gate (unitFinalSet) was widened in ModuleResolutionPass to match.
   const auto* finalNode = child_field(node, finalField);
-  if (finalNode) {
+  if (finalNode || !arcGlobals.empty()) {
     C.M.exportedFunctions.insert(unitName + "_final");
-    lower_section_fn(unitName + "_final", finalNode, false);
+    const std::function<void()> epilogue =
+        arcGlobals.empty() ? std::function<void()>{} : emit_arc_global_releases;
+    lower_section_fn(unitName + "_final", finalNode, false, epilogue);
   }
 }
 

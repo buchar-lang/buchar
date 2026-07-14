@@ -148,6 +148,59 @@ static bool read_int_literal(const ::bucle::ast::BaseASTNode* n, long long& out)
   return true;
 }
 
+// Cross-unit `const name = <literal>`: the imported unit is not sem-analysed, so the
+// value that the normal set_const_literal/propagate_const_value rules would record is
+// missing — an importer's read finds no constValue and lowers to 0 (int/bool/real) or
+// `write_cstr(i64 0)` (string). Materialise the value here from the const's VALUE
+// literal, inject the const with its scalar type, and record constValue keyed on the
+// const-item decl node (impl_load_symbol_value's Constant arm falls back to
+// constValue[sym->declNode]). Returns false for a non-literal initializer (const
+// expression / named-constant fold) → caller keeps the prior bare injection.
+static bool materialize_const_value(const ::bucle::ast::BaseASTNode* ci,
+                                    ::bucle::sem::Scope* us,
+                                    ::bucle::sem::Context& sem,
+                                    const std::string& name) {
+  const auto* value = get_child(*ci, "VALUE");
+  if (!value) return false;
+  ::bucle::sem::ConstValue cv;
+  const ::bucle::sem::Type* ty = nullptr;
+  if (node_is(*value, "StringASTNode")) {
+    std::string text;
+    value->getFieldStr("text", text);
+    cv.kind = ::bucle::sem::ConstValue::Kind::String;
+    cv.stringValue = text;
+    ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "string");
+  } else if (node_is(*value, "BooleanASTNode")) {
+    bool b = false;
+    value->getField("value", b);
+    cv.kind = ::bucle::sem::ConstValue::Kind::Bool;
+    cv.boolValue = b;
+    ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "boolean");
+  } else if (node_is(*value, "NumberASTNode")) {
+    double v = 0.0;
+    value->getField("value", v);
+    std::string text;
+    value->getFieldStr("text", text);
+    const bool isReal =
+        text.find('.') != std::string::npos ||
+        text.find('e') != std::string::npos || text.find('E') != std::string::npos;
+    if (isReal) {
+      cv.kind = ::bucle::sem::ConstValue::Kind::Real;
+      cv.realValue = v;
+      ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "real");
+    } else {
+      cv.kind = ::bucle::sem::ConstValue::Kind::Int;
+      cv.intValue = static_cast<long long>(v);
+      ty = ::bucle::sem::helpers::ensureBuiltinType(sem, "integer");
+    }
+  } else {
+    return false;
+  }
+  inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant, ci, ty);
+  sem.constValue[ci] = cv;
+  return true;
+}
+
 // 5-11c G5: forward declaration — build a Procedure/Function Type* from a
 // PARAMETERS block (+ return-type node for functions). Shared by a routine
 // declaration (materialize_routine_signature) and a procedural TYPE SPEC
@@ -452,11 +505,12 @@ static bool diagnose_nonscalar_export(::bucle::sem::Context& sem,
 }
 
 // 5-11c G4d/L9c: whether a materialised unit-var type can back a cross-unit BIR
-// global under the generic impl_lower_unit storage — a zero-initialised value
-// global with no ARC lifecycle. PASCALLI value kinds qualify; an ARC-owning type
-// (`String`) does not — its init/release lifecycle across a unit boundary is a
-// separate stage, so it keeps the 5-11a diagnostic rather than lowering to a
-// null/leaking global. Mirrors BUCHAR's is_global_storable (its lower_ops.cpp).
+// global under the generic impl_lower_unit storage. PASCALLI value kinds get a
+// zero-initialised value global with no ARC lifecycle. An ARC-owning kind
+// (`String`) gets an `i8*`/null-init global plus a single `arc_release` in the
+// unit's `<unit>_final` (the cross-unit ARC lifecycle — the PASCALLI analogue of
+// BUCHAR's 5-1b ARC module globals; the generic impl_lower_unit emits it).
+// Mirrors BUCHAR's is_global_storable (its lower_ops.cpp).
 static bool is_unit_var_storable(const ::bucle::sem::Type* t) {
   using K = ::bucle::sem::TypeKind;
   if (!t) return false;
@@ -470,9 +524,27 @@ static bool is_unit_var_storable(const ::bucle::sem::Type* t) {
     // fn-ptr-typed unit `var` is a pointer-sized global (zero/null-init, then
     // assigned a `fn_addr`) — storable like any other pointer.
     case K::Function: case K::Procedure:
+    // ARC-owning unit vars: a `String` is an `i8*` ARC heap pointer. It backs a
+    // null-init global and is released once at `<unit>_final` (generic core path).
+    case K::String:
       return true;
     default:
-      return false;  // String (ARC), Error, and not-yet-supported kinds
+      return false;  // Error and not-yet-supported kinds
+  }
+}
+
+// True for a materialised unit-var type whose cross-unit global owns an ARC
+// heap reference and therefore needs a single `arc_release` at `<unit>_final`.
+// Today only PASCALLI `String`; structurally the same single-pointer release
+// applies to any future top-level ARC-pointer kind (list / set / dynarray).
+static bool is_unit_var_arc_owning(const ::bucle::sem::Type* t) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t) return false;
+  switch (t->kind) {
+    case K::String: case K::List: case K::HashSet: case K::DynArray:
+      return true;
+    default:
+      return false;
   }
 }
 
@@ -540,11 +612,17 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
             // 5-11c G4d/L9c: materialise the var's type (scalar or any composite
             // G4a/b/c can build) so a unit-level `var` of that type gets real
             // cross-unit storage via the generic impl_lower_unit global. A type
-            // that still cannot materialise, or one whose cross-unit *storage* is
-            // not yet supported (ARC-owning — PASCALLI `String`), keeps the 5-11a
-            // diagnostic rather than producing a broken/null global.
+            // that still cannot materialise keeps the 5-11a diagnostic rather than
+            // producing a broken/null global.
             const ::bucle::sem::Type* varTy = materialize_type_spec(typeNode, sem, us);
             const bool storable = is_unit_var_storable(varTy);
+            // ARC-owning unit-var storage (String): the global holds one owning
+            // heap reference that must be released once at `<unit>_final`. Widen
+            // unitFinalSet so an importer calls this unit's `_final` even when the
+            // source declares no explicit `finalization` section — mirrors BUCHAR's
+            // validate_module_structure widening for ARC module globals (5-1b).
+            if (storable && is_unit_var_arc_owning(varTy))
+              sem.unitFinalSet.insert(unitName);
             for (const auto* ic = get_child(*vi, "IDENTIFIERS"); ic; ) {
               const auto* ii   = get_child(*ic, "ITEM");
               const auto* inxt = get_child(*ic, "NEXT");
@@ -569,7 +647,12 @@ static void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
           const auto* cnxt = get_child(*cc, "NEXT");
           if (ci && node_is(*ci, "ConstDeclarationItemASTNode")) {
             const std::string name = get_ident_text(get_child(*ci, "IDENT"));
-            if (!name.empty()) inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant, ci);
+            if (!name.empty()) {
+              // Materialise a literal const's value + scalar type so it crosses the
+              // `uses` boundary; a non-literal initializer keeps the bare injection.
+              if (!materialize_const_value(ci, us, sem, name))
+                inject_symbol(us, sem, name, ::bucle::sem::SymbolKind::Constant, ci);
+            }
           }
           cc = cnxt;
         }

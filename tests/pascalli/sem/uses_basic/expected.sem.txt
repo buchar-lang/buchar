@@ -33,7 +33,7 @@ symbols:
   y2: kind=TypeName name=TMode scope=- decl=? type=t0 mutable=false external=true
   y3: kind=Procedure name=Greet scope=- decl=? type=t1 mutable=false external=true
   y4: kind=Function name=GetVal scope=- decl=? type=t3 mutable=false external=true
-  y5: kind=Constant name=MAGIC scope=- decl=? type=- mutable=false external=true
+  y5: kind=Constant name=MAGIC scope=- decl=? type=t2 mutable=false external=true
   y6: kind=Variable name=RunCount scope=- decl=? type=t2 mutable=true external=true
   y7: kind=Builtin name=writeln scope=s1 decl=- type=- mutable=false external=false
 facts:

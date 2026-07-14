@@ -146,7 +146,8 @@
           "args": {
             "roleField": "role",
             "addrRole": "variable_assignment_lhs",
-            "inputFns": { "InputLn": "read_line" }
+            "inputFns": { "InputLn": "read_line" },
+            "stringFromLiteralFn": "pascal_string_from_literal"
           }
         }
       ]
