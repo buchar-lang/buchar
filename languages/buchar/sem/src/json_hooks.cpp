@@ -279,6 +279,36 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_propagate_let_const_value
+//
+// Copy a `let` initializer's compile-time constant value onto the binding's NAME
+// node (the symbol's declNode), so a later reference to the binding can be folded
+// by buchar_eval_integer_constant. This is what makes a named compile-time
+// constant usable as an array/dynarray dimension — `let n = 4; var a:
+// array[int, n]` — since those resolvers read constValue keyed on the referenced
+// symbol's declNode. Without it the dimension silently defaulted to 1 (before the
+// static-array resolver was hardened) or is now rejected.
+//
+// Only immutable `let` bindings are treated as compile-time constants (wired into
+// let_value_decl_type only, not var). The copy is naturally gated on the VALUE
+// having folded: a non-constant `let` initializer records nothing, so a reference
+// used where a constant is required still diagnoses. Runs in resolve_types
+// postorder, after the VALUE child has been typed/folded and before any later
+// declaration's type-spec that references the binding is resolved.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    const ::bucle::ast::BaseASTNode* valueNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    s.currentNode->getField("VALUE", valueNode);
+    if (!nameNode || !valueNode) return;
+    auto cvIt = s.sem.constValue.find(valueNode);
+    if (cvIt == s.sem.constValue.end()) return;
+    s.sem.constValue[nameNode] = cvIt->second;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_resolve_def_fn_type
 //
 // Builds a Function type for DefFunctionDeclASTNode and assigns it to the
@@ -2036,22 +2066,29 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
     }
     if (!elemTy) elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
 
-    // Collect dimensions from SequenceItemASTNode { ITEM: NumberLiteralASTNode } chain.
-    // The grammar builds using <primary_expr> which creates NumberLiteralASTNode
-    // with correctly captured "text" (the number lexeme, e.g. "4").
+    // Collect dimensions. Each must be a compile-time integer constant — a
+    // literal, a named `let`/`const`, or a const-expression over them — resolved
+    // via the shared buchar_eval_integer_constant helper (the same path the
+    // dynarray resolver uses). The former stoll("text") reading only understood
+    // a bare NumberLiteral and silently defaulted a named-constant dimension
+    // (`let n = 4; var a: array[int, n]`) to 1, under-allocating the array: an
+    // SG1 leak that corrupted the stack and segfaulted at runtime.
     std::vector<long long> dims;
     const ::bucle::ast::BaseASTNode* cur = dimsNode;
     while (cur) {
         const ::bucle::ast::BaseASTNode* itemNode = nullptr;
         cur->getField("ITEM", itemNode);
         if (itemNode) {
-            std::string sizeStr;
-            // Try "text" first (NumberLiteralASTNode), fall back to old draft "size".
-            if (!itemNode->getField("text", sizeStr) || sizeStr.empty())
-                itemNode->getField("size", sizeStr);
-            long long sz = 1;
-            try { sz = std::stoll(sizeStr); } catch (...) {}
-            if (sz < 1) sz = 1;
+            long long sz = 0;
+            if (!buchar_eval_integer_constant(itemNode, s.sem, sz)) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "array dimension must be a compile-time integer constant");
+                sz = 1;
+            } else if (sz < 1) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                    "array dimension must be positive");
+                sz = 1;
+            }
             dims.push_back(sz);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
@@ -4862,6 +4899,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_for_var_int_type",
         &hook_buchar_declare_for_var_int_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_propagate_let_const_value",
+        &hook_buchar_propagate_let_const_value);
     // BUCHAR-2a: units, using, rebase
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_prefix",

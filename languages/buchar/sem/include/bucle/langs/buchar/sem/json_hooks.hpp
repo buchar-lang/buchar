@@ -92,6 +92,10 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
 // (before its body is walked) so strict body consumers see a typed iterator (5-15).
 void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s);
 
+// Copy a `let` initializer's constant value onto the binding's NAME (decl) node so
+// a named compile-time constant can be folded as an array/dynarray dimension.
+void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s);
+
 // ── BUCHAR-2a: units, using, rebase ──────────────────────────────────────────
 void hook_buchar_declare_prefix(::bucle::sem::SemOpState& s);
 void hook_buchar_declare_using_context(::bucle::sem::SemOpState& s);

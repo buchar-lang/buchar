@@ -1,0 +1,3 @@
+var k: int = 4;
+var data: array[int, k];
+print(data[0]);

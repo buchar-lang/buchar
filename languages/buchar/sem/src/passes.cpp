@@ -418,6 +418,7 @@ static bool buchar_resolve_types_process(
       hook_buchar_apply_source_unit(_s);
       hook_buchar_validate_typed_decl_type_is_dim(_s);
       hook_buchar_validate_static_array_decl(_s);
+      hook_buchar_propagate_let_const_value(_s);
   }
   // rule: var_value_decl_type
   if (nmatch(node, "VarValueDeclASTNode")) {

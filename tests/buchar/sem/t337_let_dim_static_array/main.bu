@@ -1,0 +1,22 @@
+let n: int = 4;
+var data: array[int, n];
+for i in range(n):
+    data[i] = i * i;
+::
+for i in range(n):
+    print(data[i]);
+::
+
+let rows: int = 2;
+let cols: int = 3;
+var grid: array[int, rows, cols];
+for i in range(rows):
+    for j in range(cols):
+        grid[i, j] = i * cols + j;
+    ::
+::
+for i in range(rows):
+    for j in range(cols):
+        print(grid[i, j]);
+    ::
+::
