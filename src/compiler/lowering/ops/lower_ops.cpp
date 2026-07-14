@@ -2458,9 +2458,10 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
 // Shared by the BUCHAR value-declaration ops and impl_lower_assign below so that
 // declaration copy and assignment copy lower identically.
 // ─────────────────────────────────────────────────────────────────────────────
-::bucle::bir::ValueId impl_dynarray_default_alloc(LoweringContext& C,
-                                                  const ::bucle::sem::Type* semTy,
-                                                  const DynArrayRuntimeFns& fns) {
+::bucle::bir::ValueId impl_dynarray_default_alloc(
+    LoweringContext& C, const ::bucle::sem::Type* semTy,
+    const DynArrayRuntimeFns& fns,
+    const std::vector<::bucle::bir::ValueId>* runtimeExtents) {
   if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray) return kNoValue;
   if (fns.newFn.empty() || fns.commitFn.empty()) return kNoValue;
   const ::bucle::sem::Type* elemSemTy =
@@ -2475,12 +2476,23 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
   Function* newF = ensure_fn(C, fns.newFn, ptrTy, {i64Ty, i64Ty});
   ValueId arr = C.B.call(*newF, {C.B.const_i64(rank), elemSize}, ptrTy);
   const long long ndims = static_cast<long long>(semTy->arrayDims.size());
+  // 5-19: per-axis extent. A runtime extent (arrayDims[i] < 0 sentinel) is taken
+  // from `runtimeExtents` when the language supplies one; otherwise a negative
+  // sentinel is clamped to 0 (a defensive default — a runtime-extent dynarray
+  // reaching here without an override, e.g. an as-yet-unsupported module global,
+  // allocates empty rather than passing a negative length to the runtime).
+  const bool haveRuntime =
+      runtimeExtents && static_cast<long long>(runtimeExtents->size()) == rank;
   if (!fns.setExtentFn.empty()) {
     Function* setF = ensure_fn(C, fns.setExtentFn, voidTy, {ptrTy, i64Ty, i64Ty});
-    for (long long i = 0; i < rank && i < ndims; ++i)
-      (void)C.B.call(*setF,
-                     {arr, C.B.const_i64(i), C.B.const_i64(semTy->arrayDims[i])},
-                     voidTy);
+    for (long long i = 0; i < rank && i < ndims; ++i) {
+      ValueId extent;
+      if (haveRuntime && semTy->arrayDims[i] < 0)
+        extent = (*runtimeExtents)[i];
+      else
+        extent = C.B.const_i64(semTy->arrayDims[i] < 0 ? 0 : semTy->arrayDims[i]);
+      (void)C.B.call(*setF, {arr, C.B.const_i64(i), extent}, voidTy);
+    }
   }
   Function* commitF = ensure_fn(C, fns.commitFn, voidTy, {ptrTy});
   (void)C.B.call(*commitF, {arr}, voidTy);
@@ -2552,7 +2564,8 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
 ::bucle::bir::ValueId impl_dynarray_value_from_init(
     LoweringContext& C, const ::bucle::sem::Type* semTy,
     const ::bucle::ast::BaseASTNode* valNode, ValueId preLowered,
-    const DynArrayRuntimeFns& fns) {
+    const DynArrayRuntimeFns& fns,
+    const std::vector<::bucle::bir::ValueId>* runtimeExtents) {
   // Also serves `list` (B5-1): a `list` is an ARC-pointer collection with the same
   // borrowed→clone / owned→move value semantics as a `dynarray`. Only the
   // clone/move path is meaningful for `list` — the default-alloc and array-literal
@@ -2564,7 +2577,7 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
 
   // No initializer → declaration-driven default-zero allocation.
-  if (!valNode) return impl_dynarray_default_alloc(C, semTy, fns);
+  if (!valNode) return impl_dynarray_default_alloc(C, semTy, fns, runtimeExtents);
 
   // Array-literal initializer → allocate + populate by value.
   if (node_type_is(*valNode, "ArrayLiteralASTNode")) {
@@ -2572,7 +2585,7 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     // ArrayLiteral lowering and passed here as `preLowered` (BUCHAR/LISTLITERALINIT);
     // move it. A `dynarray` literal is populated here via the threaded init helpers.
     if (semTy->kind == ::bucle::sem::TypeKind::List) return preLowered;
-    ValueId arr = impl_dynarray_default_alloc(C, semTy, fns);
+    ValueId arr = impl_dynarray_default_alloc(C, semTy, fns, runtimeExtents);
     if (arr == kNoValue) return kNoValue;
     impl_populate_dynarray_from_literal(C, arr, semTy, valNode, fns);
     return arr;

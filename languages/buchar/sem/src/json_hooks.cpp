@@ -1599,6 +1599,20 @@ static bool buchar_types_compatible(
             && std::abs(expected->scale - actual->scale) < 1e-12
             && expected->arraySize == actual->arraySize;
     }
+    // DynArray: rank-only compatibility (5-19, DG-5-P). A `dynarray`'s extents are
+    // runtime state, never part of its type identity, so two dynarrays with the
+    // same element type and rank are assignment-compatible regardless of their
+    // (possibly runtime) extents. This intentionally bypasses the extent-bearing
+    // `name` comparison below (which a static `array` still uses for full extent
+    // equality).
+    if (expected->kind == ::bucle::sem::TypeKind::DynArray) {
+        if (expected->dynArrayRank != actual->dynArrayRank) return false;
+        const ::bucle::sem::Type* e =
+            expected->params.empty() ? nullptr : expected->params[0];
+        const ::bucle::sem::Type* a =
+            actual->params.empty() ? nullptr : actual->params[0];
+        return buchar_types_compatible(e, a);
+    }
     if (expected->name != actual->name) return false;
     if (expected->params.size() != actual->params.size()) return false;
     for (std::size_t i = 0; i < expected->params.size(); ++i) {
@@ -2126,9 +2140,16 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
 
 // ── BUCHAR-5-3: dynamic arrays (`dynarray`) and non-owning views (`view`) ─────
 
+// arrayDims sentinel: a negative extent marks a *runtime* dynarray dimension
+// (5-19), evaluated at construction rather than known at compile time. Shared
+// convention with the BUCHAR lowering (which treats arrayDims[i] < 0 as runtime).
+static constexpr long long kDynExtentRuntime = -1;
+
 // Find or create the canonical DynArray type for (elementType, initial dims).
-// arrayDims holds the compile-time *initial* extents; dynArrayRank = dims.size()
-// is the type's fixed rank. Interned by (element, dims).
+// arrayDims holds the compile-time *initial* extents (or kDynExtentRuntime per
+// runtime axis); dynArrayRank = dims.size() is the type's fixed rank. Interned by
+// (element, dims) — but extents are NOT part of assignment compatibility, which is
+// rank-only (see buchar_types_compatible).
 static const ::bucle::sem::Type* ensureDynArrayType(
     ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
     const std::vector<long long>& dims) {
@@ -2142,7 +2163,7 @@ static const ::bucle::sem::Type* ensureDynArrayType(
     std::string name = "dynarray<" + elemTy->name + ">[";
     for (std::size_t i = 0; i < dims.size(); ++i) {
         if (i) name += ",";
-        name += std::to_string(dims[i]);
+        name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
     }
     name += "]";
     auto* t = sem.createType(::bucle::sem::TypeKind::DynArray, name);
@@ -2191,6 +2212,14 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
 
+    // A `dynarray` is a *dynamic* array: each extent may be any runtime integer
+    // expression (5-19), unlike a static `array` whose extents are compile-time
+    // constants. The rank (dimension count) is the type's identity; extents are
+    // runtime state and NOT part of it (compat is rank-only — see
+    // buchar_types_compatible). Per-axis convention in arrayDims: a non-negative
+    // value is a known compile-time extent (feeds the interned shape name); the
+    // sentinel kDynExtentRuntime (< 0) marks a runtime extent, which lowering
+    // evaluates from the declaration's DIMS expression.
     std::vector<long long> dims;
     const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
     s.currentNode->getField("DIMS", dimsNode);
@@ -2199,15 +2228,28 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
         cur->getField("ITEM", itemNode);
         if (itemNode) {
             long long sz = 0;
-            if (!buchar_eval_integer_constant(itemNode, s.sem, sz)) {
-                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
-                    "dynarray dimension must be a compile-time integer constant");
-            } else if (sz < 0) {
-                ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
-                    "dynarray dimension must be non-negative");
-                sz = 0;
+            if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
+                if (sz < 0) {
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "dynarray dimension must be non-negative");
+                    sz = 0;
+                }
+                dims.push_back(sz);
+            } else {
+                // Runtime extent. Require an integer-typed expression (SG1
+                // otherwise); the DIMS item is typed in this same postorder pass
+                // before the type-spec node is visited.
+                const ::bucle::sem::Type* dimTy = nullptr;
+                auto it = s.sem.resolvedType.find(itemNode);
+                if (it != s.sem.resolvedType.end()) dimTy = it->second;
+                if (dimTy
+                    && dimTy->kind != ::bucle::sem::TypeKind::Integer
+                    && dimTy->kind != ::bucle::sem::TypeKind::Longword) {
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        "dynarray dimension must be an integer expression");
+                }
+                dims.push_back(kDynExtentRuntime);
             }
-            dims.push_back(sz);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         cur->getField("NEXT", next);

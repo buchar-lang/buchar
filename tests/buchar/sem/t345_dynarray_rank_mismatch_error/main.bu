@@ -1,0 +1,3 @@
+var a: dynarray[int, 2, 2];
+var b: dynarray[int, 4];
+a = b;

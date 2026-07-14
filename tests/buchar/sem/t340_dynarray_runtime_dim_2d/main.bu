@@ -1,0 +1,13 @@
+var r: int = 2;
+var c: int = 3;
+var grid: dynarray[int, r, c];
+for i in range(r):
+    for j in range(c):
+        grid[i, j] = i * c + j;
+    ::
+::
+for i in range(r):
+    for j in range(c):
+        print(grid[i, j]);
+    ::
+::

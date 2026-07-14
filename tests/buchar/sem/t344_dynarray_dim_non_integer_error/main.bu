@@ -1,0 +1,3 @@
+var s: string = "x";
+var data: dynarray[int, s];
+print(data.dimensions(0));

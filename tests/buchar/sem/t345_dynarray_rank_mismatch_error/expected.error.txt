@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t345_dynarray_rank_mismatch_error\main.bu:3:5: error: type mismatch: cannot initialize 'dynarray<int>[2,2]' from 'dynarray<int>[4]'
+a = b;
+----^

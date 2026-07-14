@@ -1,0 +1,8 @@
+var n: int = 5;
+var data: dynarray[int, n];
+for i in range(n):
+    data[i] = i + 1;
+::
+for i in range(n):
+    print(data[i]);
+::

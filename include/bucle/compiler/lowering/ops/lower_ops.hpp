@@ -152,12 +152,16 @@ struct DynArrayRuntimeFns {
   std::string arcToFixedFn;
 };
 
-// Declaration-driven default-zero allocation of a dynarray (rank/extents from
-// semTy). Returns the ARC pointer (i8*), or kNoValue if semTy is not a DynArray
-// or fns.newFn is empty.
+// Declaration-driven default-zero allocation of a dynarray (rank from semTy).
+// Extents come from semTy->arrayDims by default; when `runtimeExtents` is non-null
+// and holds exactly `rank` values, those runtime i64 ValueIds override per-axis
+// extents (5-19: a `dynarray` extent may be a runtime integer expression, marked
+// in arrayDims with a negative sentinel). Returns the ARC pointer (i8*), or
+// kNoValue if semTy is not a DynArray or fns.newFn is empty.
 ::bucle::bir::ValueId impl_dynarray_default_alloc(
     LoweringContext& C, const ::bucle::sem::Type* semTy,
-    const DynArrayRuntimeFns& fns);
+    const DynArrayRuntimeFns& fns,
+    const std::vector<::bucle::bir::ValueId>* runtimeExtents = nullptr);
 
 // Populate an already-allocated, committed dynarray `arr` from an array literal,
 // row-major, storing each element BY VALUE (via fns.flatAddrFn). POD/aggregate
@@ -179,7 +183,8 @@ void impl_populate_dynarray_from_literal(
 ::bucle::bir::ValueId impl_dynarray_value_from_init(
     LoweringContext& C, const ::bucle::sem::Type* semTy,
     const ::bucle::ast::BaseASTNode* valNode, ::bucle::bir::ValueId preLowered,
-    const DynArrayRuntimeFns& fns);
+    const DynArrayRuntimeFns& fns,
+    const std::vector<::bucle::bir::ValueId>* runtimeExtents = nullptr);
 
 // setFillRangeFn: runtime function for set-range filling (e.g. "pascal_set_fill_range").
 //   If empty, range elements in inline set-literal fallbacks are skipped.

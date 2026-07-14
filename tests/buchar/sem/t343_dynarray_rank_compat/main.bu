@@ -1,0 +1,10 @@
+var a: dynarray[int, 3];
+var b: dynarray[int, 5];
+for i in range(5):
+    b[i] = i * 10;
+::
+a = b;
+print(a.dimensions(0));
+for i in range(5):
+    print(a[i]);
+::

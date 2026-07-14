@@ -1,0 +1,29 @@
+var n: int = 3;
+var data: dynarray[int, n];
+for i in range(n):
+    data[i] = i;
+::
+print(data.dimensions(0));
+n = 5;
+data.resize(n);
+for i in range(n):
+    data[i] = i * 2;
+::
+print(data.dimensions(0));
+for i in range(5):
+    print(data[i]);
+::
+data.resize(2);
+print(data.dimensions(0));
+var g: dynarray[int, 2, 4];
+for i in range(2):
+    for j in range(4):
+        g[i, j] = i * 4 + j;
+    ::
+::
+g.resize(3, 2);
+for i in range(3):
+    for j in range(2):
+        print(g[i, j]);
+    ::
+::

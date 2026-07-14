@@ -44,7 +44,8 @@ static void store_static_array_literal(Context& C, ValueId basePtr,
 static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
-                                        ::bucle::bir::Type* birType);
+                                        ::bucle::bir::Type* birType,
+                                        const ::bucle::ast::BaseASTNode* typeNode = nullptr);
 
 namespace {
 
@@ -957,7 +958,8 @@ void impl_buchar_lower_program(
 // single-decl and grouped-decl paths so they lower identically (P6).
 static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
                                      const ::bucle::sem::Type* semType,
-                                     const ::bucle::ast::BaseASTNode* valNode);
+                                     const ::bucle::ast::BaseASTNode* valNode,
+                                     const ::bucle::ast::BaseASTNode* typeNode = nullptr);
 
 // Element-ARC copy-in kind for a collection element type (follow-up B):
 //   0 = POD (no per-element ARC), 1 = string (retain), 2 = dynarray (deep clone),
@@ -1156,7 +1158,8 @@ void impl_buchar_lower_value_decl(
   // with no initializer this is a declaration-driven default-zero allocation
   // (mirrors static-array default init — dynarray has no call-style constructor).
   if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
-    lower_dynarray_decl_init(C, sym, semType, child_field(node, valueField));
+    lower_dynarray_decl_init(C, sym, semType, child_field(node, valueField),
+                             typeNode);
     return;
   }
 
@@ -1325,7 +1328,7 @@ void impl_buchar_lower_grouped_value_decl(
     // crashed on first access). Route through the same helper as the single-decl
     // path: array-literal init populates by value, an identifier/rvalue deep-copies.
     if (semType && semType->kind == ::bucle::sem::TypeKind::DynArray) {
-      lower_dynarray_decl_init(C, sym, semType, valueNode);
+      lower_dynarray_decl_init(C, sym, semType, valueNode, typeNode);
       continue;
     }
 
@@ -3065,9 +3068,44 @@ static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
 static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
-                                        ::bucle::bir::Type* birType) {
+                                        ::bucle::bir::Type* birType,
+                                        const ::bucle::ast::BaseASTNode* typeNode) {
+  // 5-19: if the declaration's dynarray type carries any runtime extent
+  // (arrayDims[i] < 0), lower every DIMS expression of its type-spec node to a
+  // runtime i64 and hand the full extent vector to the core allocator. A purely
+  // compile-time-extent type (or no type node — e.g. the module-global path)
+  // passes nullptr and lowers exactly as before (no golden churn).
+  std::vector<ValueId> extents;
+  const std::vector<ValueId>* extentsPtr = nullptr;
+  if (typeNode && semType
+      && semType->kind == ::bucle::sem::TypeKind::DynArray
+      && C.lowerExprCallback) {
+    bool anyRuntime = false;
+    for (long long d : semType->arrayDims)
+      if (d < 0) { anyRuntime = true; break; }
+    if (anyRuntime) {
+      bool ok = true;
+      const auto* dimsNode = child_field(*typeNode, "DIMS");
+      for (const ::bucle::ast::BaseASTNode* cur = dimsNode; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+          C.lowerExprCallback(itemNode);
+          auto vit = C.val.find(itemNode);
+          ValueId v = (vit != C.val.end()) ? vit->second : kNoValue;
+          if (v == kNoValue) ok = false;
+          extents.push_back(v);
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+      }
+      if (ok && extents.size() == semType->arrayDims.size())
+        extentsPtr = &extents;
+    }
+  }
   ValueId arr = ::bucle::lower::ops::impl_dynarray_value_from_init(
-      C, semType, valNode, kNoValue, buchar_dynarray_fns());
+      C, semType, valNode, kNoValue, buchar_dynarray_fns(), extentsPtr);
   const ::bucle::sem::Type* elemSemTy =
       semType && !semType->params.empty() ? semType->params[0] : nullptr;
   const long long elemKind = elem_arc_kind(elemSemTy);
@@ -3094,12 +3132,13 @@ static ValueId construct_dynarray_value(Context& C,
 // ─────────────────────────────────────────────────────────────────────────────
 static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
                                      const ::bucle::sem::Type* semType,
-                                     const ::bucle::ast::BaseASTNode* valNode) {
+                                     const ::bucle::ast::BaseASTNode* valNode,
+                                     const ::bucle::ast::BaseASTNode* typeNode) {
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
   ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
-  ValueId arr = construct_dynarray_value(C, semType, valNode, birType);
+  ValueId arr = construct_dynarray_value(C, semType, valNode, birType, typeNode);
   C.B.store_ty(birType, slot, arr);
 }
 
