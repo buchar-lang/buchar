@@ -1,0 +1,15 @@
+# 5-16: mixed concatenation with fixed strings (string[N]).
+# isStringLike covers both ARC `string` and fixed `string[N]`, so a fixed
+# operand concatenates with a numeric the same way an ARC operand does.
+var label: string[16] = "id";
+var count: int = 7;
+var ratio: float = 2.5;
+
+var a: string = label + count;
+print(a);
+
+var b: string = count + label;
+print(b);
+
+var c: string = label + count + " r " + ratio;
+print(c);

@@ -2958,8 +2958,15 @@ void impl_buchar_lower_binary_op(
       }
     }
   }
+
+  // 5-16: mixed string + numeric concatenation is handled by the generic core op
+  // (Tier B): it stringifies the numeric operand with the BUCHAR str() cast
+  // helpers below and concatenates through the representation-neutral view path,
+  // so both ARC and fixed string operands work. The cast-helper names are the
+  // same ones the print/str() path materialises.
   ::bucle::lower::ops::impl_emit_binary_op(C, node, operField, lhsField, rhsField,
-      stringConcatFn, stringEqFn, stringViewFns);
+      stringConcatFn, stringEqFn, stringViewFns,
+      "buchar_cast_i64_to_str", "buchar_cast_f64_to_str");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

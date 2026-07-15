@@ -3695,12 +3695,16 @@ static void materializeBucharRuntime(llvm::Module& M) {
   // for buchar_string_from_literal inserts the declaration before
   // defineBucharStringFromLiteralBodyIfNeeded runs and tries to fill it.
   defineBucharInputBodyIfNeeded(M);
-  // String runtime — dependency order: from_literal/concat → alloc → init → destructor
+  // String runtime. buchar_string_alloc is declared (on demand) by every ARC
+  // string producer: from_literal, ARC concat, AND the view-concat/view-copy/etc.
+  // helpers below. A program that produces ARC strings *only* through the view
+  // helpers (e.g. `string[N] + string[N]`, or any fixed→ARC path) therefore
+  // declares buchar_string_alloc only after the earlier producers ran, so the
+  // alloc→init→destructor fill chain must run *after* all of them or its body is
+  // left as a bare declaration (link error). Materialise every producer first,
+  // then fill the alloc chain last.
   defineBucharStringFromLiteralBodyIfNeeded(M);   // declares buchar_string_alloc
   defineBucharStringConcatBodyIfNeeded(M);         // declares buchar_string_alloc
-  defineBucharStringAllocBodyIfNeeded(M);          // fills alloc; declares buchar_strings_init
-  defineBucharStringsInitBodyIfNeeded(M);          // fills init; declares buchar_string_arc_destructor
-  defineBucharStringArcDestructorBodyIfNeeded(M);
   defineBucharStringEqBodyIfNeeded(M);
   defineBucharStringLengthBodyIfNeeded(M);
   defineBucharPrintStringBodyIfNeeded(M);
@@ -3711,7 +3715,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharFixedStringCapacityErrorBodyIfNeeded(M);
   defineBucharStringViewAccessorsIfNeeded(M);
   defineBucharStringViewEqualBodyIfNeeded(M);
-  defineBucharStringViewConcatBodyIfNeeded(M);
+  defineBucharStringViewConcatBodyIfNeeded(M);     // declares buchar_string_alloc
   defineBucharStringViewCopyBodyIfNeeded(M);
   defineBucharStringViewPosBodyIfNeeded(M);
   defineBucharStringReserveBodyIfNeeded(M);
@@ -3719,6 +3723,10 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharStringViewInsertBodyIfNeeded(M, "buchar_fixed_string_ref_insert", true);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_string_ref_delete", false);
   defineBucharStringViewDeleteBodyIfNeeded(M, "buchar_fixed_string_ref_delete", true);
+  // alloc chain last — dependency order: alloc → init → destructor.
+  defineBucharStringAllocBodyIfNeeded(M);          // fills alloc; declares buchar_strings_init
+  defineBucharStringsInitBodyIfNeeded(M);          // fills init; declares buchar_string_arc_destructor
+  defineBucharStringArcDestructorBodyIfNeeded(M);
   // Dynarray (5-3) + list (5-4) + element-ARC (B2/B3) runtime. These reference
   // each other on demand under the materialize-if-declared pattern — and the
   // element-ARC clones cross the layers (a `list[dynarray[…]]` marker pulls in

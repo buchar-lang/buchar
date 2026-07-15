@@ -1172,11 +1172,30 @@ void hook_buchar_string_binary_op(::bucle::sem::SemOpState& s) {
     auto rhsIt = s.sem.resolvedType.find(rhsNode);
     const auto* lhsType = lhsIt == s.sem.resolvedType.end() ? nullptr : lhsIt->second;
     const auto* rhsType = rhsIt == s.sem.resolvedType.end() ? nullptr : rhsIt->second;
-    if (!::bucle::sem::helpers::isStringLike(lhsType)
-        || !::bucle::sem::helpers::isStringLike(rhsType))
-        return;
+    const bool lhsStr = ::bucle::sem::helpers::isStringLike(lhsType);
+    const bool rhsStr = ::bucle::sem::helpers::isStringLike(rhsType);
     std::string oper;
     s.currentNode->getFieldStr("op", oper);
+
+    // 5-16: mixed string↔numeric concatenation. `<string-like> + <numeric>` (and
+    // the mirror) type as `string`; the numeric operand is auto-stringified at
+    // lowering. isStringLike covers both ARC `string` and fixed `string[N]`, which
+    // the operator-typing table cannot express (its "string" category matches only
+    // the ARC kind by type name). Must precede the both-operands-string check so a
+    // numeric operand is not rejected here.
+    auto isNumeric = [](const ::bucle::sem::Type* t) {
+        return t && (t->kind == ::bucle::sem::TypeKind::Integer
+                  || t->kind == ::bucle::sem::TypeKind::Real);
+    };
+    if (oper == "+" && ((lhsStr && isNumeric(rhsType))
+                     || (rhsStr && isNumeric(lhsType)))) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "string");
+        return;
+    }
+
+    if (!lhsStr || !rhsStr)
+        return;
     if (oper == "==" || oper == "!=" || oper == "=" || oper == "<>") {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");

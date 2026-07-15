@@ -1124,7 +1124,9 @@ void impl_emit_binary_op(LoweringContext& C,
                          const std::string& rhsField,
                          const std::string& stringConcatFn,
                          const std::string& stringEqFn,
-                         const std::vector<std::pair<std::string, std::string>>& stringViewFns) {
+                         const std::vector<std::pair<std::string, std::string>>& stringViewFns,
+                         const std::string& intToStrFn,
+                         const std::string& floatToStrFn) {
   std::string oper;
   node.getFieldStr(operField, oper);
   oper = canon_op(oper);
@@ -1182,6 +1184,50 @@ void impl_emit_binary_op(LoweringContext& C,
   const bool rhsIsStr = ::bucle::sem::helpers::isStringLike(rTy);
   const bool resIsStr = ::bucle::sem::helpers::isStringLike(nTy);
   const std::string viewConcatFn = configured_fn(stringViewFns, "Concat");
+
+  // Mixed string + numeric concatenation (5-16): exactly one operand is
+  // string-like and the other numeric, with a string result. Stringify the
+  // numeric operand to an ARC string via the language-supplied Tier-B cast
+  // helper (intToStrFn / floatToStrFn), then concatenate through the
+  // representation-neutral view path so both ARC and fixed string operands work
+  // uniformly. nTy is the ARC string result type, so make_string_view yields an
+  // ARC view for the stringified numeric; the string operand keeps its own
+  // representation. Placed before the string-string and fallback concat branches
+  // so the numeric operand is never handed to the ARC-only concat helper.
+  {
+    auto is_numeric = [](const ::bucle::sem::Type* t) {
+      return t && (t->kind == ::bucle::sem::TypeKind::Integer
+                || t->kind == ::bucle::sem::TypeKind::Real);
+    };
+    const bool numIsRhs = lhsIsStr && is_numeric(rTy);
+    const bool numIsLhs = rhsIsStr && is_numeric(lTy);
+    if (oper == "+" && !viewConcatFn.empty() && resIsStr && (numIsRhs || numIsLhs)) {
+      const ::bucle::sem::Type* numTy = numIsRhs ? rTy : lTy;
+      const ValueId numVal = numIsRhs ? R : L;
+      const bool isReal = numTy->kind == ::bucle::sem::TypeKind::Real;
+      const std::string castFn = isReal ? floatToStrFn : intToStrFn;
+      if (!castFn.empty() && numVal != kNoValue) {
+        Type* ptrTy = C.B.typePtr(C.B.typeI8());
+        Type* argTy = isReal ? C.B.typeF64() : C.B.typeI64();
+        Function* cast = ensure_fn(C, castFn, ptrTy, {argTy});
+        ValueId numStr = C.B.call(*cast, {numVal}, ptrTy);
+        const StringView numView = make_string_view(C, numStr, nTy, stringViewFns);
+        const ::bucle::sem::Type* strTy = numIsRhs ? lTy : rTy;
+        const ValueId strVal = numIsRhs ? L : R;
+        const StringView strView = make_string_view(C, strVal, strTy, stringViewFns);
+        if (numView.data != kNoValue && strView.data != kNoValue) {
+          Function* concatFn = ensure_fn(C, viewConcatFn, ptrTy,
+              {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+          const StringView lhsView = numIsRhs ? strView : numView;
+          const StringView rhsView = numIsRhs ? numView : strView;
+          C.val[&node] = C.B.call_v(*concatFn,
+              {lhsView.data, lhsView.length, rhsView.data, rhsView.length}, ptrTy);
+          return;
+        }
+      }
+    }
+  }
+
   if (!viewConcatFn.empty() && lhsIsStr && rhsIsStr && oper == "+") {
     const StringView lhsView = make_string_view(C, L, lTy, stringViewFns);
     const StringView rhsView = make_string_view(C, R, rTy, stringViewFns);

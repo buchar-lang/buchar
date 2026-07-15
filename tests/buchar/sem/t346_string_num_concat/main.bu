@@ -1,0 +1,14 @@
+# 5-16: mixed string + numeric concatenation.
+# `string + <numeric>` and `<numeric> + string` auto-stringify the numeric
+# operand and type as `string` (DG-5-O option (a)).
+var count: int = 3;
+var ratio: float = 1.5;
+
+var a: string = "count=" + count;
+print(a);
+
+var b: string = count + " items";
+print(b);
+
+var c: string = "n " + count + " r " + ratio + " end";
+print(c);

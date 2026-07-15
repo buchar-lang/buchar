@@ -1,0 +1,12 @@
+# Fixed-string + fixed-string concatenation (string[N] + string[N] -> string).
+# Regression: the ARC allocator underlying buchar_string_view_concat must be
+# materialised even when a program produces ARC strings only through the view
+# path (no ARC literals / ARC concat).
+var x: string[8] = "ab";
+var y: string[8] = "cd";
+var z: string = x + y;
+print(z);
+
+var greet: string[8] = "hi";
+var who: string[8] = "there";
+print(greet + who);
