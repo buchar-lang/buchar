@@ -109,7 +109,7 @@ generated behavior. It is not the canonical source of truth.
 
 If a generated file reveals the required fix or behavior, trace it back to:
 
-* generator code under `src/gen/` or `src/core/cppgen/`
+* generator code under `src/gen/`
 * language source inputs under `languages/<lang>/`
 * CLI generation code under `src/tools/bucle/`
 

@@ -29,3 +29,8 @@ lowered through the builtin function map in `languages/buchar/lowering/buchar_lo
 
 The semantic package maps these source names to builtin IDs and return-type
 rules. Lowering maps those IDs to runtime helper or C math function names.
+
+Collection operations such as dynamic-array resize, list mutation, set
+add/remove/contains, and record/collection member access use typed member-call
+resolution rather than this global builtin-name table. Their implemented status
+is defined by the semantic/lowering sources and active collection harness cases.

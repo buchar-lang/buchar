@@ -16,8 +16,10 @@ Node-to-op mapping is controlled by `languages/buchar/lowering/buchar_lower.json
 | tuples | BUCHAR Tier C tuple literal and tuple unpack ops |
 | subscripts | `buchar_lower_subscript` |
 | records and type aliases | record construction/member behavior through BUCHAR hooks; type-only declarations lower to no-op |
+| dynamic arrays and lists | constructor/literal allocation, indexing, mutation, value copy, ARC cleanup, aggregate elements, and current module paths through BUCHAR Tier C collection ops |
+| sets | construction, add/remove/contains/rehash, supported key hashing/equality, value copy, and aggregate/container paths through `buchar_lower_set_construct` and related member/call ops |
 | unit scopes | `buchar_lower_using`, `buchar_lower_rebase`, and `buchar_lower_show` |
-| draft collection/symbolic nodes | BUCHAR no-op ops until feature completion |
+| type-only and symbolic nodes | explicit no-op only where the node is semantic-only or awaits Symbolic VM elimination |
 
 Lowering depends on semantic facts such as resolved symbol, resolved type, value
 category, and builtin call classification.

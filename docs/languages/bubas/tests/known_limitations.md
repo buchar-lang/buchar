@@ -7,16 +7,11 @@
 * `tests/bubas/compile/*/harness.skip`
 * `tests/bubas/compile/*/compile_only`
 
-## Open Feature Phases
+## Implemented Former Gaps
 
-`docs/todo.md` lists these remaining BUBAS implementation phases:
-
-* BIR-7 `DEF FN` user-defined functions;
-* BIR-8 `INPUT` and runtime polish;
-* math functions backed by libm;
-* `RND`;
-* BASIC runtime error handling for cases such as `NEXT` without `FOR` or
-  `RETURN` without `GOSUB`.
+`DEF FN`, `INPUT`, the tested math functions, and `RND` are active compile and
+runtime cases (`t08`, `t16`, `t17`, and `t18`). They are not current open
+feature phases.
 
 ## Skipped Compile Programs
 
@@ -25,7 +20,6 @@ Current skipped compile tests:
 * `tests/bubas/compile/t13_string_array/`
 * `tests/bubas/compile/t14_string_slice/`
 * `tests/bubas/compile/t15_string_array_slice/`
-* `tests/bubas/compile/t08_def_fn/`
 
 These have parse goldens but are not part of compile validation yet.
 

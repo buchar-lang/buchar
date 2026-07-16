@@ -62,11 +62,18 @@ entry point, and installs the semantic pass plan.
 
 `buchar_sem.json` drives generated semantic package and pass C++.
 `buchar_lower.json` drives generated package and hardcoded lowering-engine C++.
-Its six Tier C statement opcodes are implemented under
+Its 51 node hooks declare 22 Tier C entries representing 21 unique expression
+and statement opcode names. They are implemented under
 `languages/buchar/lowering/src/lower_ops.cpp`, dispatched dynamically through
 `dynamic_lowerer.cpp`, and wired by generated
 `lowering_registry.generated.cpp`. The same adapter registers the BUCHAR LLVM
 runtime materializer.
+
+The current covered pipeline includes fixed strings, records and aggregates,
+static and runtime-sized dynamic arrays, lists, sets, collection/ARC value
+semantics, module composite globals/signatures/returns, physical quantities, and
+mixed string/numeric concatenation. Full Symbolic VM elimination, general
+slicing, and non-owning views remain outside the completed surface.
 
 ## Source Modes
 
@@ -77,6 +84,10 @@ Buchar participates in the same CMake source-mode system as other languages:
 * `BUCLE_LANG_BUCHAR_SOURCE=Stable` selects stable sources under
   `languages/buchar/`.
 * `BUCLE_LANG_BUCHAR_SOURCE=Off` skips the hardcoded frontend target.
+
+AST, semantic, and lowering C++ roots are selected independently through
+`BUCLE_LANG_BUCHAR_AST_SOURCE`, `BUCLE_LANG_BUCHAR_SEM_SOURCE`, and
+`BUCLE_LANG_BUCHAR_LOWER_SOURCE`.
 
 The repository development preset enables Buchar in `Dev` mode. The stable
 release preset enables Buchar in `Stable` mode.
@@ -93,6 +104,10 @@ bucle compile --mode dynamic --language buchar ...
 
 The runtime path is active and covered by
 `python tests/buchar/harness/run_compile.py`.
+
+That harness validates successful stdout cases, normalized expected compile
+errors, expected runtime errors, and compile-only cases in both modes. It does
+not currently compare PASCALLI-style semantic, BIR, or LLVM IR goldens.
 
 ## Factory Reset
 

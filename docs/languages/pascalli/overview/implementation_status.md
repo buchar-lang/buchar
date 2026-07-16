@@ -11,6 +11,7 @@ follow-up work.
 * `docs/todo.md`
 * `languages/pascalli/`
 * `tests/pascalli/`
+* `tests/harness/python/test.py`
 * `tests/harness/python/run_sem.py`
 
 ## Completed Areas
@@ -42,7 +43,8 @@ follow-up work.
 The semantic harness currently contains broad feature coverage under
 `tests/pascalli/sem/`, including arrays, records, pointers, enums, sets,
 strings, subranges, units, procedures, functions, parameters, loops, branches,
-and I/O cases.
+and I/O cases. The current tree contains 93 semantic case directories: 91 are
+active full-pipeline golden cases and 2 contain `harness.skip`.
 
 ## Remaining or Future Work
 
@@ -58,8 +60,10 @@ For any semantic, lowering, BIR, LLVM, or runtime change that could affect
 Pascalli, run the focused case first, then:
 
 ```text
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 The harness compares dynamic and hardcoded semantic dumps, BIR, LLVM IR, and
-executable stdout for covered cases.
+executable stdout for all 91 active cases. The direct
+`python tests/harness/python/run_sem.py` command remains available as a
+compatibility entry point.

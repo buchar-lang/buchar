@@ -53,7 +53,7 @@ compile mode. Dynamic mode belongs to the fused `bucle` CLI.
 | --- | --- | --- |
 | Grammar behavior | `languages/<lang>/grammar/` | Canonical grammar inputs. |
 | AST schema generation | `languages/<lang>/ast/<lang>_ast.json` | Generated AST source comes from the schema. |
-| Parser/lexer generation | `src/core/cppgen/`, `src/gen/`, `src/tools/bucle/commands/gen_command.*` | Do not finish fixes only in generated parser/lexer files. |
+| Parser/lexer generation | `src/gen/`, `src/tools/bucle/commands/gen_command.*` | Do not finish fixes only in generated parser/lexer files. |
 | AST engine concepts | `docs/concepts/ast_engine.md`, `docs/concepts/ast_assembler.md` | Read before changing AST construction behavior. |
 
 ## Semantic Work
@@ -105,12 +105,14 @@ BIR meaning, not reinterpret source-language semantics.
 | Purpose | Path |
 | --- | --- |
 | Pascalli parser/semantic harness docs | `tests/harness/python/README.md` |
-| Pascalli parity harness | `tests/harness/python/run_sem.py` |
-| Pascalli golden refresh | `tests/harness/python/update_golden_sem.py` |
+| Unified PASCALLI frontend/parity harness | `python tests/harness/python/test.py pascalli frontend|sem` |
+| Unified BUBAS frontend/compile harness | `python tests/harness/python/test.py bubas frontend|compile` |
+| Pascalli direct parity compatibility entry | `tests/harness/python/run_sem.py` |
+| Pascalli direct golden compatibility entry | `tests/harness/python/update_golden_sem.py` |
 | Shared semantic harness helpers | `tests/harness/python/sem_common.py` |
-| BUBAS parse harness | `tests/bubas/harness/run_parse.py` |
-| BUBAS compile parity harness | `tests/bubas/harness/run_compile.py` |
-| Windows scripts | `src/scripts/windows/`, `languages/*/tests/scripts/windows/` |
+| BUBAS compatibility wrappers | `tests/bubas/harness/` |
+| BUCHAR compile/error/runtime parity harness | `tests/buchar/harness/run_compile.py` |
+| Windows scripts | `src/scripts/windows/`, `tests/buchar/scripts/windows/` |
 
 Use the narrowest harness that covers the modified pipeline stage first, then
 broaden when the change touches shared infrastructure.

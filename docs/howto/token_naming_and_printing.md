@@ -73,7 +73,7 @@ while(true){
 
 ## Troubleshooting
 
-* **Undefined symbol `print_token`:** ensure `src/core/lexer/token_print.cpp` is compiled into the `lexer` library.
+* **Undefined symbol `print_token`:** ensure `src/compiler/frontend/lexer/token_print.cpp` is compiled into the lexer library.
 * **Empty names:** check your `TerminalDef.name`/`DelimiterDef.name`; verify IDs match the tokens produced by the engine.
 * **EOF handling:** `token_id_name` returns `"TK_EOF"` for `TokenKind::EndOfFile`.
 

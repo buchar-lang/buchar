@@ -20,6 +20,14 @@ Cases with `harness.skip` are intentionally excluded from the Pascalli semantic
 harness. They are used for compile-error or not-yet-supported scenarios that
 cannot produce the full sem/BIR/LL/stdout artifact set.
 
+The current skipped cases are:
+
+* `tests/pascalli/sem/uses_cycle_error/`;
+* `tests/pascalli/sem/uses_nonscalar_export_error/`.
+
+The other 91 case directories participate in the full semantic dump, BIR, LLVM
+IR, and executable-stdout parity comparison.
+
 ## Runtime and ABI Decisions
 
 The broader BUCLE runtime ownership decision is still open in `docs/todo.md`:

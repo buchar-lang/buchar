@@ -2,7 +2,7 @@
 
 ## Sources of Truth
 
-* `include/bucle/sem/context.hpp`
+* `include/bucle/compiler/sem/context.hpp`
 * `languages/pascalli/sem/src/passes.cpp`
 * `languages/pascalli/sem/src/module_resolution_pass.cpp`
 * `languages/pascalli/sem/src/json_hooks.cpp`

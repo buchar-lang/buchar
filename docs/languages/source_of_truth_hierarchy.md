@@ -128,6 +128,7 @@ BUBAS also has a separate C runtime source:
 Pascalli semantic/compile parity:
 
 * `tests/pascalli/sem/`
+* `tests/harness/python/test.py` (`pascalli sem`)
 * `tests/harness/python/run_sem.py`
 * `tests/harness/python/update_golden_sem.py`
 
@@ -137,6 +138,10 @@ BUBAS parse and compile:
 * `tests/bubas/compile/` (compile case inputs and stdout goldens)
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
+
+The unified primary commands are `python tests/harness/python/test.py bubas
+frontend` and `python tests/harness/python/test.py bubas compile`; scripts under
+`tests/bubas/harness/` are compatibility wrappers.
 
 BUBAS fmt:
 
@@ -153,6 +158,11 @@ BUCHAR compile parity:
 * `tests/buchar/sem/`
 * `tests/buchar/harness/run_compile.py`
 * `tests/buchar/scripts/windows/`
+
+Current inventories: PASCALLI has 91 active and 2 skipped semantic cases; BUBAS
+has 14 stdout, 1 compile-only, and 3 skipped compile cases; BUCHAR has 331 active
+and 4 skipped cases, with success, compile-error, runtime-error, and compile-only
+classifications documented in its validation reference.
 
 ## Generated Outputs
 

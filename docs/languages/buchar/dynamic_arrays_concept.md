@@ -2,6 +2,20 @@
 
 Dynamic arrays in BUCHAR should be first-class, typed, heap-allocated containers with contiguous storage, explicit length, and hidden capacity. They provide Python-like usability while lowering to efficient LLVM pointer arithmetic.
 
+### Current implementation
+
+The implemented spelling is `dynarray[T, extent, ...]`; bare `array[T]` is
+rejected for dynamic storage. Active tests cover one-, two-, and three-rank
+dynamic arrays, literal initialization, indexing and assignment, value copying,
+ARC-owning elements, resize and shrink cleanup, rank/type diagnostics,
+module-global storage, and runtime integer extent expressions. Representative
+coverage is in `t244`–`t252`, `t259`, `t263`, `t281`–`t296`, `t333`, and
+`t339`–`t345`.
+
+The `array[T]`, `array2[T]`, `ndarray[T, N]`, slicing, and non-owning `view[T]`
+forms discussed below are design history or future surface unless separately
+confirmed by current grammar and harness cases.
+
 ### 1. Grammar suggestions
 
 The core type syntax should be:

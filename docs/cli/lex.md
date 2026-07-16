@@ -159,4 +159,4 @@ bucle lex --mode dynamic --language buchar \
 * Mode selection & orchestration live in `src/tools/bucle/commands/lex_command.cpp`.
 * Dynamic mode builds terminals via `TerminalCatalog` and `SyntaxParser`, then applies manifest-driven presets before lexing.
 * Hardcoded mode uses the generated provider’s `make_lexer_spec()` (per language).
-* Spec printing uses helpers in `src/core/lexer/lexer_specs_print.*`.
+* Spec printing uses helpers in `src/compiler/frontend/lexer/lexer_specs_print.*`.

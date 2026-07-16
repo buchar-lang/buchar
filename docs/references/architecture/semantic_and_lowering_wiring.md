@@ -516,8 +516,8 @@ context for its current statically typed core.
 | File | Purpose |
 |---|---|
 | `languages/buchar/manifest.json` | Schema-v2 ownership, generated artifacts, build inputs, composition entry points, and submit mappings. |
-| `languages/buchar/sem/buchar_sem.json` | Declarative scopes, declarations, name resolution, builtin binding, typing, and semantic hooks. |
-| `languages/buchar/lowering/buchar_lower.json` | AST-node to shared/Tier C lowering mapping and six Tier C statement opcodes. |
+| `languages/buchar/sem/buchar_sem.json` | Eight-pass declarative scopes, declarations, name resolution, builtin binding, typing, and dispatch to 63 distinct handwritten hook names. |
+| `languages/buchar/lowering/buchar_lower.json` | 51 AST-node hooks using shared ops and 22 Tier C entries / 21 unique names, including collection construction. |
 
 ### BUCHAR Composition
 
@@ -536,10 +536,17 @@ buchar_control_panel.cpp
 ```
 
 Dynamic lowering constructs `buchar::lowering::Context`, interprets the JSON
-package, and dispatches Tier C statements through `buchar_stmt_dispatcher`.
+package, and dispatches Tier C expression and statement operations through the
+BUCHAR supplemental dispatcher.
 Hardcoded lowering constructs the same context type in generated
 `lowering_engine.cpp` and calls the same language-owned op implementations
 directly.
+
+Current Tier C behavior includes program/declaration/function/sequence lowering,
+unit-system scopes, tuple and aggregate paths, BUCHAR-specific call/member/
+subscript/binary/identifier behavior, and list/set construction. Collection,
+fixed-string, module-composite, and runtime-sized dynamic-array semantics are
+shared by both paths through the same language-owned implementation functions.
 
 ### BUCHAR CMake
 

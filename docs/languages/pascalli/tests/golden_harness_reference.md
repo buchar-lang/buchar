@@ -43,18 +43,20 @@ Optional files:
 * `stdin.txt` - stdin passed to the generated executable.
 * `harness.skip` - exclude the case from discovery.
 
-As of this documentation pass, there are 81 non-skipped Pascalli semantic cases.
+The current tree has 93 semantic case directories: 91 active cases with all four
+goldens and 2 cases excluded by `harness.skip`.
 
 ## Golden Update
 
 Use the update script when intentional behavior changes alter expected output:
 
 ```powershell
-python tests/harness/python/update_golden_sem.py
+python tests/harness/python/test.py pascalli sem --update --force
 ```
 
-The normal run harness skips missing goldens and tells the developer to run the
-update script.
+The direct `python tests/harness/python/update_golden_sem.py` command remains a
+compatibility entry point. Only update goldens after confirming the behavior
+change is intentional and dynamic and hardcoded outputs agree.
 
 ## Mismatch Files
 

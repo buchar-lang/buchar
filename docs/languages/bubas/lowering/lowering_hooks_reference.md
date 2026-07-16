@@ -2,15 +2,16 @@
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/src/lower_hooks.cpp`
-* `languages/bubas/lowering/src/package.cpp`
-* `src/compiler/lowering/ops/lower_ops.cpp`
+* `languages/bubas/lowering/bubas_lower.json`
+* `languages/bubas/lowering/src/dynamic_lowerer.cpp`
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp`
+* `languages/bubas/lowering/src/lowering_engine.cpp`
 
 ## Current State
 
-BUBAS has no active lowering hook registry behavior. `lower_hooks.cpp` is
-intentionally empty and notes that lowering hooks were replaced by parametric
-opcodes in the shared lowering interpreter.
+BUBAS has no legacy escape-hook registry. It does have 25 active JSON node hooks,
+implemented through 29 language-owned Tier C opcodes plus the small set of
+generic operations used by those hooks.
 
 ## What Looks Like a Hook
 
@@ -27,7 +28,8 @@ Runtime helper declaration methods include:
 
 ## Preferred Extension Path
 
-For new BUBAS lowering behavior, add or reuse a parametric opcode. A complete
-change must update the package, shared op implementation, dynamic interpreter,
-validator, hardcoded package emitter, and hardcoded visitor when the visitor path
-is still active.
+For new BUBAS lowering behavior, first decide whether the operation is generic
+(Tier A/B) or language-specific (Tier C). A Tier C change updates
+`bubas_lower.json`, the BUBAS op declaration/implementation and dispatcher, and
+the generated hardcoded composition path, then regenerates and validates both
+modes. Do not add BUBAS-specific logic to generic core lowering ops.

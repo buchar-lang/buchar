@@ -2,7 +2,7 @@
 
 ## Sources of Truth
 
-* `include/bucle/sem/context.hpp`
+* `include/bucle/compiler/sem/context.hpp`
 * `languages/bubas/sem/bubas_sem.json`
 * `languages/bubas/sem/src/passes.cpp`
 * `languages/bubas/lowering/`

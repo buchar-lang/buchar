@@ -13,7 +13,7 @@ prefer the source files listed here over this reference.
 * `languages/pascalli/sem/src/json_hooks.cpp` - handwritten semantic hooks.
 * `languages/pascalli/interface/src/pascalli_control_panel.cpp` - pass aliases
   and default pass plan.
-* `include/bucle/sem/context.hpp` - shared semantic context data model.
+* `include/bucle/compiler/sem/context.hpp` - shared semantic context data model.
 * `docs/done.md` and `docs/todo.md` - current implementation status.
 
 ## Contract

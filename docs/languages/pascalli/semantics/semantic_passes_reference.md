@@ -107,5 +107,9 @@ validations. Important node families include:
 * function calls, procedure calls, and assignments.
 
 The pass calls Pascalli hooks for set declaration typing and binary operator
-typing. It also checks that non-forward routine definitions match previous
-forward declarations.
+typing, routine type construction, and forward-declaration handling. It also
+checks that non-forward routine definitions match previous forward declarations.
+
+Pascalli has five JSON semantic passes (`build_scopes`, `collect_decls`,
+`resolve_names`, `resolve_builtins`, and `resolve_types`) plus the handwritten
+`resolve-uses` bridge pass. The bridge is not a sixth JSON pass.

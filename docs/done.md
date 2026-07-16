@@ -1,5 +1,79 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## Documentation accuracy audit — factual correction pass
+
+**Commit:** (pending, 2026-07-16)
+
+Applied the remaining factual corrections identified by
+`local/docs/audits/documentation_accuracy_audit_2026-07-15.md`.
+
+- BUCHAR references now cover the 86-node AST, all 131 grammar rules, eight
+  semantic passes and 63 referenced hook names, 51 lowering node hooks, 22
+  Tier-C entries / 21 unique names, fixed strings, records/aggregates, dynamic
+  arrays, lists, sets, module composites, runtime extents, and current genuine
+  limitations.
+- PASCALLI references now distinguish 32 active Tier-A/B node hooks from zero
+  Tier-C opcodes, document all five referenced semantic hooks, and describe five
+  JSON passes plus the handwritten `resolve-uses` bridge.
+- BUBAS references now cover all 25 node hooks and 29 language-owned Tier-C
+  opcodes, including the previously omitted numeric/raw/program/assignment ops.
+- Shared architecture, language-integration, source-of-truth, workflow, and
+  validation pages now use current `src/compiler/...` paths, independent source
+  modes, corrected language profiles, unified PASCALLI/BUBAS commands, and the
+  actual per-language parity observations. BUCHAR success, compile-error,
+  runtime-error, stdout, and compile-only behavior is documented explicitly.
+
+**Generated files regenerated:** no.
+
+**Validated:** parsed all AST/semantic/lowering JSON contracts and confirmed
+every AST node, referenced semantic hook name, and Tier-C opcode is present in
+the corresponding language documentation; confirmed all 78 PASCALLI, 54 BUBAS,
+and 131 BUCHAR grammar rules are indexed; changed-document Markdown links
+resolve; obsolete current-reference counts, claims, and legacy paths are absent;
+`git diff --check` passed.
+
+**Remaining risk:** runtime helper pages were synchronized at feature-family
+level rather than generated symbol-by-symbol. Harness inventories prove intended
+coverage but the release binaries were not rebuilt or executed for this
+documentation-only pass. The separate agent-routing/AI-guide restructuring plan
+has not been implemented here.
+
+## Documentation accuracy audit — Stage 1: status and test references
+
+**Commit:** (pending, 2026-07-16)
+
+Refreshed the current implementation-status, validation, golden-harness, and
+known-limitations pages for PASCALLI, BUBAS, and BUCHAR from the canonical
+language contracts and current harness inventories.
+
+- PASCALLI now records 93 semantic directories, 91 active four-artifact parity
+  cases, and 2 skipped cases; the unified harness is the primary command.
+- BUBAS now records 15 frontend cases and 18 compile directories: 14 stdout
+  cases, 1 compile-only case, and 3 skipped cases. The stale `t08_def_fn` skip
+  and obsolete BIR-7/BIR-8 limitation claims were removed.
+- BUCHAR now records 86 AST nodes, 51 lowering hooks, 22 Tier-C entries / 21
+  unique names, and 335 test directories. The 331 active cases are classified
+  as 226 stdout, 96 compile-error, 4 runtime-error, and 5 compile-only cases.
+- BUCHAR status/limitations now reflect implemented fixed strings, dynamic
+  arrays, lists, sets, aggregate/ARC value semantics, module composites,
+  runtime-sized extents, and mixed string/numeric concatenation, while retaining
+  genuine slicing/view and Symbolic VM limitations.
+- Parity wording now states what each harness actually compares instead of
+  implying that BUBAS or BUCHAR compare PASCALLI's sem/BIR/LLVM artifact set.
+
+**Generated files regenerated:** no.
+
+**Validated:** harness-discovery-equivalent inventory script reproduced all
+published counts and classifications; all 91 active PASCALLI cases have sem,
+BIR, LLVM IR, and stdout goldens; all 226 normal BUCHAR cases have stdout
+goldens; local Markdown links in the 12 revised language pages resolve; final
+documentation diff and repository paths reviewed. No compiler build or harness
+execution was required for documentation-only changes.
+
+**Remaining risk:** counts are a 2026-07-16 tree snapshot and must be refreshed
+when cases change. Test inventory proves intended coverage, not that binaries
+currently pass; implementation changes still require the release-mode harnesses.
+
 ## BUCHAR 5-16 — mixed string↔numeric concatenation
 
 **Commit:** (pending, 2026-07-14)

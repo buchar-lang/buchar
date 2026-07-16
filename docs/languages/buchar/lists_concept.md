@@ -121,8 +121,14 @@ var l: list[float]  = list[float].from_array(a);
 
 ### 8. Implementation status
 
-As of the current BUCHAR-CORE phase, `list[T]` has **grammar and AST support
-only**. The parser accepts `list[T]` type annotations and `list[T]()` constructor
-expressions. All semantic analysis and lowering are deferred to **BUCHAR-5**,
-which will implement the runtime struct, ARC integration, and all list operations
-alongside `array[T]`.
+`list[T]` is implemented beyond grammar and AST support. Active harness cases
+cover typed construction, constructor arguments, indexing, assignment and value
+copy, literals, append/insert/remove/pop/extend/reverse/clear behavior, and
+primitive, float, string, fixed-string, record, tuple, static-array,
+dynamic-array, nested-collection, and ARC-owning elements. Representative cases
+are `t253`–`t304` under `tests/buchar/sem/`.
+
+The design surface above is intentionally broader than the validated subset.
+List slicing is not currently implemented, and any operation without an active
+harness case must be checked against semantic/lowering/runtime source before use.
+Conversion helpers shown as “Planned” remain proposals.

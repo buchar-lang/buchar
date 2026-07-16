@@ -40,12 +40,15 @@ Special marker files:
 
 * `t02_goto` has `compile_only` because it represents an intentional infinite
   loop.
-* `t08_def_fn` has `harness.skip` in the compile tier because `DEF FN` lowering
-  is still tracked as remaining work.
 * `t13_string_array`, `t14_string_slice`, and `t15_string_array_slice` have
   `harness.skip` in the compile tier because those features are not complete.
 
-The skipped cases still have frontend snapshots under `tests/bubas/cases`.
+`t08_def_fn` is active and has an executable stdout golden. The skipped cases
+still have frontend snapshots under `tests/bubas/cases`.
+
+The current inventory is 15 frontend snapshot cases and 18 compile directories.
+Of the compile directories, 14 have stdout goldens, 1 is compile-only, and 3 are
+skipped.
 
 ## Updating Goldens
 

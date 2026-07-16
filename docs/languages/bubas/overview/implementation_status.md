@@ -11,6 +11,7 @@ remaining open items are string slice and string array operations (`t13`–`t15`
 * `docs/todo.md`
 * `languages/bubas/`
 * `tests/bubas/`
+* `tests/harness/python/test.py`
 * `tests/bubas/harness/run_parse.py`
 * `tests/bubas/harness/run_compile.py`
 * `tests/bubas/fmt/run_fmt.py`
@@ -35,9 +36,9 @@ remaining open items are string slice and string array operations (`t13`–`t15`
 
 ## Current Test Coverage
 
-`tests/bubas/cases/smoke/` contains frontend snapshots for `t01` through `t15`.
-`tests/bubas/compile/` contains compile parity cases, with markers for
-unsupported or special runtime behavior.
+`tests/bubas/cases/smoke/` contains 15 frontend snapshots (`t01` through
+`t15`). `tests/bubas/compile/` contains 18 compile case directories: 15 are
+active and 3 contain `harness.skip`.
 
 Compile goldens currently exist for:
 
@@ -53,6 +54,10 @@ Known skipped or special cases:
 * `tests/bubas/compile/t14_string_slice/harness.skip`
 * `tests/bubas/compile/t15_string_array_slice/harness.skip`
 
+The 15 active cases consist of 14 executable stdout-golden cases and the
+compile-only `t02_goto` case. `t08_def_fn`, `t16_input`, `t17_math_funcs`, and
+`t18_rnd` are active compile/runtime cases.
+
 Formatter test cases: `tests/bubas/fmt/` — 4 golden pairs (hello, for_next, functions, print_sep).
 
 ## Remaining Work
@@ -66,13 +71,13 @@ Formatter test cases: `tests/bubas/fmt/` — 4 golden pairs (hello, for_next, fu
 After BUBAS parser changes:
 
 ```text
-python tests/bubas/harness/run_parse.py
+python tests/harness/python/test.py bubas frontend
 ```
 
 After BUBAS lowering or runtime changes:
 
 ```text
-python tests/bubas/harness/run_compile.py
+python tests/harness/python/test.py bubas compile
 ```
 
 After BUBAS formatter changes:
@@ -82,4 +87,5 @@ python tests/bubas/fmt/run_fmt.py
 ```
 
 The compile harness compares dynamic and hardcoded modes and checks stdout
-against per-case goldens.
+against per-case goldens. The scripts under `tests/bubas/harness/` remain
+compatibility wrappers around the unified harness.

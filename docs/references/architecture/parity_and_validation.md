@@ -8,7 +8,12 @@ validation paths used to prove it.
 * `tests/harness/python/run_sem.py`
 * `tests/harness/python/sem_common.py`
 * `tests/harness/python/update_golden_sem.py`
+* `tests/harness/python/bubas_frontend.py`
+* `tests/harness/python/bubas_compile.py`
+* `tests/buchar/harness/run_compile.py`
 * `tests/pascalli/sem/`
+* `tests/bubas/compile/`
+* `tests/buchar/sem/`
 * `docs/cli/compile.md`
 * `src/compiler/sem/execution.cpp`
 * `src/compiler/dyn-lower/execution.cpp`
@@ -30,34 +35,30 @@ AST + semantic analysis
 The implementation path may differ, but the compiler meaning and generated
 artifacts must match.
 
-## Current Harness
+## Current Harnesses
 
-`tests/harness/python/run_sem.py` is the current semantic and lowering parity
-harness for Pascalli semantic cases.
+| Language | Primary command | Compared observations |
+| --- | --- | --- |
+| PASCALLI | `python tests/harness/python/test.py pascalli sem` | semantic dump, BIR, LLVM IR, executable stdout |
+| BUBAS | `python tests/harness/python/test.py bubas compile` | compilation in both modes and executable stdout; `compile_only` skips execution |
+| BUCHAR | `python tests/buchar/harness/run_compile.py` | compile success/diagnostics, runtime exit/log diagnostics, executable stdout |
 
-It discovers cases under:
+PASCALLI discovers 93 directories under `tests/pascalli/sem/`: 91 active
+four-artifact cases and 2 `harness.skip` cases. BUBAS has 18 compile directories:
+14 stdout cases, 1 compile-only case, and 3 skipped cases. BUCHAR has 335 case
+directories: 331 active and 4 skipped; active cases are classified as 226 stdout,
+96 compile-error, 4 runtime-error, and 5 compile-only cases.
+
+`harness.skip` excludes a directory from discovery. Other marker meanings are
+language-specific and documented in each language's validation reference.
+
+## PASCALLI Compared Outputs
+
+For each active PASCALLI case, the harness compiles both modes and compares:
 
 ```text
 tests/pascalli/sem/
 ```
-
-Each discovered case contains:
-
-```text
-main.pas
-```
-
-Optional marker:
-
-```text
-harness.skip
-```
-
-`harness.skip` excludes a case from discovery.
-
-## Compared Outputs
-
-For each case, the harness compiles both modes and compares:
 
 | Tag | Source |
 |---|---|
@@ -94,6 +95,10 @@ bucle compile --mode hardcoded --language pascalli --emit exe --output-dir <tmp>
 
 The actual executable path is discovered by `sem_common.py`. It can also be
 overridden with environment variables such as `BUCLE` or `BUCLE_EXE`.
+
+BUBAS and BUCHAR do not currently compare semantic, BIR, or LLVM IR golden
+files. Their harnesses prove the observations listed in the table above; do not
+generalize PASCALLI's four-artifact coverage to those languages.
 
 ## Build Validation
 

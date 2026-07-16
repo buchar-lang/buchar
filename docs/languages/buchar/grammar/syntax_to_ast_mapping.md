@@ -1,5 +1,18 @@
 # BUCHAR Syntax to AST Mapping
 
+Current collection mappings include:
+
+| Syntax | AST node |
+| --- | --- |
+| `array[T, n, ...]` | `StaticArrayTypeASTNode` |
+| `dynarray[T, extent, ...]` | `DynArrayTypeASTNode` |
+| `list[T]` | `ListTypeASTNode` |
+| `set[T]` | `SetTypeASTNode` |
+| `list[T](...)` | `ListConstructorASTNode` |
+| `set[T](...)` | `SetConstructorASTNode` |
+| `[a, b, ...]` | `ArrayLiteralASTNode` (semantic context determines target collection type) |
+| `string[N]` | `FixedStringTypeASTNode` |
+
 The grammar constructs AST nodes directly. The AST schema in
 `languages/buchar/ast/buchar_ast.json` is the authoritative field contract.
 

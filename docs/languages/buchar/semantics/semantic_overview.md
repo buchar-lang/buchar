@@ -7,7 +7,7 @@ behavior, always prefer the source files listed below over this document.
 
 | File | Role | Editable by hand? |
 | --- | --- | --- |
-| `languages/buchar/sem/buchar_sem.json` | Canonical declarative package — the single source of truth for all rules | Yes — this is the input |
+| `languages/buchar/sem/buchar_sem.json` | Canonical declarative package for pass order, matches, and hook dispatch | Yes — this is the input |
 | `languages/buchar/sem/src/json_hooks.cpp` | Handwritten hook implementations and registrar | Yes — hooks live here permanently |
 | `languages/buchar/sem/include/bucle/langs/buchar/sem/json_hooks.hpp` | Hook declarations (included by generated files) | Yes |
 | `languages/buchar/sem/src/passes.cpp` | **Generated** hardcoded pass driver used by `buchar.exe` | No — regenerate from JSON |
@@ -17,6 +17,9 @@ behavior, always prefer the source files listed below over this document.
 `passes.cpp` and `package.cpp` are declared as `generatedBuildFiles` in
 `manifest.json`. They must be regenerated from `buchar_sem.json` whenever the
 JSON changes. Editing them by hand is a temporary diagnostic workaround only.
+
+For a `hook_call`, `buchar_sem.json` is canonical for when the hook runs and
+`json_hooks.cpp` is canonical for the behavior of the handwritten hook body.
 
 ## Execution Architecture
 
@@ -41,6 +44,12 @@ BUCHAR has two sem execution paths that must remain identical:
 `passes.cpp` is the file that actually runs during normal BUCHAR compilation.
 It is a transpilation of the JSON rules into direct C++ calls. The interpreter
 (`package.raw`) is the dynamic-mode path and must be kept in sync.
+
+The current hook surface includes collection type/constructor resolution,
+static/dynamic-array validation, member and subscript typing, fixed-string and
+aggregate assignment/call checks, record/string binary operations, source-unit
+propagation, module facts, and frame-storage validation in addition to the
+physical-dimension and core typing behavior described below.
 
 ## Pass Plan
 

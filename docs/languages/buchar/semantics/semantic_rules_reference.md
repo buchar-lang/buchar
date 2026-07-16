@@ -21,9 +21,16 @@ IDs and return-type rules.
 Declarative operator typing covers numeric arithmetic, comparisons, boolean
 operators, string concatenation, and string equality. Quantity arithmetic is
 handled by BUCHAR hooks because the dimension vector logic is language-specific.
+Handwritten hooks also cover representation-neutral string operations, record
+equality, collection construction/type resolution, member/subscript facts,
+aggregate assignment checks, and call/return validation.
 
 ## Hook Rules
 
 All behavior that cannot be expressed by generic semantic ops is represented as
 a `hook_call` into `json_hooks.cpp`. The hook reference lists registered hooks
 and their pass/node responsibilities.
+
+The JSON contract contains eight passes and currently references 63 distinct
+handwritten hook names. JSON is canonical for rule ordering and dispatch;
+`json_hooks.cpp` is canonical for each hook body.

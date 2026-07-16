@@ -12,8 +12,29 @@ remain incomplete.
 
 ## Collection Types
 
-Dynamic arrays, views, lists, and sets have type and constructor syntax, but not
-complete runtime behavior.
+Owning dynamic arrays, lists, and sets have active semantic, lowering, runtime,
+copy, mutation, aggregate/ARC, and diagnostic coverage. Dynamic arrays support
+multiple ranks, resize, runtime extents, rank compatibility checks, and current
+module-global paths. Lists cover literals and supported primitive/composite
+elements. Sets cover add/remove/contains/rehash and supported primitive or
+composite keys.
+
+General slicing and non-owning view behavior remain incomplete. Collection API
+surface beyond the active harness cases must not be assumed implemented. Sets
+of sets are rejected.
+
+## Fixed Strings and Aggregates
+
+Fixed strings have current local, aggregate, collection, module-global,
+parameter, return, copy, mutation, operation, capacity-boundary, and runtime
+overflow coverage. Remaining claims about representation or ABI extensions
+must be checked against current `docs/todo.md`; aggregate/global support is no
+longer a general limitation.
+
+Record, tuple, static-array, dynamic-array, list, set, and string combinations
+have broad value-copy and ARC coverage, including selected cross-module globals,
+parameters, signatures, and returns. This does not imply every nested composite
+or future `Vector`/`Matrix` form is implemented.
 
 ## Symbolic Expressions
 

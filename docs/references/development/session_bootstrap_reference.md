@@ -81,8 +81,10 @@ hardcoded paths through `bucle`, not through language-specific cut CLIs.
 | --- | --- |
 | docs only | Markdown local link check |
 | lexer/parser | `bucle lex` or `bucle parse` for the affected language |
-| semantic facts | `bucle compile --print-sem` and `python tests/harness/python/run_sem.py <case>` |
-| lowering | `bucle compile --print-bir --emit bir` and parity harness |
+| PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/python/test.py pascalli sem --filter <case>` |
+| BUBAS lowering/runtime | `python tests/harness/python/test.py bubas compile --filter <case>` |
+| BUCHAR semantic/lowering/runtime | `python tests/buchar/harness/run_compile.py <case>` |
+| generic lowering | `bucle compile --print-bir --emit bir` and the affected language parity harness |
 | BIR-to-LLVM | `bucle compile --emit ll` |
 | object/linking | `bucle compile --emit obj` or `--emit exe` |
 | generated output | regenerate, submit targeted artifact if needed, rebuild, then run the narrow harness |

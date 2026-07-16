@@ -10,17 +10,25 @@
 
 ## Opcodes Used by BUBAS
 
+`bubas_lower.json` declares 29 Tier C opcodes and maps 25 AST node hooks. The
+complete Tier C set is:
+
 | Opcode | Purpose |
 | --- | --- |
 | `emit_f64_const` | Emit numeric literal as `f64`. |
 | `emit_f64_unary` | Emit unary numeric `+`, `-`, and boolean-style `not`. |
+| `emit_f64_binary` | Emit the low-level `f64` binary operation used by BASIC numeric expressions. |
+| `emit_raw_cstr` | Emit an unmanaged C-string constant for runtime-facing operations. |
+| `load_f64_var` | Load a named numeric variable. |
 | `lower_bubas_string_literal` | Build an ARC-managed BUBAS string from a literal. |
 | `lower_bubas_identifier` | Load or address numeric/string variable by name and role. |
 | `lower_bubas_binary_op` | Emit numeric arithmetic, comparisons, string concat, and string comparisons. |
 | `lower_bubas_assign` | Store numeric or string assignment target, releasing old string values. |
+| `lower_f64_assign` | Store a numeric assignment through the numeric-variable path. |
 | `lower_basic_print` | Emit PRINT item traversal and runtime calls. |
 | `lower_basic_stop` | Emit program return terminator. |
 | `lower_basic_if` | Emit line-style IF/THEN branch. |
+| `lower_basic_program` | Lower the BASIC program wrapper around the state-machine body. |
 | `lower_sm_program` | Build the line-number state-machine program. |
 | `lower_sm_goto` | Store target line in `pc` and branch to dispatch. |
 | `lower_sm_gosub` | Push return line and dispatch to subroutine target. |
@@ -31,17 +39,23 @@
 | `lower_bubas_array_access` | Compute 1-based row-major array offset and load/address element. |
 | `lower_bubas_string_unary_fn` | Lower `CHR$` and `STR$`. |
 | `lower_bubas_string_arg_numeric_fn` | Lower `CODE` and `VAL`. |
+| `lower_bubas_fn_call` | Lower a user-defined `FN` call. |
+| `lower_bubas_numeric_unary_fn` | Lower numeric unary library functions. |
+| `lower_bubas_rnd` | Lower the `RND` expression. |
+| `lower_bubas_def_fn` | Lower a `DEF FN` declaration. |
+| `lower_bubas_input` | Lower `INPUT` and its runtime call. |
 | `lower_sequence_stmts` | Lower a sequence field as statements. |
 
 ## Canonical Opcode Sites
 
-Every BUBAS opcode used in `package.cpp` must be legal in:
+Tier C opcodes are declared legal by the generated language registration from
+`tierCOpcodes`, executed by the BUBAS supplemental dispatcher, and emitted as
+direct language-op calls by the generated hardcoded engine. Generic opcodes such
+as `lower_sequence_stmts` remain defined in core.
 
-* `src/compiler/dyn-lower/validator.cpp`;
-* `src/compiler/dyn-lower/interpreter.cpp`;
-* `src/gen/emit_lower_package.cpp`.
-
-The implementation belongs in `src/compiler/lowering/ops/lower_ops.cpp`.
+The Tier C implementations belong in
+`languages/bubas/lowering/src/bubas_lower_ops.cpp`, not in the generic core
+`lower_ops.cpp`.
 
 ## BUBAS-Specific Context Fields
 

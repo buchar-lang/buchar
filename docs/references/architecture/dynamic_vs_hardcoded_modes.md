@@ -146,8 +146,17 @@ operational results and identical generated artifacts at every tested stage:
 * LLVM IR
 * object/executable behavior
 
-The parity harness captures expected output from dynamic mode but compares both
-modes to the same goldens and to each other.
+The exact compared stages depend on the language harness:
+
+* PASCALLI compares semantic dump, BIR, LLVM IR, and executable stdout;
+* BUBAS compares compilation and executable stdout, with a compile-only marker
+  for intentional non-running cases;
+* BUCHAR compares compile success/diagnostics, runtime error exit/log behavior,
+  and executable stdout.
+
+BUCHAR and BUBAS do not currently maintain PASCALLI-style semantic/BIR/LLVM
+goldens. The implementation contract still requires parity; the harness table
+states which observations are automated today.
 
 ## Language-Specific Op Dispatch (SEP-3a)
 

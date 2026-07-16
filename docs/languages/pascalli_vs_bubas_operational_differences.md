@@ -14,6 +14,10 @@ including `DEF FN`, `INPUT`, math library functions, `RND`, and runtime error
 guards. Source formatting is also implemented. String slice and array/string
 compile tests (`t13`, `t14`, `t15`) remain skipped; see `docs/todo.md`.
 
+The current validation inventory is 91 active PASCALLI semantic cases plus 2
+skipped cases. BUBAS has 18 compile directories: 14 stdout-golden cases, one
+compile-only case (`t02`), and the three skipped string cases.
+
 ## Semantic Layer
 
 Pascalli has a real semantic package and pass chain:
@@ -36,9 +40,9 @@ is `languages/bubas/lowering/bubas_lower.json`; the generator produces both
 
 ## Runtime
 
-Pascalli runtime behavior is mostly represented by helpers materialized in
-`src/compiler/backend/runtime/llvm_runtime.cpp`, including Pascal strings, sets,
-I/O, numeric builtins, and ARC helpers.
+Pascalli-specific runtime behavior is materialized by the PASCALLI language
+runtime callback under `languages/pascalli/lowering/`; shared I/O, CRT, and ARC
+infrastructure remains in `src/compiler/backend/runtime/llvm_runtime.cpp`.
 
 BUBAS runtime behavior includes print helpers, power, ARC-managed strings, string
 conversion/comparison helpers, and state-machine control-flow lowering. BUBAS
@@ -49,14 +53,14 @@ also has `languages/bubas/runtime/bubas_runtime.cpp`.
 Pascalli primary validation:
 
 ```powershell
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 BUBAS primary validation:
 
 ```powershell
-python tests/bubas/harness/run_parse.py
-python tests/bubas/harness/run_compile.py
+python tests/harness/python/test.py bubas frontend
+python tests/harness/python/test.py bubas compile
 ```
 
 ## Formatter

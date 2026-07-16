@@ -215,7 +215,11 @@ edit manually.
 | --- | --- | --- | --- |
 | PASCALLI | full package plus `resolve-uses` bridge preserving module-resolution fields | Tier A/B operations; empty `tierCOpcodes` | enabled |
 | BUBAS | empty package; `sem.enabled` is `false`; semantic composition adapter still emitted by init | language context, dispatcher, runtime, and 29 Tier C operations | enabled |
-| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and 20 Tier C opcode entries | absent |
+| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and 22 Tier C entries / 21 unique names | absent |
+
+Tier-C counts in this table are JSON `tierCOpcodes` entry counts. BUCHAR has 21
+unique names because `buchar_lower_noop` is declared separately for expression
+and statement legality.
 
 ## BUCHAR Semantic Rule Authoring — Three-Site Contract
 

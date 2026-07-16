@@ -16,6 +16,9 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | --- | --- | --- |
 | `hook_resolve_set_type_for_decl` | parameter and variable declaration typing | Resolve set type specs when declaration propagation needs their concrete type. |
 | `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific binary operations, then fall back to normal binary operator typing. |
+| `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
+| `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
+| `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
 
 ## `hook_resolve_set_type_for_decl`
 
@@ -40,11 +43,10 @@ set-specific.
 
 ## Package Note
 
-`pascalli_sem.json` still contains a legacy hook entry named
-`pascalli.assign_declared_type_to_identifier_sequence`. The active C++ hook
-registrar registers the two `hook_resolve_*` functions listed above. Treat the
-C++ hook registrar and the generated pass calls as the operational source of
-truth until the JSON hook metadata is normalized.
+The JSON rules are canonical for hook dispatch. Hook implementations and their
+registrations in `json_hooks.cpp` are canonical for handwritten behavior. Check
+both sources when changing a hook; generated `passes.cpp` and `package.cpp` must
+be regenerated from the JSON contract.
 
 ## When to Add a Hook
 

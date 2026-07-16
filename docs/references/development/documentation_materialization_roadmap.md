@@ -106,9 +106,9 @@ BIR instruction | Operands | Result | Builder API | LLVM lowering | Notes
 Source areas:
 
 * `include/`
-* `src/bir/`
-* `src/lowering/`
-* `src/llvm/`
+* `src/compiler/bir/`
+* `src/compiler/lowering/`
+* `src/compiler/backend/`
 * `languages/*/lowering/`
 * relevant tests and BIR goldens
 
@@ -178,7 +178,7 @@ Source areas:
 * `src/compiler/dyn-lower/`
 * `src/gen/emit_lower_package.cpp`
 * `languages/*/lowering/`
-* `src/lowering/`
+* `src/compiler/lowering/`
 
 Atomic opcode definition rule:
 
@@ -211,8 +211,8 @@ BIR instruction | LLVM emission | Runtime dependency | Notes
 
 Source areas:
 
-* `src/llvm/`
-* `src/bir/`
+* `src/compiler/backend/`
+* `src/compiler/bir/`
 * `src/tools/bucle/`
 * `languages/*/lowering/`
 
@@ -234,7 +234,7 @@ Source areas:
 
 * `languages/*/manifest.json`
 * `languages/*/`
-* `src/core/lang/`
+* `src/compiler/frontend/lang/`
 * `src/tools/bucle/`
 * `CMakeLists.txt`
 * `CMakePresets.json`

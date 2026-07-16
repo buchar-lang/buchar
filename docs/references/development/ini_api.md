@@ -75,7 +75,7 @@ ini.saveToFile("out.ini", &err);
 ## 2) Lexer Specs INI schema
 
 **DTO header:** `include/buchar/lexer/lexer_specs_ini.hpp`
-**DTO impl:** `src/core/lexer/lexer_specs_ini.cpp`
+**DTO impl:** `src/compiler/frontend/lexer/lexer_specs_ini.cpp`
 
 ### High‑level structure
 

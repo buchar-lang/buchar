@@ -3,7 +3,7 @@
 ## Sources of Truth
 
 * `languages/pascalli/sem/src/module_resolution_pass.cpp`
-* `include/bucle/sem/context.hpp`
+* `include/bucle/compiler/sem/context.hpp`
 * `languages/pascalli/lowering/pascalli_lower.json`
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
 * `docs/todo.md`

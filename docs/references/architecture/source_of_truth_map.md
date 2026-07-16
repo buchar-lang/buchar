@@ -31,9 +31,9 @@ For the exact schema-v2 workflow, read
 | Lexer/parser generation | grammar and manifest generator config | generated lexer/parser C++ | `languages/<lang>/grammar/`, `src/gen/`, `src/tools/bucle/commands/gen_command.cpp` | runtime grammar parsing through `CodeParser` | generated or stable parser/lexer sources |
 | AST model | language AST JSON | AST classes and descriptors | `languages/<lang>/ast/*.json`, `src/gen/` | AST descriptors used by dynamic parsing and passes | generated or stable AST C++ |
 | Semantic analysis | AST and semantic contract | `bucle::sem::Context` | `languages/<lang>/sem/<lang>_sem.json`, `src/compiler/sem/`, language sem hooks | semantic JSON interpreter | native C++ passes, including generated sem C++ in Dev mode |
-| AST -> BIR lowering | AST and `sem::Context` | `bir::Module` | `languages/<lang>/lowering/`, `src/compiler/dyn-lower/`, `src/gen/emit_lower_package.cpp`, `src/lowering`-style shared infrastructure | lowering package interpreter / registered dynamic lowerer | registered AST -> BIR lowerer |
-| BIR -> LLVM lowering | `bir::Module` | LLVM IR / object / executable | `src/llvm/`, BIR runtime materialization code | shared backend | shared backend |
-| Parity validation | test cases | sem, BIR, LLVM IR, stdout comparisons | `tests/harness/python/run_sem.py`, `tests/harness/python/sem_common.py`, `tests/pascalli/sem/` | one side of comparison | one side of comparison |
+| AST -> BIR lowering | AST and `sem::Context` | `bir::Module` | `languages/<lang>/lowering/`, `src/compiler/dyn-lower/`, `src/compiler/lowering/`, `src/gen/emit_lower_package.cpp` | lowering package interpreter / registered dynamic lowerer | registered AST -> BIR lowerer |
+| BIR -> LLVM lowering | `bir::Module` | LLVM IR / object / executable | `src/compiler/lowering/bir_to_llvm.cpp`, `src/compiler/backend/` | shared backend | shared backend |
+| Parity validation | test cases | language-specific artifact/diagnostic comparisons | PASCALLI/BUBAS unified harness modules under `tests/harness/python/`; `tests/buchar/harness/run_compile.py` | one side of comparison | one side of comparison |
 
 ## Artifact Ownership
 
@@ -48,8 +48,8 @@ For the exact schema-v2 workflow, read
 | Lowering contract | `languages/<lang>/lowering/<lang>_lower.json` | `out/generated/languages/<lang>/lowering` | dynamic lowering interpreter and generated lower build |
 | Semantic helper behavior | `src/compiler/sem/`, `include/bucle/compiler/sem/` | generated sem passes may call helpers | `run_sem.py` parity harness |
 | Lowering opcode behavior | `src/compiler/dyn-lower/`, `include/bucle/compiler/lowering/ops/` (Tier A only), `languages/<lang>/lowering/` (Tier C), `src/gen/emit_lower_package.cpp` | generated lowering C++ | dynamic/hardcoded compile comparison. Core allowlists in `validator.cpp` contain only language-agnostic ops. BUBAS and BUCHAR Tier C ops live in their language trees and are dispatched via `registerLangOpcodeDispatcher` (dynamic) and directly in generated `GeneratedLowerer` classes (hardcoded). |
-| BIR data model | `include/bucle/compiler/bir/`, `src/bir/` | textual BIR dumps | `bucle compile --emit bir` |
-| LLVM backend | `src/llvm/`, LLVM integration code | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |
+| BIR data model | `include/bucle/compiler/bir/`, `src/compiler/bir/` | textual BIR dumps | `bucle compile --emit bir` |
+| LLVM backend | `src/compiler/lowering/`, `src/compiler/backend/` | `.ll`, `.bc`, `.obj`, `.exe` | `bucle compile --emit ll|bc|obj|exe` |
 | Submit behavior | `languages/<lang>/manifest.json`, `src/tools/bucle/commands/submit_command.*` | promoted files under `languages/<lang>/` | targeted `bucle submit --what <artifact>` |
 
 ## Integration Contract Fields
@@ -122,8 +122,8 @@ the hardcoded engine supplement, and the JSON `nodeHooks`.
 | Language | Manifest path | Current documented pipeline scope |
 |---|---|---|
 | `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, and submit wiring |
-| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; grammar, AST, semantic package, Tier C lowering, CMake, tools, and submit wiring |
-| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; grammar, AST, disabled semantic package entry, Tier C lowering (`bubas_lower.json` → generated `package.cpp` + `lowering_engine.cpp`), CMake, tools, and submit wiring |
+| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; 86-node AST, eight semantic passes, 51 lowering node hooks, 22 Tier-C entries / 21 unique names, collection/fixed-string/module/runtime coverage |
+| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; empty semantic package, 25 lowering node hooks, 29 Tier-C opcodes, formatter and compile parity wiring |
 
 ## Source Mode Controls
 

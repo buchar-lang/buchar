@@ -100,7 +100,7 @@ for(;;){
 
 ## Common errors
 
-* **Link error for `print_token`:** make sure `src/core/lexer/token_print.cpp` is compiled into the `lexer` target.
+* **Link error for `print_token`:** make sure `src/compiler/frontend/lexer/token_print.cpp` is compiled into the lexer target.
 * **Empty names:** verify `TerminalDef.name` / `DelimiterDef.name` and that token IDs match those produced by the engine.
 * **Dangling references:** do not destroy the `LexerSpec` while a `TokenNameIndex` referencing it is still in use.
 

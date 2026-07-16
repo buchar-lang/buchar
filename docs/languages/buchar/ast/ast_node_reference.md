@@ -43,6 +43,7 @@ The exact field list is in `languages/buchar/ast/buchar_ast.json`.
 * `TupleTypeASTNode`
 * `DefTypeSpecASTNode`
 * `ArrayTypeASTNode`
+* `DynArrayTypeASTNode`
 * `StaticArrayTypeASTNode`
 * `ViewTypeASTNode`
 * `ListTypeASTNode`

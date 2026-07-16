@@ -60,7 +60,9 @@ python tests/harness/python/test.py bubas compile --filter t10
 ```
 
 The compile harness discovers `tests/bubas/compile/**/main.bas` except
-directories that contain `harness.skip`.
+directories that contain `harness.skip`. The current tree contains 18 compile
+directories: 15 active and 3 skipped. The active set contains 14 stdout-golden
+runtime cases and one compile-only case.
 
 For every active case, it compiles both modes:
 
@@ -75,6 +77,10 @@ It verifies:
 
 Cases containing `compile_only` require successful compilation in both modes but
 do not run the executable. This is used for intentional infinite-loop programs.
+The current compile-only case is `t02_goto`.
+
+The current skipped cases are `t13_string_array`, `t14_string_slice`, and
+`t15_string_array_slice`.
 
 Update compile stdout goldens with:
 

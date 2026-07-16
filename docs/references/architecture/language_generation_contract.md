@@ -151,7 +151,7 @@ selected semantic and lowering Dev/Stable roots.
 | --- | --- | --- |
 | PASCALLI | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | full semantic package; `resolve-uses` semantic bridge; Tier A/B lowering only |
 | BUBAS | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | semantic package generation disabled but semantic adapter emitted by init; 29 Tier C lowering ops; formatter enabled |
-| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools` | generated semantic package; 20 Tier C opcode entries; formatter not configured |
+| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools` | generated semantic package; 22 Tier C entries / 21 unique names; formatter not configured |
 
 ## Completion Check
 

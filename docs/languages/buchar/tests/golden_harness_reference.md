@@ -25,7 +25,25 @@ executable. `expect_error` marks a compile-error case;
 its runtime log is compared with `expected.runtime_error.txt` when present.
 `harness.skip` excludes a case from discovery.
 
+## Current Inventory
+
+The current tree contains 335 case directories: 331 active and 4 skipped. The
+active cases comprise 226 stdout-golden cases, 96 compile-error-golden cases, 4
+runtime-error-golden cases, and 5 compile-only cases.
+
+Raw marker counts overlap. In particular, `expect_error` and
+`expected.error.txt` may both be present in the same directory. The harness also
+treats an existing `expected.error.txt` as sufficient to classify a compile
+error case, while runtime-error classification requires
+`expect_runtime_error`.
+
 ## Updating Goldens
 
 Use the harness `--write-golden` option only when the behavioral change is
 intentional and both hardcoded and dynamic outputs already match.
+
+Use a case filter when updating:
+
+```text
+python tests/buchar/harness/run_compile.py --write-golden <case-filter>
+```

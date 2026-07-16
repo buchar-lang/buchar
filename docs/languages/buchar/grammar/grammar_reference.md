@@ -40,9 +40,15 @@ the exact assembler snippets and generated AST fields.
 | `<string_capacity_opt>` | optional fixed byte capacity after `string` | `FixedStringTypeASTNode` when present |
 
 Current type forms include primitive types, `string[N]`, `array[T]`,
-`array[T, n1, n2, ...]`, `view[T]`, `list[T]`, `set[T]`, `tuple[...]`,
+`array[T, n1, n2, ...]`, `dynarray[T, extent, ...]`, `view[T]`, `list[T]`, `set[T]`, `tuple[...]`,
 `def(...) -> T`, `quantity[dim_expr]`, `quantity[dim_expr, n]`, and bare
 dimension expressions such as `length` or `newton / meter`.
+
+`array[T, ...]` is the static dense-array form. `dynarray[T, extent, ...]` is
+the owning runtime-resizable form and accepts integer extent expressions;
+semantic analysis rejects bare ambiguous dynamic-storage forms. List and set
+constructors use `list[T](...)` and `set[T](...)`; dynamic arrays are created by
+their typed declaration/initializer path rather than a call constructor.
 
 ## Expressions
 
@@ -78,3 +84,11 @@ Dimension grammar builds `DimNameASTNode`, `DimBinaryOpASTNode`, and
 `DimPowerASTNode`. Symbolic grammar builds `Sym*ASTNode` forms for `@d`,
 `@simplify`, `@expand`, `@factor`, `@canonical`, `@int`, `@substitute`,
 `@series`, `@eval`, `@text`, `@latex`, `@units`, and `@dimension`.
+
+## Prediction and Recovery
+
+The current grammar uses `predict`/`predict!` for disjoint type and statement
+forks, `cut` after committed declaration prefixes, and
+`recover(';', '::')` at statement-list boundaries. These markers keep dynamic
+and generated hardcoded parsing aligned while producing localized multi-error
+diagnostics. They do not change the AST of correct input.

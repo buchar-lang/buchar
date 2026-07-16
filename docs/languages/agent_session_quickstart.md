@@ -65,7 +65,7 @@ If the task compares both languages, read
 Pascalli semantic/compile parity:
 
 ```powershell
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 Pascalli fmt:
@@ -77,19 +77,25 @@ python tests/pascalli/fmt/run_fmt.py
 BUBAS parse:
 
 ```powershell
-python tests/bubas/harness/run_parse.py
+python tests/harness/python/test.py bubas frontend
 ```
 
 BUBAS compile parity:
 
 ```powershell
-python tests/bubas/harness/run_compile.py
+python tests/harness/python/test.py bubas compile
 ```
 
 BUBAS fmt:
 
 ```powershell
 python tests/bubas/fmt/run_fmt.py
+```
+
+BUCHAR compile, compile-error, runtime-error, and stdout parity:
+
+```powershell
+python tests/buchar/harness/run_compile.py
 ```
 
 Use narrower filters when working on one test case.

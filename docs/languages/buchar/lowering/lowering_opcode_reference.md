@@ -13,6 +13,8 @@ BUCHAR declares language-specific Tier C opcodes in
 | `buchar_lower_stmt_sequence` | stmt | lower statement chains |
 | `buchar_lower_seq_item_decl` | stmt | lower declaration chains |
 | `buchar_lower_tuple_literal` | expr | lower tuple literal |
+| `buchar_lower_list_construct` | expr | lower list constructors and list/collection literals |
+| `buchar_lower_set_construct` | expr | lower set constructors and set literals |
 | `buchar_lower_tuple_unpack` | stmt | lower tuple unpack assignment/declaration |
 | `buchar_lower_aug_assign` | stmt | lower augmented assignment |
 | `buchar_lower_binary_op` | expr | lower BUCHAR-specific binary behavior such as record equality |
@@ -24,6 +26,10 @@ BUCHAR declares language-specific Tier C opcodes in
 | `buchar_lower_rebase` | stmt | lower rebase scope wrapper |
 | `buchar_lower_show` | stmt | lower display-only unit-system scope wrapper |
 | `buchar_lower_noop` | stmt/expr | explicit no-op for parsed or semantic-only nodes |
+
+The JSON contains 22 Tier C entries representing 21 unique opcode names.
+`buchar_lower_noop` appears once for expression legality and once for statement
+legality.
 
 Adding a new BUCHAR Tier C opcode requires updating the JSON opcode list,
 handwritten dispatcher/ops, generated hardcoded emission, regeneration, submit,

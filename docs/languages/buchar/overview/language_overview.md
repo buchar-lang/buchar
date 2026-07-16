@@ -18,17 +18,21 @@ The current language tree implements:
   global state;
 * `type` aliases, record declarations, record construction, field access, and
   record mutation rules;
-* primitive numeric, boolean, string, tuple, dynamic-array, list, set, quantity,
-  expression, and static-array type nodes;
+* primitive numeric, boolean, ARC/fixed string, tuple, dynamic-array, list, set,
+  quantity, expression, record, and static-array types;
+* executable dynamic arrays, lists, and sets with the construction, mutation,
+  copying, aggregate/ARC, diagnostic, and module paths covered by the harness;
 * physical-dimension declarations, unit declarations, conversion rules,
   `using`, `rebase`, `show`, and quantity dot specifiers;
 * language-specific lowering and runtime support for the compiled core.
 
 ## Parsed or Draft Surface
 
-Some syntax is present before complete runtime semantics. Static dense arrays
-have tested declaration, indexing, literal, and dimension-inspection coverage,
-but broader slicing/view behavior remains implementation work.
+Static and dynamic arrays have tested construction, indexing, assignment, copy,
+rank, resize, runtime-extent, aggregate, and module coverage. Lists and sets have
+active runtime operations and supported composite element/key paths. Broader
+slicing, non-owning views, untested collection APIs, and sets of sets remain
+outside the implemented surface.
 Symbolic-expression nodes parse and are checked in limited ways, but the
 Symbolic VM stage described by the language contract is not complete.
 

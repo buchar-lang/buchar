@@ -29,8 +29,10 @@ The package maps AST node type names to node hooks. A node hook has:
 * `mode: "stmt"` for statement lowering;
 * a list of parametric lowering op steps.
 
-Pascalli currently has no active lowering hook declarations in the package. The
-old escape-hook model has been replaced by shared parametric opcodes.
+Pascalli currently maps 32 AST node types to active lowering hooks. All steps in
+those hooks use Tier A or Tier B shared parametric opcodes; the package declares
+no Tier C language-specific opcodes. “Active node hooks” and “Tier C opcodes” are
+therefore separate counts.
 
 ## Execution Paths
 
@@ -48,12 +50,13 @@ Dynamic lowering:
 * `LoweringInterpreter` reads the prebuilt or JSON package and invokes the same
   shared `impl_*` lowering ops.
 
-Legacy handwritten lowering:
+Handwritten reference lowering:
 
 * `bir_lowerer.cpp` remains a useful stable reference for behavior and contains a
-  direct visitor implementation.
+  direct visitor implementation, but the registered generated/package lowering
+  path above is the parity-sensitive implementation used by current compilation.
 * New parity-sensitive work should update the package/op path, not only the
-  legacy visitor.
+  reference visitor.
 
 ## Tier B Parameterisation (SEP-3b)
 

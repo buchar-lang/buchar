@@ -61,7 +61,8 @@ python tests/harness/python/test.py pascalli sem --filter <case-name-fragment>
 ```
 
 The harness discovers `tests/pascalli/sem/**/main.pas` except directories that
-contain `harness.skip`.
+contain `harness.skip`. The current inventory is 93 case directories: 91 active
+cases and 2 excluded cases.
 
 ## What It Compares
 
@@ -80,6 +81,13 @@ against hardcoded output for:
 
 Temporary outputs are written under `local/tmp/sem_harness`.
 
+Each active case is expected to provide all four golden artifacts:
+
+* `expected.sem.txt`;
+* `expected.bir`;
+* `expected.ll`;
+* `expected.stdout.txt`.
+
 ## Tool Discovery
 
 The harness finds `bucle.exe` in common build locations or from one of:
@@ -95,3 +103,12 @@ It also ensures `BUCHAR_LANG_PATH` includes the repository `languages` directory
 
 For semantic, lowering, runtime, or compile-flow changes, a Pascalli change is
 not validated until dynamic and hardcoded outputs match in this harness.
+
+## Compatibility Commands
+
+The direct scripts remain valid compatibility entry points:
+
+```powershell
+python tests/harness/python/run_sem.py
+python tests/harness/python/update_golden_sem.py
+```

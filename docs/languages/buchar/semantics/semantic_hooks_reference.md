@@ -164,6 +164,40 @@ feasible to replace them with proper generated output.
 | `hook_buchar_check_return_type` | `resolve_types` | `ReturnASTNode` | Validates return statement legality and type against the enclosing function's declared return type |
 | `hook_buchar_math_fn_dimensionless_check` | `resolve_types` | `CallASTNode` | Enforces dimensionless arguments for transcendental math functions; for `sqrt`, overrides the return type to `q^(1/2)` when the argument is a physical quantity |
 
+## Current Collection, Aggregate, Module, and Validation Hooks
+
+The current JSON contract also dispatches the hooks below. This table closes the
+gap between the earlier core/physical-dimension inventory and the 63 distinct
+hook names referenced by `buchar_sem.json`.
+
+| Hook | Pass | Node(s) | Responsibility |
+| --- | --- | --- | --- |
+| `hook_buchar_apply_source_unit` | `resolve_types` | `LetValueDeclASTNode`, `VarValueDeclASTNode` | Apply `in UNIT` source-unit typing and scale facts. |
+| `hook_buchar_check_frame_storage` | `resolve_types` | function/program roots | Validate aggregate/fixed-string frame-storage limits. |
+| `hook_buchar_check_subscript_assignment_target` | `resolve_types` | assignment and augmented assignment | Validate mutability and element assignment through subscripts. |
+| `hook_buchar_declare_for_var_int_type` | `collect_decls` | `ForASTNode` | Declare the loop variable with integer type. |
+| `hook_buchar_declare_show` | `collect_decls` | `ShowDeclASTNode` | Register display-only unit-system scope state. |
+| `hook_buchar_declare_unit` | `collect_decls` | `UnitDeclASTNode` | Declare a unit name, dimension, and scale metadata. |
+| `hook_buchar_fixup_call_return_type` | `fixup_recursive_call_types` | `CallASTNode` | Repair recursive call result types after function types are known. |
+| `hook_buchar_propagate_let_const_value` | `resolve_types` | `LetValueDeclASTNode` | Preserve compile-time constant values for immutable declarations. |
+| `hook_buchar_record_binary_op` | `resolve_types` | `BinaryOpASTNode` | Type supported record equality/inequality. |
+| `hook_buchar_reject_bare_array` | `resolve_types` | array type/constructor | Reject ambiguous bare `array` dynamic-storage forms. |
+| `hook_buchar_resolve_dynarray_type` | `resolve_types` | `DynArrayTypeASTNode` | Resolve dynamic-array element type, rank, and extents. |
+| `hook_buchar_resolve_list_constructor` | `resolve_types` | `ListConstructorASTNode` | Infer/check constructed list element type. |
+| `hook_buchar_resolve_list_type` | `resolve_types` | `ListTypeASTNode` | Resolve `list[T]`. |
+| `hook_buchar_resolve_member_expr_type` | `resolve_types` | `MemberExprASTNode` | Resolve record fields and collection/string/unit member operations. |
+| `hook_buchar_resolve_set_constructor` | `resolve_types` | `SetConstructorASTNode` | Infer/check constructed set key type. |
+| `hook_buchar_resolve_set_type` | `resolve_types` | `SetTypeASTNode` | Resolve `set[T]` and key restrictions. |
+| `hook_buchar_resolve_symbolic_call` | `resolve_types` | value declarations | Resolve the currently supported symbolic-call declaration path. |
+| `hook_buchar_resolve_view_type` | `resolve_types` | `ViewTypeASTNode` | Resolve view element metadata for the parsed view surface. |
+| `hook_buchar_string_binary_op` | `resolve_types` | `BinaryOpASTNode` | Type ARC/fixed string operations and mixed string/numeric concatenation. |
+| `hook_buchar_validate_assignment_type` | `resolve_types` | `AssignmentASTNode` | Enforce assignment compatibility, including aggregates and strings. |
+| `hook_buchar_validate_call_arguments` | `fixup_recursive_call_types` | `CallASTNode` | Validate final argument arity and types after call-type fixup. |
+| `hook_buchar_validate_fixed_string_call_arguments` | `resolve_types` | `CallASTNode` | Check fixed-string argument compatibility and capacities. |
+| `hook_buchar_validate_no_pq_assign_in_show` | `resolve_types` | assignment forms | Reject physical-quantity mutation inside display-only `show`. |
+| `hook_buchar_validate_static_array_decl` | `resolve_types` | value declarations | Validate static-array initializer shape/type and declaration constraints. |
+| `hook_buchar_validate_typed_decl_type_is_dim` | `resolve_types` | value declarations | Validate typed declarations whose annotation denotes a dimension/quantity. |
+
 ## Callability Validation — Two-Pass Design
 
 Callability validation is split across two passes because `sym->declaredType`

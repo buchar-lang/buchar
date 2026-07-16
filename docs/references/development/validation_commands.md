@@ -67,14 +67,14 @@ bucle parse --language <lang> --mode dynamic --syntax languages/<lang>/grammar/<
 Pascalli parser harness:
 
 ```text
-python tests/harness/python/run.py
-python tests/harness/python/run.py <case-filter>
+python tests/harness/python/test.py pascalli frontend
+python tests/harness/python/test.py pascalli frontend --filter <case-filter>
 ```
 
 BUBAS parser harness:
 
 ```text
-python tests/bubas/harness/run_parse.py
+python tests/harness/python/test.py bubas frontend
 ```
 
 If generated parser/lexer output changed, rebuild after regeneration and submit
@@ -92,14 +92,14 @@ bucle compile --language pascalli --mode hardcoded --print-sem --emit ll --outpu
 Parity harness:
 
 ```text
-python tests/harness/python/run_sem.py
-python tests/harness/python/run_sem.py <case-filter>
+python tests/harness/python/test.py pascalli sem
+python tests/harness/python/test.py pascalli sem --filter <case-filter>
 ```
 
 Golden refresh when intentionally changing expected behavior:
 
 ```text
-python tests/harness/python/update_golden_sem.py --write-missing
+python tests/harness/python/test.py pascalli sem --update --write-missing
 ```
 
 Only refresh goldens after confirming the dynamic and hardcoded outputs are
@@ -117,7 +117,7 @@ bucle compile --language pascalli --mode hardcoded --print-bir --emit bir --outp
 Full parity:
 
 ```text
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 Run a filtered case while iterating, then the full harness before finishing a
@@ -142,7 +142,7 @@ bucle compile --language pascalli --mode dynamic --syntax languages/pascalli/gra
 Then run:
 
 ```text
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 ## BUBAS Compile Changes
@@ -150,18 +150,34 @@ python tests/harness/python/run_sem.py
 BUBAS compile parity harness:
 
 ```text
-python tests/bubas/harness/run_compile.py
-python tests/bubas/harness/run_compile.py <case-filter>
+python tests/harness/python/test.py bubas compile
+python tests/harness/python/test.py bubas compile --filter <case-filter>
 ```
 
 Golden refresh:
 
 ```text
-python tests/bubas/harness/run_compile.py --write-golden
+python tests/harness/python/test.py bubas compile --update --filter <case-filter>
 ```
 
 The harness compiles hardcoded and dynamic modes, compares stdout, and compares
 against goldens when present.
+
+## BUCHAR Compile and Diagnostic Changes
+
+Run the focused BUCHAR parity harness:
+
+```text
+python tests/buchar/harness/run_compile.py <case-filter>
+```
+
+It compares hardcoded/dynamic compile success and normalized diagnostics,
+runtime-error exit/log behavior, and normal executable stdout. Refresh an
+intentional stdout, compile-error, or runtime-error golden with:
+
+```text
+python tests/buchar/harness/run_compile.py --write-golden <case-filter>
+```
 
 ## Generation and Submit Changes
 
@@ -213,16 +229,17 @@ Use a broader gate when the change touches shared infrastructure:
 
 ```text
 cmake --build --preset "build-clang-cl-release-(buchar/dev)"
-python tests/harness/python/run_sem.py
-python tests/bubas/harness/run_parse.py
-python tests/bubas/harness/run_compile.py
+python tests/harness/python/test.py pascalli sem
+python tests/harness/python/test.py bubas frontend
+python tests/harness/python/test.py bubas compile
+python tests/buchar/harness/run_compile.py
 ```
 
 For release/stable confidence:
 
 ```text
 cmake --build --preset "build-clang-cl-release-(buchar/stable)"
-python tests/harness/python/run_sem.py
+python tests/harness/python/test.py pascalli sem
 ```
 
 Adjust the final gate to the actual affected languages. Do not run broad checks

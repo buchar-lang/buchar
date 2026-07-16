@@ -63,9 +63,9 @@ Start from:
 * `languages/<lang>/grammar/`
 * `docs/cli/lex.md`
 * `docs/cli/parse.md`
-* `src/core/lexer/`
-* `src/core/parser/`
-* `src/core/ast/`
+* `src/compiler/frontend/lexer/`
+* `src/compiler/frontend/parser/`
+* `src/compiler/frontend/ast/`
 * generated parser/lexer output under `out/generated/languages/<lang>/`
 
 If the generated parser or lexer shows the failing code path, trace the fix

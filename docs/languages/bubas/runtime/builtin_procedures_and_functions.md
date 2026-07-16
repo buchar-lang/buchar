@@ -38,4 +38,6 @@
 | numeric unary functions | Lower through `lower_bubas_numeric_unary_fn`. |
 | `RND` | Calls the BUBAS random-number helper. |
 
-Remaining compile-test work is string arrays and slices.
+`INPUT`, the tested math functions, `RND`, and `DEF FN` are active compile/runtime
+features. Remaining skipped compile-test work is limited to string arrays and
+slices (`t13`–`t15`).
