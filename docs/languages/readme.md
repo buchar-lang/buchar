@@ -13,28 +13,22 @@ The goal is the same as the core BUCLE references:
 
 * [Pascalli](pascalli/readme.md)
 * [BUBAS](bubas/readme.md)
+* [BUCHAR](buchar/readme.md)
 
 ## Agent Quickstart
 
 Use these pages at the beginning of a session or after context compaction:
 
+* [Agent Session Bootstrap Router](../references/development/agent_session_bootstrap_router.md)
 * [Language Agent Session Quickstart](agent_session_quickstart.md)
 * [Language Source of Truth Hierarchy](source_of_truth_hierarchy.md)
 * [Pascalli vs BUBAS Operational Differences](pascalli_vs_bubas_operational_differences.md)
 * [Language Development Workflow](language_development_workflow.md)
-* [Language Documentation Audit](documentation_audit.md)
 
 ## Relationship to Core References
 
 Language docs describe language policy and language-specific implementation
 choices. Core infrastructure docs remain under `docs/references/`.
 
-Start with:
-
-* `docs/references/development/session_bootstrap_reference.md`
-* `docs/references/development/common_entry_points.md`
-* `docs/references/architecture/source_of_truth_map.md`
-* `docs/references/language-integration/`
-
-Then use the language-specific pages for grammar, AST, semantic, lowering,
-runtime, and validation details.
+Start with one row in the agent session bootstrap router. Use a language AI
+guide for syntax experiments, then query canonical source and active harnesses.

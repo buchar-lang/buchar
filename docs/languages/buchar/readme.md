@@ -7,6 +7,7 @@ tuples, grouped declarations, and a compile parity harness.
 
 ## Navigation
 
+* [AI Guide](overview/language_ai_guide.md)
 * [Language Contract](language_contract.md)
 * [Materialization Roadmap](materialization_roadmap.md)
 * [Design Visions and Plans](design_visions_and_plans.md)

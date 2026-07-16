@@ -1,0 +1,626 @@
+# BUCHAR AI Guide
+
+Self-contained syntax guide for the current BUCHAR language, verified
+2026-07-16. Unless marked **syntax/AST only**, snippets have active semantic and
+lowering coverage; executable forms have active compile/runtime cases.
+
+## Principles and rules
+
+- Keywords are lowercase; identifiers are case-sensitive.
+- A program is a sequence of top-level declarations/statements; no entry-point
+  wrapper is required.
+- `;` separates simple statements and declarations. A trailing `;` is accepted.
+- `:` opens a block and `::` closes it. Indentation is conventional only.
+- `#` starts a line comment; newlines do not terminate statements by themselves.
+- `let` declares an immutable value; `var` declares mutable storage.
+- Declaration initialization and assignment use `=`; tuple inference uses `:=`.
+- Function return types use `->`; integer division is `//`.
+- Collection indices are zero-based. Multidimensional indices are comma-separated.
+- Type, rank, arity, mutability, dimension, and capacity errors are rejected
+  before LLVM emission.
+
+## Control flow
+
+### If
+
+```buchar
+if x > 5:
+    result = 1;
+::
+```
+
+### If-else
+
+```buchar
+if x >= 0:
+    print(x);
+else:
+    print(-x);
+::
+```
+
+### While
+
+```buchar
+while i < 5:
+    i += 1;
+::
+```
+
+### For with range
+
+```buchar
+for i in range(5):
+    print(i);
+::
+for j in range(2, 8):
+    print(j);
+::
+```
+
+### For with range expression
+
+```buchar
+for k in 1 ..< 6:
+    print(k);
+::
+```
+
+### Nested loops and multidimensional index
+
+```buchar
+for i in range(3):
+    for j in range(2):
+        table[i, j] = i * 2 + j;
+    ::
+::
+```
+
+### Break and continue
+
+```buchar
+while true:
+    i += 1;
+    if i == 3: continue; ::
+    if i == 6: break; ::
+::
+```
+
+### Match with else
+
+```buchar
+match value:
+    case 1:
+        print(10);
+    case 2:
+        print(20);
+    else:
+        print(99);
+::
+```
+
+### Match with multiple selectors and empty arm
+
+```buchar
+match value:
+    case 1, 3, 5:
+        print(1);
+    case 2, 4, 6:
+    else:
+        print(0);
+::
+```
+
+## Procedures
+
+### Typed function
+
+```buchar
+def double(n: int) -> int:
+    return n * 2;
+::
+let result: int = double(21);
+```
+
+### Void function and empty return
+
+```buchar
+def show(value: int) -> void:
+    print(value);
+    return;
+::
+```
+
+### Inferred symbolic-style function
+
+```buchar
+let product(x, y): float = x * y;
+let result: float = product(3.0, 4.0);
+```
+
+### Tuple return and unpacking
+
+```buchar
+def divmod(a: int, b: int) -> tuple[int, int]:
+    return a // b, a % b;
+::
+var q: int = 0;
+var r: int = 0;
+q, r = divmod(17, 5);
+```
+
+### Function type and function value
+
+```buchar
+def my_sin(x: float) -> float:
+    return sin(x);
+::
+type FloatFn = def(float) -> float;
+let f: FloatFn = my_sin;
+print(f(0.0));
+```
+
+### No-argument function type
+
+```buchar
+type VoidFn = def() -> void;
+var action: VoidFn = show_status;
+action();
+```
+
+## Data types
+
+### Scalar values and inference
+
+```buchar
+let i: int = 42;
+let f: float = 3.5;
+let ok: bool = true;
+let text: string = "hello";
+let inferred = 7;
+```
+
+Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
+`uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `bool`,
+`string`, and `void`.
+
+### Mutable and immutable declarations
+
+```buchar
+let answer: int = 42;
+var counter: int = 0;
+counter = counter + 1;
+```
+
+### Grouped declaration
+
+```buchar
+var a, b, c: int = 1, 2, 3;
+let x, y: float = 1.0, 2.0;
+```
+
+### Tuple declaration and literal
+
+```buchar
+var pair: tuple[float, int] = (3.14, 42);
+let (left, right) := (7, 8);
+var a, b: int = 0, 0;
+a, b = (1, 2);
+```
+
+### Type alias
+
+```buchar
+type Count = int;
+let n: Count = 4;
+```
+
+### Fixed-capacity string
+
+```buchar
+type Name = string[32];
+var name: Name = "alpha";
+var short: string[3];
+```
+
+Capacity expressions accept constant integer arithmetic, for example
+`string[256 * 2]`. Overflowing writes are rejected or leave the destination
+unchanged according to the tested operation.
+
+### Record and constructor
+
+```buchar
+type Point = record:
+    x: float = 0.0;
+    y: float = 0.0;
+::
+let p: Point = Point(x=1.0, y=2.0);
+print(p.x);
+```
+
+Named fields may be omitted when defaults exist. Unknown fields are errors.
+
+### Static array and literal
+
+```buchar
+var values: array[int, 4] = [10, 20, 30, 40];
+var cube: array[float, 2, 3, 4];
+values[1] = 99;
+```
+
+### Generic array constructor — syntax/AST only
+
+```buchar
+let values = array[int](1, 2, 3);
+```
+
+The constructor parses and has an AST/lowering placeholder; use declared
+`array[T, extents]` or `dynarray[T, extents]` literals for executable code.
+
+### Dynamic array
+
+```buchar
+var matrix: dynarray[int, 2, 3];
+matrix[1, 2] = 12;
+print(matrix.rank);
+print(matrix.dimensions(1));
+```
+
+### Runtime-sized dynamic array and resize
+
+```buchar
+var n: int = 3;
+var data: dynarray[int, n];
+data.resize(5);
+var grid: dynarray[int, 2, 4];
+grid.resize(3, 2);
+```
+
+Ranks must match across assignment/resize. Dimensions must be integers.
+
+### Array literal value copy
+
+```buchar
+var data: dynarray[int, 3] = [1, 2, 3];
+data = [4, 5, 6];
+```
+
+### List
+
+```buchar
+var empty: list[int];
+var made: list[int] = list[int](10, 20, 30);
+var literal: list[int] = [10, 20, 30];
+```
+
+### Set
+
+```buchar
+var ids: set[int] = set[int]();
+var names: set[string] = set[string]();
+```
+
+Sets accept scalar, string, tuple, list, and record keys where hash/equality are
+implemented. A set cannot currently be a set key.
+
+### Quantity, quantity array, and expression type
+
+```buchar
+let force: quantity[newton] = 5.0;
+var forces: quantity[newton, 3];
+let product(x, y): expression[meter * meter] = x * y;
+let product_inferred(x, y): expr = x * y;
+```
+
+`expression[D]` and bare `expr` are symbolic type surfaces; ordinary numeric
+execution should use `float` or a concrete dimension/`quantity[D]` type.
+
+### View type — type/semantic surface
+
+```buchar
+var window: view[int];
+```
+
+General slicing/view construction is not currently executable.
+
+## Operators
+
+### Arithmetic and power
+
+```buchar
+let sum = a + b;
+let difference = a - b;
+let product = a * b;
+let quotient = a / b;
+let integer_quotient = a // b;
+let remainder = a % b;
+let power = a ^ 2;
+```
+
+### Unary and boolean
+
+```buchar
+let positive = +x;
+let negative = -x;
+let inverse = not flag;
+let both = left and right;
+let either = left or right;
+```
+
+### Comparison
+
+```buchar
+let eq = a == b; let ne = a != b;
+let lt = a < b;  let le = a <= b;
+let gt = a > b;  let ge = a >= b;
+```
+
+### Assignment and augmented assignment
+
+```buchar
+x = value;
+x += 5; x -= 3; x *= 2; x /= 4; x %= 3;
+```
+
+### Calls, members, and subscripts
+
+```buchar
+let value = function_name(arg1, arg2);
+record_value.field = value;
+array_value[i] = value;
+matrix[i, j] = value;
+```
+
+### Range
+
+```buchar
+for index in 1 ..< 6:
+    print(index);
+::
+```
+
+## Keywords
+
+Declarations/modules: `let`, `var`, `def`, `type`, `record`, `module`, `import`,
+`initialization`, `finalization`.
+
+Control: `if`, `else`, `while`, `for`, `in`, `match`, `case`, `return`,
+`break`, `continue`.
+
+Types/literals: `int`, `int8`, `int16`, `int32`, `int64`, `uint8`, `uint16`,
+`uint32`, `uint64`, `float`, `bool`, `str`, `string`, `void`, `tuple`, `array`,
+`dynarray`, `view`, `list`, `set`, `quantity`, `expression`, `expr`, `true`,
+`false`.
+
+Dimensions/rules: `basedim`, `dim`, `unit`, `prefix`, `using`, `rules`, `rule`,
+`rebase`, `show`.
+
+Operators/reserved words: `and`, `or`, `not`, `order`.
+
+## Built-ins
+
+### Output and input
+
+```buchar
+print(42);
+print("value", 42, true);
+let line: string = input();
+let named: string = input("name: ");
+```
+
+### Conversions
+
+```buchar
+let i: int = int(3.7);
+let f: float = float(3);
+let s: string = str(42);
+let b: bool = bool(1);
+```
+
+### Numeric and mathematical
+
+```buchar
+let a = abs(-5);
+let lo = min(2, 3);
+let hi = max(2, 3);
+let rounded = round(3.7);
+let down = floor(3.7);
+let up = ceil(3.2);
+let root = sqrt(9.0);
+let trig = sin(pi) + cos(0.0) + tan(0.0);
+let logs = exp(1.0) + ln(e) + log10(100.0);
+```
+
+`pi` and `e` are values, not callable functions.
+
+### String operations
+
+```buchar
+let n = len(text);
+let joined: string = concat(text, "-x");
+let part: string = copy(text, 2, 3);
+let at = pos("ph", text);
+insert("!", mutable_text, 3);
+delete(mutable_text, 2, 2);
+```
+
+String/numeric concatenation is accepted with dynamic and fixed strings.
+
+### Dynamic-array members
+
+```buchar
+print(data.rank);
+print(data.dimensions(0));
+data.resize(new_size);
+```
+
+### List members
+
+```buchar
+items.append(value);
+items.insert(index, value);
+items.remove(value);
+let last = items.pop();
+let picked = items.pop(index);
+items.extend(other);
+items.reverse();
+items.clear();
+print(items.len);
+print(items.capacity);
+```
+
+### Set members
+
+```buchar
+values.add(item);
+values.remove(item);
+print(values.contains(item));
+print(values.len);
+```
+
+## Dimensions and units
+
+### Base dimensions and derived dimensions
+
+```buchar
+basedim SI = meter kilogram second;
+dim velocity = meter / second;
+dim force = kilogram * meter / second^2;
+```
+
+### Prefix and unit
+
+```buchar
+prefix kilo = 1e3;
+prefix milli = 1e-3;
+unit kilometer = kilo * meter;
+unit gram = milli * kilogram;
+```
+
+### Using scope and source unit
+
+```buchar
+using SI:
+    var distance: meter = 5.0 in kilometer;
+    print(distance);
+::
+```
+
+### Quantity metadata and views
+
+```buchar
+print(distance.dim);
+print(distance.unit);
+print(distance.baseunit);
+print(distance.basemag);
+print(distance.mag[kilometer]);
+print(distance.view[meter]);
+```
+
+### Conversion rules
+
+```buchar
+rules SI -> CGS:
+    rule centimeter = 1/100 * SI.meter;
+    rule gram = 1/1000 * SI.kilogram;
+    rule second = SI.second;
+::
+```
+
+### Rebase and show
+
+```buchar
+using SI:
+    rebase CGS:
+        print(distance);
+    ::
+    show CGS:
+        print(distance);
+    ::
+::
+```
+
+## Modules
+
+### Import
+
+```buchar
+import mathutil;
+print(scale(4));
+```
+
+### Module and exported declaration
+
+```buchar
+module mathutil;
+def scale(x: int) -> int:
+    return x * 4;
+::
+def _private_helper(x: int) -> int:
+    return x + 1;
+::
+```
+
+Module filename and module name must match. Leading-underscore declarations
+are private. Composite globals, parameters, and return values are supported for
+implemented arrays, tuples, records, strings, lists, sets, and dynamic arrays.
+
+### Module lifecycle
+
+```buchar
+module greeter;
+initialization:
+    print(100);
+::
+finalization:
+    print(200);
+::
+```
+
+## Symbolic syntax
+
+These forms have grammar and AST support but the Symbolic VM is not a general
+executable backend. Use them only when working on symbolic parsing/semantics.
+
+### Symbolic transforms — syntax/AST only
+
+```buchar
+let derivative = @d[x] expression;
+let second = @d[x:2] expression;
+let simple = @simplify(expression);
+let expanded = @expand(expression);
+let factored = @factor(expression);
+let canonical = @canonical(expression);
+```
+
+### Symbolic rendering and metadata — syntax/AST only
+
+```buchar
+let text_form = @text(expression);
+let latex_form = @latex(expression);
+let units_form = @units(expression);
+let dimension_form = @dimension(expression);
+```
+
+### Integration, substitution, series, and evaluation — syntax/AST only
+
+```buchar
+let indefinite = @int[x] expression;
+let definite = @int[x = 0 .. 1] expression;
+let substituted = @substitute[x=2, y=3] expression;
+let series = @series[x = 0, order = 5] expression;
+let evaluated = @eval[x=2, y=3] expression;
+```
+
+## Complete executable program
+
+```buchar
+def sum_to(limit: int) -> int:
+    var total: int = 0;
+    for i in range(limit + 1):
+        total += i;
+    ::
+    return total;
+::
+print(sum_to(4));
+```

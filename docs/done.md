@@ -1,5 +1,101 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## Offline-complete language AI guides
+
+**Commit:** (pending, 2026-07-16)
+
+Rebuilt all three language AI guides as self-contained syntax references for
+cloud agents without repository access. Inventoried grammar rules and lexer
+spellings, AST contracts, semantic passes/hooks, lowering node mappings/opcodes,
+and the complete harness case inventories; selected distinct active cases for
+accepted executable snippets and marked frontend-only surfaces explicitly.
+
+- PASCALLI now covers program/unit forms, all control flow, routine and
+  parameter modes, routine values, scalar/enum/subrange/array/record/pointer/set
+  types, operators, built-ins, and unit lifecycle syntax.
+- BUBAS now covers numbered-line structure, all statements/control transfers,
+  DEF FN, numeric/string/array forms, complete numeric/string built-ins, print
+  separators, and parser-only string-array/slice boundaries.
+- BUCHAR now covers match, functions/function values, grouped and tuple forms,
+  aggregate/collection types and operations, dimensions/units/rules/rebase/show,
+  modules/lifecycle, built-ins, and every symbolic operator family with its
+  non-general-executable status stated.
+- Removed all repository paths, discovery commands, harness commands, and local
+  workspace instructions from the guides.
+- Extended validation to reject repository-dependent guide content and require
+  coverage of every lexer keyword/builtin spelling.
+
+**Generated files regenerated:** no.
+
+**Validated:** synchronized documentation validator passed; every lexer
+keyword/builtin spelling occurs in its language guide; required guide sections
+and one-level subsection depth pass; guides contain no repository commands or
+paths; Markdown fences are balanced; `git diff --check` passed.
+
+**Remaining risk:** snippets were distilled from active harness sources and
+canonical contracts but were not extracted into standalone files and compiled
+individually. Frontend-only BUBAS string slicing, BUCHAR generic array
+constructor/view/symbolic forms, and PASCALLI external declarations are labeled
+so cloud agents do not mistake parse acceptance for executable support.
+
+## Agent-policy critical-rule restoration
+
+**Commit:** (pending, 2026-07-16)
+
+Compared the committed agent policies from `HEAD` with the compact synchronized
+version and restored the architecture-preserving operational substance in a
+token-efficient normative form.
+
+- Restored explicit P1–P6 pipeline parity rules, LA1–LA6 language-authoring
+  rules, and SG1 semantic-error ownership with their concrete fix points.
+- Restored source-mode, generator/template, indexed-submit, frontend strategy,
+  CLI mode ownership, C++/LLVM discipline, and change-type validation rules.
+- Kept `AGENTS.md` canonical and `CLAUDE.md` byte-identical.
+- Extended documentation validation to require critical rule identifiers,
+  registration APIs, lowering sites, linkage guard, and submit index.
+
+**Generated files regenerated:** no.
+
+**Validated:** synchronized-policy validator passed; policy hashes are
+identical; all P1–P6, LA1–LA6, and SG1 markers are present; `git diff --check`
+passed.
+
+**Remaining risk:** the restored policy is intentionally condensed to 296
+lines, so explanatory examples from the committed files remain omitted. The
+normative constraints and concrete architectural fix points are retained.
+
+## Fast AI booting documentation revision
+
+**Commit:** (pending, 2026-07-16)
+
+Replaced fixed documentation bundles with a prompt-oriented, command-driven
+bootstrap route. `AGENTS.md` is the canonical policy and `CLAUDE.md` is its
+byte-identical mirror; both now contain the same decision-gate and educational
+guidance while retaining safety, parity, language-boundary, build, and coding
+rules in a substantially smaller prompt.
+
+- Added `agent_session_bootstrap_router.md`, which gathers current facts from
+  harnesses, canonical contracts, and source instead of trusting status prose.
+- Added compact, harness-derived AI syntax guides for PASCALLI, BUBAS, and
+  BUCHAR using the requested topic structure and one subsection level.
+- Simplified language and development entry pages and repaired the two known
+  links to deleted documentation.
+- Added `tests/docs/validate_agent_docs.py` to enforce policy identity, router
+  presence, and required language-guide structure.
+- Recorded representative prompt routes and their source/validation targets.
+
+**Generated files regenerated:** no.
+
+**Validated:** agent-policy identity and required sections; all three AI-guide
+structures; required router/guide paths; local links in newly created and
+revised startup/navigation pages; `git diff --check`.
+
+**Remaining risk:** guide snippets were copied from active harness cases but
+were not recompiled in this documentation-only pass. The validator checks
+guide structure and policy synchronization, not every Markdown link or example
+against a compiler binary. Existing unrelated worktree deletions remain
+untouched.
+
 ## Documentation accuracy audit — factual correction pass
 
 **Commit:** (pending, 2026-07-16)

@@ -2,6 +2,12 @@
 
 This page gives agents a compact workflow for language-specific changes.
 
+Start with one row in
+`docs/references/development/agent_session_bootstrap_router.md`. Use the
+language AI guide only when the prompt requires source syntax. Establish
+current support from active harness cases and canonical source, never from an
+implementation-status snapshot.
+
 ## 1. Classify the Change
 
 Grammar or lexer/parser:
@@ -48,9 +54,9 @@ Tests:
 
 ## 2. Locate the Authority
 
-Use `docs/languages/source_of_truth_hierarchy.md` before editing. If the first
-file found is under `out/generated`, treat it as diagnostic unless the task is
-explicitly about generated output inspection.
+Use the router's discovery command before editing. If the first file found is
+under `out/generated`, treat it as diagnostic unless the task is explicitly
+about generated output inspection.
 
 ## 3. Make the Narrow Change
 

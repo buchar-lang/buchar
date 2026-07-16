@@ -5,7 +5,7 @@ inspection first.
 
 Related references:
 
-* [Session Bootstrap Reference](session_bootstrap_reference.md)
+* [AI Agent Session Bootstrap Router](agent_session_bootstrap_router.md)
 * [Source of Truth Map](../architecture/source_of_truth_map.md)
 * [Semantic and Lowering Wiring](../architecture/semantic_and_lowering_wiring.md)
 * [Language Generation and Submit Contract](../architecture/language_generation_contract.md)

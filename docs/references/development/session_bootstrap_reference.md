@@ -1,5 +1,10 @@
 # Session Bootstrap Reference
 
+> Superseded as the mandatory agent entry point by
+> [`agent_session_bootstrap_router.md`](agent_session_bootstrap_router.md).
+> This page remains a detailed human reference. Agents should select one router
+> row and query canonical source instead of reading this page by default.
+
 Use this page as a short orientation before changing BUCLE compiler
 infrastructure.
 

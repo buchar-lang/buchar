@@ -5,6 +5,7 @@ agent sessions.
 
 ## References
 
+* [`agent_session_bootstrap_router.md`](./agent_session_bootstrap_router.md)
 * [`ini_api.md`](./ini_api.md)
 * [`session_bootstrap_reference.md`](./session_bootstrap_reference.md)
 * [`reference_authoring_workflow.md`](./reference_authoring_workflow.md)
@@ -17,13 +18,9 @@ agent sessions.
 
 ## Fast Start
 
-For compiler infrastructure work, start with:
-
-1. [`session_bootstrap_reference.md`](./session_bootstrap_reference.md)
-2. [`common_entry_points.md`](./common_entry_points.md)
-3. the relevant pipeline reference under `architecture`, `semantics`,
-   `lowering`, `bir`, or `llvm`
-4. [`validation_commands.md`](./validation_commands.md)
+For compiler or language work, select one row in
+[`agent_session_bootstrap_router.md`](./agent_session_bootstrap_router.md), run
+its discovery command, and inspect only the resulting canonical files.
 
 For generated language artifacts, read
 [`regeneration_workflow.md`](./regeneration_workflow.md) before changing files

@@ -50,11 +50,12 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 * [`concepts/ast_node_generation.md`](./concepts/ast_node_generation.md)
 * [`concepts/lowering_contract.md`](./concepts/lowering_contract.md)
 * [`concepts/semantic_json_passes.md`](./concepts/semantic_json_passes.md)
-* [`concepts/generated_source_code_vs_development_outputs.md`](./concepts/generated_source_code_vs_development_outputs.md)
+* [`references/architecture/language_generation_contract.md`](./references/architecture/language_generation_contract.md)
 
 ### References
 
 * [`references/readme.md`](./references/readme.md)
+* [`references/development/agent_session_bootstrap_router.md`](./references/development/agent_session_bootstrap_router.md)
 * [`references/architecture/compiler_pipeline_overview.md`](./references/architecture/compiler_pipeline_overview.md)
 * [`references/frontend/ast_engine_overview.md`](./references/frontend/ast_engine_overview.md)
 * [`references/frontend/ast_generation_contract.md`](./references/frontend/ast_generation_contract.md)

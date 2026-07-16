@@ -3,16 +3,13 @@
 This page ranks source locations for language-specific work. Use it to avoid
 mistaking generated artifacts or convenience wrappers for canonical inputs.
 
-## Global Status
+## Current support
 
-Highest-level implementation status comes from:
-
-1. `docs/done.md`
-2. `docs/todo.md`
-3. `docs/languages/<language>/overview/implementation_status.md`
-4. current tests and harnesses
-
-Do not infer status from file presence alone.
+Determine current support from active harness cases and harness marker/discovery
+logic, then confirm it in canonical grammar/JSON and handwritten source.
+`implementation_status.md`, `todo.md`, and `done.md` are prose snapshots or
+history; none outranks executable evidence. Do not infer support from file
+presence alone.
 
 ## Grammar
 

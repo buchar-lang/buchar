@@ -6,6 +6,7 @@ lowering, BIR-to-LLVM, runtime helpers, units, and parity validation.
 
 ## Navigation
 
+* [AI Guide](overview/language_ai_guide.md)
 * [Materialization Roadmap](materialization_roadmap.md)
 * [Language Overview](overview/language_overview.md)
 * [Implementation Status](overview/implementation_status.md)
