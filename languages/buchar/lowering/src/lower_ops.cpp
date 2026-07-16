@@ -97,6 +97,11 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   // verification. Representing it as ptr(i8) makes dynarray consistent everywhere.
   if (t->kind == ::bucle::sem::TypeKind::DynArray)
     return C.B.typePtr(C.B.typeI8());
+  if (t->kind == ::bucle::sem::TypeKind::View) {
+    ::bucle::bir::Type* elemTy = t->params.empty() ? C.B.typeI8()
+                                                   : sem_to_bir(C, t->params[0]);
+    return C.B.typeStruct("view", {C.B.typePtr(elemTy), C.B.typeI64()});
+  }
   if (t->kind == ::bucle::sem::TypeKind::Tuple) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->params.size());
@@ -3024,6 +3029,338 @@ void impl_buchar_lower_identifier(
     }
   }
   ::bucle::lower::ops::impl_load_symbol_value(C, node, roleField, addrRole, inputFns);
+}
+
+static const ::bucle::sem::Type* buchar_lower_node_type(
+    Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (!C.S || !node) return nullptr;
+  auto sit = C.S->resolvedSymbol.find(node);
+  if (sit != C.S->resolvedSymbol.end() && sit->second && sit->second->declaredType)
+    return sit->second->declaredType;
+  auto tit = C.S->resolvedType.find(node);
+  return tit != C.S->resolvedType.end() ? tit->second : nullptr;
+}
+
+static ValueId buchar_symbol_slot_for_node(
+    Context& C, const ::bucle::ast::BaseASTNode* node) {
+  if (!C.S || !node) return kNoValue;
+  auto sit = C.S->resolvedSymbol.find(node);
+  if (sit == C.S->resolvedSymbol.end() || !sit->second) return kNoValue;
+  auto slotIt = C.slots.find(sit->second);
+  return slotIt != C.slots.end() ? slotIt->second : kNoValue;
+}
+
+static ValueId buchar_expr_addr_or_value(
+    Context& C, const ::bucle::ast::BaseASTNode* node, bool preferAddr) {
+  if (!node) return kNoValue;
+  if (preferAddr) {
+    ValueId symSlot = buchar_symbol_slot_for_node(C, node);
+    if (symSlot != kNoValue) return symSlot;
+    auto ait = C.addr.find(node);
+    if (ait != C.addr.end() && ait->second != kNoValue) return ait->second;
+  }
+  auto vit = C.val.find(node);
+  if (vit != C.val.end() && vit->second != kNoValue) return vit->second;
+  if (C.lowerExprCallback) C.lowerExprCallback(node);
+  if (preferAddr) {
+    ValueId symSlot = buchar_symbol_slot_for_node(C, node);
+    if (symSlot != kNoValue) return symSlot;
+    auto ait = C.addr.find(node);
+    if (ait != C.addr.end() && ait->second != kNoValue) return ait->second;
+  }
+  vit = C.val.find(node);
+  return (vit != C.val.end()) ? vit->second : kNoValue;
+}
+
+static long long buchar_static_array_element_count(const ::bucle::sem::Type* ty) {
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::StaticArray) return 0;
+  long long total = 1;
+  if (!ty->arrayDims.empty()) {
+    for (long long d : ty->arrayDims) {
+      if (d <= 0) return 0;
+      total *= d;
+    }
+    return total;
+  }
+  return ty->arraySize > 0 ? ty->arraySize : 0;
+}
+
+static ValueId buchar_function_pointer_for_node(
+    Context& C, const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* fnSemTy) {
+  if (!C.S || !node || !fnSemTy) return kNoValue;
+  auto sit = C.S->resolvedSymbol.find(node);
+  const auto* sym = sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
+  if (!sym) return kNoValue;
+
+  ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, fnSemTy);
+  if (sym->kind == ::bucle::sem::SymbolKind::Function) {
+    auto fit = C.symToFn.find(sym);
+    return fit != C.symToFn.end() ? C.B.fn_addr(fit->second->name, fnPtrTy)
+                                  : kNoValue;
+  }
+  if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
+       sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
+      sym->declaredType &&
+      sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
+    ValueId slot = buchar_symbol_slot_for_node(C, node);
+    return slot != kNoValue ? C.B.load_ty(fnPtrTy, slot) : kNoValue;
+  }
+  return kNoValue;
+}
+
+static ValueId buchar_element_value_for_call(
+    Context& C, const ::bucle::sem::Type* elemSemTy,
+    ValueId elemAddr, ValueId elemVal) {
+  if (!elemSemTy) return elemVal;
+  switch (elemSemTy->kind) {
+    case ::bucle::sem::TypeKind::Record:
+    case ::bucle::sem::TypeKind::Tuple:
+      return elemAddr != kNoValue ? C.B.load_ty(sem_to_bir(C, elemSemTy), elemAddr)
+                                  : elemVal;
+    case ::bucle::sem::TypeKind::StaticArray:
+    case ::bucle::sem::TypeKind::FixedString:
+      return elemAddr;
+    default:
+      if (elemVal != kNoValue) return elemVal;
+      return elemAddr != kNoValue ? C.B.load_ty(sem_to_bir(C, elemSemTy), elemAddr)
+                                  : kNoValue;
+  }
+}
+
+static ValueId buchar_emit_select_predicate(
+    Context& C, const ::bucle::sem::IterationInfo& info,
+    ValueId elemAddr, ValueId elemVal) {
+  const auto* predNode = info.predicateExpr;
+  const auto* predTy = buchar_lower_node_type(C, predNode);
+  if (!predTy || predTy->kind != ::bucle::sem::TypeKind::Function) return kNoValue;
+  ValueId fnPtr = buchar_function_pointer_for_node(C, predNode, predTy);
+  if (fnPtr == kNoValue) return kNoValue;
+  ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, predTy);
+  ::bucle::bir::Type* fnTy =
+      (fnPtrTy && fnPtrTy->kind == ::bucle::bir::TypeKind::Ptr &&
+       !fnPtrTy->params.empty()) ? fnPtrTy->params[0] : nullptr;
+  if (!fnTy || fnTy->kind != ::bucle::bir::TypeKind::Function) return kNoValue;
+  ValueId arg = buchar_element_value_for_call(C, info.elementType, elemAddr, elemVal);
+  if (arg == kNoValue) return kNoValue;
+  return C.B.call_indirect_v(fnTy, fnPtr, {arg});
+}
+
+void impl_buchar_lower_for_in(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& varField,
+    const std::string& rangeField,
+    const std::string& bodyField) {
+  if (!C.S || !C.currentFn) return;
+
+  const ::bucle::ast::BaseASTNode* rangeNode = child_field(node, rangeField);
+  const ::bucle::sem::IterationInfo* info = nullptr;
+  auto fit = C.S->iterationInfo.find(&node);
+  if (fit != C.S->iterationInfo.end()) info = &fit->second;
+  if (!info && rangeNode) {
+    auto rit = C.S->iterationInfo.find(rangeNode);
+    if (rit != C.S->iterationInfo.end()) info = &rit->second;
+  }
+  if (!info || info->kind == ::bucle::sem::IterationKind::IntegerRange) {
+    ::bucle::lower::ops::impl_lower_for_range(C, node, varField, rangeField, bodyField);
+    return;
+  }
+
+  const auto* varNode = child_field(node, varField);
+  const ::bucle::sem::Symbol* varSym = nullptr;
+  auto vsit = C.S->resolvedSymbol.find(varNode);
+  if (vsit != C.S->resolvedSymbol.end()) varSym = vsit->second;
+  if (!varSym || !info->collectionType || !info->elementType) return;
+
+  const auto* sourceNode =
+      info->kind == ::bucle::sem::IterationKind::SelectedCollection
+          ? info->baseExpr : rangeNode;
+  const auto* collTy = info->collectionType;
+  const auto* elemTy = info->elementType;
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ::bucle::bir::Type* elemBirTy = sem_to_bir(C, elemTy);
+
+  struct SavedSlot {
+    bool had = false;
+    ValueId value = kNoValue;
+  } savedSlot;
+  auto oldSlotIt = C.slots.find(varSym);
+  if (oldSlotIt != C.slots.end()) {
+    savedSlot.had = true;
+    savedSlot.value = oldSlotIt->second;
+  }
+
+  ValueId bound = kNoValue;
+  ValueId collection = kNoValue;
+  ValueId staticBase = kNoValue;
+  ValueId viewBase = kNoValue;
+  ValueId stringBase = kNoValue;
+  bool usesBorrowedElementAddress = true;
+  bool usesHashSetSlots = false;
+
+  switch (collTy->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+      staticBase = buchar_expr_addr_or_value(C, sourceNode, true);
+      if (staticBase != kNoValue)
+        bound = C.B.const_i64(buchar_static_array_element_count(collTy));
+      break;
+    case ::bucle::sem::TypeKind::DynArray:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue)
+        bound = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {collection});
+      break;
+    case ::bucle::sem::TypeKind::View: {
+      ValueId viewAddr = buchar_expr_addr_or_value(C, sourceNode, true);
+      if (viewAddr != kNoValue) {
+        ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
+        ValueId dataPtr = C.B.gep_struct(viewTy, viewAddr, 0);
+        ValueId lenPtr = C.B.gep_struct(viewTy, viewAddr, 1);
+        viewBase = C.B.load_ty(C.B.typePtr(elemBirTy), dataPtr);
+        bound = C.B.load_ty(i64Ty, lenPtr);
+      }
+      break;
+    }
+    case ::bucle::sem::TypeKind::List:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue)
+        bound = dynarray_rt_call(C, "buchar_list_len", i64Ty, {ptrTy}, {collection});
+      break;
+    case ::bucle::sem::TypeKind::HashSet:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_set_capacity", i64Ty, {ptrTy}, {collection});
+        usesHashSetSlots = true;
+      }
+      break;
+    case ::bucle::sem::TypeKind::String:
+      stringBase = load_dynarray_ptr(C, sourceNode);
+      if (stringBase != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_string_view_length", i64Ty, {ptrTy},
+                                 {stringBase});
+        usesBorrowedElementAddress = false;
+      }
+      break;
+    case ::bucle::sem::TypeKind::FixedString:
+      stringBase = buchar_expr_addr_or_value(C, sourceNode, true);
+      if (stringBase != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_fixed_string_view_length", i64Ty,
+                                 {ptrTy}, {stringBase});
+        usesBorrowedElementAddress = false;
+      }
+      break;
+    default:
+      ::bucle::lower::ops::impl_lower_for_range(C, node, varField, rangeField, bodyField);
+      return;
+  }
+  if (bound == kNoValue) return;
+
+  ValueId indexSlot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, indexSlot, C.B.const_i64(0));
+  ValueId valueSlot = kNoValue;
+  if (!usesBorrowedElementAddress) {
+    valueSlot = C.B.alloca_ty_hoisted(elemBirTy, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+    C.slots[varSym] = valueSlot;
+  }
+
+  auto* preBB = C.B.BB;
+  auto& headerBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.header"));
+  auto& probeBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.probe"));
+  auto& elementBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.element"));
+  auto& bodyBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.body"));
+  auto& stepBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.step"));
+  auto& exitBB = C.B.createBlock(*C.currentFn, C.freshLabel("foreach.exit"));
+
+  C.B.positionAtEnd(preBB);
+  if (!has_terminator(preBB)) C.B.br(headerBB.name);
+
+  C.B.positionAtEnd(&headerBB);
+  ValueId idx = C.B.load_ty(i64Ty, indexSlot);
+  ValueId inRange = C.B.icmp_i64(ICmpPred::SLT, idx, bound);
+  C.B.cond_br(inRange, probeBB.name, exitBB.name);
+
+  C.B.positionAtEnd(&probeBB);
+  if (usesHashSetSlots) {
+    ValueId state = dynarray_rt_call(C, "buchar_set_slot_state", i64Ty,
+                                     {ptrTy, i64Ty}, {collection, idx});
+    ValueId occupied = C.B.icmp_i64(ICmpPred::EQ, state, C.B.const_i64(1));
+    C.B.cond_br(occupied, elementBB.name, stepBB.name);
+  } else {
+    C.B.br(elementBB.name);
+  }
+
+  C.B.positionAtEnd(&elementBB);
+  ValueId elemAddr = kNoValue;
+  ValueId elemVal = kNoValue;
+  switch (collTy->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+      elemAddr = C.B.gep(elemBirTy, staticBase, idx);
+      break;
+    case ::bucle::sem::TypeKind::DynArray:
+      elemAddr = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::View:
+      elemAddr = C.B.gep(elemBirTy, viewBase, idx);
+      break;
+    case ::bucle::sem::TypeKind::List:
+      elemAddr = dynarray_rt_call(C, "buchar_list_addr", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::HashSet:
+      elemAddr = dynarray_rt_call(C, "buchar_set_slot_key", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::String:
+      elemVal = dynarray_rt_call(C, "buchar_string_byte_at", i64Ty,
+                                 {ptrTy, i64Ty}, {stringBase, idx});
+      break;
+    case ::bucle::sem::TypeKind::FixedString:
+      elemVal = dynarray_rt_call(C, "buchar_fixed_string_byte_at", i64Ty,
+                                 {ptrTy, i64Ty}, {stringBase, idx});
+      break;
+    default:
+      break;
+  }
+
+  if (usesBorrowedElementAddress) {
+    if (elemAddr == kNoValue) return;
+    C.slots[varSym] = elemAddr;
+    if (!is_inline_aggregate_elem(elemTy))
+      elemVal = C.B.load_ty(elemBirTy, elemAddr);
+  } else if (valueSlot != kNoValue && elemVal != kNoValue) {
+    C.B.store_ty(elemBirTy, valueSlot, elemVal);
+  }
+
+  if (info->kind == ::bucle::sem::IterationKind::SelectedCollection) {
+    ValueId keep = buchar_emit_select_predicate(C, *info, elemAddr, elemVal);
+    if (keep == kNoValue) keep = C.B.const_i1(false);
+    C.B.cond_br(keep, bodyBB.name, stepBB.name);
+  } else {
+    C.B.br(bodyBB.name);
+  }
+
+  C.B.positionAtEnd(&bodyBB);
+  C.loopStack.push_back({&stepBB, &exitBB});
+  const auto* bodyNode = child_field(node, bodyField);
+  if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  C.loopStack.pop_back();
+  if (!has_terminator(C.B.BB)) C.B.br(stepBB.name);
+
+  if (savedSlot.had)
+    C.slots[varSym] = savedSlot.value;
+  else
+    C.slots.erase(varSym);
+
+  C.B.positionAtEnd(&stepBB);
+  ValueId next = C.B.add_i64(C.B.load_ty(i64Ty, indexSlot), C.B.const_i64(1));
+  C.B.store_ty(i64Ty, indexSlot, next);
+  C.B.br(headerBB.name);
+
+  C.B.positionAtEnd(&exitBB);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

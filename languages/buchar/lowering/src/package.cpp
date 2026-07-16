@@ -338,7 +338,7 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_for_range";
+      step.op = "buchar_lower_for_in";
       step.args = ::nlohmann::json::parse("{\"bodyField\":\"BODY\",\"rangeField\":\"RANGE\",\"varField\":\"NAME\"}");
       hook.steps.push_back(std::move(step));
     }

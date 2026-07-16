@@ -59,6 +59,10 @@
       "kind": "stmt"
     },
     {
+      "name": "buchar_lower_for_in",
+      "kind": "stmt"
+    },
+    {
       "name": "buchar_lower_noop",
       "kind": "expr"
     },
@@ -607,7 +611,7 @@
       "mode": "stmt",
       "steps": [
         {
-          "op": "lower_for_range",
+          "op": "buchar_lower_for_in",
           "args": {
             "varField": "NAME",
             "rangeField": "RANGE",

@@ -256,6 +256,29 @@ bool validateSemanticPackage(const SemanticPackage& package,
         return false;
       }
     }
+    if (!pass.traversal.deferChildFieldsUntilAfterProcess.empty()
+        && pass.traversal.order != "postorder") {
+      if (err) *err =
+          "deferChildFieldsUntilAfterProcess is only valid for postorder traversal.";
+      return false;
+    }
+    for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterProcess) {
+      if (entry.nodeType.empty()) {
+        if (err) *err = "Deferred child entry must define nodeType.";
+        return false;
+      }
+      if (entry.fields.empty()) {
+        if (err) *err =
+            "Deferred child entry must define at least one child field.";
+        return false;
+      }
+      for (const auto& field : entry.fields) {
+        if (field.empty()) {
+          if (err) *err = "Deferred child field name must not be empty.";
+          return false;
+        }
+      }
+    }
   }
 
   for (std::size_t i = 0; i < package.passes.size(); ++i) {

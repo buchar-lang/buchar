@@ -852,6 +852,34 @@ static void defineBucharStringViewAccessorsIfNeeded(llvm::Module& M) {
   }
 }
 
+static void defineBucharStringByteAtBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_string_byte_at");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* strTy = getBucharStringStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = B.CreateLoad(llvm::PointerType::get(i8Ty, 0),
+                            B.CreateStructGEP(strTy, W->getArg(0), 2), "data");
+  auto* byte = B.CreateLoad(i8Ty, B.CreateGEP(i8Ty, data, {W->getArg(1)}), "byte");
+  B.CreateRet(B.CreateZExt(byte, i64Ty));
+}
+
+static void defineBucharFixedStringByteAtBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_fixed_string_byte_at");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* data = fixedStringData(B, W->getArg(0));
+  auto* byte = B.CreateLoad(i8Ty, B.CreateGEP(i8Ty, data, {W->getArg(1)}), "byte");
+  B.CreateRet(B.CreateZExt(byte, i64Ty));
+}
+
 static void defineBucharStringViewEqualBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_string_view_equal");
   if (!W || !W->empty()) return;
@@ -2899,7 +2927,71 @@ static void defineBucharSetLenBodyIfNeeded(llvm::Module& M) {
                            B.CreateStructGEP(sTy, W->getArg(0), 1)));
 }
 
-// buchar_set_arc_destructor(ptr) -> void — release each occupied key, free buckets.
+// buchar_set_capacity(i8*) -> i64 - bucket capacity for read-only iteration.
+static void defineBucharSetCapacityBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_capacity");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* sTy = getBucharSetStructTy(C);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateRet(B.CreateLoad(llvm::Type::getInt64Ty(C),
+                           B.CreateStructGEP(sTy, W->getArg(0), 3)));
+}
+
+// buchar_set_slot_state(i8* self, i64 idx) -> i64.
+// Returns 0/1/2 for empty/occupied/tombstone; out-of-range reads return empty.
+static void defineBucharSetSlotStateBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_slot_state");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* c0 = llvm::ConstantInt::get(i64Ty, 0);
+  auto* entryBB = llvm::BasicBlock::Create(C, "entry", W);
+  auto* readBB  = llvm::BasicBlock::Create(C, "read",  W);
+  auto* emptyBB = llvm::BasicBlock::Create(C, "empty", W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* self = W->getArg(0);
+  auto* idx  = W->getArg(1);
+  auto* cap  = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 3), "cap");
+  B.CreateCondBr(B.CreateICmpULT(idx, cap), readBB, emptyBB);
+  B.SetInsertPoint(readBB);
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* slot    = B.CreateGEP(i8Ty, buckets, {B.CreateMul(idx, stride)}, "slot");
+  auto* state   = B.CreateLoad(i8Ty, slot, "state");
+  B.CreateRet(B.CreateZExt(state, i64Ty));
+  B.SetInsertPoint(emptyBB);
+  B.CreateRet(c0);
+}
+
+// buchar_set_slot_key(i8* self, i64 idx) -> i8*.
+// Returns the inline key address for an occupied slot. The caller checks state.
+static void defineBucharSetSlotKeyBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = M.getFunction("buchar_set_slot_key");
+  if (!W || !W->empty()) return;
+  auto& C = M.getContext();
+  auto* i8Ty  = llvm::Type::getInt8Ty(C);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(i8Ty, 0);
+  auto* sTy   = getBucharSetStructTy(C);
+  auto* c16 = llvm::ConstantInt::get(i64Ty, 16);
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  auto* self = W->getArg(0);
+  auto* idx  = W->getArg(1);
+  auto* buckets = B.CreateLoad(ptrTy, B.CreateStructGEP(sTy, self, 0), "buckets");
+  auto* esz     = B.CreateLoad(i64Ty, B.CreateStructGEP(sTy, self, 4), "esz");
+  auto* stride  = bucharSetStride(B, esz);
+  auto* slot    = B.CreateGEP(i8Ty, buckets, {B.CreateMul(idx, stride)}, "slot");
+  B.CreateRet(B.CreateGEP(i8Ty, slot, {c16}, "key"));
+}
+
+// buchar_set_arc_destructor(ptr) -> void - release each occupied key, free buckets.
 static void defineBucharSetArcDestructorBodyIfNeeded(llvm::Module& M) {
   llvm::Function* W = M.getFunction("buchar_set_arc_destructor");
   if (!W || !W->empty()) return;
@@ -3714,6 +3806,8 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharFixedStringToArcBodyIfNeeded(M);
   defineBucharFixedStringCapacityErrorBodyIfNeeded(M);
   defineBucharStringViewAccessorsIfNeeded(M);
+  defineBucharStringByteAtBodyIfNeeded(M);
+  defineBucharFixedStringByteAtBodyIfNeeded(M);
   defineBucharStringViewEqualBodyIfNeeded(M);
   defineBucharStringViewConcatBodyIfNeeded(M);     // declares buchar_string_alloc
   defineBucharStringViewCopyBodyIfNeeded(M);
@@ -3784,6 +3878,9 @@ static void materializeBucharRuntime(llvm::Module& M) {
     defineBucharSetRemoveBodyIfNeeded(M);
     defineBucharSetClearBodyIfNeeded(M);
     defineBucharSetLenBodyIfNeeded(M);
+    defineBucharSetCapacityBodyIfNeeded(M);
+    defineBucharSetSlotStateBodyIfNeeded(M);
+    defineBucharSetSlotKeyBodyIfNeeded(M);
     defineBucharSetCloneBodyIfNeeded(M);
     defineBucharSetMarkBodiesIfNeeded(M);
     // S-2b: collection-leaf key hash/eq (delegated element-witness recursion).

@@ -169,6 +169,14 @@ std::string emit_package_source(const ::bucle::sem::SemanticPackage& package,
     os << "    pass.traversal.order = " << ::bucle::gen::cxx_string_literal(pass.traversal.order) << ";\n";
     os << "    pass.traversal.visitChildren = "
        << (pass.traversal.visitChildren ? "true" : "false") << ";\n";
+    for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterProcess) {
+      os << "    {\n";
+      os << "      ::bucle::sem::SemanticDeferredChildFields entry;\n";
+      os << "      entry.nodeType = " << ::bucle::gen::cxx_string_literal(entry.nodeType) << ";\n";
+      os << "      entry.fields = " << emit_vector_string(entry.fields) << ";\n";
+      os << "      pass.traversal.deferChildFieldsUntilAfterProcess.push_back(std::move(entry));\n";
+      os << "    }\n";
+    }
     for (const auto& root : pass.traversal.roots) {
       os << "    {\n";
       os << "      ::bucle::sem::SemanticOperand operand;\n";
@@ -779,6 +787,27 @@ void emit_pass_walk_fn(std::ostringstream& os,
   os << "  const ::bucle::sem::Scope* childScope = encl;\n";
   os << "  auto _scit = sem.owningScope.find(&node);\n";
   os << "  if (_scit != sem.owningScope.end()) childScope = _scit->second;\n";
+
+  if (!preorder && !pass.traversal.deferChildFieldsUntilAfterProcess.empty()) {
+    for (std::size_t i = 0; i < pass.traversal.deferChildFieldsUntilAfterProcess.size(); ++i) {
+      const auto& entry = pass.traversal.deferChildFieldsUntilAfterProcess[i];
+      os << "  if (nmatch(node, " << ::bucle::gen::cxx_string_literal(entry.nodeType) << ")) {\n";
+      os << "    static const std::vector<std::string> _deferred_fields_" << i
+         << " = " << emit_vector_string(entry.fields) << ";\n";
+      os << "    std::vector<SemChildEdge> _edges;\n";
+      os << "    collect_child_edges(node, _edges);\n";
+      os << "    for (const auto& c : _edges)\n";
+      os << "      if (c.node && !field_in_list(_deferred_fields_" << i << ", c.fieldName) && !"
+         << fnId << "_walk(*c.node, sem, childScope)) return false;\n";
+      os << "    if (!" << fnId << "_process(node, sem, encl)) return false;\n";
+      os << "    for (const auto& c : _edges)\n";
+      os << "      if (c.node && field_in_list(_deferred_fields_" << i << ", c.fieldName) && !"
+         << fnId << "_walk(*c.node, sem, childScope)) return false;\n";
+      os << "    return true;\n";
+      os << "  }\n";
+    }
+  }
+
   os << "  std::vector<const ::bucle::ast::BaseASTNode*> _ch;\n";
   os << "  collect_children(node, _ch);\n";
   os << "  for (const auto* c : _ch)\n";

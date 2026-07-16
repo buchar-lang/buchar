@@ -32,6 +32,11 @@ struct SemanticOperand {
   nlohmann::json raw = nlohmann::json::object();
 };
 
+struct SemanticDeferredChildFields {
+  std::string nodeType;
+  std::vector<std::string> fields;
+};
+
 struct SemanticInstruction {
   std::string op;
   nlohmann::json args = nlohmann::json::object();
@@ -49,6 +54,7 @@ struct SemanticTraversal {
   std::string order;
   std::vector<SemanticOperand> roots;
   bool visitChildren = true;
+  std::vector<SemanticDeferredChildFields> deferChildFieldsUntilAfterProcess;
 };
 
 struct SemanticPass {

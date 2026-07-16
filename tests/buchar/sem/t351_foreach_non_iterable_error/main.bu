@@ -1,0 +1,5 @@
+var n: int = 3;
+
+for x in n:
+    print(x);
+::

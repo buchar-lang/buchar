@@ -259,7 +259,7 @@ public:
   }
 
   void exec_ForASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::lower::ops::impl_lower_for_range(C_, node, "NAME", "RANGE", "BODY");
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_for_in(C_, node, "NAME", "RANGE", "BODY");
   }
 
   void exec_GroupedValueDeclASTNode(const ::bucle::ast::BaseASTNode& node) {

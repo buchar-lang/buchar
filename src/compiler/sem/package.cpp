@@ -78,6 +78,19 @@ bool load_traversal(const Json& source, SemanticTraversal& out) {
     if (!load_operand(rootJson, root)) return false;
     out.roots.push_back(std::move(root));
   }
+  out.deferChildFieldsUntilAfterProcess.clear();
+  const auto deferIt = source.find("deferChildFieldsUntilAfterProcess");
+  if (deferIt != source.end()) {
+    if (!deferIt->is_array()) return false;
+    for (const auto& entryJson : *deferIt) {
+      if (!entryJson.is_object()) return false;
+      SemanticDeferredChildFields entry;
+      entry.nodeType = entryJson.value("nodeType", "");
+      entry.fields = string_array(entryJson.value("fields", Json::array()));
+      if (entry.nodeType.empty() || entry.fields.empty()) return false;
+      out.deferChildFieldsUntilAfterProcess.push_back(std::move(entry));
+    }
+  }
   return true;
 }
 

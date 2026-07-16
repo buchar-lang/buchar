@@ -68,6 +68,32 @@ static void collect_children(
   }
 }
 
+struct SemChildEdge {
+  std::string fieldName;
+  const ::bucle::ast::BaseASTNode* node = nullptr;
+};
+
+static void collect_child_edges(
+    const ::bucle::ast::BaseASTNode& n,
+    std::vector<SemChildEdge>& out) {
+  for (const auto& fd : n.getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&n), raw) || !raw)
+      continue;
+    out.push_back({fd.name, static_cast<const ::bucle::ast::BaseASTNode*>(raw)});
+  }
+}
+
+static bool field_in_list(const std::vector<std::string>& fields,
+                          const std::string& fieldName) {
+  for (const auto& candidate : fields)
+    if (::bucle::ast::ast_lower_copy(candidate) == fieldName) return true;
+  return false;
+}
 static bool buchar_build_scopes_process(
     const ::bucle::ast::BaseASTNode& node,
     ::bucle::sem::Context& sem,
@@ -661,6 +687,17 @@ static bool buchar_resolve_types_walk(
   const ::bucle::sem::Scope* childScope = encl;
   auto _scit = sem.owningScope.find(&node);
   if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  if (nmatch(node, "ForASTNode")) {
+    static const std::vector<std::string> _deferred_fields_0 = {"BODY"};
+    std::vector<SemChildEdge> _edges;
+    collect_child_edges(node, _edges);
+    for (const auto& c : _edges)
+      if (c.node && !field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+    if (!buchar_resolve_types_process(node, sem, encl)) return false;
+    for (const auto& c : _edges)
+      if (c.node && field_in_list(_deferred_fields_0, c.fieldName) && !buchar_resolve_types_walk(*c.node, sem, childScope)) return false;
+    return true;
+  }
   std::vector<const ::bucle::ast::BaseASTNode*> _ch;
   collect_children(node, _ch);
   for (const auto* c : _ch)

@@ -102,6 +102,15 @@ void impl_buchar_lower_show(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& bodyField);
 
+// ForASTNode: lower either integer range iteration or collection foreach using
+// semantic IterationInfo. Collection loops borrow original element storage.
+void impl_buchar_lower_for_in(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& varField,
+    const std::string& rangeField,
+    const std::string& bodyField);
+
 // Tuple literal: alloca a struct, store each element, produce the struct value.
 void impl_buchar_lower_tuple_literal(
     Context& C,

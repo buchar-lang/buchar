@@ -559,6 +559,40 @@ void collect_child_nodes(const ::bucle::ast::BaseASTNode& node,
   }
 }
 
+struct ChildEdge {
+  std::string fieldName;
+  const ::bucle::ast::BaseASTNode* node = nullptr;
+};
+
+void collect_child_edges(const ::bucle::ast::BaseASTNode& node,
+                         std::vector<ChildEdge>& out) {
+  for (const auto& fd : node.getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny) role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(&node), raw) || !raw) continue;
+    out.push_back({fd.name, static_cast<const ::bucle::ast::BaseASTNode*>(raw)});
+  }
+}
+
+bool field_is_deferred(const std::vector<std::string>& fields, const std::string& field) {
+  for (const auto& candidate : fields) {
+    if (::bucle::ast::ast_lower_copy(candidate) == field) return true;
+  }
+  return false;
+}
+
+const std::vector<std::string>* deferred_fields_for(
+    const SemanticPass& pass,
+    const ::bucle::ast::BaseASTNode& node) {
+  if (pass.traversal.order != "postorder") return nullptr;
+  for (const auto& entry : pass.traversal.deferChildFieldsUntilAfterProcess) {
+    if (node_type_matches(node, entry.nodeType)) return &entry.fields;
+  }
+  return nullptr;
+}
+
 bool execute_rules_for_node(const SemanticPass& pass, SemOpState& state, std::string& err) {
   if (pass.rules.empty()) { err = "Pass has no rules array."; return false; }
   for (const auto& rule : pass.rules) {
@@ -590,6 +624,21 @@ bool walk_pass(const SemanticPass& pass,
   const Scope* childScope = enclosingScope;
   auto it = sem.owningScope.find(&node);
   if (it != sem.owningScope.end()) childScope = it->second;
+
+  if (const auto* deferredFields = deferred_fields_for(pass, node)) {
+    std::vector<ChildEdge> children;
+    collect_child_edges(node, children);
+    for (const auto& child : children) {
+      if (!child.node || field_is_deferred(*deferredFields, child.fieldName)) continue;
+      if (!walk_pass(pass, *child.node, sem, package, childScope, err)) return false;
+    }
+    if (!execute_rules_for_node(pass, state, err)) return false;
+    for (const auto& child : children) {
+      if (!child.node || !field_is_deferred(*deferredFields, child.fieldName)) continue;
+      if (!walk_pass(pass, *child.node, sem, package, childScope, err)) return false;
+    }
+    return true;
+  }
 
   std::vector<const ::bucle::ast::BaseASTNode*> children;
   collect_child_nodes(node, children);

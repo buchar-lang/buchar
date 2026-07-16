@@ -32,6 +32,28 @@ struct SemDiagnostic {
   std::string message;
 };
 
+enum class IterationKind {
+  IntegerRange,
+  Collection,
+  SelectedCollection
+};
+
+enum class IterationStorage {
+  Unknown,
+  BorrowedOriginal
+};
+
+struct IterationInfo {
+  IterationKind kind = IterationKind::IntegerRange;
+  IterationStorage storage = IterationStorage::Unknown;
+  const bucle::ast::BaseASTNode* baseExpr = nullptr;
+  const bucle::ast::BaseASTNode* predicateExpr = nullptr;
+  const Type* collectionType = nullptr;
+  const Type* elementType = nullptr;
+  bool elementIsAddressable = false;
+  bool borrowedReadOnly = true;
+};
+
 struct Context {
   std::string languageKey;
   // Identifier case policy: true = case-sensitive (Pascalli default).
@@ -129,6 +151,7 @@ struct Context {
   std::unordered_map<const bucle::ast::BaseASTNode*, ConstValue> constValue;
   std::unordered_map<const bucle::ast::BaseASTNode*, CallBinding> resolvedCall;
   std::unordered_map<const bucle::ast::BaseASTNode*, ValueCategory> valueCategory;
+  std::unordered_map<const bucle::ast::BaseASTNode*, IterationInfo> iterationInfo;
 
   Scope* createScope(ScopeKind kind,
                      const Scope* parent = nullptr,

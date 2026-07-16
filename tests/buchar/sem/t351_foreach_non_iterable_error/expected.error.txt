@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t351_foreach_non_iterable_error\main.bu:3:10: error: for-in range is not iterable
+for x in n:
+---------^
