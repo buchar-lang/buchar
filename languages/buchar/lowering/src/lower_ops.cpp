@@ -3146,6 +3146,53 @@ static ValueId buchar_emit_select_predicate(
   return C.B.call_indirect_v(fnTy, fnPtr, {arg});
 }
 
+// BUCHAR/5-11E: bind the `at <idx-list>` index coordinates from the flat
+// iteration index. Rank 1 stores the flat index directly; rank > 1 decomposes it
+// row-major using compile-time extents (static array) or runtime extents
+// (dynarray, via buchar_dynarray_dimension), matching the subscript stride
+// convention flat = ((i0*d1 + i1)*d2 + i2)...  Slots that are kNoValue (a missing
+// symbol) are skipped.
+static void buchar_bind_foreach_indices(
+    Context& C, const ::bucle::sem::Type* collTy, ValueId dynColl,
+    ValueId flatIdx, const std::vector<ValueId>& idxSlots) {
+  const std::size_t rank = idxSlots.size();
+  if (rank == 0) return;
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto store = [&](std::size_t k, ValueId v) {
+    if (idxSlots[k] != kNoValue) C.B.store_ty(i64Ty, idxSlots[k], v);
+  };
+  if (rank == 1) { store(0, flatIdx); return; }
+
+  std::vector<ValueId> dims(rank, kNoValue);
+  if (collTy && collTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+    for (std::size_t k = 0; k < rank; ++k) {
+      long long d = (k < collTy->arrayDims.size()) ? collTy->arrayDims[k] : 1;
+      dims[k] = C.B.const_i64(d);
+    }
+  } else if (collTy && collTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    if (dynColl == kNoValue) return;
+    for (std::size_t k = 0; k < rank; ++k)
+      dims[k] = dynarray_rt_call(C, "buchar_dynarray_dimension", i64Ty,
+                                 {ptrTy, i64Ty},
+                                 {dynColl, C.B.const_i64((long long)k)});
+  } else {
+    store(0, flatIdx);
+    return;
+  }
+
+  // strides[k] = product(dims[k+1 .. rank-1]); strides[rank-1] = 1.
+  std::vector<ValueId> strides(rank, kNoValue);
+  strides[rank - 1] = C.B.const_i64(1);
+  for (std::size_t k = rank - 1; k-- > 0; )
+    strides[k] = C.B.mul_i64(strides[k + 1], dims[k + 1]);
+
+  for (std::size_t k = 0; k < rank; ++k) {
+    ValueId q = C.B.sdiv_i64(flatIdx, strides[k]);
+    store(k, (k == 0) ? q : C.B.srem_i64(q, dims[k]));
+  }
+}
+
 void impl_buchar_lower_for_in(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -3190,6 +3237,24 @@ void impl_buchar_lower_for_in(
   if (oldSlotIt != C.slots.end()) {
     savedSlot.had = true;
     savedSlot.value = oldSlotIt->second;
+  }
+
+  // BUCHAR/5-11E: gather the `at <idx-list>` index symbols and give each a
+  // hoisted i64 slot, saving any shadowed slot for restore after the body.
+  std::vector<const ::bucle::sem::Symbol*> idxSyms;
+  for (const auto* item : collect_sequence_items(child_field(node, "INDICES"))) {
+    auto sit = C.S->resolvedSymbol.find(item);
+    idxSyms.push_back(sit != C.S->resolvedSymbol.end() ? sit->second : nullptr);
+  }
+  std::vector<ValueId> idxSlots(idxSyms.size(), kNoValue);
+  std::vector<SavedSlot> savedIdxSlots(idxSyms.size());
+  for (std::size_t k = 0; k < idxSyms.size(); ++k) {
+    if (!idxSyms[k]) continue;
+    auto oit = C.slots.find(idxSyms[k]);
+    if (oit != C.slots.end()) savedIdxSlots[k] = {true, oit->second};
+    idxSlots[k] = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                        C.allocaInsertIdx);
+    C.slots[idxSyms[k]] = idxSlots[k];
   }
 
   ValueId bound = kNoValue;
@@ -3335,6 +3400,10 @@ void impl_buchar_lower_for_in(
     C.B.store_ty(elemBirTy, valueSlot, elemVal);
   }
 
+  // BUCHAR/5-11E: bind `at` index coordinates before the body (and predicate).
+  if (!idxSyms.empty())
+    buchar_bind_foreach_indices(C, collTy, collection, idx, idxSlots);
+
   if (info->kind == ::bucle::sem::IterationKind::SelectedCollection) {
     ValueId keep = buchar_emit_select_predicate(C, *info, elemAddr, elemVal);
     if (keep == kNoValue) keep = C.B.const_i1(false);
@@ -3354,6 +3423,12 @@ void impl_buchar_lower_for_in(
     C.slots[varSym] = savedSlot.value;
   else
     C.slots.erase(varSym);
+
+  for (std::size_t k = 0; k < idxSyms.size(); ++k) {
+    if (!idxSyms[k]) continue;
+    if (savedIdxSlots[k].had) C.slots[idxSyms[k]] = savedIdxSlots[k].value;
+    else C.slots.erase(idxSyms[k]);
+  }
 
   C.B.positionAtEnd(&stepBB);
   ValueId next = C.B.add_i64(C.B.load_ty(i64Ty, indexSlot), C.B.const_i64(1));

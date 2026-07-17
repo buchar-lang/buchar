@@ -1,0 +1,4 @@
+var xs: array[int, 4] = [1, 2, 3, 4];
+for v at i, j in xs:
+    print(i, j, v);
+::

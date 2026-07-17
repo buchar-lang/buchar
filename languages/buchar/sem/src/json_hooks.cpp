@@ -2926,6 +2926,151 @@ void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s) {
     const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = intTy;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_declare_for_indices  (BUCHAR/5-11E)
+//
+// Declare each `at <idx-list>` index name (ForASTNode.INDICES sequence) as an
+// immutable `int` binding in the loop's enclosing scope during collect_decls,
+// mirroring the element declaration in declare_for_var. Runs preorder so BODY /
+// WHERE references to an index resolve to a typed symbol. Rank/count validation
+// is deferred to resolve_types (hook_buchar_validate_for_indices), where the
+// iterable type is known.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !s.enclosingScope) return;
+    const ::bucle::ast::BaseASTNode* indicesHead = nullptr;
+    s.currentNode->getField("INDICES", indicesHead);
+    if (!indicesHead) return;
+    const ::bucle::sem::Type* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+    if (!intTy) return;
+    for (const ::bucle::ast::BaseASTNode* cur = indicesHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            std::string name;
+            itemNode->getField("name", name);
+            if (!name.empty()) {
+                const auto* sym = ::bucle::sem::helpers::declareSymbol(
+                    s.sem, s.enclosingScope, ::bucle::sem::SymbolKind::Variable,
+                    name, itemNode, /*isMutable=*/false, s.package);
+                if (sym) {
+                    const_cast<::bucle::sem::Symbol*>(sym)->declaredType = intTy;
+                    s.sem.resolvedSymbol[itemNode] = sym;
+                }
+            }
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_validate_for_indices  (BUCHAR/5-11E)
+//
+// In resolve_types (after hook_buchar_set_for_var_int_type has classified the
+// iterable into iterationInfo), validate the `at` index list: index count must
+// match the iterable coordinate rank, sets reject indexes, integer ranges reject
+// indexes, and index names must not duplicate the element name or each other.
+// Emits SG1 diagnostics before lowering; stamps each index NAME node int/RValue.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* indicesHead = nullptr;
+    s.currentNode->getField("INDICES", indicesHead);
+    if (!indicesHead) return;
+
+    // Collect index name nodes and names.
+    std::vector<const ::bucle::ast::BaseASTNode*> idxNodes;
+    std::vector<std::string> idxNames;
+    for (const ::bucle::ast::BaseASTNode* cur = indicesHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            std::string name;
+            itemNode->getField("name", name);
+            idxNodes.push_back(itemNode);
+            idxNames.push_back(name);
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (idxNodes.empty()) return;
+
+    const ::bucle::sem::Type* intTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
+    for (const auto* n : idxNodes) {
+        s.sem.resolvedType[n] = intTy;
+        s.sem.valueCategory[n] = ::bucle::sem::ValueCategory::RValue;
+    }
+
+    // Duplicate-name check across the element name and the index list.
+    std::string elemName;
+    const ::bucle::ast::BaseASTNode* nameNode = nullptr;
+    s.currentNode->getField("NAME", nameNode);
+    if (nameNode) nameNode->getField("name", elemName);
+    for (std::size_t i = 0; i < idxNames.size(); ++i) {
+        if (!elemName.empty() && idxNames[i] == elemName) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, idxNodes[i],
+                "for-loop index name '" + idxNames[i]
+                + "' duplicates the element name");
+        }
+        for (std::size_t j = 0; j < i; ++j) {
+            if (idxNames[i] == idxNames[j]) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, idxNodes[i],
+                    "duplicate for-loop index name '" + idxNames[i] + "'");
+                break;
+            }
+        }
+    }
+
+    // Determine the iterable's coordinate rank from the iteration classification.
+    auto iit = s.sem.iterationInfo.find(s.currentNode);
+    if (iit == s.sem.iterationInfo.end()) return;
+    const ::bucle::sem::IterationInfo& info = iit->second;
+
+    if (info.kind == ::bucle::sem::IterationKind::IntegerRange) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "indexed foreach ('at') is not supported over an integer range");
+        return;
+    }
+
+    const ::bucle::sem::Type* collTy = info.collectionType;
+    if (!collTy) return;
+
+    long long rank = -1;
+    switch (collTy->kind) {
+        case ::bucle::sem::TypeKind::StaticArray:
+            rank = static_cast<long long>(collTy->arrayDims.size());
+            if (rank < 1) rank = 1;
+            break;
+        case ::bucle::sem::TypeKind::DynArray:
+            rank = collTy->dynArrayRank > 0 ? collTy->dynArrayRank : 1;
+            break;
+        case ::bucle::sem::TypeKind::List:
+        case ::bucle::sem::TypeKind::View:
+        case ::bucle::sem::TypeKind::String:
+        case ::bucle::sem::TypeKind::FixedString:
+            rank = 1;
+            break;
+        case ::bucle::sem::TypeKind::HashSet:
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "indexed foreach ('at') is not supported over a set");
+            return;
+        default:
+            return;
+    }
+
+    if (static_cast<long long>(idxNodes.size()) != rank) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "for-loop index count (" + std::to_string(idxNodes.size())
+            + ") does not match the iterable rank (" + std::to_string(rank)
+            + ")");
+    }
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -4976,22 +5121,34 @@ static void check_forward_refs_walk(
         return;
     }
 
-    // for loop — loop variable is in scope for BODY but not for RANGE.
+    // for loop — the element and `at` index bindings are in scope for BODY and
+    // WHERE but not for RANGE. Stamp them all (and guard them in inProgress while
+    // walking RANGE, so `for i in range(i)` is still caught), then walk the body.
     if (fwd_nmatch(node, "ForASTNode")) {
-        const auto* nameNode = fwd_child(node, "NAME");
-        ::bucle::sem::Symbol* sym = nullptr;
-        if (nameNode) {
+        std::vector<::bucle::sem::Symbol*> loopSyms;
+        auto collectSym = [&](const ::bucle::ast::BaseASTNode* nameNode) {
+            if (!nameNode) return;
             auto it = sem.resolvedSymbol.find(nameNode);
             if (it != sem.resolvedSymbol.end() && it->second &&
                 it->second->kind == ::bucle::sem::SymbolKind::Variable)
-                sym = const_cast<::bucle::sem::Symbol*>(it->second);
+                loopSyms.push_back(const_cast<::bucle::sem::Symbol*>(it->second));
+        };
+        collectSym(fwd_child(node, "NAME"));
+        for (const ::bucle::ast::BaseASTNode* cur = fwd_child(node, "INDICES"); cur; ) {
+            collectSym(fwd_child(*cur, "ITEM"));
+            cur = fwd_child(*cur, "NEXT");
         }
-        if (sym && sym->declOrder < 0) sym->declOrder = nextOrder++;
-        if (sym) inProgress.insert(sym);
+        for (auto* s : loopSyms) {
+            if (s->declOrder < 0) s->declOrder = nextOrder++;
+            inProgress.insert(s);
+        }
         const auto* rangeNode = fwd_child(node, "RANGE");
         if (rangeNode) check_forward_refs_walk(*rangeNode, sem, nextOrder, inProgress,
                                                reservedValueNames);
-        if (sym) inProgress.erase(sym);
+        for (auto* s : loopSyms) inProgress.erase(s);
+        const auto* whereNode = fwd_child(node, "WHERE");
+        if (whereNode) check_forward_refs_walk(*whereNode, sem, nextOrder, inProgress,
+                                               reservedValueNames);
         const auto* bodyNode = fwd_child(node, "BODY");
         if (bodyNode) check_forward_refs_walk(*bodyNode, sem, nextOrder, inProgress,
                                               reservedValueNames);
@@ -5161,6 +5318,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_for_var_int_type",
         &hook_buchar_declare_for_var_int_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_declare_for_indices",
+        &hook_buchar_declare_for_indices);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_validate_for_indices",
+        &hook_buchar_validate_for_indices);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_let_const_value",
         &hook_buchar_propagate_let_const_value);

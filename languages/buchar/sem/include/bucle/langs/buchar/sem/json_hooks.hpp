@@ -92,6 +92,14 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
 // (before its body is walked) so strict body consumers see a typed iterator (5-15).
 void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s);
 
+// Declare each `at <idx-list>` index name as an immutable int binding during
+// collect_decls (BUCHAR/5-11E).
+void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s);
+
+// Validate the `at` index list against the iterable rank (count/duplicates/set/
+// range) in resolve_types (BUCHAR/5-11E).
+void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s);
+
 // Copy a `let` initializer's constant value onto the binding's NAME (decl) node so
 // a named compile-time constant can be folded as an array/dynarray dimension.
 void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s);

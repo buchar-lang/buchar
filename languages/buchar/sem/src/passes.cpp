@@ -275,6 +275,7 @@ static bool buchar_collect_decls_process(
       { static constexpr bool kMut_NAME = true;
       ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
       hook_buchar_declare_for_var_int_type(_s);
+      hook_buchar_declare_for_indices(_s);
       return true;
   }
   return true;
@@ -479,6 +480,7 @@ static bool buchar_resolve_types_process(
   // rule: for_var_type
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_set_for_var_int_type(_s);
+      hook_buchar_validate_for_indices(_s);
   }
   // rule: quantity_array_type
   if (nmatch(node, "QuantityArrayTypeASTNode")) {

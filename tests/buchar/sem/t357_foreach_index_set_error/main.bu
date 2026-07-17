@@ -1,0 +1,5 @@
+var s: set[int] = set[int]();
+s.add(1);
+for x at i in s:
+    print(i, x);
+::

@@ -1,0 +1,3 @@
+for x at i in range(5):
+    print(i, x);
+::

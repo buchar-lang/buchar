@@ -1363,6 +1363,12 @@
               "args": {
                 "fn": "hook_buchar_declare_for_var_int_type"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_declare_for_indices"
+              }
             }
           ]
         }
@@ -1982,6 +1988,12 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_set_for_var_int_type"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_validate_for_indices"
               }
             }
           ]

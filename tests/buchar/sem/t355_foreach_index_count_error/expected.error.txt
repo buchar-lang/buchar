@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t355_foreach_index_count_error\main.bu:2:1: error: for-loop index count (2) does not match the iterable rank (1)
+for v at i, j in xs:
+^
