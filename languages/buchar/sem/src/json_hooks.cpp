@@ -3067,7 +3067,8 @@ static const ::bucle::sem::Type* buchar_node_type(
 
 static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node) {
     if (!node) return false;
-    if (fwd_nmatch(*node, "RangeExprASTNode")) return true;
+    // Integer iteration ranges are written `range(...)` only; the `..<` operator
+    // (RangeExprASTNode) was removed in BUCHAR/5-17B.
     if (!fwd_nmatch(*node, "CallASTNode")) return false;
     const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
     node->getField("CALLEE", calleeNode);

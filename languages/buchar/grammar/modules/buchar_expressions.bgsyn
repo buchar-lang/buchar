@@ -567,8 +567,9 @@
     '>=' : { CREATE RA BinaryOpASTNode; SETA op '>='; PUSH RA }
     ;
 
-// Optional suffix after <or_expr>: comparison, range (..<), or nothing.
-// Single match — chained comparisons and chained ranges are not supported.
+// Optional suffix after <or_expr>: comparison or nothing.
+// Single match — chained comparisons are not supported. Integer iteration ranges
+// are written `range(...)`; there is no `..<` range operator.
 <expr_tail> =
     <cmp_op> <or_expr> : {
             POP RA; POP RB; POP RC;
@@ -576,19 +577,10 @@
             PUSH RB
         }
     ,
-    '..<' <or_expr> : {
-            POP RA;                    // RA = upper bound
-            POP RB;                    // RB = lower bound
-            CREATE RC RangeExprASTNode;
-            SETNODEC LOWER RB;
-            SETNODEC UPPER RA;
-            PUSH RC
-        }
-    ,
     empty : {}
     ;
 
-// Full expression — comparison and range are the lowest precedence operators.
+// Full expression — comparison is the lowest precedence operator.
 <expr> =
     <or_expr>
     <expr_tail>

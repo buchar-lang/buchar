@@ -152,8 +152,8 @@ void WhileASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescripto
 
 }
 
-ForASTNode::ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
-    : NAME(std::move(NAME)), RANGE(std::move(RANGE)), BODY(std::move(BODY)) {}
+ForASTNode::ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, const std::string& MUTABILITY, std::unique_ptr<::bucle::ast::BaseASTNode> INDICES, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> WHERE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : NAME(std::move(NAME)), MUTABILITY(MUTABILITY), INDICES(std::move(INDICES)), RANGE(std::move(RANGE)), WHERE(std::move(WHERE)), BODY(std::move(BODY)) {}
 
 void ForASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -174,6 +174,42 @@ void ForASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>
     _fields.back().role = ::bucle::ast::FieldRole::Child;
 
     _fields.push_back({
+        "MUTABILITY",
+        [](void* obj, const std::string& txt) {
+            static_cast<ForASTNode*>(obj)->MUTABILITY = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<ForASTNode*>(obj)->MUTABILITY;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<ForASTNode*>(obj)->MUTABILITY = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<ForASTNode*>(obj)->MUTABILITY;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "INDICES",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->INDICES;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->INDICES;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
         "RANGE",
         {}, {},
         [](void* obj, void* ValuePtr) {
@@ -183,6 +219,23 @@ void ForASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<ForASTNode*>(obj)->RANGE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "WHERE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->WHERE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ForASTNode*>(obj)->WHERE;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -322,46 +375,6 @@ void StmtItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<StmtItemASTNode*>(obj)->NEXT;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-RangeExprASTNode::RangeExprASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOWER, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER)
-    : LOWER(std::move(LOWER)), UPPER(std::move(UPPER)) {}
-
-void RangeExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "LOWER",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<RangeExprASTNode*>(obj)->LOWER;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<RangeExprASTNode*>(obj)->LOWER;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "UPPER",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<RangeExprASTNode*>(obj)->UPPER;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<RangeExprASTNode*>(obj)->UPPER;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -561,7 +574,6 @@ void registerStatementNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<WithASTNode>("WithASTNode");
     reg->add<ReturnASTNode>("ReturnASTNode");
     reg->add<StmtItemASTNode>("StmtItemASTNode");
-    reg->add<RangeExprASTNode>("RangeExprASTNode");
     reg->add<LoopControlASTNode>("LoopControlASTNode");
     reg->add<AugAssignASTNode>("AugAssignASTNode");
     reg->add<MatchASTNode>("MatchASTNode");

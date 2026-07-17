@@ -126,22 +126,104 @@
 
 // ── for statement ────────────────────────────────────────────────────────────
 
+// Full header: for [ref] <elem> [at <idx-list>] in <iterable> [where <expr>]:
+// The optional `ref` / `at` / `where` clauses parse into ForASTNode here
+// (BUCHAR/5-17B). Their semantics land in later phases (ref=5-11D, at=5-11E,
+// where=5-17C); for now they are parsed-and-ignored. The ForASTNode is created
+// after `for` and wired incrementally while it stays on the stack top.
 <for_stmt> =
-    'for' <ident> : {
+    'for' : {
+            CREATE RA ForASTNode;
+            SETA MUTABILITY 'borrow';  // default; `ref` overrides below
+            PUSH RA
+        }
+    <for_ref_opt>
+    <ident> : {
             POP RA;                    // RA = IdentifierASTNode (iterator name)
             SETA role 'for_name';      // mark so resolve_names skips it as a use
-            CREATE RB ForASTNode;
+            POP RB;                    // RB = ForASTNode
             SETNODEB NAME RA;
             PUSH RB
         }
-    'in' <expr> ':' <stmt_list> '::' : {
-            POP RA;                    // RA = body
-            POP RB;                    // RB = range expression
-            POP RC;                    // RC = ForASTNode
-            SETNODEC RANGE RB;
-            SETNODEC BODY RA;
-            PUSH RC
+    <for_at_opt>
+    'in' <expr> : {
+            POP RA;                    // RA = range/iterable expression
+            POP RB;                    // RB = ForASTNode
+            SETNODEB RANGE RA;
+            PUSH RB
         }
+    <for_where_opt>
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body
+            POP RB;                    // RB = ForASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// Optional `ref` prefix — sets MUTABILITY on the ForASTNode already on the stack.
+<for_ref_opt> =
+    'ref' : {
+            POP RA;                    // RA = ForASTNode
+            SETA MUTABILITY 'ref';
+            PUSH RA
+        }
+    ,
+    empty : {}
+    ;
+
+// Optional `at <idx-list>` — wires the index-name sequence onto INDICES.
+<for_at_opt> =
+    'at' <for_index_list> : {
+            POP RA;                    // RA = INDICES head (SequenceItemASTNode chain)
+            POP RB;                    // RB = ForASTNode
+            SETNODEB INDICES RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
+    ;
+
+// Comma-separated index names: SequenceItemASTNode chain, each ITEM an
+// IdentifierASTNode marked 'for_name' so resolve_names treats it as inert
+// (5-11E declares these as int bindings). Mirrors <case_selector_list>.
+<for_index_list> =
+    <ident> : {
+            POP RA;                    // RA = index IdentifierASTNode
+            SETA role 'for_name';
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [head, tail=head]
+        }
+    [ ',' <ident> : {
+            POP RA;                    // RA = new index IdentifierASTNode
+            SETA role 'for_name';
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;          // tail.NEXT = new item
+            PUSH RC;
+            PUSH RD                    // [head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = head
+            PUSH RA
+        }
+    ;
+
+// Optional `where <expr>` — wires the predicate onto WHERE.
+<for_where_opt> =
+    'where' <expr> : {
+            POP RA;                    // RA = where predicate expression
+            POP RB;                    // RB = ForASTNode
+            SETNODEB WHERE RA;
+            PUSH RB
+        }
+    ,
+    empty : {}
     ;
 
 // ── Identifier-led statements: assignment or call-as-statement ────────────────

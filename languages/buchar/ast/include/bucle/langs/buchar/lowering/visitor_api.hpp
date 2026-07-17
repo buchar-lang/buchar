@@ -91,7 +91,6 @@ class ForASTNode;
 class WithASTNode;
 class ReturnASTNode;
 class StmtItemASTNode;
-class RangeExprASTNode;
 class LoopControlASTNode;
 class AugAssignASTNode;
 class MatchASTNode;
@@ -182,7 +181,6 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::WithASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ReturnASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::StmtItemASTNode&) = 0;
-    virtual void visit(const ::bucle::langs::buchar::ast::RangeExprASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::LoopControlASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::AugAssignASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::MatchASTNode&) = 0;

@@ -175,7 +175,11 @@ private:
   int parse_stmt_list();
   int parse_while_stmt();
   int parse_for_stmt();
+  int parse_for_ref_opt();
   int parse_ident();
+  int parse_for_at_opt();
+  int parse_for_where_opt();
+  int parse_for_index_list();
   int parse_ident_led_fork();
   int parse_ident_led_stmt();
   int parse_postfix_stmt_tail();

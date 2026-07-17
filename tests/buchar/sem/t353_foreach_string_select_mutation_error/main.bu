@@ -1,0 +1,9 @@
+var texts: array[string, 6] = ["and", "array", "record", "dynarray", "list", "set"];
+
+def keep(s: string) -> bool:
+    return pos("array", s) > 0;
+::
+
+for x in texts.select(keep):
+    insert("!BANG!", x, 1);
+::

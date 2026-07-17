@@ -64,15 +64,21 @@ public:
 
 class ForASTNode : public ::bucle::ast::ReflectableASTNode<ForASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
+    std::string MUTABILITY;
+    std::unique_ptr<::bucle::ast::BaseASTNode> INDICES;
     std::unique_ptr<::bucle::ast::BaseASTNode> RANGE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> WHERE;
     std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
 public:
-    ForASTNode() : NAME(nullptr), RANGE(nullptr), BODY(nullptr) {}
-    ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    ForASTNode() : NAME(nullptr), MUTABILITY(""), INDICES(nullptr), RANGE(nullptr), WHERE(nullptr), BODY(nullptr) {}
+    ForASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, const std::string& MUTABILITY, std::unique_ptr<::bucle::ast::BaseASTNode> INDICES, std::unique_ptr<::bucle::ast::BaseASTNode> RANGE, std::unique_ptr<::bucle::ast::BaseASTNode> WHERE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
+    const std::string& get_MUTABILITY() const noexcept { return MUTABILITY; }
+    const ::bucle::ast::BaseASTNode* get_INDICES() const noexcept { return INDICES.get(); }
     const ::bucle::ast::BaseASTNode* get_RANGE() const noexcept { return RANGE.get(); }
+    const ::bucle::ast::BaseASTNode* get_WHERE() const noexcept { return WHERE.get(); }
     const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
 
     BUCHAR_ACCEPT()
@@ -116,20 +122,6 @@ public:
 
     const ::bucle::ast::BaseASTNode* get_STMT() const noexcept { return STMT.get(); }
     const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }
-
-    BUCHAR_ACCEPT()
-};
-
-class RangeExprASTNode : public ::bucle::ast::ReflectableASTNode<RangeExprASTNode> {
-    std::unique_ptr<::bucle::ast::BaseASTNode> LOWER;
-    std::unique_ptr<::bucle::ast::BaseASTNode> UPPER;
-public:
-    RangeExprASTNode() : LOWER(nullptr), UPPER(nullptr) {}
-    RangeExprASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> LOWER, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER);
-    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
-
-    const ::bucle::ast::BaseASTNode* get_LOWER() const noexcept { return LOWER.get(); }
-    const ::bucle::ast::BaseASTNode* get_UPPER() const noexcept { return UPPER.get(); }
 
     BUCHAR_ACCEPT()
 };

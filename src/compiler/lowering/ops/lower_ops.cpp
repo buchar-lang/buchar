@@ -3303,7 +3303,6 @@ void impl_lower_for(LoweringContext& C,
 // impl_lower_for_range  — Python-style "for i in range:" lowering
 //
 // rangeField child may be:
-//   RangeExprASTNode { LOWER, UPPER }  — produced by the ..< operator
 //   CallASTNode { CALLEE="range", ARGS=[upper] }        — range(n) form
 //   CallASTNode { CALLEE="range", ARGS=[lower, upper] } — range(a,b) form
 //
@@ -3338,13 +3337,9 @@ void impl_lower_for_range(LoweringContext& C,
   if (rangeNode) {
     std::string typeName;
     ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rangeNode->nodeTypeId(), typeName);
-    const bool isRangeExpr = typeName.find("RangeExprASTNode") != std::string::npos;
-    const bool isCallNode  = typeName.find("CallASTNode")      != std::string::npos;
+    const bool isCallNode = typeName.find("CallASTNode") != std::string::npos;
 
-    if (isRangeExpr) {
-      lowerNode = child_field(*rangeNode, "LOWER");
-      upperNode = child_field(*rangeNode, "UPPER");
-    } else if (isCallNode) {
+    if (isCallNode) {
       // range(upper) or range(lower, upper)
       const auto* args = child_field(*rangeNode, "ARGS");
       if (args) {

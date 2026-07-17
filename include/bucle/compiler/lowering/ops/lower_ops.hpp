@@ -324,8 +324,7 @@ void impl_lower_loop_ctrl(LoweringContext& C,
                           const std::string& typeField);
 
 // Python-style range-based for loop: for varField in rangeField: bodyField
-// rangeField may be a RangeExprASTNode{LOWER,UPPER} (from ..<)
-// or a CallASTNode with callee "range" and 1 or 2 arguments.
+// rangeField is a CallASTNode with callee "range" and 1 or 2 arguments.
 void impl_lower_for_range(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& varField,

@@ -610,9 +610,12 @@
         {
           "name": "ForASTNode",
           "fields": [
-            { "name": "NAME",  "kind": "child" },
-            { "name": "RANGE", "kind": "child" },
-            { "name": "BODY",  "kind": "child" }
+            { "name": "NAME",       "kind": "child" },
+            { "name": "MUTABILITY", "kind": "scalar", "type": "string" },
+            { "name": "INDICES",    "kind": "child" },
+            { "name": "RANGE",      "kind": "child" },
+            { "name": "WHERE",      "kind": "child" },
+            { "name": "BODY",       "kind": "child" }
           ]
         },
         {
@@ -634,13 +637,6 @@
           "fields": [
             { "name": "STMT", "kind": "child" },
             { "name": "NEXT", "kind": "child" }
-          ]
-        },
-        {
-          "name": "RangeExprASTNode",
-          "fields": [
-            { "name": "LOWER", "kind": "child" },
-            { "name": "UPPER", "kind": "child" }
           ]
         },
         {
