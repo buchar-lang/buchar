@@ -100,6 +100,10 @@ void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s);
 // range) in resolve_types (BUCHAR/5-11E).
 void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s);
 
+// Require the foreach `where <expr>` predicate to type as bool, in a post-resolve
+// pass (BUCHAR/5-17C).
+void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s);
+
 // Copy a `let` initializer's constant value onto the binding's NAME (decl) node so
 // a named compile-time constant can be folded as an array/dynarray dimension.
 void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s);

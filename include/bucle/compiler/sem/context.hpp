@@ -34,8 +34,7 @@ struct SemDiagnostic {
 
 enum class IterationKind {
   IntegerRange,
-  Collection,
-  SelectedCollection
+  Collection
 };
 
 enum class IterationStorage {
@@ -47,7 +46,6 @@ struct IterationInfo {
   IterationKind kind = IterationKind::IntegerRange;
   IterationStorage storage = IterationStorage::Unknown;
   const bucle::ast::BaseASTNode* baseExpr = nullptr;
-  const bucle::ast::BaseASTNode* predicateExpr = nullptr;
   const Type* collectionType = nullptr;
   const Type* elementType = nullptr;
   bool elementIsAddressable = false;

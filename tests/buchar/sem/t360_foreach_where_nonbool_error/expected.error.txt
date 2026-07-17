@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t360_foreach_where_nonbool_error\main.bu:2:21: error: foreach 'where' condition must be a bool expression, got 'int'
+for x in xs where x + 1:
+--------------------^

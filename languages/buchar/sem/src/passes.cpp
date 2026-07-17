@@ -690,7 +690,7 @@ static bool buchar_resolve_types_walk(
   auto _scit = sem.owningScope.find(&node);
   if (_scit != sem.owningScope.end()) childScope = _scit->second;
   if (nmatch(node, "ForASTNode")) {
-    static const std::vector<std::string> _deferred_fields_0 = {"BODY"};
+    static const std::vector<std::string> _deferred_fields_0 = {"WHERE", "BODY"};
     std::vector<SemChildEdge> _edges;
     collect_child_edges(node, _edges);
     for (const auto& c : _edges)
@@ -719,6 +719,10 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "CallASTNode")) {
       hook_buchar_fixup_call_return_type(_s);
       hook_buchar_validate_call_arguments(_s);
+  }
+  // rule: foreach_where_bool_check
+  if (nmatch(node, "ForASTNode")) {
+      hook_buchar_check_where_bool(_s);
   }
   return true;
 }

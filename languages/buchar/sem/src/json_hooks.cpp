@@ -2839,7 +2839,6 @@ static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node);
 static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     ::bucle::sem::IterationKind kind,
     const ::bucle::ast::BaseASTNode* baseExpr,
-    const ::bucle::ast::BaseASTNode* predicateExpr,
     const ::bucle::sem::Type* collectionTy,
     const ::bucle::sem::Type* elemTy);
 
@@ -2865,7 +2864,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
         iterTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
         s.sem.iterationInfo[s.currentNode] = buchar_make_iteration_info(
             ::bucle::sem::IterationKind::IntegerRange,
-            rangeNode, nullptr, nullptr, iterTy);
+            rangeNode, nullptr, iterTy);
     }
     if (!iterTy && rangeNode) {
         const ::bucle::sem::Type* rangeTy = buchar_node_type(s.sem, rangeNode);
@@ -2873,7 +2872,7 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
         if (iterTy) {
             s.sem.iterationInfo[rangeNode] = buchar_make_iteration_info(
                 ::bucle::sem::IterationKind::Collection,
-                rangeNode, nullptr, rangeTy, iterTy);
+                rangeNode, rangeTy, iterTy);
         }
     }
     if (!iterTy) {
@@ -3071,6 +3070,30 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_where_bool  (BUCHAR/5-17C)
+//
+// Require the optional foreach `where <expr>` predicate to type as `bool`. Runs
+// in a post-resolve pass so ForASTNode.WHERE (deferred in resolve_types until
+// after the element and `at` indices are typed) already has its resolvedType.
+// Emits an SG1 diagnostic before lowering for a non-boolean predicate.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* whereNode = nullptr;
+    s.currentNode->getField("WHERE", whereNode);
+    if (!whereNode) return;
+    auto it = s.sem.resolvedType.find(whereNode);
+    const ::bucle::sem::Type* whereTy =
+        it != s.sem.resolvedType.end() ? it->second : nullptr;
+    // An unresolved or already-errored predicate has been reported elsewhere.
+    if (!whereTy || whereTy->kind == ::bucle::sem::TypeKind::Error) return;
+    if (whereTy->kind != ::bucle::sem::TypeKind::Boolean)
+        ::bucle::sem::helpers::addDiagnostic(s.sem, whereNode,
+            "foreach 'where' condition must be a bool expression, got '"
+            + whereTy->name + "'");
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -3223,63 +3246,15 @@ static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node) {
     return name == "range";
 }
 
-static std::vector<const ::bucle::ast::BaseASTNode*> buchar_arg_values(
-    const ::bucle::ast::BaseASTNode& node) {
-    std::vector<const ::bucle::ast::BaseASTNode*> values;
-    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
-    node.getField("ARGS", argsHead);
-    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
-        const ::bucle::ast::BaseASTNode* valNode = nullptr;
-        cur->getField("VALUE", valNode);
-        if (valNode) values.push_back(valNode);
-        const ::bucle::ast::BaseASTNode* next = nullptr;
-        cur->getField("NEXT", next);
-        cur = next;
-    }
-    return values;
-}
-
-static bool buchar_validate_select_predicate(
-    ::bucle::sem::SemOpState& s,
-    const ::bucle::ast::BaseASTNode* predicateNode,
-    const ::bucle::sem::Type* elemTy) {
-    if (!predicateNode || !elemTy) return true;
-    const ::bucle::sem::Type* predTy = buchar_node_type(s.sem, predicateNode);
-    if (!predTy || predTy->kind == ::bucle::sem::TypeKind::Error) return true;
-
-    const ::bucle::sem::Type* boolTy =
-        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
-    if (predTy->kind == ::bucle::sem::TypeKind::Function) {
-        if (predTy->params.size() != 2 || predTy->params[0] != boolTy) {
-            ::bucle::sem::helpers::addDiagnostic(s.sem, predicateNode,
-                ".select predicate must be a function returning bool and "
-                "accepting one element argument");
-            return false;
-        }
-        if (!buchar_types_compatible(predTy->params[1], elemTy)) {
-            ::bucle::sem::helpers::addDiagnostic(s.sem, predicateNode,
-                ".select predicate argument type '" + predTy->params[1]->name
-                + "' does not match iterable element type '" + elemTy->name + "'");
-            return false;
-        }
-        return true;
-    }
-    ::bucle::sem::helpers::addDiagnostic(s.sem, predicateNode,
-        ".select expects a single predicate function");
-    return false;
-}
-
 static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     ::bucle::sem::IterationKind kind,
     const ::bucle::ast::BaseASTNode* baseExpr,
-    const ::bucle::ast::BaseASTNode* predicateExpr,
     const ::bucle::sem::Type* collectionTy,
     const ::bucle::sem::Type* elemTy) {
     ::bucle::sem::IterationInfo info;
     info.kind = kind;
     info.storage = ::bucle::sem::IterationStorage::BorrowedOriginal;
     info.baseExpr = baseExpr;
-    info.predicateExpr = predicateExpr;
     info.collectionType = collectionTy;
     info.elementType = elemTy;
     info.elementIsAddressable = collectionTy
@@ -3316,35 +3291,6 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             objTy = sit->second->declaredType;
     }
     if (!objTy) return;
-
-    if (memberName == "select") {
-        const ::bucle::sem::Type* elemTy =
-            buchar_iterable_element_type(s.sem, objTy);
-        if (!elemTy) {
-            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-                ".select is only available on iterable collections");
-            s.sem.resolvedType[s.currentNode] =
-                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-            return;
-        }
-        const auto args = buchar_arg_values(*s.currentNode);
-        if (args.size() != 1) {
-            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
-                ".select expects exactly one predicate argument");
-            s.sem.resolvedType[s.currentNode] =
-                ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-            return;
-        }
-        (void)buchar_validate_select_predicate(s, args[0], elemTy);
-        s.sem.iterationInfo[s.currentNode] = buchar_make_iteration_info(
-            ::bucle::sem::IterationKind::SelectedCollection,
-            objNode, args[0], objTy, elemTy);
-        s.sem.resolvedType[s.currentNode] =
-            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
-        ::bucle::sem::helpers::setValueCategory(
-            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
-        return;
-    }
 
     if (objTy->kind == ::bucle::sem::TypeKind::Record) {
         for (std::size_t i = 0; i < objTy->fieldNames.size(); ++i) {
@@ -5324,6 +5270,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_validate_for_indices",
         &hook_buchar_validate_for_indices);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_where_bool",
+        &hook_buchar_check_where_bool);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_let_const_value",
         &hook_buchar_propagate_let_const_value);

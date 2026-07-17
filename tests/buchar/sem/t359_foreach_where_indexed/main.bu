@@ -1,0 +1,9 @@
+var xs: array[int, 6] = [10, 5, 20, 3, 40, 7];
+for v at i in xs where (v > 8) and (i % 2 == 0):
+    print(i, v);
+::
+
+var m: array[int, 2, 3] = [1, 2, 3, 4, 5, 6];
+for v at i, j in m where i == j:
+    print(i, j, v);
+::

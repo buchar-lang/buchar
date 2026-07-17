@@ -1757,6 +1757,7 @@
           {
             "nodeType": "ForASTNode",
             "fields": [
+              "WHERE",
               "BODY"
             ]
           }
@@ -3259,6 +3260,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_validate_call_arguments"
+              }
+            }
+          ]
+        },
+        {
+          "name": "foreach_where_bool_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_where_bool"
               }
             }
           ]

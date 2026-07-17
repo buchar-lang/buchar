@@ -1,11 +1,7 @@
-def keep(n: int) -> bool:
-    return n > 2;
-::
-
 var points: array[int, 5] = [1, 2, 3, 4, 5];
 var sum: int = 0;
 
-for x in points.select(keep):
+for x in points where x > 2:
     sum = sum + x;
 ::
 

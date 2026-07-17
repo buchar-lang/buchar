@@ -3031,16 +3031,6 @@ void impl_buchar_lower_identifier(
   ::bucle::lower::ops::impl_load_symbol_value(C, node, roleField, addrRole, inputFns);
 }
 
-static const ::bucle::sem::Type* buchar_lower_node_type(
-    Context& C, const ::bucle::ast::BaseASTNode* node) {
-  if (!C.S || !node) return nullptr;
-  auto sit = C.S->resolvedSymbol.find(node);
-  if (sit != C.S->resolvedSymbol.end() && sit->second && sit->second->declaredType)
-    return sit->second->declaredType;
-  auto tit = C.S->resolvedType.find(node);
-  return tit != C.S->resolvedType.end() ? tit->second : nullptr;
-}
-
 static ValueId buchar_symbol_slot_for_node(
     Context& C, const ::bucle::ast::BaseASTNode* node) {
   if (!C.S || !node) return kNoValue;
@@ -3083,67 +3073,6 @@ static long long buchar_static_array_element_count(const ::bucle::sem::Type* ty)
     return total;
   }
   return ty->arraySize > 0 ? ty->arraySize : 0;
-}
-
-static ValueId buchar_function_pointer_for_node(
-    Context& C, const ::bucle::ast::BaseASTNode* node,
-    const ::bucle::sem::Type* fnSemTy) {
-  if (!C.S || !node || !fnSemTy) return kNoValue;
-  auto sit = C.S->resolvedSymbol.find(node);
-  const auto* sym = sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
-  if (!sym) return kNoValue;
-
-  ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, fnSemTy);
-  if (sym->kind == ::bucle::sem::SymbolKind::Function) {
-    auto fit = C.symToFn.find(sym);
-    return fit != C.symToFn.end() ? C.B.fn_addr(fit->second->name, fnPtrTy)
-                                  : kNoValue;
-  }
-  if ((sym->kind == ::bucle::sem::SymbolKind::Variable ||
-       sym->kind == ::bucle::sem::SymbolKind::Parameter) &&
-      sym->declaredType &&
-      sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
-    ValueId slot = buchar_symbol_slot_for_node(C, node);
-    return slot != kNoValue ? C.B.load_ty(fnPtrTy, slot) : kNoValue;
-  }
-  return kNoValue;
-}
-
-static ValueId buchar_element_value_for_call(
-    Context& C, const ::bucle::sem::Type* elemSemTy,
-    ValueId elemAddr, ValueId elemVal) {
-  if (!elemSemTy) return elemVal;
-  switch (elemSemTy->kind) {
-    case ::bucle::sem::TypeKind::Record:
-    case ::bucle::sem::TypeKind::Tuple:
-      return elemAddr != kNoValue ? C.B.load_ty(sem_to_bir(C, elemSemTy), elemAddr)
-                                  : elemVal;
-    case ::bucle::sem::TypeKind::StaticArray:
-    case ::bucle::sem::TypeKind::FixedString:
-      return elemAddr;
-    default:
-      if (elemVal != kNoValue) return elemVal;
-      return elemAddr != kNoValue ? C.B.load_ty(sem_to_bir(C, elemSemTy), elemAddr)
-                                  : kNoValue;
-  }
-}
-
-static ValueId buchar_emit_select_predicate(
-    Context& C, const ::bucle::sem::IterationInfo& info,
-    ValueId elemAddr, ValueId elemVal) {
-  const auto* predNode = info.predicateExpr;
-  const auto* predTy = buchar_lower_node_type(C, predNode);
-  if (!predTy || predTy->kind != ::bucle::sem::TypeKind::Function) return kNoValue;
-  ValueId fnPtr = buchar_function_pointer_for_node(C, predNode, predTy);
-  if (fnPtr == kNoValue) return kNoValue;
-  ::bucle::bir::Type* fnPtrTy = sem_to_bir(C, predTy);
-  ::bucle::bir::Type* fnTy =
-      (fnPtrTy && fnPtrTy->kind == ::bucle::bir::TypeKind::Ptr &&
-       !fnPtrTy->params.empty()) ? fnPtrTy->params[0] : nullptr;
-  if (!fnTy || fnTy->kind != ::bucle::bir::TypeKind::Function) return kNoValue;
-  ValueId arg = buchar_element_value_for_call(C, info.elementType, elemAddr, elemVal);
-  if (arg == kNoValue) return kNoValue;
-  return C.B.call_indirect_v(fnTy, fnPtr, {arg});
 }
 
 // BUCHAR/5-11E: bind the `at <idx-list>` index coordinates from the flat
@@ -3220,9 +3149,7 @@ void impl_buchar_lower_for_in(
   if (vsit != C.S->resolvedSymbol.end()) varSym = vsit->second;
   if (!varSym || !info->collectionType || !info->elementType) return;
 
-  const auto* sourceNode =
-      info->kind == ::bucle::sem::IterationKind::SelectedCollection
-          ? info->baseExpr : rangeNode;
+  const auto* sourceNode = rangeNode;
   const auto* collTy = info->collectionType;
   const auto* elemTy = info->elementType;
   auto* i64Ty = C.B.typeI64();
@@ -3404,9 +3331,14 @@ void impl_buchar_lower_for_in(
   if (!idxSyms.empty())
     buchar_bind_foreach_indices(C, collTy, collection, idx, idxSlots);
 
-  if (info->kind == ::bucle::sem::IterationKind::SelectedCollection) {
-    ValueId keep = buchar_emit_select_predicate(C, *info, elemAddr, elemVal);
-    if (keep == kNoValue) keep = C.B.const_i1(false);
+  // BUCHAR/5-17C: evaluate the optional `where <expr>` predicate after the
+  // element and indices are bound; a false predicate skips straight to the step.
+  const auto* whereNode = child_field(node, "WHERE");
+  if (whereNode && C.lowerExprCallback) {
+    C.lowerExprCallback(whereNode);
+    auto wit = C.val.find(whereNode);
+    ValueId keep = (wit != C.val.end()) ? wit->second : kNoValue;
+    if (keep == kNoValue) keep = C.B.const_i1(true);
     C.B.cond_br(keep, bodyBB.name, stepBB.name);
   } else {
     C.B.br(bodyBB.name);
