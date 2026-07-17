@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t364_foreach_ref_immutable_error\main.bu:2:1: error: cannot take a mutable 'ref' alias over an immutable collection
+for ref x in xs:
+^

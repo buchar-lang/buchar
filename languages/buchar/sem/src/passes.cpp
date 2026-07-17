@@ -481,6 +481,7 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_set_for_var_int_type(_s);
       hook_buchar_validate_for_indices(_s);
+      hook_buchar_check_foreach_structural_mutation(_s);
   }
   // rule: quantity_array_type
   if (nmatch(node, "QuantityArrayTypeASTNode")) {

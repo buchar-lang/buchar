@@ -2842,6 +2842,21 @@ static ::bucle::sem::IterationInfo buchar_make_iteration_info(
     const ::bucle::sem::Type* collectionTy,
     const ::bucle::sem::Type* elemTy);
 
+// BUCHAR/5-11D: resolve the storage symbol behind a foreach receiver expression
+// (a plain identifier, or the OBJECT of a member/subscript chain) so `for ref`
+// can inspect the source collection's mutability.
+static const ::bucle::sem::Symbol* buchar_foreach_source_symbol(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+    while (node) {
+        auto sit = sem.resolvedSymbol.find(node);
+        if (sit != sem.resolvedSymbol.end() && sit->second) return sit->second;
+        const ::bucle::ast::BaseASTNode* obj = nullptr;
+        node->getField("OBJECT", obj);
+        node = obj;
+    }
+    return nullptr;
+}
+
 void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* nameNode = nullptr;
@@ -2894,8 +2909,46 @@ void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
                                  : s.sem.iterationInfo.end();
     if (rangeInfoIt != s.sem.iterationInfo.end()) {
         s.sem.iterationInfo[s.currentNode] = rangeInfoIt->second;
-        if (rangeInfoIt->second.kind != ::bucle::sem::IterationKind::IntegerRange)
-            sym->isMutable = false;
+        const ::bucle::sem::IterationInfo& itInfo = rangeInfoIt->second;
+        if (itInfo.kind != ::bucle::sem::IterationKind::IntegerRange) {
+            // BUCHAR/5-11D: collection foreach is an immutable borrowed read by
+            // default; `for ref x` requests a mutable alias to the original slot.
+            std::string mutability;
+            s.currentNode->getField("MUTABILITY", mutability);
+            if (mutability != "ref") {
+                sym->isMutable = false;
+            } else {
+                // Honour the request in the symbol table (so a rejected `ref`
+                // does not also cascade an "immutable" error); a diagnostic below
+                // blocks lowering for the invalid cases.
+                sym->isMutable = true;
+                const ::bucle::sem::Type* collTy = itInfo.collectionType;
+                const auto kind =
+                    collTy ? collTy->kind : ::bucle::sem::TypeKind::Error;
+                const char* reject = nullptr;
+                if (kind == ::bucle::sem::TypeKind::String
+                    || kind == ::bucle::sem::TypeKind::FixedString)
+                    reject = "cannot take a mutable 'ref' alias over a string: "
+                             "foreach over a string yields byte values, not "
+                             "writable character slots";
+                else if (kind == ::bucle::sem::TypeKind::HashSet)
+                    reject = "cannot take a mutable 'ref' alias over set keys: "
+                             "mutating a key can violate set invariants";
+                else if (!itInfo.elementIsAddressable)
+                    reject = "cannot take a mutable 'ref' alias: the element is "
+                             "not addressable";
+                else {
+                    const ::bucle::sem::Symbol* srcSym =
+                        buchar_foreach_source_symbol(s.sem, rangeNode);
+                    if (!srcSym || !srcSym->isMutable)
+                        reject = "cannot take a mutable 'ref' alias over an "
+                                 "immutable collection";
+                }
+                if (reject)
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                                                         reject);
+            }
+        }
     }
 }
 
@@ -3068,6 +3121,66 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
             + ") does not match the iterable rank (" + std::to_string(rank)
             + ")");
     }
+}
+
+// BUCHAR/5-11D: recursively scan a subtree for a structural-mutation method call
+// (`coll.append/insert/remove/pop/clear/resize/add(...)`) on the iterated
+// collection symbol, and diagnose it — mutating the collection's structure while
+// a foreach is active can invalidate element addresses, traversal state, or bounds.
+static void buchar_scan_structural_mutation(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Symbol* coll) {
+    if (!node) return;
+    if (fwd_nmatch(*node, "MemberExprASTNode")) {
+        std::string mname, bracket;
+        node->getField("member_name", mname);
+        node->getField("bracket_kind", bracket);
+        const bool mutating =
+            mname == "append" || mname == "insert" || mname == "remove"
+            || mname == "pop" || mname == "clear" || mname == "resize"
+            || mname == "add";
+        if (bracket == "()" && mutating) {
+            const ::bucle::ast::BaseASTNode* obj = nullptr;
+            node->getField("OBJECT", obj);
+            if (obj && buchar_foreach_source_symbol(sem, obj) == coll)
+                ::bucle::sem::helpers::addDiagnostic(sem, node,
+                    "cannot structurally modify collection '" + coll->name
+                    + "' (." + mname + ") while iterating over it");
+        }
+    }
+    for (const auto& fd : node->getFieldDescriptors()) {
+        ::bucle::ast::FieldRole role = fd.role;
+        if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+            role = ::bucle::ast::FieldRole::Child;
+        if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+        void* raw = nullptr;
+        if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node), raw) || !raw)
+            continue;
+        buchar_scan_structural_mutation(
+            sem, static_cast<const ::bucle::ast::BaseASTNode*>(raw), coll);
+    }
+}
+
+// hook_buchar_check_foreach_structural_mutation  (BUCHAR/5-11D)
+// On a collection ForASTNode, reject structural mutation of the iterated
+// collection inside the loop's WHERE predicate or BODY.
+void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    auto iit = s.sem.iterationInfo.find(s.currentNode);
+    if (iit == s.sem.iterationInfo.end()
+        || iit->second.kind == ::bucle::sem::IterationKind::IntegerRange)
+        return;
+    const ::bucle::ast::BaseASTNode* rangeNode = nullptr;
+    s.currentNode->getField("RANGE", rangeNode);
+    const ::bucle::sem::Symbol* coll =
+        buchar_foreach_source_symbol(s.sem, rangeNode);
+    if (!coll) return;
+    const ::bucle::ast::BaseASTNode* whereNode = nullptr;
+    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+    s.currentNode->getField("WHERE", whereNode);
+    s.currentNode->getField("BODY", bodyNode);
+    buchar_scan_structural_mutation(s.sem, whereNode, coll);
+    buchar_scan_structural_mutation(s.sem, bodyNode, coll);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5273,6 +5386,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_where_bool",
         &hook_buchar_check_where_bool);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_foreach_structural_mutation",
+        &hook_buchar_check_foreach_structural_mutation);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_propagate_let_const_value",
         &hook_buchar_propagate_let_const_value);

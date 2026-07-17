@@ -104,6 +104,10 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s);
 // pass (BUCHAR/5-17C).
 void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s);
 
+// Reject structural mutation of the iterated collection inside a foreach body or
+// predicate (BUCHAR/5-11D).
+void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s);
+
 // Copy a `let` initializer's constant value onto the binding's NAME (decl) node so
 // a named compile-time constant can be folded as an array/dynarray dimension.
 void hook_buchar_propagate_let_const_value(::bucle::sem::SemOpState& s);

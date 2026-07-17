@@ -1,0 +1,4 @@
+let xs: array[int, 3] = [1, 2, 3];
+for ref x in xs:
+    x = 9;
+::

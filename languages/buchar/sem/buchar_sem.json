@@ -1996,6 +1996,12 @@
               "args": {
                 "fn": "hook_buchar_validate_for_indices"
               }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_foreach_structural_mutation"
+              }
             }
           ]
         },

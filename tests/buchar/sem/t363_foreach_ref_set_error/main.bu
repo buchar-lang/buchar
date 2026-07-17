@@ -1,0 +1,5 @@
+var st: set[int] = set[int]();
+st.add(1);
+for ref k in st:
+    k = k + 1;
+::

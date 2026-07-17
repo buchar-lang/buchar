@@ -1,0 +1,4 @@
+var s: string = "hello";
+for ref c in s:
+    c = c + 1;
+::
