@@ -468,6 +468,20 @@
             PUSH RB
         }
     ,
+    // BUCHAR/1-1: `ref <lvalue>` — create a writable reference to an addressable
+    // mutable storage location. The operand is a <postfix_expr> (identifier /
+    // member / subscript), so `ref` binds only over lvalue forms; semantics
+    // enforce addressability/mutability. Used in ref[T] initializers, rebinds,
+    // and call arguments.
+    'ref' : { PUSHTOKEN }
+    <postfix_expr> : {
+            POP RA;
+            CREATE RB RefExprASTNode;
+            POPTOKENB;
+            SETNODEB OPERAND RA;
+            PUSH RB
+        }
+    ,
     <postfix_expr>
     ;
 

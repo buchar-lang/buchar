@@ -499,6 +499,14 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewTypeASTNode")) {
       hook_buchar_resolve_view_type(_s);
   }
+  // rule: ref_type_resolve
+  if (nmatch(node, "RefTypeASTNode")) {
+      hook_buchar_resolve_ref_type(_s);
+  }
+  // rule: ref_expr_resolve
+  if (nmatch(node, "RefExprASTNode")) {
+      hook_buchar_resolve_ref_expr(_s);
+  }
   // rule: list_type_resolve
   if (nmatch(node, "ListTypeASTNode")) {
       hook_buchar_resolve_list_type(_s);
@@ -576,6 +584,7 @@ static bool buchar_resolve_types_process(
   // rule: identifier_type_from_symbol
   if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s);
+      hook_buchar_ref_transparent_deref(_s);
   }
   // rule: unary_operator_type
   if (nmatch(node, "UnaryOpASTNode")) {

@@ -1,0 +1,2 @@
+let c: int = 5;
+var d: ref[int] = ref c;

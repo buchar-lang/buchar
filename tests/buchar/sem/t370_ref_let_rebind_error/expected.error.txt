@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t370_ref_let_rebind_error\main.bu:4:15: error: cannot rebind immutable reference binding 'handle' (declared with 'let'); a 'let' reference is a fixed writable alias
+handle = ref g;
+--------------^

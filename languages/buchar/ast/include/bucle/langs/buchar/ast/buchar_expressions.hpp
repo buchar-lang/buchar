@@ -156,6 +156,18 @@ public:
     BUCHAR_ACCEPT()
 };
 
+class RefExprASTNode : public ::bucle::ast::ReflectableASTNode<RefExprASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND;
+public:
+    RefExprASTNode() : OPERAND(nullptr) {}
+    explicit RefExprASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> OPERAND);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_OPERAND() const noexcept { return OPERAND.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
 class ArrayConstructorASTNode : public ::bucle::ast::ReflectableASTNode<ArrayConstructorASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;

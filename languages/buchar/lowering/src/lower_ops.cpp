@@ -88,6 +88,10 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   }
   if (t->kind == ::bucle::sem::TypeKind::List)
     return C.B.typePtr(C.B.typeI8());   // ARC-managed opaque heap pointer
+  if (t->kind == ::bucle::sem::TypeKind::Reference)
+    // 1-1: non-owning writable reference — a pointer to the referent's storage.
+    return C.B.typePtr(t->params.empty() ? C.B.typeI8()
+                                         : sem_to_bir(C, t->params[0]));
   if (t->kind == ::bucle::sem::TypeKind::HashSet)
     return C.B.typePtr(C.B.typeI8());   // set[T]: ARC-managed opaque heap pointer
   // 5-11c G3: dynarray is also an ARC-managed opaque heap pointer (a BucharDynArray*),
@@ -1457,6 +1461,15 @@ void impl_buchar_lower_def_fn(
         if (tit != C.S->resolvedType.end()) pt = tit->second;
       }
       if (!pt && pSym) pt = pSym->declaredType;
+      // BUCHAR/1-1 (§1-1.6): a `ref x: T` parameter's true type is ref[T] — the
+      // symbol's declaredType, which the sem sugar wrapped — not the annotated T
+      // on the TYPE node. The by-reference ABI is then just the pointer that
+      // sem_to_bir(ref[T]) yields, and the callee body reuses the reference
+      // machinery (transparent load / write-through) with the slot holding the
+      // caller's address.
+      if (pSym && pSym->declaredType
+          && pSym->declaredType->kind == ::bucle::sem::TypeKind::Reference)
+        pt = pSym->declaredType;
       auto* paramBirType = sem_to_bir(C, pt);
       const bool fixedBorrow = pt && pt->kind == ::bucle::sem::TypeKind::FixedString;
       if (fixedBorrow) paramBirType = C.B.typePtr(paramBirType);
@@ -2987,6 +3000,33 @@ void impl_buchar_lower_identifier(
     const std::string& addrRole,
     const std::vector<std::pair<::bucle::sem::BuiltinKind, std::string>>& inputFns) {
   if (C.S) {
+    // BUCHAR/1-1: transparent dereference of a `ref[T]` identifier (§1-1.4). The
+    // slot holds the referent's address (T*); a value use loads through it to
+    // yield the referent, and its address (for a write-through target) is that
+    // held pointer. Rebinding (`= ref …`) is handled in impl_buchar_lower_assign,
+    // which targets the slot itself rather than the referent.
+    {
+      auto rit = C.S->resolvedSymbol.find(&node);
+      if (rit != C.S->resolvedSymbol.end() && rit->second
+          && rit->second->declaredType
+          && rit->second->declaredType->kind == ::bucle::sem::TypeKind::Reference
+          && !rit->second->declaredType->params.empty()) {
+        const auto* sym = rit->second;
+        ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
+        if (slot == kNoValue) return;
+        ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
+        ValueId refAddr = C.B.load_ty(ptrTy, slot);   // the T* the ref holds
+        C.addr[&node] = refAddr;
+        std::string role;
+        node.getFieldStr(roleField, role);
+        if (role != addrRole) {
+          ::bucle::bir::Type* referentBir =
+              sem_to_bir(C, sym->declaredType->params[0]);
+          C.val[&node] = C.B.load_ty(referentBir, refAddr);
+        }
+        return;
+      }
+    }
     // SEX-4: a symbolic-expression name (TypeKind::Expression) has no runtime
     // value — it is expanded inline at the call site by lower_symbolic_call.
     // Leave it unlowered so the generic slot-load path is never reached.
@@ -4284,16 +4324,32 @@ void impl_buchar_lower_aug_assign(
                    : decltype(C.S->resolvedSymbol)::iterator{};
   const ::bucle::sem::Symbol* sym = (C.S && symIt != C.S->resolvedSymbol.end())
                                     ? symIt->second : nullptr;
-  if (!sym || !sym->isMutable) return;
+  if (!sym) return;
 
   ValueId slot = C.slots.count(sym) ? C.slots.at(sym) : kNoValue;
   if (slot == kNoValue) return;
 
-  const ::bucle::sem::Type* semType = sym->declaredType;
+  // BUCHAR/1-1: read-modify-write through a `ref[T]` target operates on the
+  // referent (§1-1.4). The slot holds the referent address; a reference is
+  // always writable-through, so the binding-rebindability guard does not apply.
+  const bool isRef =
+      sym->declaredType
+      && sym->declaredType->kind == ::bucle::sem::TypeKind::Reference
+      && !sym->declaredType->params.empty();
+  if (!isRef && !sym->isMutable) return;
+
+  const ::bucle::sem::Type* semType =
+      isRef ? sym->declaredType->params[0] : sym->declaredType;
   ::bucle::bir::Type* birType = sem_to_bir(C, semType);
   const bool fp = semType && semType->kind == ::bucle::sem::TypeKind::Real;
 
-  ValueId lhsV = C.B.load_ty(birType, slot);
+  ValueId storeAddr = slot;
+  if (isRef) {
+    ::bucle::bir::Type* ptrTy = sem_to_bir(C, sym->declaredType);
+    storeAddr = C.B.load_ty(ptrTy, slot);   // the referent's address
+  }
+
+  ValueId lhsV = C.B.load_ty(birType, storeAddr);
 
   if (C.lowerExprCallback) C.lowerExprCallback(valueNode);
   auto it = C.val.find(valueNode);
@@ -4311,7 +4367,112 @@ void impl_buchar_lower_aug_assign(
   else if (op == "%=") result = C.B.srem_i64(lhsV, rhsV);
   if (result == kNoValue) return;
 
-  C.B.store_ty(birType, slot, result);
+  C.B.store_ty(birType, storeAddr, result);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_ref_expr — `ref <lvalue>` yields the operand's address.
+// The reference *value* is that pointer; it is stored into a `ref[T]` slot at a
+// declaration/rebind, or forwarded to a `ref` parameter (Stage 2).
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_ref_expr(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operandField) {
+  const auto* operand = child_field(node, operandField);
+  if (!operand || !C.S) return;
+
+  const ::bucle::sem::Symbol* opSym = nullptr;
+  {
+    auto it = C.S->resolvedSymbol.find(operand);
+    if (it != C.S->resolvedSymbol.end()) opSym = it->second;
+  }
+
+  // §1-1.5: `ref` of an existing reference yields the SAME held address (a
+  // reference to the same ultimate referent), i.e. the pointer loaded from the
+  // source reference's slot.
+  if (opSym && opSym->declaredType
+      && opSym->declaredType->kind == ::bucle::sem::TypeKind::Reference) {
+    ValueId slot = C.slots.count(opSym) ? C.slots.at(opSym) : kNoValue;
+    if (slot != kNoValue) {
+      ::bucle::bir::Type* ptrTy = sem_to_bir(C, opSym->declaredType);
+      C.val[&node] = C.B.load_ty(ptrTy, slot);
+    }
+    return;
+  }
+
+  // Plain variable/parameter: the reference value is its storage slot address.
+  if (opSym) {
+    ValueId slot = C.slots.count(opSym) ? C.slots.at(opSym) : kNoValue;
+    if (slot != kNoValue) C.val[&node] = slot;
+    return;
+  }
+
+  // Member/array-element operand (Stage 3): lower it for its element address.
+  if (C.lowerExprCallback) C.lowerExprCallback(operand);
+  auto ait = C.addr.find(operand);
+  if (ait != C.addr.end() && ait->second != kNoValue)
+    C.val[&node] = ait->second;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_assign — assignment with `ref[T]` target awareness.
+// A reference target is either written through (RHS is a value of type T) or
+// rebound (RHS is a `ref …` expression, §1-1.5); all other targets forward to
+// the generic core assignment.
+// ─────────────────────────────────────────────────────────────────────────────
+void impl_buchar_lower_assign(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& lhsField,
+    const std::string& rhsField,
+    const std::string& setFillRangeFn,
+    const std::string& fixedInitLiteralFn,
+    const std::string& fixedCopyFn,
+    const std::string& arcToFixedFn,
+    const std::string& fixedToArcFn,
+    const std::vector<std::pair<std::string, std::string>>& collectionCloneFns) {
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+
+  const ::bucle::sem::Symbol* lhsSym = nullptr;
+  if (lhsNode && C.S) {
+    auto it = C.S->resolvedSymbol.find(lhsNode);
+    if (it != C.S->resolvedSymbol.end()) lhsSym = it->second;
+  }
+
+  if (lhsSym && lhsSym->declaredType
+      && lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Reference
+      && !lhsSym->declaredType->params.empty() && rhsNode) {
+    ValueId slot = C.slots.count(lhsSym) ? C.slots.at(lhsSym) : kNoValue;
+    if (slot == kNoValue) return;
+    ::bucle::bir::Type* ptrTy = sem_to_bir(C, lhsSym->declaredType);
+
+    // Rebind ⟺ RHS is a `ref …` expression; a bare reference RHS reads
+    // transparently and is a write-through (§1-1.5).
+    std::string rtn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(rhsNode->nodeTypeId(), rtn);
+    const bool rebind = rtn.find("RefExprASTNode") != std::string::npos;
+
+    if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+    ValueId rhsV = C.val.count(rhsNode) ? C.val.at(rhsNode) : kNoValue;
+    if (rhsV == kNoValue) return;
+
+    if (rebind) {
+      C.B.store_ty(ptrTy, slot, rhsV);           // overwrite the held address
+    } else {
+      ValueId refAddr = C.B.load_ty(ptrTy, slot);
+      ::bucle::bir::Type* referentBir =
+          sem_to_bir(C, lhsSym->declaredType->params[0]);
+      C.B.store_ty(referentBir, refAddr, rhsV);  // write through to referent
+    }
+    return;
+  }
+
+  // Non-reference target: the generic core assignment path.
+  ::bucle::lower::ops::impl_lower_assign(
+      C, node, lhsField, rhsField, setFillRangeFn, fixedInitLiteralFn,
+      fixedCopyFn, arcToFixedFn, fixedToArcFn, collectionCloneFns);
 }
 
 } // namespace bucle::langs::buchar::lowering::ops

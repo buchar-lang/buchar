@@ -32,6 +32,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_call",
         "buchar_lower_binary_op",
         "buchar_lower_identifier",
+        "buchar_lower_ref_expr",
       },
       {
         "buchar_lower_using",
@@ -48,6 +49,7 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_for_in",
         "buchar_lower_aug_assign",
         "buchar_lower_tuple_unpack",
+        "buchar_lower_assign",
       });
     ::bucle::runtime::registerBucharRuntime();
 }

@@ -204,6 +204,32 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_ref_expr") {
+    ops::impl_buchar_lower_ref_expr(C, node,
+        args.value("operandField", "OPERAND"));
+    return true;
+  }
+
+  if (opName == "buchar_lower_assign") {
+    const auto& clone_json = args.contains("collectionCloneFns")
+                                 ? args["collectionCloneFns"] : nlohmann::json{};
+    std::vector<std::pair<std::string, std::string>> collectionCloneFns;
+    if (clone_json.is_object()) {
+      for (auto& [k, v] : clone_json.items())
+        if (v.is_string()) collectionCloneFns.emplace_back(k, v.get<std::string>());
+    }
+    ops::impl_buchar_lower_assign(C, node,
+        args.value("lhsField", "TARGET"),
+        args.value("rhsField", "VALUE"),
+        args.value("setFillRangeFn",     ""),
+        args.value("fixedInitLiteralFn", ""),
+        args.value("fixedCopyFn",        ""),
+        args.value("arcToFixedFn",       ""),
+        args.value("fixedToArcFn",       ""),
+        collectionCloneFns);
+    return true;
+  }
+
   return false;
 }
 

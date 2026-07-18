@@ -1,0 +1,2 @@
+var l: list[int] = list[int](1, 2, 3);
+var r: ref[int] = ref l[1];

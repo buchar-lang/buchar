@@ -1,0 +1,9 @@
+var a: int = 7;
+var b: int = 42;
+var hook: ref[int] = ref a;
+hook = 100;
+print(a);
+hook = ref b;
+hook = 200;
+print(a);
+print(b);

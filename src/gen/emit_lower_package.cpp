@@ -565,6 +565,35 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_ref_expr") {
+    os << I << BNS << "impl_buchar_lower_ref_expr(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("operandField", "OPERAND")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_assign") {
+    const Json& cloneFns = A.contains("collectionCloneFns")
+                               ? A["collectionCloneFns"] : Json::object();
+    os << I << BNS << "impl_buchar_lower_assign(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("lhsField",          "TARGET")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("rhsField",          "VALUE"))  << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("setFillRangeFn",    ""))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fixedInitLiteralFn",""))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fixedCopyFn",       ""))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("arcToFixedFn",      ""))       << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("fixedToArcFn",      ""));
+    os << ",\n" << I << "    {";
+    bool firstCF = true;
+    for (const auto& [k, fn] : cloneFns.items()) {
+      if (!firstCF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(fn.get<std::string>()) << "}";
+      firstCF = false;
+    }
+    os << "});\n";
+    return true;
+  }
+
   return false;
 }
 

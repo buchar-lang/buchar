@@ -73,7 +73,14 @@ enum class TypeKind {
   // (BucharSet*). Deliberately DISTINCT from `Set`, which is PASCALLI's value
   // bitset (`set of ordinal`, lowBound/highBound word array): the two share no
   // representation, ARC model, or runtime, so they are separate kinds.
-  HashSet
+  HashSet,
+  // Reference: a typed, non-null, non-owning, writable, lifetime-checked alias to
+  // one existing mutable storage location; referent type in params[0]. Lowers to
+  // a plain pointer (referent*); never ARC-owning. All non-null / binding-
+  // mutability / lifetime / addressability policy lives in the owning language
+  // (BUCHAR sem); core holds only the pointer-sized layout. Distinct from
+  // Pointer, which is the untyped/nullable raw pointer with no such guarantees.
+  Reference
 };
 
 struct Type {

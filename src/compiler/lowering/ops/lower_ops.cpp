@@ -189,6 +189,10 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::List:
       // List: ARC-managed opaque heap pointer (BucharList*).
       return C.B.typePtr(C.B.typeI8());
+    case ::bucle::sem::TypeKind::Reference:
+      // Non-owning writable reference: a pointer to the referent's storage.
+      return C.B.typePtr(ty->params.empty() ? C.B.typeI8()
+                                            : bir_type(C, ty->params[0]));
     case ::bucle::sem::TypeKind::View:
       // Non-owning slice value: { T* data, i64 len }.
       return C.B.typeStruct("view",

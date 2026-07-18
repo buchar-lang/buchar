@@ -1,0 +1,7 @@
+def bump(ref x: int) -> void:
+    x += 1;
+::
+var value: int = 40;
+var hook: ref[int] = ref value;
+bump(ref hook);
+print(value);

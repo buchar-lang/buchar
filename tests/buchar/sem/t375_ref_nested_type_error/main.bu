@@ -1,0 +1,2 @@
+var v: int = 1;
+var r: ref[ref[int]] = ref v;

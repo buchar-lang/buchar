@@ -1,0 +1,8 @@
+type Point = record:
+    x: float;
+    y: float;
+::
+var p: Point = Point(x=1.0, y=2.0);
+var coord: ref[float] = ref p.x;
+coord = 9.0;
+print(p.x);

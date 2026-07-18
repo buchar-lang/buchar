@@ -125,14 +125,16 @@ public:
 };
 
 class DefParamASTNode : public ::bucle::ast::ReflectableASTNode<DefParamASTNode> {
+    std::string mode;
     std::unique_ptr<::bucle::ast::BaseASTNode> NAME;
     std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> NEXT;
 public:
-    DefParamASTNode() : NAME(nullptr), TYPE(nullptr), NEXT(nullptr) {}
-    DefParamASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
+    DefParamASTNode() : mode(""), NAME(nullptr), TYPE(nullptr), NEXT(nullptr) {}
+    DefParamASTNode(const std::string& mode, std::unique_ptr<::bucle::ast::BaseASTNode> NAME, std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
+    const std::string& get_mode() const noexcept { return mode; }
     const ::bucle::ast::BaseASTNode* get_NAME() const noexcept { return NAME.get(); }
     const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_NEXT() const noexcept { return NEXT.get(); }

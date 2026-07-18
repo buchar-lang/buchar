@@ -629,13 +629,33 @@
 
 // ── def parameter list ────────────────────────────────────────────────────────
 
-<def_param_list> =
-    // First parameter: <ident> pushes IdentifierASTNode; action captures it before ':' runs
+// BUCHAR/1-1 (§1-1.6): a parameter head with an optional leading `ref` mode.
+// Forks explicitly on `ref` vs a bare <ident> so its FIRST set is {ref, ident}
+// (no nullable branch — a nullable prefix would break the empty-param-list
+// prediction in <def_param_list_or_empty>). Creates the DefParamASTNode with
+// NAME and mode set ('ref' → the type is wrapped to ref[T] in semantics;
+// 'borrow' is the default by-value mode) and leaves it on the stack.
+<def_param_head> =
+    'ref' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETB mode 'ref';
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ,
     <ident> : {
             POP RA;                    // RA = IdentifierASTNode (param name)
             CREATE RB DefParamASTNode;
+            SETB mode 'borrow';
             SETNODEB NAME RA;
-            PUSH RB;
+            PUSH RB
+        }
+    ;
+
+<def_param_list> =
+    // First parameter: head pushes the DefParamASTNode; DUP keeps a tail cursor.
+    <def_param_head> : {
             DUP                        // [first, tail=first]
         }
     ':' <type_expr> : {
@@ -646,12 +666,7 @@
             PUSH RC;
             PUSH RB
         }
-    [ ',' <ident> : {
-            POP RA;                    // RA = IdentifierASTNode (param name)
-            CREATE RB DefParamASTNode;
-            SETNODEB NAME RA;
-            PUSH RB                    // [head, tail, new_param]
-        }
+    [ ',' <def_param_head>
       ':' <type_expr> : {
             POP RA;                    // RA = type
             POP RB;                    // RB = new_param

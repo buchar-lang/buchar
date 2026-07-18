@@ -339,6 +339,15 @@
             PUSH RB
         }
     ,
+    // BUCHAR/1-1: ref[T] — a typed, non-null, non-owning, writable reference to
+    // one existing mutable storage location of type T.
+    'ref' '[' <type_expr> ']' : {
+            POP RA;
+            CREATE RB RefTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
     'list' '[' <type_expr> ']' : {
             POP RA;
             CREATE RB ListTypeASTNode;

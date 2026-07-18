@@ -298,6 +298,29 @@ void ViewTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
 
 }
 
+RefTypeASTNode::RefTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
+
+void RefTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<RefTypeASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<RefTypeASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
 ListTypeASTNode::ListTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
     : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
 
@@ -396,6 +419,7 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<DynArrayTypeASTNode>("DynArrayTypeASTNode");
     reg->add<StaticArrayTypeASTNode>("StaticArrayTypeASTNode");
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
+    reg->add<RefTypeASTNode>("RefTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");
     reg->add<DefTypeSpecASTNode>("DefTypeSpecASTNode");

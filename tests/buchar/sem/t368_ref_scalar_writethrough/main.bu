@@ -1,0 +1,4 @@
+var value: int = 5;
+var hook: ref[int] = ref value;
+hook *= 2;
+print(value);

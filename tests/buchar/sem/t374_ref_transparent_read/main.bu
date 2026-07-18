@@ -1,0 +1,7 @@
+var value: int = 8;
+var hook: ref[int] = ref value;
+let copy: int = hook;
+print(hook);
+print(copy);
+hook += 4;
+print(value);

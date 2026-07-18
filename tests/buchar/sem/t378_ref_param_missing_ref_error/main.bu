@@ -1,0 +1,5 @@
+def f(ref x: int) -> void:
+    x *= 2;
+::
+var v: int = 5;
+f(v);

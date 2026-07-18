@@ -145,6 +145,29 @@ void impl_buchar_lower_aug_assign(
     const std::string& targetField,
     const std::string& valueField);
 
+// BUCHAR/1-1: `ref <lvalue>` — sets C.val[node] to the operand's storage
+// address (the reference value). `ref` of a reference yields the same held
+// address.
+void impl_buchar_lower_ref_expr(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& operandField);
+
+// BUCHAR/1-1: assignment with `ref[T]` target awareness — write-through (RHS of
+// type T) or rebind (RHS `ref …`); non-reference targets forward to the generic
+// core assignment. Shares impl_lower_assign's parameter list.
+void impl_buchar_lower_assign(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& lhsField,
+    const std::string& rhsField,
+    const std::string& setFillRangeFn,
+    const std::string& fixedInitLiteralFn,
+    const std::string& fixedCopyFn,
+    const std::string& arcToFixedFn,
+    const std::string& fixedToArcFn,
+    const std::vector<std::pair<std::string, std::string>>& collectionCloneFns);
+
 // Subscript indexing a[i] for StaticArray. Sets C.addr[node] = GEP address
 // and C.val[node] = loaded element value.
 void impl_buchar_lower_subscript(

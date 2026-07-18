@@ -1,0 +1,4 @@
+def f(ref x: int) -> void:
+    x *= 2;
+::
+f(ref 5);

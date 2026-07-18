@@ -1,0 +1,3 @@
+type Box = record:
+    r: ref[int];
+::

@@ -2098,6 +2098,50 @@
           ]
         },
         {
+          "name": "ref_type_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RefTypeASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_ref_type"
+              }
+            }
+          ]
+        },
+        {
+          "name": "ref_expr_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "RefExprASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_ref_expr"
+              }
+            }
+          ]
+        },
+        {
           "name": "list_type_resolve",
           "control": "continue",
           "match": {
@@ -2603,6 +2647,12 @@
             {
               "op": "set_type_and_category_from_symbol",
               "args": {}
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_ref_transparent_deref"
+              }
             }
           ]
         },

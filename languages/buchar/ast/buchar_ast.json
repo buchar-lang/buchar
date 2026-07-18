@@ -155,6 +155,12 @@
           ]
         },
         {
+          "name": "RefExprASTNode",
+          "fields": [
+            { "name": "OPERAND", "kind": "child" }
+          ]
+        },
+        {
           "name": "ArrayConstructorASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" },
@@ -240,6 +246,12 @@
         },
         {
           "name": "ViewTypeASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" }
+          ]
+        },
+        {
+          "name": "RefTypeASTNode",
           "fields": [
             { "name": "ELEMENT_TYPE", "kind": "child" }
           ]
@@ -415,6 +427,7 @@
         {
           "name": "DefParamASTNode",
           "fields": [
+            { "name": "mode", "kind": "scalar", "type": "string" },
             { "name": "NAME", "kind": "child" },
             { "name": "TYPE", "kind": "child" },
             { "name": "NEXT", "kind": "child" }

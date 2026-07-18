@@ -1,0 +1,4 @@
+def bad() -> ref[int]:
+    var local: int = 3;
+    return ref local;
+::

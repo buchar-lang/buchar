@@ -1,0 +1,4 @@
+var f: float = 3.14;
+var g: float = 2.71;
+let handle: ref[float] = ref f;
+handle = ref g;

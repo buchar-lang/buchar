@@ -228,6 +228,7 @@ private:
   int parse_var_decl_fork();
   int parse_var_type_init_opt();
   int parse_var_decl_tuple_tail();
+  int parse_def_param_head();
   int parse_def_param_list();
   int parse_def_param_list_or_empty();
   int parse_block_body();

@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t378_ref_param_missing_ref_error\main.bu:5:3: error: argument 1 type mismatch: 'int' cannot be passed as 'ref<int>'
+f(v);
+--^

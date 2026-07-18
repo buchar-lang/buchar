@@ -31,6 +31,16 @@ namespace bucle::langs::buchar::sem {
 // Forward declarations for helpers defined later in this file.
 static bool buchar_types_compatible(const ::bucle::sem::Type* expected,
                                     const ::bucle::sem::Type* actual);
+static const ::bucle::sem::Type* ensureReferenceType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* referentTy);
+static bool buchar_reject_reference_placement(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
+    const ::bucle::ast::BaseASTNode* at, const std::string& where);
+static const ::bucle::sem::Symbol* buchar_foreach_source_symbol(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node);
+static void buchar_check_ref_lifetime(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Symbol* bindingSym,
+    const ::bucle::ast::BaseASTNode* refExprNode);
 static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::ast::BaseASTNode* node,
                                         const ::bucle::sem::Type* expected,
@@ -239,6 +249,54 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         }
     }
     if (!t) return;
+    // BUCHAR/1-1 (§1-1.6): a `ref x: T` parameter declares a reference binding —
+    // wrap its annotated type T into ref[T]. `ref[ref[T]]` (writing both the mode
+    // keyword and a ref type) collapses to ref[T].
+    {
+        std::string pmode;
+        s.currentNode->getFieldStr("mode", pmode);
+        if (pmode == "ref" && t->kind != ::bucle::sem::TypeKind::Reference)
+            t = ensureReferenceType(s.sem, t);
+    }
+    // BUCHAR/1-1: a `ref[T]` binding is non-null and has no default value, so it
+    // must be initialized at its declaration (§1-1.3). A `ref[T]` *parameter*
+    // (§1-1.6) is bound by the caller's argument, so it is exempt.
+    if (t->kind == ::bucle::sem::TypeKind::Reference && !valueNode) {
+        std::string tn;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+            s.currentNode->nodeTypeId(), tn);
+        if (tn.find("DefParamASTNode") == std::string::npos) {
+            std::string nm;
+            if (nameNode) nameNode->getField("name", nm);
+            ::bucle::sem::helpers::addDiagnostic(s.sem,
+                nameNode ? nameNode : s.currentNode,
+                "reference '" + nm + "' requires an initializer; 'ref[T]' is "
+                "non-null and has no default value");
+        }
+    }
+    // BUCHAR/1-1 (§1-1.7): a reference-valued variable exported from a module
+    // unit is rejected — it would cross a `uses`/`import` boundary where its
+    // referent's storage is not visible. Program/top-level (Global-scope)
+    // references are program-lifetime-safe and permitted (the precise lifetime
+    // check below governs their validity).
+    if (t->kind == ::bucle::sem::TypeKind::Reference) {
+        std::string tn;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+            s.currentNode->nodeTypeId(), tn);
+        if (tn.find("DefParamASTNode") == std::string::npos) {
+            const ::bucle::sem::Scope* osc = nullptr;
+            auto oit = s.sem.owningScope.find(s.currentNode);
+            if (oit != s.sem.owningScope.end()) osc = oit->second;
+            if (osc && osc->kind == ::bucle::sem::ScopeKind::Unit) {
+                std::string nm;
+                if (nameNode) nameNode->getField("name", nm);
+                ::bucle::sem::helpers::addDiagnostic(s.sem,
+                    nameNode ? nameNode : s.currentNode,
+                    "a reference-valued module variable '" + nm + "' is not "
+                    "allowed; a reference may not cross a module boundary");
+            }
+        }
+    }
     s.sem.resolvedType[s.currentNode] = t;
     s.sem.resolvedType[nameNode]       = t;
     s.sem.valueCategory[nameNode]      = ::bucle::sem::ValueCategory::LValue;
@@ -334,6 +392,13 @@ void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s) {
         if (it != s.sem.resolvedType.end()) retType = it->second;
     }
     if (!retType) retType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "void");
+    // BUCHAR/1-1 (§1-1.7): a function may not return a reference — its referent's
+    // storage does not outlive the call.
+    if (retType->kind == ::bucle::sem::TypeKind::Reference)
+        ::bucle::sem::helpers::addDiagnostic(s.sem,
+            retTypeNode ? retTypeNode : &node,
+            "a function may not return a reference ('ref[T]'); the referent's "
+            "storage does not outlive the call");
     paramTypes.push_back(retType);
 
     // Walk the PARAMS NEXT chain (DefParamASTNode linked list)
@@ -1560,6 +1625,7 @@ void hook_buchar_resolve_tuple_type(::bucle::sem::SemOpState& s) {
         auto it = s.sem.resolvedType.find(item);
         const ::bucle::sem::Type* t = (it != s.sem.resolvedType.end()) ? it->second : nullptr;
         if (!t) t = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        buchar_reject_reference_placement(s, t, item, "a tuple element");
         elemTypes.push_back(t);
     }
     ::bucle::sem::Type* tupleTy = s.sem.createType(::bucle::sem::TypeKind::Tuple, "tuple");
@@ -2098,6 +2164,9 @@ void hook_buchar_resolve_static_array_type(::bucle::sem::SemOpState& s) {
         if (it != s.sem.resolvedType.end()) elemTy = it->second;
     }
     if (!elemTy) elemTy = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    // BUCHAR/1-1 (§1-1.7): an array element may not be a reference.
+    buchar_reject_reference_placement(s, elemTy, elemNode ? elemNode : s.currentNode,
+                                      "an array element");
 
     // Collect dimensions. Each must be a compile-time integer constant — a
     // literal, a named `let`/`const`, or a const-expression over them — resolved
@@ -2291,6 +2360,12 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
     }
+    if (buchar_reject_reference_placement(s, elemTy, s.currentNode,
+                                          "a dynarray element")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
     s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, dims);
 }
 
@@ -2298,7 +2373,56 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
 void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    buchar_reject_reference_placement(s, elemTy, s.currentNode, "a view element");
     s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy);
+}
+
+// ── BUCHAR/1-1: `ref[T]` first-class writable reference type ─────────────────
+
+// Find or create the canonical Reference type for a referent type (interned by
+// referent). params[0] = referent type; lowers to a pointer to that storage.
+static const ::bucle::sem::Type* ensureReferenceType(
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* referentTy) {
+    for (const auto& t : sem.types) {
+        if (t && t->kind == ::bucle::sem::TypeKind::Reference
+            && !t->params.empty() && t->params[0] == referentTy)
+            return t.get();
+    }
+    auto* t = sem.createType(::bucle::sem::TypeKind::Reference,
+                             "ref<" + referentTy->name + ">");
+    t->params.push_back(referentTy);
+    return t;
+}
+
+// BUCHAR/1-1 (§1-1.7): a reference is a non-owning alias that must never outlive
+// its referent, so it may not be stored where it could escape its referent's
+// lifetime: in an aggregate, a global, or a function result. Reports an SG1
+// diagnostic at `at` and returns true when `elemTy` is a reference.
+static bool buchar_reject_reference_placement(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* elemTy,
+    const ::bucle::ast::BaseASTNode* at, const std::string& where) {
+    if (!elemTy || elemTy->kind != ::bucle::sem::TypeKind::Reference) return false;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, at,
+        "a reference ('ref[T]') cannot be stored in " + where + "; a reference "
+        "is a non-owning alias and may not outlive its referent");
+    return true;
+}
+
+// Resolve `ref[T]` reference type. `ref[ref[T]]` is rejected — applying `ref`
+// to a reference collapses to `ref[T]` (§1-1.5), so a doubled type annotation is
+// never meaningful.
+void hook_buchar_resolve_ref_type(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
+    if (elemTy && elemTy->kind == ::bucle::sem::TypeKind::Reference) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "'ref[ref[T]]' is not allowed; a reference to a reference collapses "
+            "to 'ref[T]'");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureReferenceType(s.sem, elemTy);
 }
 
 // ── BUCHAR-5-4: growable 1-D lists (`list`) ─────────────────────────────────
@@ -2366,6 +2490,12 @@ void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
     if (rejectUnsupportedArcElement(s, elemTy, "list")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    if (buchar_reject_reference_placement(s, elemTy, s.currentNode,
+                                          "a list element")) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
@@ -2481,6 +2611,12 @@ void hook_buchar_resolve_set_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
     if (rejectUnsupportedSetKey(s, elemTy)) return;
+    if (buchar_reject_reference_placement(s, elemTy, s.currentNode,
+                                          "a set element")) {
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
     s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
 }
 
@@ -2855,6 +2991,155 @@ static const ::bucle::sem::Symbol* buchar_foreach_source_symbol(
         node = obj;
     }
     return nullptr;
+}
+
+// ── BUCHAR/1-1: `ref <lvalue>` reference-creation expression ─────────────────
+
+// §1-1.7 lexical-lifetime check for a `ref[T]` binding. A reference must never
+// outlive its referent, so the referent's declaration scope must live at least
+// as long as the binding's — i.e. be the binding's scope or an enclosing one.
+// If the referent is declared in a nested (shorter-lived) scope, binding it
+// would leave a dangling reference: SG1 at the `ref` expression. `refExprNode`
+// is the initializer / rebind RHS; a non-`ref` RHS is ignored.
+static void buchar_check_ref_lifetime(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Symbol* bindingSym,
+    const ::bucle::ast::BaseASTNode* refExprNode) {
+    if (!bindingSym || !bindingSym->scope || !refExprNode) return;
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+        refExprNode->nodeTypeId(), tn);
+    if (tn.find("RefExprASTNode") == std::string::npos) return;
+    const ::bucle::ast::BaseASTNode* operand = nullptr;
+    refExprNode->getField("OPERAND", operand);
+    const ::bucle::sem::Symbol* referent =
+        operand ? buchar_foreach_source_symbol(s.sem, operand) : nullptr;
+    if (!referent || !referent->scope) return;
+    // The referent outlives the binding iff its scope is the binding's scope or
+    // an ancestor of it (found while walking up the binding's scope parents).
+    for (const ::bucle::sem::Scope* sc = bindingSym->scope; sc; sc = sc->parent)
+        if (sc == referent->scope) return;   // referent lives long enough
+    ::bucle::sem::helpers::addDiagnostic(s.sem, refExprNode,
+        "reference to '" + referent->name + "' would outlive it; '"
+        + referent->name + "' does not live as long as the reference binding '"
+        + bindingSym->name + "'");
+}
+
+// Type a `ref <operand>` expression as `ref[T]` where T is the operand's type,
+// after checking the operand is a writable, addressable lvalue (§1-1.3).
+void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* operand = nullptr;
+    s.currentNode->getField("OPERAND", operand);
+    const ::bucle::sem::Type* errorTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    // A `ref` value is itself an rvalue — the writability lives in the referent.
+    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+        ::bucle::sem::ValueCategory::RValue);
+    if (!operand) {
+        s.sem.resolvedType[s.currentNode] = errorTy;
+        return;
+    }
+
+    const ::bucle::sem::Symbol* opSym = nullptr;
+    {
+        auto it = s.sem.resolvedSymbol.find(operand);
+        if (it != s.sem.resolvedSymbol.end()) opSym = it->second;
+    }
+
+    // §1-1.5: `ref` applied to an existing reference yields a reference to the
+    // same ultimate referent — always valid regardless of the source binding's
+    // rebindability, because the referent is always writable.
+    if (opSym && opSym->declaredType
+        && opSym->declaredType->kind == ::bucle::sem::TypeKind::Reference) {
+        s.sem.resolvedType[s.currentNode] = opSym->declaredType;
+        return;
+    }
+
+    const ::bucle::sem::Type* referent = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(operand);
+        if (it != s.sem.resolvedType.end()) referent = it->second;
+    }
+    if (!referent) referent = errorTy;
+
+    // Addressability + mutability (§1-1.3). A valid `ref` target is a mutable
+    // lvalue: a variable, mutable field, or mutable array element. The value
+    // category carries exactly this ("LValue" == mutable addressable storage);
+    // a literal / temporary / immutable binding is not.
+    ::bucle::sem::ValueCategory cat = ::bucle::sem::ValueCategory::RValue;
+    {
+        auto it = s.sem.valueCategory.find(operand);
+        if (it != s.sem.valueCategory.end()) cat = it->second;
+    }
+    if (cat != ::bucle::sem::ValueCategory::LValue
+        && referent->kind != ::bucle::sem::TypeKind::Error) {
+        const ::bucle::sem::Symbol* base =
+            buchar_foreach_source_symbol(s.sem, operand);
+        if (base && !base->isMutable) {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "cannot create a writable 'ref' to immutable storage '"
+                + base->name + "' (declared with 'let')");
+        } else {
+            ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                "cannot create a 'ref' to a non-addressable expression; only a "
+                "variable, field, or array element is addressable");
+        }
+    }
+
+    // §1-1.8: refs into stable storage (static-array elements, record/tuple
+    // fields, scalars) are supported. A `ref` into a *reallocating* container
+    // (list / dynarray) element is deferred: a structural operation (resize /
+    // append / …) could move the buffer and dangle the reference. Reject it here
+    // rather than track element-borrow liveness in this first cut.
+    {
+        std::string opTn;
+        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+            operand->nodeTypeId(), opTn);
+        const bool isElementAccess =
+            opTn.find("SubscriptASTNode") != std::string::npos
+            || opTn.find("MemberExprASTNode") != std::string::npos;
+        if (isElementAccess) {
+            const ::bucle::ast::BaseASTNode* objNode = nullptr;
+            operand->getField("OBJECT", objNode);
+            const ::bucle::sem::Type* objTy = nullptr;
+            if (objNode) {
+                auto it = s.sem.resolvedType.find(objNode);
+                if (it != s.sem.resolvedType.end()) objTy = it->second;
+            }
+            if (objTy && (objTy->kind == ::bucle::sem::TypeKind::List
+                          || objTy->kind == ::bucle::sem::TypeKind::DynArray)) {
+                const char* k = (objTy->kind == ::bucle::sem::TypeKind::List)
+                                    ? "list" : "dynarray";
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    std::string("cannot take a 'ref' into a '") + k
+                    + "' element; a structural operation may reallocate its "
+                    "storage (references into reallocating containers are a "
+                    "future feature)");
+            }
+        }
+    }
+
+    s.sem.resolvedType[s.currentNode] = ensureReferenceType(s.sem, referent);
+}
+
+// Transparent dereference (§1-1.4): an identifier bound to a `ref[T]` reads and
+// writes as its referent `T` in ordinary value/assignment contexts. Runs right
+// after the generic symbol-typing step so the parent node sees the referent
+// type. The reference identity stays on the *symbol* (declaredType is still
+// `ref[T]`), which the assignment/`ref`/call-forwarding sites consult; only the
+// per-node resolvedType is made transparent here. A reference is always
+// writable-through, so the category is forced to a mutable LValue regardless of
+// the binding's rebindability (let vs var).
+void hook_buchar_ref_transparent_deref(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    auto sit = s.sem.resolvedSymbol.find(s.currentNode);
+    if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
+    const ::bucle::sem::Type* dt = sit->second->declaredType;
+    if (!dt || dt->kind != ::bucle::sem::TypeKind::Reference || dt->params.empty())
+        return;
+    s.sem.resolvedType[s.currentNode] = dt->params[0];
+    ::bucle::sem::helpers::setValueCategory(s.sem, s.currentNode,
+        ::bucle::sem::ValueCategory::LValue);
 }
 
 void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s) {
@@ -3944,6 +4229,41 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("VALUE", valueNode);
     if (!targetNode || !valueNode) return;
 
+    // BUCHAR/1-1: a `ref[T]` target combined with a `ref[T]` RHS is a REBIND of
+    // the reference binding (§1-1.5), not a write-through. The target identifier
+    // reads transparently as its referent, so consult the *symbol* to detect the
+    // reference. Write-through (RHS type T) falls through to the ordinary compat
+    // check below, where the target's transparent referent type is already T.
+    {
+        const ::bucle::sem::Symbol* tgtSym = nullptr;
+        auto tsit = s.sem.resolvedSymbol.find(targetNode);
+        if (tsit != s.sem.resolvedSymbol.end()) tgtSym = tsit->second;
+        const ::bucle::sem::Type* rhsTy = nullptr;
+        auto rvit = s.sem.resolvedType.find(valueNode);
+        if (rvit != s.sem.resolvedType.end()) rhsTy = rvit->second;
+        if (tgtSym && tgtSym->declaredType
+            && tgtSym->declaredType->kind == ::bucle::sem::TypeKind::Reference
+            && rhsTy && rhsTy->kind == ::bucle::sem::TypeKind::Reference) {
+            if (!tgtSym->isMutable) {
+                ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                    "cannot rebind immutable reference binding '" + tgtSym->name
+                    + "' (declared with 'let'); a 'let' reference is a fixed "
+                    "writable alias");
+            } else if (!tgtSym->declaredType->params.empty()
+                && !rhsTy->params.empty()
+                && !::bucle::sem::helpers::areTypesStructurallyEquivalent(
+                       tgtSym->declaredType->params[0], rhsTy->params[0])) {
+                buchar_report_type_mismatch(s, valueNode,
+                    tgtSym->declaredType, rhsTy);
+            } else {
+                // §1-1.7: a rebind must pass the same lifetime check as init —
+                // the new referent must outlive the reference binding.
+                buchar_check_ref_lifetime(s, tgtSym, valueNode);
+            }
+            return;
+        }
+    }
+
     const ::bucle::sem::Type* targetType = nullptr;
     auto targetTypeIt = s.sem.resolvedType.find(targetNode);
     if (targetTypeIt != s.sem.resolvedType.end()) targetType = targetTypeIt->second;
@@ -4458,6 +4778,10 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
             }
             if (!fieldType)
                 fieldType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+            // BUCHAR/1-1 (§1-1.7): a record field may not be a reference.
+            buchar_reject_reference_placement(s, fieldType,
+                typeNode ? typeNode : fieldNode, "a record field");
 
             // B3b Stage D: record fields may own ARC references (`string`, `list`,
             // `dynarray`, or an aggregate containing them). The record is a value
@@ -5460,6 +5784,15 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_type",
         &hook_buchar_resolve_view_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_ref_type",
+        &hook_buchar_resolve_ref_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_ref_expr",
+        &hook_buchar_resolve_ref_expr);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_ref_transparent_deref",
+        &hook_buchar_ref_transparent_deref);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_list_type",
         &hook_buchar_resolve_list_type);

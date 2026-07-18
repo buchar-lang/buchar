@@ -134,7 +134,7 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "lower_assign";
+      step.op = "buchar_lower_assign";
       step.args = ::nlohmann::json::parse("{\"arcToFixedFn\":\"buchar_fixed_string_from_arc\",\"collectionCloneFns\":{\"dynarray\":\"buchar_dynarray_clone\",\"dynarray_commit\":\"buchar_dynarray_commit\",\"dynarray_flat_addr\":\"buchar_dynarray_flat_addr\",\"dynarray_new\":\"buchar_dynarray_new\",\"dynarray_set_extent\":\"buchar_dynarray_set_extent\",\"list\":\"buchar_list_clone\"},\"fixedCopyFn\":\"buchar_fixed_string_copy\",\"fixedInitLiteralFn\":\"buchar_fixed_string_init_literal\",\"fixedToArcFn\":\"buchar_fixed_string_to_arc\",\"lhsField\":\"TARGET\",\"rhsField\":\"VALUE\",\"setFillRangeFn\":\"\"}");
       hook.steps.push_back(std::move(step));
     }
@@ -518,6 +518,30 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_noop";
+      step.args = ::nlohmann::json::parse("{}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["TypeDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_ref_expr";
+      step.args = ::nlohmann::json::parse("{\"operandField\":\"OPERAND\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["RefExprASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_seq_item_decl";
       step.args = ::nlohmann::json::parse("{\"itemField\":\"ITEM\",\"nextField\":\"NEXT\"}");
       hook.steps.push_back(std::move(step));
@@ -607,18 +631,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["TupleUnpackASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "stmt";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_noop";
-      step.args = ::nlohmann::json::parse("{}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["TypeDeclASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

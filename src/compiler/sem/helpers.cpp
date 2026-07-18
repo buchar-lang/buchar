@@ -212,6 +212,8 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
           && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
     case TypeKind::HashSet:   // BUCHAR set[T]: equal iff element types match
       return paramsEquivalent();
+    case TypeKind::Reference: // ref[T]: equal iff referent types match
+      return paramsEquivalent();
     case TypeKind::Procedure:
     case TypeKind::Function:
       return lhs->paramModes == rhs->paramModes && paramsEquivalent();

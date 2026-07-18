@@ -1,0 +1,7 @@
+var outer: int = 1;
+var hook: ref[int] = ref outer;
+if outer > 0:
+    var local: int = 5;
+    hook = ref local;
+::
+print(hook);

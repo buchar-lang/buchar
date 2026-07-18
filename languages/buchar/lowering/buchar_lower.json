@@ -105,6 +105,14 @@
     {
       "name": "buchar_lower_identifier",
       "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_ref_expr",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_assign",
+      "kind": "stmt"
     }
   ],
   "hooks": {},
@@ -158,6 +166,17 @@
             "roleField": "role",
             "addrRole": "assignment_target",
             "inputFns": []
+          }
+        }
+      ]
+    },
+    "RefExprASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_ref_expr",
+          "args": {
+            "operandField": "OPERAND"
           }
         }
       ]
@@ -334,7 +353,7 @@
       "mode": "stmt",
       "steps": [
         {
-          "op": "lower_assign",
+          "op": "buchar_lower_assign",
           "args": {
             "lhsField": "TARGET",
             "rhsField": "VALUE",
