@@ -526,6 +526,14 @@ static const ::bucle::ast::assembler::Instr g_code_first_name_or_value_tail_1[] 
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 },
 {
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "arg_name", true }
+},
+{
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RC,
   ::bucle::ast::assembler::Reg::RA,
@@ -896,6 +904,14 @@ static const ::bucle::ast::assembler::Instr g_code_rest_name_or_value_tail_1[] =
   "",
   "",
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "arg_name", true }
 },
 {
   ::bucle::ast::assembler::Op::Pop,

@@ -38,6 +38,7 @@
     '=' <expr> : {
             POP RA;                    // RA = value expression
             POP RB;                    // RB = name (IdentifierASTNode)
+            SETB role 'arg_name';      // structural field-name key, not a value use
             POP RC;                    // RC = CallASTNode
             CREATE RD ArgItemASTNode;
             SETNODED NAME RB;          // record field name node
@@ -65,6 +66,7 @@
     '=' <expr> : {
             POP RA;                    // RA = value expression
             POP RB;                    // RB = name (IdentifierASTNode)
+            SETB role 'arg_name';      // structural field-name key, not a value use
             POP RC;                    // RC = current tail
             CREATE RD ArgItemASTNode;
             SETNODED NAME RB;

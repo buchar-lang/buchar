@@ -104,6 +104,9 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s);
 // pass (BUCHAR/5-17C).
 void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s);
 
+// Report a use of an undeclared identifier (unresolved in value position).
+void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s);
+
 // Reject structural mutation of the iterated collection inside a foreach body or
 // predicate (BUCHAR/5-11D).
 void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s);

@@ -2989,10 +2989,16 @@ void hook_buchar_declare_for_var_int_type(::bucle::sem::SemOpState& s) {
 // iterable type is known.
 // ─────────────────────────────────────────────────────────────────────────────
 void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
-    if (!s.currentNode || !s.enclosingScope) return;
+    if (!s.currentNode) return;
     const ::bucle::ast::BaseASTNode* indicesHead = nullptr;
     s.currentNode->getField("INDICES", indicesHead);
     if (!indicesHead) return;
+    // Declare into the loop's own block scope (owningScope), not the enclosing
+    // scope, so index bindings do not leak past the loop (5-11E/scope fix).
+    auto osit = s.sem.owningScope.find(s.currentNode);
+    const ::bucle::sem::Scope* loopScope =
+        osit != s.sem.owningScope.end() ? osit->second : s.enclosingScope;
+    if (!loopScope) return;
     const ::bucle::sem::Type* intTy =
         ::bucle::sem::helpers::ensureBuiltinType(s.sem, "int");
     if (!intTy) return;
@@ -3004,7 +3010,7 @@ void hook_buchar_declare_for_indices(::bucle::sem::SemOpState& s) {
             itemNode->getField("name", name);
             if (!name.empty()) {
                 const auto* sym = ::bucle::sem::helpers::declareSymbol(
-                    s.sem, s.enclosingScope, ::bucle::sem::SymbolKind::Variable,
+                    s.sem, loopScope, ::bucle::sem::SymbolKind::Variable,
                     name, itemNode, /*isMutable=*/false, s.package);
                 if (sym) {
                     const_cast<::bucle::sem::Symbol*>(sym)->declaredType = intTy;
@@ -3181,6 +3187,46 @@ void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s) 
     s.currentNode->getField("BODY", bodyNode);
     buchar_scan_structural_mutation(s.sem, whereNode, coll);
     buchar_scan_structural_mutation(s.sem, bodyNode, coll);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_unknown_identifier
+//
+// Report a use of an identifier that never resolved to a symbol, a call, or a
+// builtin — i.e. an undeclared name used in value position. Runs in a
+// post-resolve pass so resolvedSymbol (user symbols) and resolvedCall (call and
+// value builtins) are fully populated. Declaration and structural identifiers
+// are excluded by role (`func_callee`, `for_name`), by carrying a resolvedSymbol
+// (declaration identifiers via recordDeclIdentifier), or by being a non-identifier
+// node kind (type references are DimNameASTNode, member/field names are scalars).
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode || !fwd_nmatch(*s.currentNode, "IdentifierASTNode")) return;
+    std::string role;
+    s.currentNode->getField("role", role);
+    if (role == "func_callee" || role == "for_name" || role == "arg_name"
+        || role == "field_name")
+        return;
+    if (s.sem.resolvedSymbol.count(s.currentNode)
+        || s.sem.resolvedCall.count(s.currentNode))
+        return;
+    // Anything the type layer resolved (builtins, dimension/unit/system names,
+    // physical-quantity specifiers) carries a non-error resolvedType — skip it.
+    auto tit = s.sem.resolvedType.find(s.currentNode);
+    if (tit != s.sem.resolvedType.end() && tit->second
+        && tit->second->kind != ::bucle::sem::TypeKind::Error)
+        return;
+    std::string name;
+    s.currentNode->getField("name", name);
+    if (name.empty()) return;
+    // Physical-dimension names (systems, base/compound dims, derived units,
+    // prefixes) are not scope value symbols; they are resolved against the
+    // dimension registry, so exclude any identifier that names one.
+    if (s.sem.dimSystems.count(name) || s.sem.dimVectors.count(name)
+        || s.sem.dimScales.count(name) || s.sem.dimPrefixes.count(name))
+        return;
+    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+        "unknown identifier '" + name + "'");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -5386,6 +5432,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_where_bool",
         &hook_buchar_check_where_bool);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_unknown_identifier",
+        &hook_buchar_check_unknown_identifier);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_foreach_structural_mutation",
         &hook_buchar_check_foreach_structural_mutation);

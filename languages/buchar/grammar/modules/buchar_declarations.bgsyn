@@ -756,6 +756,7 @@
 <field_decl> =
     <ident> : {
             POP RA;                    // RA = IdentifierASTNode (field name)
+            SETA role 'field_name';    // structural name, not a value use
             CREATE RB FieldDeclASTNode;
             SETNODEB NAME RA;
             PUSH RB

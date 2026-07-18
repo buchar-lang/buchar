@@ -1342,7 +1342,11 @@
                   "name": "NAME"
                 },
                 "scope": {
-                  "kind": "enclosingScope"
+                  "kind": "fact",
+                  "table": "owningScope",
+                  "node": {
+                    "kind": "currentNode"
+                  }
                 },
                 "symbolKind": {
                   "kind": "literal",
@@ -3288,6 +3292,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_check_where_bool"
+              }
+            }
+          ]
+        },
+        {
+          "name": "unknown_identifier_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_unknown_identifier"
               }
             }
           ]

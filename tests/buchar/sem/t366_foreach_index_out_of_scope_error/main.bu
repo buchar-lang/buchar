@@ -1,0 +1,8 @@
+var texts: array[string, 3] = ["a", "b", "c"];
+
+for s at i in texts:
+    print(i, s);
+::
+
+# `i` is loop-local; using it here must be a compile error, not a segfault.
+texts[i] = "x";

@@ -273,7 +273,7 @@ static bool buchar_collect_decls_process(
   // rule: declare_for_var
   if (nmatch(node, "ForASTNode")) {
       { static constexpr bool kMut_NAME = true;
-      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, encl, true, &kMut_NAME); }
+      ::bucle::sem::ops::impl_sem_declare_symbol(_s, "NAME", ::bucle::sem::SymbolKind::Variable, own_scope(sem, &node), true, &kMut_NAME); }
       hook_buchar_declare_for_var_int_type(_s);
       hook_buchar_declare_for_indices(_s);
       return true;
@@ -724,6 +724,10 @@ static bool buchar_fixup_recursive_call_types_process(
   // rule: foreach_where_bool_check
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_check_where_bool(_s);
+  }
+  // rule: unknown_identifier_check
+  if (nmatch(node, "IdentifierASTNode")) {
+      hook_buchar_check_unknown_identifier(_s);
   }
   return true;
 }

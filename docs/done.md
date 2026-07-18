@@ -1,5 +1,85 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/undeclared-identifiers — Report use of undeclared identifiers
+
+**Commit:** (pending, 2026-07-18)
+
+BUCHAR previously accepted an undeclared identifier in value position silently
+(`print(zzz)` compiled, lowered to garbage). It is now a source-located SG1
+compile error, `unknown identifier 'X'`. This closes the residual hole behind the
+foreach scope fix: an out-of-scope loop variable used as a value now reports
+cleanly instead of misbehaving.
+
+- New `hook_buchar_check_unknown_identifier`, run as an `IdentifierASTNode` rule
+  in the post-resolve `fixup_recursive_call_types` pass (so `resolvedSymbol`,
+  `resolvedCall`, `resolvedType`, and the dimension registry are all populated).
+- An identifier is reported only when it is a genuine value use that resolved to
+  nothing. Exclusions, in order:
+  - structural roles: `func_callee` (call callees), `for_name` (foreach decls),
+    and the two new roles `arg_name` (constructor/call named-argument keys) and
+    `field_name` (record field declarations), marked in the grammar like the
+    existing `func_callee`;
+  - `resolvedSymbol` (user symbols, incl. declaration identifiers via
+    `recordDeclIdentifier`) or `resolvedCall` (call + value builtins);
+  - a non-error `resolvedType` (anything the type layer resolved);
+  - names in the physical-dimension registry (`dimSystems` / `dimVectors` /
+    `dimScales` / `dimPrefixes`) — systems, base/compound dims, derived units,
+    prefixes are resolved against that registry, not the scope symbol table.
+  Type references are `DimNameASTNode` and member/field accesses are scalars, so
+  neither reaches this check.
+- Tests: `t367_unknown_identifier_error`; `t366_foreach_index_out_of_scope_error`
+  now also reports `unknown identifier 'i'`.
+
+**Generated files regenerated:** yes — grammar roles + sem rule → `bucle gen` +
+`submit --what all` (parser + sem `passes.cpp`). `json_hooks.cpp/.hpp` canonical.
+
+**Validated:** dev + stable builds clean; full harness 347/347 OK
+(dynamic==hardcoded) — the exclusion set was derived empirically by driving the
+whole suite to green, so records, dimensions, units, systems, rules, show,
+rebase, tuples, collections, modules, and builtins all pass without false
+positives; `main16.bu` and a bare `print(undeclared)` now error cleanly.
+
+**Remaining risk:** the check keys on the value/structural contexts exercised by
+the test suite. A construct that introduces a *new* structural identifier context
+not covered by any test could yield a false "unknown identifier"; the fix is to
+mark that context's identifier with a structural role. The dimension exclusion is
+name-based, so a user variable shadowing a registered unit/dim name is not
+re-reported (acceptable — such shadowing is already ambiguous).
+
+## BUCHAR-5/foreach-scope — Loop-local foreach variables (scope leak fix)
+
+**Commit:** (pending, 2026-07-17)
+
+Fixed a scope leak where foreach loop variables (the element and `at` indices)
+were declared in the loop's **enclosing** scope instead of its own block scope
+(`for_block_scope` already exists but was unused for these declarations). A later
+loop without `at i` could resolve `i` from an earlier loop, then read its
+released stack slot at runtime → segfault (repro: `experimento_mortale/main16.bu`).
+
+- `declare_for_var` (element) now declares into
+  `{kind: fact, table: owningScope, node: currentNode}` — the loop's own block
+  scope — instead of `enclosingScope`. Both pipeline paths already support this
+  operand (`own_scope(sem, &node)` in the hardcoded emitter).
+- `hook_buchar_declare_for_indices` (indices) declares into
+  `owningScope[ForASTNode]` instead of `s.enclosingScope`.
+- Result: every for-loop variable (element + indices, collection and
+  integer-range) is loop-local. Using one after/outside its loop is now a
+  compile error, not a segfault. No existing test relied on post-loop leakage.
+- Test: `t366_foreach_index_out_of_scope_error`.
+
+**Generated files regenerated:** yes — `bucle gen` + `submit --what all` (sem
+`passes.cpp` picks up the element declare-scope change).
+
+**Validated:** dev + stable builds clean; full harness 344/344 OK
+(dynamic==hardcoded); `main16.bu` line 15 now errors at compile time; the valid
+`at i` loops still run and mutate correctly.
+
+**Remaining risk / follow-up:** the out-of-scope loop variable was initially
+caught only when a downstream check rejected it (e.g. subscript-index-must-be-int),
+because BUCHAR did not report undeclared identifiers in general. That broader gap
+is now closed — see *BUCHAR/undeclared-identifiers* above; a bare `print(i)`
+outside the loop now reports `unknown identifier 'i'`.
+
 ## BUCHAR-5/5-11D — Mutable foreach element aliases (`for ref x`)
 
 **Commit:** (pending, 2026-07-17)
