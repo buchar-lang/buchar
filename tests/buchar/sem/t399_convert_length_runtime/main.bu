@@ -1,0 +1,5 @@
+# BUCHAR/5-18: a dynamic-length source whose count differs from the fixed target
+# element count traps at runtime (5 elements into a 2x2 = 4-slot array).
+var lst: list[int] = list[int](1, 2, 3, 4, 5);
+let tab: array[int, 2, 2] = array[int, 2, 2](lst);
+print(tab[0, 0]);

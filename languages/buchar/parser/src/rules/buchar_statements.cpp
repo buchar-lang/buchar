@@ -6111,7 +6111,7 @@ static const ::bucle::ast::assembler::Instr g_code_simple_stmt_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const int g_pred_simple_stmt_0[] = {2069, 1, 2101, 2, 2100, 3, 2088, 4, 2089, 5, 10, 6, 11, 6, 12, 6, 2000, 6, 2008, 6, 2011, 6, 2013, 6, 2022, 6, 2025, 6, 2029, 6, 2030, 6, 2040, 6, 2041, 6, 2042, 6, 2053, 6, 2055, 6, 2056, 6, 2057, 6, 2058, 6, 2059, 6, 2060, 6, 2061, 6, 2062, 6, 2063, 6, 2065, 6, 2066, 6, 2068, 6};
+static const int g_pred_simple_stmt_0[] = {2069, 1, 2101, 2, 2100, 3, 2088, 4, 2089, 5, 10, 6, 11, 6, 12, 6, 2000, 6, 2008, 6, 2011, 6, 2013, 6, 2022, 6, 2025, 6, 2026, 6, 2029, 6, 2030, 6, 2040, 6, 2041, 6, 2042, 6, 2053, 6, 2055, 6, 2056, 6, 2057, 6, 2058, 6, 2059, 6, 2060, 6, 2061, 6, 2062, 6, 2063, 6, 2065, 6, 2066, 6, 2068, 6};
 struct _Node_simple_stmt {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6130,7 +6130,7 @@ struct _Node_simple_stmt {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_simple_stmt g_nodes_simple_stmt[] = {
-  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 32, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'list', 'set', 'true', 'false', 'str', '@d', '@simplify', '@expand', '@factor', '@canonical', '@text', '@latex', '@units', '@dimension', '@int', '@substitute', '@series', '@eval', 'return', 'break', 'continue', 'let', 'var'", 0 },
+  { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_simple_stmt_0, 33, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'list', 'set', 'true', 'false', 'str', '@d', '@simplify', '@expand', '@factor', '@canonical', '@text', '@latex', '@units', '@dimension', '@int', '@substitute', '@series', '@eval', 'return', 'break', 'continue', 'let', 'var'", 0 },
   { 2, 0, -1, -1, nullptr, 0, 33, "<return_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 3, nullptr, 0, 103, "<var_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, 4, nullptr, 0, 23, "<let_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -6359,7 +6359,7 @@ int BucharParser::parse_stmt_seq() {
   } // for
 }
 
-static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2022, 1, 2025, 1, 2029, 1, 2030, 1, 2040, 1, 2041, 1, 2042, 1, 2053, 1, 2055, 1, 2056, 1, 2057, 1, 2058, 1, 2059, 1, 2060, 1, 2061, 1, 2062, 1, 2063, 1, 2065, 1, 2066, 1, 2068, 1, 2069, 1, 2088, 1, 2089, 1, 2100, 1, 2101, 1, 2070, 3, 2073, 3, 2074, 3, 2084, 3, 2085, 3, 2087, 3, 2095, 3};
+static const int g_pred_stmt_seq_body_0[] = {10, 1, 11, 1, 12, 1, 2000, 1, 2008, 1, 2011, 1, 2013, 1, 2022, 1, 2025, 1, 2026, 1, 2029, 1, 2030, 1, 2040, 1, 2041, 1, 2042, 1, 2053, 1, 2055, 1, 2056, 1, 2057, 1, 2058, 1, 2059, 1, 2060, 1, 2061, 1, 2062, 1, 2063, 1, 2065, 1, 2066, 1, 2068, 1, 2069, 1, 2088, 1, 2089, 1, 2100, 1, 2101, 1, 2070, 3, 2073, 3, 2074, 3, 2084, 3, 2085, 3, 2087, 3, 2095, 3};
 struct _Node_stmt_seq_body {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict*/
 	int termId;
@@ -6378,7 +6378,7 @@ struct _Node_stmt_seq_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_stmt_seq_body g_nodes_stmt_seq_body[] = {
-  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 39, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'list', 'set', 'true', 'false', 'str', '@d', '@simplify', '@expand', '@factor', '@canonical', '@text', '@latex', '@units', '@dimension', '@int', '@substitute', '@series', '@eval', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'break', 'continue', 'using', 'let', 'var'", 0 },
+  { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_stmt_seq_body_0, 40, -1, "<identifier>, <number>, <string>, '(', '[', 'bool', 'int', 'float', 'array', 'dynarray', 'list', 'set', 'true', 'false', 'str', '@d', '@simplify', '@expand', '@factor', '@canonical', '@text', '@latex', '@units', '@dimension', '@int', '@substitute', '@series', '@eval', 'return', 'if', 'while', 'for', 'rebase', 'show', 'match', 'break', 'continue', 'using', 'let', 'var'", 0 },
   { 2, 0, 2, -1, nullptr, 0, 102, "<simple_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 106, "<after_simple>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 4, -1, nullptr, 0, 100, "<block_stmt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },

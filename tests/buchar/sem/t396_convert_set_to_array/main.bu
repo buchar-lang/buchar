@@ -1,0 +1,8 @@
+# BUCHAR/5-18: set -> static array conversion (order-independent sum check).
+var s: set[int] = set[int](7, 8, 9);
+let arr: array[int, 3] = array[int, 3](s);
+var sum: int = 0;
+for v in arr:
+    sum = sum + v;
+::
+print(sum);

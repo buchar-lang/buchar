@@ -713,6 +713,37 @@ static void defineBucharFixedStringCapacityErrorBodyIfNeeded(llvm::Module& M) {
   B.CreateUnreachable();
 }
 
+// BUCHAR/5-18: runtime length-mismatch trap for a collection conversion into a
+// fixed-shape target (`array`/`dynarray`). Emitted only when the source length is
+// a runtime value (a static source length is checked at compile time, SG1).
+static llvm::Function* getOrCreateConvertLengthError(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* fnTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i64Ty, i64Ty}, false);
+  return llvm::cast<llvm::Function>(
+      M.getOrInsertFunction("buchar_collection_convert_length_error", fnTy).getCallee());
+}
+
+static void defineBucharConvertLengthErrorBodyIfNeeded(llvm::Module& M) {
+  llvm::Function* W = getOrCreateConvertLengthError(M);
+  if (!W->empty()) return;
+  W->setLinkage(llvm::Function::InternalLinkage);
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* exitTy = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {i32Ty}, false);
+  auto* exitFn = llvm::cast<llvm::Function>(M.getOrInsertFunction("exit", exitTy).getCallee());
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmt = getOrCreateCString(
+      M, C, ".fmt.buchar.convert.length",
+      "runtime error: collection conversion length mismatch "
+      "(source length=%llu, target element count=%llu)\n");
+  auto* BB = llvm::BasicBlock::Create(C, "entry", W);
+  llvm::IRBuilder<> B(BB);
+  B.CreateCall(printfF, {cStringPtr(B, fmt), W->getArg(0), W->getArg(1)});
+  B.CreateCall(exitFn, {llvm::ConstantInt::get(i32Ty, 1)});
+  B.CreateUnreachable();
+}
+
 static void emitFixedStringCapacityCheck(llvm::IRBuilder<>& B, llvm::Function& W,
                                          llvm::Value* length, llvm::Value* capacity) {
   auto& M = *W.getParent();
@@ -3805,6 +3836,7 @@ static void materializeBucharRuntime(llvm::Module& M) {
   defineBucharFixedStringFromArcBodyIfNeeded(M);
   defineBucharFixedStringToArcBodyIfNeeded(M);
   defineBucharFixedStringCapacityErrorBodyIfNeeded(M);
+  defineBucharConvertLengthErrorBodyIfNeeded(M);
   defineBucharStringViewAccessorsIfNeeded(M);
   defineBucharStringByteAtBodyIfNeeded(M);
   defineBucharFixedStringByteAtBodyIfNeeded(M);

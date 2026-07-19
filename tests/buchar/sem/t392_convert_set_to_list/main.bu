@@ -1,0 +1,8 @@
+# BUCHAR/5-18: set -> list conversion (order-independent len/sum check).
+var s: set[int] = set[int](10, 20, 30);
+let lst: list[int] = list[int](s);
+var total: int = 0;
+for v in lst:
+    total = total + v;
+::
+print(lst.len, total);

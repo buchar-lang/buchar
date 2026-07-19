@@ -481,6 +481,18 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
+  if (op == "buchar_lower_array_construct") {
+    os << I << BNS << "impl_buchar_lower_array_construct(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS")) << ");\n";
+    return true;
+  }
+
+  if (op == "buchar_lower_dynarray_construct") {
+    os << I << BNS << "impl_buchar_lower_dynarray_construct(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("argumentsField", "ARGS")) << ");\n";
+    return true;
+  }
+
   if (op == "buchar_lower_tuple_unpack") {
     os << I << BNS << "impl_buchar_lower_tuple_unpack(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("targetsField", "TARGETS")) << ", "

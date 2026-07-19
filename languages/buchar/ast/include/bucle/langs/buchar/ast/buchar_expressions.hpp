@@ -169,14 +169,28 @@ public:
 };
 
 class ArrayConstructorASTNode : public ::bucle::ast::ReflectableASTNode<ArrayConstructorASTNode> {
-    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
     std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
 public:
-    ArrayConstructorASTNode() : ELEMENT_TYPE(nullptr), ARGS(nullptr) {}
-    ArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    ArrayConstructorASTNode() : TYPE(nullptr), ARGS(nullptr) {}
+    ArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class DynArrayConstructorASTNode : public ::bucle::ast::ReflectableASTNode<DynArrayConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    DynArrayConstructorASTNode() : TYPE(nullptr), ARGS(nullptr) {}
+    DynArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_TYPE() const noexcept { return TYPE.get(); }
     const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
 
     BUCHAR_ACCEPT()

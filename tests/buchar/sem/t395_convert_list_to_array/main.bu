@@ -1,0 +1,4 @@
+# BUCHAR/5-18: list -> static array conversion fills the 3x2 shape row-major.
+var lst: list[int] = list[int](10, 20, 30, 40, 50, 60);
+let tab: array[int, 3, 2] = array[int, 3, 2](lst);
+print(tab[0, 0], tab[0, 1], tab[1, 0], tab[1, 1], tab[2, 0], tab[2, 1]);

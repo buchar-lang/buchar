@@ -83,6 +83,14 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_array_construct",
+      "kind": "expr"
+    },
+    {
+      "name": "buchar_lower_dynarray_construct",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_tuple_unpack",
       "kind": "stmt"
     },
@@ -689,8 +697,21 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "buchar_lower_noop",
-          "args": {}
+          "op": "buchar_lower_array_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
+        }
+      ]
+    },
+    "DynArrayConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_dynarray_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
         }
       ]
     },

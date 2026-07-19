@@ -323,20 +323,30 @@
     // stack for the postfix chain.
     '[' <array_literal_rest>
     ,
-    // Collection constructors: array[T]([args]), list[T]([args]), set[T]([args])
+    // Collection constructors (BUCHAR/5-18):
+    //   array[T, d1, …, dn](src) / dynarray[T, d1, …, dn](src) — collection
+    //     retyping/conversion (and, for a bare shape, an empty target). The full
+    //     type is parsed by reusing <array_size_opt>/<dynarray_size_opt> so the
+    //     shape resolves via the existing type hooks; the TYPE node is then wrapped
+    //     into the constructor, and <ctor_call_opt> wires ARGS if '(' follows.
+    //   list[T]([args]) / set[T]([args]) — element list or (5-18) conversion.
     // Parsed entirely in <primary_expr> so the postfix chain sees the finished node.
-    'array' '[' <type_expr> ']' : {
-            POP RA;                    // RA = element type
+    'array' '[' <type_expr> <array_size_opt> : {
+            POP RA;                    // RA = ArrayTypeASTNode / StaticArrayTypeASTNode
             CREATE RB ArrayConstructorASTNode;
-            SETNODEB ELEMENT_TYPE RA;
+            SETNODEB TYPE RA;
             PUSH RB
         }
     <ctor_call_opt>
     ,
-    // NOTE: `dynarray` has no call-constructor. A dynarray is created by its
-    // declaration (default-zero) or an array literal, mirroring `array`. The
-    // `dynarray[T, shape](source)` retyping form is reserved for the retyping
-    // phase (needs list[T]) and is intentionally not parsed yet.
+    'dynarray' '[' <type_expr> <dynarray_size_opt> : {
+            POP RA;                    // RA = DynArrayTypeASTNode
+            CREATE RB DynArrayConstructorASTNode;
+            SETNODEB TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
     'list' '[' <type_expr> ']' : {
             POP RA;
             CREATE RB ListConstructorASTNode;

@@ -1,0 +1,10 @@
+# BUCHAR/5-18: array -> list conversion flattens the source row-major.
+let y: int = 3;
+let x: int = 2;
+let tab: array[int, y, x] = [[11, 12], [12, 22], [13, 23]];
+let lst: list[int] = list[int](tab);
+var s: int = 0;
+for v in lst:
+    s = s + v;
+::
+print(lst.len, s, lst[0], lst[5]);

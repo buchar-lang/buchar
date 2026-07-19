@@ -2487,6 +2487,56 @@ static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
     return false;
 }
 
+// ── BUCHAR/5-18: collection retyping / conversion ────────────────────────────
+// A collection type usable as a *conversion source*: its elements can be walked
+// and flattened row-major into another collection. params[0] is the element type.
+static bool buchar_type_is_collection(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    return t && (t->kind == K::StaticArray || t->kind == K::DynArray
+                 || t->kind == K::List || t->kind == K::HashSet
+                 || t->kind == K::View);
+}
+
+// Element type of a collection (params[0]), or nullptr.
+static const ::bucle::sem::Type* buchar_collection_element_type(
+    const ::bucle::sem::Type* t) {
+    return (t && !t->params.empty()) ? t->params[0] : nullptr;
+}
+
+// A collection constructor-call with exactly one collection-typed argument is a
+// *conversion* (flatten the source into the target) rather than an element
+// initializer list — UNLESS that single argument is itself directly storable as a
+// target element `T` (e.g. `list[list[int]](aListInt)` builds a one-element list
+// whose element is `aListInt`, not a flatten). Returns the source collection type
+// when it is a conversion (reporting the arg node via `argOut`), else nullptr.
+// Lowering re-derives the identical predicate, so no context flag is stored.
+static const ::bucle::sem::Type* buchar_detect_collection_conversion(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* argsHead,
+    const ::bucle::sem::Type* targetElemTy,
+    const ::bucle::ast::BaseASTNode** argOut) {
+    const ::bucle::ast::BaseASTNode* first = nullptr;
+    int count = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) { if (count == 0) first = valNode; ++count; }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (count != 1 || !first) return nullptr;
+    auto it = s.sem.resolvedType.find(first);
+    const ::bucle::sem::Type* argTy =
+        (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+    if (!buchar_type_is_collection(argTy)) return nullptr;
+    // A collection arg that is itself a valid single element T is element-init,
+    // not a conversion (disambiguates nested-collection element construction).
+    if (buchar_list_elem_compatible(argTy, targetElemTy)) return nullptr;
+    if (argOut) *argOut = first;
+    return argTy;
+}
+
 // Find or create the canonical List type for an element type (interned by
 // element). params[0] = element type; there is no fixed shape (runtime len/cap).
 static const ::bucle::sem::Type* ensureListType(
@@ -2554,9 +2604,28 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
     }
-    // Type-check initial-element arguments (ArgItemASTNode VALUE/NEXT chain).
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
+
+    // BUCHAR/5-18: a single collection-typed argument is a conversion — flatten
+    // the source collection into a fresh list[T]. The source element type must be
+    // storable as a T (SG1); lowering walks the source row-major and appends.
+    const ::bucle::ast::BaseASTNode* convArg = nullptr;
+    if (const ::bucle::sem::Type* srcTy =
+            buchar_detect_collection_conversion(s, argsHead, elemTy, &convArg)) {
+        const ::bucle::sem::Type* srcElem = buchar_collection_element_type(srcTy);
+        if (!buchar_list_elem_compatible(srcElem, elemTy))
+            s.sem.errors.push_back({convArg->getToken().loc, 1,
+                "cannot convert to 'list[" + elemTy->name + "]': source element "
+                "type '" + (srcElem ? srcElem->name : std::string("?"))
+                + "' does not match '" + elemTy->name + "'"});
+        s.sem.resolvedType[s.currentNode] = ensureListType(s.sem, elemTy);
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
+    // Type-check initial-element arguments (ArgItemASTNode VALUE/NEXT chain).
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
@@ -2669,6 +2738,25 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
     if (rejectUnsupportedSetKey(s, elemTy)) return;
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
+
+    // BUCHAR/5-18: a single collection-typed argument is a conversion — flatten
+    // the source into a fresh set[T] (deduplicating). Source element must be a
+    // valid, storable T (SG1); lowering walks the source row-major and adds.
+    const ::bucle::ast::BaseASTNode* convArg = nullptr;
+    if (const ::bucle::sem::Type* srcTy =
+            buchar_detect_collection_conversion(s, argsHead, elemTy, &convArg)) {
+        const ::bucle::sem::Type* srcElem = buchar_collection_element_type(srcTy);
+        if (!buchar_list_elem_compatible(srcElem, elemTy))
+            s.sem.errors.push_back({convArg->getToken().loc, 1,
+                "cannot convert to 'set[" + elemTy->name + "]': source element "
+                "type '" + (srcElem ? srcElem->name : std::string("?"))
+                + "' does not match '" + elemTy->name + "'"});
+        s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+
     for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
         const ::bucle::ast::BaseASTNode* valNode = nullptr;
         cur->getField("VALUE", valNode);
@@ -2685,6 +2773,122 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
         cur = next;
     }
     s.sem.resolvedType[s.currentNode] = ensureSetType(s.sem, elemTy);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
+// BUCHAR/5-18: product of a collection's static dimensions, or -1 when the shape
+// is dynamic / absent (list/set/view have no static shape; a dynarray with a
+// runtime extent carries a negative sentinel). Used for the compile-time
+// conversion-length check.
+static long long buchar_static_collection_count(const ::bucle::sem::Type* t) {
+    if (!t || t->arrayDims.empty()) return -1;
+    long long total = 1;
+    for (long long d : t->arrayDims) {
+        if (d <= 0) return -1;
+        total *= d;
+    }
+    return total;
+}
+
+// BUCHAR/5-18: shared conversion validation for the fixed-shape `array`/`dynarray`
+// constructor forms. Accepts either zero arguments (an empty/default-zero target)
+// or exactly one collection argument to convert; element-by-element construction
+// is not supported. Validates the source element type against T and, when both
+// element counts are statically known, that product(shape) == source length (SG1).
+static void buchar_check_collection_ctor_conversion(
+    ::bucle::sem::SemOpState& s, const ::bucle::sem::Type* targetTy,
+    const char* kindName) {
+    const ::bucle::sem::Type* targetElem =
+        targetTy->params.empty() ? nullptr : targetTy->params[0];
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+
+    int argCount = 0;
+    const ::bucle::ast::BaseASTNode* firstArg = nullptr;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* v = nullptr;
+        cur->getField("VALUE", v);
+        if (v) { if (argCount == 0) firstArg = v; ++argCount; }
+        const ::bucle::ast::BaseASTNode* nx = nullptr;
+        cur->getField("NEXT", nx);
+        cur = nx;
+    }
+    if (argCount == 0) return;  // empty / default-zero target
+
+    const ::bucle::ast::BaseASTNode* convArg = nullptr;
+    const ::bucle::sem::Type* srcTy =
+        buchar_detect_collection_conversion(s, argsHead, targetElem, &convArg);
+    if (!srcTy) {
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, firstArg ? firstArg : s.currentNode,
+            std::string(kindName) + " constructor takes a single collection to "
+            "convert (or no arguments); element-by-element construction is not "
+            "supported — use an array literal");
+        return;
+    }
+    const ::bucle::sem::Type* srcElem = buchar_collection_element_type(srcTy);
+    if (!buchar_list_elem_compatible(srcElem, targetElem)) {
+        s.sem.errors.push_back({convArg->getToken().loc, 1,
+            "cannot convert to '" + targetTy->name + "': source element type '"
+            + (srcElem ? srcElem->name : std::string("?")) + "' does not match '"
+            + (targetElem ? targetElem->name : std::string("?")) + "'"});
+        return;
+    }
+    const long long tgt = buchar_static_collection_count(targetTy);
+    const long long src = buchar_static_collection_count(srcTy);
+    if (tgt > 0 && src >= 0 && tgt != src) {
+        s.sem.errors.push_back({convArg->getToken().loc, 1,
+            "cannot convert to '" + targetTy->name + "': source has "
+            + std::to_string(src) + " element(s) but the target holds "
+            + std::to_string(tgt)});
+    }
+}
+
+// Resolve `array[T, d…]( … )` — a fixed static-array conversion/construction. The
+// TYPE child resolves to the target StaticArray (with shape) via the existing type
+// hooks; a bare `array[T]` TYPE is already rejected there (error propagates).
+void hook_buchar_resolve_array_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    const ::bucle::sem::Type* targetTy = nullptr;
+    if (typeNode) {
+        auto it = s.sem.resolvedType.find(typeNode);
+        if (it != s.sem.resolvedType.end()) targetTy = it->second;
+    }
+    if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::StaticArray) {
+        s.sem.resolvedType[s.currentNode] = targetTy
+            ? targetTy : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+    buchar_check_collection_ctor_conversion(s, targetTy, "array");
+    s.sem.resolvedType[s.currentNode] = targetTy;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+}
+
+// Resolve `dynarray[T, d…]( … )` — a fixed-rank dynarray conversion/construction.
+void hook_buchar_resolve_dynarray_constructor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
+    s.currentNode->getField("TYPE", typeNode);
+    const ::bucle::sem::Type* targetTy = nullptr;
+    if (typeNode) {
+        auto it = s.sem.resolvedType.find(typeNode);
+        if (it != s.sem.resolvedType.end()) targetTy = it->second;
+    }
+    if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::DynArray) {
+        s.sem.resolvedType[s.currentNode] = targetTy
+            ? targetTy : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+    buchar_check_collection_ctor_conversion(s, targetTy, "dynarray");
+    s.sem.resolvedType[s.currentNode] = targetTy;
     ::bucle::sem::helpers::setValueCategory(
         s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
@@ -5849,6 +6053,12 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_set_constructor",
         &hook_buchar_resolve_set_constructor);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_array_constructor",
+        &hook_buchar_resolve_array_constructor);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_dynarray_constructor",
+        &hook_buchar_resolve_dynarray_constructor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_reject_bare_array",
         &hook_buchar_reject_bare_array);

@@ -1,0 +1,4 @@
+# BUCHAR/5-18: list -> dynarray conversion fills the shaped dynarray row-major.
+var lst: list[int] = list[int](1, 2, 3, 4);
+let d: dynarray[int, 4] = dynarray[int, 4](lst);
+print(d[0], d[1], d[2], d[3]);

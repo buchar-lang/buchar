@@ -512,20 +512,20 @@ void RefExprASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescrip
 
 }
 
-ArrayConstructorASTNode::ArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
-    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), ARGS(std::move(ARGS)) {}
+ArrayConstructorASTNode::ArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
+    : TYPE(std::move(TYPE)), ARGS(std::move(ARGS)) {}
 
 void ArrayConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "ELEMENT_TYPE",
+        "TYPE",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<ArrayConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            auto& fieldPtr = static_cast<ArrayConstructorASTNode*>(obj)->TYPE;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<ArrayConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            auto& fieldPtr = static_cast<ArrayConstructorASTNode*>(obj)->TYPE;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -543,6 +543,46 @@ void ArrayConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fie
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<ArrayConstructorASTNode*>(obj)->ARGS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+DynArrayConstructorASTNode::DynArrayConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
+    : TYPE(std::move(TYPE)), ARGS(std::move(ARGS)) {}
+
+void DynArrayConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "ARGS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ARGS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<DynArrayConstructorASTNode*>(obj)->ARGS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -645,6 +685,7 @@ void registerExpressionNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<ArrayLiteralASTNode>("ArrayLiteralASTNode");
     reg->add<RefExprASTNode>("RefExprASTNode");
     reg->add<ArrayConstructorASTNode>("ArrayConstructorASTNode");
+    reg->add<DynArrayConstructorASTNode>("DynArrayConstructorASTNode");
     reg->add<ListConstructorASTNode>("ListConstructorASTNode");
     reg->add<SetConstructorASTNode>("SetConstructorASTNode");
 }

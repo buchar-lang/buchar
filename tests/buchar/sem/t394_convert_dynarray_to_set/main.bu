@@ -1,0 +1,8 @@
+# BUCHAR/5-18: dynarray -> set conversion flattens row-major and deduplicates.
+var d: dynarray[int, 5] = [2, 4, 4, 6, 6];
+let s: set[int] = set[int](d);
+var n: int = 0;
+if s.contains(2): n = n + 1; ::
+if s.contains(4): n = n + 1; ::
+if s.contains(6): n = n + 1; ::
+print(s.len, n);

@@ -74,8 +74,8 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_noop";
-      step.args = ::nlohmann::json::parse("{}");
+      step.op = "buchar_lower_array_construct";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["ArrayConstructorASTNode"] = std::move(hook);
@@ -295,6 +295,30 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["DefFunctionDeclASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "emit_const_cstr";
+      step.args = ::nlohmann::json::parse("{\"stringFromLiteralFn\":\"buchar_string_from_literal\",\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["StringLiteralASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "expr";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_dynarray_construct";
+      step.args = ::nlohmann::json::parse("{\"argumentsField\":\"ARGS\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["DynArrayConstructorASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
@@ -583,18 +607,6 @@ namespace {
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["StmtItemASTNode"] = std::move(hook);
-  }
-  {
-    ::bucle::lower::LoweringNodeHook hook;
-    hook.mode = "expr";
-    hook.hook = "";
-    {
-      ::bucle::lower::LoweringInstruction step;
-      step.op = "emit_const_cstr";
-      step.args = ::nlohmann::json::parse("{\"stringFromLiteralFn\":\"buchar_string_from_literal\",\"value\":{\"kind\":\"scalar_field\",\"name\":\"text\"}}");
-      hook.steps.push_back(std::move(step));
-    }
-    package.nodeHooks["StringLiteralASTNode"] = std::move(hook);
   }
   {
     ::bucle::lower::LoweringNodeHook hook;

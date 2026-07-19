@@ -3625,6 +3625,224 @@ static void append_list_elements(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-18 collection retyping / conversion
+//
+// A collection constructor-call whose single argument is itself a collection
+// (`list[T](src)`, `set[T](src)`, and — after Slice B — `array`/`dynarray`) is a
+// *conversion*: the source is flattened row-major and each element inserted into a
+// fresh target. Sem detects this by the same predicate (single collection-typed
+// arg); lowering re-derives it from the arg's resolved type below, so no context
+// flag is needed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Whether `argTy` is directly storable as a single element of type `elemTy`.
+// Mirrors the sem-side buchar_list_elem_compatible so lowering makes the exact
+// same conversion-vs-element-init decision (else the modes would disagree).
+static bool buchar_elem_compatible_lower(const ::bucle::sem::Type* argTy,
+                                         const ::bucle::sem::Type* elemTy) {
+  using K = ::bucle::sem::TypeKind;
+  if (!argTy || !elemTy) return true;
+  if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
+  if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
+    return true;
+  auto isNumeric = [](K k) {
+    return k == K::Integer || k == K::Real || k == K::Longword
+        || k == K::Byte || k == K::Shortint || k == K::Word;
+  };
+  return isNumeric(argTy->kind) && isNumeric(elemTy->kind);
+}
+
+// If `args` is exactly one argument whose resolved type is a collection
+// (StaticArray/DynArray/List/HashSet/View) that is NOT itself a valid single
+// element `targetElemTy`, return that source type — this is a conversion. Mirrors
+// the sem-side buchar_detect_collection_conversion predicate exactly.
+static const ::bucle::sem::Type* buchar_single_collection_arg_type(
+    Context& C, const std::vector<const ::bucle::ast::BaseASTNode*>& args,
+    const ::bucle::sem::Type* targetElemTy) {
+  if (!C.S || args.size() != 1 || !args[0]) return nullptr;
+  auto it = C.S->resolvedType.find(args[0]);
+  const ::bucle::sem::Type* t =
+      (it != C.S->resolvedType.end()) ? it->second : nullptr;
+  using K = ::bucle::sem::TypeKind;
+  if (!t || !(t->kind == K::StaticArray || t->kind == K::DynArray
+              || t->kind == K::List || t->kind == K::HashSet
+              || t->kind == K::View))
+    return nullptr;
+  if (buchar_elem_compatible_lower(t, targetElemTy)) return nullptr;
+  return t;
+}
+
+// Store a source element (at `srcAddr`, sem type `srcElemTy`) into `dstAddr` in the
+// *target* element layout. An inline-aggregate / fixed-string element is bulk-copied
+// (sem requires structural equivalence for an aggregate conversion, so the byte copy
+// is exact); a scalar is loaded and, when the target kind differs, converted
+// int<->float before the store.
+static void buchar_store_converted_elem(
+    Context& C, const ::bucle::sem::Type* dstElemTy,
+    const ::bucle::sem::Type* srcElemTy, ValueId dstAddr, ValueId srcAddr) {
+  ::bucle::bir::Type* dstBir =
+      dstElemTy ? sem_to_bir_inline(C, dstElemTy) : C.B.typeI8();
+  if (is_inline_aggregate_elem(dstElemTy)) {
+    C.B.memcpy(dstAddr, srcAddr, C.B.size_of_ty(dstBir));
+    return;
+  }
+  using K = ::bucle::sem::TypeKind;
+  ::bucle::bir::Type* srcBir =
+      srcElemTy ? sem_to_bir_inline(C, srcElemTy) : dstBir;
+  ValueId v = C.B.load_ty(srcBir, srcAddr);
+  if (dstElemTy && srcElemTy && dstElemTy->kind != srcElemTy->kind) {
+    if (dstElemTy->kind == K::Real && srcElemTy->kind == K::Integer)
+      v = C.B.sitofp(v);
+    else if (dstElemTy->kind == K::Integer && srcElemTy->kind == K::Real)
+      v = C.B.fptosi(v);
+  }
+  C.B.store_ty(dstBir, dstAddr, v);
+}
+
+// Materialise a source element into a fresh inline temp of the *target* element
+// layout and return the temp's address, ready to hand to buchar_list_append /
+// buchar_set_add (which copy-in / retain per the target's marked element-ARC
+// witness).
+static ValueId buchar_convert_elem_to_temp(
+    Context& C, const ::bucle::sem::Type* dstElemTy,
+    const ::bucle::sem::Type* srcElemTy, ValueId srcAddr) {
+  ::bucle::bir::Type* dstBir =
+      dstElemTy ? sem_to_bir_inline(C, dstElemTy) : C.B.typeI8();
+  ValueId tmp = C.B.alloca_ty_hoisted(dstBir, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+  buchar_store_converted_elem(C, dstElemTy, srcElemTy, tmp, srcAddr);
+  return tmp;
+}
+
+// Walk every element of a source collection expression row-major, invoking
+// `perElem(elemAddr)` with the (by-value) address of each element in a minimal
+// self-contained loop. Reuses the per-kind bound/addr computation of the foreach
+// substrate (impl_buchar_lower_for_in) without its element-var binding, `at`
+// indices, or `where` predicate. String sources are out of scope (deferred).
+// Returns false (nothing meaningful emitted) if the source kind is unsupported.
+static bool buchar_walk_source_elements(
+    Context& C,
+    const ::bucle::ast::BaseASTNode* sourceNode,
+    const ::bucle::sem::Type* collTy,
+    const std::function<void(ValueId elemAddr)>& perElem) {
+  if (!C.currentFn || !collTy) return false;
+  const ::bucle::sem::Type* elemTy =
+      collTy->params.empty() ? nullptr : collTy->params[0];
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  ::bucle::bir::Type* elemBirTy = elemTy ? sem_to_bir(C, elemTy) : C.B.typeI8();
+
+  ValueId bound = kNoValue;
+  ValueId collection = kNoValue;
+  ValueId staticBase = kNoValue;
+  ValueId viewBase = kNoValue;
+  bool usesHashSetSlots = false;
+
+  switch (collTy->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+      staticBase = buchar_expr_addr_or_value(C, sourceNode, true);
+      if (staticBase != kNoValue)
+        bound = C.B.const_i64(buchar_static_array_element_count(collTy));
+      break;
+    case ::bucle::sem::TypeKind::DynArray:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue)
+        bound = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {collection});
+      break;
+    case ::bucle::sem::TypeKind::View: {
+      ValueId viewAddr = buchar_expr_addr_or_value(C, sourceNode, true);
+      if (viewAddr != kNoValue) {
+        ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
+        ValueId dataPtr = C.B.gep_struct(viewTy, viewAddr, 0);
+        ValueId lenPtr = C.B.gep_struct(viewTy, viewAddr, 1);
+        viewBase = C.B.load_ty(C.B.typePtr(elemBirTy), dataPtr);
+        bound = C.B.load_ty(i64Ty, lenPtr);
+      }
+      break;
+    }
+    case ::bucle::sem::TypeKind::List:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue)
+        bound = dynarray_rt_call(C, "buchar_list_len", i64Ty, {ptrTy}, {collection});
+      break;
+    case ::bucle::sem::TypeKind::HashSet:
+      collection = load_dynarray_ptr(C, sourceNode);
+      if (collection != kNoValue) {
+        bound = dynarray_rt_call(C, "buchar_set_capacity", i64Ty, {ptrTy}, {collection});
+        usesHashSetSlots = true;
+      }
+      break;
+    default:
+      return false;
+  }
+  if (bound == kNoValue) return false;
+
+  ValueId indexSlot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                            C.allocaInsertIdx);
+  C.B.store_ty(i64Ty, indexSlot, C.B.const_i64(0));
+
+  auto* preBB = C.B.BB;
+  auto& headerBB  = C.B.createBlock(*C.currentFn, C.freshLabel("convert.header"));
+  auto& probeBB   = C.B.createBlock(*C.currentFn, C.freshLabel("convert.probe"));
+  auto& elementBB = C.B.createBlock(*C.currentFn, C.freshLabel("convert.element"));
+  auto& stepBB    = C.B.createBlock(*C.currentFn, C.freshLabel("convert.step"));
+  auto& exitBB    = C.B.createBlock(*C.currentFn, C.freshLabel("convert.exit"));
+
+  C.B.positionAtEnd(preBB);
+  if (!has_terminator(preBB)) C.B.br(headerBB.name);
+
+  C.B.positionAtEnd(&headerBB);
+  ValueId idx = C.B.load_ty(i64Ty, indexSlot);
+  ValueId inRange = C.B.icmp_i64(ICmpPred::SLT, idx, bound);
+  C.B.cond_br(inRange, probeBB.name, exitBB.name);
+
+  C.B.positionAtEnd(&probeBB);
+  if (usesHashSetSlots) {
+    ValueId state = dynarray_rt_call(C, "buchar_set_slot_state", i64Ty,
+                                     {ptrTy, i64Ty}, {collection, idx});
+    ValueId occupied = C.B.icmp_i64(ICmpPred::EQ, state, C.B.const_i64(1));
+    C.B.cond_br(occupied, elementBB.name, stepBB.name);
+  } else {
+    C.B.br(elementBB.name);
+  }
+
+  C.B.positionAtEnd(&elementBB);
+  ValueId elemAddr = kNoValue;
+  switch (collTy->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+      elemAddr = C.B.gep(elemBirTy, staticBase, idx);
+      break;
+    case ::bucle::sem::TypeKind::DynArray:
+      elemAddr = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::View:
+      elemAddr = C.B.gep(elemBirTy, viewBase, idx);
+      break;
+    case ::bucle::sem::TypeKind::List:
+      elemAddr = dynarray_rt_call(C, "buchar_list_addr", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    case ::bucle::sem::TypeKind::HashSet:
+      elemAddr = dynarray_rt_call(C, "buchar_set_slot_key", ptrTy,
+                                  {ptrTy, i64Ty}, {collection, idx});
+      break;
+    default:
+      break;
+  }
+  if (elemAddr != kNoValue) perElem(elemAddr);
+  if (!has_terminator(C.B.BB)) C.B.br(stepBB.name);
+
+  C.B.positionAtEnd(&stepBB);
+  ValueId next = C.B.add_i64(C.B.load_ty(i64Ty, indexSlot), C.B.const_i64(1));
+  C.B.store_ty(i64Ty, indexSlot, next);
+  C.B.br(headerBB.name);
+
+  C.B.positionAtEnd(&exitBB);
+  return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_list_construct
 // Lowers `list[T]( e1, …, en )` — and, via the ArrayLiteralASTNode → this-op
 // mapping, the bracket literal `[ e1, …, en ]` when its resolved type is List:
@@ -3647,9 +3865,27 @@ void impl_buchar_lower_list_construct(
 
   const ::bucle::sem::Type* elemSemTy =
       semTy->params.empty() ? nullptr : semTy->params[0];
-  append_list_elements(
-      C, lst, elemSemTy,
-      collect_sequence_items(child_field(node, argumentsField)));
+  auto args = collect_sequence_items(child_field(node, argumentsField));
+
+  // BUCHAR/5-18: single collection-typed arg → flatten the source and append.
+  if (const ::bucle::sem::Type* srcColl =
+          buchar_single_collection_arg_type(C, args, elemSemTy)) {
+    const ::bucle::sem::Type* srcElem =
+        srcColl->params.empty() ? nullptr : srcColl->params[0];
+    auto* ptrTy  = C.B.typePtr(C.B.typeI8());
+    auto* voidTy = C.B.typeVoid();
+    buchar_walk_source_elements(
+        C, args[0], srcColl, [&](ValueId elemAddr) {
+          ValueId tmp =
+              buchar_convert_elem_to_temp(C, elemSemTy, srcElem, elemAddr);
+          dynarray_rt_call(C, "buchar_list_append", voidTy, {ptrTy, ptrTy},
+                           {lst, tmp});
+        });
+    C.val[&node] = lst;
+    return;
+  }
+
+  append_list_elements(C, lst, elemSemTy, args);
   C.val[&node] = lst;
 }
 
@@ -3811,13 +4047,195 @@ void impl_buchar_lower_set_construct(
       semTy->params.empty() ? nullptr : semTy->params[0];
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
-  for (const auto* argN :
-       collect_sequence_items(child_field(node, argumentsField))) {
+  auto args = collect_sequence_items(child_field(node, argumentsField));
+
+  // BUCHAR/5-18: single collection-typed arg → flatten the source and add
+  // (the set deduplicates as it inserts).
+  if (const ::bucle::sem::Type* srcColl =
+          buchar_single_collection_arg_type(C, args, elemSemTy)) {
+    const ::bucle::sem::Type* srcElem =
+        srcColl->params.empty() ? nullptr : srcColl->params[0];
+    buchar_walk_source_elements(
+        C, args[0], srcColl, [&](ValueId elemAddr) {
+          ValueId ep =
+              buchar_convert_elem_to_temp(C, elemSemTy, srcElem, elemAddr);
+          dynarray_rt_call(C, "buchar_set_add", i64Ty, {ptrTy, ptrTy}, {set, ep});
+        });
+    C.val[&node] = set;
+    return;
+  }
+
+  for (const auto* argN : args) {
     if (!argN) continue;
     ValueId ep = emit_set_elem_to_ptr(C, elemSemTy, argN);
     dynarray_rt_call(C, "buchar_set_add", i64Ty, {ptrTy, ptrTy}, {set, ep});
   }
   C.val[&node] = set;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-18 array / dynarray conversion constructors
+// `array[T, d…](src)` / `dynarray[T, d…](src)` flatten a source collection into a
+// fixed-shape target. The static-array form exposes its filled inline buffer via
+// C.addr[node] so the existing decl-init "whole static-array copy-by-value" path
+// copies it into the slot; the dynarray form produces an owned pointer in
+// C.val[node] which the dynarray decl-init moves.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The exact runtime element count of a source collection (for the length guard).
+// StaticArray is a compile-time constant; the others load the collection and query
+// its runtime length (a set reports its distinct-element count).
+static ValueId buchar_source_element_count(
+    Context& C, const ::bucle::ast::BaseASTNode* srcNode,
+    const ::bucle::sem::Type* collTy) {
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  switch (collTy->kind) {
+    case ::bucle::sem::TypeKind::StaticArray:
+      return C.B.const_i64(buchar_static_array_element_count(collTy));
+    case ::bucle::sem::TypeKind::DynArray: {
+      ValueId p = load_dynarray_ptr(C, srcNode);
+      return p == kNoValue ? kNoValue
+          : dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {p});
+    }
+    case ::bucle::sem::TypeKind::List: {
+      ValueId p = load_dynarray_ptr(C, srcNode);
+      return p == kNoValue ? kNoValue
+          : dynarray_rt_call(C, "buchar_list_len", i64Ty, {ptrTy}, {p});
+    }
+    case ::bucle::sem::TypeKind::HashSet: {
+      ValueId p = load_dynarray_ptr(C, srcNode);
+      return p == kNoValue ? kNoValue
+          : dynarray_rt_call(C, "buchar_set_len", i64Ty, {ptrTy}, {p});
+    }
+    case ::bucle::sem::TypeKind::View: {
+      ValueId addr = buchar_expr_addr_or_value(C, srcNode, true);
+      if (addr == kNoValue) return kNoValue;
+      ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
+      return C.B.load_ty(i64Ty, C.B.gep_struct(viewTy, addr, 1));
+    }
+    default:
+      return kNoValue;
+  }
+}
+
+// Trap at runtime when a conversion source length (`got`) does not match the
+// fixed target element count (`want`). Emitted only when at least one side is a
+// runtime value (a fully static mismatch is an SG1 compile-time diagnostic).
+static void buchar_emit_convert_length_guard(Context& C, ValueId got,
+                                             ValueId want) {
+  if (got == kNoValue || want == kNoValue || !C.currentFn) return;
+  auto* i64Ty = C.B.typeI64();
+  ValueId ne = C.B.icmp_i64(ICmpPred::NE, got, want);
+  // createBlock moves the builder's insertion point, so branch from the captured
+  // predecessor, not from whichever block was created last.
+  auto* preBB = C.B.BB;
+  auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("convert.len.err"));
+  auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("convert.len.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(ne, errBB.name, okBB.name);
+  C.B.positionAtEnd(&errBB);
+  dynarray_rt_call(C, "buchar_collection_convert_length_error", C.B.typeVoid(),
+                   {i64Ty, i64Ty}, {got, want});
+  C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+}
+
+// impl_buchar_lower_array_construct — `array[T, d…](src)`. Allocate the inline
+// target buffer, flatten the source into it row-major (with a runtime length
+// guard for dynamic sources), and expose the buffer address for the decl copy.
+void impl_buchar_lower_array_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S || !C.currentFn) return;
+  const ::bucle::sem::Type* semTy = nullptr;
+  auto it = C.S->resolvedType.find(&node);
+  if (it != C.S->resolvedType.end()) semTy = it->second;
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::StaticArray
+      || semTy->params.empty())
+    return;
+  const ::bucle::sem::Type* elemSemTy = semTy->params[0];
+  ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
+  long long total = semTy->arraySize > 0 ? semTy->arraySize : 1;
+  ValueId buf = C.B.alloca_array_const(elemBir, total,
+                                       &C.currentFn->blocks.front(),
+                                       C.allocaInsertIdx);
+  // Zero-init an ARC-element buffer so the later decl copy-in sees valid slots.
+  if (::bucle::sem::helpers::transitivelyOwnsArc(elemSemTy))
+    C.B.memset(buf, C.B.const_i64(0), C.B.size_of_ty(sem_to_bir_inline(C, semTy)));
+
+  auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (const ::bucle::sem::Type* srcColl =
+          buchar_single_collection_arg_type(C, args, elemSemTy)) {
+    const ::bucle::sem::Type* srcElem =
+        srcColl->params.empty() ? nullptr : srcColl->params[0];
+    // Dynamic-length sources need a runtime count == total guard (a static
+    // source's mismatch is already an SG1 compile-time error).
+    if (srcColl->kind != ::bucle::sem::TypeKind::StaticArray) {
+      ValueId srcCount = buchar_source_element_count(C, args[0], srcColl);
+      buchar_emit_convert_length_guard(C, srcCount, C.B.const_i64(total));
+    }
+    auto* i64Ty = C.B.typeI64();
+    ValueId destIdxSlot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                                C.allocaInsertIdx);
+    C.B.store_ty(i64Ty, destIdxSlot, C.B.const_i64(0));
+    buchar_walk_source_elements(
+        C, args[0], srcColl, [&](ValueId elemAddr) {
+          ValueId di = C.B.load_ty(i64Ty, destIdxSlot);
+          ValueId dst = C.B.gep(elemBir, buf, di);
+          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr);
+          C.B.store_ty(i64Ty, destIdxSlot, C.B.add_i64(di, C.B.const_i64(1)));
+        });
+  }
+  C.addr[&node] = buf;
+  C.val[&node] = buf;
+}
+
+// impl_buchar_lower_dynarray_construct — `dynarray[T, d…](src)`. Allocate the
+// shaped (default-zero) dynarray, flatten the source into its flat storage (with a
+// runtime length guard), and expose the owned pointer as an rvalue.
+void impl_buchar_lower_dynarray_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S || !C.currentFn) return;
+  const ::bucle::sem::Type* semTy = nullptr;
+  auto it = C.S->resolvedType.find(&node);
+  if (it != C.S->resolvedType.end()) semTy = it->second;
+  if (!semTy || semTy->kind != ::bucle::sem::TypeKind::DynArray
+      || semTy->params.empty())
+    return;
+  const ::bucle::sem::Type* elemSemTy = semTy->params[0];
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ::bucle::bir::Type* birType = sem_to_bir(C, semTy);
+  // Allocate a shaped, default-zero dynarray (reusing the 5-19 extent lowering via
+  // the constructor's TYPE child), then fill it in place.
+  ValueId arr = construct_dynarray_value(C, semTy, /*valNode=*/nullptr, birType,
+                                         child_field(node, "TYPE"));
+  ValueId total = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {arr});
+
+  auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (const ::bucle::sem::Type* srcColl =
+          buchar_single_collection_arg_type(C, args, elemSemTy)) {
+    const ::bucle::sem::Type* srcElem =
+        srcColl->params.empty() ? nullptr : srcColl->params[0];
+    ValueId srcCount = buchar_source_element_count(C, args[0], srcColl);
+    buchar_emit_convert_length_guard(C, srcCount, total);
+    ValueId destIdxSlot = C.B.alloca_ty_hoisted(i64Ty, &C.currentFn->blocks.front(),
+                                                C.allocaInsertIdx);
+    C.B.store_ty(i64Ty, destIdxSlot, C.B.const_i64(0));
+    buchar_walk_source_elements(
+        C, args[0], srcColl, [&](ValueId elemAddr) {
+          ValueId di = C.B.load_ty(i64Ty, destIdxSlot);
+          ValueId dst = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                                         {ptrTy, i64Ty}, {arr, di});
+          buchar_store_converted_elem(C, elemSemTy, srcElem, dst, elemAddr);
+          C.B.store_ty(i64Ty, destIdxSlot, C.B.add_i64(di, C.B.const_i64(1)));
+        });
+  }
+  C.val[&node] = arr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

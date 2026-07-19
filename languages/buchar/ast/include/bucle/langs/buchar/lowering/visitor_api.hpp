@@ -31,6 +31,7 @@ class SubscriptASTNode;
 class ArrayLiteralASTNode;
 class RefExprASTNode;
 class ArrayConstructorASTNode;
+class DynArrayConstructorASTNode;
 class ListConstructorASTNode;
 class SetConstructorASTNode;
 class PrimitiveTypeASTNode;
@@ -123,6 +124,7 @@ struct IBucharVisitor : ::bucle::ast::IAstVisitor {
     virtual void visit(const ::bucle::langs::buchar::ast::ArrayLiteralASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::RefExprASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ArrayConstructorASTNode&) = 0;
+    virtual void visit(const ::bucle::langs::buchar::ast::DynArrayConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::ListConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::SetConstructorASTNode&) = 0;
     virtual void visit(const ::bucle::langs::buchar::ast::PrimitiveTypeASTNode&) = 0;

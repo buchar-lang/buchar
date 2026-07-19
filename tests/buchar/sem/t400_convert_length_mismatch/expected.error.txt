@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t400_convert_length_mismatch\main.bu:4:46: error: cannot convert to 'array<int>[2,2]': source has 6 element(s) but the target holds 4
+let tab: array[int, 2, 2] = array[int, 2, 2](src);
+---------------------------------------------^

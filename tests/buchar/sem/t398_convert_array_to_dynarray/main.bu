@@ -1,0 +1,4 @@
+# BUCHAR/5-18: static array -> dynarray conversion flattens row-major.
+let src: array[int, 2, 2] = [[5, 6], [7, 8]];
+let d: dynarray[int, 4] = dynarray[int, 4](src);
+print(d[0], d[1], d[2], d[3]);

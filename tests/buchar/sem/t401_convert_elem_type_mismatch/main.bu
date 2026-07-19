@@ -1,0 +1,5 @@
+# BUCHAR/5-18: a source element type that cannot be stored as the target element
+# type is a compile-time SG1 error (int elements into an array of string).
+var lst: list[int] = list[int](1, 2, 3, 4);
+let tab: array[string, 4] = array[string, 4](lst);
+print(tab[0]);

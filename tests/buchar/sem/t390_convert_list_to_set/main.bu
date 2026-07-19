@@ -1,0 +1,9 @@
+# BUCHAR/5-18: list -> set conversion deduplicates the flattened elements.
+var lst: list[int] = list[int](1, 2, 2, 3, 3, 3);
+let s: set[int] = set[int](lst);
+var n: int = 0;
+if s.contains(1): n = n + 1; ::
+if s.contains(2): n = n + 1; ::
+if s.contains(3): n = n + 1; ::
+if s.contains(9): n = n + 1; ::
+print(s.len, n);

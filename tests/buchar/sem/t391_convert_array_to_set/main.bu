@@ -1,0 +1,8 @@
+# BUCHAR/5-18: array -> set conversion flattens row-major and deduplicates.
+let tab: array[int, 2, 2] = [[5, 7], [7, 9]];
+let s: set[int] = set[int](tab);
+var n: int = 0;
+if s.contains(5): n = n + 1; ::
+if s.contains(7): n = n + 1; ::
+if s.contains(9): n = n + 1; ::
+print(s.len, n);

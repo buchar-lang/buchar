@@ -163,8 +163,15 @@
         {
           "name": "ArrayConstructorASTNode",
           "fields": [
-            { "name": "ELEMENT_TYPE", "kind": "child" },
-            { "name": "ARGS",         "kind": "child" }
+            { "name": "TYPE", "kind": "child" },
+            { "name": "ARGS", "kind": "child" }
+          ]
+        },
+        {
+          "name": "DynArrayConstructorASTNode",
+          "fields": [
+            { "name": "TYPE", "kind": "child" },
+            { "name": "ARGS", "kind": "child" }
           ]
         },
         {

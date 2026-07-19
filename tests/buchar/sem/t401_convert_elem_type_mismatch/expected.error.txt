@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t401_convert_elem_type_mismatch\main.bu:4:46: error: cannot convert to 'array<string>[4]': source element type 'int' does not match 'string'
+let tab: array[string, 4] = array[string, 4](lst);
+---------------------------------------------^

@@ -129,6 +129,20 @@ void impl_buchar_lower_set_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/5-18 collection conversion constructors. `array[T, d…](src)` fills an
+// inline target buffer (exposed via C.addr[node]); `dynarray[T, d…](src)` fills a
+// shaped owned dynarray (exposed via C.val[node]). Both flatten the source
+// row-major with a runtime length guard for dynamic-length sources.
+void impl_buchar_lower_array_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
+void impl_buchar_lower_dynarray_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // Tuple unpack assignment/declaration: extract struct fields into target slots.
 void impl_buchar_lower_tuple_unpack(
     Context& C,

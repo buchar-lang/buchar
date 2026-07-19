@@ -1,0 +1,8 @@
+# BUCHAR/5-18: dynarray -> list conversion flattens the source row-major.
+var d: dynarray[int, 4] = [1, 2, 3, 4];
+let lst: list[int] = list[int](d);
+var total: int = 0;
+for v in lst:
+    total = total + v;
+::
+print(lst.len, total, lst[0], lst[3]);

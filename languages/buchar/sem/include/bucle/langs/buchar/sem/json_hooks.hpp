@@ -129,6 +129,8 @@ void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_set_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_array_constructor(::bucle::sem::SemOpState& s);
+void hook_buchar_resolve_dynarray_constructor(::bucle::sem::SemOpState& s);
 void hook_buchar_reject_bare_array(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_fixed_string_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_expression_type(::bucle::sem::SemOpState& s);

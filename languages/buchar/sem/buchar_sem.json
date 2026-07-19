@@ -2252,7 +2252,7 @@
           ]
         },
         {
-          "name": "bare_array_construct_reject",
+          "name": "array_constructor_resolve",
           "control": "continue",
           "match": {
             "all": [
@@ -2268,7 +2268,29 @@
             {
               "op": "hook_call",
               "args": {
-                "fn": "hook_buchar_reject_bare_array"
+                "fn": "hook_buchar_resolve_array_constructor"
+              }
+            }
+          ]
+        },
+        {
+          "name": "dynarray_constructor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DynArrayConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_dynarray_constructor"
               }
             }
           ]
