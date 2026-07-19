@@ -149,7 +149,7 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         Type* pt = bir_type(C, ty->params[i]);
         if (i < ty->paramModes.size()) {
           const auto m = ty->paramModes[i];
-          if (m == ::bucle::sem::ParamMode::Var || m == ::bucle::sem::ParamMode::Out)
+          if (m == ::bucle::sem::ParamMode::Reference || m == ::bucle::sem::ParamMode::Out)
             pt = C.B.typePtr(pt);
         }
         paramBirTypes.push_back(pt);
@@ -167,7 +167,7 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         const std::size_t modeIdx = i - 1;
         if (modeIdx < ty->paramModes.size()) {
           const auto m = ty->paramModes[modeIdx];
-          if (m == ::bucle::sem::ParamMode::Var || m == ::bucle::sem::ParamMode::Out)
+          if (m == ::bucle::sem::ParamMode::Reference || m == ::bucle::sem::ParamMode::Out)
             pt = C.B.typePtr(pt);
         }
         paramBirTypes.push_back(pt);
@@ -410,8 +410,20 @@ static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argI
   if (!calleeSym || !calleeSym->declaredType) return false;
   const auto& modes = calleeSym->declaredType->paramModes;
   if (argIdx >= modes.size()) return false;
-  return modes[argIdx] == ::bucle::sem::ParamMode::Var ||
+  return modes[argIdx] == ::bucle::sem::ParamMode::Reference ||
          modes[argIdx] == ::bucle::sem::ParamMode::Out;
+}
+
+// A `copy` parameter (ParamMode::Copy) receives an independent value: the callee
+// owns callee-local storage initialised by a checked copy of the argument. For a
+// fixed-string parameter this means the fixed→fixed argument case must NOT alias
+// the caller's storage — it is routed through a fresh temporary like the
+// literal/ARC cases (see collect_call_args).
+static bool is_copy_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
+  if (!calleeSym || !calleeSym->declaredType) return false;
+  const auto& modes = calleeSym->declaredType->paramModes;
+  if (argIdx >= modes.size()) return false;
+  return modes[argIdx] == ::bucle::sem::ParamMode::Copy;
 }
 
 // Semantic type of the callee's parameter at position argIdx. Function callee
@@ -516,12 +528,18 @@ static std::vector<ValueId> collect_call_args(
       if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
       // FS-7: a non-fixed argument (literal/ARC) passed where the parameter is a
       // fixed string is converted into a fixed temporary at the callsite and its
-      // address borrowed. Fixed→fixed args already carry the borrowed address.
+      // address borrowed. A fixed→fixed argument normally passes the argument's
+      // own storage (a borrow alias).
+      // 5-12: a `copy` fixed-string parameter must own an independent value, so
+      // its fixed→fixed argument is ALSO routed through a fresh temporary and a
+      // checked copy (impl_initialize_fixed_string dispatches fixed→fixed to the
+      // FixedCopy helper) — the callee then mutates the temp, never the caller.
       if (fixedFns) {
         const auto* paramTy = callee_param_type(calleeSym, i);
         const auto* argTy   = resolved_type(C, arg);
+        const bool copyParam = is_copy_param(calleeSym, i);
         if (paramTy && paramTy->kind == ::bucle::sem::TypeKind::FixedString &&
-            (!argTy || argTy->kind != ::bucle::sem::TypeKind::FixedString)) {
+            (copyParam || !argTy || argTy->kind != ::bucle::sem::TypeKind::FixedString)) {
           Type* aggTy = bir_type(C, paramTy);
           ValueId tmp = C.B.alloca_ty(aggTy);
           impl_initialize_fixed_string(C, tmp, paramTy, arg,
@@ -795,7 +813,7 @@ static void lower_subroutine_body(
     for (const auto* ident : collect_sequence_items(identsHead)) {
       const auto* sym = resolved_symbol(C, ident);
       if (!sym) { ++paramIdx; continue; }
-      const bool isByRef = (sym->paramMode == ::bucle::sem::ParamMode::Var ||
+      const bool isByRef = (sym->paramMode == ::bucle::sem::ParamMode::Reference ||
                             sym->paramMode == ::bucle::sem::ParamMode::Out);
       if (isByRef) {
         // Reference param: the argument is a pointer to the caller's variable.
@@ -3807,7 +3825,7 @@ void impl_lower_routine_decl(LoweringContext& C,
       item->getField("IDENTIFIERS", identsHead);
       for (const auto* ident : collect_sequence_items(identsHead)) {
         const auto* s = resolved_symbol(C, ident);
-        const bool byRef = s && (s->paramMode == ::bucle::sem::ParamMode::Var ||
+        const bool byRef = s && (s->paramMode == ::bucle::sem::ParamMode::Reference ||
                                   s->paramMode == ::bucle::sem::ParamMode::Out);
         Type* elemTy = bir_type(C, s ? s->declaredType : nullptr);
         paramTypes.push_back(byRef ? C.B.typePtr(elemTy) : elemTy);

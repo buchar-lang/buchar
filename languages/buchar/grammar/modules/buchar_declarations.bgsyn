@@ -629,17 +629,30 @@
 
 // ── def parameter list ────────────────────────────────────────────────────────
 
-// BUCHAR/1-1 (§1-1.6): a parameter head with an optional leading `ref` mode.
-// Forks explicitly on `ref` vs a bare <ident> so its FIRST set is {ref, ident}
-// (no nullable branch — a nullable prefix would break the empty-param-list
-// prediction in <def_param_list_or_empty>). Creates the DefParamASTNode with
-// NAME and mode set ('ref' → the type is wrapped to ref[T] in semantics;
-// 'borrow' is the default by-value mode) and leaves it on the stack.
+// BUCHAR/1-1 (§1-1.6) + 5-12: a parameter head with an optional leading mode
+// keyword. Forks explicitly on `ref` / `own` vs a bare <ident> so its FIRST set
+// is {ref, own, ident} (no nullable branch — a nullable prefix would break the
+// empty-param-list prediction in <def_param_list_or_empty>). Creates the
+// DefParamASTNode with NAME and mode set:
+//   'ref'    → the type is wrapped to ref[T] in semantics (by-reference alias);
+//   'own'    → an independent callee-local value (checked copy at the callsite);
+//              spelled `own` (not `copy`) because `copy` is the Pascal substring
+//              builtin (DG-5-H override).
+//   'borrow' → the default immutable, non-escaping borrow.
+// and leaves it on the stack.
 <def_param_head> =
     'ref' <ident> : {
             POP RA;                    // RA = IdentifierASTNode (param name)
             CREATE RB DefParamASTNode;
             SETB mode 'ref';
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    ,
+    'own' <ident> : {
+            POP RA;                    // RA = IdentifierASTNode (param name)
+            CREATE RB DefParamASTNode;
+            SETB mode 'own';
             SETNODEB NAME RA;
             PUSH RB
         }

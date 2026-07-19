@@ -66,7 +66,7 @@ collect_sequence_items(const ::bucle::ast::BaseASTNode* head,
 }
 
 static ParamMode parse_param_mode(const std::string& s) {
-  if (s == "var")   return ParamMode::Var;
+  if (s == "var")   return ParamMode::Reference;
   if (s == "const") return ParamMode::Const;
   if (s == "out")   return ParamMode::Out;
   return ParamMode::Value;
@@ -1000,12 +1000,12 @@ void impl_sem_validate_call_arguments(SemOpState& s,
     const auto* argNode = argNodes[i];
 
     // --- LValue check for var/out ---
-    if (pm == ParamMode::Var || pm == ParamMode::Out) {
+    if (pm == ParamMode::Reference || pm == ParamMode::Out) {
       auto catIt = s.sem.valueCategory.find(argNode);
       const bool isLValue = (catIt != s.sem.valueCategory.end() &&
                              catIt->second == ValueCategory::LValue);
       if (!isLValue) {
-        const char* modeStr = (pm == ParamMode::Var) ? "var" : "out";
+        const char* modeStr = (pm == ParamMode::Reference) ? "var" : "out";
         helpers::addDiagnostic(s.sem, argNode,
             std::string("argument ") + std::to_string(i + 1) +
             " must be a variable ('" + modeStr + "' parameter)");
@@ -1027,7 +1027,12 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         // Named Function/Procedure sym passed to a function/procedure-typed parameter:
         // sem resolves such syms to their return type, but the lowering emits fn_addr.
         bool compatible = false;
-        if ((pm == ParamMode::Value || pm == ParamMode::Const)
+        // A by-value string parameter (Value/Const, or Copy — the independent
+        // checked-copy mode) accepts any string-like argument; the callee owns a
+        // distinct copy, so a cross-representation (ARC/literal → fixed) or
+        // cross-capacity source is materialised at the boundary.
+        if ((pm == ParamMode::Value || pm == ParamMode::Const ||
+             pm == ParamMode::Copy)
             && helpers::isStringLike(expectedType)
             && helpers::isStringLike(argType)) {
           compatible = true;

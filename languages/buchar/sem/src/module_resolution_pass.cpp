@@ -365,7 +365,13 @@ materialize_function_signature(const ::bucle::ast::BaseASTNode* defFnNode,
     const auto* pTy = materialize_type_spec(get_child(*param, "TYPE"), sem, us);
     if (!pTy) return nullptr;   // composite parameter not yet materialisable
     paramTypes.push_back(pTy);
-    paramModes.push_back(::bucle::sem::ParamMode::Value);
+    // 5-12: mirror hook_buchar_resolve_def_fn_type — an `own` parameter is carried
+    // as ParamMode::Copy so the importer's call sites pass an independent copy;
+    // `ref` encodes by-reference in its type, so it stays Value here.
+    std::string mode;
+    param->getFieldStr("mode", mode);
+    paramModes.push_back(mode == "own" ? ::bucle::sem::ParamMode::Copy
+                                       : ::bucle::sem::ParamMode::Value);
   }
 
   return ::bucle::sem::helpers::ensureRoutineType(

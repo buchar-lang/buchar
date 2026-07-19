@@ -1,0 +1,9 @@
+alice
+clobbered
+alice
+hi
+clobbered
+hi
+dynamic
+dynamic
+lit

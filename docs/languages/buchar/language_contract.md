@@ -202,15 +202,17 @@ fixed destination, but it must preserve the same observable overflow behavior.
 The default fixed-string parameter is an immutable borrow:
 
 ```buchar
-def inspect(name: string[512])       # immutable borrow; default milestone
-def modify(inout name: string[512])   # mutable reference; later milestone
-def consume(copy name: string[512]) # independent local copy; later milestone
+def inspect(name: string[512])      # immutable borrow (default)
+def modify(ref name: string[512])   # mutable reference (via ref[T]; BUCHAR/1-1)
+def consume(own name: string[512])  # independent local copy (5-12)
 ```
 
 The default form passes an address without copying and forbids mutation and
-escape beyond the call. `inout` passes a mutable reference to caller storage.
-`copy` creates independent local storage and copies `length + payload +
-terminator`. Fixed-string return types have value semantics and use a hidden
+escape beyond the call. `ref` binds a mutable reference to caller storage (its
+type is `ref[T]`). `own` creates independent local storage and copies
+`length + payload + terminator` through the checked-copy helper — spelled `own`
+(not `copy`) because `copy` is the Pascal substring builtin. Fixed-string return
+types have value semantics and use a hidden
 destination (`sret`-style) ABI rather than returning the inline aggregate in
 registers.
 

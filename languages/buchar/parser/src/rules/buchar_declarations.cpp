@@ -5800,7 +5800,49 @@ static const ::bucle::ast::assembler::Instr g_code_def_param_head_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_def_param_head_2[] = {
+static const ::bucle::ast::assembler::Instr g_code_def_param_head_3[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "DefParamASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "mode",
+  { ::bucle::ast::assembler::ValueKind::Literal, "own", true }
+},
+{
+  ::bucle::ast::assembler::Op::SetNode,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "NAME",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_def_param_head_4[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -5862,7 +5904,9 @@ struct _Node_def_param_head {
 static const _Node_def_param_head g_nodes_def_param_head[] = {
   { 1, 2028, 1, 2, nullptr, 0, -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, g_code_def_param_head_1, (int)(sizeof(g_code_def_param_head_1)/sizeof(g_code_def_param_head_1[0])), 83, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, g_code_def_param_head_2, (int)(sizeof(g_code_def_param_head_2)/sizeof(g_code_def_param_head_2[0])), 83, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2102, 3, 4, nullptr, 0, -1, "'own'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_def_param_head_3, (int)(sizeof(g_code_def_param_head_3)/sizeof(g_code_def_param_head_3[0])), 83, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, g_code_def_param_head_4, (int)(sizeof(g_code_def_param_head_4)/sizeof(g_code_def_param_head_4[0])), 83, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_def_param_head() {
@@ -7524,7 +7568,7 @@ struct _Node_type_decl_body {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl_body g_nodes_type_decl_body[] = {
-  { 1, 2102, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2103, 1, 4, nullptr, 0, -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2054, 2, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 3, -1, nullptr, 0, 132, "<field_decl_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2071, -1, -1, g_code_type_decl_body_3, (int)(sizeof(g_code_type_decl_body_3)/sizeof(g_code_type_decl_body_3[0])), -1, "'::'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -7682,7 +7726,7 @@ struct _Node_type_decl {
 	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
 };
 static const _Node_type_decl g_nodes_type_decl[] = {
-  { 1, 2103, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 1, 2104, 1, -1, nullptr, 0, -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 2, -1, g_code_type_decl_1, (int)(sizeof(g_code_type_decl_1)/sizeof(g_code_type_decl_1[0])), 83, "<ident>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2036, 3, -1, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 133, "<type_decl_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },

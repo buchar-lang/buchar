@@ -397,7 +397,7 @@ materialize_named_type(const ::bucle::ast::BaseASTNode* aliasItem,
 // core static parse_param_mode in sem_ops.cpp (not exported), so the imported
 // signature's modes match what the in-file resolver records.
 static ::bucle::sem::ParamMode param_mode_from_str(const std::string& s) {
-  if (s == "var")   return ::bucle::sem::ParamMode::Var;
+  if (s == "var")   return ::bucle::sem::ParamMode::Reference;
   if (s == "const") return ::bucle::sem::ParamMode::Const;
   if (s == "out")   return ::bucle::sem::ParamMode::Out;
   return ::bucle::sem::ParamMode::Value;

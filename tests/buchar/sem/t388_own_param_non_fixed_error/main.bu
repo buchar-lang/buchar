@@ -1,0 +1,7 @@
+# 5-12: `own` is currently supported only for fixed-string parameters; applying
+# it to any other declared type is a positioned semantic error (SG1).
+def f(own x: int) -> int:
+    return x;
+::
+
+print(f(3));

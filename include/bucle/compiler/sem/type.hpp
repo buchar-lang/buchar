@@ -18,9 +18,15 @@ namespace bucle::sem {
 
 enum class ParamMode {
   Value,
-  Var,
+  // Reference: by-reference parameter (Pascal `var`) — the callee receives the
+  // caller's storage address and writes through it mutate the caller in place.
+  Reference,
   Const,
-  Out
+  Out,
+  // Copy: independent-value parameter — the callee receives its own local
+  // storage initialised by a checked copy of the argument; callee mutations
+  // never touch the caller. Generic copy-in semantics (cf. Ada `in`).
+  Copy
 };
 
 enum class TypeKind {

@@ -203,6 +203,21 @@ static void buchar_validate_fixed_string_value(
             + std::to_string(destinationType->fixedStringCapacity) + " bytes");
 }
 
+// Map a DefParamASTNode's `mode` field (grammar: 'borrow' | 'ref' | 'own') to
+// the core ParamMode discriminator. Only the `own` mode is carried as a
+// ParamMode (the generic copy-in ParamMode::Copy): it tells the caller lowering
+// to pass an independent value rather than the argument's own storage. The
+// surface keyword is `own` rather than `copy` because `copy` is the Pascal
+// substring builtin (DG-5-H override). `ref` params encode by-reference in
+// their type (ref[T]/TypeKind::Reference), so they remain Value here.
+static ::bucle::sem::ParamMode buchar_def_param_mode(
+    const ::bucle::ast::BaseASTNode* param) {
+    std::string mode;
+    if (param) param->getFieldStr("mode", mode);
+    if (mode == "own") return ::bucle::sem::ParamMode::Copy;
+    return ::bucle::sem::ParamMode::Value;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_propagate_name_type
 //
@@ -297,6 +312,20 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             }
         }
     }
+    // 5-12: the `own` mode is implemented for fixed-string parameters (the
+    // FS-reserved contract). Reject it on any other declared type with a
+    // positioned SG1 diagnostic rather than silently mis-lowering — the
+    // `mode`/paramMode plumbing is designed to extend to records/static arrays
+    // as later work.
+    if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy
+        && t->kind != ::bucle::sem::TypeKind::FixedString) {
+        std::string nm;
+        if (nameNode) nameNode->getField("name", nm);
+        ::bucle::sem::helpers::addDiagnostic(s.sem,
+            nameNode ? nameNode : s.currentNode,
+            "an 'own' parameter '" + nm + "' must be a fixed string "
+            "(string[N]); 'own' is not yet supported for other types");
+    }
     s.sem.resolvedType[s.currentNode] = t;
     s.sem.resolvedType[nameNode]       = t;
     s.sem.valueCategory[nameNode]      = ::bucle::sem::ValueCategory::LValue;
@@ -304,6 +333,13 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
         auto* sym = const_cast<::bucle::sem::Symbol*>(symIt->second);
         sym->declaredType = t;
+        // 5-12: an `own` parameter owns callee-local storage initialised by a
+        // checked copy, so it is a mutable independent value. Stamping
+        // ParamMode::Copy both drives the caller lowering and excludes the
+        // symbol from the FS-7 borrow-immutability gate (which fires only on the
+        // default Value-mode fixed-string borrow).
+        if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy)
+            sym->paramMode = ::bucle::sem::ParamMode::Copy;
         // 2a-8: append to the innermost using-scope's quantity inventory.
         if (t->kind == ::bucle::sem::TypeKind::PhysicalQuantity
             && !s.sem.usingInventoryStack.empty()) {
@@ -413,7 +449,12 @@ void hook_buchar_resolve_def_fn_type(::bucle::sem::SemOpState& s) {
             (tit != s.sem.resolvedType.end()) ? tit->second
                                               : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         paramTypes.push_back(pt);
-        paramModes.push_back(::bucle::sem::ParamMode::Value);
+        // 5-12: an `own` parameter is recorded as ParamMode::Copy so the caller
+        // lowering (collect_call_args) knows to pass a fresh independent copy
+        // rather than the argument's own storage. `ref` params carry their mode
+        // in the type (ref[T]/TypeKind::Reference), so they stay Value here; the
+        // default borrow is Value.
+        paramModes.push_back(buchar_def_param_mode(param));
         const ::bucle::ast::BaseASTNode* next = nullptr;
         param->getField("NEXT", next);
         param = next;
@@ -4333,8 +4374,11 @@ void hook_buchar_check_subscript_assignment_target(::bucle::sem::SemOpState& s) 
 
     // FS-7: a default (Value-mode) fixed-string parameter is an immutable
     // borrow — its slot is the caller's storage address, so assigning through
-    // it would silently clobber the caller. A future 'inout' (ParamMode::Var)
-    // fixed-string parameter is a mutable reference and is intentionally allowed.
+    // it would silently clobber the caller. A `ref x: T` parameter is a mutable
+    // reference (its declaredType is `ref[T]`, TypeKind::Reference, so it never
+    // reaches this FixedString branch) and an `own` parameter (ParamMode::Copy)
+    // owns callee-local storage — both are intentionally mutable and excluded by
+    // the Value+FixedString gate below.
     const ::bucle::sem::Symbol* sym = nullptr;
     auto sit = s.sem.resolvedSymbol.find(targetNode);
     if (sit != s.sem.resolvedSymbol.end()) sym = sit->second;

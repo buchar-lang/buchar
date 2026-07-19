@@ -1,0 +1,9 @@
+# 5-12: initialising an `own` parameter's callee-local storage is a checked copy;
+# a source longer than the parameter's capacity terminates through the shared
+# fixed-string capacity-error path (same as assignment / return).
+def take3(own s: string[3]) -> string[3]:
+    return s;
+::
+
+var big: string[15] = "toolong";
+print(take3(big));

@@ -1,0 +1,32 @@
+# 5-12: an `own` parameter gives the callee an independent value initialised by a
+# checked copy of the argument. Reading the copy yields the argument's value;
+# mutating it (whole-string reassignment) never touches the caller's storage.
+
+def echo(own s: string[15]) -> string[15]:
+    return s;
+::
+
+def clobber(own s: string[15]) -> string[15]:
+    s = "clobbered";
+    return s;
+::
+
+# copy carries the caller's value; mutation of the copy is independent
+var who: string[15] = "alice";
+print(echo(who));       # alice     — the copy carries the argument value
+print(clobber(who));    # clobbered — callee mutates its own storage
+print(who);             # alice     — caller binding unchanged
+
+# copy from a different (smaller) fixed capacity — a checked widening copy
+var short: string[5] = "hi";
+print(echo(short));     # hi
+print(clobber(short));  # clobbered
+print(short);           # hi
+
+# copy from an ARC (heap) string value
+var arc: string = "dynamic";
+print(echo(arc));       # dynamic
+print(arc);             # dynamic
+
+# copy from a string literal
+print(echo("lit"));     # lit
