@@ -231,12 +231,15 @@ static ::bucle::sem::ParamMode buchar_def_param_mode(
 //     enum/subrange/scalar quantity/pointer)              default value param is
 //                                                          already an independent
 //                                                          mutable local copy
-//   - `record`/`tuple` with no reference-counted leaf   — 5-12B Slice A: passed
-//                                                          and stored by value
+//   - `record`/`tuple`/`array` with no reference-counted leaf — 5-12B Slice A:
+//                                                          copied by value (a
+//                                                          static-array `own`
+//                                                          param memcpy's the
+//                                                          borrowed source into a
+//                                                          fresh callee buffer)
 // Still deferred (rejected with a positioned SG1 diagnostic): ARC-owning
 // collections (`string`/`list`/`set`/`dynarray` — Slice C), inline aggregates
-// that transitively own ARC references (Slice B), top-level static arrays (a
-// separate pre-existing static-array-parameter lowering gap), and `view`.
+// that transitively own ARC references (Slice B), and `view`.
 static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return false;
@@ -250,7 +253,7 @@ static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
             // Scalar quantity lowers to f64 (independent copy). A fixed-size
             // array quantity is pointer-backed — defer with the other aggregates.
             return t->arraySize <= 0;
-        case K::Record: case K::Tuple:
+        case K::Record: case K::Tuple: case K::StaticArray:
             return !::bucle::sem::helpers::transitivelyOwnsArc(t);
         default:
             return false;
@@ -380,6 +383,20 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         // default Value-mode fixed-string borrow).
         if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy)
             sym->paramMode = ::bucle::sem::ParamMode::Copy;
+        // 5-12B: a default (borrow) static-array parameter is an immutable borrow
+        // — its slot aliases the caller's element storage, so a subscript
+        // assignment would silently clobber the caller (the same model as a
+        // default fixed-string parameter). Mark it immutable so the
+        // subscript-assignment gate rejects mutation; `own` (Copy, a local copy)
+        // and `ref` (a mutable reference) stay mutable. Guarded on the *parameter*
+        // symbol and the raw `borrow` mode so a `var`/`let` array local (this hook
+        // also runs for those) and `ref`/`own` params are left untouched.
+        std::string rawParamMode;
+        s.currentNode->getFieldStr("mode", rawParamMode);
+        if (t->kind == ::bucle::sem::TypeKind::StaticArray
+            && sym->kind == ::bucle::sem::SymbolKind::Parameter
+            && rawParamMode != "ref" && rawParamMode != "own")
+            sym->isMutable = false;
         // 2a-8: append to the innermost using-scope's quantity inventory.
         if (t->kind == ::bucle::sem::TypeKind::PhysicalQuantity
             && !s.sem.usingInventoryStack.empty()) {

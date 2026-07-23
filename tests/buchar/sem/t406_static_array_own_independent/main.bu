@@ -1,0 +1,12 @@
+# 5-12B: `own` gives the callee an independent, mutable copy of a static array
+# (a fresh callee-local buffer copied from the borrowed source). Mutating the
+# copy never touches the caller's array.
+def wipe(own a: array[int, 3]) -> int:
+    a[0] = 0;
+    a[1] = 0;
+    return a[0] + a[1] + a[2];
+::
+
+var xs: array[int, 3] = [10, 20, 30];
+print(wipe(xs));                 # 30 — a[2] is still 30 in the copy
+print(xs[0] + xs[1] + xs[2]);    # 60 — caller's array unchanged

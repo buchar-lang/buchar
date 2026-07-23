@@ -1,0 +1,10 @@
+# 5-12B: mutating a default (borrow) static-array parameter is rejected — it
+# aliases the caller's storage, so a write would silently clobber the caller.
+# Use `ref` for a mutable reference or `own` for an independent copy.
+def clobber(a: array[int, 3]) -> void:
+    a[0] = 99;
+::
+
+var xs: array[int, 3] = [1, 2, 3];
+clobber(xs);
+print(xs[0]);

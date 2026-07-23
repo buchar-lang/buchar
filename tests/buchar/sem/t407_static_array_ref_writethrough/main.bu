@@ -1,0 +1,10 @@
+# 5-12B: `ref` binds a mutable reference to the caller's static array; assigning
+# an element writes through to the caller's storage.
+def setFirst(ref a: array[int, 3]) -> void:
+    a[0] = 42;
+::
+
+var xs: array[int, 3] = [7, 8, 9];
+setFirst(ref xs);
+print(xs[0]);   # 42 — written through
+print(xs[1]);   # 8  — untouched

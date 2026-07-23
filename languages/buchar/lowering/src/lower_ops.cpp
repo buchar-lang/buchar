@@ -1442,6 +1442,10 @@ void impl_buchar_lower_def_fn(
     const ::bucle::sem::Symbol* sym;
     ::bucle::bir::Type* birType;
     bool fixedBorrow;
+    // 5-12B: non-null when this is a static-array parameter (default borrow /
+    // `ref` / `own`). All three are passed as an element-zero pointer; the
+    // binding below aliases it (borrow/ref) or memcpy-copies it (`own`).
+    const ::bucle::sem::Type* arraySemTy;
   };
   std::vector<ParamInfo> params;
   {
@@ -1473,7 +1477,21 @@ void impl_buchar_lower_def_fn(
       auto* paramBirType = sem_to_bir(C, pt);
       const bool fixedBorrow = pt && pt->kind == ::bucle::sem::TypeKind::FixedString;
       if (fixedBorrow) paramBirType = C.B.typePtr(paramBirType);
-      params.push_back({pSym ? pSym->name : "", pSym, paramBirType, fixedBorrow});
+      // 5-12B: a static-array parameter — whether a default borrow, an `own`
+      // copy, or a `ref` (whose sugared symbol type is ref[array]) — is passed as
+      // the array's decayed element-zero pointer. sem_to_bir(ref[array]) is a
+      // double pointer, so override to the array's own decayed pointer to match
+      // what the caller passes (slots[arr] == element-zero).
+      const ::bucle::sem::Type* arraySemTy = nullptr;
+      if (pt && pt->kind == ::bucle::sem::TypeKind::StaticArray)
+        arraySemTy = pt;
+      else if (pt && pt->kind == ::bucle::sem::TypeKind::Reference
+               && !pt->params.empty() && pt->params[0]
+               && pt->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
+        arraySemTy = pt->params[0];
+      if (arraySemTy) paramBirType = sem_to_bir(C, arraySemTy);
+      params.push_back({pSym ? pSym->name : "", pSym, paramBirType, fixedBorrow,
+                        arraySemTy});
       p = child_field(*p, "NEXT");
     }
   }
@@ -1567,6 +1585,28 @@ void impl_buchar_lower_def_fn(
         continue;
       }
       if (psym) C.slots[psym] = argV;
+      continue;
+    }
+    // 5-12B: static-array parameter. The argument is an element-zero pointer.
+    if (params[i].arraySemTy) {
+      const auto* psym = params[i].sym;
+      const ::bucle::sem::Type* arrSemTy = params[i].arraySemTy;
+      if (psym && psym->paramMode == ::bucle::sem::ParamMode::Copy) {
+        // `own`: an independent callee-local copy (Model B). Allocate a fresh
+        // [total x elem] buffer and bulk-copy the borrowed source into it, so
+        // mutating the parameter never reaches the caller's array.
+        ::bucle::bir::Type* elemTy = sem_to_bir(C, arrSemTy->params[0]);
+        long long total = arrSemTy->arraySize > 0 ? arrSemTy->arraySize : 1;
+        ValueId buf = C.B.alloca_array_const(
+            elemTy, total, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+        C.B.memcpy(buf, argV, C.B.size_of_ty(sem_to_bir_inline(C, arrSemTy)));
+        C.slots[psym] = buf;
+      } else if (psym) {
+        // Default borrow / `ref`: alias the caller's element-zero pointer
+        // directly (the shared subscript path GEPs from slots[sym]). A default
+        // borrow is immutable by the sem gate; `ref` is a mutable write-through.
+        C.slots[psym] = argV;
+      }
       continue;
     }
     ValueId pSlot = C.B.alloca_ty(pt);
@@ -4296,6 +4336,14 @@ void impl_buchar_lower_subscript(
         auto tit = C.S->resolvedType.find(objNode);
         if (tit != C.S->resolvedType.end()) objSemTy = tit->second;
     }
+    // 5-12B: a `ref a: array[T,n]` parameter's symbol type is ref[array]; unwrap
+    // to the referent so the static-array path applies. The prologue binds the
+    // ref slot directly to the caller's element-zero pointer, so the shared
+    // slots[sym] base-pointer path (below) is already correct — no extra load.
+    if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::Reference
+        && !objSemTy->params.empty() && objSemTy->params[0]
+        && objSemTy->params[0]->kind == ::bucle::sem::TypeKind::StaticArray)
+      objSemTy = objSemTy->params[0];
   }
 
   // DynArray subscript: index through the runtime addrK helper (row-major,

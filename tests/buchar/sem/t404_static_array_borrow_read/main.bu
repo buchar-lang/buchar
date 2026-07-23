@@ -1,0 +1,10 @@
+# 5-12B: a default (borrow) static-array parameter is an immutable borrow — the
+# callee reads the caller's array through an aliased element-zero pointer. Reads
+# work; the caller's array is unaffected.
+def sum3(a: array[int, 3]) -> int:
+    return a[0] + a[1] + a[2];
+::
+
+var xs: array[int, 3] = [7, 8, 9];
+print(sum3(xs));   # 24
+print(xs[1]);      # 8 — caller intact

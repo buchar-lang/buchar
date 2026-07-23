@@ -1,5 +1,98 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/5-12/STATARRAYCALLFIX — Static-array parameter modes (borrow / ref / own)
+
+**Commit:** (pending, 2026-07-23)
+
+Closes a pre-existing gap: a top-level `array[T,n]` parameter was broken in every
+mode. A static array decays to a pointer, but the callee prologue bound the
+parameter slot to a *pointer-to-pointer* while `impl_buchar_lower_subscript`
+treats `slots[sym]` as the element-zero base — so a default read returned stack
+garbage, `ref` failed IR verification (read) / silently no-op'd (write), and `own`
+was rejected. All three modes now bind the incoming **element-zero pointer** the
+subscript path expects, mirroring the fixed-string model the language contract
+documents for the analogous decayed aggregate.
+
+- **default (borrow) → immutable borrow.** The prologue binds `slots[sym]`
+  directly to the argument's element-zero pointer (alias). Sem marks the
+  parameter `isMutable = false` — guarded on `SymbolKind::Parameter` **and** the
+  raw `borrow` mode string so the shared `hook_buchar_propagate_name_type` (which
+  also runs for `var`/`let` array locals and for `ref`/`own` params) leaves those
+  mutable — so the existing "immutable array" subscript-assignment gate and the
+  general immutable-binding gate reject both `a[i] = …` and `a = …`.
+- **`ref` → mutable write-through.** Same element-zero binding (writes reach the
+  caller). The subscript unwraps the sugar's `ref[array]` symbol type to the array
+  so the static-array path applies, and the parameter ABI is overridden from
+  `sem_to_bir(ref[array])` (a double pointer) to the array's decayed pointer to
+  match what the caller passes (`slots[arr]` is element-zero).
+- **`own` → independent copy (Model B).** The prologue allocates a fresh
+  `[total × elem]` buffer and `memcpy`s the borrowed source into it, so mutation
+  stays local. Accepted for **no-ARC element types**
+  (`buchar_own_param_type_supported` now includes
+  `StaticArray && !transitivelyOwnsArc`); ARC-leaf static arrays remain deferred
+  to the 5-12B Slice B ARC-aggregate work (still correctly rejected).
+
+- **Files changed:** `languages/buchar/lowering/src/lower_ops.cpp` (prologue
+  `ParamInfo` + element-zero binding for all three modes + `own` buffer copy +
+  the `impl_buchar_lower_subscript` `ref[array]` unwrap);
+  `languages/buchar/sem/src/json_hooks.cpp` (`buchar_own_param_type_supported`
+  accepts no-ARC `StaticArray`; default static-array parameter marked immutable).
+- **Generated files regenerated:** none — shared `impl_*` bodies and an existing
+  hook; not a new op/hook/grammar, so no `bucle gen`/`submit`.
+- **Validated:** full BUCHAR compile harness **388/388** with dynamic ==
+  hardcoded, incl. new t404 (borrow read + caller intact), t405 (borrow-mutation
+  SG1), t406 (`own` independence), t407 (`ref` write-through); also spot-checked
+  multi-dim reads, `own` array-of-records, two `own` array params + a local,
+  fixed-string-element arrays, whole-array reassign rejection. Dev + stable
+  presets build clean and verified on the stable compiler; PASCALLI sem + BUBAS
+  compile green (BUCHAR-only change).
+- **Remaining risk:** ARC-leaf static arrays under `own` (deep element copy-in)
+  are Slice B; this fix makes that case tractable by giving the array modes
+  correct addressing.
+
+## BUCHAR/5-12B — `own` parameters: Model B copy-in + scalar/record/tuple support
+
+**Commit:** 98ee8e9e (2026-07-23)
+
+Wraps up the 5-12 `own` parameter feature (the static-array modes then followed in
+BUCHAR/5-12/STATARRAYCALLFIX, above). Two parts.
+
+**Model B — uniform callee-owned copy-in.** 5-12 implemented `own` for fixed
+strings via *Model A*: a caller-side temporary was checked-copied at the callsite
+and its address passed, so the callee mutated the temp. This is converted to
+**Model B**: the caller passes the source **by borrow** (identically to a default
+parameter) and the **callee prologue** allocates its own slot and performs the
+checked copy-in there. Locating the copy-in in the callee gives one copy-in
+mechanism that every `own` type reuses. The callsite temp now materialises *only*
+for a non-fixed source (a representation coercion shared by all modes); the
+now-unused `is_copy_param` core helper was removed.
+
+**Slice A — scalars + reference-count-free `record`/`tuple`.** The
+`ParamMode::Copy` sem guard now consults `buchar_own_param_type_supported`, which
+accepts fixed strings, scalar value types, and `Record`/`Tuple` with no ARC leaf.
+Verified empirically that the callee prologue already gives these an independent,
+mutable by-value copy (a default record/tuple param is passed and stored by
+value; scalars pass by value regardless), so `own` reuses it with no lowering
+change. The rejection message was generalised (`… not yet supported for type
+'T'`). ARC-owning collections (Slice C) and ARC-leaf aggregates (Slice B) stay
+deferred with a positioned SG1.
+
+- **Files changed:** `src/compiler/lowering/ops/lower_ops.cpp` (callsite
+  `collect_call_args`: `own` fixed→fixed passes the source by borrow; removed
+  `is_copy_param`); `languages/buchar/lowering/src/lower_ops.cpp` (callee prologue
+  `ParamMode::Copy` fixed-string copy-in); `languages/buchar/sem/src/json_hooks.cpp`
+  (`buchar_own_param_type_supported` + generalised guard).
+- **Generated files regenerated:** none — shared `impl_*` and an existing hook
+  body (mirrors 5-12's regen-free property).
+- **Validated:** full BUCHAR compile harness **384/384**, dynamic == hardcoded,
+  incl. t402 (`own` scalar independence), t403 (`own` scalar record field-mutation
+  independence); t388 repurposed from the now-valid `own int` to a still-deferred
+  `own list[int]` SG1. IR confirmed the copy is emitted inside the callee. Dev +
+  stable presets build clean; PASCALLI sem + BUBAS compile green (core
+  `collect_call_args` change is inert for languages that emit no `Copy` param).
+- **Remaining risk:** Slice B (ARC-leaf aggregates) and Slice C (ARC collections)
+  remain open; both extend the same Model-B callee-prologue mechanism.
+
 ## BUCHAR/5-18 — Collection retyping / conversion (array ↔ list ↔ set ↔ dynarray)
 
 **Commit:** (pending, 2026-07-20)
