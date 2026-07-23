@@ -1,0 +1,12 @@
+# 5-12B Slice A: `own` on a scalar value type is accepted. The callee's copy is
+# independent and mutable; the caller's variable is unaffected. (Scalars pass by
+# value regardless, so here `own` matches the default parameter behaviour — the
+# point is that the surface now accepts it.)
+def bump(own n: int) -> int:
+    n = n + 100;
+    return n;
+::
+
+var v: int = 5;
+print(bump(v));   # 105 — the callee mutates its own copy
+print(v);         # 5   — the caller binding is unchanged

@@ -1,0 +1,16 @@
+# 5-12B Slice A: `own` on a reference-count-free record. A record is passed and
+# stored by value, so the callee mutates its own copy and the caller's record is
+# left unchanged.
+type Point = record:
+    x: int = 0;
+    y: int = 0;
+::
+
+def clobber(own p: Point) -> int:
+    p.x = 99;
+    return p.x;
+::
+
+var pt: Point = Point(x=3, y=4);
+print(clobber(pt));   # 99 — the callee mutates its own copy
+print(pt.x);          # 3  — the caller's record is unchanged

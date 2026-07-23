@@ -219,6 +219,45 @@ static ::bucle::sem::ParamMode buchar_def_param_mode(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// buchar_own_param_type_supported
+//
+// Whether the `own` (ParamMode::Copy) parameter mode is implemented for a
+// parameter of type `t`. `own` gives the callee an independent, mutable copy of
+// the argument. It is supported wherever the callee already obtains such a copy
+// (or, for fixed strings, where the callee performs the checked copy-in — 5-12 /
+// 5-12B Model B):
+//   - fixed strings (`string[N]`)                       — 5-12
+//   - scalar value types (int/real/bool/char/ordinals/  — 5-12B Slice A: the
+//     enum/subrange/scalar quantity/pointer)              default value param is
+//                                                          already an independent
+//                                                          mutable local copy
+//   - `record`/`tuple` with no reference-counted leaf   — 5-12B Slice A: passed
+//                                                          and stored by value
+// Still deferred (rejected with a positioned SG1 diagnostic): ARC-owning
+// collections (`string`/`list`/`set`/`dynarray` — Slice C), inline aggregates
+// that transitively own ARC references (Slice B), top-level static arrays (a
+// separate pre-existing static-array-parameter lowering gap), and `view`.
+static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
+    using K = ::bucle::sem::TypeKind;
+    if (!t) return false;
+    switch (t->kind) {
+        case K::FixedString:
+        case K::Integer: case K::Real: case K::Boolean: case K::Char:
+        case K::Byte:    case K::Shortint: case K::Word: case K::Longword:
+        case K::Enum:    case K::Subrange: case K::Pointer:
+            return true;
+        case K::PhysicalQuantity:
+            // Scalar quantity lowers to f64 (independent copy). A fixed-size
+            // array quantity is pointer-backed — defer with the other aggregates.
+            return t->arraySize <= 0;
+        case K::Record: case K::Tuple:
+            return !::bucle::sem::helpers::transitivelyOwnsArc(t);
+        default:
+            return false;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // hook_buchar_propagate_name_type
 //
 // Propagates the resolved type of the TYPE child to the single NAME identifier
@@ -312,19 +351,20 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             }
         }
     }
-    // 5-12: the `own` mode is implemented for fixed-string parameters (the
-    // FS-reserved contract). Reject it on any other declared type with a
-    // positioned SG1 diagnostic rather than silently mis-lowering — the
-    // `mode`/paramMode plumbing is designed to extend to records/static arrays
-    // as later work.
+    // 5-12 / 5-12B: the `own` mode is implemented for fixed strings, scalar value
+    // types, and reference-count-free `record`/`tuple` parameters
+    // (buchar_own_param_type_supported). Reject any other declared type with a
+    // positioned SG1 diagnostic rather than silently mis-lowering — ARC-owning
+    // collections, ARC-leaf aggregates, static arrays, and `view` are still
+    // deferred.
     if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy
-        && t->kind != ::bucle::sem::TypeKind::FixedString) {
+        && !buchar_own_param_type_supported(t)) {
         std::string nm;
         if (nameNode) nameNode->getField("name", nm);
         ::bucle::sem::helpers::addDiagnostic(s.sem,
             nameNode ? nameNode : s.currentNode,
-            "an 'own' parameter '" + nm + "' must be a fixed string "
-            "(string[N]); 'own' is not yet supported for other types");
+            "an 'own' parameter '" + nm + "' is not yet supported for type '"
+            + t->name + "'");
     }
     s.sem.resolvedType[s.currentNode] = t;
     s.sem.resolvedType[nameNode]       = t;

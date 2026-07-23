@@ -414,18 +414,6 @@ static bool is_ref_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argI
          modes[argIdx] == ::bucle::sem::ParamMode::Out;
 }
 
-// A `copy` parameter (ParamMode::Copy) receives an independent value: the callee
-// owns callee-local storage initialised by a checked copy of the argument. For a
-// fixed-string parameter this means the fixed→fixed argument case must NOT alias
-// the caller's storage — it is routed through a fresh temporary like the
-// literal/ARC cases (see collect_call_args).
-static bool is_copy_param(const ::bucle::sem::Symbol* calleeSym, std::size_t argIdx) {
-  if (!calleeSym || !calleeSym->declaredType) return false;
-  const auto& modes = calleeSym->declaredType->paramModes;
-  if (argIdx >= modes.size()) return false;
-  return modes[argIdx] == ::bucle::sem::ParamMode::Copy;
-}
-
 // Semantic type of the callee's parameter at position argIdx. Function callee
 // types store the return type at params[0], so real parameters start at
 // params[1]; Procedure callee types start at params[0].
@@ -526,20 +514,19 @@ static std::vector<ValueId> collect_call_args(
         callArgs.push_back(fnPtrV);
     } else {
       if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
-      // FS-7: a non-fixed argument (literal/ARC) passed where the parameter is a
-      // fixed string is converted into a fixed temporary at the callsite and its
-      // address borrowed. A fixed→fixed argument normally passes the argument's
-      // own storage (a borrow alias).
-      // 5-12: a `copy` fixed-string parameter must own an independent value, so
-      // its fixed→fixed argument is ALSO routed through a fresh temporary and a
-      // checked copy (impl_initialize_fixed_string dispatches fixed→fixed to the
-      // FixedCopy helper) — the callee then mutates the temp, never the caller.
+      // FS-7 / 5-12B (Model B): a non-fixed argument (literal/ARC) passed where the
+      // parameter is a fixed string is coerced into a fixed temporary at the
+      // callsite and its address borrowed. This is a *representation coercion*
+      // (there is no caller lvalue to point at) and applies to every parameter
+      // mode. A fixed→fixed argument passes the argument's own storage (a borrow
+      // alias) for BOTH the default borrow and the `own` (Copy) mode: under
+      // Model B the ownership copy for an `own` parameter is performed in the
+      // callee prologue, not here, so one copy-in mechanism serves every type.
       if (fixedFns) {
         const auto* paramTy = callee_param_type(calleeSym, i);
         const auto* argTy   = resolved_type(C, arg);
-        const bool copyParam = is_copy_param(calleeSym, i);
         if (paramTy && paramTy->kind == ::bucle::sem::TypeKind::FixedString &&
-            (copyParam || !argTy || argTy->kind != ::bucle::sem::TypeKind::FixedString)) {
+            (!argTy || argTy->kind != ::bucle::sem::TypeKind::FixedString)) {
           Type* aggTy = bir_type(C, paramTy);
           ValueId tmp = C.B.alloca_ty(aggTy);
           impl_initialize_fixed_string(C, tmp, paramTy, arg,

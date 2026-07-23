@@ -1540,7 +1540,33 @@ void impl_buchar_lower_def_fn(
     auto* pt = params[i].birType;
     ValueId argV  = C.B.arg(i + argBase, pt);
     if (params[i].fixedBorrow) {
-      if (params[i].sym) C.slots[params[i].sym] = argV;
+      const auto* psym = params[i].sym;
+      // 5-12B (Model B): an `own` (Copy) fixed-string parameter owns
+      // callee-local storage. The caller passes the source by pointer — a borrow,
+      // exactly like the default mode — and the callee allocates a fresh slot and
+      // performs the checked copy-in *here*, so mutating the parameter never
+      // reaches the caller's argument. A default borrow instead aliases the
+      // caller's storage directly (FS-7 keeps it immutable). Locating the copy-in
+      // in the callee prologue makes one copy-in mechanism serve every `own` type.
+      if (psym && psym->paramMode == ::bucle::sem::ParamMode::Copy) {
+        auto* structTy = sem_to_bir(C, psym->declaredType);
+        ValueId ownSlot = C.B.alloca_ty(structTy);
+        auto* ptrTy = C.B.typePtr(C.B.typeI8());
+        ::bucle::bir::Function* copyFn =
+            find_function(C.M, "buchar_fixed_string_copy");
+        if (!copyFn)
+          copyFn = &C.B.createFunction(
+              "buchar_fixed_string_copy",
+              C.B.typeFnV(C.B.typeVoid(), {ptrTy, C.B.typeI64(), ptrTy}));
+        C.B.call(*copyFn,
+                 {ownSlot,
+                  C.B.const_i64(psym->declaredType->fixedStringCapacity),
+                  argV},
+                 C.B.typeVoid());
+        C.slots[psym] = ownSlot;
+        continue;
+      }
+      if (psym) C.slots[psym] = argV;
       continue;
     }
     ValueId pSlot = C.B.alloca_ty(pt);
