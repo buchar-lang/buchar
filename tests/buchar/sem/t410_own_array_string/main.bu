@@ -1,0 +1,14 @@
+# 5-12B Slice B: `own` on a static array with a `string` element. The prologue
+# memcpy's the borrowed buffer, then copies its ARC leaves in (retain each string)
+# so the callee owns an independent array; mutating an element never reaches the
+# caller and the copy is released at scope exit.
+def first(own a: array[string, 3]) -> string:
+    a[0] = "zzz";
+    return a[0];
+::
+
+var names: array[string, 3];
+names[0] = "aa"; names[1] = "bb"; names[2] = "cc";
+print(first(names));    # zzz  — the copy's element was replaced
+print(names[0]);        # aa   — caller's array is independent
+print(names[1]);        # bb

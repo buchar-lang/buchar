@@ -949,6 +949,10 @@ void impl_buchar_lower_program(
   }
 
   if (!has_terminator(C.B.BB)) {
+    // Release the program body's own ARC-owning locals at exit (5-12B Slice B0);
+    // module-global-backed vars are skipped (symToGlobal) — those belong to their
+    // unit's `_final`, run just below.
+    ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     // Run each imported module's `finalization:` section in reverse DFS order
     // (gated by unitFinalSet) before returning from `main`.
     if (C.S)
@@ -1225,6 +1229,20 @@ void impl_buchar_lower_value_decl(
         "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
         "buchar_fixed_string_from_arc");
     return;
+  }
+  // 5-12B Slice B0-B: an *uninitialised* ARC-owning local (a bare `var s: string;`
+  // or a Record/Tuple with ARC leaves) must have a null/zero slot rather than
+  // stack garbage. Both the reassign/unpack "release the old value" step and the
+  // scope-exit release read the slot, and releasing a garbage pointer segfaults.
+  // (List/Set/DynArray default-construct or null above; StaticArray zero-inits via
+  // E1. This "worked" before only because a fresh stack page happened to read as
+  // zero — UB that scope-exit release now exercises deterministically.)
+  if (!valNode && semType && ::bucle::sem::helpers::transitivelyOwnsArc(semType)) {
+    if (semType->kind == ::bucle::sem::TypeKind::String)
+      C.B.store_ty(birType, slot, C.B.ptr_null(birType));
+    else                       // Record/Tuple: zero every inline ARC-leaf pointer
+      C.B.memset(slot, C.B.const_i64(0),
+                 C.B.size_of_ty(sem_to_bir_inline(C, semType)));
   }
   if (valNode) {
     if (C.lowerExprCallback) C.lowerExprCallback(valNode);
@@ -1600,6 +1618,13 @@ void impl_buchar_lower_def_fn(
         ValueId buf = C.B.alloca_array_const(
             elemTy, total, &C.currentFn->blocks.front(), C.allocaInsertIdx);
         C.B.memcpy(buf, argV, C.B.size_of_ty(sem_to_bir_inline(C, arrSemTy)));
+        // 5-12B Slice B: an ARC-leaf element array's bulk copy shares the leaf
+        // references; copy them in (retain string / deep-clone collection) so the
+        // callee's array is independent. Scope-exit release (own-mode param in
+        // emit_scope_releases) destroys them, balancing the copy-in. No-op for a
+        // POD-element array (empty witness).
+        if (::bucle::sem::helpers::transitivelyOwnsArc(arrSemTy))
+          aggregate_arc_op(C, buf, arrSemTy, /*copy-in=*/0);
         C.slots[psym] = buf;
       } else if (psym) {
         // Default borrow / `ref`: alias the caller's element-zero pointer
@@ -1612,14 +1637,27 @@ void impl_buchar_lower_def_fn(
     ValueId pSlot = C.B.alloca_ty(pt);
     C.B.store_ty(pt, pSlot, argV);
     if (params[i].sym) C.slots[params[i].sym] = pSlot;
+    // 5-12B Slice B: an `own` Record/Tuple param that transitively owns ARC is
+    // passed by value (leaf references shared with the caller). Copy the leaves in
+    // (retain string / deep-clone collection) via the per-type witness so the
+    // callee owns an independent aggregate; emit_scope_releases destroys it at
+    // scope exit (own-mode predicate), balancing the copy-in. A default (borrow)
+    // param is left sharing the caller's leaves and is not released — no copy-in
+    // here. No-op for a POD aggregate (empty witness).
+    if (params[i].sym &&
+        params[i].sym->paramMode == ::bucle::sem::ParamMode::Copy &&
+        ::bucle::sem::helpers::transitivelyOwnsArc(params[i].sym->declaredType))
+      aggregate_arc_op(C, pSlot, params[i].sym->declaredType, /*copy-in=*/0);
   }
 
   // Lower body
   const auto* body = child_field(node, bodyField);
   if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
 
-  // Default return
+  // Default return (fall-through, no explicit `return`): nothing is moved out, so
+  // release every ARC-owning local at scope exit (5-12B Slice B0).
   if (!has_terminator(C.B.BB)) {
+    ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     if (!fixedRet && C.resultSlot != kNoValue &&
         retBirType->kind != ::bucle::bir::TypeKind::Void)
       C.B.ret_val(retBirType, C.B.load_ty(retBirType, C.resultSlot));
@@ -1645,7 +1683,11 @@ void impl_buchar_lower_return(
     const std::string& valueField) {
 
   const auto* valNode = child_field(node, valueField);
-  if (!valNode) { C.B.ret_void(); return; }
+  // 5-12B Slice B0: BUCHAR now releases ARC-owning locals at scope exit
+  // (emit_scope_releases). Emit that release before every `ret` here so early
+  // returns free their locals too.
+  if (!valNode) { ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+                  C.B.ret_void(); return; }
 
   if (C.lowerExprCallback) C.lowerExprCallback(valNode);
 
@@ -1660,6 +1702,9 @@ void impl_buchar_lower_return(
         C, C.resultSlot, C.resultType, valNode,
         "buchar_fixed_string_init_literal", "buchar_fixed_string_copy",
         "buchar_fixed_string_from_arc");
+    // A fixed string is a non-ARC inline value copied into the caller's dest, so
+    // no source is moved — release every ARC local normally.
+    ::bucle::lower::ops::emit_scope_releases(C, nullptr);
     C.B.ret_void();
     return;
   }
@@ -1681,7 +1726,47 @@ void impl_buchar_lower_return(
       retVal = C.B.load_ty(sem_to_bir(C, C.resultType), ait->second);
   }
 
-  if (retVal == kNoValue) { C.B.ret_void(); return; }
+  if (retVal == kNoValue) { ::bucle::lower::ops::emit_scope_releases(C, nullptr);
+                            C.B.ret_void(); return; }
+
+  // 5-12B Slice B0 — ownership of an ARC-owning return value across scope-exit
+  // release. Determine what to skip / retain so the caller receives exactly one
+  // owning reference and no local is double-freed:
+  //   • owned rvalue (call / literal / constructor): the value is fresh (+1) and
+  //     is not in C.slots, so releasing every local is safe — no skip, no retain.
+  //   • bare identifier bound to an owned local (Variable / `own` param): MOVE —
+  //     skip that slot's release so its owning reference transfers to the caller.
+  //   • borrowed sub-object (`r.field`, `a[i]`): the container is released below,
+  //     so RETAIN the value first (direct-ARC), giving the caller its own +1.
+  const ::bucle::sem::Symbol* moveSym = nullptr;
+  if (C.resultType &&
+      (::bucle::sem::helpers::isArcOwning(C.resultType) ||
+       ::bucle::sem::helpers::transitivelyOwnsArc(C.resultType))) {
+    const ::bucle::sem::Symbol* retSym = nullptr;
+    if (C.S) {
+      auto sit = C.S->resolvedSymbol.find(valNode);
+      if (sit != C.S->resolvedSymbol.end()) retSym = sit->second;
+    }
+    std::string vtn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), vtn);
+    const bool isSubObject = vtn.find("MemberExprASTNode") != std::string::npos
+                          || vtn.find("SubscriptASTNode") != std::string::npos;
+    const bool isMovableLocal =
+        retSym && !isSubObject && C.slots.count(retSym) &&
+        !C.symToGlobal.count(retSym) &&
+        (retSym->kind == ::bucle::sem::SymbolKind::Variable ||
+         (retSym->kind == ::bucle::sem::SymbolKind::Parameter &&
+          retSym->paramMode == ::bucle::sem::ParamMode::Copy));
+    if (isMovableLocal) {
+      moveSym = retSym;                       // transfer ownership to the caller
+    } else if (isSubObject && ::bucle::sem::helpers::isArcOwning(C.resultType)) {
+      retVal = C.B.arc_retain(retVal);        // borrowed leaf → give the caller a +1
+    }
+    // Residual: a borrowed *aggregate* sub-object return, or returning a borrow
+    // parameter by identity, would need a witness-level retain — untested and
+    // deferred (see 5-12B residuals).
+  }
+  ::bucle::lower::ops::emit_scope_releases(C, moveSym);
 
   if (C.resultSlot != kNoValue && C.resultType) {
     auto* birType = sem_to_bir(C, C.resultType);

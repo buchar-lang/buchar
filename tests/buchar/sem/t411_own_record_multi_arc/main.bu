@@ -1,0 +1,19 @@
+# 5-12B Slice B: an `own` record with two ARC leaves of different kinds — a
+# `list` (deep-cloned) and a `string` (retained). Both are copied in by the
+# per-type witness and released together at scope exit; the caller's list length
+# and string are both left intact.
+type Rec = record:
+    tags: list[int];
+    name: string;
+::
+
+def edit(own r: Rec) -> int:
+    r.tags.append(50);
+    r.name = "edited";
+    return r.tags.len;
+::
+
+var r: Rec = Rec(tags=list[int](1, 2), name="orig");
+print(edit(r));         # 3     — copy's list grew
+print(r.tags.len);      # 2     — caller's list independent (deep clone)
+print(r.name);          # orig  — caller's string intact

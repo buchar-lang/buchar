@@ -162,21 +162,43 @@ static void defineReadF64BodyIfNeeded(llvm::Module& M) {
 
 // ---- ARC runtime (B0) ----
 
+// A process-wide ARC type registry shared across every separately-compiled
+// module (the main program and each imported unit). The type id stored in an
+// object's header is an index into this table, so it MUST denote the same
+// descriptor no matter which module allocated the object and which releases it.
+// A per-module `internal` table would give each module its own id space — an
+// object allocated in unit A and released in the program would index the
+// program's (possibly empty) table and dereference a wrong/null descriptor
+// (segfault). LinkOnceODR + COMDAT makes the linker fold all modules' copies
+// into a single instance with one shared id counter (register_type / alloc /
+// release all reference it by symbol, so they operate on the merged table).
+static void makeSharedRuntimeGlobal(llvm::Module& M, llvm::GlobalVariable* G) {
+  G->setLinkage(llvm::GlobalValue::LinkOnceODRLinkage);
+  // COFF requires a COMDAT for a linkonce_odr definition; harmless elsewhere.
+  G->setComdat(M.getOrInsertComdat(G->getName()));
+}
+
 static llvm::GlobalVariable* getOrCreateArcRegistry(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("bucle_arc_registry")) return G;
   auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
   auto* arrTy = llvm::ArrayType::get(ptrTy, 64);
-  return new llvm::GlobalVariable(M, arrTy, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantAggregateZero::get(arrTy),
-                                  "bucle_arc_registry");
+  auto* G = new llvm::GlobalVariable(M, arrTy, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantAggregateZero::get(arrTy),
+                                     "bucle_arc_registry");
+  makeSharedRuntimeGlobal(M, G);
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateArcCount(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("bucle_arc_count")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
   // Starts at 1: type_id 0 is reserved as "unregistered".
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 1), "bucle_arc_count");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 1), "bucle_arc_count");
+  makeSharedRuntimeGlobal(M, G);
+  return G;
 }
 
 // bucle_arc_register_type(ptr desc) -> i32

@@ -4,6 +4,10 @@ source_filename = "bucle-module"
 %BucleArcTypeDesc = type { ptr, i64, ptr, ptr, ptr, ptr }
 %PascalString = type { i64, i64, ptr }
 
+$bucle_arc_registry = comdat any
+
+$bucle_arc_count = comdat any
+
 @.fmt.i64 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @.fmt.f64 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
 @.str.nl = private unnamed_addr constant [2 x i8] c"\0A\00", align 1
@@ -12,8 +16,8 @@ source_filename = "bucle-module"
 @.str.pascal_typename = private unnamed_addr constant [7 x i8] c"string\00", align 1
 @kPascalStringDesc = internal constant %BucleArcTypeDesc { ptr @.str.pascal_typename, i64 24, ptr @pascal_string_arc_destructor, ptr null, ptr null, ptr null }
 @kPascalStringTypeId = internal global i32 0
-@bucle_arc_registry = internal global [64 x ptr] zeroinitializer
-@bucle_arc_count = internal global i32 1
+@bucle_arc_registry = linkonce_odr global [64 x ptr] zeroinitializer, comdat
+@bucle_arc_count = linkonce_odr global i32 1, comdat
 
 define i32 @main() {
 entry:

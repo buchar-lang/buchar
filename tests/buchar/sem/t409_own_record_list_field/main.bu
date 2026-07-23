@@ -1,0 +1,18 @@
+# 5-12B Slice B: `own` on a record owning a `list` leaf deep-clones the collection
+# in the callee prologue, so appending to the copy leaves the caller's list at its
+# original length.
+type Bag = record:
+    items: list[int];
+    label: string;
+::
+
+def grow(own b: Bag) -> int:
+    b.items.append(999);
+    b.label = "mine";
+    return b.items.len;
+::
+
+var g: Bag = Bag(items=list[int](1, 2, 3), label="orig");
+print(grow(g));         # 4    — the copy gained a 4th element
+print(g.items.len);     # 3    — caller's list is an independent clone
+print(g.label);         # orig

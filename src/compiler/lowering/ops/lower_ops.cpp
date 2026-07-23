@@ -707,61 +707,11 @@ static void call_aggregate_witness(LoweringContext& C, Function* witness,
 // The three witness op codes (mirror AggArcOp / the emitted witness's branches).
 enum : long long { kWitnessCopyin = 0, kWitnessRetain = 1, kWitnessDestroy = 2 };
 
-// L1b-4: emit arc_release for every ARC-owning Variable slot in C.slots
-// (String and DynArray — see sem::helpers::isArcOwning; non-owning View is
-// excluded). Called at scope-exit for both the program body and subroutine
-// bodies. Parameters are excluded (kind != Variable); the function result slot
-// is also excluded because its symbol has kind == Function, not Variable.
-// B3b Stage C: aggregate slots that transitively own `string` references are
-// also released, via emit_aggregate_arc_walk (release each ARC leaf).
-// Releases are emitted in alphabetical order by symbol name so that the BIR/IR
-// output is identical between dynamic and hardcoded compilation modes.
-static void emit_string_scope_releases(LoweringContext& C) {
-  auto* strPtrTy = C.B.typePtr(C.B.typeI8());
-  // (name, slot, aggregate-sem-type-or-null): a null semTy marks a direct
-  // ARC-owning slot (load+release the pointer); a non-null semTy marks an
-  // aggregate slot walked by emit_aggregate_arc_walk.
-  std::vector<std::tuple<std::string, ValueId, const ::bucle::sem::Type*>> toRelease;
-  for (const auto& [sym, slot] : C.slots) {
-    if (!sym || sym->kind != ::bucle::sem::SymbolKind::Variable) continue;
-    // A symbol backed by a BIR global (module/unit-level `var`, or a cross-unit
-    // import) has module lifetime: its ARC reference is released once by the
-    // owning unit's `<unit>_final`, never by a borrowing function's scope exit.
-    // Releasing it here would double-free an imported ARC global (5-11c String
-    // unit vars). Genuine local String slots are allocas, absent from symToGlobal.
-    if (C.symToGlobal.count(sym)) continue;
-    if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
-      toRelease.emplace_back(sym->name, slot, nullptr);
-    } else if (::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType)) {
-      // Record/Tuple/StaticArray locals owning ARC (DG-5-M / Stage E): destroy each
-      // ARC leaf at scope exit via the per-type witness (uniform release; the
-      // clone-aware copy-in balance is ensured at the aggregate's declaration + its
-      // value-copy sites). A top-level static array is released only when its
-      // per-type witness is defined — the language that emits the witness also
-      // zero-initialises the buffer (BUCHAR E1), so an unassigned element is a
-      // null-safe release; a language that does neither (no witness) keeps the
-      // pre-existing behaviour and is not released here (its elements may be
-      // uninitialised). Record/Tuple locals are always constructed, so their
-      // uniform-release fallback is safe without a witness.
-      if (sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray
-          || aggregate_witness_if_defined(C, sym->declaredType))
-        toRelease.emplace_back(sym->name, slot, sym->declaredType);
-    }
-  }
-  std::sort(toRelease.begin(), toRelease.end(),
-            [](const auto& a, const auto& b) {
-              return std::get<0>(a) < std::get<0>(b);
-            });
-  for (const auto& [name, slot, aggTy] : toRelease) {
-    if (!aggTy) {
-      C.B.arc_release(C.B.load_ty(strPtrTy, slot));
-    } else if (Function* w = aggregate_witness_if_defined(C, aggTy)) {
-      call_aggregate_witness(C, w, kWitnessDestroy, slot);
-    } else {
-      emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);   // uniform release
-    }
-  }
-}
+// emit_scope_releases (the ARC scope-exit release walk) is now a public op in
+// the enclosing named namespace, defined just below this anonymous block so it
+// can still reach the witness helpers above. See its definition after
+// `} // namespace`. It is declared in ops/lower_ops.hpp so language lowerers
+// (BUCHAR's own def-fn/program/return lowering) can invoke the same walk.
 
 static void lower_subroutine_body(
     LoweringContext& C,
@@ -832,7 +782,7 @@ static void lower_subroutine_body(
     if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
 
   if (!block_has_terminator(C.B.BB)) {
-    emit_string_scope_releases(C);
+    emit_scope_releases(C);
     if (C.resultSlot != kNoValue && retType &&
         retType->kind != ::bucle::sem::TypeKind::Void) {
       Type* rty = bir_type(C, retType);
@@ -858,6 +808,77 @@ static void lower_subroutine_body(
 // ============================================================
 // impl_* function bodies
 // ============================================================
+
+// Emit arc_release for every ARC-owning local slot in C.slots at scope exit.
+// Direct ARC-owning kinds (String/DynArray/List/HashSet — sem::helpers::
+// isArcOwning; non-owning View excluded) load+release the pointer; aggregates
+// that transitively own ARC (Record/Tuple/StaticArray with ARC leaves) destroy
+// each leaf via the per-type witness (or emit_aggregate_arc_walk when no witness
+// is defined). Releases are ordered alphabetically by symbol name so the BIR/IR
+// is byte-identical between dynamic and hardcoded modes.
+//
+// Released symbols:
+//   - Variables (ordinary locals), and
+//   - `own` (ParamMode::Copy) parameters — the callee owns its independent copy
+//     and must free it (5-12B Slice B). Borrow/ref/out parameters are NOT
+//     released: they alias the caller's storage (the function result slot is
+//     also excluded — its symbol has kind Function, not Variable).
+// A module/unit-global-backed symbol (symToGlobal) is skipped — its ARC
+// reference has module lifetime and is released once by `<unit>_final`; freeing
+// it here would double-free an imported ARC global (5-11c String unit vars).
+//
+// `skipReturned` (optional): the symbol whose value is being returned by
+// identity from the current `return <ident>` — ownership moves to the caller, so
+// that one slot is NOT released here (releasing it would hand the caller a freed
+// value). Every other transfer deep-clones/retains on read, so those slots stay
+// balanced and are released normally.
+void emit_scope_releases(LoweringContext& C,
+                         const ::bucle::sem::Symbol* skipReturned) {
+  auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+  // (name, slot, aggregate-sem-type-or-null): a null semTy marks a direct
+  // ARC-owning slot (load+release the pointer); a non-null semTy marks an
+  // aggregate slot walked by the per-type witness / emit_aggregate_arc_walk.
+  std::vector<std::tuple<std::string, ValueId, const ::bucle::sem::Type*>> toRelease;
+  for (const auto& [sym, slot] : C.slots) {
+    if (!sym) continue;
+    const bool isVariable = sym->kind == ::bucle::sem::SymbolKind::Variable;
+    const bool isOwnParam =
+        sym->kind == ::bucle::sem::SymbolKind::Parameter &&
+        sym->paramMode == ::bucle::sem::ParamMode::Copy;
+    if (!isVariable && !isOwnParam) continue;
+    if (sym == skipReturned) continue;   // moved to the caller — do not free here
+    if (C.symToGlobal.count(sym)) continue;
+    if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
+      toRelease.emplace_back(sym->name, slot, nullptr);
+    } else if (::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType)) {
+      // Record/Tuple/StaticArray owning ARC (DG-5-M / Stage E): destroy each ARC
+      // leaf via the per-type witness (uniform release; the clone-aware copy-in
+      // balance is ensured at the aggregate's declaration/copy sites). A top-level
+      // static array is released only when its per-type witness is defined — the
+      // language that emits the witness also zero-initialises the buffer (BUCHAR
+      // E1), so an unassigned element is a null-safe release; a language that does
+      // neither keeps the pre-existing behaviour (elements may be uninitialised).
+      // Record/Tuple slots are always constructed, so their uniform-release
+      // fallback is safe without a witness.
+      if (sym->declaredType->kind != ::bucle::sem::TypeKind::StaticArray
+          || aggregate_witness_if_defined(C, sym->declaredType))
+        toRelease.emplace_back(sym->name, slot, sym->declaredType);
+    }
+  }
+  std::sort(toRelease.begin(), toRelease.end(),
+            [](const auto& a, const auto& b) {
+              return std::get<0>(a) < std::get<0>(b);
+            });
+  for (const auto& [name, slot, aggTy] : toRelease) {
+    if (!aggTy) {
+      C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+    } else if (Function* w = aggregate_witness_if_defined(C, aggTy)) {
+      call_aggregate_witness(C, w, kWitnessDestroy, slot);
+    } else {
+      emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);   // uniform release
+    }
+  }
+}
 
 void impl_emit_const_cstr(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
@@ -3599,7 +3620,7 @@ void impl_lower_program(LoweringContext& C,
         (void)C.B.call(*fn, {}, C.B.typeVoid());
       }
     }
-    emit_string_scope_releases(C);
+    emit_scope_releases(C);
     C.B.ret_i32(C.B.const_i64(0));
   }
 }

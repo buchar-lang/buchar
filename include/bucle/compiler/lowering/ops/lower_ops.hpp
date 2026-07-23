@@ -132,6 +132,15 @@ void impl_lower_set_literal(LoweringContext& C,
 
 // ---- Statement opcodes ----
 
+// Emit arc_release for every ARC-owning local slot (and every `own`/Copy
+// parameter that owns ARC) in C.slots at the current insertion point — the
+// scope-exit release walk. Shared by the core program/subroutine lowering and by
+// language lowerers that own their function/return lowering (BUCHAR). Pass
+// `skipReturned` = the symbol being returned by identity from a `return <ident>`
+// so its slot is not freed (ownership moves to the caller); nullptr otherwise.
+void emit_scope_releases(LoweringContext& C,
+                         const ::bucle::sem::Symbol* skipReturned = nullptr);
+
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:

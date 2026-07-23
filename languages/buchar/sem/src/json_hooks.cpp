@@ -237,9 +237,16 @@ static ::bucle::sem::ParamMode buchar_def_param_mode(
 //                                                          param memcpy's the
 //                                                          borrowed source into a
 //                                                          fresh callee buffer)
-// Still deferred (rejected with a positioned SG1 diagnostic): ARC-owning
-// collections (`string`/`list`/`set`/`dynarray` — Slice C), inline aggregates
-// that transitively own ARC references (Slice B), and `view`.
+//   - `record`/`tuple`/`array` that transitively owns ARC — 5-12B Slice B: the
+//                                                          callee prologue makes
+//                                                          an independent copy via
+//                                                          the per-type ARC witness
+//                                                          (retain string / deep-
+//                                                          clone collection leaf)
+//                                                          and releases it at scope
+//                                                          exit.
+// Still deferred (rejected with a positioned SG1 diagnostic): top-level ARC-owning
+// collections (`string`/`list`/`set`/`dynarray` — Slice C) and `view`.
 static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return false;
@@ -254,8 +261,15 @@ static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
             // array quantity is pointer-backed — defer with the other aggregates.
             return t->arraySize <= 0;
         case K::Record: case K::Tuple: case K::StaticArray:
-            return !::bucle::sem::helpers::transitivelyOwnsArc(t);
+            // 5-12B Slice A: reference-count-free aggregates (by-value copy).
+            // 5-12B Slice B: aggregates that transitively own ARC (`string`/
+            // collection leaves) are also supported — the callee prologue makes
+            // an independent copy via the per-type ARC witness (retain a string
+            // leaf, deep-clone a collection leaf) and releases it at scope exit.
+            return true;
         default:
+            // Top-level ARC collections (`string`/`list`/`set`/`dynarray`) are
+            // Slice C; `view` is a non-owning alias (DG-5-12B-C). Still deferred.
             return false;
     }
 }

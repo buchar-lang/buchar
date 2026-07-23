@@ -1,0 +1,19 @@
+# 5-12B Slice B: `own` on a record that transitively owns ARC (a `string` leaf).
+# The callee prologue makes an independent copy via the per-type ARC witness
+# (retain the string leaf); mutating the copy never reaches the caller's record,
+# and the owned copy is released at scope exit with no leak or double-free.
+type R = record:
+    name: string;
+    tag: int;
+::
+
+def clobber(own r: R) -> string:
+    r.name = "changed";
+    r.tag = 99;
+    return r.name;
+::
+
+var a: R = R(name="alice", tag=1);
+print(clobber(a));      # changed  — the callee mutates its own copy
+print(a.name);          # alice    — caller's record is independent
+print(a.tag);           # 1
