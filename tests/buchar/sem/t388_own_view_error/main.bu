@@ -1,0 +1,10 @@
+# 5-12B: `own` is now supported for fixed strings, scalar value types,
+# records/tuples/arrays (Slice A/B), and top-level ARC collections
+# (string/list/set/dynarray — Slice C). The one remaining rejected type is `view`:
+# a view is a non-owning alias, so an independent `own` copy is meaningless
+# (DG-5-12B-C, positioned SG1).
+def f(own v: view[int]) -> int:
+    return 0;
+::
+
+print(1);

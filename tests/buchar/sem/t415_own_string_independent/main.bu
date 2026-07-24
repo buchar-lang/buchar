@@ -1,0 +1,11 @@
+# 5-12B Slice C: an `own string` parameter is an independent value (an immutable
+# string is shared by retain); reassigning the copy never touches the caller's
+# binding.
+def clobber(own s: string) -> string:
+    s = "changed";
+    return s;
+::
+
+var name: string = "alice";
+print(clobber(name));   # changed  — the copy was reassigned
+print(name);            # alice    — caller's string is unchanged

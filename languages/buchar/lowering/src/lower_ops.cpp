@@ -260,6 +260,27 @@ static void aggregate_arc_op(Context& C, ValueId addr,
   dynarray_rt_call(C, wn, C.B.typeVoid(), {i64Ty, ptrTy}, {C.B.const_i64(op), addr});
 }
 
+// 5-12B Slice C: produce an independently-owned copy of a *top-level* ARC heap
+// collection value `v` (an `i8*` pointer) — used for the `own` collection-param
+// prologue clone-in. A `string` is immutable, so a retain yields an independent
+// value (mirrors the `var s = borrowedString` decl-init); a `list`/`set`/
+// `dynarray` deep-clones via its Tier-B clone fn. The caller's collection is left
+// untouched and the returned pointer is released at callee scope exit. Returns `v`
+// unchanged for a non-collection type (caller guards with isArcOwning).
+static ValueId clone_own_collection(Context& C, const ::bucle::sem::Type* t,
+                                    ValueId v) {
+  using K = ::bucle::sem::TypeKind;
+  if (!t || v == kNoValue) return v;
+  auto* p = C.B.typePtr(C.B.typeI8());
+  switch (t->kind) {
+    case K::String:   return C.B.arc_retain(v);
+    case K::List:     return dynarray_rt_call(C, "buchar_list_clone",     p, {p}, {v});
+    case K::HashSet:  return dynarray_rt_call(C, "buchar_set_clone",      p, {p}, {v});
+    case K::DynArray: return dynarray_rt_call(C, "buchar_dynarray_clone", p, {p}, {v});
+    default:          return v;
+  }
+}
+
 // B3b (borrowed→owned copy-in): whether an initializer expression is a BORROWED
 // lvalue (an identifier bound to a Variable, a member access `r.field`, or a
 // subscript `a[i]`) — read into an owning variable, an ARC value there needs a
@@ -1634,20 +1655,31 @@ void impl_buchar_lower_def_fn(
       }
       continue;
     }
+    const auto* gsym = params[i].sym;
+    const bool gOwn = gsym && gsym->paramMode == ::bucle::sem::ParamMode::Copy;
+    // 5-12B Slice C: an `own` *top-level* ARC heap collection param
+    // (`string`/`list`/`set`/`dynarray`) is passed as a borrowed pointer; clone it
+    // into an owned value so mutating the parameter never reaches the caller. The
+    // owned pointer is stored into the slot and released at scope exit (own-mode
+    // `isArcOwning` param in emit_scope_releases).
+    ValueId storeV = argV;
+    if (gOwn && ::bucle::sem::helpers::isArcOwning(gsym->declaredType))
+      storeV = clone_own_collection(C, gsym->declaredType, argV);
     ValueId pSlot = C.B.alloca_ty(pt);
-    C.B.store_ty(pt, pSlot, argV);
-    if (params[i].sym) C.slots[params[i].sym] = pSlot;
+    C.B.store_ty(pt, pSlot, storeV);
+    if (gsym) C.slots[gsym] = pSlot;
     // 5-12B Slice B: an `own` Record/Tuple param that transitively owns ARC is
     // passed by value (leaf references shared with the caller). Copy the leaves in
     // (retain string / deep-clone collection) via the per-type witness so the
     // callee owns an independent aggregate; emit_scope_releases destroys it at
     // scope exit (own-mode predicate), balancing the copy-in. A default (borrow)
     // param is left sharing the caller's leaves and is not released — no copy-in
-    // here. No-op for a POD aggregate (empty witness).
-    if (params[i].sym &&
-        params[i].sym->paramMode == ::bucle::sem::ParamMode::Copy &&
-        ::bucle::sem::helpers::transitivelyOwnsArc(params[i].sym->declaredType))
-      aggregate_arc_op(C, pSlot, params[i].sym->declaredType, /*copy-in=*/0);
+    // here. No-op for a POD aggregate (empty witness). A *top-level* collection is
+    // excluded here (isArcOwning) — it was cloned above, not witness-copied.
+    if (gOwn &&
+        ::bucle::sem::helpers::transitivelyOwnsArc(gsym->declaredType) &&
+        !::bucle::sem::helpers::isArcOwning(gsym->declaredType))
+      aggregate_arc_op(C, pSlot, gsym->declaredType, /*copy-in=*/0);
   }
 
   // Lower body

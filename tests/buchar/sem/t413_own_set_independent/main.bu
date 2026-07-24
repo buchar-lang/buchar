@@ -1,0 +1,11 @@
+# 5-12B Slice C: an `own set[T]` parameter is an independent deep clone; adding to
+# the copy does not change the caller's set.
+def grow(own s: set[int]) -> int:
+    s.add(99);
+    return s.len;
+::
+
+var ss: set[int];
+ss.add(1); ss.add(2);
+print(grow(ss));    # 3    — the copy gained an element
+print(ss.len);      # 2    — caller's set is independent

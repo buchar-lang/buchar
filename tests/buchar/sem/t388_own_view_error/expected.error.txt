@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t388_own_view_error\main.bu:6:11: error: an 'own' parameter 'v' is not allowed for a 'view': a view is a non-owning alias; take 'own' of its backing collection
+def f(own v: view[int]) -> int:
+----------^

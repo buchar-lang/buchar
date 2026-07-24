@@ -1,0 +1,12 @@
+# 5-12B Slice C: an `own dynarray[T,n]` parameter is a deep clone; mutating an
+# element of the copy leaves the caller's dynarray unchanged.
+def bump(own d: dynarray[int, 3]) -> int:
+    d[0] = 100;
+    return d[0];
+::
+
+var da: dynarray[int, 3];
+da[0] = 1; da[1] = 2; da[2] = 3;
+print(bump(da));    # 100  — the copy's element was replaced
+print(da[0]);       # 1    — caller's dynarray is independent
+print(da[2]);       # 3

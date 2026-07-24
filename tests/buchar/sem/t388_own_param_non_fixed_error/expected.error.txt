@@ -1,5 +1,0 @@
-Bucle - BUCLE's Unified Chassis for Language Engineering
-Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t388_own_param_non_fixed_error\main.bu:5:11: error: an 'own' parameter 'l' is not yet supported for type 'list<int>'
-def f(own l: list[int]) -> int:
-----------^

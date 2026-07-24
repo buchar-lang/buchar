@@ -1,0 +1,14 @@
+# 5-12B Slice C: an `own list[T]` parameter is a deep clone of the argument. The
+# callee appends to its copy; the caller's list keeps its original length. The
+# clone is released at scope exit (no leak, no double-free).
+def grow(own l: list[int]) -> int:
+    l.append(99);
+    l.append(88);
+    return l.len;
+::
+
+var xs: list[int];
+xs.append(1); xs.append(2); xs.append(3);
+print(grow(xs));    # 5    — the copy gained two elements
+print(xs.len);      # 3    — caller's list is an independent clone
+print(xs[0]);       # 1

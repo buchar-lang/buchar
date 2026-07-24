@@ -245,8 +245,14 @@ static ::bucle::sem::ParamMode buchar_def_param_mode(
 //                                                          clone collection leaf)
 //                                                          and releases it at scope
 //                                                          exit.
-// Still deferred (rejected with a positioned SG1 diagnostic): top-level ARC-owning
-// collections (`string`/`list`/`set`/`dynarray` — Slice C) and `view`.
+//   - top-level ARC heap collections (`string`/`list`/`set`/`dynarray`) — 5-12B
+//                                                          Slice C: the callee
+//                                                          prologue clones the
+//                                                          whole collection into an
+//                                                          owned pointer, released
+//                                                          at scope exit.
+// Rejected with a positioned SG1 diagnostic: `view` — a non-owning alias, so an
+// independent copy is meaningless (DG-5-12B-C).
 static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return false;
@@ -267,9 +273,15 @@ static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
             // an independent copy via the per-type ARC witness (retain a string
             // leaf, deep-clone a collection leaf) and releases it at scope exit.
             return true;
+        case K::String: case K::List: case K::HashSet: case K::DynArray:
+            // 5-12B Slice C: top-level ARC heap collections. The callee prologue
+            // clones the whole borrowed collection (retain a `string`, deep-clone
+            // a `list`/`set`/`dynarray`) into an owned pointer and releases it at
+            // scope exit (own-mode `isArcOwning` param in emit_scope_releases).
+            return true;
         default:
-            // Top-level ARC collections (`string`/`list`/`set`/`dynarray`) are
-            // Slice C; `view` is a non-owning alias (DG-5-12B-C). Still deferred.
+            // `view` is a non-owning alias (DG-5-12B-C) — rejected with a targeted
+            // diagnostic in hook_buchar_propagate_name_type.
             return false;
     }
 }
@@ -369,19 +381,24 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         }
     }
     // 5-12 / 5-12B: the `own` mode is implemented for fixed strings, scalar value
-    // types, and reference-count-free `record`/`tuple` parameters
-    // (buchar_own_param_type_supported). Reject any other declared type with a
-    // positioned SG1 diagnostic rather than silently mis-lowering — ARC-owning
-    // collections, ARC-leaf aggregates, static arrays, and `view` are still
-    // deferred.
+    // types, `record`/`tuple`/`array` (Slice A/B), and top-level ARC heap
+    // collections (Slice C) — see buchar_own_param_type_supported. The only
+    // rejected type is `view` (a non-owning alias — an independent copy is
+    // meaningless); give it a targeted diagnostic rather than the generic one.
     if (buchar_def_param_mode(s.currentNode) == ::bucle::sem::ParamMode::Copy
         && !buchar_own_param_type_supported(t)) {
         std::string nm;
         if (nameNode) nameNode->getField("name", nm);
-        ::bucle::sem::helpers::addDiagnostic(s.sem,
-            nameNode ? nameNode : s.currentNode,
-            "an 'own' parameter '" + nm + "' is not yet supported for type '"
-            + t->name + "'");
+        if (t->kind == ::bucle::sem::TypeKind::View)
+            ::bucle::sem::helpers::addDiagnostic(s.sem,
+                nameNode ? nameNode : s.currentNode,
+                "an 'own' parameter '" + nm + "' is not allowed for a 'view': a "
+                "view is a non-owning alias; take 'own' of its backing collection");
+        else
+            ::bucle::sem::helpers::addDiagnostic(s.sem,
+                nameNode ? nameNode : s.currentNode,
+                "an 'own' parameter '" + nm + "' is not yet supported for type '"
+                + t->name + "'");
     }
     s.sem.resolvedType[s.currentNode] = t;
     s.sem.resolvedType[nameNode]       = t;
