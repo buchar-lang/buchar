@@ -1,0 +1,28 @@
+# 5-12B/ARC-RESIDUALS Part B: returning a borrow (default-mode) parameter by
+# identity hands the caller an independently-owned copy, so the caller's argument
+# is not aliased and is not double-freed at scope exit. Covers a direct-ARC
+# `string` and an ARC-leaf aggregate (a record with `string` + `list` leaves).
+type R = record:
+    name: string;
+    tags: list[int];
+::
+
+def echo(s: string) -> string:
+    return s;
+::
+
+def dup(r: R) -> R:
+    return r;
+::
+
+var who: string = "alice";
+var got: string = echo(who);
+print(got);            # alice
+print(who);            # alice   — caller's string intact
+
+var orig: R = R(name="bob", tags=list[int](1, 2, 3));
+var copy: R = dup(orig);
+print(copy.name);      # bob
+print(copy.tags.len);  # 3
+print(orig.name);      # bob     — caller's record intact
+print(orig.tags.len);  # 3       — caller's list not freed

@@ -281,6 +281,26 @@ static ValueId clone_own_collection(Context& C, const ::bucle::sem::Type* t,
   }
 }
 
+// 5-12B/ARC-RESIDUALS Part B: give the caller an independently-owned copy of a
+// *borrowed* return value `v` of ARC-owning type `rt` (value semantics). Used when
+// `return`ing a borrowed sub-object (`r.field`, `a[i]`) or a borrow/ref parameter
+// by identity: the caller receives an owned value that the scope-exit release of
+// the borrowed source cannot free or alias. A top-level collection retains a
+// `string` / deep-clones a `list`/`set`/`dynarray`; an ARC-leaf aggregate deep-
+// copies its leaves in place through a temp via the per-type witness (op 0). An
+// owned rvalue (call/literal/constructor) and a moved local never reach here.
+static ValueId owned_copy_of_return(Context& C, ValueId v,
+                                    const ::bucle::sem::Type* rt) {
+  if (v == kNoValue || !rt) return v;
+  if (::bucle::sem::helpers::isArcOwning(rt))
+    return clone_own_collection(C, rt, v);          // string retain / collection clone
+  auto* birTy = sem_to_bir(C, rt);
+  ValueId tmp = C.B.alloca_ty(birTy);
+  C.B.store_ty(birTy, tmp, v);
+  aggregate_arc_op(C, tmp, rt, /*copy-in=*/0);       // deep-copy the ARC leaves in place
+  return C.B.load_ty(birTy, tmp);
+}
+
 // B3b (borrowed→owned copy-in): whether an initializer expression is a BORROWED
 // lvalue (an identifier bound to a Variable, a member access `r.field`, or a
 // subscript `a[i]`) — read into an owning variable, an ARC value there needs a
@@ -1761,15 +1781,17 @@ void impl_buchar_lower_return(
   if (retVal == kNoValue) { ::bucle::lower::ops::emit_scope_releases(C, nullptr);
                             C.B.ret_void(); return; }
 
-  // 5-12B Slice B0 — ownership of an ARC-owning return value across scope-exit
-  // release. Determine what to skip / retain so the caller receives exactly one
-  // owning reference and no local is double-freed:
-  //   • owned rvalue (call / literal / constructor): the value is fresh (+1) and
-  //     is not in C.slots, so releasing every local is safe — no skip, no retain.
+  // 5-12B Slice B0 / ARC-RESIDUALS Part B — ownership of an ARC-owning return value
+  // across the scope-exit release, so the caller receives exactly one owning
+  // reference and nothing is double-freed or left dangling:
+  //   • owned rvalue (call / literal / constructor): fresh (+1) and not in
+  //     C.slots, so releasing every local is safe — no skip, no copy.
   //   • bare identifier bound to an owned local (Variable / `own` param): MOVE —
   //     skip that slot's release so its owning reference transfers to the caller.
-  //   • borrowed sub-object (`r.field`, `a[i]`): the container is released below,
-  //     so RETAIN the value first (direct-ARC), giving the caller its own +1.
+  //   • borrowed value (sub-object `r.field`/`a[i]`, a module-global var, or a
+  //     borrow/ref parameter by identity): the source is released (or belongs to
+  //     the caller), so hand the caller an independently-owned COPY. Covers direct
+  //     ARC and ARC-leaf aggregates alike (owned_copy_of_return).
   const ::bucle::sem::Symbol* moveSym = nullptr;
   if (C.resultType &&
       (::bucle::sem::helpers::isArcOwning(C.resultType) ||
@@ -1789,14 +1811,18 @@ void impl_buchar_lower_return(
         (retSym->kind == ::bucle::sem::SymbolKind::Variable ||
          (retSym->kind == ::bucle::sem::SymbolKind::Parameter &&
           retSym->paramMode == ::bucle::sem::ParamMode::Copy));
-    if (isMovableLocal) {
+    // Borrowed: a sub-object, or an identifier resolving to a variable/parameter
+    // we are not moving (a module-global var, or a borrow/ref parameter — an owned
+    // local/`own` param is caught by isMovableLocal above; an owned rvalue resolves
+    // to no such symbol).
+    const bool isBorrowed =
+        isSubObject ||
+        (retSym && (retSym->kind == ::bucle::sem::SymbolKind::Variable ||
+                    retSym->kind == ::bucle::sem::SymbolKind::Parameter));
+    if (isMovableLocal)
       moveSym = retSym;                       // transfer ownership to the caller
-    } else if (isSubObject && ::bucle::sem::helpers::isArcOwning(C.resultType)) {
-      retVal = C.B.arc_retain(retVal);        // borrowed leaf → give the caller a +1
-    }
-    // Residual: a borrowed *aggregate* sub-object return, or returning a borrow
-    // parameter by identity, would need a witness-level retain — untested and
-    // deferred (see 5-12B residuals).
+    else if (isBorrowed)
+      retVal = owned_copy_of_return(C, retVal, C.resultType);   // give the caller an owned copy
   }
   ::bucle::lower::ops::emit_scope_releases(C, moveSym);
 

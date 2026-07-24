@@ -1,0 +1,16 @@
+# 5-12B/ARC-RESIDUALS Part B: returning a borrowed sub-object (`r.tags`, a record's
+# `list` field) deep-clones it, so mutating the returned collection leaves the
+# owner's field unchanged and nothing is double-freed.
+type R = record:
+    tags: list[int];
+::
+
+def gettags(r: R) -> list[int]:
+    return r.tags;
+::
+
+var orig: R = R(tags=list[int](1, 2, 3));
+var t: list[int] = gettags(orig);
+t.append(99);          # mutate the returned copy
+print(t.len);          # 4
+print(orig.tags.len);  # 3   — owner's field is an independent clone

@@ -12,6 +12,17 @@
 namespace bucle::runtime {
 namespace {
 
+// 5-12B/ARC-RESIDUALS Part A: make a per-type ARC type-id cache shared across all
+// separately-compiled modules (LinkOnceODR + COMDAT), like `bucle_arc_registry`
+// itself. The linker folds every module's copy into one instance, so the first
+// module to construct the type registers it (into the shared registry) and every
+// other module's `<type>_init` sees the non-zero cached id and skips — each ARC
+// type consumes exactly one registry slot regardless of how many modules use it.
+static void makeSharedTypeIdCache(llvm::Module& M, llvm::GlobalVariable* G) {
+  G->setLinkage(llvm::GlobalValue::LinkOnceODRLinkage);
+  G->setComdat(M.getOrInsertComdat(G->getName()));   // COFF requires the COMDAT
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // BucharString struct: { i64 len, i64 cap, i8* data }
 // Same layout as PascalString; defined independently per LA1/LA4.
@@ -32,8 +43,11 @@ static llvm::Function* getOrCreateBucharStringAlloc(llvm::Module& M, llvm::LLVMC
 static llvm::GlobalVariable* getOrCreateBucharStringTypeId(llvm::Module& M, llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("kBucharStringTypeId")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 0), "kBucharStringTypeId");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0), "kBucharStringTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateBucharStringDesc(llvm::Module& M, llvm::LLVMContext& C) {
@@ -1199,9 +1213,12 @@ static llvm::GlobalVariable* getOrCreateBucharDynArrayTypeId(llvm::Module& M,
                                                              llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("kBucharDynArrayTypeId")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 0),
-                                  "kBucharDynArrayTypeId");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0),
+                                     "kBucharDynArrayTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateBucharDynArrayDesc(llvm::Module& M,
@@ -2150,9 +2167,12 @@ static llvm::GlobalVariable* getOrCreateBucharListTypeId(llvm::Module& M,
                                                          llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("kBucharListTypeId")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 0),
-                                  "kBucharListTypeId");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0),
+                                     "kBucharListTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateBucharListDesc(llvm::Module& M,
@@ -2803,8 +2823,11 @@ static llvm::GlobalVariable* getOrCreateBucharSetTypeId(llvm::Module& M,
                                                         llvm::LLVMContext& C) {
   if (auto* G = M.getNamedGlobal("kBucharSetTypeId")) return G;
   auto* i32Ty = llvm::Type::getInt32Ty(C);
-  return new llvm::GlobalVariable(M, i32Ty, false, llvm::GlobalValue::InternalLinkage,
-                                  llvm::ConstantInt::get(i32Ty, 0), "kBucharSetTypeId");
+  auto* G = new llvm::GlobalVariable(M, i32Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i32Ty, 0), "kBucharSetTypeId");
+  makeSharedTypeIdCache(M, G);
+  return G;
 }
 
 static llvm::GlobalVariable* getOrCreateBucharSetDesc(llvm::Module& M,
