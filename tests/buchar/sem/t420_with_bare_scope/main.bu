@@ -1,0 +1,11 @@
+# 5-7: the binding list is optional — a bare `with:` is a plain nested scope. A
+# local declared inside it is block-local and does not leak past `::`.
+var x: int = 7;
+
+with:
+    print(x);          # 7
+    var y: int = x + 1;
+    print(y);          # 8
+::
+
+print(x);              # 7

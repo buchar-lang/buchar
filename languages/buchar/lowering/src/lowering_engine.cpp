@@ -130,6 +130,7 @@ public:
     if (node_type_matches(node,"UsingDeclASTNode")) { exec_UsingDeclASTNode(node); return; }
     if (node_type_matches(node,"RulesDeclASTNode")) { exec_RulesDeclASTNode(node); return; }
     if (node_type_matches(node,"LoopControlASTNode")) { exec_LoopControlASTNode(node); return; }
+    if (node_type_matches(node,"WithASTNode")) { exec_WithASTNode(node); return; }
     if (node_type_matches(node,"DimDeclASTNode")) { exec_DimDeclASTNode(node); return; }
     if (node_type_matches(node,"UsesDeclarationASTNode")) { exec_UsesDeclarationASTNode(node); return; }
     if (node_type_matches(node,"ConversionRuleASTNode")) { exec_ConversionRuleASTNode(node); return; }
@@ -217,6 +218,10 @@ public:
 
   void exec_BoolLiteralASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::lower::ops::impl_emit_const_i1(C_, node, "text", false);
+  }
+
+  void exec_WithASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_with(C_, node, "BINDINGS", "BODY");
   }
 
   void exec_ListTypeASTNode(const ::bucle::ast::BaseASTNode& node) {

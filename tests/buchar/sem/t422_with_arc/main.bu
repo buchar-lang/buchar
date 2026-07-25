@@ -1,0 +1,11 @@
+# 5-7: an ARC-owning binding (`string`) round-trips inside the block and is
+# released at scope exit (function-level release) with no leak or double-free.
+def make() -> string:
+    return "made";
+::
+
+with s := make():
+    print(s);          # made
+::
+
+print("after");        # after

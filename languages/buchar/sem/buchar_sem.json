@@ -820,6 +820,48 @@
               }
             }
           ]
+        },
+        {
+          "name": "with_block_scope",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "WithASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                },
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Block"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                },
+                "target": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ]
         }
       ]
     },

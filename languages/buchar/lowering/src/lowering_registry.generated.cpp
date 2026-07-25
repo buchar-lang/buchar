@@ -38,6 +38,7 @@ void registerBucharLoweringExtensions() {
       },
       {
         "buchar_lower_using",
+        "buchar_lower_with",
         "buchar_lower_rebase",
         "buchar_lower_show",
         "buchar_lower_program",

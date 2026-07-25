@@ -19,6 +19,10 @@
       "kind": "stmt"
     },
     {
+      "name": "buchar_lower_with",
+      "kind": "stmt"
+    },
+    {
       "name": "buchar_lower_rebase",
       "kind": "stmt"
     },
@@ -592,6 +596,18 @@
         {
           "op": "buchar_lower_using",
           "args": {
+            "bodyField": "BODY"
+          }
+        }
+      ]
+    },
+    "WithASTNode": {
+      "mode": "stmt",
+      "steps": [
+        {
+          "op": "buchar_lower_with",
+          "args": {
+            "bindingsField": "BINDINGS",
             "bodyField": "BODY"
           }
         }

@@ -100,6 +100,13 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
+  if (opName == "buchar_lower_with") {
+    ops::impl_buchar_lower_with(C, node,
+        args.value("bindingsField", "BINDINGS"),
+        args.value("bodyField",     "BODY"));
+    return true;
+  }
+
   if (opName == "buchar_lower_for_in") {
     ops::impl_buchar_lower_for_in(C, node,
         args.value("varField", "NAME"),

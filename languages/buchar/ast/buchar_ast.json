@@ -641,9 +641,8 @@
         {
           "name": "WithASTNode",
           "fields": [
-            { "name": "name",  "kind": "scalar", "type": "string" },
-            { "name": "VALUE", "kind": "child" },
-            { "name": "BODY",  "kind": "child" }
+            { "name": "BINDINGS", "kind": "child" },
+            { "name": "BODY",     "kind": "child" }
           ]
         },
         {

@@ -1,0 +1,6 @@
+# 5-7: a `with` binding is visible only inside the block. Using it after `::` is
+# an unknown-identifier error (proves block-only visibility).
+with a := 5:
+    print(a);
+::
+print(a);

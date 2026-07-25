@@ -85,16 +85,14 @@ public:
 };
 
 class WithASTNode : public ::bucle::ast::ReflectableASTNode<WithASTNode> {
-    std::string name;
-    std::unique_ptr<::bucle::ast::BaseASTNode> VALUE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> BINDINGS;
     std::unique_ptr<::bucle::ast::BaseASTNode> BODY;
 public:
-    WithASTNode() : name(""), VALUE(nullptr), BODY(nullptr) {}
-    WithASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
+    WithASTNode() : BINDINGS(nullptr), BODY(nullptr) {}
+    WithASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BINDINGS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
-    const std::string& get_name() const noexcept { return name; }
-    const ::bucle::ast::BaseASTNode* get_VALUE() const noexcept { return VALUE.get(); }
+    const ::bucle::ast::BaseASTNode* get_BINDINGS() const noexcept { return BINDINGS.get(); }
     const ::bucle::ast::BaseASTNode* get_BODY() const noexcept { return BODY.get(); }
 
     BUCHAR_ACCEPT()

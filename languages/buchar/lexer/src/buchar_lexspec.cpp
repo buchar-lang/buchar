@@ -241,6 +241,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_WITH; d.name="TOK_WITH"; d.spelling="with";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_RULE; d.name="TOK_RULE"; d.spelling="rule";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

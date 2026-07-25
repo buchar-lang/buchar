@@ -262,39 +262,20 @@ void ForASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>
 
 }
 
-WithASTNode::WithASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
-    : name(name), VALUE(std::move(VALUE)), BODY(std::move(BODY)) {}
+WithASTNode::WithASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BINDINGS, std::unique_ptr<::bucle::ast::BaseASTNode> BODY)
+    : BINDINGS(std::move(BINDINGS)), BODY(std::move(BODY)) {}
 
 void WithASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "name",
-        [](void* obj, const std::string& txt) {
-            static_cast<WithASTNode*>(obj)->name = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<WithASTNode*>(obj)->name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<WithASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<WithASTNode*>(obj)->name;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-    _fields.push_back({
-        "VALUE",
+        "BINDINGS",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<WithASTNode*>(obj)->VALUE;
+            auto& fieldPtr = static_cast<WithASTNode*>(obj)->BINDINGS;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<WithASTNode*>(obj)->VALUE;
+            auto& fieldPtr = static_cast<WithASTNode*>(obj)->BINDINGS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;

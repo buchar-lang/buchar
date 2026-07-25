@@ -630,6 +630,83 @@
     '::'
     ;
 
+// ── with statement (5-7) ─────────────────────────────────────────────────────
+// with [name := expr [, name := expr]*]:
+//     body
+// ::
+// Opens a fresh block scope. The binding list is optional (a bare `with:` is a
+// plain nested scope) and may hold several comma-separated immutable bindings.
+// Each `name := expr` is modelled by REUSING LetValueDeclASTNode (a with-binding
+// IS an immutable `let`): decl-collection, type inference, immutability, and
+// value-decl lowering all fire through the existing let machinery. The bindings
+// are a SequenceItemASTNode chain on BINDINGS (mirrors <for_index_list>).
+
+<with_stmt> =
+    'with' : {
+            CREATE RA WithASTNode;
+            PUSH RA
+        }
+    <with_binding_list_opt>
+    ':' <stmt_list> '::' : {
+            POP RA;                    // RA = body (StmtItemASTNode head)
+            POP RB;                    // RB = WithASTNode
+            SETNODEB BODY RA;
+            PUSH RB
+        }
+    ;
+
+// A single binding `name := expr` → LetValueDeclASTNode(NAME, VALUE), identical
+// to the <let_decl_fork> ':=' alternative (so declare_let_value + let_value_decl
+// type hooks apply unchanged).
+<with_binding> =
+    <ident> ':=' : {
+            POP RA;                    // RA = IdentifierASTNode (binding name)
+            CREATE RB LetValueDeclASTNode;
+            SETNODEB NAME RA;
+            PUSH RB
+        }
+    cut
+    <expr> : {
+            POP RA;                    // RA = value expression
+            POP RB;                    // RB = LetValueDeclASTNode
+            SETNODEB VALUE RA;
+            PUSH RB
+        }
+    ;
+
+// Optional comma-separated binding list. WithASTNode is already on the stack;
+// BINDINGS is wired directly onto it when non-empty. LL(1)-clean: FIRST(binding)
+// is <ident>, disjoint from the terminator ':'.
+<with_binding_list_opt> =
+    <with_binding> : {
+            POP RA;                    // RA = first LetValueDeclASTNode
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP                        // [WithASTNode, head, tail=head]
+        }
+    [ ',' <with_binding> : {
+            POP RA;                    // RA = new LetValueDeclASTNode
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            POP RB;                    // RB = current tail
+            POP RC;                    // RC = head
+            SETNODEB NEXT RD;          // tail.NEXT = new item
+            PUSH RC;
+            PUSH RD                    // [WithASTNode, head, new_tail]
+        }
+    ]* : {
+            POP RB;                    // drop tail
+            POP RA;                    // RA = BINDINGS head
+            POP RC;                    // RC = WithASTNode
+            SETNODEC BINDINGS RA;
+            PUSH RC
+        }
+    ,
+    empty : {                          // bare scope; BINDINGS stays null
+        }
+    ;
+
 // ── Statement dispatch ────────────────────────────────────────────────────────
 
 // Block (control-flow / scope) statements self-terminate with their own '.'.
@@ -644,6 +721,7 @@
     , <rebase_stmt>
     , <show_stmt>
     , <match_stmt>
+    , <with_stmt>
     ;
 
 // Simple (non-block) statements carry NO trailing ';'. The ';' is owned by the

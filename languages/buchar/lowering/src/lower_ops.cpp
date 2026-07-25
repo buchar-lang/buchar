@@ -3632,6 +3632,28 @@ void impl_buchar_lower_using(
   if (body && C.lowerStmtCallback) C.lowerStmtCallback(body);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_with  (5-7 — `with [bindings]:` scope binding)
+// ─────────────────────────────────────────────────────────────────────────────
+// The `with` block opens a fresh sem Block scope (with_block_scope rule). Each
+// binding in the BINDINGS chain is a reused LetValueDeclASTNode, so lowering it
+// through the ordinary statement callback runs impl_buchar_lower_value_decl —
+// hoisted slot + initializer + element-ARC witness — exactly like a `let`. After
+// the bindings are materialized we lower the body. ARC-owning bindings are freed
+// by the function-level emit_scope_releases (like every other local); block-
+// granularity release is a deferred follow-up (see docs/todo.md 5-7).
+void impl_buchar_lower_with(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bindingsField,
+    const std::string& bodyField) {
+  if (!C.lowerStmtCallback) return;
+  for (const auto* binding : collect_sequence_items(child_field(node, bindingsField)))
+    if (binding) C.lowerStmtCallback(binding);
+  const auto* body = child_field(node, bodyField);
+  if (body) C.lowerStmtCallback(body);
+}
+
 // B3b Stage A: mark a dynarray/list whose element is a string-leaf inline
 // aggregate (tuple/record/static-array owning `string`) with its per-type
 // element-ARC witness. The witness is emitted on demand by the core Tier-A helper

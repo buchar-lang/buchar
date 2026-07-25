@@ -194,6 +194,9 @@ private:
   int parse_else_body_opt();
   int parse_else_opt();
   int parse_match_stmt();
+  int parse_with_stmt();
+  int parse_with_binding_list_opt();
+  int parse_with_binding();
   int parse_block_stmt();
   int parse_using_decl();
   int parse_simple_stmt();

@@ -90,6 +90,14 @@ void impl_buchar_lower_using(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& bodyField);
 
+// Lower WithASTNode (5-7): lower each reused-LetValueDeclASTNode binding in
+// BINDINGS, then BODY. The block scope is created in sem (with_block_scope).
+void impl_buchar_lower_with(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& bindingsField,
+    const std::string& bodyField);
+
 // Lower RebaseDeclASTNode: shadow variables, BODY, restore.
 void impl_buchar_lower_rebase(
     Context& C,

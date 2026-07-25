@@ -155,6 +155,12 @@ static bool buchar_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: with_block_scope
+  if (nmatch(node, "WithASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   return true;
 }
 

@@ -1,0 +1,11 @@
+# 5-7: `with name := expr:` opens a block scope with a single immutable binding.
+# The binding is visible in the body alongside the enclosing scope; after `::`
+# only the enclosing scope remains.
+var x: int = 10;
+
+with a := 5:
+    print(a);          # 5
+    print(x + a);      # 15
+::
+
+print(x);              # 10

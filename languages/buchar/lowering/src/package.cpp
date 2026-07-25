@@ -214,6 +214,18 @@ namespace {
   }
   {
     ::bucle::lower::LoweringNodeHook hook;
+    hook.mode = "stmt";
+    hook.hook = "";
+    {
+      ::bucle::lower::LoweringInstruction step;
+      step.op = "buchar_lower_with";
+      step.args = ::nlohmann::json::parse("{\"bindingsField\":\"BINDINGS\",\"bodyField\":\"BODY\"}");
+      hook.steps.push_back(std::move(step));
+    }
+    package.nodeHooks["WithASTNode"] = std::move(hook);
+  }
+  {
+    ::bucle::lower::LoweringNodeHook hook;
     hook.mode = "expr";
     hook.hook = "";
     {
