@@ -631,11 +631,11 @@
     ;
 
 // ── with statement (5-7) ─────────────────────────────────────────────────────
-// with [name := expr [, name := expr]*]:
+// with [name := expr [; name := expr]*]:
 //     body
 // ::
 // Opens a fresh block scope. The binding list is optional (a bare `with:` is a
-// plain nested scope) and may hold several comma-separated immutable bindings.
+// plain nested scope) and may hold several ';'-separated immutable bindings.
 // Each `name := expr` is modelled by REUSING LetValueDeclASTNode (a with-binding
 // IS an immutable `let`): decl-collection, type inference, immutability, and
 // value-decl lowering all fire through the existing let machinery. The bindings
@@ -674,9 +674,12 @@
         }
     ;
 
-// Optional comma-separated binding list. WithASTNode is already on the stack;
+// Optional semicolon-separated binding list. WithASTNode is already on the stack;
 // BINDINGS is wired directly onto it when non-empty. LL(1)-clean: FIRST(binding)
-// is <ident>, disjoint from the terminator ':'.
+// is <ident>, disjoint from the terminator ':'. The separator is ';' (not ',')
+// because the bindings are SEQUENTIAL — a later binding sees the earlier ones —
+// which is BUCHAR's sequential-composition role for ';' (and each binding is a
+// reused `let` statement); ',' is reserved for co-equal/parallel item lists.
 <with_binding_list_opt> =
     <with_binding> : {
             POP RA;                    // RA = first LetValueDeclASTNode
@@ -685,7 +688,7 @@
             PUSH RB;
             DUP                        // [WithASTNode, head, tail=head]
         }
-    [ ',' <with_binding> : {
+    [ ';' <with_binding> : {
             POP RA;                    // RA = new LetValueDeclASTNode
             CREATE RD SequenceItemASTNode;
             SETNODED ITEM RA;

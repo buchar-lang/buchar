@@ -5,11 +5,13 @@
 **Commit:** (pending, 2026-07-25)
 
 Introduces the `with` scoped-binding block: `with` opens a fresh block scope; the
-binding list is **optional and may hold several comma-separated bindings**, each an
-immutable `name := expr` visible only inside the block (closed by `::`).
+binding list is **optional and may hold several `;`-separated bindings**, each an
+immutable `name := expr` visible only inside the block (closed by `::`). The
+separator is `;` (sequential composition), not `,` — the bindings are ordered and
+a later one sees the earlier ones; `,` stays reserved for co-equal/parallel lists.
 
 ```buchar
-with a := 5, b := a + 1:      # sequential visibility — b sees a
+with a := 5; b := a + 1:      # sequential visibility — b sees a
     ...
 ::
 with:                          # zero bindings — a bare nested scope
