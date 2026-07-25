@@ -141,6 +141,14 @@ void impl_lower_set_literal(LoweringContext& C,
 void emit_scope_releases(LoweringContext& C,
                          const ::bucle::sem::Symbol* skipReturned = nullptr);
 
+// Block-granular variant (5-22): releases only the ARC-owning locals/own-params
+// whose declaring sem scope is exactly `scope`. Used by block-exit epilogs; a
+// scope owning no ARC slots emits nothing (byte-identical no-op, DG-5-Q). Not
+// yet called during Phase A — the block-exit call sites land in Phases B-E.
+void emit_scope_releases_for(LoweringContext& C,
+                             const ::bucle::sem::Scope* scope,
+                             const ::bucle::sem::Symbol* skipReturned = nullptr);
+
 // BUCHAR/DYNARRAYVALUEINIT (DG-5-K): runtime helper names for dynarray
 // value-semantics (Tier B — the caller supplies every name; core hardcodes none).
 // Field roles:

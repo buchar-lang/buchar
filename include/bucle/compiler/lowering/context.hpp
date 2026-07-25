@@ -57,6 +57,26 @@ struct LoweringContext {
   // Innermost loop is back(): break → exit, continue → header.
   std::vector<LoopContext> loopStack;
 
+  // Cleanup-scope stack (5-22): mirrors lexical block nesting during lowering so
+  // ARC-owning locals are released at block exit, not only at function exit.
+  // Each frame records the sem::Scope it owns; slot membership is tested by
+  // `sym->scope == frame.scope`. push/pop only manage the stack — the actual
+  // arc_release walk is emitted by emit_scope_releases_for() at each exit edge.
+  // `isLoop` marks a loop-body frame so break/continue know how far to unwind.
+  // (Phase A scaffold: declared and maintained here; no op pushes onto it yet.)
+  struct CleanupScope {
+    const ::bucle::sem::Scope* scope = nullptr;
+    bool isLoop = false;
+  };
+  std::vector<CleanupScope> cleanupStack;
+
+  void pushCleanupScope(const ::bucle::sem::Scope* scope, bool isLoop = false) {
+    cleanupStack.push_back({scope, isLoop});
+  }
+  void popCleanupScope() {
+    if (!cleanupStack.empty()) cleanupStack.pop_back();
+  }
+
   // Counter for generating unique block names within the current function.
   unsigned blockCounter = 0;
 

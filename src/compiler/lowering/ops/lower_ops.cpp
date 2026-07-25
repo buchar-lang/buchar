@@ -832,8 +832,13 @@ static void lower_subroutine_body(
 // that one slot is NOT released here (releasing it would hand the caller a freed
 // value). Every other transfer deep-clones/retains on read, so those slots stay
 // balanced and are released normally.
-void emit_scope_releases(LoweringContext& C,
-                         const ::bucle::sem::Symbol* skipReturned) {
+// Core walk shared by both public entry points below. `onlyScope` filters to the
+// slots whose declaring sem scope is exactly that scope (block-granular release,
+// 5-22); nullptr releases every function slot (the original whole-function
+// behaviour). All other selection/ordering/emission logic is identical.
+static void release_scope_slots(LoweringContext& C,
+                                const ::bucle::sem::Symbol* skipReturned,
+                                const ::bucle::sem::Scope* onlyScope) {
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
   // (name, slot, aggregate-sem-type-or-null): a null semTy marks a direct
   // ARC-owning slot (load+release the pointer); a non-null semTy marks an
@@ -841,6 +846,7 @@ void emit_scope_releases(LoweringContext& C,
   std::vector<std::tuple<std::string, ValueId, const ::bucle::sem::Type*>> toRelease;
   for (const auto& [sym, slot] : C.slots) {
     if (!sym) continue;
+    if (onlyScope && sym->scope != onlyScope) continue;  // 5-22 block-granular filter
     const bool isVariable = sym->kind == ::bucle::sem::SymbolKind::Variable;
     const bool isOwnParam =
         sym->kind == ::bucle::sem::SymbolKind::Parameter &&
@@ -878,6 +884,21 @@ void emit_scope_releases(LoweringContext& C,
       emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);   // uniform release
     }
   }
+}
+
+// Whole-function release (original behaviour): every ARC-owning local/own-param.
+void emit_scope_releases(LoweringContext& C,
+                         const ::bucle::sem::Symbol* skipReturned) {
+  release_scope_slots(C, skipReturned, nullptr);
+}
+
+// Block-granular release (5-22): only the ARC-owning locals/own-params whose
+// declaring sem scope is exactly `scope`. Emits nothing when that scope owns no
+// ARC-owning slots, so a non-ARC block is a byte-identical no-op (DG-5-Q).
+void emit_scope_releases_for(LoweringContext& C,
+                             const ::bucle::sem::Scope* scope,
+                             const ::bucle::sem::Symbol* skipReturned) {
+  release_scope_slots(C, skipReturned, scope);
 }
 
 void impl_emit_const_cstr(LoweringContext& C,
