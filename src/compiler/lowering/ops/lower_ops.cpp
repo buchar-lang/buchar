@@ -838,7 +838,8 @@ static void lower_subroutine_body(
 // behaviour). All other selection/ordering/emission logic is identical.
 static void release_scope_slots(LoweringContext& C,
                                 const ::bucle::sem::Symbol* skipReturned,
-                                const ::bucle::sem::Scope* onlyScope) {
+                                const ::bucle::sem::Scope* onlyScope,
+                                bool nullAfterRelease) {
   auto* strPtrTy = C.B.typePtr(C.B.typeI8());
   // (name, slot, aggregate-sem-type-or-null): a null semTy marks a direct
   // ARC-owning slot (load+release the pointer); a non-null semTy marks an
@@ -878,10 +879,21 @@ static void release_scope_slots(LoweringContext& C,
   for (const auto& [name, slot, aggTy] : toRelease) {
     if (!aggTy) {
       C.B.arc_release(C.B.load_ty(strPtrTy, slot));
+      // 5-22: null the slot after a block-exit release so a later re-release of
+      // the same slot (the still-standing whole-function release, or an enclosing
+      // scope) reloads null and no-ops (bucle_arc_release guards null).
+      if (nullAfterRelease)
+        C.B.store_ty(strPtrTy, slot, C.B.ptr_null(strPtrTy));
     } else if (Function* w = aggregate_witness_if_defined(C, aggTy)) {
       call_aggregate_witness(C, w, kWitnessDestroy, slot);
+      // 5-22: zero the aggregate storage so a re-destroy walks null ARC leaves
+      // (each per-leaf arc_release no-ops). Use the un-decayed inline layout.
+      if (nullAfterRelease)
+        C.B.memset(slot, C.B.const_i64(0), C.B.size_of_ty(bir_type_inline(C, aggTy)));
     } else {
       emit_aggregate_arc_walk(C, aggTy, slot, AggArcOp::Destroy);   // uniform release
+      if (nullAfterRelease)
+        C.B.memset(slot, C.B.const_i64(0), C.B.size_of_ty(bir_type_inline(C, aggTy)));
     }
   }
 }
@@ -889,7 +901,8 @@ static void release_scope_slots(LoweringContext& C,
 // Whole-function release (original behaviour): every ARC-owning local/own-param.
 void emit_scope_releases(LoweringContext& C,
                          const ::bucle::sem::Symbol* skipReturned) {
-  release_scope_slots(C, skipReturned, nullptr);
+  release_scope_slots(C, skipReturned, /*onlyScope=*/nullptr,
+                      /*nullAfterRelease=*/false);
 }
 
 // Block-granular release (5-22): only the ARC-owning locals/own-params whose
@@ -898,7 +911,8 @@ void emit_scope_releases(LoweringContext& C,
 void emit_scope_releases_for(LoweringContext& C,
                              const ::bucle::sem::Scope* scope,
                              const ::bucle::sem::Symbol* skipReturned) {
-  release_scope_slots(C, skipReturned, scope);
+  release_scope_slots(C, skipReturned, /*onlyScope=*/scope,
+                      /*nullAfterRelease=*/true);
 }
 
 void impl_emit_const_cstr(LoweringContext& C,
@@ -3197,6 +3211,21 @@ void impl_alloca_decl_idents(LoweringContext& C,
     ensure_slot(C, resolved_symbol(C, ident));
 }
 
+// 5-22: on entering a loop/block body, push a cleanup frame for the body's own
+// sem scope so break/continue/return can unwind it (Phase D) and the fall-through
+// edge can release it. Returns that scope (nullptr when the construct has no sem
+// scope — then no frame is pushed and block-granular release is skipped, e.g. a
+// language whose loop node owns no scope). Pair every non-null result with a
+// popCleanupScope() after the body and an emit_scope_releases_for() on each edge
+// that leaves the body by fall-through.
+static const ::bucle::sem::Scope* enter_block_scope(
+    LoweringContext& C, const ::bucle::ast::BaseASTNode& owner, bool isLoop) {
+  const ::bucle::sem::Scope* s =
+      C.S ? ::bucle::sem::helpers::scopeByOwner(*C.S, &owner) : nullptr;
+  if (s) C.pushCleanupScope(s, isLoop);
+  return s;
+}
+
 void impl_lower_if(LoweringContext& C,
                    const ::bucle::ast::BaseASTNode& node,
                    const std::string& conditionField,
@@ -3254,10 +3283,15 @@ void impl_lower_while(LoweringContext& C,
 
   C.B.positionAtEnd(&body_bb);
   C.loopStack.push_back({&header_bb, &exit_bb});
+  const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  if (bodyScope) C.popCleanupScope();
   C.loopStack.pop_back();
-  if (!block_has_terminator(C.B.BB)) C.B.br(header_bb.name);
+  if (!block_has_terminator(C.B.BB)) {
+    if (bodyScope) emit_scope_releases_for(C, bodyScope);  // 5-22: per-iteration free
+    C.B.br(header_bb.name);
+  }
 
   C.B.positionAtEnd(&exit_bb);
 }
@@ -3276,11 +3310,16 @@ void impl_lower_repeat(LoweringContext& C,
 
   C.B.positionAtEnd(&body_bb);
   C.loopStack.push_back({&cond_bb, &exit_bb});
+  const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyHead = child_field(node, bodyField);
   for (const auto* stmt : collect_sequence_items(bodyHead))
     if (C.lowerStmtCallback) C.lowerStmtCallback(stmt);
+  if (bodyScope) C.popCleanupScope();
   C.loopStack.pop_back();
-  if (!block_has_terminator(C.B.BB)) C.B.br(cond_bb.name);
+  if (!block_has_terminator(C.B.BB)) {
+    if (bodyScope) emit_scope_releases_for(C, bodyScope);  // 5-22: per-iteration free
+    C.B.br(cond_bb.name);
+  }
 
   C.B.positionAtEnd(&cond_bb);
   const auto* condNode = child_field(node, conditionField);
@@ -3337,10 +3376,15 @@ void impl_lower_for(LoweringContext& C,
 
   C.B.positionAtEnd(&body_bb);
   C.loopStack.push_back({&step_bb, &exit_bb});
+  const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  if (bodyScope) C.popCleanupScope();
   C.loopStack.pop_back();
-  if (!block_has_terminator(C.B.BB)) C.B.br(step_bb.name);
+  if (!block_has_terminator(C.B.BB)) {
+    if (bodyScope) emit_scope_releases_for(C, bodyScope);  // 5-22: per-iteration free
+    C.B.br(step_bb.name);
+  }
 
   C.B.positionAtEnd(&step_bb);
   ValueId prevI = C.B.load_ty(varType, varSlot);
@@ -3442,10 +3486,15 @@ void impl_lower_for_range(LoweringContext& C,
   // Body
   C.B.positionAtEnd(&body_bb);
   C.loopStack.push_back({&step_bb, &exit_bb});
+  const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  if (bodyScope) C.popCleanupScope();
   C.loopStack.pop_back();
-  if (!block_has_terminator(C.B.BB)) C.B.br(step_bb.name);
+  if (!block_has_terminator(C.B.BB)) {
+    if (bodyScope) emit_scope_releases_for(C, bodyScope);  // 5-22: per-iteration free
+    C.B.br(step_bb.name);
+  }
 
   // Step: i = i + 1
   C.B.positionAtEnd(&step_bb);

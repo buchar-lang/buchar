@@ -18,7 +18,12 @@
       "Bash(python tests/harness/python/run_sem.py)",
       "Bash(cd \"e:\\\\Pavel\\\\Projects\\\\Sandbox\\\\buchar\" && sed -i 's/ParamMode::Var\\\\b/ParamMode::Reference/g' src/compiler/lowering/ops/lower_ops.cpp languages/pascalli/sem/src/module_resolution_pass.cpp languages/buchar/sem/src/json_hooks.cpp && echo \"=== verify no ParamMode::Var remains ===\" && rg -n \"ParamMode::Var\\\\b\" --glob '!docs/**' || echo \"CLEAN\")",
       "Bash(cmake --build --preset \"build-clang-cl-release-\\(buchar/dev\\)\")",
-      "Bash(cmake --build --preset \"build-clang-cl-release-\\(buchar/stable\\)\")"
+      "Bash(cmake --build --preset \"build-clang-cl-release-\\(buchar/stable\\)\")",
+      "Bash(python tests/buchar/harness/run_compile.py)",
+      "Bash(python tests/harness/python/test.py pascalli sem)",
+      "Bash(python tests/harness/python/test.py bubas compile)",
+      "Bash(sort -t t -k2 -n)",
+      "Bash(./out/build/clang-release-dev-win/bin/Release/buchar.exe compile *)"
     ],
     "deny": [
       "Bash(git push *)",

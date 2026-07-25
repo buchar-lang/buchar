@@ -1,0 +1,11 @@
+# 5-22: a fresh ARC `string` local is declared inside the loop body on every
+# iteration. Block-granular release frees it on each back-edge (per-iteration);
+# the whole-function release then reloads the nulled slot and no-ops, so there
+# is no double-free of the last iteration's value. Before 5-22 every iteration
+# but the last leaked. Output is unaffected by the fix — the harness guards
+# dynamic==hardcoded parity and no-crash.
+for i in range(3):
+    let msg: string = "n=" + str(i);
+    print(msg);
+::
+print("done");

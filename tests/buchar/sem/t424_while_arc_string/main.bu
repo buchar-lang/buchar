@@ -1,0 +1,11 @@
+# 5-22: same per-iteration ARC-string release, exercised through `while`
+# (impl_lower_while back-edge) instead of `for`. Each iteration builds a fresh
+# owning `string`, freed on the back-edge; the whole-function release no-ops on
+# the nulled slot.
+var i: int = 0;
+while i < 3:
+    let msg: string = "w=" + str(i);
+    print(msg);
+    i = i + 1;
+::
+print("done");
