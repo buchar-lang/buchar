@@ -87,14 +87,18 @@
 // ── if statement ─────────────────────────────────────────────────────────────
 // if cond:
 //     body
-// . else:
+// else:
 //     body
-// .
-// The '.' closes the then-block (consumed here). The optional else clause
-// starts with 'else' immediately after that '.'.
+// ::
+// Only ONE '::' closes the whole construct, and it is consumed here. The then-
+// block is terminated IMPLICITLY by the 'else' keyword — the same mechanism the
+// match arms use ('case'/'else' closes the preceding arm body): 'else' cannot
+// start a <stmt>, so <stmt_list> ends naturally in front of it. The optional
+// else clause therefore starts right after the last then-statement.
+// The AST is unchanged (IfASTNode with COND / THEN_BODY / ELSE_BODY).
 
 <if_stmt> =
-    'if' <expr> ':' <stmt_list> '::' : {
+    'if' <expr> ':' <stmt_list> : {
             POP RA;                    // RA = then body (StmtItemASTNode head)
             POP RB;                    // RB = condition expression
             CREATE RC IfASTNode;
@@ -102,13 +106,14 @@
             SETNODEC THEN_BODY RA;
             PUSH RC
         }
-    [ 'else' ':' <stmt_list> '::' : {
+    [ 'else' ':' <stmt_list> : {
             POP RA;                    // RA = else body
             POP RB;                    // RB = IfASTNode
             SETNODEB ELSE_BODY RA;
             PUSH RB
         }
     ]
+    '::'
     ;
 
 // ── while statement ──────────────────────────────────────────────────────────
@@ -771,15 +776,25 @@
     <stmt_seq>
     ;
 
-// SYNERR-3 panic-mode recovery boundary. `recover(';', '::')` installs a sync
-// set on every statement-list level: ';' is the consumable separator (skip-to and
-// consume), '::' is the block closer (stop before; left for the enclosing block).
+// SYNERR-3 panic-mode recovery boundary. `recover(';', '::', 'else')` installs a
+// sync set on every statement-list level: ';' is the consumable separator (skip-to
+// and consume), '::' and 'else' are stop-before tokens left for the enclosing rule.
 // When a statement commits (passes a `cut`) and then hard-fails, the parser emits
 // the localized diagnostic, discards the partial statement, skips to the next ';'
-// (or block closer / EOF), and resumes — reporting many errors per compile instead
-// of aborting. The accepted language is unchanged; only the failure path differs.
+// (or a stop-before token / EOF), and resumes — reporting many errors per compile
+// instead of aborting. The accepted language is unchanged; only the failure path
+// differs.
+// 'else' is a stop-before token because it CLOSES an if-then body (see <if_stmt>):
+// without it, a malformed then-statement would panic straight past the branch
+// boundary into the else body and swallow the whole else arm. Stopping there hands
+// 'else' back to <if_stmt>, which resumes with the else clause. In a body that has
+// no else arm (def/while/for/with), the list simply ends and the enclosing rule
+// reports the stray 'else' — never a skip past it. Recovery cannot loop on it: an
+// 'else' passes no `cut`, so <stmt_seq_body>'s plain `predict` soft-fails and ends
+// the list instead of re-entering recovery (the same property '::' already relies
+// on).
 <stmt_seq> =
-    recover(';', '::') <stmt_seq_body>
+    recover(';', '::', 'else') <stmt_seq_body>
     ;
 
 // SYNERR-4: FIRST(simple_stmt) and FIRST(block_stmt) are disjoint (expression /

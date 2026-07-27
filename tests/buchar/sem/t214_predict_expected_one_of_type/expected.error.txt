@@ -6,5 +6,5 @@ Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Com
 <repo>\tests\buchar\sem\t214_predict_expected_one_of_type\main.bu:3:1: error: Unexpected token. Expected <program_body>, got '::'. While matching rule: start.
 ::
 ^~
-  got token: id=2071, lexeme='::'
+  got token: id=2072, lexeme='::'
 Failed to parse: <repo>\tests\buchar\sem\t214_predict_expected_one_of_type\main.bu

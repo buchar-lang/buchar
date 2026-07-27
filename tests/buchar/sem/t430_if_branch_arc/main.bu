@@ -5,7 +5,6 @@ def pick(x: int) -> void:
     if x > 0:
         let s := "pos" + str(x);
         print(s);
-    ::
     else:
         let t := "neg" + str(x);
         print(t);

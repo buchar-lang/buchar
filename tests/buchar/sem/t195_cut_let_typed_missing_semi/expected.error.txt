@@ -3,5 +3,5 @@ Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Com
 <repo>\tests\buchar\sem\t195_cut_let_typed_missing_semi\main.bu:7:1: error: Unexpected token. Expected <stmt>, got '::'. While matching rule: top_decl.
 ::
 ^~
-  got token: id=2071, lexeme='::'
+  got token: id=2072, lexeme='::'
 Failed to parse: <repo>\tests\buchar\sem\t195_cut_let_typed_missing_semi\main.bu

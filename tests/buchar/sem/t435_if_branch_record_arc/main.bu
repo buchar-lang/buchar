@@ -8,7 +8,6 @@ def build(x: int) -> void:
     if x > 0:
         let a: tag = tag("pos");
         print(a.id);
-    ::
     else:
         let b: tag = tag("neg");
         print(b.id);

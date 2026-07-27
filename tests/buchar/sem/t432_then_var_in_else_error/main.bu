@@ -4,7 +4,6 @@
 if true:
     let x := "hi";
     print(x);
-::
 else:
     print(x);
 ::

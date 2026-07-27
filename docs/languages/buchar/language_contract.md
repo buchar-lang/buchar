@@ -227,7 +227,7 @@ if cond:
 
 if cond:
     body
-:: else:
+else:
     body
 ::
 
