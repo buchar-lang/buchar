@@ -3639,19 +3639,30 @@ void impl_buchar_lower_using(
 // binding in the BINDINGS chain is a reused LetValueDeclASTNode, so lowering it
 // through the ordinary statement callback runs impl_buchar_lower_value_decl —
 // hoisted slot + initializer + element-ARC witness — exactly like a `let`. After
-// the bindings are materialized we lower the body. ARC-owning bindings are freed
-// by the function-level emit_scope_releases (like every other local); block-
-// granularity release is a deferred follow-up (see docs/todo.md 5-7).
+// the bindings are materialized we lower the body. 5-22: the `with` block owns a
+// sem Block scope (with_block_scope), so its ARC-owning bindings/locals are freed
+// on the fall-through exit of `::` via emit_scope_releases_for. Every binding is
+// an owned `let` (copy-in), so per-scope release is a plain free — no borrowed
+// aliasing hazard. A cleanup frame is pushed for break/continue/return unwinding
+// (Phase D); an early terminator inside the body is still covered by the
+// whole-function release until D lands. (Also covers the bare `with:` scope —
+// a WithASTNode with empty BINDINGS.)
 void impl_buchar_lower_with(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& bindingsField,
     const std::string& bodyField) {
   if (!C.lowerStmtCallback) return;
+  const ::bucle::sem::Scope* withScope =
+      C.S ? ::bucle::sem::helpers::scopeByOwner(*C.S, &node) : nullptr;
+  if (withScope) C.pushCleanupScope(withScope, /*isLoop=*/false);
   for (const auto* binding : collect_sequence_items(child_field(node, bindingsField)))
     if (binding) C.lowerStmtCallback(binding);
   const auto* body = child_field(node, bodyField);
   if (body) C.lowerStmtCallback(body);
+  if (withScope) C.popCleanupScope();
+  if (withScope && !has_terminator(C.B.BB))
+    ::bucle::lower::ops::emit_scope_releases_for(C, withScope);  // 5-22: scope-exit free
 }
 
 // B3b Stage A: mark a dynarray/list whose element is a string-leaf inline

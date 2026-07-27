@@ -1,0 +1,16 @@
+# 5-22 Phase C: a `with`-scope ARC `string` binding is freed at `::` (block
+# exit), not deferred to function exit. Code runs after each `::`, and a second
+# `with` follows — proving the freed slot is nulled so the whole-function
+# release no-ops (no double-free) and the two scopes exit independently.
+def make(tag: string) -> string:
+    return "v-" + tag;
+::
+
+with a := make("one"):
+    print(a);
+::
+print("mid");
+with b := make("two"):
+    print(b);
+::
+print("end");

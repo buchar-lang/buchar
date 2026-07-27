@@ -1,0 +1,9 @@
+# 5-22 Phase C: a `with` scope nested in a loop frees its ARC `string` binding
+# on every iteration's `::` (block-granular), independently of the loop body's
+# own per-iteration release. Exercises a cleanup frame nested inside a loop frame.
+for i in range(3):
+    with s := "k=" + str(i):
+        print(s);
+    ::
+::
+print("done");
