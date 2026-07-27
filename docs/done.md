@@ -1,5 +1,163 @@
 # BUCLE / BUCHAR / PASCALLI — Done
 
+## BUCHAR/5-22/F — block-scoped lifetime residuals (for-in + null-init completeness)
+
+**Commit:** (pending, 2026-07-27)
+
+Closes the two follow-ups carried by 5-22/A–E and **completes BUCHAR-5/5-22** —
+the block-scoped variable-lifetime contract ("every variable is valid only in
+the scope where it is declared, and is freed on leaving that scope") now holds
+across `if`/`else`/`while`/`for`/`for-in`/`match`/`case`/`with`/`def`, with ARC
+locals freed at their own scope exit and released exactly once on every path.
+
+- **for-in body-local per-iteration release.** `impl_buchar_lower_for_in` shares
+  one sem scope between its **borrowed** element/index bindings
+  (`C.slots[varSym] = elemAddr` into the iterated collection) and the body's own
+  locals, so a scope release could not free the locals without corrupting the
+  collection. New `LoweringContext::borrowedLocals` marks the element/index
+  symbols; `release_scope_slots` skips any borrowed symbol. The for-in body then
+  owns a cleanup frame like every other loop, freeing its ARC locals each
+  iteration (and on break/continue via `cleanupDepth`) while the borrowed
+  bindings stay intact. IR-verified (t436): the body string is
+  `arc_release`+null'd inside `foreach.body`, the element has no release, the
+  list is freed once at exit.
+- **Hoisted null-init completeness.** 5-22/E fixed the untaken-branch /
+  early-return garbage-slot crash for single-decl String/List/Set/DynArray via
+  `Builder::store_null_hoisted`. This phase extends it to **grouped** ARC decls
+  (`var a, b: list = …` list/string slots) and adds `Builder::memset_zero_hoisted`
+  (ConstI64 + SizeOf + MemSet hoisted into the entry block) for inline
+  **aggregate** locals (record/tuple/static-array owning ARC leaves), so an
+  unassigned aggregate slot has null leaves and the witness-destroy walks nulls,
+  not stack garbage (t435).
+
+**Files changed.** `include/bucle/compiler/lowering/context.hpp` (`borrowedLocals`),
+`include/bucle/compiler/bir/builder.hpp` + `src/compiler/bir/builder.cpp`
+(`memset_zero_hoisted`), `src/compiler/lowering/ops/lower_ops.cpp` (borrowed-skip),
+`languages/buchar/lowering/src/lower_ops.cpp` (grouped/aggregate null-init +
+for-in cleanup frame). **No generated files** (all handwritten; no regen/submit).
+Tests t435 (record-in-branch), t436 (for-in body ARC + borrowed element intact).
+
+**Validated.** Full BUCHAR compile harness dynamic==hardcoded on **dev + stable**;
+regen idempotence OK (buchar/pascalli/bubas); PASCALLI sem + BUBAS compile green;
+zero PASCALLI/BUBAS churn.
+
+## BUCHAR/5-22/E — per-branch sem scopes + `if`/`match` block-granular release
+
+**Commit:** 3e972686 (2026-07-27)
+
+Each `if`/`else` and `match`/`case`/`else` body gets its own sem `Block` scope, so
+its ARC locals live and die there and are invisible to sibling branches.
+
+- **New generic core-sem op `create_child_block_scope(childField)`** — creates a
+  Block scope **owned by a child node** (`create_scope` can only own
+  `currentNode`) and pre-registers its `owningScope` so every
+  build-scopes/collect-decls/resolve-names walk descends into the child under it.
+  Five sites: `sem_ops.{hpp,cpp}`, `validator.cpp` whitelist, `interpreter.cpp`
+  (dynamic), `emit_sem_passes.cpp` (generator). Language-neutral (LA1).
+- `buchar_sem.json`: `if_block_scope` → THEN_BODY/ELSE_BODY, `match_block_scope`
+  → OTHERWISE, new `match_case_block_scope` rule (`CaseItemASTNode` → BODY); the
+  whole-construct if/match scope is kept as an **empty parent** (DG approved). No
+  `buchar_control_panel.cpp` change (rules live in the existing build-scopes
+  pass) and no new hook. Regen + submit (59 files).
+- Lowering: `impl_lower_if` frames THEN/ELSE, `impl_lower_case` frames each arm
+  BODY + OTHERWISE (empty arm → empty-frame no-op). Visibility falls out free — a
+  then-local is unknown in `else`, a case-1 local unknown in case-2.
+- **Untaken-branch / early-return crash (pre-existing, surfaced here):** the
+  whole-function release walks both branches' slots, but an untaken branch never
+  ran its initializer → hoisted slot held stack garbage → `arc_release(garbage)`.
+  Fixed with the "null-init uninit" invariant done **hoisted** — new
+  `Builder::store_null_hoisted` (PtrNull+Store into the entry block) on the
+  String/List/HashSet/DynArray decl paths.
+
+Tests t430–t434 (per-branch/arm release + cross-branch/arm visibility errors).
+Full harness dynamic==hardcoded on dev+stable; regen idempotence + dev==stable OK;
+PASCALLI sem + BUBAS compile green (zero churn). (Grammar note: the correct
+if/else form is `if C: body :: else: body ::` — two `::`.)
+
+## BUCHAR/5-22/D — early-exit unwind (break/continue free block scopes)
+
+**Commit:** 77a34a12 (2026-07-27)
+
+`break`/`continue` bypassed the loop's fall-through back-edge release, leaking the
+current iteration's block-scoped ARC locals (continue), or leaking on re-entry of
+a nested loop (break). They now unwind first. `LoopContext` gains `cleanupDepth`
+(the `cleanupStack` size captured at loop entry); `impl_lower_loop_ctrl` calls new
+`release_loop_frames(C, depth)` — releasing every cleanup frame above that depth
+top-down (the loop body scope plus nested block scopes) before branching. The
+bound is the depth, not an `isLoop`-marker scan, so it correctly bounds a for-in
+(a `loopStack` entry with no cleanup frame of its own): an inner-block break frees
+that block without over-releasing an outer loop. `return` unchanged (its
+release-all already equals the correct union given the Phase B/C nulling).
+PASCALLI/BUBAS keep an empty `cleanupStack` → no churn. Tests t427 (continue
+leak), t428 (break unwinds with+loop frames), t429 (return-in-loop move).
+
+## BUCHAR/5-22/C — block-granular ARC release for `with` scopes
+
+**Commit:** b63316ab (2026-07-27)
+
+`with` (and the bare `with:` scope — a `WithASTNode` with empty BINDINGS) frees
+its ARC bindings/locals on the fall-through `::`, not at function exit.
+`impl_buchar_lower_with` resolves its `with_block_scope`, pushes a cleanup frame
+around bindings+body, and calls `emit_scope_releases_for` on the fall-through
+exit. Every binding is an owned `let` copy-in, so per-scope release is a plain
+free (no borrowed-alias hazard); the freed slot is nulled (Phase B) so the
+still-standing whole-function release no-ops. for-in was deferred here (borrowed
+element binding — resolved in Phase F). Tests t425 (sequential withs + code
+after), t426 (with nested in a loop). BUCHAR-only, no regen.
+
+## BUCHAR/5-22/B — per-iteration block-granular ARC release for loops
+
+**Commit:** 232fc6df (2026-07-25)
+
+Releases a loop body's ARC-owning locals on each back-edge, not only at function
+exit — closes the per-iteration leak where a fresh ARC value built each iteration
+left all but the last leaked. `release_scope_slots` gains `nullAfterRelease`: a
+block-exit release nulls the freed slot (direct ARC → `store null`; aggregate →
+`memset` zero via `bir_type_inline`) so the still-standing whole-function release
+reloads null and no-ops (`bucle_arc_release` guards null) — no double-free. New
+`enter_block_scope` helper pushes a cleanup frame for the body's own sem scope;
+wired into `impl_lower_while`/`_for`/`_for_range`/`_repeat` (push at entry, pop
+after body, release on the fall-through back-edge). No gating flag (DG-5-Q Option
+2): a scope with no ARC slots releases nothing → PASCALLI/BUBAS byte-identical.
+Tests t423 (for-range) / t424 (while). No regen, no goldens.
+
+## BUCHAR/5-22/A — scaffold block-granular ARC scope-epilog (behaviour-neutral)
+
+**Commit:** 21c35104 (2026-07-25)
+
+Splits the ARC scope-exit release walk so a later phase can free a single block's
+locals, changing no current behaviour. Core: `emit_scope_releases` delegates to a
+new `release_scope_slots(C, skipReturned, onlyScope)` with `onlyScope=nullptr`
+(the original whole-function walk), and a new `emit_scope_releases_for(C, scope,
+skip)` filters to the slots whose declaring sem scope == `scope`. A scope owning
+no ARC slots emits nothing → byte-identical no-op (DG-5-Q Option 2 — no gating
+flag). `LoweringContext` gains a `cleanupStack` of `{sem::Scope*, isLoop}` frames
++ push/pop helpers (scaffold only; nothing pushes yet). Zero golden churn on all
+three languages. Also recorded the 5-22 plan and DG-5-Q in `docs/todo.md`.
+
+## BUCHAR/5-7B — `with` binding separator `,` → `;`
+
+**Commit:** 1788f51c (2026-07-25)
+
+The `with` binding list is sequential (a later binding sees the earlier ones), so
+bindings are separated with `;` (BUCHAR's sequential-composition operator, and
+each binding is a reused `let`), not `,` (reserved for co-equal/parallel item
+lists). One-token grammar change in `<with_binding_list_opt>`; parser regenerated
++ submitted. t419 updated to `a := 5; b := a + 1; c := b * 2`; the comma form is
+now a parse error. Full BUCHAR harness dynamic==hardcoded on dev + stable;
+idempotence OK.
+
+## PASCALLI/SEM-REGEN — resync generated sem `passes.cpp`
+
+**Commit:** a224c638 (2026-07-25)
+
+Regenerated + resubmitted PASCALLI to clear leftover generator drift from an
+earlier phase's unfinished idempotence job. Only `sem/src/passes.cpp` changed
+(+26 lines: the `SemChildEdge` / `collect_child_edges` / `field_in_list`
+child-edge helpers the current generator emits; BUCHAR was already current). No
+canonical input changed. Regen idempotence + dev==stable OK for all three
+languages; PASCALLI sem harness green.
+
 ## BUCHAR/5-7 — `with [bindings]:` scope binding
 
 **Commit:** (pending, 2026-07-25)

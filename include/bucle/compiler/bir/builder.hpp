@@ -93,6 +93,12 @@ struct Builder {
   // `slotElemPtrTy` is the pointer element type of the slot (i.e. ptr-to-i8).
   void    store_null_hoisted(Type* slotElemPtrTy, ValueId slot,
                              BasicBlock* targetBB, std::size_t& idx);
+  // Hoist a zero-fill (ConstI64 0 + SizeOf + MemSet) of `inlineTy` bytes at `slot`
+  // into the entry block — the aggregate analogue of store_null_hoisted, so an
+  // inline record/tuple/array with ARC leaves reads null leaves on an unassigned
+  // path and a witness-destroy walks nulls instead of stack garbage.
+  void    memset_zero_hoisted(Type* inlineTy, ValueId slot,
+                              BasicBlock* targetBB, std::size_t& idx);
   ValueId alloca_array(Type* elemTy, ValueId countVal);
   // Hoisted counted alloca — same as alloca_ty_hoisted but with a count operand.
   ValueId alloca_array_hoisted(Type* elemTy, ValueId countVal,

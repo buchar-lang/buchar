@@ -241,6 +241,27 @@ void Builder::store_null_hoisted(Type* slotElemPtrTy, ValueId slot,
   ++idx;
 }
 
+void Builder::memset_zero_hoisted(Type* inlineTy, ValueId slot,
+                                  BasicBlock* targetBB, std::size_t& idx) {
+  auto insertAt = [&](Instr I) {
+    targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx),
+                           std::move(I));
+    ++idx;
+  };
+  Instr Z;
+  Z.op = Op::ConstI64; Z.hasResult = true; Z.ty = typeI64(); Z.immI64 = 0; Z.id = fresh();
+  ValueId zeroId = Z.id;
+  insertAt(std::move(Z));
+  Instr Sz;
+  Sz.op = Op::SizeOf; Sz.hasResult = true; Sz.ty = typeI64(); Sz.sourceTy = inlineTy;
+  Sz.id = fresh();
+  ValueId sizeId = Sz.id;
+  insertAt(std::move(Sz));
+  Instr M;
+  M.op = Op::MemSet; M.hasResult = false; M.ops = {slot, zeroId, sizeId};
+  insertAt(std::move(M));
+}
+
 ValueId Builder::load_ty(Type* valTy, ValueId ptr) {
   Instr I;
   I.op = Op::Load;

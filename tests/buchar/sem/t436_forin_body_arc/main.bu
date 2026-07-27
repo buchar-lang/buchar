@@ -1,0 +1,13 @@
+# 5-22 residual: a for-in over a collection frees the loop body's own ARC locals
+# each iteration (a fresh string built per element), while the borrowed element
+# binding into the list is never released — the list and its elements stay intact
+# and are freed once at function exit.
+def run() -> void:
+    let xs: list[string] = ["a", "b", "c"];
+    for e in xs:
+        let msg := e + "!";
+        print(msg);
+    ::
+    return;
+::
+run();

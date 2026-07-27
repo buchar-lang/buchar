@@ -855,6 +855,7 @@ static void release_scope_slots(LoweringContext& C,
     if (!isVariable && !isOwnParam) continue;
     if (sym == skipReturned) continue;   // moved to the caller — do not free here
     if (C.symToGlobal.count(sym)) continue;
+    if (C.borrowedLocals.count(sym)) continue;  // 5-22: aliases collection storage
     if (::bucle::sem::helpers::isArcOwning(sym->declaredType)) {
       toRelease.emplace_back(sym->name, slot, nullptr);
     } else if (::bucle::sem::helpers::transitivelyOwnsArc(sym->declaredType)) {

@@ -17,6 +17,7 @@
 #include <functional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace bucle::lower {
@@ -51,6 +52,12 @@ struct LoweringContext {
 
   // Storage slots for resolved symbols (alloca'd on declaration).
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::ValueId> slots;
+
+  // 5-22: symbols whose slot aliases storage this function does not own — a
+  // for-in element/index binding points into the iterated collection. A scope
+  // release (block or whole-function) must never free these, or it would corrupt
+  // the collection. Populated by the language for-in lowering.
+  std::unordered_set<const ::bucle::sem::Symbol*> borrowedLocals;
 
   // BIR function currently being lowered into.
   ::bucle::bir::Function* currentFn = nullptr;

@@ -1,0 +1,19 @@
+# 5-22 residual: an inline record with an ARC `string` field, declared in a
+# branch. The untaken branch's slot is hoisted zero-init'd, so the scope-exit
+# witness-destroy walks null leaves instead of stack garbage (no crash).
+type tag = record:
+    id: string;
+::
+def build(x: int) -> void:
+    if x > 0:
+        let a: tag = tag("pos");
+        print(a.id);
+    ::
+    else:
+        let b: tag = tag("neg");
+        print(b.id);
+    ::
+    return;
+::
+build(5);
+build(-2);

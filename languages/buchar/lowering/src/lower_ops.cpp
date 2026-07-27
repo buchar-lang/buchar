@@ -1272,6 +1272,14 @@ void impl_buchar_lower_value_decl(
   if (semType && semType->kind == ::bucle::sem::TypeKind::String)
     C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),
                            C.allocaInsertIdx);
+  // 5-22: an inline Record/Tuple owning ARC leaves gets a hoisted zero-init so an
+  // untaken-branch / pre-decl slot has null leaves (the scope-exit witness-destroy
+  // walks nulls, not garbage). Pointer-ARC (String/List/Set/DynArray) uses the
+  // null-store above / their own paths; those are excluded here.
+  else if (semType && !::bucle::sem::helpers::isArcOwning(semType) &&
+           ::bucle::sem::helpers::transitivelyOwnsArc(semType))
+    C.B.memset_zero_hoisted(sem_to_bir_inline(C, semType), slot,
+                            &C.currentFn->blocks.front(), C.allocaInsertIdx);
 
   // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
@@ -1377,9 +1385,10 @@ void impl_buchar_lower_grouped_value_decl(
                                             C.allocaInsertIdx);
       C.slots[sym] = slot;
       // E1 (B3b): zero-init an ARC-element static-array buffer (see value_decl).
+      // 5-22: hoisted so an untaken-branch / pre-decl buffer has null leaves.
       if (::bucle::sem::helpers::transitivelyOwnsArc(semType->params[0]))
-        C.B.memset(slot, C.B.const_i64(0),
-                   C.B.size_of_ty(sem_to_bir_inline(C, semType)));
+        C.B.memset_zero_hoisted(sem_to_bir_inline(C, semType), slot,
+                                &C.currentFn->blocks.front(), C.allocaInsertIdx);
       std::string vtn;
       ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valueNode->nodeTypeId(), vtn);
       if (vtn.find("ArrayLiteralASTNode") != std::string::npos) {
@@ -1421,6 +1430,8 @@ void impl_buchar_lower_grouped_value_decl(
       ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                             C.allocaInsertIdx);
       C.slots[sym] = slot;
+      // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
+      C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
       ValueId lst = kNoValue;
       if (C.lowerExprCallback) {
         C.lowerExprCallback(valueNode);
@@ -1445,6 +1456,10 @@ void impl_buchar_lower_grouped_value_decl(
     ValueId slot = C.B.alloca_ty_hoisted(
         birType, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     C.slots[sym] = slot;
+    // 5-22: hoisted null-init so an untaken-branch / pre-decl string slot reads null.
+    if (semType && semType->kind == ::bucle::sem::TypeKind::String)
+      C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),
+                             C.allocaInsertIdx);
 
     if (semType && semType->kind == ::bucle::sem::TypeKind::FixedString) {
       ::bucle::lower::ops::impl_initialize_fixed_string(
@@ -3605,16 +3620,27 @@ void impl_buchar_lower_for_in(
   }
 
   C.B.positionAtEnd(&bodyBB);
-  // 5-22: record the cleanup depth so a break/continue inside a nested block of
-  // this for-in frees that block without over-releasing an outer loop's scope.
-  // for-in pushes no body-scope frame of its own (its element binding is borrowed
-  // — releasing it would corrupt the collection); its body-local release stays
-  // deferred to the whole-function walk (see docs/todo.md 5-22 Phase C note).
+  // 5-22: the for-in element/index bindings alias the iterated collection's
+  // storage, so mark them borrowed — no scope release may ever free them. The
+  // for-in body then owns a cleanup frame like any other loop, so its own ARC
+  // locals are freed each iteration (and on break/continue via cleanupDepth),
+  // while the borrowed bindings are left intact. cleanupDepth is captured before
+  // the frame push so an early exit unwinds this frame too.
+  C.borrowedLocals.insert(varSym);
+  for (const auto* isym : idxSyms) if (isym) C.borrowedLocals.insert(isym);
+  const ::bucle::sem::Scope* forScope =
+      C.S ? ::bucle::sem::helpers::scopeByOwner(*C.S, &node) : nullptr;
   C.loopStack.push_back({&stepBB, &exitBB, C.cleanupStack.size()});
+  if (forScope) C.pushCleanupScope(forScope, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
+  if (forScope) C.popCleanupScope();
   C.loopStack.pop_back();
-  if (!has_terminator(C.B.BB)) C.B.br(stepBB.name);
+  if (!has_terminator(C.B.BB)) {
+    if (forScope)
+      ::bucle::lower::ops::emit_scope_releases_for(C, forScope);  // 5-22: per-iteration free
+    C.B.br(stepBB.name);
+  }
 
   if (savedSlot.had)
     C.slots[varSym] = savedSlot.value;
