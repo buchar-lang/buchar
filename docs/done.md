@@ -85,10 +85,16 @@ embed the literal id (t195, t196, t214, t219, t220) and were updated.
   lines, **all** of them `value=` attributes and nothing else; the 15
   `expected.tokens.txt` were rewritten byte-identical. `bubas frontend` and
   `bubas compile` now green.
-- **Same drift still open in PASCALLI** — `test.py pascalli frontend` fails
-  identically (`value=0.000000` vs `value=0`) from the same `ff500428` root cause.
-  Left untouched: different language tree, outside this change. `pascalli sem` is
-  unaffected and green.
+- **Same drift fixed in PASCALLI** — `test.py pascalli frontend --update --force`:
+  15 `expected.ast.txt`, 48 changed lines, again **all** `value=` attributes and
+  nothing else. No error-case golden (`expected.diagnostics.txt` / `.got.txt` /
+  `.loc.txt`) changed and no file was added or removed — worth checking, because the
+  PASCALLI updater deletes `.got.txt`/`.loc.txt` under `--force` when the extractor
+  finds nothing. Negative values round-trip correctly (`-1.000000 → -1`).
+  `pascalli frontend` now green; `pascalli sem` was and stays green.
+- **Still stale, deliberately untouched** — `tests/bubas/legacy/flat/golden/*.txt`
+  carry the same `%.6f` format but are referenced by no harness. Every active golden
+  in `tests/` is now consistent with `std::to_chars`.
 
 ## HEAPTRC Tier B — leak backtraces attributed to source (diagnostic regime)
 
