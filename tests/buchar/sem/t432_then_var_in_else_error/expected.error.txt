@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t432_then_var_in_else_error\main.bu:9:11: error: unknown identifier 'x'
+    print(x);
+----------^

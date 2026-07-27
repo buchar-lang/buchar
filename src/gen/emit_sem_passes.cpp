@@ -385,6 +385,13 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
     return;
   }
 
+  if (op == "create_child_block_scope") {
+    const std::string childField = (args.contains("childField") && args["childField"].is_object())
+                                     ? args["childField"].value("value", "") : "";
+    os << I << NS << "impl_sem_create_child_block_scope(_s, \"" << childField << "\");\n";
+    return;
+  }
+
   if (op == "declare_symbol") {
     const std::string kindStr = (args.contains("symbolKind") && args["symbolKind"].is_object())
                                   ? args["symbolKind"].value("value", "Variable") : "Variable";

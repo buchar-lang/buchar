@@ -1226,6 +1226,8 @@ void impl_buchar_lower_value_decl(
     ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                           C.allocaInsertIdx);
     C.slots[sym] = slot;
+    // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
+    C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     const auto* valNode = child_field(node, valueField);
     ValueId lst = kNoValue;
     // A bracket-literal initializer `= [ … ]` (BUCHAR/LISTLITERALINIT) lowers via
@@ -1261,6 +1263,15 @@ void impl_buchar_lower_value_decl(
   ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
+
+  // 5-22: hoist a null-init for an ARC `string` slot so an unassigned slot on any
+  // path — an untaken if/else/case branch, or an early return before a later decl
+  // — reads null, and the scope-exit / whole-function release arc_release(null)
+  // no-ops instead of freeing stack garbage. Supersedes the decl-point null-init
+  // below (which only runs when the decl itself executes).
+  if (semType && semType->kind == ::bucle::sem::TypeKind::String)
+    C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),
+                           C.allocaInsertIdx);
 
   // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
@@ -3776,6 +3787,8 @@ static void lower_dynarray_decl_init(Context& C, const ::bucle::sem::Symbol* sym
   ValueId slot = C.B.alloca_ty_hoisted(birType, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
+  // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
+  C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
   ValueId arr = construct_dynarray_value(C, semType, valNode, birType, typeNode);
   C.B.store_ty(birType, slot, arr);
 }
@@ -4257,6 +4270,8 @@ static void emit_set_decl_init(Context& C, const ::bucle::sem::Symbol* sym,
   ValueId slot = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
                                         C.allocaInsertIdx);
   C.slots[sym] = slot;
+  // 5-22: hoisted null-init so an untaken-branch / pre-decl slot reads null.
+  C.B.store_null_hoisted(ptrTy, slot, &C.currentFn->blocks.front(), C.allocaInsertIdx);
   ValueId set = kNoValue;
   if (valNode && C.lowerExprCallback) {
     C.lowerExprCallback(valNode);

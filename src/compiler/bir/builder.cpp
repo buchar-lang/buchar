@@ -220,6 +220,27 @@ ValueId Builder::alloca_ty_hoisted(Type* elemTy, BasicBlock* targetBB,
   return I.id;
 }
 
+void Builder::store_null_hoisted(Type* slotElemPtrTy, ValueId slot,
+                                 BasicBlock* targetBB, std::size_t& idx) {
+  // PtrNull constant, then Store — both inserted into the entry block at idx.
+  // PtrNull lowers to an LLVM ConstantPointerNull, but its BIR instruction must
+  // precede the Store in the same block so the value is mapped before use.
+  Instr N;
+  N.op = Op::PtrNull;
+  N.hasResult = true;
+  N.ty = slotElemPtrTy;
+  N.id = fresh();
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), N);
+  ++idx;
+  Instr S;
+  S.op = Op::Store;
+  S.hasResult = false;
+  S.ty = slotElemPtrTy;
+  S.ops = {slot, N.id};
+  targetBB->insts.insert(targetBB->insts.begin() + static_cast<std::ptrdiff_t>(idx), S);
+  ++idx;
+}
+
 ValueId Builder::load_ty(Type* valTy, ValueId ptr) {
   Instr I;
   I.op = Op::Load;

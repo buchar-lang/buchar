@@ -86,6 +86,13 @@ struct Builder {
   // Increments idx so repeated calls append in order. Used to hoist variable
   // allocas to the function entry block even after control flow has been emitted.
   ValueId alloca_ty_hoisted(Type* elemTy, BasicBlock* targetBB, std::size_t& idx);
+  // Hoist a `store null` into the entry block (a PtrNull constant + Store, both
+  // inserted at idx so the null is materialised before the store). Null-inits an
+  // ARC pointer slot on every path, so an unassigned slot (untaken branch, early
+  // return before a later decl) reads null and a scope-exit arc_release no-ops.
+  // `slotElemPtrTy` is the pointer element type of the slot (i.e. ptr-to-i8).
+  void    store_null_hoisted(Type* slotElemPtrTy, ValueId slot,
+                             BasicBlock* targetBB, std::size_t& idx);
   ValueId alloca_array(Type* elemTy, ValueId countVal);
   // Hoisted counted alloca — same as alloca_ty_hoisted but with a count operand.
   ValueId alloca_array_hoisted(Type* elemTy, ValueId countVal,

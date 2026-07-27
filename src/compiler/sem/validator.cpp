@@ -95,6 +95,7 @@ bool validate_instruction(const SemanticPackage& package,
   static const std::unordered_set<std::string> kActions = {
     "create_scope",
     "set_owning_scope",
+    "create_child_block_scope",
     "declare_symbol",
     "declare_symbols_from_sequence",
     "bind_identifier",

@@ -1,0 +1,20 @@
+# 5-22 Phase E: each match arm body (and the else arm) owns its own sem scope,
+# so an ARC `string` local in the taken arm is freed on that arm's exit edge and
+# is invisible to sibling arms.
+def label(n: int) -> void:
+    match n:
+        case 1:
+            let a := "one-" + str(n);
+            print(a);
+        case 2:
+            let b := "two-" + str(n);
+            print(b);
+        else:
+            let c := "other-" + str(n);
+            print(c);
+    ::
+    return;
+::
+label(1);
+label(2);
+label(9);

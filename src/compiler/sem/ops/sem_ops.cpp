@@ -94,6 +94,21 @@ void impl_sem_set_owning_scope(SemOpState& s) {
   if (sc) helpers::setOwningScope(s.sem, s.currentNode, s.currentNode);
 }
 
+void impl_sem_create_child_block_scope(SemOpState& s, const std::string& childField) {
+  if (!s.currentNode) return;
+  const auto* child = child_field_node(*s.currentNode, childField);
+  if (!child) return;   // e.g. an `if` with no ELSE_BODY — nothing to scope
+  // Parent = the construct's own scope (if/match, kept as an empty parent); for a
+  // node that owns no scope (a `case` arm) fall back to the enclosing scope.
+  const Scope* parent = helpers::scopeByOwner(s.sem, s.currentNode);
+  if (!parent) parent = s.enclosingScope;
+  Scope* sc = s.sem.createScope(ScopeKind::Block, parent, child);
+  // Register before the child is walked so the shared walk descends into it under
+  // this scope instead of the enclosing one (the walk only fills owningScope when
+  // absent). declareSymbol on the child's decls then keys them to this scope.
+  s.sem.owningScope[child] = sc;
+}
+
 void impl_sem_declare_symbol(SemOpState& s,
                               const std::string& nameField,
                               SymbolKind kind,

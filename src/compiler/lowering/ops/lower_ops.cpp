@@ -3251,13 +3251,27 @@ void impl_lower_if(LoweringContext& C,
 
   C.B.positionAtEnd(&then_bb);
   const auto* thenNode = child_field(node, thenField);
+  // 5-22: THEN_BODY owns its own sem Block scope (create_child_block_scope), so
+  // its ARC locals are freed on the branch's own exit edge — the untaken branch
+  // neither declares nor releases, and a then-local is invisible in `else`.
+  const ::bucle::sem::Scope* thenScope =
+      thenNode ? enter_block_scope(C, *thenNode, /*isLoop=*/false) : nullptr;
   if (thenNode && C.lowerStmtCallback) C.lowerStmtCallback(thenNode);
-  if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+  if (thenScope) C.popCleanupScope();
+  if (!block_has_terminator(C.B.BB)) {
+    if (thenScope) emit_scope_releases_for(C, thenScope);
+    C.B.br(merge_bb.name);
+  }
 
   if (elseBBPtr && elseNode) {
     C.B.positionAtEnd(elseBBPtr);
+    const ::bucle::sem::Scope* elseScope = enter_block_scope(C, *elseNode, /*isLoop=*/false);
     if (C.lowerStmtCallback) C.lowerStmtCallback(elseNode);
-    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+    if (elseScope) C.popCleanupScope();
+    if (!block_has_terminator(C.B.BB)) {
+      if (elseScope) emit_scope_releases_for(C, elseScope);
+      C.B.br(merge_bb.name);
+    }
   }
   C.B.positionAtEnd(&merge_bb);
 }
@@ -3597,13 +3611,27 @@ void impl_lower_case(LoweringContext& C,
     C.B.positionAtEnd(e.body);
     const ::bucle::ast::BaseASTNode* stmtNode = nullptr;
     e.item->getField(statementField, stmtNode);
+    // 5-22: each arm body owns its own sem Block scope (create_child_block_scope
+    // on CaseItemASTNode.BODY), so its ARC locals free on that arm's exit edge and
+    // stay invisible to sibling arms.
+    const ::bucle::sem::Scope* armScope =
+        stmtNode ? enter_block_scope(C, *stmtNode, /*isLoop=*/false) : nullptr;
     if (stmtNode && C.lowerStmtCallback) C.lowerStmtCallback(stmtNode);
-    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+    if (armScope) C.popCleanupScope();
+    if (!block_has_terminator(C.B.BB)) {
+      if (armScope) emit_scope_releases_for(C, armScope);
+      C.B.br(merge_bb.name);
+    }
   }
   if (otherwiseBB && otherwiseNode) {
     C.B.positionAtEnd(otherwiseBB);
+    const ::bucle::sem::Scope* owScope = enter_block_scope(C, *otherwiseNode, /*isLoop=*/false);
     if (C.lowerStmtCallback) C.lowerStmtCallback(otherwiseNode);
-    if (!block_has_terminator(C.B.BB)) C.B.br(merge_bb.name);
+    if (owScope) C.popCleanupScope();
+    if (!block_has_terminator(C.B.BB)) {
+      if (owScope) emit_scope_releases_for(C, owScope);
+      C.B.br(merge_bb.name);
+    }
   }
   C.B.positionAtEnd(&merge_bb);
 }

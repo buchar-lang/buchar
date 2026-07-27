@@ -1,0 +1,17 @@
+# 5-22 Phase E: an ARC `list[int]` local in a branch. The untaken branch's slot
+# is hoisted-null-init'd, so the whole-function release no-ops on it instead of
+# freeing stack garbage (the list/set/dynarray analogue of the string fix). The
+# list is declared in each branch to exercise the decl + scope-exit release path.
+def build(x: int) -> void:
+    if x > 0:
+        let a := [x, x + 1];
+        print("pos-list");
+    ::
+    else:
+        let b := [x];
+        print("neg-list");
+    ::
+    return;
+::
+build(5);
+build(-2);

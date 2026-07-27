@@ -214,6 +214,15 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     return true;
   }
 
+  if (op == "create_child_block_scope") {
+    std::string childField;
+    if (!resolve_literal_string(args["childField"], childField)) {
+      err = "create_child_block_scope.childField must be a literal string."; return false;
+    }
+    semops::impl_sem_create_child_block_scope(s, childField);
+    return true;
+  }
+
   if (op == "declare_symbol") {
     std::string kindText;
     if (!resolve_literal_string(args["symbolKind"], kindText)) {

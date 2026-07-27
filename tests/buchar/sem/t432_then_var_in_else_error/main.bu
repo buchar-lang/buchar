@@ -1,0 +1,10 @@
+# 5-22 Phase E: a variable declared in THEN_BODY is not visible in ELSE_BODY —
+# they are separate sibling scopes. Referencing it in `else` is an unknown
+# identifier (block-only visibility, the sem contract).
+if true:
+    let x := "hi";
+    print(x);
+::
+else:
+    print(x);
+::

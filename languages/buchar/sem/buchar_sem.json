@@ -566,6 +566,24 @@
                   "kind": "currentNode"
                 }
               }
+            },
+            {
+              "op": "create_child_block_scope",
+              "args": {
+                "childField": {
+                  "kind": "literal",
+                  "value": "THEN_BODY"
+                }
+              }
+            },
+            {
+              "op": "create_child_block_scope",
+              "args": {
+                "childField": {
+                  "kind": "literal",
+                  "value": "ELSE_BODY"
+                }
+              }
             }
           ]
         },
@@ -774,6 +792,40 @@
                 },
                 "target": {
                   "kind": "currentNode"
+                }
+              }
+            },
+            {
+              "op": "create_child_block_scope",
+              "args": {
+                "childField": {
+                  "kind": "literal",
+                  "value": "OTHERWISE"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "match_case_block_scope",
+          "control": "break_node_rules",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CaseItemASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_child_block_scope",
+              "args": {
+                "childField": {
+                  "kind": "literal",
+                  "value": "BODY"
                 }
               }
             }

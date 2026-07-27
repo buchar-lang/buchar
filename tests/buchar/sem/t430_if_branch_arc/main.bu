@@ -1,0 +1,16 @@
+# 5-22 Phase E: THEN and ELSE bodies each own their own sem scope, so an ARC
+# `string` declared in the taken branch is freed on that branch's exit edge. The
+# untaken branch neither declares nor releases it (no null-init hazard, no leak).
+def pick(x: int) -> void:
+    if x > 0:
+        let s := "pos" + str(x);
+        print(s);
+    ::
+    else:
+        let t := "neg" + str(x);
+        print(t);
+    ::
+    return;
+::
+pick(5);
+pick(-3);

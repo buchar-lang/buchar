@@ -117,6 +117,8 @@ static bool buchar_build_scopes_process(
   if (nmatch(node, "IfASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "THEN_BODY");
+      ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "ELSE_BODY");
       return true;
   }
   // rule: while_block_scope
@@ -147,6 +149,12 @@ static bool buchar_build_scopes_process(
   if (nmatch(node, "MatchASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "OTHERWISE");
+      return true;
+  }
+  // rule: match_case_block_scope
+  if (nmatch(node, "CaseItemASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_child_block_scope(_s, "BODY");
       return true;
   }
   // rule: for_block_scope

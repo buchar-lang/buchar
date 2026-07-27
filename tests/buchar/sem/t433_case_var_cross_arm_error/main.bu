@@ -1,0 +1,10 @@
+# 5-22 Phase E: a local declared in one match arm is not visible in a sibling
+# arm — each arm body is its own scope. Referencing it across arms is an unknown
+# identifier.
+match 1:
+    case 1:
+        let a := "one";
+        print(a);
+    case 2:
+        print(a);
+::

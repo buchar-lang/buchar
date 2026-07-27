@@ -32,6 +32,16 @@ void impl_sem_create_scope(SemOpState& s, ScopeKind kind, const Scope* parent);
 
 void impl_sem_set_owning_scope(SemOpState& s);
 
+// Create a fresh Block scope owned by a *child* node of the current node (the
+// AST node in field `childField`), and register it as that child's owning scope
+// so the shared build-scopes walk descends into the child under the new scope.
+// The parent is the current node's own scope when it has one (e.g. an `if`/
+// `match` construct scope kept as an empty parent), else the enclosing scope
+// (e.g. a `case` arm, whose enclosing scope is the match scope). A no-op when
+// the child field is absent (e.g. an `if` with no `else`). Used to give each
+// branch/arm body its own scope so its locals live and die there.
+void impl_sem_create_child_block_scope(SemOpState& s, const std::string& childField);
+
 // ---- Symbol declaration opcodes ----
 
 // nameField: AST field name that holds the identifier child node.
