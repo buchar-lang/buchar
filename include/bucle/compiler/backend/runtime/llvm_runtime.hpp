@@ -17,12 +17,23 @@ namespace bucle::runtime {
 void materializeBuiltinRuntime(llvm::Module& module);
 
 // HEAPTRC diagnostic regime (Free-Pascal `-gh` analogue). Redirects the CRT
-// allocators to `bucle_heaptrc_*` wrappers that keep a process-wide
-// allocation/free balance and emits a `bucle_heaptrc_report` call before `main`
-// returns (a nonzero balance prints a leak warning). Call ONLY when the
-// diagnostic regime is requested and ONLY after materializeBuiltinRuntime; the
-// release regime never calls it, so its IR is byte-identical to before.
-void installHeapTracking(llvm::Module& module);
+// allocators to `bucle_heaptrc_*` wrappers and emits a report call before `main`
+// returns. Call ONLY when the diagnostic regime is requested and ONLY after
+// materializeBuiltinRuntime; the release regime never calls it, so its IR is
+// byte-identical to before.
+//
+//   Balance (Tier A): the wrappers keep process-wide alloc/free counters and a
+//     synthesized report prints a leak warning iff the balance is nonzero. No
+//     external dependency; nothing extra to link.
+//   Trace (Tier B): the wrappers call the native `bucle_heaptrc_rt` runtime
+//     (record/forget) which captures a per-block backtrace; the compiler also
+//     emits a per-module {function-address, name} table + a startup ctor that
+//     registers it, so the exit report labels each leaked block's stack with our
+//     own function names (no OS symbolizer / debug info needed). Requires the
+//     `bucle_heaptrc_rt` object (+ platform capture lib) on the program link.
+enum class HeapTrackMode { Balance, Trace };
+void installHeapTracking(llvm::Module& module,
+                         HeapTrackMode mode = HeapTrackMode::Balance);
 
 // Register a language-specific runtime materializer.  The callback is called
 // by materializeBuiltinRuntime after the generic write/read helpers and before

@@ -173,7 +173,9 @@ static bool emitOBJ(llvm::Module& M, const std::string& path, OptLevel O) {
   return true;
 }
 
-bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath) {
+bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
+                 const std::vector<std::string>& extraObjs,
+                 const std::vector<std::string>& extraDefaultLibs) {
 #if defined(_WIN32)
   using namespace llvm;
 
@@ -185,6 +187,16 @@ bool linkObjects(const std::vector<std::string>& objPaths, const std::string& ex
   args.push_back(outFlag.c_str());
   for (const auto& p : objPaths)
     args.push_back(p.c_str());               // stable: objPaths outlives args
+  for (const auto& p : extraObjs)
+    args.push_back(p.c_str());               // stable: extraObjs outlives args
+
+  // Extra default libs requested by the caller (e.g. kernel32 for HEAPTRC trace).
+  std::vector<std::string> callerLibFlags;
+  callerLibFlags.reserve(extraDefaultLibs.size());
+  for (const auto& s : extraDefaultLibs)
+    if (!s.empty()) callerLibFlags.push_back(std::string("-defaultlib:") + s);
+  for (const auto& f : callerLibFlags)
+    args.push_back(f.c_str());               // stable: callerLibFlags outlives args
 
   // Basic console app + CRT for printf-family
   args.push_back("-defaultlib:msvcrt");
@@ -242,7 +254,7 @@ bool linkObjects(const std::vector<std::string>& objPaths, const std::string& ex
   //llvm::outs() << "wrote " << exePath << "\n";
   return true;
 #else
-  (void)objPaths; (void)exePath;
+  (void)objPaths; (void)exePath; (void)extraObjs; (void)extraDefaultLibs;
   return false;
 #endif
 }

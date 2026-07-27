@@ -350,6 +350,22 @@ add_library(bucle_runtime STATIC
 target_include_directories(bucle_runtime PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
 target_link_libraries(bucle_runtime PUBLIC ${llvm_libs_bucle})
 
+# ---- HEAPTRC Tier B native runtime ----
+# NOT linked into the compiler: this archive is linked into a *target program*
+# only when it is built with `--heaptrc-trace`. Built as a STATIC library (lld
+# pulls the referenced record/forget/report/register symbols on demand) and
+# copied next to the CLI executables so the compile engine can locate it relative
+# to its own exe and add it to the program link line.
+add_library(bucle_heaptrc_rt STATIC
+  ${BUCLE_SRC_DIR}/compiler/backend/runtime/bucle_heaptrc_rt.cpp
+)
+add_custom_command(TARGET bucle_heaptrc_rt POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          $<TARGET_FILE:bucle_heaptrc_rt>
+          ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/bucle_heaptrc_rt.lib
+  VERBATIM
+)
+
 # ---- passes (AST/BIR) ----
 add_library(bucle_passes STATIC
   ${BUCLE_SRC_DIR}/compiler/sem/passes/pass_manager.cpp

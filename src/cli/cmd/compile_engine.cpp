@@ -55,7 +55,60 @@
 
 namespace fs = std::filesystem;
 
+#if defined(_WIN32)
+#include <windows.h>
+#endif
+
 namespace {
+
+// Locate the HEAPTRC Tier B native runtime object (`bucle_heaptrc_rt.obj`) that
+// must be linked into a program built with --heaptrc-trace. Honours the
+// `BUCLE_HEAPTRC_RT` override, else looks next to the running compiler exe
+// (CMake copies it into the CLI bin dir). Returns "" if not found.
+static std::string locate_heaptrc_runtime_obj() {
+  if (const char* env = std::getenv("BUCLE_HEAPTRC_RT")) {
+    if (env[0] && fs::exists(env)) return env;
+  }
+#if defined(_WIN32)
+  wchar_t buf[MAX_PATH];
+  DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH);
+  if (n > 0 && n < MAX_PATH) {
+    fs::path cand = fs::path(buf).parent_path() / "bucle_heaptrc_rt.lib";
+    if (fs::exists(cand)) return cand.string();
+  }
+#else
+  std::error_code ec;
+  fs::path self = fs::read_symlink("/proc/self/exe", ec);
+  if (!ec) {
+    fs::path cand = self.parent_path() / "bucle_heaptrc_rt.o";
+    if (fs::exists(cand)) return cand.string();
+  }
+#endif
+  return {};
+}
+
+// Link the compiled objects into the program exe, adding the HEAPTRC Tier B
+// native runtime (+ its capture lib) when --heaptrc-trace is set. Shared by the
+// dynamic and hardcoded EXE paths. Returns a run_compile status code.
+static int link_program(const std::vector<std::string>& objs,
+                        const std::string& exePath,
+                        const ::bucle::cli::cmd::CompileOptions& opt) {
+  std::vector<std::string> extraObjs, extraLibs;
+  if (opt.heaptrc_trace) {
+    std::string rt = locate_heaptrc_runtime_obj();
+    if (rt.empty()) {
+      std::cerr << "--heaptrc-trace: could not locate the HEAPTRC runtime library "
+                   "'bucle_heaptrc_rt.lib' (set BUCLE_HEAPTRC_RT, or ensure it "
+                   "sits next to the compiler executable)\n";
+      return 9;
+    }
+    extraObjs.push_back(rt);
+    extraLibs.push_back("kernel32");   // RtlCaptureStackBackTrace
+  }
+  if (!bucle::llvmutil::linkObjects(objs, exePath, extraObjs, extraLibs)) return 9;
+  std::cout << "wrote " << exePath << "\n";
+  return 0;
+}
 
 using Json = nlohmann::json;
 static const Json& J (const Json& M, const char* key){ static Json e; return M.contains(key) ? M.at(key) : e; }
@@ -344,11 +397,16 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
 
   ::bucle::runtime::materializeBuiltinRuntime(*llmod);
 
-  // HEAPTRC diagnostic regime: redirect CRT allocators to balance-tracking
-  // wrappers and emit the exit report. Off by default, so release builds are
-  // unaffected. Runs after materialization so ARC/runtime malloc/free calls are
-  // present to redirect.
-  if (opt.heaptrc) ::bucle::runtime::installHeapTracking(*llmod);
+  // HEAPTRC diagnostic regime: redirect CRT allocators to tracking wrappers and
+  // emit the exit report. Off by default, so release builds are unaffected. Runs
+  // after materialization so ARC/runtime malloc/free calls are present to
+  // redirect. Trace mode (leak backtraces) implies balance; it additionally
+  // needs the native runtime object on the program link (handled at the EXE
+  // link step).
+  if (opt.heaptrc || opt.heaptrc_trace)
+    ::bucle::runtime::installHeapTracking(
+        *llmod, opt.heaptrc_trace ? ::bucle::runtime::HeapTrackMode::Trace
+                                  : ::bucle::runtime::HeapTrackMode::Balance);
 
   // For unit modules, demote externally-defined runtime functions (not in
   // exportedFunctions) to InternalLinkage so multiple units can be linked
@@ -489,9 +547,7 @@ int run_compile(const CompileOptions& opt) {
 
       const std::string exePath =
           bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
-      if (!bucle::llvmutil::linkObjects(allObjPaths, exePath)) return 9;
-      std::cout << "wrote " << exePath << "\n";
-      return 0;
+      return link_program(allObjPaths, exePath, opt);
     }
 
     // --- Non-EXE path (ll / bc / obj / bir): single-file pipeline per input ---
@@ -712,9 +768,7 @@ int run_compile(const CompileOptions& opt) {
     if (anyFailed || allObjPaths.empty()) return anyFailed ? 4 : 1;
     const std::string exePath =
         bucle::cli::fsutil::deriveOutputPath(opt.files[0], opt.output_dir, ".exe");
-    if (!bucle::llvmutil::linkObjects(allObjPaths, exePath)) return 9;
-    std::cout << "wrote " << exePath << "\n";
-    return 0;
+    return link_program(allObjPaths, exePath, opt);
   }
 
   // --- Non-EXE path: single-file pipeline per input ---

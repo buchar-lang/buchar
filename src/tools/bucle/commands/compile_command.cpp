@@ -42,6 +42,7 @@ public:
       ("verify-bir",  "Verify BIR", cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm", "Verify LLVM", cxxopts::value<bool>()->default_value("true"))
       ("heaptrc", "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
+      ("heaptrc-trace", "Leak backtraces at exit (diagnostic Tier B; implies --heaptrc)", cxxopts::value<bool>()->default_value("false"))
 
       ("log-lexer-engine", "Log lexer", cxxopts::value<bool>()->default_value("false"))
       ("log-ast-engine",   "Log AST engine", cxxopts::value<bool>()->default_value("false"))
@@ -95,6 +96,8 @@ public:
     o.verify_bir = res["verify-bir"].as<bool>();
     o.verify_llvm = res["verify-llvm"].as<bool>();
     o.heaptrc = res["heaptrc"].as<bool>();
+    o.heaptrc_trace = res["heaptrc-trace"].as<bool>();
+    if (o.heaptrc_trace) o.heaptrc = true;
 
     o.log_lexer_engine = res["log-lexer-engine"].as<bool>();
     o.log_ast_engine   = res["log-ast-engine"].as<bool>();

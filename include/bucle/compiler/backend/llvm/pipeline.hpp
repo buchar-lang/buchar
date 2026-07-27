@@ -31,7 +31,11 @@ bool optimizeAndEmit(llvm::LLVMContext& C, llvm::Module& M, const EmitOptions& o
 
 // Link one or more object files into a single executable.
 // Used by the compile engine when building multi-file programs (program + unit objects).
-bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath);
+// `extraObjs` are additional object files to link (e.g. the HEAPTRC runtime under
+// --heaptrc-trace); `extraDefaultLibs` are extra `-defaultlib:` names (e.g. kernel32).
+bool linkObjects(const std::vector<std::string>& objPaths, const std::string& exePath,
+                 const std::vector<std::string>& extraObjs = {},
+                 const std::vector<std::string>& extraDefaultLibs = {});
 
 }
 

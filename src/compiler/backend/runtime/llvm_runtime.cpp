@@ -530,6 +530,135 @@ static llvm::Function* defineHeaptrcReport(llvm::Module& M) {
   return W;
 }
 
+// ---- HEAPTRC Tier B: trace-mode wrappers + function-name table --------------
+//
+// Trace mode delegates block bookkeeping to the native `bucle_heaptrc_rt` object
+// (linked into the target program under --heaptrc-trace) via extern calls; the
+// wrappers only forward. The compiler additionally emits a per-module table of
+// its defined functions' {address, name} so the runtime can label captured
+// return addresses with our own names — no OS symbolizer or debug info needed.
+
+// Declare an extern `void f(i8*)` provided by the native runtime.
+static llvm::Function* heaptrcExternPtrToVoid(llvm::Module& M, const char* name) {
+  if (auto* F = M.getFunction(name)) return F;
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* FT = llvm::FunctionType::get(llvm::Type::getVoidTy(C), {ptrTy}, false);
+  return llvm::Function::Create(FT, llvm::GlobalValue::ExternalLinkage, name, &M);
+}
+
+static llvm::Function* defineHeaptrcMallocTrace(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_malloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* res = B.CreateCall(raw, {W->getArg(0)});
+  B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_record"), {res});
+  B.CreateRet(res);
+  return W;
+}
+
+static llvm::Function* defineHeaptrcCallocTrace(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_calloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* res = B.CreateCall(raw, {W->getArg(0), W->getArg(1)});
+  B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_record"), {res});
+  B.CreateRet(res);
+  return W;
+}
+
+static llvm::Function* defineHeaptrcFreeTrace(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_free");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* p = W->getArg(0);
+  B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_forget"), {p});
+  B.CreateCall(raw, {p});
+  B.CreateRetVoid();
+  return W;
+}
+
+static llvm::Function* defineHeaptrcReallocTrace(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_realloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* p = W->getArg(0);
+  // realloc = forget(old) then record(new): covers move, in-place, malloc(NULL),
+  // and free(size 0) uniformly (record/forget ignore null).
+  B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_forget"), {p});
+  auto* res = B.CreateCall(raw, {p, W->getArg(1)});
+  B.CreateCall(heaptrcExternPtrToVoid(M, "bucle_heaptrc_record"), {res});
+  B.CreateRet(res);
+  return W;
+}
+
+// Append `ctor` to llvm.global_ctors (priority 65535). Built by hand to avoid a
+// TransformUtils dependency; preserves any pre-existing ctor list.
+static void heaptrcAppendGlobalCtor(llvm::Module& M, llvm::Function* ctor) {
+  auto& C = M.getContext();
+  auto* i32Ty = llvm::Type::getInt32Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* elemTy = llvm::StructType::get(C, {i32Ty, ptrTy, ptrTy});
+  std::vector<llvm::Constant*> entries;
+  if (auto* existing = M.getGlobalVariable("llvm.global_ctors")) {
+    if (existing->hasInitializer())
+      if (auto* arr = llvm::dyn_cast<llvm::ConstantArray>(existing->getInitializer()))
+        for (unsigned i = 0; i < arr->getNumOperands(); ++i)
+          entries.push_back(arr->getOperand(i));
+    existing->eraseFromParent();
+  }
+  entries.push_back(llvm::ConstantStruct::get(
+      elemTy, {llvm::ConstantInt::get(i32Ty, 65535), ctor,
+               llvm::ConstantPointerNull::get(ptrTy)}));
+  auto* arrTy = llvm::ArrayType::get(elemTy, entries.size());
+  new llvm::GlobalVariable(M, arrTy, false, llvm::GlobalValue::AppendingLinkage,
+                           llvm::ConstantArray::get(arrTy, entries),
+                           "llvm.global_ctors");
+}
+
+// Emit this module's {function-address, name} table and a startup ctor that
+// registers it with the native runtime, so leaked-block backtraces resolve to
+// our own function names.
+static void emitHeaptrcFunctionTable(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+
+  std::vector<llvm::Constant*> addrs, names;
+  int idx = 0;
+  for (auto& F : M) {
+    if (F.isDeclaration()) continue;
+    addrs.push_back(&F);                       // Function is a ptr constant
+    std::string gname = ".heaptrc.fn." + std::to_string(idx++);
+    names.push_back(getOrCreateCString(M, C, gname.c_str(), F.getName().str().c_str()));
+  }
+  if (addrs.empty()) return;
+
+  auto* arrTy   = llvm::ArrayType::get(ptrTy, addrs.size());
+  auto* addrsG  = new llvm::GlobalVariable(
+      M, arrTy, true, llvm::GlobalValue::InternalLinkage,
+      llvm::ConstantArray::get(arrTy, addrs), "bucle_heaptrc_fnaddrs");
+  auto* namesG  = new llvm::GlobalVariable(
+      M, arrTy, true, llvm::GlobalValue::InternalLinkage,
+      llvm::ConstantArray::get(arrTy, names), "bucle_heaptrc_fnnames");
+
+  auto* regFT = llvm::FunctionType::get(voidTy, {ptrTy, ptrTy, i64Ty}, false);
+  llvm::Function* regF = M.getFunction("bucle_heaptrc_register_functions");
+  if (!regF)
+    regF = llvm::Function::Create(regFT, llvm::GlobalValue::ExternalLinkage,
+                                  "bucle_heaptrc_register_functions", &M);
+
+  auto* ctorFT = llvm::FunctionType::get(voidTy, {}, false);
+  auto* ctorF = llvm::Function::Create(ctorFT, llvm::GlobalValue::InternalLinkage,
+                                       "bucle_heaptrc_register_ctor", &M);
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", ctorF));
+  B.CreateCall(regF, {addrsG, namesG,
+                      llvm::ConstantInt::get(i64Ty, (uint64_t)addrs.size())});
+  B.CreateRetVoid();
+  heaptrcAppendGlobalCtor(M, ctorF);
+}
+
 } // namespace
 
 void registerLanguageRuntime(const std::string& langKey,
@@ -572,10 +701,11 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineBucleArcTypeDescBodyIfNeeded(module);
 }
 
-void installHeapTracking(llvm::Module& module) {
+void installHeapTracking(llvm::Module& module, HeapTrackMode mode) {
   // Must run AFTER materializeBuiltinRuntime so the ARC allocator/releaser
   // bodies (and every language runtime body) already contain their raw
   // malloc/free/calloc/realloc calls and can be redirected here.
+  const bool trace = (mode == HeapTrackMode::Trace);
 
   // Build a wrapper for each CRT allocator actually present in the module, and
   // remember the wrappers so the redirect pass leaves their own raw calls alone.
@@ -589,10 +719,10 @@ void installHeapTracking(llvm::Module& module) {
     redirect[raw] = w;
     isWrapper[w] = true;
   };
-  wrap("malloc",  &defineHeaptrcMalloc);
-  wrap("calloc",  &defineHeaptrcCalloc);
-  wrap("free",    &defineHeaptrcFree);
-  wrap("realloc", &defineHeaptrcRealloc);
+  wrap("malloc",  trace ? &defineHeaptrcMallocTrace  : &defineHeaptrcMalloc);
+  wrap("calloc",  trace ? &defineHeaptrcCallocTrace  : &defineHeaptrcCalloc);
+  wrap("free",    trace ? &defineHeaptrcFreeTrace    : &defineHeaptrcFree);
+  wrap("realloc", trace ? &defineHeaptrcReallocTrace : &defineHeaptrcRealloc);
 
   // Redirect every non-wrapper caller of a raw allocator to its wrapper. The
   // wrappers themselves are skipped so their calls keep hitting the real CRT.
@@ -610,12 +740,26 @@ void installHeapTracking(llvm::Module& module) {
     }
   }
 
-  // Report the balance before every `main` return. Only the program's
-  // main-bearing module gets the call; unit modules (no `main`) simply keep the
-  // shared counters they contribute to. Counters/report are always defined so a
-  // heap-free program still links and reports a clean zero (i.e. prints
-  // nothing).
-  llvm::Function* reportF = defineHeaptrcReport(module);
+  // In trace mode, emit this module's function-name table (+ registration ctor)
+  // so the native runtime can label captured return addresses. The report is the
+  // native `bucle_heaptrc_report`; in balance mode it is the synthesized one.
+  llvm::Function* reportF;
+  if (trace) {
+    emitHeaptrcFunctionTable(module);
+    auto* voidFT = llvm::FunctionType::get(llvm::Type::getVoidTy(module.getContext()),
+                                           {}, false);
+    reportF = module.getFunction("bucle_heaptrc_report");
+    if (!reportF)
+      reportF = llvm::Function::Create(voidFT, llvm::GlobalValue::ExternalLinkage,
+                                       "bucle_heaptrc_report", &module);
+  } else {
+    reportF = defineHeaptrcReport(module);
+  }
+
+  // Report before every `main` return. Only the program's main-bearing module
+  // gets the call; unit modules (no `main`) still redirect + contribute to the
+  // shared state. A heap-free program links fine and reports a clean zero (i.e.
+  // prints nothing).
   if (llvm::Function* mainF = module.getFunction("main")) {
     if (!mainF->isDeclaration()) {
       for (auto& BB : *mainF) {
