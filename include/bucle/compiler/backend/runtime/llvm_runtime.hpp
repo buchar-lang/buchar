@@ -16,6 +16,14 @@ namespace bucle::runtime {
 
 void materializeBuiltinRuntime(llvm::Module& module);
 
+// HEAPTRC diagnostic regime (Free-Pascal `-gh` analogue). Redirects the CRT
+// allocators to `bucle_heaptrc_*` wrappers that keep a process-wide
+// allocation/free balance and emits a `bucle_heaptrc_report` call before `main`
+// returns (a nonzero balance prints a leak warning). Call ONLY when the
+// diagnostic regime is requested and ONLY after materializeBuiltinRuntime; the
+// release regime never calls it, so its IR is byte-identical to before.
+void installHeapTracking(llvm::Module& module);
+
 // Register a language-specific runtime materializer.  The callback is called
 // by materializeBuiltinRuntime after the generic write/read helpers and before
 // the ARC runtime, so declared ARC function stubs are visible.

@@ -344,6 +344,12 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
 
   ::bucle::runtime::materializeBuiltinRuntime(*llmod);
 
+  // HEAPTRC diagnostic regime: redirect CRT allocators to balance-tracking
+  // wrappers and emit the exit report. Off by default, so release builds are
+  // unaffected. Runs after materialization so ARC/runtime malloc/free calls are
+  // present to redirect.
+  if (opt.heaptrc) ::bucle::runtime::installHeapTracking(*llmod);
+
   // For unit modules, demote externally-defined runtime functions (not in
   // exportedFunctions) to InternalLinkage so multiple units can be linked
   // together without duplicate-symbol errors. BIR functions are already handled

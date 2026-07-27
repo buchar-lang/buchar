@@ -12,6 +12,7 @@
 #include <llvm/IR/Function.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Instructions.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
@@ -378,6 +379,157 @@ static void defineBucleArcTypeDescBodyIfNeeded(llvm::Module& M) {
   B.CreateRet(B.CreateLoad(ptrTy, slot));
 }
 
+// ---- HEAPTRC: heap-balance accounting (diagnostic regime only) ----
+//
+// A Free-Pascal-`Heaptrc`/`-gh` analogue. When the diagnostic regime is on,
+// installHeapTracking() (below) redirects every call to the CRT allocators
+// (`malloc`/`calloc`/`realloc`/`free`) to a thin `bucle_heaptrc_*` wrapper that
+// maintains three process-wide counters, then emits a `bucle_heaptrc_report`
+// call before `main` returns. This realises DG-HT.1 Option C ("thin
+// indirection"): the wrappers are the single logical indirection, and because
+// the redirect happens only inside installHeapTracking, the release regime
+// (which never calls it) emits byte-identical IR to before the feature existed.
+
+// A process-wide (linkonce_odr + COMDAT) i64 counter, shared across every
+// separately-compiled/linked module exactly like `bucle_arc_count`, so
+// cross-module allocations and frees accumulate into one balance.
+static llvm::GlobalVariable* getOrCreateHeaptrcCounter(llvm::Module& M,
+                                                       llvm::LLVMContext& C,
+                                                       const char* name) {
+  if (auto* G = M.getNamedGlobal(name)) return G;
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* G = new llvm::GlobalVariable(M, i64Ty, false,
+                                     llvm::GlobalValue::LinkOnceODRLinkage,
+                                     llvm::ConstantInt::get(i64Ty, 0), name);
+  makeSharedRuntimeGlobal(M, G);
+  return G;
+}
+
+// counter += delta (a signed i64 value).
+static void heaptrcBump(llvm::IRBuilder<>& B, llvm::GlobalVariable* G,
+                        llvm::Value* delta) {
+  auto* i64Ty = llvm::Type::getInt64Ty(B.getContext());
+  auto* cur = B.CreateLoad(i64Ty, G);
+  B.CreateStore(B.CreateAdd(cur, delta), G);
+}
+
+// Give a wrapper the shared, COMDAT-folded linkage every module can define.
+static llvm::Function* makeHeaptrcFn(llvm::Module& M, llvm::FunctionType* FT,
+                                     const char* name) {
+  auto* W = llvm::Function::Create(FT, llvm::GlobalValue::LinkOnceODRLinkage,
+                                   name, &M);
+  W->setComdat(M.getOrInsertComdat(W->getName()));
+  return W;
+}
+
+// bucle_heaptrc_malloc(i64 size) -> ptr : live++/allocs++ on a non-null result.
+static llvm::Function* defineHeaptrcMalloc(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_malloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* res = B.CreateCall(raw, {W->getArg(0)});
+  auto* inc = B.CreateZExt(
+      B.CreateICmpNE(res, llvm::ConstantPointerNull::get(ptrTy)), i64Ty);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live"), inc);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_allocs"), inc);
+  B.CreateRet(res);
+  return W;
+}
+
+// bucle_heaptrc_calloc(i64 count, i64 size) -> ptr : same accounting as malloc.
+static llvm::Function* defineHeaptrcCalloc(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_calloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* res = B.CreateCall(raw, {W->getArg(0), W->getArg(1)});
+  auto* inc = B.CreateZExt(
+      B.CreateICmpNE(res, llvm::ConstantPointerNull::get(ptrTy)), i64Ty);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live"), inc);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_allocs"), inc);
+  B.CreateRet(res);
+  return W;
+}
+
+// bucle_heaptrc_free(ptr p) -> void : live--/frees++ when p is non-null.
+static llvm::Function* defineHeaptrcFree(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_free");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* p = W->getArg(0);
+  auto* dec = B.CreateZExt(
+      B.CreateICmpNE(p, llvm::ConstantPointerNull::get(ptrTy)), i64Ty);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live"),
+              B.CreateNeg(dec));
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_frees"), dec);
+  B.CreateCall(raw, {p});
+  B.CreateRetVoid();
+  return W;
+}
+
+// bucle_heaptrc_realloc(ptr p, i64 n) -> ptr : a logical block is born when
+// p==null && n!=0, and dies when p!=null && n==0; every other resize is
+// balance-neutral (the original malloc/free pairing already covers it).
+static llvm::Function* defineHeaptrcRealloc(llvm::Module& M, llvm::Function* raw) {
+  auto& C = M.getContext();
+  auto* i64Ty = llvm::Type::getInt64Ty(C);
+  auto* ptrTy = llvm::PointerType::get(llvm::Type::getInt8Ty(C), 0);
+  auto* W = makeHeaptrcFn(M, raw->getFunctionType(), "bucle_heaptrc_realloc");
+  llvm::IRBuilder<> B(llvm::BasicBlock::Create(C, "entry", W));
+  auto* p = W->getArg(0);
+  auto* n = W->getArg(1);
+  auto* wasNull = B.CreateICmpEQ(p, llvm::ConstantPointerNull::get(ptrTy));
+  auto* nZero   = B.CreateICmpEQ(n, llvm::ConstantInt::get(i64Ty, 0));
+  auto* born = B.CreateZExt(B.CreateAnd(wasNull, B.CreateNot(nZero)), i64Ty);
+  auto* died = B.CreateZExt(B.CreateAnd(B.CreateNot(wasNull), nZero), i64Ty);
+  auto* res = B.CreateCall(raw, {p, n});
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live"),
+              B.CreateSub(born, died));
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_allocs"), born);
+  heaptrcBump(B, getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_frees"), died);
+  B.CreateRet(res);
+  return W;
+}
+
+// bucle_heaptrc_report() -> void : if any block is still live at exit, print a
+// warning to stdout (portable, harness-observable; balanced programs print
+// nothing so existing stdout stays clean).
+static llvm::Function* defineHeaptrcReport(llvm::Module& M) {
+  auto& C = M.getContext();
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+  auto* FT = llvm::FunctionType::get(voidTy, {}, false);
+  auto* W = makeHeaptrcFn(M, FT, "bucle_heaptrc_report");
+  auto* liveG   = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_live");
+  auto* allocsG = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_allocs");
+  auto* freesG  = getOrCreateHeaptrcCounter(M, C, "bucle_heaptrc_frees");
+  auto* entryBB  = llvm::BasicBlock::Create(C, "entry",  W);
+  auto* reportBB = llvm::BasicBlock::Create(C, "report", W);
+  auto* exitBB   = llvm::BasicBlock::Create(C, "exit",   W);
+  llvm::IRBuilder<> B(entryBB);
+  auto* live   = B.CreateLoad(i64Ty, liveG,   "live");
+  auto* allocs = B.CreateLoad(i64Ty, allocsG, "allocs");
+  auto* frees  = B.CreateLoad(i64Ty, freesG,  "frees");
+  B.CreateCondBr(B.CreateICmpNE(live, llvm::ConstantInt::get(i64Ty, 0)),
+                 reportBB, exitBB);
+  B.SetInsertPoint(reportBB);
+  auto* printfF = getOrCreatePrintf(M, C);
+  auto* fmtG = getOrCreateCString(
+      M, C, ".fmt.heaptrc",
+      "HEAPTRC: memory leak: %lld block(s) still allocated at exit "
+      "(allocs=%lld, frees=%lld)\n");
+  B.CreateCall(printfF, {cStringPtr(B, fmtG), live, allocs, frees});
+  B.CreateBr(exitBB);
+  B.SetInsertPoint(exitBB);
+  B.CreateRetVoid();
+  return W;
+}
+
 } // namespace
 
 void registerLanguageRuntime(const std::string& langKey,
@@ -418,6 +570,63 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   defineBucleArcTypeIdBodyIfNeeded(module);
   defineBucleArcRefcountBodyIfNeeded(module);
   defineBucleArcTypeDescBodyIfNeeded(module);
+}
+
+void installHeapTracking(llvm::Module& module) {
+  // Must run AFTER materializeBuiltinRuntime so the ARC allocator/releaser
+  // bodies (and every language runtime body) already contain their raw
+  // malloc/free/calloc/realloc calls and can be redirected here.
+
+  // Build a wrapper for each CRT allocator actually present in the module, and
+  // remember the wrappers so the redirect pass leaves their own raw calls alone.
+  std::unordered_map<llvm::Function*, llvm::Function*> redirect;
+  std::unordered_map<llvm::Function*, bool> isWrapper;
+  auto wrap = [&](const char* crtName,
+                  llvm::Function* (*builder)(llvm::Module&, llvm::Function*)) {
+    llvm::Function* raw = module.getFunction(crtName);
+    if (!raw) return;                 // program never uses this allocator
+    llvm::Function* w = builder(module, raw);
+    redirect[raw] = w;
+    isWrapper[w] = true;
+  };
+  wrap("malloc",  &defineHeaptrcMalloc);
+  wrap("calloc",  &defineHeaptrcCalloc);
+  wrap("free",    &defineHeaptrcFree);
+  wrap("realloc", &defineHeaptrcRealloc);
+
+  // Redirect every non-wrapper caller of a raw allocator to its wrapper. The
+  // wrappers themselves are skipped so their calls keep hitting the real CRT.
+  if (!redirect.empty()) {
+    for (auto& F : module) {
+      if (isWrapper.count(&F)) continue;
+      for (auto& BB : F) {
+        for (auto& I : BB) {
+          auto* CI = llvm::dyn_cast<llvm::CallInst>(&I);
+          if (!CI) continue;
+          auto it = redirect.find(CI->getCalledFunction());
+          if (it != redirect.end()) CI->setCalledFunction(it->second);
+        }
+      }
+    }
+  }
+
+  // Report the balance before every `main` return. Only the program's
+  // main-bearing module gets the call; unit modules (no `main`) simply keep the
+  // shared counters they contribute to. Counters/report are always defined so a
+  // heap-free program still links and reports a clean zero (i.e. prints
+  // nothing).
+  llvm::Function* reportF = defineHeaptrcReport(module);
+  if (llvm::Function* mainF = module.getFunction("main")) {
+    if (!mainF->isDeclaration()) {
+      for (auto& BB : *mainF) {
+        auto* term = BB.getTerminator();
+        if (term && llvm::isa<llvm::ReturnInst>(term)) {
+          llvm::IRBuilder<> B(term);
+          B.CreateCall(reportF, {});
+        }
+      }
+    }
+  }
 }
 
 } // namespace bucle::runtime

@@ -41,6 +41,7 @@ struct CompileOptions {
   bool print_bir = false;                              // after AST→BIR
   bool verify_bir = true;
   bool verify_llvm = true;
+  bool heaptrc = false;                                // HEAPTRC diagnostic regime (-gh analogue)
 
   // pass controls (names are resolved in PassManager)
   std::vector<std::string> ast_passes; // ordered
