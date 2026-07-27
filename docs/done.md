@@ -73,10 +73,22 @@ embed the literal id (t195, t196, t214, t219, t220) and were updated.
   the now-empty `<stmt_list>` produces one extra cascade diagnostic
   (`Expected <stmt_list>, got 'else'`) where the old set reported a single error and
   silently mis-parsed. Diagnostic quality only; accepted language unchanged.
-- **Unrelated pre-existing failure observed** — `test.py bubas frontend` fails on
-  numeric attribute formatting in the BUBAS AST goldens (`value=120.000000` expected
-  vs `value=120` emitted, ~15 cases). Reproduced with this change stashed; nothing
-  here touches BUBAS or the shared AST printer. Not fixed (out of scope).
+- **Unrelated drift fixed in passing — BUBAS frontend goldens.** `test.py bubas
+  frontend` was failing on numeric attribute formatting (`value=120.000000` expected
+  vs `value=120` emitted). Root cause is `ff500428`, which switched the generated
+  `getterStr` for `double` fields from `std::to_string` (`%.6f`) to `std::to_chars`
+  (shortest IEEE 754 round-trip) in `src/gen/templates/ast/field_descriptor_double.tpl`
+  and regenerated all three languages — but never refreshed the BUBAS parse goldens.
+  The emitted form is the intended one (`0.500000 → 0.5`, now matching the sibling
+  `text` field), so the goldens were stale, not the code. Refreshed with
+  `tests/bubas/harness/update_golden.py`: 15 `expected.ast.txt` files, 285 changed
+  lines, **all** of them `value=` attributes and nothing else; the 15
+  `expected.tokens.txt` were rewritten byte-identical. `bubas frontend` and
+  `bubas compile` now green.
+- **Same drift still open in PASCALLI** — `test.py pascalli frontend` fails
+  identically (`value=0.000000` vs `value=0`) from the same `ff500428` root cause.
+  Left untouched: different language tree, outside this change. `pascalli sem` is
+  unaffected and green.
 
 ## HEAPTRC Tier B — leak backtraces attributed to source (diagnostic regime)
 
