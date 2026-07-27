@@ -25,6 +25,13 @@ namespace bucle::lower {
 struct LoopContext {
   ::bucle::bir::BasicBlock* header = nullptr;
   ::bucle::bir::BasicBlock* exit   = nullptr;
+  // 5-22: cleanupStack size captured when this loop was entered (before the loop
+  // pushed its own body-scope frame). break/continue release every cleanup frame
+  // above this depth — the loop's own body scope plus any nested block scopes —
+  // so an early exit frees this iteration's ARC locals. A loop that pushes no
+  // cleanup frame (e.g. BUCHAR for-in) still bounds the release here, so an inner
+  // block is freed without touching an outer loop's scope.
+  std::size_t cleanupDepth = 0;
 };
 
 // Shared lowering execution context.

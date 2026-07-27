@@ -1,0 +1,13 @@
+# 5-22 Phase D: `continue` bypasses the loop's fall-through back-edge release,
+# so before this fix the continuing iteration's ARC string leaked (the next
+# iteration overwrote its slot without freeing). Now `continue` releases the
+# loop-body scope first. Output is unchanged; the harness guards parity + no
+# double-free (the freed slot is nulled so the function-exit release no-ops).
+for i in range(4):
+    let s := "s" + str(i);
+    if i == 1:
+        continue;
+    ::
+    print(s);
+::
+print("done");

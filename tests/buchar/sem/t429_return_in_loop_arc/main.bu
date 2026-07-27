@@ -1,0 +1,15 @@
+# 5-22 Phase D: `return` inside a loop body still frees the iteration's ARC
+# locals via the whole-function release (unchanged), while the returned string
+# `s` is moved to the caller (skipped by the release). Any earlier iteration's
+# local was block-exited and nulled, so the release no-ops on it — no leak, no
+# double-free.
+def find() -> string:
+    for i in range(5):
+        let s := "r" + str(i);
+        if i == 2:
+            return s;
+        ::
+    ::
+    return "none";
+::
+print(find());

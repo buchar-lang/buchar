@@ -3594,7 +3594,12 @@ void impl_buchar_lower_for_in(
   }
 
   C.B.positionAtEnd(&bodyBB);
-  C.loopStack.push_back({&stepBB, &exitBB});
+  // 5-22: record the cleanup depth so a break/continue inside a nested block of
+  // this for-in frees that block without over-releasing an outer loop's scope.
+  // for-in pushes no body-scope frame of its own (its element binding is borrowed
+  // — releasing it would corrupt the collection); its body-local release stays
+  // deferred to the whole-function walk (see docs/todo.md 5-22 Phase C note).
+  C.loopStack.push_back({&stepBB, &exitBB, C.cleanupStack.size()});
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
   C.loopStack.pop_back();

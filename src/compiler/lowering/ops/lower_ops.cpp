@@ -3282,7 +3282,7 @@ void impl_lower_while(LoweringContext& C,
   C.B.cond_br(cond, body_bb.name, exit_bb.name);
 
   C.B.positionAtEnd(&body_bb);
-  C.loopStack.push_back({&header_bb, &exit_bb});
+  C.loopStack.push_back({&header_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
@@ -3309,7 +3309,7 @@ void impl_lower_repeat(LoweringContext& C,
   C.B.br(body_bb.name);
 
   C.B.positionAtEnd(&body_bb);
-  C.loopStack.push_back({&cond_bb, &exit_bb});
+  C.loopStack.push_back({&cond_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyHead = child_field(node, bodyField);
   for (const auto* stmt : collect_sequence_items(bodyHead))
@@ -3375,7 +3375,7 @@ void impl_lower_for(LoweringContext& C,
   C.B.cond_br(cmp, body_bb.name, exit_bb.name);
 
   C.B.positionAtEnd(&body_bb);
-  C.loopStack.push_back({&step_bb, &exit_bb});
+  C.loopStack.push_back({&step_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
@@ -3485,7 +3485,7 @@ void impl_lower_for_range(LoweringContext& C,
 
   // Body
   C.B.positionAtEnd(&body_bb);
-  C.loopStack.push_back({&step_bb, &exit_bb});
+  C.loopStack.push_back({&step_bb, &exit_bb, C.cleanupStack.size()});
   const ::bucle::sem::Scope* bodyScope = enter_block_scope(C, node, /*isLoop=*/true);
   const auto* bodyNode = child_field(node, bodyField);
   if (bodyNode && C.lowerStmtCallback) C.lowerStmtCallback(bodyNode);
@@ -3505,6 +3505,18 @@ void impl_lower_for_range(LoweringContext& C,
   C.B.positionAtEnd(&exit_bb);
 }
 
+// 5-22: release every cleanup frame above `downToDepth` (top-down), i.e. the
+// block scopes entered inside the loop being left, including the loop's own body
+// scope. Each frame nulls its slots, so the still-standing whole-function release
+// no-ops. A null-scope frame releases nothing. Frames are not popped — the owning
+// block/loop ops pop them structurally after body lowering.
+static void release_loop_frames(LoweringContext& C, std::size_t downToDepth) {
+  for (std::size_t k = C.cleanupStack.size(); k > downToDepth; ) {
+    --k;
+    if (C.cleanupStack[k].scope) emit_scope_releases_for(C, C.cleanupStack[k].scope);
+  }
+}
+
 void impl_lower_loop_ctrl(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& typeField) {
@@ -3512,6 +3524,9 @@ void impl_lower_loop_ctrl(LoweringContext& C,
   const auto& lctx = C.loopStack.back();
   std::string ctrlType;
   node.getFieldStr(typeField, ctrlType);
+  // 5-22: free this iteration's block-scoped ARC locals before the early exit,
+  // which otherwise bypasses the fall-through back-edge release.
+  release_loop_frames(C, lctx.cleanupDepth);
   if (ctrlType == "break" && lctx.exit)
     C.B.br(lctx.exit->name);
   else if (ctrlType == "continue" && lctx.header)

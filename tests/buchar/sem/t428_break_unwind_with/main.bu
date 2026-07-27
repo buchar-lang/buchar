@@ -1,0 +1,16 @@
+# 5-22 Phase D: `break` inside a nested `with` inside a loop unwinds BOTH the
+# with scope (binding `b`) and the loop-body scope (local `a`) before leaving the
+# loop — a multi-frame unwind. Before the fix both leaked (break bypasses both
+# fall-through releases). Each frame is nulled, so the whole-function release
+# no-ops (no double-free).
+for i in range(4):
+    let a := "a" + str(i);
+    with b := "b" + str(i):
+        if i == 2:
+            break;
+        ::
+        print(a);
+        print(b);
+    ::
+::
+print("done");
