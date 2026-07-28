@@ -1,0 +1,5 @@
+# An enum parameter must be one of the declared bare identifiers. A numeric
+# literal is not an enum spelling at all, and is rejected the same way.
+let f(x) = x * x;
+let s: string = @text[mode=3](f(x));
+print(s);

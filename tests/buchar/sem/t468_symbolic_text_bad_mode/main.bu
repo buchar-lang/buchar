@@ -1,0 +1,5 @@
+# `mode` is a compile-time enum declared by the signature table. An unrecognised
+# spelling is rejected at the parameter, listing the accepted values.
+let f(x) = x * x;
+let s: string = @text[mode=fancy](f(x));
+print(s);

@@ -1,0 +1,31 @@
+# Symbolic VM (3-2A): the signature table declares a result *contract* (domain +
+# rule), not one exact AST class, and the bridge materialiser checks the root it
+# built against that contract. An algebraic result is deliberately a family —
+# differentiating can collapse to a bare number, to an identifier, to an
+# operation, or to a call — while `@text` must materialise exactly a string.
+#
+# Each derivative below is closed over real variables, so the synthesised root is
+# an ordinary expression the normal passes then type-check for themselves.
+#   a = 3, b = 4, c = 1.5
+let a: int   = 3;
+let b: int   = 4;
+let c: float = 1.5;
+
+let konst(x) = 7.;          # d/dx -> 0            : number literal root
+let lin(x)   = a * x;       # d/dx -> a            : identifier root
+let sum2(x)  = a*x + b*x;   # d/dx -> a + b        : operation root
+let wave(x)  = sin(c) * x;  # d/dx -> sin(c)       : call root
+
+let r1: int   = @d[x](konst(x));
+let r2: int   = @simplify(@d[x](lin(x)));
+let r3: int   = @simplify(@d[x](sum2(x)));
+let r4: float = @simplify(@d[x](wave(x)));
+
+print(r1);
+print(r2);
+print(r3);
+print(r4);
+# The same table-driven materialiser, a different declared rule: exactly a
+# string literal, which ordinary semantics then types as `string`.
+let s: string = @text(sum2(x));
+print(s);

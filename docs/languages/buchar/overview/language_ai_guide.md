@@ -627,8 +627,8 @@ finalization:
 ## Symbolic syntax
 
 All forms parse and are shape-checked against the operator signature table.
-**`@d` and `@simplify` are evaluated** by the Symbolic VM and compile to real
-code; the other operators are recognised but report *"recognised but not
+**`@d`, `@simplify` and `@text` are evaluated** by the Symbolic VM and compile to
+real code; the other operators are recognised but report *"recognised but not
 implemented yet"* and arrive with BUCHAR-3-2.
 
 Two constraints govern every working example:
@@ -636,7 +636,9 @@ Two constraints govern every working example:
 - Symbolic expressions work over **physical quantities**, not plain `float`. A
   symbolic call returning a bare `float` fails with `expr_var` — a pre-existing
   property of the SEX call path, not of the Symbolic VM. Always declare a
-  `basedim`/`dim` and annotate the result type.
+  `basedim`/`dim` and annotate the result type. (`@text` is the exception: it
+  consumes the symbolic call before name resolution, so a dimension-free
+  `@text(f(k, x))` is fine.)
 - Differentiating `b^e` needs a **numeric constant** `e`.
 
 ### The one symbolic form
@@ -690,6 +692,41 @@ may differentiate one declared later in the file.
 `xx`), folds constants, and combines like bases (`xx * xx` → `xx^2`). It does
 not expand sums — that is `@expand`'s job, and `@expand` is not implemented yet.
 
+### `@text` — evaluated, compiles to a string literal
+
+`@text` renders a symbolic expression at compile time. It is the one operator
+that works without dimensions, because it consumes the symbolic call before name
+and type resolution:
+
+```buchar
+let energy(k, x) = (1/2)*k*x^2;
+let force(k, x) = -@d[x](energy(k,x));
+let force_text: string = @text[mode=plain](force(k, x));
+print(force_text);                      # -k * x
+```
+
+`mode` is a compile-time enum. `plain` is the default, so bare `@text(e)` means
+`@text[mode=plain](e)`. `units` appends one result-unit suffix and needs a
+**concrete physical quantity**, so it only works inside `using`:
+
+```buchar
+using SI:
+    let force(xx): newton = @simplify(@d[xx](energy));
+    print(@text[mode=plain](force(x)));   # 2 * k * x
+    print(@text[mode=units](force(x)));   # 2 * k * x [newton]
+::
+```
+
+Two behaviours to rely on. `@text` performs **no implicit simplification** —
+`@text(x + x)` is `x + x`, `@text(@simplify(x + x))` is `2 * x` — which is how
+you inspect what an operator actually produced. And rendering follows the
+deterministic term order, not your source spelling, so expect
+`sin(x) + cos(x) * 2` rather than the order you wrote.
+
+Unit labels use the same policy as `print(quantity)`: a named dim (`[newton]`),
+else the coherent base formula (`[kilogram meter second^-1]`), else
+`[dimensionless]`.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
@@ -700,7 +737,6 @@ let solved = @solve[x, y](e1, e2);
 let expanded = @expand(expression);
 let factored = @factor(expression);
 let canonical = @canonical(expression);
-let text_form = @text(expression);
 let latex_form = @latex(expression);
 let units_form = @units(expression);
 let dimension_form = @dimension(expression);

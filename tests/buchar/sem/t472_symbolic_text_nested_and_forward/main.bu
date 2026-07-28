@@ -1,0 +1,10 @@
+# Symbolic VM (3-2A): @text over nested operators and a forward-referenced
+# symbolic declaration. `outer` is declared before `inner`, so rendering it has
+# to evaluate inner's own @simplify on demand rather than assume the rewrite
+# walk already reached it (declaration order is irrelevant to the VM).
+let outer(k, x) = @simplify(@d[x](inner(k, x)));
+let inner(k, x) = @simplify(k * x * x);
+
+print(@text(outer(k, x)));
+print(@text(@d[x](inner(k, x))));
+print(@text(@simplify(@d[x:2](inner(k, x)))));

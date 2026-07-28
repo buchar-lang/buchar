@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace bucle::langs::buchar::symbolic {
@@ -51,6 +52,29 @@ struct Term {
     std::vector<TermPtr> args;      // Add, Mul, Pow, Call
 };
 
+// AST-independent Symbolic VM result alternatives. The bridge validates the
+// selected alternative against OperatorSig::result before materializing an
+// ordinary BUCHAR AST node.
+struct AlgebraicResult {
+    TermPtr term;
+};
+
+struct TextResult {
+    std::string text;
+};
+
+struct DimensionResult {
+    std::string typeName;
+};
+
+struct EvaluatedResult {
+    TermPtr term;
+    bool fullyEvaluated = false;
+};
+
+using VMResult = std::variant<AlgebraicResult, TextResult,
+                              DimensionResult, EvaluatedResult>;
+
 // ── Construction ─────────────────────────────────────────────────────────────
 // These are plain constructors: they do not simplify. Call simplify() when a
 // normalised result is wanted. Keeping the two apart means differentiate() can
@@ -85,8 +109,30 @@ std::string canonicalKey(const TermPtr& t);
 // Human-readable rendering, used in diagnostics.
 std::string toText(const TermPtr& t);
 
+// Stable, precedence-aware language rendering used by @text. Unlike toText(),
+// it recovers subtraction, division and unary minus from the normalized term
+// algebra and emits only meaning-preserving parentheses.
+std::string renderText(const TermPtr& t);
+
 // True when `name` occurs as a Sym anywhere in t.
 bool referencesSymbol(const TermPtr& t, const std::string& name);
+
+// ── Denormalisation ──────────────────────────────────────────────────────────
+// Subtraction and division are not term kinds: makeSub/makeDiv rewrite them on
+// the way in. Anything rendering a term back into source shape — the @text
+// renderer and the term → AST synthesis in the bridge pass — has to invert that
+// rewrite, so the rules live here once rather than in each consumer.
+
+// Partition a product into the factors that stay on top and those whose
+// negative exponent puts them under the bar: `2 * x * y^-1` → (2*x, y).
+// Accepts a non-product, which trivially yields a single numerator factor.
+void splitQuotient(const TermPtr& t,
+                   std::vector<TermPtr>& numerator,
+                   std::vector<TermPtr>& denominator);
+
+// True when `t` is a negatively signed summand, writing its positive
+// counterpart to `positive`: `(-2)*b` → `2*b`, so a sum can emit `a - 2 * b`.
+bool negativeSummand(const TermPtr& t, TermPtr& positive);
 
 // ── Algebra ──────────────────────────────────────────────────────────────────
 

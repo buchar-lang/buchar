@@ -55,6 +55,9 @@ enum class RangeRule {
     Required
 };
 
+// Some named parameters are compile-time enums rather than arbitrary BUCHAR
+// expressions. An empty vector accepts any value shape; otherwise the value
+// must be an IdentifierASTNode whose spelling occurs in this vector.
 struct ParamSlot {
     // Empty name = a positional slot: any key the user writes is accepted and
     // the key itself is the payload (the differentiation variable in `@d[x]`,
@@ -66,6 +69,27 @@ struct ParamSlot {
     // A repeatable slot may appear more than once, in order. This is what makes
     // mixed partials (`@d[x:2, y:3]`) expressible with no extra grammar.
     bool        repeatable = false;
+    std::vector<std::string> identifierEnumValues;
+};
+
+// Symbolic evaluators return AST-independent values. The bridge uses this
+// contract to decide where and as which ordinary AST family a result may be
+// materialized.
+enum class ResultDomain {
+    ValueExpression,
+    TypeExpression
+};
+
+enum class ResultRule {
+    AlgebraicExpression,
+    StringValue,
+    DimensionType,
+    EvaluatedValueOrExpression
+};
+
+struct ResultContract {
+    ResultDomain domain = ResultDomain::ValueExpression;
+    ResultRule rule = ResultRule::AlgebraicExpression;
 };
 
 struct OperatorSig {
@@ -73,6 +97,7 @@ struct OperatorSig {
     std::size_t            minOperands = 1;
     std::size_t            maxOperands = 1;
     std::vector<ParamSlot> slots;
+    ResultContract         result;
     // Human-readable one-liner used by diagnostics.
     std::string            summary;
 };

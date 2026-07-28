@@ -8,6 +8,8 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
 
+#include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -21,6 +23,7 @@ struct ParsedParam {
     std::string key;
     Binder      binder = Binder::None;
     bool        isRange = false;
+    const ::bucle::ast::BaseASTNode* value = nullptr;
 };
 
 Binder binderFromText(const std::string& text) {
@@ -86,6 +89,7 @@ std::vector<ParsedParam> collectParams(const ::bucle::ast::BaseASTNode* symNode)
         p->getField("key_name", pp.key);
         p->getField("binder", binderText);
         p->getField("is_range", rangeText);
+        p->getField("VALUE", pp.value);
         pp.binder  = binderFromText(binderText);
         pp.isRange = (rangeText == "true");
         params.push_back(pp);
@@ -95,6 +99,46 @@ std::vector<ParsedParam> collectParams(const ::bucle::ast::BaseASTNode* symNode)
         p = next;
     }
     return params;
+}
+
+bool isNodeType(const ::bucle::ast::BaseASTNode& node, const char* expected) {
+    std::string full;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), full);
+    const auto pos = full.rfind("::");
+    const std::string shortName =
+        (pos == std::string::npos) ? full : full.substr(pos + 2);
+    return shortName == expected;
+}
+
+std::string enumValuesText(const std::vector<std::string>& values) {
+    std::string out;
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        if (i) out += (i + 1 == values.size()) ? " or " : ", ";
+        out += "'" + values[i] + "'";
+    }
+    return out;
+}
+
+bool enumValueAccepted(const ParamSlot& slot, const ParsedParam& param) {
+    if (slot.identifierEnumValues.empty()) return true;   // slot accepts any shape
+    if (!param.value) return false;
+
+    // Two accepted shapes for the same enum. As written it is a bare identifier.
+    // Once the Symbolic VM's first stage defers a node, it normalises that
+    // identifier into an inert string literal so name resolution cannot mistake
+    // it for a variable use — and validation runs again in the typed stage, by
+    // which time the value is in that normalised form.
+    std::string value;
+    if (isNodeType(*param.value, "IdentifierASTNode"))
+        param.value->getField("name", value);
+    else if (isNodeType(*param.value, "StringLiteralASTNode"))
+        param.value->getField("text", value);
+    else
+        return false;   // not an enum spelling at all (a number, an expression, …)
+
+    for (const auto& accepted : slot.identifierEnumValues)
+        if (accepted == value) return true;
+    return false;
 }
 
 std::size_t countOperands(const ::bucle::ast::BaseASTNode* symNode) {
@@ -183,6 +227,13 @@ void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
             out.push_back({p.node,
                 "parameter '" + p.key + "' of '@" + opName
                 + "' requires a range 'a..b'"});
+            continue;
+        }
+
+        if (!enumValueAccepted(slot, p)) {
+            out.push_back({p.value ? p.value : p.node,
+                "parameter '" + p.key + "' of '@" + opName
+                + "' must be " + enumValuesText(slot.identifierEnumValues)});
             continue;
         }
     }

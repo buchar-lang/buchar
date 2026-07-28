@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t470_symbolic_text_units_not_quantity\main.bu:6:18: error: '@text[mode=units]' needs an operand whose physical quantity type is known here; 'float' is not a physical quantity
+let s: string = @text[mode=units](y);
+-----------------^

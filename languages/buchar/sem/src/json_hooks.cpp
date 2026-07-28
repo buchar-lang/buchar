@@ -1497,6 +1497,38 @@ void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
     // through to lowering and become a wrong value with no diagnostic.
     std::string opName;
     s.currentNode->getField("operation_name", opName);
+
+    // One exception, and only one (BUCHAR-3-2A): `@text[mode=units]` is *meant*
+    // to still be here. Its unit suffix depends on the operand's resolved
+    // quantity type, so the first Symbolic VM stage validates it and leaves it
+    // standing for the post-package `symbolic-render` pass, which runs after
+    // this one. The assertion is not weakened — it moves downstream to the
+    // lowering hard error, which no `@` node may reach under any circumstances.
+    if (opName == "text") {
+        const ::bucle::ast::BaseASTNode* p = nullptr;
+        s.currentNode->getField("PARAMS", p);
+        for (; p; ) {
+            std::string key;
+            p->getField("key_name", key);
+            if (key == "mode") {
+                // The first stage normalises the enum's identifier into an inert
+                // string literal, so by the time this hook runs the spelling is
+                // in `text`. Both forms are accepted so the check does not depend
+                // on that normalisation having happened.
+                const ::bucle::ast::BaseASTNode* value = nullptr;
+                p->getField("VALUE", value);
+                std::string spelling;
+                if (value) {
+                    value->getField("text", spelling);
+                    if (spelling.empty()) value->getField("name", spelling);
+                }
+                if (spelling == "units") return;
+            }
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            p->getField("NEXT", next);
+            p = next;
+        }
+    }
     s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
         "internal error: symbolic operator '@" + opName +
         "' survived the Symbolic VM stage and reached semantic analysis"});
@@ -5980,6 +6012,116 @@ inferSymbolicBodyType(
     return nullptr;
 }
 
+// BUCHAR-3-2A: the unit label for a physical quantity type. This is deliberately
+// the same policy the `.unit` dot-specifier uses (PU-D above): a named dim wins,
+// then the first dim declared for the same dimension vector, then the coherent
+// base-dimension formula. `@text[mode=units]` must agree with what
+// `print(quantity)` and `.unit` say, or the same value would carry two different
+// unit names in one program.
+std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
+                                       ::bucle::sem::Context& sem) {
+    const std::string typeCanName =
+        ty.canonicalName.empty() ? ty.name : ty.canonicalName;
+
+    std::string dimName;
+    if (sem.dimCanonicalUnit.count(typeCanName)) {
+        dimName = typeCanName;
+    } else {
+        const std::string vk = dimStr(ty.dimVec);
+        auto it = sem.dimVecKeyToDimName.find(vk);
+        // No named dim for this vector: fall back to the coherent base formula,
+        // which for an empty vector reads "dimensionless".
+        if (it == sem.dimVecKeyToDimName.end()) return dimStrDisplay(ty.dimVec);
+        dimName = it->second;
+    }
+    auto cit = sem.dimCanonicalUnit.find(dimName);
+    return (cit != sem.dimCanonicalUnit.end()) ? cit->second : typeCanName;
+}
+
+// BUCHAR-3-2A: the shared half of SEX-3c — everything needed to answer "what
+// concrete type does this symbolic call produce?", with no dependence on where
+// the call stands. hook_buchar_resolve_symbolic_call uses it for a decl's VALUE;
+// the post-package render pass uses it for a `@text[mode=units]` operand, which
+// may sit anywhere an expression may.
+const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
+    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem) {
+    if (!fwd_nmatch(callNode, "CallASTNode")) return nullptr;
+
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    callNode.getField("CALLEE", calleeNode);
+    if (!calleeNode) return nullptr;
+    auto calleeSymIt = sem.resolvedSymbol.find(calleeNode);
+    if (calleeSymIt == sem.resolvedSymbol.end() || !calleeSymIt->second) return nullptr;
+    const auto* sym = calleeSymIt->second;
+    if (!sym->declaredType
+        || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression) return nullptr;
+
+    // Fast path: an explicit concrete result annotation on the declaration.
+    const ::bucle::sem::Type* resultAnnotation =
+        !sym->declaredType->params.empty() ? sym->declaredType->params[0] : nullptr;
+    if (resultAnnotation
+        && resultAnnotation->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
+        return resultAnnotation;
+
+    // Body inference path: find the LetSymbolicDeclASTNode via reverse scan.
+    const ::bucle::ast::BaseASTNode* declNode = nullptr;
+    for (const auto& [nd, sy] : sem.resolvedSymbol) {
+        if (sy == sym && nd != sym->declNode
+            && fwd_nmatch(*nd, "LetSymbolicDeclASTNode")) {
+            declNode = nd;
+            break;
+        }
+    }
+    if (!declNode) return nullptr;
+
+    const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
+    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
+    declNode->getField("FORMALS", formalsHead);
+    declNode->getField("BODY", bodyNode);
+    if (!bodyNode) return nullptr;
+
+    std::vector<const ::bucle::sem::Type*> actualTypes;
+    {
+        const ::bucle::ast::BaseASTNode* arg = nullptr;
+        callNode.getField("ARGS", arg);
+        while (arg) {
+            const ::bucle::ast::BaseASTNode* argVal = nullptr;
+            arg->getField("VALUE", argVal);
+            const ::bucle::sem::Type* argTy = nullptr;
+            if (argVal) {
+                auto it = sem.resolvedType.find(argVal);
+                if (it != sem.resolvedType.end()) argTy = it->second;
+            }
+            actualTypes.push_back(argTy);
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            arg->getField("NEXT", next);
+            arg = next;
+        }
+    }
+
+    std::unordered_map<const ::bucle::sem::Symbol*,
+                       const ::bucle::sem::Type*> substMap;
+    {
+        const ::bucle::ast::BaseASTNode* fp = formalsHead;
+        std::size_t i = 0;
+        while (fp && i < actualTypes.size()) {
+            auto fpSymIt = sem.resolvedSymbol.find(fp);
+            if (fpSymIt != sem.resolvedSymbol.end() && fpSymIt->second)
+                substMap[fpSymIt->second] = actualTypes[i];
+            ++i;
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            fp->getField("NEXT", next);
+            fp = next;
+        }
+    }
+
+    const ::bucle::sem::Type* inferred =
+        inferSymbolicBodyType(*bodyNode, substMap, sem);
+    if (!inferred || inferred->kind == ::bucle::sem::TypeKind::SymbolicExpr)
+        return nullptr;
+    return inferred;
+}
+
 // SEX-3c: Infer and validate the concrete result type for a symbolic-expression call.
 void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
@@ -5996,82 +6138,9 @@ void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s) {
     // VALUE must be a CallASTNode (not a bare symbolic identifier, etc.).
     if (!fwd_nmatch(*valueNode, "CallASTNode")) return;
 
-    // Resolve the callee symbol.
-    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
-    valueNode->getField("CALLEE", calleeNode);
-    if (!calleeNode) return;
-    auto calleeSymIt = s.sem.resolvedSymbol.find(calleeNode);
-    if (calleeSymIt == s.sem.resolvedSymbol.end() || !calleeSymIt->second) return;
-    const auto* sym = calleeSymIt->second;
-    if (!sym->declaredType
-        || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression) return;
-
-    const ::bucle::sem::Type* inferredTy = nullptr;
-
-    // Fast path: params[0] is already a concrete PhysicalQuantity annotation.
-    const ::bucle::sem::Type* resultAnnotation =
-        !sym->declaredType->params.empty() ? sym->declaredType->params[0] : nullptr;
-    if (resultAnnotation
-        && resultAnnotation->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
-        inferredTy = resultAnnotation;
-    } else {
-        // Body inference path: find the LetSymbolicDeclASTNode via reverse scan.
-        const ::bucle::ast::BaseASTNode* declNode = nullptr;
-        for (const auto& [nd, sy] : s.sem.resolvedSymbol) {
-            if (sy == sym && nd != sym->declNode
-                && fwd_nmatch(*nd, "LetSymbolicDeclASTNode")) {
-                declNode = nd;
-                break;
-            }
-        }
-        if (!declNode) return;
-
-        const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
-        const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
-        declNode->getField("FORMALS", formalsHead);
-        declNode->getField("BODY", bodyNode);
-        if (!bodyNode) return;
-
-        // Collect actual arg types from the ArgItemASTNode chain.
-        std::vector<const ::bucle::sem::Type*> actualTypes;
-        {
-            const ::bucle::ast::BaseASTNode* arg = nullptr;
-            valueNode->getField("ARGS", arg);
-            while (arg) {
-                const ::bucle::ast::BaseASTNode* argVal = nullptr;
-                arg->getField("VALUE", argVal);
-                const ::bucle::sem::Type* argTy = nullptr;
-                if (argVal) {
-                    auto it = s.sem.resolvedType.find(argVal);
-                    if (it != s.sem.resolvedType.end()) argTy = it->second;
-                }
-                actualTypes.push_back(argTy);
-                const ::bucle::ast::BaseASTNode* next = nullptr;
-                arg->getField("NEXT", next);
-                arg = next;
-            }
-        }
-
-        // Build formal-symbol → actual-type substitution map.
-        std::unordered_map<const ::bucle::sem::Symbol*,
-                           const ::bucle::sem::Type*> substMap;
-        {
-            const ::bucle::ast::BaseASTNode* fp = formalsHead;
-            std::size_t i = 0;
-            while (fp && i < actualTypes.size()) {
-                auto fpSymIt = s.sem.resolvedSymbol.find(fp);
-                if (fpSymIt != s.sem.resolvedSymbol.end() && fpSymIt->second)
-                    substMap[fpSymIt->second] = actualTypes[i];
-                ++i;
-                const ::bucle::ast::BaseASTNode* next = nullptr;
-                fp->getField("NEXT", next);
-                fp = next;
-            }
-        }
-
-        inferredTy = inferSymbolicBodyType(*bodyNode, substMap, s.sem);
-    }
-
+    // The inference itself is shared with the post-package render pass.
+    const ::bucle::sem::Type* inferredTy =
+        buchar_infer_symbolic_call_type(*valueNode, s.sem);
     if (!inferredTy || inferredTy->kind == ::bucle::sem::TypeKind::SymbolicExpr) return;
 
     // Promote the call node's resolvedType to the inferred concrete type.

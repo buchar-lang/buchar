@@ -1,0 +1,15 @@
+# Symbolic VM (3-2A): `@text` renders a symbolic expression at compile time and
+# is replaced by an ordinary string literal, so nothing symbolic reaches BIR.
+# This is the dimension-free case: the expressions are never applied to typed
+# quantities, and `@text` consumes the symbolic call before name/type
+# resolution, so no expr_var value ever reaches the ordinary call path.
+#   energy(k, x) = (1/2)*k*x^2
+#   force        = -@d[x](energy) = -k*x
+let energy(k, x) = (1/2)*k*x^2;
+let force(k, x) = -@d[x](energy(k,x));
+let force_text: string = @text[mode=plain](force(k, x));
+print(force_text);
+let force_simplified(k, x) = @simplify(force(k, x));
+print(@text[mode=plain](force_simplified(k,x)));
+# `@text(e)` is the documented shorthand for `@text[mode=plain](e)`.
+print(@text(force(k, x)));

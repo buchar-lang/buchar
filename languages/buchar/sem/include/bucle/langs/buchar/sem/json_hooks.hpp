@@ -9,6 +9,8 @@
 
 #include <bucle/compiler/sem/ops/sem_ops.hpp>
 
+#include <string>
+
 namespace bucle::langs::buchar::sem {
 
 void registerBucharSemExtensions();
@@ -259,6 +261,28 @@ void hook_buchar_check_forward_refs(::bucle::sem::SemOpState& s);
 // quantity whose name was NOT declared with the `dim` keyword (i.e. it is a unit
 // name or a raw basedim name).
 void hook_buchar_validate_typed_decl_type_is_dim(::bucle::sem::SemOpState& s);
+
+// BUCHAR-3-2A: the result type of a call to a symbolic expression, computed by
+// walking the callee's body with formal→actual substitution. This is the same
+// inference hook_buchar_resolve_symbolic_call performs, exposed so the
+// post-package Symbolic VM render pass can label `@text[mode=units]` without a
+// declared result annotation. It is exposed rather than moved because the walk
+// depends on this file's dimension-algebra helpers, and splitting those would
+// scatter the dimension policy across two units.
+//
+// `callNode` must be a CallASTNode whose callee resolves to a symbolic
+// declaration. Returns nullptr when no concrete type can be determined — an
+// underdetermined operand is the caller's to diagnose, not to guess at.
+const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
+    const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem);
+
+// BUCHAR-3-2A: the unit label for a physical quantity type, following the same
+// policy as the `.unit` dot-specifier — named dim, then the first dim declared
+// for the same dimension vector, then the coherent base-dimension formula
+// ("dimensionless" for an empty vector). Used for the `@text[mode=units]` suffix
+// so one value never carries two different unit spellings in one program.
+std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
+                                       ::bucle::sem::Context& sem);
 
 } // namespace bucle::langs::buchar::sem
 

@@ -518,6 +518,8 @@ spelled `@integrate`.
 | `@series[x=p, order=n](expr)` | Taylor expansion |
 | `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
 | `@text(expr)` | Symbolic expression → plain-text string |
+| `@text[mode=plain](expr)` | Same; `@text(expr)` is the shorthand |
+| `@text[mode=units](expr)` | Same, plus one result-unit suffix: `-k * x [newton]` |
 | `@latex(expr)` | Symbolic expression → LaTeX string |
 | `@units(expr)` | Infer or check units |
 | `@dimension(expr)` | Infer or check physical dimension |
@@ -537,6 +539,30 @@ Since BUCHAR-3-1 the Symbolic VM **evaluates `@d` and `@simplify`** — includin
 `sqrt`, and inlining of a symbolic expression referenced by name or called with
 arguments. Declaration order does not matter: a symbolic expression may
 differentiate one declared later in the file.
+
+Since BUCHAR-3-2A the VM also **evaluates `@text`**, replacing it with an
+ordinary string literal at compile time. `mode` is a compile-time enum: `plain`
+(the default, and what bare `@text(expr)` means) renders the expression alone,
+`units` appends one result-unit suffix. Any other spelling, or a non-identifier
+value, is a source-located error listing the accepted values.
+
+`plain` renders the term **exactly as `@text` observes it** — no implicit
+`@simplify`, `@expand` or numeric evaluation — which is what makes it usable to
+inspect what an operator actually produced: `@text(x + x)` is `x + x`, while
+`@text(@simplify(x + x))` is `2 * x`. Rendering is precedence-aware and follows
+the deterministic term order rather than the original source spelling: it
+recovers subtraction, division and unary minus from the normalised algebra and
+emits only the parentheses needed to preserve meaning (`a / (b * c)`,
+`(a + b)^2`, `(x^2)^3`, `-2 * k * x`).
+
+`units` requires the operand to resolve to a **concrete physical quantity**; the
+label follows the same policy as `print(quantity)` and `.unit` — a named dim
+first, then the first dim declared for the same dimension vector, then the
+coherent base-unit formula, with `[dimensionless]` for an empty vector. The
+result type may be inferred from the declaration body, so no explicit result
+annotation is required. An operand that is still symbolic, or that is an ordinary
+`int`/`float`, is a positioned error rather than a guess: promoting a number to a
+dimensionless quantity would invent a dimension the program never declared.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,
@@ -604,27 +630,56 @@ division, consistent with Python).
 
 ## 8. Symbolic VM Pipeline
 
-The Symbolic VM is a dedicated pipeline stage. It runs **before** the semantic
-passes, not after them:
+The Symbolic VM is a dedicated pipeline stage. Its main stage runs **before** the
+semantic passes, not after them, and a second stage runs after them for the one
+operator that cannot be answered without types:
 
 ```text
 Source code
     → lexing / parsing
     → Raw AST
-    → Symbolic VM stage
-        [eliminates all @... nodes by computing their symbolic results]
-    → Clean AST (no @... nodes)
+    → Symbolic VM stage 1 — `symbolic-eliminate` (pre-package bridge pass)
+        [eliminates every @... node by computing its symbolic result;
+         defers only @text[mode=units], and consumes its enum parameter]
+    → AST with at most deferred @text[mode=units] nodes
     → semantic passes (name resolution, type inference, dimension checking)
+    → Symbolic VM stage 2 — `symbolic-render` (post-package bridge pass)
+        [evaluates the deferred nodes against the populated semantic context]
+    → Clean AST (no @... nodes)
     → BIR lowering
     → LLVM IR / native executable
 ```
 
 **Input:** the raw AST, with `@...` nodes present.
-**Required context:** none beyond the AST itself.
+**Required context:** stage 1 needs nothing beyond the AST itself; stage 2 reads
+the populated `sem::Context`.
 **Output:** AST with all `@...` nodes replaced by their computed subtrees,
 containing only non-symbolic AST nodes.
 **Failure:** a symbolic operator that cannot be evaluated at compile time is
 a compile error, positioned at the operator.
+
+**Why two stages.** `@text[mode=units]` needs the *resolved quantity type* of its
+operand to choose the unit suffix. Stage 1 has no scopes, symbols or types by
+construction, and inferring a unit from nearby declaration spelling would mean
+reimplementing name and type resolution. So stage 1 validates such a node, leaves
+it standing, and hands it to stage 2.
+
+Two consequences follow, and both are load-bearing:
+
+- The enum parameter is **consumed** by stage 1: `mode=units` is spelled as a
+  bare identifier, so a surviving node would otherwise make name resolution
+  report `unknown identifier 'units'`. Stage 1 rewrites that identifier into an
+  inert string literal, turning the word back into the metadata it always was.
+- Stage 2 replaces a subtree that the semantic passes have **already visited**,
+  so its nodes are keys in the pointer-keyed context maps. Every such entry is
+  erased before the subtree is freed, and the replacement string literal is given
+  the facts (`string` type, `RValue` category) the ordinary `string_literal` rule
+  would have stamped on it. A surviving stale key is a dangling pointer, not
+  merely untidy.
+
+The `no @ node reaches BIR` invariant is unchanged. The semantic backstop admits
+exactly one node — a deferred `@text[mode=units]`, whose stage still lies ahead —
+and the lowering hard error remains absolute.
 
 The Raw AST and Clean AST use the same AST node type system. The Symbolic VM
 produces a modified AST that re-enters the existing pipeline unchanged.

@@ -61,6 +61,37 @@ public:
     static void registerFactory();
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// The Symbolic VM's second stage (BUCHAR-3-2A).
+//
+// One operator cannot be answered above: `@text[mode=units]`. Its unit suffix is
+// a property of the operand's *resolved quantity type*, and the stage above has
+// no types by construction. Guessing the unit from nearby declaration spelling
+// would mean reimplementing name and type resolution, so the first stage
+// validates such a node and deliberately leaves it standing instead.
+//
+// This pass runs as a `post-package` semantic bridge: after ordinary semantics
+// has resolved and typed the operand, against the populated sem::Context. It
+// shares this file with the first stage rather than living in its own unit
+// because the two need the same declaration table and the same AST→term bridge;
+// splitting them would mean either duplicating that machinery or exporting it,
+// and the only difference between the stages is what they are allowed to know.
+//
+// Running late costs something the early stage gets for free. The subtree being
+// replaced has already been visited, so its nodes are keys in the pointer-keyed
+// context maps. Those entries must be erased before the subtree is freed: a
+// stale key is not merely untidy, it is a dangling pointer that later lowering
+// may dereference.
+// ─────────────────────────────────────────────────────────────────────────────
+class SymbolicRenderPass final : public ::bucle::passes::ASTPass {
+public:
+    const char* name() const override { return "BucharSymbolicRenderAST"; }
+    bool run(::bucle::ast::BaseASTNode& root,
+             ::bucle::passes::ASTPassContext& ctx) override;
+
+    static void registerFactory();
+};
+
 } // namespace bucle::langs::buchar::symbolic
 
 #endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_PASS_HPP

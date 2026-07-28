@@ -1,0 +1,19 @@
+# Symbolic VM (3-2A): the unit suffix comes from the *inferred* result type of
+# the symbolic call, not only from an explicit result annotation. Neither
+# declaration below carries `: <dim>`, so the label can only come from walking
+# the body with formal->actual substitution.
+#   a = 3 m, b = 2 s   -> a/b   is meter second^-1
+#   m = 5 kg           -> m*a/b is kilogram meter second^-1
+basedim SI = meter kilogram second;
+
+using SI:
+    let a: meter    = 3.;
+    let b: second   = 2.;
+    let m: kilogram = 5.;
+
+    let speed(p, q)      = p / q;
+    let mom(mm, pp, qq)  = mm * pp / qq;
+
+    print(@text[mode=units](speed(a, b)));
+    print(@text[mode=units](mom(m, a, b)));
+::

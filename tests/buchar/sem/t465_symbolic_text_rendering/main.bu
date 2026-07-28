@@ -1,0 +1,30 @@
+# Symbolic VM (3-2A): the production renderer recovers source shape from the
+# normalised term algebra — subtraction from `+ (-1)*`, division from `^-1`,
+# unary minus from a -1 coefficient — and emits only the parentheses that are
+# needed to preserve meaning.
+let sub(a, b)    = a - b;
+let neg(a, b)    = -a * b;
+let dv(a, b)     = a / b;
+let dvp(a, b, c) = a / (b * c);
+let pw(x)        = x^2;
+let pwsum(a, b)  = (a + b)^2;
+let pwpw(x)      = (x^2)^3;
+let cal(x)       = sin(x) + cos(x)*2.;
+let mixed(a,b,c) = (a + b) * c - a / b;
+let coeff(k, x)  = -2. * k * x;
+let dup(x)       = x + x;
+
+print(@text(sub(a,b)));
+print(@text(neg(a,b)));
+print(@text(dv(a,b)));
+print(@text(dvp(a,b,c)));
+print(@text(pw(x)));
+print(@text(pwsum(a,b)));
+print(@text(pwpw(x)));
+print(@text(cal(x)));
+print(@text(mixed(a,b,c)));
+print(@text(coeff(k,x)));
+# @text performs no implicit simplification: it renders the term exactly as it
+# observes it, which is what makes it usable to inspect an operator's output.
+print(@text(dup(x)));
+print(@text(@simplify(dup(x))));

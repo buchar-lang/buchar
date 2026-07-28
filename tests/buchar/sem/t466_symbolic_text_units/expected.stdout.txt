@@ -1,0 +1,5 @@
+2 * k * x
+2 * k * x [newton]
+k * x * x [joule]
+mass * x / t [kilogram meter second^-1]
+x / x [dimensionless]

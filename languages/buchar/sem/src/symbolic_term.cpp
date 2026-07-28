@@ -194,6 +194,188 @@ std::string toText(const TermPtr& t) {
     return "?";
 }
 
+// ── Production rendering ─────────────────────────────────────────────────────
+//
+// toText() above fully parenthesises and exposes the normalised form (`-1 * x`,
+// `x^-1`). That is right for a diagnostic and wrong for the language surface, so
+// @text gets its own renderer. The two must stay separate: making toText()
+// prettier would change diagnostics, and making this one structural would leak
+// the normal form into user-visible strings.
+//
+// The recovery performed here is exactly the inverse of the normalisation in
+// makeNeg/makeSub/makeDiv. The bridge pass needs the same inversion to turn a
+// term back into AST, so the two rules below are shared rather than copied —
+// otherwise `@text(e)` and the expression `e` compiles to could disagree about
+// where a minus sign belongs.
+
+void splitQuotient(const TermPtr& t,
+                   std::vector<TermPtr>& numerator,
+                   std::vector<TermPtr>& denominator) {
+    const std::vector<TermPtr> single{ t };
+    const std::vector<TermPtr>& factors = (t->kind == TermKind::Mul) ? t->args : single;
+    for (const auto& f : factors) {
+        if (f->kind == TermKind::Pow && isNum(f->args[1]) && f->args[1]->number < 0.0) {
+            const double e = -f->args[1]->number;
+            denominator.push_back(e == 1.0 ? f->args[0]
+                                           : makePow(f->args[0], makeNum(e)));
+        } else {
+            numerator.push_back(f);
+        }
+    }
+}
+
+bool negativeSummand(const TermPtr& t, TermPtr& positive) {
+    if (isNum(t) && t->number < 0.0) {
+        positive = makeNum(-t->number);
+        return true;
+    }
+    if (t->kind != TermKind::Mul) return false;
+    if (t->args.empty() || !isNum(t->args.front()) || t->args.front()->number >= 0.0)
+        return false;
+
+    std::vector<TermPtr> rest(t->args.begin() + 1, t->args.end());
+    const double coeff = -t->args.front()->number;
+    if (coeff != 1.0) rest.insert(rest.begin(), makeNum(coeff));
+    positive = (rest.size() == 1) ? rest.front() : makeMul(std::move(rest));
+    return true;
+}
+
+namespace {
+
+// Binding power. A child renders parenthesised when its own precedence is lower
+// than the context demands, and only then.
+enum : int {
+    kPrecAdd   = 1,
+    kPrecMul   = 2,
+    kPrecUnary = 3,
+    kPrecPow   = 4,
+    kPrecAtom  = 5
+};
+
+std::string render(const TermPtr& t, int context);
+
+// Precedence of the *rendered* form, which is not the same as the term kind:
+// a Mul carrying a -1 coefficient renders as a unary minus, and a Pow with a
+// negative exponent renders as a division.
+int precedenceOf(const TermPtr& t);
+
+// A negative numeric coefficient in leading position. `-1` is dropped and
+// becomes a unary minus (`-k * x`); any other negative coefficient stays a
+// factor and renders itself (`-2 * k * x`).
+bool leadingNegativeOne(const TermPtr& t) {
+    return t->kind == TermKind::Mul && t->args.size() > 1
+        && t->args.front()->kind == TermKind::Num
+        && t->args.front()->number == -1.0;
+}
+
+std::string renderFactors(const std::vector<TermPtr>& factors, int context) {
+    if (factors.empty()) return "1";
+    std::string out;
+    for (std::size_t i = 0; i < factors.size(); ++i) {
+        if (i) out += " * ";
+        out += render(factors[i], context);
+    }
+    return out;
+}
+
+std::string renderProduct(const TermPtr& t, bool dropLeadingNegativeOne) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(t, numerator, denominator);
+    if (dropLeadingNegativeOne && !numerator.empty()
+        && numerator.front()->kind == TermKind::Num
+        && numerator.front()->number == -1.0)
+        numerator.erase(numerator.begin());
+
+    std::string out = renderFactors(numerator, kPrecMul);
+    if (denominator.empty()) return out;
+    // The divisor binds tighter than a bare product: `a / (b * c)` must keep its
+    // parentheses, because `a / b * c` is a different value.
+    return out + " / " + renderFactors(denominator, kPrecUnary);
+}
+
+bool rendersAsQuotient(const TermPtr& t) {
+    std::vector<TermPtr> numerator;
+    std::vector<TermPtr> denominator;
+    splitQuotient(t, numerator, denominator);
+    return !denominator.empty();
+}
+
+int precedenceOf(const TermPtr& t) {
+    if (!t) return kPrecAtom;
+    switch (t->kind) {
+        case TermKind::Num:
+            // A negative literal is a prefix minus as far as `2 * -3` is
+            // concerned, so it must parenthesise like one.
+            return (t->number < 0.0) ? kPrecUnary : kPrecAtom;
+        case TermKind::Sym:
+        case TermKind::Call:
+            return kPrecAtom;
+        case TermKind::Add:
+            return kPrecAdd;
+        case TermKind::Mul:
+            return leadingNegativeOne(t) ? kPrecUnary : kPrecMul;
+        case TermKind::Pow:
+            return rendersAsQuotient(t) ? kPrecMul : kPrecPow;
+    }
+    return kPrecAtom;
+}
+
+std::string renderBare(const TermPtr& t) {
+    switch (t->kind) {
+        case TermKind::Num: return numText(t->number);
+        case TermKind::Sym: return t->name;
+
+        case TermKind::Add: {
+            std::string out = render(t->args.front(), kPrecAdd);
+            for (std::size_t i = 1; i < t->args.size(); ++i) {
+                TermPtr positive;
+                if (negativeSummand(t->args[i], positive))
+                    out += " - " + render(positive, kPrecMul);
+                else
+                    out += " + " + render(t->args[i], kPrecAdd);
+            }
+            return out;
+        }
+
+        case TermKind::Mul:
+            if (leadingNegativeOne(t))
+                return "-" + renderProduct(t, /*dropLeadingNegativeOne*/true);
+            return renderProduct(t, false);
+
+        case TermKind::Pow: {
+            if (rendersAsQuotient(t)) return renderProduct(t, false);
+            // `^` is right-associative, so the base needs parentheses whenever it
+            // is anything but an atom (`(x^2)^3` differs from `x^2^3`), while the
+            // exponent never does.
+            return render(t->args[0], kPrecAtom) + "^" + render(t->args[1], kPrecPow);
+        }
+
+        case TermKind::Call: {
+            std::string out = t->name + "(";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += ", ";
+                out += render(t->args[i], kPrecAdd);
+            }
+            return out + ")";
+        }
+    }
+    return "?";
+}
+
+std::string render(const TermPtr& t, int context) {
+    if (!t) return "<null>";
+    const std::string body = renderBare(t);
+    return (precedenceOf(t) < context) ? "(" + body + ")" : body;
+}
+
+} // namespace
+
+std::string renderText(const TermPtr& t) {
+    if (!t) return "<null>";
+    return render(t, kPrecAdd);
+}
+
 // ── Simplification ───────────────────────────────────────────────────────────
 
 namespace {

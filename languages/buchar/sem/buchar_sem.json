@@ -34,6 +34,10 @@
       {
         "name": "symbolic-eliminate",
         "phase": "pre-package"
+      },
+      {
+        "name": "symbolic-render",
+        "phase": "post-package"
       }
     ]
   },

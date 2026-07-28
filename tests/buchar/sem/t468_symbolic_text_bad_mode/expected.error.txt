@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t468_symbolic_text_bad_mode\main.bu:4:28: error: parameter 'mode' of '@text' must be 'plain' or 'units'
+let s: string = @text[mode=fancy](f(x));
+---------------------------^

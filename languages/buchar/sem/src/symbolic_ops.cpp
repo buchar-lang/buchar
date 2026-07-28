@@ -29,17 +29,20 @@ ParamSlot positional(BinderRule binder, bool required, bool repeatable,
 
 // Named slot: the key must be spelled exactly.
 ParamSlot named(const std::string& name, BinderRule binder, bool required,
-                RangeRule range = RangeRule::Forbidden) {
+                RangeRule range = RangeRule::Forbidden,
+                std::vector<std::string> identifierEnumValues = {}) {
     ParamSlot s;
     s.name       = name;
     s.binder     = binder;
     s.range      = range;
     s.required   = required;
     s.repeatable = false;
+    s.identifierEnumValues = std::move(identifierEnumValues);
     return s;
 }
 
 OperatorSig op(const std::string& name,
+               ResultContract result,
                std::size_t minOperands,
                std::size_t maxOperands,
                std::vector<ParamSlot> slots,
@@ -49,8 +52,25 @@ OperatorSig op(const std::string& name,
     o.minOperands = minOperands;
     o.maxOperands = maxOperands;
     o.slots       = std::move(slots);
+    o.result      = result;
     o.summary     = summary;
     return o;
+}
+
+constexpr ResultContract algebraicResult() {
+    return {ResultDomain::ValueExpression, ResultRule::AlgebraicExpression};
+}
+
+constexpr ResultContract stringResult() {
+    return {ResultDomain::ValueExpression, ResultRule::StringValue};
+}
+
+constexpr ResultContract dimensionResult() {
+    return {ResultDomain::TypeExpression, ResultRule::DimensionType};
+}
+
+constexpr ResultContract evaluatedResult() {
+    return {ResultDomain::ValueExpression, ResultRule::EvaluatedValueOrExpression};
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,45 +89,49 @@ OperatorSig op(const std::string& name,
 const std::vector<OperatorSig>& table() {
     static const std::vector<OperatorSig> kOps = {
         // ── calculus ────────────────────────────────────────────────────────
-        op("d", 1, 1,
+        op("d", algebraicResult(), 1, 1,
            { positional(BinderRule::NoneOrColon, /*required*/true, /*repeatable*/true) },
            "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
            "`@d[x:2, y:3]` mixed"),
 
-        op("integrate", 1, 1,
+        op("integrate", algebraicResult(), 1, 1,
            { positional(BinderRule::NoneOrEq, true, true, RangeRule::Allowed) },
            "integral; `@integrate[x]` indefinite, `@integrate[x = a..b]` definite"),
 
-        op("series", 1, 1,
+        op("series", algebraicResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, false),
              named("order", BinderRule::RequireEq, true) },
            "Taylor expansion about a point to a given order"),
 
-        op("solve", 1, 64,
+        op("solve", algebraicResult(), 1, 64,
            { positional(BinderRule::RequireNone, true, true) },
            "solve an equation or system for the given unknowns"),
 
         // ── rewriting ───────────────────────────────────────────────────────
-        op("simplify",  1, 1, {}, "algebraic simplification"),
-        op("expand",    1, 1, {}, "expand products and powers"),
-        op("factor",    1, 1, {}, "factor into a product of terms"),
-        op("canonical", 1, 1, {}, "rewrite into canonical form"),
+        op("simplify",  algebraicResult(), 1, 1, {}, "algebraic simplification"),
+        op("expand",    algebraicResult(), 1, 1, {}, "expand products and powers"),
+        op("factor",    algebraicResult(), 1, 1, {}, "factor into a product of terms"),
+        op("canonical", algebraicResult(), 1, 1, {}, "rewrite into canonical form"),
 
         // ── binding ─────────────────────────────────────────────────────────
-        op("substitute", 1, 1,
+        op("substitute", algebraicResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, true) },
            "substitute values for the named symbols"),
 
-        op("eval", 1, 1,
+        op("eval", evaluatedResult(), 1, 1,
            { positional(BinderRule::RequireEq, true, true) },
            "evaluate; a proper subset of free variables yields a new symbolic "
            "expression (partial application)"),
 
         // ── rendering and metadata ──────────────────────────────────────────
-        op("text",      1, 1, {}, "render as a plain-text string"),
-        op("latex",     1, 1, {}, "render as a LaTeX string"),
-        op("units",     1, 1, {}, "infer or check physical units"),
-        op("dimension", 1, 1, {}, "infer or check physical dimension"),
+        op("text", stringResult(), 1, 1,
+           { named("mode", BinderRule::RequireEq, false, RangeRule::Forbidden,
+                   {"plain", "units"}) },
+           "render as text; mode is 'plain' (default) or 'units'"),
+        op("latex", stringResult(), 1, 1, {}, "render as a LaTeX string"),
+        op("units", dimensionResult(), 1, 1, {}, "infer or check physical units"),
+        op("dimension", dimensionResult(), 1, 1, {},
+           "infer or check physical dimension"),
     };
     return kOps;
 }

@@ -1,0 +1,7 @@
+# `mode=units` requires a concrete *physical quantity*. An ordinary numeric
+# operand is not silently promoted to a dimensionless quantity: that would
+# invent a dimension the program never declared. (Contrast t471, where the
+# operand has no type yet at all because it is still symbolic.)
+let y: float = 2.;
+let s: string = @text[mode=units](y);
+print(s);

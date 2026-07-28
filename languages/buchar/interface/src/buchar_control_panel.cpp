@@ -27,6 +27,7 @@ static void register_buchar_language() {
   ::bucle::langs::buchar::sem::BlockIntegrityPass::registerFactory();
   ::bucle::langs::buchar::sem::ModuleResolutionPass::registerFactory();
   ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::registerFactory();
+  ::bucle::langs::buchar::symbolic::SymbolicRenderPass::registerFactory();
   ::bucle::langs::buchar::sem::register_buchar_semantic_extensions();
   ::bucle::langs::buchar::sem::register_buchar_semantic_passes();
   ::bucle::langs::buchar::lowering::registerBucharLoweringExtensions();
@@ -37,6 +38,7 @@ static void register_buchar_language() {
   ::bucle::passes::registerAstPassAlias("buchar", "block-integrity",           "BucharBlockIntegrityAST");
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-uses",              "BucharModuleResolutionAST");
   ::bucle::passes::registerAstPassAlias("buchar", "symbolic-eliminate",        "BucharSymbolicEliminateAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "symbolic-render",           "BucharSymbolicRenderAST");
   ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",              "BucharBuildScopesAST");
   ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",             "BucharCollectDeclsAST");
   ::bucle::passes::registerAstPassAlias("buchar", "validate-reserved-names",   "BucharValidateReservedNamesAST");
@@ -57,12 +59,19 @@ static void register_buchar_language() {
   // extensions.bridgePasses instead. It must run before build-scopes: it
   // synthesises ordinary expression subtrees, and everything downstream then
   // resolves and types them in one pass as if they had been written by hand.
+  //
+  // symbolic-render (BUCHAR-3-2A) is the Symbolic VM's second stage and the
+  // mirror image: it is declared in the JSON as a `post-package` bridge pass, and
+  // must run last, after fixup-recursive-call-types, because the one operator it
+  // evaluates — `@text[mode=units]` — reads the resolved quantity type its
+  // operand only acquires once every earlier pass has finished.
   ::bucle::passes::registerDefaultAstPassPlan("buchar", {
       "block-integrity", "resolve-uses", "symbolic-eliminate",
       "build-scopes", "collect-decls",
       "validate-reserved-names", "resolve-names",
       "check-forward-refs", "resolve-builtins", "resolve-types",
-      "fixup-recursive-call-types"
+      "fixup-recursive-call-types",
+      "symbolic-render"
   });
 }
 

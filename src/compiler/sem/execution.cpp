@@ -11,7 +11,11 @@
 #include <bucle/compiler/sem/package.hpp>
 #include <bucle/compiler/sem/validator.hpp>
 #include <bucle/compiler/sem/passes/pass_manager.hpp>
+#include <bucle/compiler/sem/passes/pass_plan.hpp>
+#include <bucle/compiler/sem/passes/registry.hpp>
 #include <bucle/compiler/frontend/lang/language_init.hpp>
+
+#include <cstddef>
 
 namespace bucle::sem {
 
@@ -80,16 +84,29 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
   // the JSON interpreter starts. Pascalli uses this for resolve-uses so imported
   // unit scopes exist before package-driven name resolution.
   // name-resolution pass — making dynamic output identical to hardcoded output.
-  if (!options.languageKey.empty() && !package.bridgePasses.empty()) {
+  // Validate every declared phase up front, so a typo in a post-package entry is
+  // reported here rather than silently skipped by both loops.
+  for (const auto& bridge : package.bridgePasses) {
+    if (bridge.phase == "pre-package" || bridge.phase == "post-package") continue;
+    result.error = "Unsupported semantic bridge phase: " + bridge.phase;
+    return false;
+  }
+
+  std::size_t prePassCount = 0;
+  for (const auto& bridge : package.bridgePasses)
+    if (bridge.phase == "pre-package") ++prePassCount;
+
+  // The count guard is load-bearing: PassManager::runOnAST falls back to the
+  // language's *default* pass plan when no pass was added, so a package whose
+  // bridge passes are all post-package would otherwise run the entire hardcoded
+  // plan here and then interpret the JSON package on top of it.
+  if (!options.languageKey.empty() && prePassCount > 0) {
     ::bucle::lang::initLanguage(options.languageKey); // idempotent; ensures factories registered
     ::bucle::passes::PassManager prePM;
     prePM.configureForLanguage(options.languageKey);
     prePM.semanticContext().sourceFilePath = options.sourceFilePath;
     for (const auto& bridge : package.bridgePasses) {
-      if (bridge.phase != "pre-package") {
-        result.error = "Unsupported semantic bridge phase: " + bridge.phase;
-        return false;
-      }
+      if (bridge.phase != "pre-package") continue;   // post-package runs on the populated context
       if (!prePM.addASTByName(bridge.name)) {
         result.error = "Semantic bridge pass is not registered: " + bridge.name;
         return false;
@@ -151,6 +168,37 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
   result.sem.identifiersCaseSensitive = package.namePolicy.caseSensitive;
   result.sem.literalIntTypeName       = package.namePolicy.literalIntTypeName;
   result.sem.literalRealTypeName      = package.namePolicy.literalRealTypeName;
+
+  // Post-package bridge passes run against the *populated* context, so they can
+  // read resolved types, symbols and scopes that no pre-package pass can see.
+  // BUCHAR uses this for the second Symbolic VM stage, where unit-aware @text
+  // needs the resolved quantity type of its operand.
+  //
+  // These run directly rather than through a PassManager: a PassManager owns its
+  // Context by value, and the whole point here is to read and mutate the one the
+  // package just filled in. Moving it in and out would work but would put the
+  // real context out of reach of anything that already holds a reference.
+  if (!options.languageKey.empty()) {
+    for (const auto& bridge : package.bridgePasses) {
+      if (bridge.phase != "post-package") continue;
+      ::bucle::lang::initLanguage(options.languageKey);   // idempotent
+      auto pass = ::bucle::passes::makeAstPassByName(
+          ::bucle::passes::resolveAstPassAlias(options.languageKey, bridge.name));
+      if (!pass) {
+        result.error = "Semantic bridge pass is not registered: " + bridge.name;
+        return false;
+      }
+      ::bucle::passes::ASTPassContext ctx;
+      ctx.sem = &result.sem;
+      const bool ok =
+          pass->run(const_cast<::bucle::ast::BaseASTNode&>(root), ctx);
+      if (!ok || !result.sem.errors.empty()) {
+        result.error = "semantic bridge post-pass failed";
+        return false;
+      }
+    }
+  }
+
   result.error.clear();
   return true;
 }
