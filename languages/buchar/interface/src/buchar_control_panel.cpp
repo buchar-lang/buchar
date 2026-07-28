@@ -11,6 +11,7 @@
 #include <bucle/langs/buchar/sem/module_resolution_pass.hpp>
 #include <bucle/langs/buchar/sem/semantic_registry.generated.hpp>
 #include <bucle/langs/buchar/sem/passes.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 #include <bucle/compiler/sem/passes/pass_plan.hpp>
 #include <bucle/compiler/sem/passes/basic_ast_passes.hpp>
 
@@ -25,6 +26,7 @@ static void register_buchar_language() {
   ::bucle::passes::register_basic_ast_passes();
   ::bucle::langs::buchar::sem::BlockIntegrityPass::registerFactory();
   ::bucle::langs::buchar::sem::ModuleResolutionPass::registerFactory();
+  ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::registerFactory();
   ::bucle::langs::buchar::sem::register_buchar_semantic_extensions();
   ::bucle::langs::buchar::sem::register_buchar_semantic_passes();
   ::bucle::langs::buchar::lowering::registerBucharLoweringExtensions();
@@ -34,6 +36,7 @@ static void register_buchar_language() {
 
   ::bucle::passes::registerAstPassAlias("buchar", "block-integrity",           "BucharBlockIntegrityAST");
   ::bucle::passes::registerAstPassAlias("buchar", "resolve-uses",              "BucharModuleResolutionAST");
+  ::bucle::passes::registerAstPassAlias("buchar", "symbolic-eliminate",        "BucharSymbolicEliminateAST");
   ::bucle::passes::registerAstPassAlias("buchar", "build-scopes",              "BucharBuildScopesAST");
   ::bucle::passes::registerAstPassAlias("buchar", "collect-decls",             "BucharCollectDeclsAST");
   ::bucle::passes::registerAstPassAlias("buchar", "validate-reserved-names",   "BucharValidateReservedNamesAST");
@@ -48,8 +51,15 @@ static void register_buchar_language() {
   // the dynamic-mode interpreter). A pass present in the JSON but missing here
   // runs only in dynamic mode — a parity defect. fixup-recursive-call-types runs
   // after resolve-types so every function declaredType is assembled (FS-7/REC).
+  //
+  // symbolic-eliminate (the Symbolic VM, BUCHAR-3-1) is a bridge pass and so has
+  // no entry in the JSON `passes` array; it is declared in the JSON's
+  // extensions.bridgePasses instead. It must run before build-scopes: it
+  // synthesises ordinary expression subtrees, and everything downstream then
+  // resolves and types them in one pass as if they had been written by hand.
   ::bucle::passes::registerDefaultAstPassPlan("buchar", {
-      "block-integrity", "resolve-uses", "build-scopes", "collect-decls",
+      "block-integrity", "resolve-uses", "symbolic-eliminate",
+      "build-scopes", "collect-decls",
       "validate-reserved-names", "resolve-names",
       "check-forward-refs", "resolve-builtins", "resolve-types",
       "fixup-recursive-call-types"

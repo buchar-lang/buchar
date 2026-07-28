@@ -529,9 +529,25 @@ VM before BIR lowering. No `@...` node survives to BIR.
 **Current state.** The generic form, the signature table, and shape validation
 are implemented: an unknown operator, an unaccepted parameter key, a wrong
 binder, a forbidden range, a missing required slot, and a bad operand count are
-all source-located semantic errors. Evaluation is not: a well-formed symbolic
-operator is reported as *not eliminated yet* until the Symbolic VM stage
-(BUCHAR-3-1) lands.
+all source-located semantic errors.
+
+Since BUCHAR-3-1 the Symbolic VM **evaluates `@d` and `@simplify`** — including
+`@d[x:n]`, mixed partials `@d[x, y]` and `@d[x:2, y:3]`, nesting such as
+`@simplify(@d[x](energy))`, the chain rule through `sin`/`cos`/`tan`/`exp`/`ln`/
+`sqrt`, and inlining of a symbolic expression referenced by name or called with
+arguments. Declaration order does not matter: a symbolic expression may
+differentiate one declared later in the file.
+
+The remaining operators in the table are recognised but not yet evaluated, and
+say so in a message distinct from *unknown operator* — the spelling is right,
+the capability is not there yet. They arrive with BUCHAR-3-2.
+
+Two limits are worth stating plainly. Differentiating a power needs a **numeric
+constant exponent**; the general rule requires a logarithm and is deferred. And
+symbolic expressions work over **physical quantities**, not plain `float` — a
+symbolic call whose result is a bare `float` fails with `expr_var`. That limit
+predates the Symbolic VM (it is a property of the SEX call path) and is not
+changed by it.
 
 ### Symbolic evaluation and partial application: the `@eval` rule
 
@@ -586,32 +602,55 @@ division, consistent with Python).
 
 ---
 
-## 8. Symbolic VM Pipeline (future milestone)
+## 8. Symbolic VM Pipeline
 
-The Symbolic VM is a dedicated pipeline stage that runs between semantic analysis
-and BIR lowering:
+The Symbolic VM is a dedicated pipeline stage. It runs **before** the semantic
+passes, not after them:
 
-```
+```text
 Source code
     → lexing / parsing
     → Raw AST
-    → semantic passes (name resolution, type inference, dimension checking)
     → Symbolic VM stage
         [eliminates all @... nodes by computing their symbolic results]
     → Clean AST (no @... nodes)
+    → semantic passes (name resolution, type inference, dimension checking)
     → BIR lowering
     → LLVM IR / native executable
 ```
 
-**Input:** semantically-annotated AST, with `@...` nodes present.
-**Required context:** resolved symbol table; dimension of each subexpression.
+**Input:** the raw AST, with `@...` nodes present.
+**Required context:** none beyond the AST itself.
 **Output:** AST with all `@...` nodes replaced by their computed subtrees,
 containing only non-symbolic AST nodes.
 **Failure:** a symbolic operator that cannot be evaluated at compile time is
-a compile error.
+a compile error, positioned at the operator.
 
 The Raw AST and Clean AST use the same AST node type system. The Symbolic VM
-produces a modified AST that re-enters the existing lowering pipeline unchanged.
+produces a modified AST that re-enters the existing pipeline unchanged.
+
+**Why before semantics, not after.** An earlier draft of this contract placed
+the stage after type inference, on the reasoning that symbolic results need
+dimension checking. The opposite turns out to be true: because the synthesised
+subtrees are ordinary BUCHAR expressions, running first means `resolve-names`,
+`resolve-builtins` and `resolve-types` check them *as though the programmer had
+written them out by hand* — one pass, the real checker, no special case. A stage
+placed after typing would instead have to re-establish those facts itself for
+every node it creates, since `sem::Context` is keyed by node pointer and a fresh
+node appears in none of its maps.
+
+Repairing that by re-running the resolution passes is not available: they are
+stateful accumulators, not idempotent map-fills. Measured, doubling the
+resolution tail breaks 19 otherwise-passing cases — unit-conversion factors are
+applied twice (`5000 [gram]` becomes `5e+06 [gram]`) and symbolic declarations
+are re-typed as dimensions.
+
+The cost of running early is that the VM cannot see types. `@units`,
+`@dimension`, and `@eval`'s numeric-versus-symbolic rule therefore cannot be
+built in this stage; they need a second, post-typing invocation. Everything
+algebraic — differentiation, simplification, substitution, expansion — needs
+only structure. What the VM needs to know about `let f(x, v) = ...` is which
+names are its formals, and that is in the declaration node.
 
 ---
 

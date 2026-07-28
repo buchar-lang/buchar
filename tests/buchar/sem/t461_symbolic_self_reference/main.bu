@@ -1,0 +1,10 @@
+# A symbolic expression defined in terms of itself cannot be expanded at
+# compile time; the VM must report it rather than recurse forever.
+basedim SI = meter kilogram second;
+
+using SI:
+    let x: meter = 2.;
+    let loop(xx): meter = @simplify(loop);
+    let r: meter = loop(x);
+    print(r);
+::

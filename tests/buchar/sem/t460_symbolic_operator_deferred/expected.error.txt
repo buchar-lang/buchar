@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t460_symbolic_operator_deferred\main.bu:7:25: error: symbolic operator '@integrate' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
+    let f(xx): meter = @integrate[xx](xx);
+------------------------^

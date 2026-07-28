@@ -1486,26 +1486,20 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
 void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
-    // Shape validation against the signature table. The table is the sole
-    // authority on what each operator accepts; this hook only reports.
-    std::vector<::bucle::langs::buchar::symbolic::Diagnostic> diags;
-    ::bucle::langs::buchar::symbolic::validateSymbolic(s.currentNode, diags);
-
-    for (const auto& d : diags) {
-        const ::bucle::ast::BaseASTNode* at = d.node ? d.node : s.currentNode;
-        s.sem.errors.push_back({at->getToken().loc, 1, d.message});
-    }
-    if (!diags.empty()) return;
-
-    // Well-formed, but nothing eliminates it yet. No @... node may reach BIR,
-    // so refuse here with a source location rather than emitting a lowering
-    // rule that would silently produce a no-op (SG1).
+    // Backstop, not a check. Shape validation and evaluation both belong to the
+    // Symbolic VM (symbolic_pass.cpp), which runs as a bridge pass long before
+    // this one and either rewrites the node away or records a positioned error
+    // that aborts the pipeline. So reaching this hook means a `@...` node
+    // survived the VM silently — an internal defect, not a program error.
+    //
+    // It is worth keeping precisely because it turns "no @ node reaches BIR"
+    // from a convention into an assertion: without it, a missed node would fall
+    // through to lowering and become a wrong value with no diagnostic.
     std::string opName;
     s.currentNode->getField("operation_name", opName);
     s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-        "symbolic operator '@" + opName +
-        "' is not eliminated yet: the Symbolic VM stage is not implemented "
-        "(BUCHAR-3-1)"});
+        "internal error: symbolic operator '@" + opName +
+        "' survived the Symbolic VM stage and reached semantic analysis"});
 }
 
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {

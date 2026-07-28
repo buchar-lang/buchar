@@ -2897,9 +2897,14 @@ static void impl_buchar_lower_record_construct(
 // a formal, so it is delegated to the generic lowering path unchanged.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// BUCHAR-3 gate: detect symbolic-operator nodes (`@diff`, `@simplify`, …) in a
-// body. Their full expansion belongs to the Symbolic VM (BUCHAR-3); until then a
-// body containing one is lowered to a defined stub value rather than mislowered.
+// Detect a surviving symbolic-operator node (`@d`, `@simplify`, …) in a body.
+//
+// Since BUCHAR-3-1 the Symbolic VM eliminates every such node before semantic
+// analysis, and a survivor is caught by the sem backstop
+// (hook_buchar_check_symbolic_op) well before lowering runs — so this should be
+// unreachable. It is kept as the last line of defence because the failure it
+// guards against is the worst kind: this used to lower a symbolic body to a
+// defined stub value, which is a silently wrong number rather than an error.
 static bool body_has_symbolic_op(const ::bucle::ast::BaseASTNode* n) {
   if (!n) return false;
   struct SymScan : ::bucle::ast::BaseASTNode::IVisitor {
@@ -3080,9 +3085,14 @@ static void lower_symbolic_call(
   declNode->getField("BODY", bodyNode);
   if (!bodyNode) return;
 
-  // BUCHAR-3 gate: defer symbolic-operator bodies to the Symbolic VM.
+  // The Symbolic VM (BUCHAR-3-1) eliminates every `@...` node before semantics,
+  // so reaching this is an internal defect. Fail loudly: the previous behaviour
+  // — lowering the body to const_f64(0.0) — produced a plausible-looking wrong
+  // answer with no diagnostic anywhere.
   if (body_has_symbolic_op(bodyNode)) {
-    C.val[&node] = C.B.const_f64(0.0);
+    set_lower_error(C, &node,
+                    "internal error: a symbolic operator survived the Symbolic "
+                    "VM stage and reached lowering");
     return;
   }
 

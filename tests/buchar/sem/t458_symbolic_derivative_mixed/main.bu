@@ -1,0 +1,32 @@
+# Symbolic VM (3-1): mixed partials — the repeatable positional slot.
+#   c = 1 J/m^3, a = 2 m, b = 5 m
+#   g(xx,yy)      = c*xx*xx*yy   -> 1*2*2*5 = 20 joule
+#   @d[xx]        = 2*c*xx*yy    -> 2*1*2*5 = 20 J/m
+#   @d[xx, yy]    = 2*c*xx       -> 2*1*2   =  4 J/m^2
+#   @d[xx:2]      = 2*c*yy       -> 2*1*5   = 10 J/m^2
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+dim jpm    = joule / meter;
+dim jpm2   = joule / meter^2;
+dim jpm3   = joule / meter^3;
+
+using SI:
+    let c: jpm3 = 1.;
+    let a: meter = 2.;
+    let b: meter = 5.;
+
+    let g(xx, yy): joule    = c * xx * xx * yy;
+    let gx(xx, yy): jpm     = @simplify(@d[xx](g));
+    let gxy(xx, yy): jpm2   = @simplify(@d[xx, yy](g));
+    let gxx(xx, yy): jpm2   = @simplify(@d[xx:2](g));
+
+    let w0: joule = g(a, b);
+    let w1: jpm   = gx(a, b);
+    let w2: jpm2  = gxy(a, b);
+    let w3: jpm2  = gxx(a, b);
+    print(w0);
+    print(w1);
+    print(w2);
+    print(w3);
+::

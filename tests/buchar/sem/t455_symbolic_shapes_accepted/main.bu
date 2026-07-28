@@ -1,7 +1,8 @@
-# Every accepted notation. All of these pass signature-table shape validation;
-# each then reports "not eliminated yet" because the Symbolic VM stage (3-1) is
-# not implemented. When 3-1 lands this golden documents exactly what it must
-# consume.
+# Every accepted notation. All of these pass signature-table shape validation.
+# Since 3-1 the Symbolic VM evaluates '@d' and '@simplify', so s1-s4 and s10
+# are eliminated silently and leave no diagnostic; the remaining operators are
+# recognised but deferred to 3-2 and say so. The golden is therefore also the
+# ledger of which operators still await evaluation.
 let a: int = 1;
 let b: int = 2;
 let p: int = 3;

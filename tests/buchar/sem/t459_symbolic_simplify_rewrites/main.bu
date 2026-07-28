@@ -1,0 +1,25 @@
+# Symbolic VM (3-1): @simplify collects like terms, cancels, and folds numbers.
+#   x = 7 m
+#   xx + xx         -> 2*xx  -> 14
+#   xx + xx - xx    -> xx    ->  7
+#   xx * 2. / 2.    -> xx    ->  7
+#   xx * 3. - xx    -> 2*xx  -> 14
+basedim SI = meter kilogram second;
+
+using SI:
+    let x: meter = 7.;
+
+    let twice(xx): meter    = @simplify(xx + xx);
+    let cancel(xx): meter   = @simplify(xx + xx - xx);
+    let fold(xx): meter     = @simplify(xx * 2. / 2.);
+    let collect(xx): meter  = @simplify(xx * 3. - xx);
+
+    let r1: meter = twice(x);
+    let r2: meter = cancel(x);
+    let r3: meter = fold(x);
+    let r4: meter = collect(x);
+    print(r1);
+    print(r2);
+    print(r3);
+    print(r4);
+::

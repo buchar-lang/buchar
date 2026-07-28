@@ -1,0 +1,23 @@
+# Declaration order must not matter. `slope` is declared BEFORE `curve` yet
+# differentiates it, so inlining meets an un-eliminated @simplify inside curve's
+# body — the VM has to evaluate that on demand rather than assume the rewrite
+# walk already reached it.
+#   c = 3 N/m, x = 2 m
+#   curve(xx) = c*xx*xx    -> 3*2*2 = 12 joule
+#   @d[xx]    = 2*c*xx     -> 2*3*2 = 12 newton
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let c: newton / meter = 3.;
+    let x: meter = 2.;
+
+    let slope(xx): newton = @simplify(@d[xx](curve));
+    let curve(xx): joule  = @simplify(c * xx * xx);
+
+    let a1: newton = slope(x);
+    let a2: joule  = curve(x);
+    print(a1);
+    print(a2);
+::

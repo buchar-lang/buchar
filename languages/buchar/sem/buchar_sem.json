@@ -30,6 +30,10 @@
           "conversionRules",
           "dimDeclaredNames"
         ]
+      },
+      {
+        "name": "symbolic-eliminate",
+        "phase": "pre-package"
       }
     ]
   },

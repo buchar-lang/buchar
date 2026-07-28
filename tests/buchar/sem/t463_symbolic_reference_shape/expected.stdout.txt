@@ -1,0 +1,3 @@
+29 [joule]
+-20 [newton]
+10 [kilogram*second^-2]

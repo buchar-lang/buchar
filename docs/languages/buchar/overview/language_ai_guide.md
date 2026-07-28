@@ -626,10 +626,18 @@ finalization:
 
 ## Symbolic syntax
 
-These forms parse and are shape-checked against the operator signature table,
-but the Symbolic VM does not evaluate them yet: a well-formed symbolic operator
-reports *"not eliminated yet"*. Use them only when working on symbolic
-parsing/semantics — never in a program expected to compile and run.
+All forms parse and are shape-checked against the operator signature table.
+**`@d` and `@simplify` are evaluated** by the Symbolic VM and compile to real
+code; the other operators are recognised but report *"recognised but not
+implemented yet"* and arrive with BUCHAR-3-2.
+
+Two constraints govern every working example:
+
+- Symbolic expressions work over **physical quantities**, not plain `float`. A
+  symbolic call returning a bare `float` fails with `expr_var` — a pre-existing
+  property of the SEX call path, not of the Symbolic VM. Always declare a
+  `basedim`/`dim` and annotate the result type.
+- Differentiating `b^e` needs a **numeric constant** `e`.
 
 ### The one symbolic form
 
@@ -649,21 +657,49 @@ operator is a row there — not a grammar, lexer, or AST change. Operator names
 must not be BUCHAR keywords, which is why integration is `@integrate` (`int` is
 a keyword).
 
-### Symbolic transforms — parse + shape-check only
+### `@d` and `@simplify` — evaluated, compile and run
+
+A complete working program. Copy this shape rather than inventing one:
 
 ```buchar
-let derivative = @d[x](expression);
-let second = @d[x:2](expression);
-let mixed = @d[x:2, y:3](expression);
-let simple = @simplify(expression);
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let k: newton / meter = 10.;
+    let x: meter = 4.;
+
+    let energy(xx): joule = k * xx * xx;              # 10*4*4 = 160
+    let force(xx): newton = @simplify(@d[xx](energy)); # 2*k*xx =  80
+
+    let e1: joule  = energy(x);
+    let f1: newton = force(x);
+    print(e1);
+    print(f1);
+::
+```
+
+Also evaluated: `@d[x:2]` (n-th order), `@d[x, y]` and `@d[x:2, y:3]` (mixed
+partials), nesting, unary minus (`@simplify(-@d[x](energy))`), the chain rule
+through `sin`/`cos`/`tan`/`exp`/`ln`/`sqrt`, and inlining a symbolic expression
+by name or by call. Declaration order does not matter — a symbolic expression
+may differentiate one declared later in the file.
+
+`@simplify` collects like terms (`xx + xx` → `2*xx`), cancels (`xx + xx - xx` →
+`xx`), folds constants, and combines like bases (`xx * xx` → `xx^2`). It does
+not expand sums — that is `@expand`'s job, and `@expand` is not implemented yet.
+
+### Not evaluated yet — parse + shape-check only
+
+```buchar
+let integrated = @integrate[x](expression);
+let series = @series[x = p, order = 3](expression);
+let substituted = @substitute[x = a](expression);
+let solved = @solve[x, y](e1, e2);
 let expanded = @expand(expression);
 let factored = @factor(expression);
 let canonical = @canonical(expression);
-```
-
-### Symbolic rendering and metadata — parse + shape-check only
-
-```buchar
 let text_form = @text(expression);
 let latex_form = @latex(expression);
 let units_form = @units(expression);

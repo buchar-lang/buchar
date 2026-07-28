@@ -1,0 +1,31 @@
+# Symbolic VM (3-1): n-th derivative via the ':' count binder.
+#   c = 2 J/m^3, x = 3 m
+#   p(xx)      = c*xx^3      -> 2*27 = 54 joule
+#   @d[xx]     = 3*c*xx^2    -> 6*9  = 54 J/m
+#   @d[xx:2]   = 6*c*xx      -> 12*3 = 36 J/m^2
+#   @d[xx:3]   = 6*c         -> 12        J/m^3
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+dim jpm    = joule / meter;
+dim jpm2   = joule / meter^2;
+dim jpm3   = joule / meter^3;
+
+using SI:
+    let c: jpm3 = 2.;
+    let x: meter = 3.;
+
+    let p(xx): joule  = c * xx^3;
+    let d1(xx): jpm   = @simplify(@d[xx](p));
+    let d2(xx): jpm2  = @simplify(@d[xx:2](p));
+    let d3(xx): jpm3  = @simplify(@d[xx:3](p));
+
+    let v0: joule = p(x);
+    let v1: jpm   = d1(x);
+    let v2: jpm2  = d2(x);
+    let v3: jpm3  = d3(x);
+    print(v0);
+    print(v1);
+    print(v2);
+    print(v3);
+::

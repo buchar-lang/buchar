@@ -1,0 +1,10 @@
+# A signature-table operator that 3-1 does not evaluate yet must say exactly
+# that — distinct from "unknown operator", because the spelling is correct.
+basedim SI = meter kilogram second;
+
+using SI:
+    let x: meter = 2.;
+    let f(xx): meter = @integrate[xx](xx);
+    let r: meter = f(x);
+    print(r);
+::

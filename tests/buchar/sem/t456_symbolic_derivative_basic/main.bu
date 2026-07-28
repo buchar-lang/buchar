@@ -1,0 +1,20 @@
+# Symbolic VM (3-1): first derivative of a spring energy.
+#   k = 10 N/m, x = 4 m
+#   energy(xx) = k*xx*xx     -> 10*4*4 = 160 joule
+#   @d[xx]     = 2*k*xx      -> 2*10*4 =  80 newton
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let k: newton / meter = 10.;
+    let x: meter = 4.;
+
+    let energy(xx): joule = k * xx * xx;
+    let force(xx): newton = @simplify(@d[xx](energy));
+
+    let e1: joule  = energy(x);
+    let f1: newton = force(x);
+    print(e1);
+    print(f1);
+::

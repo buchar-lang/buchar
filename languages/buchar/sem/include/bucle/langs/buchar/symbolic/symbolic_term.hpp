@@ -1,0 +1,109 @@
+// =============================================
+// File: languages\buchar\sem\include\bucle\langs\buchar\symbolic\symbolic_term.hpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
+#define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace bucle::langs::buchar::symbolic {
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The Symbolic VM's term algebra.
+//
+// This is the representation symbolic operators actually compute on. It is
+// deliberately NOT the AST: the AST is source-shaped (it distinguishes `a - b`
+// from `a + (-1)*b`, and `a / b` from `a * b^-1`), which is exactly the wrong
+// shape for algebra. A term is normalised instead — subtraction and division do
+// not exist as nodes, and Add/Mul are n-ary and unordered — so differentiation
+// and simplification each handle one case rather than five.
+//
+// Terms are immutable and structurally shared (shared_ptr<const Term>): rewrites
+// build new terms rather than mutating, so a subterm can appear in many results
+// without cloning and without an ownership question.
+//
+// The unit has no AST dependency at all. That is a boundary worth keeping: it
+// makes the algebra independently testable, and it means where the Symbolic VM
+// runs in the pipeline is a wiring decision that cannot leak in here.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum class TermKind {
+    Num,   // numeric literal
+    Sym,   // free symbol (a formal, or a captured constant)
+    Add,   // n-ary sum       — args
+    Mul,   // n-ary product   — args
+    Pow,   // power           — args[0] ^ args[1]
+    Call   // builtin call    — name(args...)
+};
+
+struct Term;
+using TermPtr = std::shared_ptr<const Term>;
+
+struct Term {
+    TermKind kind = TermKind::Num;
+    double number = 0.0;            // Num
+    std::string name;               // Sym, Call
+    std::vector<TermPtr> args;      // Add, Mul, Pow, Call
+};
+
+// ── Construction ─────────────────────────────────────────────────────────────
+// These are plain constructors: they do not simplify. Call simplify() when a
+// normalised result is wanted. Keeping the two apart means differentiate() can
+// build freely and simplify once at the end, rather than re-normalising at
+// every step.
+
+TermPtr makeNum(double v);
+TermPtr makeSym(const std::string& name);
+TermPtr makeAdd(std::vector<TermPtr> args);
+TermPtr makeMul(std::vector<TermPtr> args);
+TermPtr makePow(TermPtr base, TermPtr exponent);
+TermPtr makeCall(const std::string& name, std::vector<TermPtr> args);
+
+// Sugar that normalises away the operations the term algebra does not model.
+TermPtr makeNeg(TermPtr x);              // -x     → (-1) * x
+TermPtr makeSub(TermPtr a, TermPtr b);   // a - b  → a + (-1) * b
+TermPtr makeDiv(TermPtr a, TermPtr b);   // a / b  → a * b^(-1)
+
+// ── Inspection ───────────────────────────────────────────────────────────────
+
+bool isNum(const TermPtr& t);
+// True when t is the numeric constant v (within an exact double comparison —
+// these are compiler-synthesised constants, not measurements).
+bool isNumValue(const TermPtr& t, double v);
+
+// A canonical structural string. Two terms compare equal iff their keys match.
+// Used to collect like terms, to order Add/Mul children deterministically, and
+// to make the whole engine's output stable across runs (a parity requirement:
+// dynamic and hardcoded must synthesise byte-identical trees).
+std::string canonicalKey(const TermPtr& t);
+
+// Human-readable rendering, used in diagnostics.
+std::string toText(const TermPtr& t);
+
+// True when `name` occurs as a Sym anywhere in t.
+bool referencesSymbol(const TermPtr& t, const std::string& name);
+
+// ── Algebra ──────────────────────────────────────────────────────────────────
+
+// Normalise: flatten nested Add/Mul, fold numeric constants, drop identities,
+// annihilate products containing zero, collect like terms and like bases, and
+// order children canonically.
+TermPtr simplify(const TermPtr& t);
+
+// Partial derivative with respect to `var`. Every other symbol is a constant —
+// that is the language contract: the formals listed in `let f(x, v) = ...` are
+// the symbolic variables, everything else in the body is a captured constant.
+//
+// Returns nullptr when the derivative is not expressible, writing the reason to
+// `error`. The only such case in this phase is a power whose exponent is not a
+// numeric constant (the general rule needs d(e)*ln(b), which is deferred).
+TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& error);
+
+} // namespace bucle::langs::buchar::symbolic
+
+#endif // LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP

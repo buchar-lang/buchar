@@ -1,35 +1,17 @@
 Bucle - BUCLE's Unified Chassis for Language Engineering
 Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:10:16: error: symbolic operator '@simplify' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s1: int = @simplify(f);
----------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:11:16: error: symbolic operator '@d' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s2: int = @d[x](f);
----------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:12:16: error: symbolic operator '@d' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s3: int = @d[x:2](f);
----------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:13:16: error: symbolic operator '@d' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s4: int = @d[x:2, y:3](f);
----------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:14:16: error: symbolic operator '@integrate' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
+<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:15:16: error: symbolic operator '@integrate' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
 let s5: int = @integrate[x](f);
 ---------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:15:16: error: symbolic operator '@integrate' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
+<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:16:16: error: symbolic operator '@integrate' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
 let s6: int = @integrate[x = a..b](f);
 ---------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:16:16: error: symbolic operator '@series' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
+<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:17:16: error: symbolic operator '@series' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
 let s7: int = @series[x = p, order = 3](f);
 ---------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:17:16: error: symbolic operator '@substitute' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
+<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:18:16: error: symbolic operator '@substitute' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
 let s8: int = @substitute[x = a, y = b](f);
 ---------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:18:16: error: symbolic operator '@solve' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
+<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:19:16: error: symbolic operator '@solve' is recognised but not implemented yet: BUCHAR-3-1 evaluates '@d' and '@simplify'; the remaining operators arrive with BUCHAR-3-2
 let s9: int = @solve[x, y](a, b);
 ---------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:19:27: error: symbolic operator '@d' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s10: int = @simplify(@d[x](f));
---------------------------^
-<repo>\tests\buchar\sem\t455_symbolic_shapes_accepted\main.bu:19:17: error: symbolic operator '@simplify' is not eliminated yet: the Symbolic VM stage is not implemented (BUCHAR-3-1)
-let s10: int = @simplify(@d[x](f));
-----------------^

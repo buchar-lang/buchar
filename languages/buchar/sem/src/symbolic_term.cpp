@@ -1,0 +1,461 @@
+// =============================================
+// File: languages\buchar\sem\src\symbolic_term.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <map>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace bucle::langs::buchar::symbolic {
+
+namespace {
+
+// Shortest round-trip formatting, matching the AST's own double rendering.
+// std::to_string would use "%.6f" and silently collapse distinct constants
+// (3.33564095e-3 → "0.003336"), which would make two different terms share a
+// canonical key and be wrongly collected.
+std::string numText(double v) {
+    char buf[40];
+    const auto res = std::to_chars(buf, buf + sizeof(buf), v);
+    return std::string(buf, res.ptr);
+}
+
+bool isInteger(double v) {
+    return std::isfinite(v) && v == std::floor(v);
+}
+
+// Split a product into its numeric coefficient and its remaining factors.
+// `x` → (1, x); `2*x*y` → (2, x*y); `7` → (7, nullptr).
+// This is what lets Add collect `x + x` into `2*x`.
+std::pair<double, TermPtr> splitCoefficient(const TermPtr& t) {
+    if (t->kind == TermKind::Num) return { t->number, nullptr };
+    if (t->kind != TermKind::Mul) return { 1.0, t };
+
+    double coeff = 1.0;
+    std::vector<TermPtr> rest;
+    for (const auto& a : t->args) {
+        if (a->kind == TermKind::Num) coeff *= a->number;
+        else rest.push_back(a);
+    }
+    if (rest.empty()) return { coeff, nullptr };
+    if (rest.size() == 1) return { coeff, rest.front() };
+    return { coeff, makeMul(std::move(rest)) };
+}
+
+// Split a factor into base and exponent: `x^3` → (x, 3); `x` → (x, 1).
+// This is what lets Mul collect `x * x` into `x^2`.
+std::pair<TermPtr, TermPtr> splitPower(const TermPtr& t) {
+    if (t->kind == TermKind::Pow) return { t->args[0], t->args[1] };
+    return { t, makeNum(1.0) };
+}
+
+} // namespace
+
+// ── Construction ─────────────────────────────────────────────────────────────
+
+TermPtr makeNum(double v) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Num;
+    t->number = v;
+    return t;
+}
+
+TermPtr makeSym(const std::string& name) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Sym;
+    t->name = name;
+    return t;
+}
+
+TermPtr makeAdd(std::vector<TermPtr> args) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Add;
+    t->args = std::move(args);
+    return t;
+}
+
+TermPtr makeMul(std::vector<TermPtr> args) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Mul;
+    t->args = std::move(args);
+    return t;
+}
+
+TermPtr makePow(TermPtr base, TermPtr exponent) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Pow;
+    t->args = { std::move(base), std::move(exponent) };
+    return t;
+}
+
+TermPtr makeCall(const std::string& name, std::vector<TermPtr> args) {
+    auto t = std::make_shared<Term>();
+    t->kind = TermKind::Call;
+    t->name = name;
+    t->args = std::move(args);
+    return t;
+}
+
+TermPtr makeNeg(TermPtr x) {
+    return makeMul({ makeNum(-1.0), std::move(x) });
+}
+
+TermPtr makeSub(TermPtr a, TermPtr b) {
+    return makeAdd({ std::move(a), makeNeg(std::move(b)) });
+}
+
+TermPtr makeDiv(TermPtr a, TermPtr b) {
+    return makeMul({ std::move(a), makePow(std::move(b), makeNum(-1.0)) });
+}
+
+// ── Inspection ───────────────────────────────────────────────────────────────
+
+bool isNum(const TermPtr& t) {
+    return t && t->kind == TermKind::Num;
+}
+
+bool isNumValue(const TermPtr& t, double v) {
+    return isNum(t) && t->number == v;
+}
+
+std::string canonicalKey(const TermPtr& t) {
+    if (!t) return "?";
+    switch (t->kind) {
+        case TermKind::Num: return "N" + numText(t->number);
+        case TermKind::Sym: return "S" + t->name;
+        case TermKind::Add:
+        case TermKind::Mul:
+        case TermKind::Pow:
+        case TermKind::Call: break;
+    }
+    std::string out;
+    switch (t->kind) {
+        case TermKind::Add:  out = "A("; break;
+        case TermKind::Mul:  out = "M("; break;
+        case TermKind::Pow:  out = "P("; break;
+        default:             out = "C" + t->name + "("; break;
+    }
+    for (std::size_t i = 0; i < t->args.size(); ++i) {
+        if (i) out += ",";
+        out += canonicalKey(t->args[i]);
+    }
+    out += ")";
+    return out;
+}
+
+bool referencesSymbol(const TermPtr& t, const std::string& name) {
+    if (!t) return false;
+    if (t->kind == TermKind::Sym) return t->name == name;
+    for (const auto& a : t->args)
+        if (referencesSymbol(a, name)) return true;
+    return false;
+}
+
+std::string toText(const TermPtr& t) {
+    if (!t) return "<null>";
+    switch (t->kind) {
+        case TermKind::Num: return numText(t->number);
+        case TermKind::Sym: return t->name;
+        case TermKind::Add: {
+            std::string out = "(";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += " + ";
+                out += toText(t->args[i]);
+            }
+            return out + ")";
+        }
+        case TermKind::Mul: {
+            std::string out = "(";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += " * ";
+                out += toText(t->args[i]);
+            }
+            return out + ")";
+        }
+        case TermKind::Pow:
+            return "(" + toText(t->args[0]) + "^" + toText(t->args[1]) + ")";
+        case TermKind::Call: {
+            std::string out = t->name + "(";
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                if (i) out += ", ";
+                out += toText(t->args[i]);
+            }
+            return out + ")";
+        }
+    }
+    return "?";
+}
+
+// ── Simplification ───────────────────────────────────────────────────────────
+
+namespace {
+
+TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs);
+TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs);
+TermPtr simplifyPow(const TermPtr& base, const TermPtr& exponent);
+
+// Order children deterministically. Dynamic and hardcoded mode must synthesise
+// byte-identical trees (rule P6), so "whatever order the recursion produced" is
+// not acceptable — the order has to be a function of the terms themselves.
+void sortCanonically(std::vector<TermPtr>& xs) {
+    std::stable_sort(xs.begin(), xs.end(), [](const TermPtr& a, const TermPtr& b) {
+        return canonicalKey(a) < canonicalKey(b);
+    });
+}
+
+TermPtr simplifyAdd(const std::vector<TermPtr>& rawArgs) {
+    // Flatten nested sums so `(a + b) + c` and `a + (b + c)` collect alike.
+    std::vector<TermPtr> flat;
+    for (const auto& a : rawArgs) {
+        const TermPtr s = simplify(a);
+        if (s->kind == TermKind::Add) {
+            for (const auto& inner : s->args) flat.push_back(inner);
+        } else {
+            flat.push_back(s);
+        }
+    }
+
+    // Collect like terms: group by the non-numeric part, sum the coefficients.
+    double constant = 0.0;
+    std::vector<std::string> order;                 // first-seen order, then sorted
+    std::map<std::string, std::pair<double, TermPtr>> groups;
+    for (const auto& a : flat) {
+        auto [coeff, rest] = splitCoefficient(a);
+        if (!rest) { constant += coeff; continue; }
+        const std::string key = canonicalKey(rest);
+        auto it = groups.find(key);
+        if (it == groups.end()) {
+            groups.emplace(key, std::make_pair(coeff, rest));
+            order.push_back(key);
+        } else {
+            it->second.first += coeff;
+        }
+    }
+
+    std::vector<TermPtr> out;
+    for (const auto& key : order) {
+        const auto& [coeff, rest] = groups.at(key);
+        if (coeff == 0.0) continue;                  // x - x vanishes
+        if (coeff == 1.0) out.push_back(rest);
+        else out.push_back(simplifyMul({ makeNum(coeff), rest }));
+    }
+    sortCanonically(out);
+    if (constant != 0.0) out.push_back(makeNum(constant));  // constant reads last
+
+    if (out.empty()) return makeNum(0.0);
+    if (out.size() == 1) return out.front();
+    return makeAdd(std::move(out));
+}
+
+TermPtr simplifyMul(const std::vector<TermPtr>& rawArgs) {
+    std::vector<TermPtr> flat;
+    for (const auto& a : rawArgs) {
+        const TermPtr s = simplify(a);
+        if (s->kind == TermKind::Mul) {
+            for (const auto& inner : s->args) flat.push_back(inner);
+        } else {
+            flat.push_back(s);
+        }
+    }
+
+    double coeff = 1.0;
+    std::vector<std::string> order;
+    std::map<std::string, std::pair<TermPtr, std::vector<TermPtr>>> powers;
+    for (const auto& a : flat) {
+        if (a->kind == TermKind::Num) {
+            coeff *= a->number;
+            if (coeff == 0.0) return makeNum(0.0);   // annihilate early
+            continue;
+        }
+        // Collect like bases: `x * x^2` becomes `x^3`.
+        auto [base, exponent] = splitPower(a);
+        const std::string key = canonicalKey(base);
+        auto it = powers.find(key);
+        if (it == powers.end()) {
+            powers.emplace(key, std::make_pair(base, std::vector<TermPtr>{ exponent }));
+            order.push_back(key);
+        } else {
+            it->second.second.push_back(exponent);
+        }
+    }
+
+    std::vector<TermPtr> out;
+    for (const auto& key : order) {
+        const auto& [base, exponents] = powers.at(key);
+        const TermPtr total = (exponents.size() == 1) ? exponents.front()
+                                                      : simplifyAdd(exponents);
+        if (isNumValue(total, 0.0)) continue;        // x / x vanishes
+        if (isNumValue(total, 1.0)) out.push_back(base);
+        else out.push_back(simplifyPow(base, total));
+    }
+    sortCanonically(out);
+
+    if (out.empty()) return makeNum(coeff);
+    if (coeff == 1.0 && out.size() == 1) return out.front();
+    if (coeff != 1.0) out.insert(out.begin(), makeNum(coeff));  // coefficient reads first
+    if (out.size() == 1) return out.front();
+    return makeMul(std::move(out));
+}
+
+TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
+    const TermPtr base = simplify(rawBase);
+    const TermPtr exponent = simplify(rawExponent);
+
+    if (isNumValue(exponent, 0.0)) return makeNum(1.0);
+    if (isNumValue(exponent, 1.0)) return base;
+    if (isNumValue(base, 1.0)) return makeNum(1.0);
+    if (isNumValue(base, 0.0) && isNum(exponent) && exponent->number > 0.0)
+        return makeNum(0.0);
+    if (isNum(base) && isNum(exponent))
+        return makeNum(std::pow(base->number, exponent->number));
+
+    // (b^p)^q → b^(p*q)
+    if (base->kind == TermKind::Pow)
+        return simplifyPow(base->args[0], simplifyMul({ base->args[1], exponent }));
+
+    // (a*b)^n → a^n * b^n for integer n. Distributing over a *product* cannot
+    // grow the term (the factor count is preserved), and it is what lets
+    // `(k*x)^2` collect against a sibling `k^2 * x^2`. Sums are deliberately
+    // not expanded here — that is @expand's job, not @simplify's.
+    if (base->kind == TermKind::Mul && isNum(exponent) && isInteger(exponent->number)) {
+        std::vector<TermPtr> factors;
+        factors.reserve(base->args.size());
+        for (const auto& f : base->args) factors.push_back(simplifyPow(f, exponent));
+        return simplifyMul(factors);
+    }
+
+    return makePow(base, exponent);
+}
+
+} // namespace
+
+TermPtr simplify(const TermPtr& t) {
+    if (!t) return nullptr;
+    switch (t->kind) {
+        case TermKind::Num:
+        case TermKind::Sym:
+            return t;
+        case TermKind::Add:
+            return simplifyAdd(t->args);
+        case TermKind::Mul:
+            return simplifyMul(t->args);
+        case TermKind::Pow:
+            return simplifyPow(t->args[0], t->args[1]);
+        case TermKind::Call: {
+            std::vector<TermPtr> args;
+            args.reserve(t->args.size());
+            for (const auto& a : t->args) args.push_back(simplify(a));
+            return makeCall(t->name, std::move(args));
+        }
+    }
+    return t;
+}
+
+// ── Differentiation ──────────────────────────────────────────────────────────
+
+namespace {
+
+// d/dx of a single-argument builtin, as a function of its argument.
+// Returns nullptr when the builtin has no symbolic derivative.
+TermPtr builtinDerivative(const std::string& fn, const TermPtr& x) {
+    if (fn == "sin")  return makeCall("cos", { x });
+    if (fn == "cos")  return makeNeg(makeCall("sin", { x }));
+    if (fn == "tan")  return makeAdd({ makeNum(1.0),
+                                       makePow(makeCall("tan", { x }), makeNum(2.0)) });
+    if (fn == "exp")  return makeCall("exp", { x });
+    if (fn == "ln")   return makeDiv(makeNum(1.0), x);
+    if (fn == "sqrt") return makeDiv(makeNum(1.0),
+                                     makeMul({ makeNum(2.0), makeCall("sqrt", { x }) }));
+    return nullptr;
+}
+
+} // namespace
+
+TermPtr differentiate(const TermPtr& t, const std::string& var, std::string& error) {
+    if (!t) return nullptr;
+
+    switch (t->kind) {
+        case TermKind::Num:
+            return makeNum(0.0);
+
+        case TermKind::Sym:
+            // Every symbol other than the differentiation variable is a captured
+            // constant, per the language contract.
+            return makeNum(t->name == var ? 1.0 : 0.0);
+
+        case TermKind::Add: {
+            std::vector<TermPtr> parts;
+            parts.reserve(t->args.size());
+            for (const auto& a : t->args) {
+                const TermPtr d = differentiate(a, var, error);
+                if (!d) return nullptr;
+                parts.push_back(d);
+            }
+            return makeAdd(std::move(parts));
+        }
+
+        case TermKind::Mul: {
+            // n-ary product rule: sum over i of d(arg_i) * (all the others).
+            std::vector<TermPtr> parts;
+            parts.reserve(t->args.size());
+            for (std::size_t i = 0; i < t->args.size(); ++i) {
+                const TermPtr d = differentiate(t->args[i], var, error);
+                if (!d) return nullptr;
+                std::vector<TermPtr> factors{ d };
+                for (std::size_t j = 0; j < t->args.size(); ++j)
+                    if (j != i) factors.push_back(t->args[j]);
+                parts.push_back(makeMul(std::move(factors)));
+            }
+            return makeAdd(std::move(parts));
+        }
+
+        case TermKind::Pow: {
+            const TermPtr base = t->args[0];
+            const TermPtr exponent = t->args[1];
+            // The general rule d(b^e) = b^e * (e' * ln b + e * b'/b) needs a
+            // logarithm and is only meaningful when b > 0. Physical-quantity
+            // code uses constant exponents, so this phase supports exactly that
+            // and says so rather than emitting something unsound.
+            if (!isNum(exponent)) {
+                error = "cannot differentiate a power whose exponent is not a "
+                        "numeric constant (got '" + toText(exponent) + "')";
+                return nullptr;
+            }
+            if (!referencesSymbol(base, var)) return makeNum(0.0);
+            const TermPtr dbase = differentiate(base, var, error);
+            if (!dbase) return nullptr;
+            return makeMul({ makeNum(exponent->number),
+                             makePow(base, makeNum(exponent->number - 1.0)),
+                             dbase });
+        }
+
+        case TermKind::Call: {
+            if (t->args.size() != 1) {
+                error = "cannot differentiate '" + t->name +
+                        "': only single-argument builtins have a derivative rule";
+                return nullptr;
+            }
+            const TermPtr inner = t->args[0];
+            if (!referencesSymbol(inner, var)) return makeNum(0.0);
+            const TermPtr outer = builtinDerivative(t->name, inner);
+            if (!outer) {
+                error = "'" + t->name + "' has no symbolic derivative";
+                return nullptr;
+            }
+            const TermPtr dinner = differentiate(inner, var, error);
+            if (!dinner) return nullptr;
+            return makeMul({ outer, dinner });   // chain rule
+        }
+    }
+    return nullptr;
+}
+
+} // namespace bucle::langs::buchar::symbolic
