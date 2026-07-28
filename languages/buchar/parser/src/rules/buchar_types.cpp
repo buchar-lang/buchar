@@ -263,7 +263,7 @@ struct _Node_fixed_string_capacity_expr {
 };
 static const _Node_fixed_string_capacity_expr g_nodes_fixed_string_capacity_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 29, "<fixed_string_capacity_term>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 2, 3, nullptr, 0, 32, "<fixed_string_capacity_add_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 2, 3, nullptr, 0, 31, "<fixed_string_capacity_add_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 1, -1, g_code_fixed_string_capacity_expr_2, (int)(sizeof(g_code_fixed_string_capacity_expr_2)/sizeof(g_code_fixed_string_capacity_expr_2[0])), 29, "<fixed_string_capacity_term>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
@@ -332,7 +332,7 @@ int BucharParser::parse_fixed_string_capacity_expr() {
         int mr = 0;
         switch (N.calleeTag) {
           case 29: mr = this->parse_fixed_string_capacity_term(); break;
-          case 32: mr = this->parse_fixed_string_capacity_add_op(); break;
+          case 31: mr = this->parse_fixed_string_capacity_add_op(); break;
           default: mr = 1; break;
         }
         if (mr == 1) {
@@ -3184,7 +3184,7 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2026, 27, 30, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 28, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 29, -1, nullptr, 0, 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 11, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 10, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2027, 31, 34, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 32, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, 33, -1, nullptr, 0, 41, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
@@ -3203,17 +3203,17 @@ static const _Node_type_expr g_nodes_type_expr[] = {
   { 1, 2009, -1, -1, g_code_type_expr_45, (int)(sizeof(g_code_type_expr_45)/sizeof(g_code_type_expr_45[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2031, 47, 50, nullptr, 0, -1, "'expression'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 48, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 49, -1, nullptr, 0, 6, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 49, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2009, -1, -1, g_code_type_expr_49, (int)(sizeof(g_code_type_expr_49)/sizeof(g_code_type_expr_49[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2032, 51, 54, nullptr, 0, -1, "'quantity'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2008, 52, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, 53, -1, nullptr, 0, 6, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, 53, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 37, "<quantity_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2033, 55, 57, nullptr, 0, -1, "'def'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2000, 56, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 2, 0, -1, -1, nullptr, 0, 42, "<def_type_spec_rhs>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
   { 1, 2034, -1, 58, g_code_type_expr_57, (int)(sizeof(g_code_type_expr_57)/sizeof(g_code_type_expr_57[0])), -1, "'expr'", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
-  { 2, 0, -1, -1, nullptr, 0, 6, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
+  { 2, 0, -1, -1, nullptr, 0, 4, "<dim_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0 },
 };
 
 int BucharParser::parse_type_expr() {
@@ -3282,9 +3282,9 @@ int BucharParser::parse_type_expr() {
           case 25: mr = this->parse_string_capacity_opt(); break;
           case 41: mr = this->parse_type_expr(); break;
           case 39: mr = this->parse_array_size_opt(); break;
-          case 11: mr = this->parse_dynarray_size_opt(); break;
+          case 10: mr = this->parse_dynarray_size_opt(); break;
           case 34: mr = this->parse_view_size_opt(); break;
-          case 6: mr = this->parse_dim_expr(); break;
+          case 4: mr = this->parse_dim_expr(); break;
           case 37: mr = this->parse_quantity_size_opt(); break;
           case 42: mr = this->parse_def_type_spec_rhs(); break;
           default: mr = 1; break;

@@ -1,0 +1,4 @@
+# '@simplify' declares no parameter slots, so any parameter is rejected.
+let f: int = 1;
+let r: int = @simplify[x](f);
+print(r);

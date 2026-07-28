@@ -684,6 +684,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "LetSymbolicDeclASTNode")) {
       hook_buchar_check_let_symbolic_decl(_s);
   }
+  // rule: symbolic_op_check
+  if (nmatch(node, "SymbolicASTNode")) {
+      hook_buchar_check_symbolic_op(_s);
+  }
   // rule: return_statement_type_check
   if (nmatch(node, "ReturnASTNode")) {
       hook_buchar_check_return_type(_s);

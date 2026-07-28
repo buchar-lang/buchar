@@ -3266,6 +3266,28 @@
           ]
         },
         {
+          "name": "symbolic_op_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SymbolicASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_symbolic_op"
+              }
+            }
+          ]
+        },
+        {
           "name": "return_statement_type_check",
           "control": "continue",
           "match": {

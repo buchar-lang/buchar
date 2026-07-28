@@ -492,100 +492,22 @@
       "registerFunction": "registerSymbolicNodes",
       "nodes": [
         {
-          "name": "SymDiffASTNode",
+          "name": "SymbolicASTNode",
           "fields": [
-            { "name": "var_name", "kind": "scalar", "type": "string" },
-            { "name": "order",    "kind": "scalar", "type": "string" },
-            { "name": "EXPR",     "kind": "child" }
+            { "name": "operation_name", "kind": "scalar", "type": "string" },
+            { "name": "PARAMS",         "kind": "child" },
+            { "name": "OPERANDS",       "kind": "child" }
           ]
         },
         {
-          "name": "SymSimplifyASTNode",
+          "name": "SymbolicParamASTNode",
           "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymExpandASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymFactorASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymCanonicalASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymIntegrateASTNode",
-          "fields": [
-            { "name": "var_name",   "kind": "scalar", "type": "string" },
-            { "name": "is_definite","kind": "scalar", "type": "string" },
-            { "name": "LOWER",      "kind": "child" },
-            { "name": "UPPER",      "kind": "child" },
-            { "name": "EXPR",       "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymSubstituteASTNode",
-          "fields": [
-            { "name": "BINDINGS", "kind": "child" },
-            { "name": "EXPR",     "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymSeriesASTNode",
-          "fields": [
-            { "name": "var_name", "kind": "scalar", "type": "string" },
-            { "name": "order",    "kind": "scalar", "type": "string" },
-            { "name": "POINT",    "kind": "child" },
-            { "name": "EXPR",     "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymTextASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymLatexASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymUnitsASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymDimensionASTNode",
-          "fields": [
-            { "name": "EXPR", "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymEvalASTNode",
-          "fields": [
-            { "name": "BINDINGS", "kind": "child" },
-            { "name": "EXPR",     "kind": "child" }
-          ]
-        },
-        {
-          "name": "SymBindingItemASTNode",
-          "fields": [
-            { "name": "name",  "kind": "scalar", "type": "string" },
-            { "name": "VALUE", "kind": "child" },
-            { "name": "NEXT",  "kind": "child" }
+            { "name": "key_name", "kind": "scalar", "type": "string" },
+            { "name": "binder",   "kind": "scalar", "type": "string" },
+            { "name": "is_range", "kind": "scalar", "type": "string" },
+            { "name": "VALUE",    "kind": "child" },
+            { "name": "UPPER",    "kind": "child" },
+            { "name": "NEXT",     "kind": "child" }
           ]
         }
       ]

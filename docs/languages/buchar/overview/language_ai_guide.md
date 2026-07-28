@@ -626,21 +626,42 @@ finalization:
 
 ## Symbolic syntax
 
-These forms have grammar and AST support but the Symbolic VM is not a general
-executable backend. Use them only when working on symbolic parsing/semantics.
+These forms parse and are shape-checked against the operator signature table,
+but the Symbolic VM does not evaluate them yet: a well-formed symbolic operator
+reports *"not eliminated yet"*. Use them only when working on symbolic
+parsing/semantics — never in a program expected to compile and run.
 
-### Symbolic transforms — syntax/AST only
+### The one symbolic form
+
+```text
+@<name> [ '[' <params> ']' ] '(' <operands> ')'
+
+<param> = <name> [ ('=' | ':') <expr> [ '..' <expr> ] ]
+```
+
+There is no per-operator grammar. The operand parentheses are **mandatory**, so
+the construct is self-delimiting — `@d[x](a) + b` differs visibly from
+`@d[x](a + b)`. Binders read uniformly: bare name = positional, `=` binds a
+value, `:` binds a count, `..` makes the value a closed range.
+
+The operator set lives in `languages/buchar/sem/src/symbolic_ops.cpp`. Adding an
+operator is a row there — not a grammar, lexer, or AST change. Operator names
+must not be BUCHAR keywords, which is why integration is `@integrate` (`int` is
+a keyword).
+
+### Symbolic transforms — parse + shape-check only
 
 ```buchar
-let derivative = @d[x] expression;
-let second = @d[x:2] expression;
+let derivative = @d[x](expression);
+let second = @d[x:2](expression);
+let mixed = @d[x:2, y:3](expression);
 let simple = @simplify(expression);
 let expanded = @expand(expression);
 let factored = @factor(expression);
 let canonical = @canonical(expression);
 ```
 
-### Symbolic rendering and metadata — syntax/AST only
+### Symbolic rendering and metadata — parse + shape-check only
 
 ```buchar
 let text_form = @text(expression);
@@ -649,14 +670,15 @@ let units_form = @units(expression);
 let dimension_form = @dimension(expression);
 ```
 
-### Integration, substitution, series, and evaluation — syntax/AST only
+### Integration, substitution, series, and evaluation — parse + shape-check only
 
 ```buchar
-let indefinite = @int[x] expression;
-let definite = @int[x = 0 .. 1] expression;
-let substituted = @substitute[x=2, y=3] expression;
-let series = @series[x = 0, order = 5] expression;
-let evaluated = @eval[x=2, y=3] expression;
+let indefinite = @integrate[x](expression);
+let definite = @integrate[x = 0 .. 1](expression);
+let solved = @solve[x, y](eq1, eq2);
+let substituted = @substitute[x=2, y=3](expression);
+let series = @series[x = 0, order = 5](expression);
+let evaluated = @eval[x=2, y=3](expression);
 ```
 
 ## Complete executable program

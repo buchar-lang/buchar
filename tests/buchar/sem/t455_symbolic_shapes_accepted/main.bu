@@ -1,0 +1,20 @@
+# Every accepted notation. All of these pass signature-table shape validation;
+# each then reports "not eliminated yet" because the Symbolic VM stage (3-1) is
+# not implemented. When 3-1 lands this golden documents exactly what it must
+# consume.
+let a: int = 1;
+let b: int = 2;
+let p: int = 3;
+let f: int = 4;
+
+let s1: int = @simplify(f);
+let s2: int = @d[x](f);
+let s3: int = @d[x:2](f);
+let s4: int = @d[x:2, y:3](f);
+let s5: int = @integrate[x](f);
+let s6: int = @integrate[x = a..b](f);
+let s7: int = @series[x = p, order = 3](f);
+let s8: int = @substitute[x = a, y = b](f);
+let s9: int = @solve[x, y](a, b);
+let s10: int = @simplify(@d[x](f));
+print(s1);

@@ -85,6 +85,17 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s);
 // verify the body's inferred dimension matches the -> annotation (Decision C2).
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s);
 
+// Validate a SymbolicASTNode against the operator signature table
+// (languages/buchar/sem/src/symbolic_ops.cpp): operator known, parameter keys
+// accepted, binders and ranges correct, operand count in range. SG1 requires
+// these to be source-located semantic diagnostics rather than a downstream
+// lowering or LLVM-verifier failure.
+//
+// Until the Symbolic VM elimination stage lands (BUCHAR-3-1), a well-formed
+// symbolic operator is additionally reported as not-yet-eliminated, because no
+// @... node may reach BIR.
+void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s);
+
 // Assign the built-in `int` type to the ForASTNode iterator variable.
 void hook_buchar_set_for_var_int_type(::bucle::sem::SemOpState& s);
 

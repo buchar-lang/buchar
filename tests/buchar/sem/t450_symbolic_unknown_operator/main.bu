@@ -1,0 +1,5 @@
+# Unknown symbolic operator: the signature table is the sole authority on the
+# operator set, so an unregistered name is a semantic error with a suggestion.
+let f: int = 1;
+let r: int = @dd[x](f);
+print(r);

@@ -1,0 +1,216 @@
+// =============================================
+// File: languages\buchar\sem\src\symbolic_validate.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
+
+#include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace bucle::langs::buchar::symbolic {
+
+namespace {
+
+struct ParsedParam {
+    const ::bucle::ast::BaseASTNode* node = nullptr;
+    std::string key;
+    Binder      binder = Binder::None;
+    bool        isRange = false;
+};
+
+Binder binderFromText(const std::string& text) {
+    if (text == "eq")    return Binder::Eq;
+    if (text == "colon") return Binder::Colon;
+    return Binder::None;
+}
+
+const char* binderSpelling(Binder b) {
+    switch (b) {
+        case Binder::Eq:    return "=";
+        case Binder::Colon: return ":";
+        case Binder::None:  break;
+    }
+    return "";
+}
+
+// How a slot's accepted binders read in a diagnostic.
+std::string binderRuleText(BinderRule rule) {
+    switch (rule) {
+        case BinderRule::RequireNone:  return "a bare name";
+        case BinderRule::RequireEq:    return "'= value'";
+        case BinderRule::RequireColon: return "': count'";
+        case BinderRule::NoneOrColon:  return "a bare name or ': count'";
+        case BinderRule::NoneOrEq:     return "a bare name or '= value'";
+    }
+    return "";
+}
+
+bool binderAccepted(BinderRule rule, Binder b) {
+    switch (rule) {
+        case BinderRule::RequireNone:  return b == Binder::None;
+        case BinderRule::RequireEq:    return b == Binder::Eq;
+        case BinderRule::RequireColon: return b == Binder::Colon;
+        case BinderRule::NoneOrColon:  return b == Binder::None || b == Binder::Colon;
+        case BinderRule::NoneOrEq:     return b == Binder::None || b == Binder::Eq;
+    }
+    return false;
+}
+
+// Describe a parameter the way the user wrote it, for diagnostics.
+std::string describe(const ParsedParam& p) {
+    std::string s = "'" + p.key;
+    if (p.binder != Binder::None) {
+        s += " ";
+        s += binderSpelling(p.binder);
+        s += " ...";
+    }
+    s += "'";
+    return s;
+}
+
+std::vector<ParsedParam> collectParams(const ::bucle::ast::BaseASTNode* symNode) {
+    std::vector<ParsedParam> params;
+    const ::bucle::ast::BaseASTNode* p = nullptr;
+    symNode->getField("PARAMS", p);
+    for (; p; ) {
+        ParsedParam pp;
+        pp.node = p;
+
+        std::string binderText;
+        std::string rangeText;
+        p->getField("key_name", pp.key);
+        p->getField("binder", binderText);
+        p->getField("is_range", rangeText);
+        pp.binder  = binderFromText(binderText);
+        pp.isRange = (rangeText == "true");
+        params.push_back(pp);
+
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        p->getField("NEXT", next);
+        p = next;
+    }
+    return params;
+}
+
+std::size_t countOperands(const ::bucle::ast::BaseASTNode* symNode) {
+    std::size_t n = 0;
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    symNode->getField("OPERANDS", item);
+    for (; item; ++n) {
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        item->getField("NEXT", next);
+        item = next;
+    }
+    return n;
+}
+
+} // namespace
+
+void validateSymbolic(const ::bucle::ast::BaseASTNode* symNode,
+                      std::vector<Diagnostic>& out) {
+    if (!symNode) return;
+
+    std::string opName;
+    symNode->getField("operation_name", opName);
+
+    const OperatorSig* sig = findOperator(opName);
+    if (!sig) {
+        std::string msg = "unknown symbolic operator '@" + opName + "'";
+        const std::string suggestion = closestOperatorName(opName);
+        if (!suggestion.empty()) msg += "; did you mean '@" + suggestion + "'?";
+        out.push_back({symNode, msg});
+        return;
+    }
+
+    // ── parameters ──────────────────────────────────────────────────────────
+    const std::vector<ParsedParam> params = collectParams(symNode);
+
+    // Track how often each slot was filled so `required` and `repeatable` can
+    // be enforced. Index matches sig->slots.
+    std::vector<std::size_t> fills(sig->slots.size(), 0);
+
+    // The single positional slot, if the operator declares one.
+    std::size_t positionalIdx = sig->slots.size();
+    for (std::size_t i = 0; i < sig->slots.size(); ++i) {
+        if (sig->slots[i].name.empty()) { positionalIdx = i; break; }
+    }
+
+    for (const ParsedParam& p : params) {
+        // Prefer an exact named slot; fall back to the positional slot.
+        std::size_t slotIdx = sig->slots.size();
+        for (std::size_t i = 0; i < sig->slots.size(); ++i) {
+            if (!sig->slots[i].name.empty() && sig->slots[i].name == p.key) {
+                slotIdx = i;
+                break;
+            }
+        }
+        if (slotIdx == sig->slots.size()) slotIdx = positionalIdx;
+
+        if (slotIdx == sig->slots.size()) {
+            out.push_back({p.node,
+                "'@" + opName + "' does not accept parameter " + describe(p)});
+            continue;
+        }
+
+        const ParamSlot& slot = sig->slots[slotIdx];
+        ++fills[slotIdx];
+
+        if (!slot.repeatable && fills[slotIdx] > 1) {
+            out.push_back({p.node,
+                "'@" + opName + "' accepts '" + p.key + "' only once"});
+            continue;
+        }
+
+        if (!binderAccepted(slot.binder, p.binder)) {
+            out.push_back({p.node,
+                "parameter " + describe(p) + " of '@" + opName + "' must be "
+                + binderRuleText(slot.binder)});
+            continue;
+        }
+
+        if (p.isRange && slot.range == RangeRule::Forbidden) {
+            out.push_back({p.node,
+                "parameter '" + p.key + "' of '@" + opName
+                + "' does not take a range"});
+            continue;
+        }
+        if (!p.isRange && slot.range == RangeRule::Required) {
+            out.push_back({p.node,
+                "parameter '" + p.key + "' of '@" + opName
+                + "' requires a range 'a..b'"});
+            continue;
+        }
+    }
+
+    for (std::size_t i = 0; i < sig->slots.size(); ++i) {
+        if (sig->slots[i].required && fills[i] == 0) {
+            const std::string what = sig->slots[i].name.empty()
+                ? std::string("at least one parameter")
+                : ("parameter '" + sig->slots[i].name + "'");
+            out.push_back({symNode,
+                "'@" + opName + "' requires " + what + " (" + sig->summary + ")"});
+        }
+    }
+
+    // ── operands ────────────────────────────────────────────────────────────
+    const std::size_t operands = countOperands(symNode);
+    if (operands < sig->minOperands || operands > sig->maxOperands) {
+        std::string expected;
+        if (sig->minOperands == sig->maxOperands) {
+            expected = std::to_string(sig->minOperands);
+        } else {
+            expected = std::to_string(sig->minOperands) + " to "
+                     + std::to_string(sig->maxOperands);
+        }
+        out.push_back({symNode,
+            "'@" + opName + "' takes " + expected + " operand(s), got "
+            + std::to_string(operands)});
+    }
+}
+
+} // namespace bucle::langs::buchar::symbolic

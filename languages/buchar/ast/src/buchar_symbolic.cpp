@@ -15,211 +15,136 @@
 
 namespace bucle::langs::buchar::ast {
 
-SymDiffASTNode::SymDiffASTNode(const std::string& var_name, const std::string& order, std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : var_name(var_name), order(order), EXPR(std::move(EXPR)) {}
+SymbolicASTNode::SymbolicASTNode(const std::string& operation_name, std::unique_ptr<::bucle::ast::BaseASTNode> PARAMS, std::unique_ptr<::bucle::ast::BaseASTNode> OPERANDS)
+    : operation_name(operation_name), PARAMS(std::move(PARAMS)), OPERANDS(std::move(OPERANDS)) {}
 
-void SymDiffASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+void SymbolicASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
-        "var_name",
+        "operation_name",
         [](void* obj, const std::string& txt) {
-            static_cast<SymDiffASTNode*>(obj)->var_name = txt;
+            static_cast<SymbolicASTNode*>(obj)->operation_name = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymDiffASTNode*>(obj)->var_name;
+            out = static_cast<SymbolicASTNode*>(obj)->operation_name;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<SymDiffASTNode*>(obj)->var_name = *static_cast<std::string*>(vptr);
+            static_cast<SymbolicASTNode*>(obj)->operation_name = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymDiffASTNode*>(obj)->var_name;
+            vptr = &static_cast<SymbolicASTNode*>(obj)->operation_name;
             return true;
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
-        "order",
+        "PARAMS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SymbolicASTNode*>(obj)->PARAMS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SymbolicASTNode*>(obj)->PARAMS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "OPERANDS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SymbolicASTNode*>(obj)->OPERANDS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SymbolicASTNode*>(obj)->OPERANDS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SymbolicParamASTNode::SymbolicParamASTNode(const std::string& key_name, const std::string& binder, const std::string& is_range, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
+    : key_name(key_name), binder(binder), is_range(is_range), VALUE(std::move(VALUE)), UPPER(std::move(UPPER)), NEXT(std::move(NEXT)) {}
+
+void SymbolicParamASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "key_name",
         [](void* obj, const std::string& txt) {
-            static_cast<SymDiffASTNode*>(obj)->order = txt;
+            static_cast<SymbolicParamASTNode*>(obj)->key_name = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymDiffASTNode*>(obj)->order;
+            out = static_cast<SymbolicParamASTNode*>(obj)->key_name;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<SymDiffASTNode*>(obj)->order = *static_cast<std::string*>(vptr);
+            static_cast<SymbolicParamASTNode*>(obj)->key_name = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymDiffASTNode*>(obj)->order;
+            vptr = &static_cast<SymbolicParamASTNode*>(obj)->key_name;
             return true;
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymDiffASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymDiffASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymSimplifyASTNode::SymSimplifyASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymSimplifyASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymSimplifyASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymSimplifyASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymExpandASTNode::SymExpandASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymExpandASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymExpandASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymExpandASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymFactorASTNode::SymFactorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymFactorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymFactorASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymFactorASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymCanonicalASTNode::SymCanonicalASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymCanonicalASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymCanonicalASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymCanonicalASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymIntegrateASTNode::SymIntegrateASTNode(const std::string& var_name, const std::string& is_definite, std::unique_ptr<::bucle::ast::BaseASTNode> LOWER, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER, std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : var_name(var_name), is_definite(is_definite), LOWER(std::move(LOWER)), UPPER(std::move(UPPER)), EXPR(std::move(EXPR)) {}
-
-void SymIntegrateASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "var_name",
+        "binder",
         [](void* obj, const std::string& txt) {
-            static_cast<SymIntegrateASTNode*>(obj)->var_name = txt;
+            static_cast<SymbolicParamASTNode*>(obj)->binder = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymIntegrateASTNode*>(obj)->var_name;
+            out = static_cast<SymbolicParamASTNode*>(obj)->binder;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<SymIntegrateASTNode*>(obj)->var_name = *static_cast<std::string*>(vptr);
+            static_cast<SymbolicParamASTNode*>(obj)->binder = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymIntegrateASTNode*>(obj)->var_name;
+            vptr = &static_cast<SymbolicParamASTNode*>(obj)->binder;
             return true;
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
-        "is_definite",
+        "is_range",
         [](void* obj, const std::string& txt) {
-            static_cast<SymIntegrateASTNode*>(obj)->is_definite = txt;
+            static_cast<SymbolicParamASTNode*>(obj)->is_range = txt;
         },
         [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymIntegrateASTNode*>(obj)->is_definite;
+            out = static_cast<SymbolicParamASTNode*>(obj)->is_range;
             return true;
         },
         [](void* obj, void* vptr) {
-            static_cast<SymIntegrateASTNode*>(obj)->is_definite = *static_cast<std::string*>(vptr);
+            static_cast<SymbolicParamASTNode*>(obj)->is_range = *static_cast<std::string*>(vptr);
         },
         [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymIntegrateASTNode*>(obj)->is_definite;
+            vptr = &static_cast<SymbolicParamASTNode*>(obj)->is_range;
             return true;
         }
     });
     _fields.back().role = ::bucle::ast::FieldRole::Scalar;
 
     _fields.push_back({
-        "LOWER",
+        "VALUE",
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->LOWER;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->VALUE;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->LOWER;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->VALUE;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -232,320 +157,11 @@ void SymIntegrateASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDe
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->UPPER;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->UPPER;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->UPPER;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymIntegrateASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymSubstituteASTNode::SymSubstituteASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BINDINGS, std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : BINDINGS(std::move(BINDINGS)), EXPR(std::move(EXPR)) {}
-
-void SymSubstituteASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "BINDINGS",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymSubstituteASTNode*>(obj)->BINDINGS;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymSubstituteASTNode*>(obj)->BINDINGS;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymSubstituteASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymSubstituteASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymSeriesASTNode::SymSeriesASTNode(const std::string& var_name, const std::string& order, std::unique_ptr<::bucle::ast::BaseASTNode> POINT, std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : var_name(var_name), order(order), POINT(std::move(POINT)), EXPR(std::move(EXPR)) {}
-
-void SymSeriesASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "var_name",
-        [](void* obj, const std::string& txt) {
-            static_cast<SymSeriesASTNode*>(obj)->var_name = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymSeriesASTNode*>(obj)->var_name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<SymSeriesASTNode*>(obj)->var_name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymSeriesASTNode*>(obj)->var_name;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-    _fields.push_back({
-        "order",
-        [](void* obj, const std::string& txt) {
-            static_cast<SymSeriesASTNode*>(obj)->order = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymSeriesASTNode*>(obj)->order;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<SymSeriesASTNode*>(obj)->order = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymSeriesASTNode*>(obj)->order;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-    _fields.push_back({
-        "POINT",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymSeriesASTNode*>(obj)->POINT;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymSeriesASTNode*>(obj)->POINT;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymSeriesASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymSeriesASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymTextASTNode::SymTextASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymTextASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymTextASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymTextASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymLatexASTNode::SymLatexASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymLatexASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymLatexASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymLatexASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymUnitsASTNode::SymUnitsASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymUnitsASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymUnitsASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymUnitsASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymDimensionASTNode::SymDimensionASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : EXPR(std::move(EXPR)) {}
-
-void SymDimensionASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymDimensionASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymDimensionASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymEvalASTNode::SymEvalASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> BINDINGS, std::unique_ptr<::bucle::ast::BaseASTNode> EXPR)
-    : BINDINGS(std::move(BINDINGS)), EXPR(std::move(EXPR)) {}
-
-void SymEvalASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "BINDINGS",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymEvalASTNode*>(obj)->BINDINGS;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymEvalASTNode*>(obj)->BINDINGS;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-    _fields.push_back({
-        "EXPR",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymEvalASTNode*>(obj)->EXPR;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymEvalASTNode*>(obj)->EXPR;
-            if (!fieldPtr) return false;
-            out = fieldPtr.get();
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Child;
-
-}
-
-SymBindingItemASTNode::SymBindingItemASTNode(const std::string& name, std::unique_ptr<::bucle::ast::BaseASTNode> VALUE, std::unique_ptr<::bucle::ast::BaseASTNode> NEXT)
-    : name(name), VALUE(std::move(VALUE)), NEXT(std::move(NEXT)) {}
-
-void SymBindingItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
-    _fields.push_back({
-        "name",
-        [](void* obj, const std::string& txt) {
-            static_cast<SymBindingItemASTNode*>(obj)->name = txt;
-        },
-        [](void* obj, std::string& out) -> bool {
-            out = static_cast<SymBindingItemASTNode*>(obj)->name;
-            return true;
-        },
-        [](void* obj, void* vptr) {
-            static_cast<SymBindingItemASTNode*>(obj)->name = *static_cast<std::string*>(vptr);
-        },
-        [](void* obj, void*& vptr) -> bool {
-            vptr = &static_cast<SymBindingItemASTNode*>(obj)->name;
-            return true;
-        }
-    });
-    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
-
-    _fields.push_back({
-        "VALUE",
-        {}, {},
-        [](void* obj, void* ValuePtr) {
-            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymBindingItemASTNode*>(obj)->VALUE;
-            fieldPtr = std::move(incoming);
-        },
-        [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymBindingItemASTNode*>(obj)->VALUE;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->UPPER;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -558,11 +174,11 @@ void SymBindingItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
         {}, {},
         [](void* obj, void* ValuePtr) {
             auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
-            auto& fieldPtr = static_cast<SymBindingItemASTNode*>(obj)->NEXT;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->NEXT;
             fieldPtr = std::move(incoming);
         },
         [](void* obj, void*& out) {
-            auto& fieldPtr = static_cast<SymBindingItemASTNode*>(obj)->NEXT;
+            auto& fieldPtr = static_cast<SymbolicParamASTNode*>(obj)->NEXT;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -574,20 +190,8 @@ void SymBindingItemASTNode::initFieldDescriptors(std::vector<::bucle::ast::Field
 
 void registerSymbolicNodes(::bucle::ast::LangRegistrar* reg) {
     if (!reg) return;
-    reg->add<SymDiffASTNode>("SymDiffASTNode");
-    reg->add<SymSimplifyASTNode>("SymSimplifyASTNode");
-    reg->add<SymExpandASTNode>("SymExpandASTNode");
-    reg->add<SymFactorASTNode>("SymFactorASTNode");
-    reg->add<SymCanonicalASTNode>("SymCanonicalASTNode");
-    reg->add<SymIntegrateASTNode>("SymIntegrateASTNode");
-    reg->add<SymSubstituteASTNode>("SymSubstituteASTNode");
-    reg->add<SymSeriesASTNode>("SymSeriesASTNode");
-    reg->add<SymTextASTNode>("SymTextASTNode");
-    reg->add<SymLatexASTNode>("SymLatexASTNode");
-    reg->add<SymUnitsASTNode>("SymUnitsASTNode");
-    reg->add<SymDimensionASTNode>("SymDimensionASTNode");
-    reg->add<SymEvalASTNode>("SymEvalASTNode");
-    reg->add<SymBindingItemASTNode>("SymBindingItemASTNode");
+    reg->add<SymbolicASTNode>("SymbolicASTNode");
+    reg->add<SymbolicParamASTNode>("SymbolicParamASTNode");
 }
 
 } // namespace bucle::langs::buchar::ast

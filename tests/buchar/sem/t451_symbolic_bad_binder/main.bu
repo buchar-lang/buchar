@@ -1,0 +1,5 @@
+# '@d' takes a bare name or ': count'; '=' binds a value and is rejected.
+let f: int = 1;
+let a: int = 2;
+let r: int = @d[x = a](f);
+print(r);

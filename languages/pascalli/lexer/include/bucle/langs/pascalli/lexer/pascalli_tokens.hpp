@@ -89,7 +89,7 @@ namespace bucle::langs::pascalli::lexer {
     TK_DOT = 2004,
     TK_CARET = 2005,
     TK_COMMA = 2007,
-    TK_AT = 2008,
+    TK_ATSIGN = 2008,
     TK_MINUS = 2010,
     TK_PLUS = 2011,
     TK_STAR = 2013,

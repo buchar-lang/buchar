@@ -10,6 +10,8 @@ if(TARGET bucle_lang_buchar)
     ${BUCLE_LANG_DIR}/buchar/sem/src/block_integrity_pass.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/module_resolution_pass.cpp
     ${BUCLE_LANG_DIR}/buchar/sem/src/json_hooks.cpp
+    ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_ops.cpp
+    ${BUCLE_LANG_DIR}/buchar/sem/src/symbolic_validate.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/lower_hooks.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/buchar_runtime.cpp
     ${BUCLE_LANG_DIR}/buchar/lowering/src/context.cpp

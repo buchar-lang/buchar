@@ -6,6 +6,7 @@
 
 #include <bucle/langs/buchar/sem/json_hooks.hpp>
 #include <bucle/langs/buchar/sem/package.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
@@ -1480,6 +1481,31 @@ void hook_buchar_quantity_unary_op(::bucle::sem::SemOpState& s) {
     if (it->second->kind != ::bucle::sem::TypeKind::PhysicalQuantity) return;
     // Unary +/- on a quantity: result has the same dimension.
     s.sem.resolvedType[s.currentNode] = it->second;
+}
+
+void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+
+    // Shape validation against the signature table. The table is the sole
+    // authority on what each operator accepts; this hook only reports.
+    std::vector<::bucle::langs::buchar::symbolic::Diagnostic> diags;
+    ::bucle::langs::buchar::symbolic::validateSymbolic(s.currentNode, diags);
+
+    for (const auto& d : diags) {
+        const ::bucle::ast::BaseASTNode* at = d.node ? d.node : s.currentNode;
+        s.sem.errors.push_back({at->getToken().loc, 1, d.message});
+    }
+    if (!diags.empty()) return;
+
+    // Well-formed, but nothing eliminates it yet. No @... node may reach BIR,
+    // so refuse here with a source location rather than emitting a lowering
+    // rule that would silently produce a no-op (SG1).
+    std::string opName;
+    s.currentNode->getField("operation_name", opName);
+    s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+        "symbolic operator '@" + opName +
+        "' is not eliminated yet: the Symbolic VM stage is not implemented "
+        "(BUCHAR-3-1)"});
 }
 
 void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
@@ -6322,6 +6348,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_let_symbolic_decl",
         &hook_buchar_check_let_symbolic_decl);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_symbolic_op",
+        &hook_buchar_check_symbolic_op);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_declare_formal_param",
         &hook_buchar_declare_formal_param);

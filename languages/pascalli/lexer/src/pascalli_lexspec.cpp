@@ -321,7 +321,7 @@ namespace bucle::langs::pascalli::lexer {
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
-		::bucle::lex::TerminalDef d; d.id=TK_AT; d.name="TOK_AT"; d.spelling="@";
+		::bucle::lex::TerminalDef d; d.id=TK_ATSIGN; d.name="TOK_ATSIGN"; d.spelling="@";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

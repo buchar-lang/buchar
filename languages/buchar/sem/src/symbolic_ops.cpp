@@ -1,0 +1,166 @@
+// =============================================
+// File: languages\buchar\sem\src\symbolic_ops.cpp
+// =============================================
+// This file is part of the Buchar and Bucle Project (c) 1995-2026 North Bohemian Computing Factory
+// BUCHAR's Universal Computational Hammer for Analysis and Research
+
+#include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
+
+#include <algorithm>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace bucle::langs::buchar::symbolic {
+
+namespace {
+
+// Positional slot: the key the user writes *is* the payload.
+ParamSlot positional(BinderRule binder, bool required, bool repeatable,
+                     RangeRule range = RangeRule::Forbidden) {
+    ParamSlot s;
+    s.name       = "";
+    s.binder     = binder;
+    s.range      = range;
+    s.required   = required;
+    s.repeatable = repeatable;
+    return s;
+}
+
+// Named slot: the key must be spelled exactly.
+ParamSlot named(const std::string& name, BinderRule binder, bool required,
+                RangeRule range = RangeRule::Forbidden) {
+    ParamSlot s;
+    s.name       = name;
+    s.binder     = binder;
+    s.range      = range;
+    s.required   = required;
+    s.repeatable = false;
+    return s;
+}
+
+OperatorSig op(const std::string& name,
+               std::size_t minOperands,
+               std::size_t maxOperands,
+               std::vector<ParamSlot> slots,
+               const std::string& summary) {
+    OperatorSig o;
+    o.name        = name;
+    o.minOperands = minOperands;
+    o.maxOperands = maxOperands;
+    o.slots       = std::move(slots);
+    o.summary     = summary;
+    return o;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THE OPERATOR SET.
+//
+// Adding a symbolic operator means adding a row here and teaching the Symbolic
+// VM to evaluate it (BUCHAR-3-1). It requires no lexer terminal, no grammar
+// rule, no AST node, and no regeneration.
+//
+// Operator names must be BUCHAR identifiers, so they may not collide with a
+// keyword: `int`, `unit` and `dim` are keywords, which is why integration is
+// spelled `@integrate`. registerOperators() asserts nothing about this — the
+// grammar simply cannot produce such a name, so the collision surfaces as a
+// parse error at the call site.
+// ─────────────────────────────────────────────────────────────────────────────
+const std::vector<OperatorSig>& table() {
+    static const std::vector<OperatorSig> kOps = {
+        // ── calculus ────────────────────────────────────────────────────────
+        op("d", 1, 1,
+           { positional(BinderRule::NoneOrColon, /*required*/true, /*repeatable*/true) },
+           "partial derivative; `@d[x]` first order, `@d[x:2]` n-th, "
+           "`@d[x:2, y:3]` mixed"),
+
+        op("integrate", 1, 1,
+           { positional(BinderRule::NoneOrEq, true, true, RangeRule::Allowed) },
+           "integral; `@integrate[x]` indefinite, `@integrate[x = a..b]` definite"),
+
+        op("series", 1, 1,
+           { positional(BinderRule::RequireEq, true, false),
+             named("order", BinderRule::RequireEq, true) },
+           "Taylor expansion about a point to a given order"),
+
+        op("solve", 1, 64,
+           { positional(BinderRule::RequireNone, true, true) },
+           "solve an equation or system for the given unknowns"),
+
+        // ── rewriting ───────────────────────────────────────────────────────
+        op("simplify",  1, 1, {}, "algebraic simplification"),
+        op("expand",    1, 1, {}, "expand products and powers"),
+        op("factor",    1, 1, {}, "factor into a product of terms"),
+        op("canonical", 1, 1, {}, "rewrite into canonical form"),
+
+        // ── binding ─────────────────────────────────────────────────────────
+        op("substitute", 1, 1,
+           { positional(BinderRule::RequireEq, true, true) },
+           "substitute values for the named symbols"),
+
+        op("eval", 1, 1,
+           { positional(BinderRule::RequireEq, true, true) },
+           "evaluate; a proper subset of free variables yields a new symbolic "
+           "expression (partial application)"),
+
+        // ── rendering and metadata ──────────────────────────────────────────
+        op("text",      1, 1, {}, "render as a plain-text string"),
+        op("latex",     1, 1, {}, "render as a LaTeX string"),
+        op("units",     1, 1, {}, "infer or check physical units"),
+        op("dimension", 1, 1, {}, "infer or check physical dimension"),
+    };
+    return kOps;
+}
+
+std::size_t editDistance(const std::string& a, const std::string& b) {
+    const std::size_t n = a.size();
+    const std::size_t m = b.size();
+    if (n == 0) return m;
+    if (m == 0) return n;
+
+    std::vector<std::size_t> prev(m + 1);
+    std::vector<std::size_t> cur(m + 1);
+    for (std::size_t j = 0; j <= m; ++j) prev[j] = j;
+
+    for (std::size_t i = 1; i <= n; ++i) {
+        cur[0] = i;
+        for (std::size_t j = 1; j <= m; ++j) {
+            const std::size_t cost = (a[i - 1] == b[j - 1]) ? 0u : 1u;
+            cur[j] = std::min({ prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost });
+        }
+        prev = cur;
+    }
+    return prev[m];
+}
+
+} // namespace
+
+const OperatorSig* findOperator(const std::string& name) {
+    const auto& ops = table();
+    const auto it = std::find_if(ops.begin(), ops.end(),
+                                 [&](const OperatorSig& o) { return o.name == name; });
+    return (it == ops.end()) ? nullptr : &*it;
+}
+
+const std::vector<OperatorSig>& allOperators() {
+    return table();
+}
+
+std::string closestOperatorName(const std::string& name) {
+    // Only suggest when the name is close enough that a typo is plausible;
+    // otherwise the suggestion is noise.
+    const std::size_t limit = (name.size() <= 4) ? 1u : 3u;
+
+    std::string best;
+    std::size_t bestDist = limit + 1;
+    for (const auto& o : table()) {
+        const std::size_t d = editDistance(name, o.name);
+        if (d < bestDist) {
+            bestDist = d;
+            best = o.name;
+        }
+    }
+    return (bestDist <= limit) ? best : std::string();
+}
+
+} // namespace bucle::langs::buchar::symbolic

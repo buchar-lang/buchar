@@ -461,29 +461,77 @@ The symbols listed in `(...)` are the **formal symbolic variables** of the
 expression, treated as symbilc expressions, too. All other symbols that appear in the expression body are **captured constants** — they are treated as constants with respect to differentiation and
 substitution.
 
+### Symbolic operator form
+
+The grammar knows exactly **one** symbolic form and nothing about any individual
+operator:
+
+```text
+@<name> [ '[' <params> ']' ] '(' <operands> ')'
+
+<param> = <name> [ ('=' | ':') <expr> [ '..' <expr> ] ]
+```
+
+Binder meaning is uniform across every operator:
+
+| Binder | Written | Means |
+|---|---|---|
+| none | `@d[x]` | bare name — a positional slot |
+| `=` | `@substitute[x = a]` | name bound to a **value** |
+| `:` | `@d[x:2]` | name bound to a **count / modifier** |
+| `..` | `@integrate[x = a..b]` | the bound value is a **closed range** |
+
+Parameters are order-preserving and a slot may be **repeatable**, which is what
+makes mixed partials expressible with no operator-specific grammar.
+
+The operand list is **mandatory and parenthesised**. This makes the construct
+self-delimiting: it is a closed primary with no precedence interaction with the
+surrounding expression, so `@d[x](a) + b` and `@d[x](a + b)` are visibly
+different and a reader never needs to know how tightly a symbolic operator
+binds.
+
+Operator identity is a plain string; what each operator *means* — its parameter
+slots, accepted binders, and operand arity — is declared in the **signature
+table** at `languages/buchar/sem/src/symbolic_ops.cpp`. Adding an operator is a
+row in that table plus its Symbolic VM evaluation; it requires no lexer
+terminal, no grammar rule, no AST node, and no regeneration.
+
+Operator names are BUCHAR identifiers and therefore may not collide with a
+keyword. `int`, `unit` and `dim` are keywords, which is why integration is
+spelled `@integrate`.
+
 ### Symbolic operator table
 
 | Operator | Meaning |
 |---|---|
-| `@d[x] expr` | Partial derivative of `expr` w.r.t. `x` |
-| `@d[x:n] expr` | `n`-th partial derivative w.r.t. `x` |
-| `@d[x, y] expr` | Mixed partial derivative w.r.t. `x` and `y` |
-| `@int[x] expr` | Indefinite integral w.r.t. `x` |
-| `@int[x = a..b] expr` | Definite integral from `a` to `b` |
-| `@simplify expr` | Algebraic simplification |
-| `@expand expr` | Algebraic expansion |
-| `@factor expr` | Factorisation |
-| `@canonical expr` | Canonical normal form |
-| `@substitute[x=a, y=b] expr` | Explicit symbolic substitution |
-| `@series[x=0, order=n] expr` | Taylor expansion |
-| `@text expr` | Symbolic expression → plain-text string |
-| `@latex expr` | Symbolic expression → LaTeX string |
-| `@units expr` | Infer or check units |
-| `@dimension expr` | Infer or check physical dimension |
+| `@d[x](expr)` | Partial derivative of `expr` w.r.t. `x` |
+| `@d[x:n](expr)` | `n`-th partial derivative w.r.t. `x` |
+| `@d[x:2, y:3](expr)` | Mixed partial derivative |
+| `@integrate[x](expr)` | Indefinite integral w.r.t. `x` |
+| `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
+| `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
+| `@simplify(expr)` | Algebraic simplification |
+| `@expand(expr)` | Algebraic expansion |
+| `@factor(expr)` | Factorisation |
+| `@canonical(expr)` | Canonical normal form |
+| `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
+| `@series[x=p, order=n](expr)` | Taylor expansion |
+| `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
+| `@text(expr)` | Symbolic expression → plain-text string |
+| `@latex(expr)` | Symbolic expression → LaTeX string |
+| `@units(expr)` | Infer or check units |
+| `@dimension(expr)` | Infer or check physical dimension |
 
 Symbolic operators are not runtime functions. They are not preprocessor macros.
 They are semantic operators applied to AST nodes and eliminated by the Symbolic
 VM before BIR lowering. No `@...` node survives to BIR.
+
+**Current state.** The generic form, the signature table, and shape validation
+are implemented: an unknown operator, an unaccepted parameter key, a wrong
+binder, a forbidden range, a missing required slot, and a bad operand count are
+all source-located semantic errors. Evaluation is not: a well-formed symbolic
+operator is reported as *not eliminated yet* until the Symbolic VM stage
+(BUCHAR-3-1) lands.
 
 ### Symbolic evaluation and partial application: the `@eval` rule
 
@@ -496,14 +544,14 @@ physical quantity.
 
 **Form B — named numeric evaluation:**
 ```buchar
-var res: float = @eval[a=2., b=-5.] f;
+var res: float = @eval[a=2., b=-5.](f);
 ```
 All free variables are provided by name. The planned result is a `float` or
 physical quantity. Names make complex substitutions self-documenting.
 
 **Form C — partial application:**
 ```buchar
-var constraint(a) = @eval[b=-5.] f;
+var constraint(a) = @eval[b=-5.](f);
 ```
 A proper subset of free variables is provided. Result is a **new symbolic
 expression** with the named variables substituted and the remaining variables
@@ -514,7 +562,8 @@ If `@eval[...]` supplies a strict subset → result is a new symbolic expression
 
 ### Pipeline operator
 
-`|>` may be used to chain symbolic operators left-to-right:
+**Planned, not implemented.** `|>` is not a BUCHAR terminal today; the form
+below does not parse. It is recorded here as intended future sugar.
 
 ```buchar
 let forceLatex: string =
@@ -524,9 +573,16 @@ let forceLatex: string =
     |> @latex;
 ```
 
-The canonical form is nested prefix application; the pipeline is sugar. The
-canonical AST is identical for both forms. `//` is not a pipeline operator in
-BUCHAR (it means floor division, consistent with Python).
+The canonical form is nested prefix application, which *is* supported and reads
+acceptably because every symbolic operator is self-delimiting:
+
+```buchar
+let forceLatex: string = @latex(@simplify(@d[x](energy)));
+```
+
+The pipeline would be sugar over exactly that; the canonical AST is identical
+for both forms. `//` is not a pipeline operator in BUCHAR (it means floor
+division, consistent with Python).
 
 ---
 

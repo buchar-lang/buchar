@@ -113,7 +113,10 @@ std::string TerminalCatalog::canonicalBaseFromSpelling(const std::string& spelli
             case '\'': emitWord(base, "SQUOTE"); break;
             case '"': emitWord(base, "DQUOTE"); break;
             case '`': emitWord(base, "BQUOTE"); break;
-            case '@': emitWord(base, "AT"); break;
+            // "ATSIGN", not "AT": a language may legitimately spell a keyword
+            // `at` (BUCHAR's `for ... at ...`), and both would otherwise
+            // canonicalize to TK_AT. Keep in sync with emit_lexer_spec.cpp.
+            case '@': emitWord(base, "ATSIGN"); break;
             case '_': emitWord(base, "UNDERSCORE"); break;
             default:  emitWord(base, "U" + std::to_string(static_cast<int>(ch))); break;
         }

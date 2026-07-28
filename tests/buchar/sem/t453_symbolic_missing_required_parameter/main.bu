@@ -1,0 +1,5 @@
+# '@series' requires the named 'order' slot in addition to the expansion point.
+let f: int = 1;
+let a: int = 2;
+let r: int = @series[x = a](f);
+print(r);

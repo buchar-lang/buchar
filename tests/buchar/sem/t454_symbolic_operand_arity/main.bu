@@ -1,0 +1,5 @@
+# '@simplify' takes exactly one operand; the signature table enforces the count.
+let f: int = 1;
+let g: int = 2;
+let r: int = @simplify(f, g);
+print(r);
