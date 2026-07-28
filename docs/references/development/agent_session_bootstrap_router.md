@@ -50,6 +50,40 @@ only for a named historical phase. Read `docs/visions.md` only for design intent
 - Inspect: semantic JSON, referenced hook/pass implementation, and active
   success or expected-error cases.
 
+### Symbolic VM (BUCHAR `@` operators)
+
+For `@<name>[<params>](<operands>)` — `@d`, `@simplify`, and the deferred
+operators — and for `let f(x) = <expr>;` symbolic declarations.
+
+- Discover: `rg -n "<op-or-hook>" languages/buchar/sem/src/symbolic_*.cpp languages/buchar/sem/buchar_sem.json tests/buchar/sem`
+- Locate the core: `rg --files languages/buchar/sem | rg symbolic`
+- Inspect, in this order:
+  1. `languages/buchar/sem/src/symbolic_ops.cpp` — the operator signature table
+     (parameter slots, binder/range rules, repeatability, operand arity). The
+     frontend holds no operator meaning: one generic grammar form in
+     `languages/buchar/grammar/modules/buchar_symbolic.bgsyn` produces
+     `SymbolicASTNode` / `SymbolicParamASTNode`, so adding an operator is a row
+     here plus its VM evaluation — never a lexer, grammar, AST, or
+     regeneration change.
+  2. `symbolic_term.cpp` / `symbolic_pass.cpp` — the VM term representation and
+     the `symbolic-eliminate` bridge pass that rewrites every `@` node into
+     ordinary AST before the semantic passes.
+  3. `symbolic_validate.cpp` — signature-conformance diagnostics, reached
+     through the `symbolic_op_check` rule in `languages/buchar/sem/buchar_sem.json`.
+  4. A representative active case under `tests/buchar/sem/t45*`–`t46*`
+     (`t450`–`t454` are expected-error, `t455`–`t463` accepted).
+
+- Registration is hand-synced in two places: the `symbolic-eliminate` entry in
+  `languages/buchar/sem/buchar_sem.json` (dynamic) and the pass plan in
+  `languages/buchar/interface/src/buchar_control_panel.cpp` (hardcoded).
+  Editing one only is a parity defect.
+- Invariant: no `@` node may reach BIR. `symbolic_op_check` is an internal-error
+  backstop and `languages/buchar/lowering/src/lower_ops.cpp` hard-errors on a
+  surviving node; neither is a place to add operator behavior.
+- Background only when the prompt needs intent: `language_contract.md` §7
+  (Symbolic Expressions) and §8 (Symbolic VM Pipeline) under
+  `docs/languages/buchar/`.
+
 ### Lowering
 
 - Discover: `rg -n "<node-or-op>" languages/<lang>/lowering src/compiler/dyn-lower src/gen tests/<lang>`
@@ -96,6 +130,8 @@ only for a named historical phase. Read `docs/visions.md` only for design intent
 - `<NodeName>`, `<field>`, `<node-or-op>`, and `<type-or-op>`: the exact or
   suspected implementation identifier; retain the `|` when searching either
   alternative.
+- `<op-or-hook>`: the symbolic operator spelling without `@` (`d`, `simplify`,
+  `integrate`), a parameter or binder name, or the hook identifier.
 - `<decision>`: the architectural concept, contract, or phase name.
 
 Prefer `rg --files` when the relevant filename is unknown. If a prompt spans
