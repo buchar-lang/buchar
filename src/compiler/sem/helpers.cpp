@@ -715,15 +715,26 @@ Type* ensureHashSetType(Context& sem, const Type* elementType) {
   return t;
 }
 
-Type* ensureViewType(Context& sem, const Type* elementType) {
+Type* ensureViewType(Context& sem,
+                     const Type* elementType,
+                     const std::vector<long long>& dims) {
+  const long long rank = static_cast<long long>(dims.size());
   for (const auto& t : sem.types) {
     if (t && t->kind == TypeKind::View
-        && !t->params.empty() && t->params[0] == elementType)
+        && !t->params.empty() && t->params[0] == elementType
+        && t->dynArrayRank == rank && t->arrayDims == dims)
       return t.get();
   }
-  auto* t = sem.createType(TypeKind::View,
-                           "view<" + (elementType ? elementType->name : "") + ">");
+  std::string name = "view<" + (elementType ? elementType->name : "") + ">[";
+  for (std::size_t i = 0; i < dims.size(); ++i) {
+    if (i) name += ",";
+    name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
+  }
+  name += "]";
+  auto* t = sem.createType(TypeKind::View, name);
   t->params.push_back(elementType);
+  t->arrayDims = dims;
+  t->dynArrayRank = rank;
   return t;
 }
 

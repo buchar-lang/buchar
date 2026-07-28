@@ -101,10 +101,21 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   // verification. Representing it as ptr(i8) makes dynarray consistent everywhere.
   if (t->kind == ::bucle::sem::TypeKind::DynArray)
     return C.B.typePtr(C.B.typeI8());
+  // BUCHAR/5-23: a view is a non-owning rank-N *strided* descriptor
+  //   { T* data, [N x i64] shape, [N x i64] stride }
+  // Slicing a non-innermost axis or fixing an index yields a NON-contiguous
+  // region, so a bare {data, len} pair cannot describe it and the dynarray
+  // addressing helpers (which recompute row-major strides from `shape`) cannot
+  // be reused. Strides are in elements, not bytes. This must stay byte-identical
+  // to the core `bir_type` View arm — see src/compiler/lowering/ops/lower_ops.cpp.
   if (t->kind == ::bucle::sem::TypeKind::View) {
     ::bucle::bir::Type* elemTy = t->params.empty() ? C.B.typeI8()
                                                    : sem_to_bir(C, t->params[0]);
-    return C.B.typeStruct("view", {C.B.typePtr(elemTy), C.B.typeI64()});
+    const long long rank = t->dynArrayRank > 0 ? t->dynArrayRank : 1;
+    ::bucle::bir::Type* axisTy =
+        C.B.typeArray(C.B.typeI64(), static_cast<std::uint32_t>(rank));
+    return C.B.typeStruct("view" + std::to_string(rank),
+                          {C.B.typePtr(elemTy), axisTy, axisTy});
   }
   if (t->kind == ::bucle::sem::TypeKind::Tuple) {
     std::vector<::bucle::bir::Type*> elems;
@@ -926,6 +937,12 @@ static void lower_module_program(
 }
 
 } // namespace
+
+// BUCHAR/5-23 view descriptor helpers — defined with the other view code below,
+// but used earlier by the member-expression lowering.
+static long long buchar_view_rank(const ::bucle::sem::Type* ty);
+static ValueId buchar_view_addr(Context& C, const ::bucle::ast::BaseASTNode* node);
+
 
 // Forward declaration: recursively stores a (possibly nested) array literal into
 // inline static-array storage at basePtr (defined below, in this named
@@ -2257,9 +2274,37 @@ void impl_buchar_lower_member_expr(
     return;
   }
 
-  // ── DynArray / View members and methods (BUCHAR-5-3) ───────────────────
-  if (arrTy && (arrTy->kind == ::bucle::sem::TypeKind::DynArray
-                || arrTy->kind == ::bucle::sem::TypeKind::View)) {
+  // ── View members (BUCHAR/5-23) ─────────────────────────────────────────
+  // A view is a strided descriptor, not a BucharDynArray, so its inspection API
+  // reads the descriptor directly. Routing it through the dynarray runtime (as
+  // this did before 5-23) reinterpreted the descriptor's data pointer as a
+  // BucharDynArray header. `.resize` is absent by design: a view is read-shaped
+  // over storage it does not own, and semantics rejects it.
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::View) {
+    auto* i64Ty = C.B.typeI64();
+    const auto args = collect_sequence_items(child_field(node, "ARGS"));
+    if (memberName == "rank") {
+      C.val[&node] = C.B.const_i64(buchar_view_rank(arrTy));
+      return;
+    }
+    if (memberName == "dimensions" && !args.empty()) {
+      ValueId viewAddr = buchar_view_addr(C, objNode);
+      if (viewAddr == kNoValue) return;
+      if (C.lowerExprCallback) C.lowerExprCallback(args[0]);
+      auto vit = C.val.find(args[0]);
+      if (vit == C.val.end() || vit->second == kNoValue) return;
+      // shape[i] with a runtime axis index: GEP into the inline shape vector.
+      ::bucle::bir::Type* birTy = sem_to_bir(C, arrTy);
+      ValueId shapeVec = C.B.gep_struct(birTy, viewAddr, 1);
+      C.val[&node] =
+          C.B.load_ty(i64Ty, C.B.gep(i64Ty, shapeVec, vit->second));
+      return;
+    }
+    return;
+  }
+
+  // ── DynArray members and methods (BUCHAR-5-3) ──────────────────────────
+  if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::DynArray) {
     auto* ptrTy  = C.B.typePtr(C.B.typeI8());
     auto* i64Ty  = C.B.typeI64();
     auto* voidTy = C.B.typeVoid();
@@ -2270,9 +2315,7 @@ void impl_buchar_lower_member_expr(
     // Inspection API mirrors `array`: .rank (compile-time) and .dimensions(i)
     // (current runtime extent of axis i).
     if (memberName == "rank") {
-      const long long rank =
-          (arrTy->kind == ::bucle::sem::TypeKind::DynArray) ? arrTy->dynArrayRank : 1;
-      C.val[&node] = C.B.const_i64(rank);
+      C.val[&node] = C.B.const_i64(arrTy->dynArrayRank);
       return;
     }
     if (memberName == "dimensions" && !args.empty()) {
@@ -2286,8 +2329,7 @@ void impl_buchar_lower_member_expr(
     // .resize(p1, …, pn): pack the n new extents into a temp [n x i64] buffer
     // and hand its base pointer to the runtime, which performs the per-dimension
     // truncate/zero-fill. Arity (== rank) is already enforced by semantics.
-    if (memberName == "resize"
-        && arrTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    if (memberName == "resize") {
       const long long rank = arrTy->dynArrayRank;
       if (rank < 1 || static_cast<long long>(args.size()) != rank) return;
       ValueId sizes = C.B.alloca_array_const(i64Ty, rank,
@@ -2304,7 +2346,6 @@ void impl_buchar_lower_member_expr(
                        {arr, sizes});
       return;
     }
-    // slice/view: not yet lowered (deferred within 5-3).
     return;
   }
 
@@ -3350,6 +3391,117 @@ static long long buchar_static_array_element_count(const ::bucle::sem::Type* ty)
   return ty->arraySize > 0 ? ty->arraySize : 0;
 }
 
+// ── BUCHAR/5-23: non-owning rank-N strided views ─────────────────────────────
+// Descriptor layout (see sem_to_bir): { T* data, [N x i64] shape, [N x i64] stride }.
+// Field 0 is the element-typed base pointer of the slice; shape[k] is the extent
+// of result axis k; stride[k] is the step, IN ELEMENTS, between consecutive
+// indices along that axis in the *source* storage. Rank reduction simply omits
+// the fixed axes from both vectors and folds their offset into `data`.
+
+static long long buchar_view_rank(const ::bucle::sem::Type* ty) {
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::View) return 0;
+  return ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+}
+
+// Address of a view descriptor (its alloca / storage slot), or kNoValue.
+static ValueId buchar_view_addr(Context& C, const ::bucle::ast::BaseASTNode* node) {
+  return buchar_expr_addr_or_value(C, node, /*preferAddr=*/true);
+}
+
+// Load shape[k] (axisIdx 1) or stride[k] (axisIdx 2) from a view descriptor.
+static ValueId buchar_view_axis(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr, unsigned field, long long k) {
+  ::bucle::bir::Type* birTy = sem_to_bir(C, viewTy);
+  ValueId vecPtr = C.B.gep_struct(birTy, viewAddr, field);
+  ValueId slot = C.B.gep(C.B.typeI64(), vecPtr, C.B.const_i64(k));
+  return C.B.load_ty(C.B.typeI64(), slot);
+}
+
+static ValueId buchar_view_data(Context& C, const ::bucle::sem::Type* viewTy,
+                                ValueId viewAddr) {
+  ::bucle::bir::Type* birTy = sem_to_bir(C, viewTy);
+  const ::bucle::sem::Type* elemSemTy =
+      viewTy->params.empty() ? nullptr : viewTy->params[0];
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  return C.B.load_ty(C.B.typePtr(elemBir), C.B.gep_struct(birTy, viewAddr, 0));
+}
+
+// Total element count of a view: product(shape).
+static ValueId buchar_view_length(Context& C, const ::bucle::sem::Type* viewTy,
+                                  ValueId viewAddr) {
+  const long long rank = buchar_view_rank(viewTy);
+  ValueId total = buchar_view_axis(C, viewTy, viewAddr, 1, 0);
+  for (long long k = 1; k < rank; ++k)
+    total = C.B.mul_i64(total, buchar_view_axis(C, viewTy, viewAddr, 1, k));
+  return total;
+}
+
+// Element address inside a view: data + Sum idx[k] * stride[k].
+static ValueId buchar_view_elem_addr(Context& C, const ::bucle::sem::Type* viewTy,
+                                     ValueId viewAddr,
+                                     const std::vector<ValueId>& idx) {
+  const ::bucle::sem::Type* elemSemTy =
+      viewTy->params.empty() ? nullptr : viewTy->params[0];
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  ValueId data = buchar_view_data(C, viewTy, viewAddr);
+  ValueId flat = kNoValue;
+  for (std::size_t k = 0; k < idx.size(); ++k) {
+    ValueId term = C.B.mul_i64(idx[k],
+        buchar_view_axis(C, viewTy, viewAddr, 2, static_cast<long long>(k)));
+    flat = (flat == kNoValue) ? term : C.B.add_i64(flat, term);
+  }
+  if (flat == kNoValue) flat = C.B.const_i64(0);
+  return C.B.gep(elemBir, data, flat);
+}
+
+// Element address for a *flat* iteration index into a view. A view is generally
+// non-contiguous, so the flat index must be decomposed row-major over `shape`
+// and re-composed against `stride`:
+//   rem = flat;  for k = rank-1 .. 0: off += (rem % shape[k]) * stride[k];
+//                                     rem /= shape[k]
+// Rank 1 degenerates to `flat * stride[0]`, which is still not `flat` alone —
+// a rank-1 view of a column has a stride greater than one.
+static ValueId buchar_view_flat_elem_addr(Context& C,
+                                          const ::bucle::sem::Type* viewTy,
+                                          ValueId viewAddr, ValueId flatIdx) {
+  const ::bucle::sem::Type* elemSemTy =
+      viewTy->params.empty() ? nullptr : viewTy->params[0];
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+  const long long rank = buchar_view_rank(viewTy);
+  ValueId data = buchar_view_data(C, viewTy, viewAddr);
+  if (rank == 1) {
+    ValueId off = C.B.mul_i64(flatIdx, buchar_view_axis(C, viewTy, viewAddr, 2, 0));
+    return C.B.gep(elemBir, data, off);
+  }
+  ValueId rem = flatIdx;
+  ValueId off = C.B.const_i64(0);
+  for (long long k = rank - 1; k >= 0; --k) {
+    ValueId ext = buchar_view_axis(C, viewTy, viewAddr, 1, k);
+    ValueId coord = C.B.srem_i64(rem, ext);
+    off = C.B.add_i64(off,
+        C.B.mul_i64(coord, buchar_view_axis(C, viewTy, viewAddr, 2, k)));
+    if (k > 0) rem = C.B.sdiv_i64(rem, ext);
+  }
+  return C.B.gep(elemBir, data, off);
+}
+
+// Per-axis extent of a slice *source*: a compile-time constant for a static
+// array, a runtime `buchar_dynarray_dimension` read for a dynarray. Tier B: the
+// accessor name is the one the language already supplies for dynarray addressing.
+static ValueId buchar_source_extent(Context& C, const ::bucle::sem::Type* srcTy,
+                                    ValueId dynColl, long long axis) {
+  auto* i64Ty = C.B.typeI64();
+  if (srcTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+    const long long d =
+        (axis < static_cast<long long>(srcTy->arrayDims.size()))
+            ? srcTy->arrayDims[static_cast<std::size_t>(axis)] : 0;
+    return C.B.const_i64(d);
+  }
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  return dynarray_rt_call(C, "buchar_dynarray_dimension", i64Ty,
+                          {ptrTy, i64Ty}, {dynColl, C.B.const_i64(axis)});
+}
+
 // BUCHAR/5-11E: bind the `at <idx-list>` index coordinates from the flat
 // iteration index. Rank 1 stores the flat index directly; rank > 1 decomposes it
 // row-major using compile-time extents (static array) or runtime extents
@@ -3462,6 +3614,8 @@ void impl_buchar_lower_for_in(
   ValueId bound = kNoValue;
   ValueId collection = kNoValue;
   ValueId staticBase = kNoValue;
+  // 5-23: holds the view DESCRIPTOR address (not a raw data pointer) — a view
+  // is strided, so element addresses need shape+stride, not just the base.
   ValueId viewBase = kNoValue;
   ValueId stringBase = kNoValue;
   bool usesBorrowedElementAddress = true;
@@ -3479,14 +3633,11 @@ void impl_buchar_lower_for_in(
         bound = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {collection});
       break;
     case ::bucle::sem::TypeKind::View: {
-      ValueId viewAddr = buchar_expr_addr_or_value(C, sourceNode, true);
-      if (viewAddr != kNoValue) {
-        ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
-        ValueId dataPtr = C.B.gep_struct(viewTy, viewAddr, 0);
-        ValueId lenPtr = C.B.gep_struct(viewTy, viewAddr, 1);
-        viewBase = C.B.load_ty(C.B.typePtr(elemBirTy), dataPtr);
-        bound = C.B.load_ty(i64Ty, lenPtr);
-      }
+      // 5-23: iteration bound is product(shape); the descriptor address is kept so
+      // each element address can be recomputed through the stride vector.
+      viewBase = buchar_view_addr(C, sourceNode);
+      if (viewBase != kNoValue)
+        bound = buchar_view_length(C, collTy, viewBase);
       break;
     }
     case ::bucle::sem::TypeKind::List:
@@ -3571,7 +3722,7 @@ void impl_buchar_lower_for_in(
                                   {ptrTy, i64Ty}, {collection, idx});
       break;
     case ::bucle::sem::TypeKind::View:
-      elemAddr = C.B.gep(elemBirTy, viewBase, idx);
+      elemAddr = buchar_view_flat_elem_addr(C, collTy, viewBase, idx);
       break;
     case ::bucle::sem::TypeKind::List:
       elemAddr = dynarray_rt_call(C, "buchar_list_addr", ptrTy,
@@ -4021,6 +4172,8 @@ static bool buchar_walk_source_elements(
   ValueId bound = kNoValue;
   ValueId collection = kNoValue;
   ValueId staticBase = kNoValue;
+  // 5-23: holds the view DESCRIPTOR address (not a raw data pointer) — a view
+  // is strided, so element addresses need shape+stride, not just the base.
   ValueId viewBase = kNoValue;
   bool usesHashSetSlots = false;
 
@@ -4036,14 +4189,11 @@ static bool buchar_walk_source_elements(
         bound = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy}, {collection});
       break;
     case ::bucle::sem::TypeKind::View: {
-      ValueId viewAddr = buchar_expr_addr_or_value(C, sourceNode, true);
-      if (viewAddr != kNoValue) {
-        ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
-        ValueId dataPtr = C.B.gep_struct(viewTy, viewAddr, 0);
-        ValueId lenPtr = C.B.gep_struct(viewTy, viewAddr, 1);
-        viewBase = C.B.load_ty(C.B.typePtr(elemBirTy), dataPtr);
-        bound = C.B.load_ty(i64Ty, lenPtr);
-      }
+      // 5-23: iteration bound is product(shape); the descriptor address is kept so
+      // each element address can be recomputed through the stride vector.
+      viewBase = buchar_view_addr(C, sourceNode);
+      if (viewBase != kNoValue)
+        bound = buchar_view_length(C, collTy, viewBase);
       break;
     }
     case ::bucle::sem::TypeKind::List:
@@ -4103,7 +4253,7 @@ static bool buchar_walk_source_elements(
                                   {ptrTy, i64Ty}, {collection, idx});
       break;
     case ::bucle::sem::TypeKind::View:
-      elemAddr = C.B.gep(elemBirTy, viewBase, idx);
+      elemAddr = buchar_view_flat_elem_addr(C, collTy, viewBase, idx);
       break;
     case ::bucle::sem::TypeKind::List:
       elemAddr = dynarray_rt_call(C, "buchar_list_addr", ptrTy,
@@ -4397,10 +4547,10 @@ static ValueId buchar_source_element_count(
           : dynarray_rt_call(C, "buchar_set_len", i64Ty, {ptrTy}, {p});
     }
     case ::bucle::sem::TypeKind::View: {
-      ValueId addr = buchar_expr_addr_or_value(C, srcNode, true);
+      // 5-23: a view's length is product(shape), not a single `len` field.
+      ValueId addr = buchar_view_addr(C, srcNode);
       if (addr == kNoValue) return kNoValue;
-      ::bucle::bir::Type* viewTy = sem_to_bir(C, collTy);
-      return C.B.load_ty(i64Ty, C.B.gep_struct(viewTy, addr, 1));
+      return buchar_view_length(C, collTy, addr);
     }
     default:
       return kNoValue;
@@ -4527,6 +4677,137 @@ void impl_buchar_lower_dynarray_construct(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// impl_buchar_lower_view_construct — `view[T, s1…sM](src)` (BUCHAR/5-23).
+// Builds a non-owning strided descriptor over `src`'s existing storage. Nothing
+// is allocated for the elements and no ARC traffic is emitted: a view never owns.
+//
+// Source strides are row-major and derived from the source's own extents, which
+// is where the Tier B split lands — the *extent accessor* is language-supplied
+// (`buchar_dynarray_dimension` / compile-time `arrayDims`), while the offset and
+// stride arithmetic below is generic.
+//
+//   srcStride[M-1] = 1,  srcStride[k] = srcStride[k+1] * extent[k+1]
+//   data           = base + Sum lower[k] * srcStride[k]
+//   a range axis contributes shape = upper - lower + 1 (CLOSED bounds, DG-5-W)
+//                              and stride = srcStride[k]
+//   a fixed axis contributes nothing but its offset term (rank reduction)
+//
+// Lifetime is unchecked by design (DG-5-S option 1): the descriptor borrows the
+// source's buffer, so a later `resize` or scope exit of the source dangles it.
+void impl_buchar_lower_view_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S) return;
+  auto tit = C.S->resolvedType.find(&node);
+  const ::bucle::sem::Type* viewTy =
+      (tit != C.S->resolvedType.end()) ? tit->second : nullptr;
+  if (!viewTy || viewTy->kind != ::bucle::sem::TypeKind::View) return;
+
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.size() != 1) return;
+  const ::bucle::ast::BaseASTNode* srcNode = args[0];
+
+  const ::bucle::sem::Type* srcTy = nullptr;
+  {
+    auto it = C.S->resolvedType.find(srcNode);
+    if (it != C.S->resolvedType.end()) srcTy = it->second;
+    if (!srcTy) {
+      auto sit = C.S->resolvedSymbol.find(srcNode);
+      if (sit != C.S->resolvedSymbol.end() && sit->second)
+        srcTy = sit->second->declaredType;
+    }
+  }
+  if (!srcTy) return;
+
+  auto* i64Ty = C.B.typeI64();
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const ::bucle::sem::Type* elemSemTy =
+      viewTy->params.empty() ? nullptr : viewTy->params[0];
+  ::bucle::bir::Type* elemBir = elemSemTy ? sem_to_bir(C, elemSemTy) : C.B.typeI8();
+
+  // Source base pointer and (for a dynarray) its handle.
+  ValueId dynColl = kNoValue;
+  ValueId base = kNoValue;
+  long long srcRank = 0;
+  if (srcTy->kind == ::bucle::sem::TypeKind::StaticArray) {
+    srcRank = static_cast<long long>(srcTy->arrayDims.size());
+    base = buchar_expr_addr_or_value(C, srcNode, /*preferAddr=*/true);
+  } else if (srcTy->kind == ::bucle::sem::TypeKind::DynArray) {
+    srcRank = srcTy->dynArrayRank;
+    dynColl = load_dynarray_ptr(C, srcNode);
+    if (dynColl == kNoValue) return;
+    base = dynarray_rt_call(C, "buchar_dynarray_flat_addr", ptrTy,
+                            {ptrTy, i64Ty}, {dynColl, C.B.const_i64(0)});
+  }
+  if (base == kNoValue || srcRank <= 0) return;
+
+  const auto specs = collect_sequence_items(child_field(node, "SPECS"));
+  if (static_cast<long long>(specs.size()) != srcRank) return;
+
+  // Row-major source strides, innermost axis first.
+  std::vector<ValueId> srcStride(static_cast<std::size_t>(srcRank), kNoValue);
+  srcStride[static_cast<std::size_t>(srcRank - 1)] = C.B.const_i64(1);
+  for (long long k = srcRank - 2; k >= 0; --k) {
+    ValueId nextExtent = buchar_source_extent(C, srcTy, dynColl, k + 1);
+    srcStride[static_cast<std::size_t>(k)] =
+        C.B.mul_i64(srcStride[static_cast<std::size_t>(k + 1)], nextExtent);
+  }
+
+  auto lowerBound = [&](const ::bucle::ast::BaseASTNode* b) -> ValueId {
+    if (!b) return kNoValue;
+    if (C.lowerExprCallback) C.lowerExprCallback(b);
+    auto it = C.val.find(b);
+    return (it != C.val.end()) ? it->second : kNoValue;
+  };
+
+  ValueId offset = C.B.const_i64(0);
+  std::vector<ValueId> outShape;
+  std::vector<ValueId> outStride;
+  for (long long k = 0; k < srcRank; ++k) {
+    const ::bucle::ast::BaseASTNode* spec = specs[static_cast<std::size_t>(k)];
+    std::string isRange;
+    spec->getFieldStr("is_range", isRange);
+    const ::bucle::ast::BaseASTNode* loN = child_field(*spec, "LOWER");
+    const ::bucle::ast::BaseASTNode* hiN = child_field(*spec, "UPPER");
+
+    ValueId lo = lowerBound(loN);
+    if (lo == kNoValue) lo = C.B.const_i64(0);
+    offset = C.B.add_i64(offset,
+        C.B.mul_i64(lo, srcStride[static_cast<std::size_t>(k)]));
+
+    if (isRange != "true") continue;          // fixed index: axis dropped
+    ValueId hi = lowerBound(hiN);
+    if (hi == kNoValue)                        // open upper end: last valid index
+      hi = C.B.sub_i64(buchar_source_extent(C, srcTy, dynColl, k), C.B.const_i64(1));
+    // Closed bounds: extent = hi - lo + 1. A reversed range yields <= 0, which the
+    // foreach/length paths treat as empty (minor rule, 5-23).
+    outShape.push_back(C.B.add_i64(C.B.sub_i64(hi, lo), C.B.const_i64(1)));
+    outStride.push_back(srcStride[static_cast<std::size_t>(k)]);
+  }
+  if (outShape.empty()) return;                // rank 0 — rejected by semantics
+
+  // Materialize the descriptor.
+  ::bucle::bir::Type* birTy = sem_to_bir(C, viewTy);
+  ValueId slot = C.B.alloca_ty_hoisted(birTy, &C.currentFn->blocks.front(),
+                                       C.allocaInsertIdx);
+  C.B.store_ty(C.B.typePtr(elemBir), C.B.gep_struct(birTy, slot, 0),
+               C.B.gep(elemBir, base, offset));
+  ValueId shapeVec  = C.B.gep_struct(birTy, slot, 1);
+  ValueId strideVec = C.B.gep_struct(birTy, slot, 2);
+  for (std::size_t j = 0; j < outShape.size(); ++j) {
+    C.B.store_ty(i64Ty, C.B.gep(i64Ty, shapeVec,
+                                C.B.const_i64(static_cast<long long>(j))),
+                 outShape[j]);
+    C.B.store_ty(i64Ty, C.B.gep(i64Ty, strideVec,
+                                C.B.const_i64(static_cast<long long>(j))),
+                 outStride[j]);
+  }
+  C.addr[&node] = slot;
+  C.val[&node]  = C.B.load_ty(birTy, slot);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_subscript
 // Handles a[i] for 1-D static arrays, and a[i, j, ...] (via multiple
 // chained subscript nodes) for N-D. Computes a flat GEP offset, stores the
@@ -4568,10 +4849,40 @@ void impl_buchar_lower_subscript(
       objSemTy = objSemTy->params[0];
   }
 
+  // View subscript (BUCHAR/5-23): a view is a strided descriptor, not a
+  // BucharDynArray, so it must NOT go through the dynarray addrK helpers — doing
+  // so reinterpreted the descriptor's data pointer as a BucharDynArray header
+  // (silent type confusion; the defect this phase replaces). Address is computed
+  // directly from the descriptor: data + Sum idx[k] * stride[k].
+  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::View
+      && !objSemTy->params.empty()) {
+    const ::bucle::sem::Type* elemSemTy = objSemTy->params[0];
+    ::bucle::bir::Type* elemBir = sem_to_bir(C, elemSemTy);
+    ValueId viewAddr = buchar_view_addr(C, objNode);
+    if (viewAddr == kNoValue) return;
+    if (C.lowerExprCallback) C.lowerExprCallback(idxNode);
+    auto idxItems = collect_sequence_items(idxNode);
+    const long long rank = buchar_view_rank(objSemTy);
+    if (static_cast<long long>(idxItems.size()) != rank) return;
+    std::vector<ValueId> idx;
+    idx.reserve(idxItems.size());
+    for (const auto* item : idxItems) {
+      auto iit = C.val.find(item);
+      if (iit == C.val.end() || iit->second == kNoValue) return;
+      idx.push_back(iit->second);
+    }
+    ValueId elemAddr = buchar_view_elem_addr(C, objSemTy, viewAddr, idx);
+    C.addr[&node] = elemAddr;
+    if (is_inline_aggregate_elem(elemSemTy))
+      C.val[&node] = elemAddr;
+    else
+      C.val[&node] = C.B.load_ty(elemBir, elemAddr);
+    return;
+  }
+
   // DynArray subscript: index through the runtime addrK helper (row-major,
   // bounds-checked), exposing the element address (LHS) and its loaded value.
-  if (objSemTy && (objSemTy->kind == ::bucle::sem::TypeKind::DynArray
-                   || objSemTy->kind == ::bucle::sem::TypeKind::View)
+  if (objSemTy && objSemTy->kind == ::bucle::sem::TypeKind::DynArray
       && !objSemTy->params.empty()) {
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();

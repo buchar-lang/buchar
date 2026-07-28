@@ -1,0 +1,4 @@
+# BUCHAR/5-23: one specifier per SOURCE axis is required.
+var t: dynarray[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
+var v: view[int, 4] = view[int, 1](t);
+print(0);

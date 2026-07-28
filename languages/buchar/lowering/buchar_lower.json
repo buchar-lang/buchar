@@ -95,6 +95,10 @@
       "kind": "expr"
     },
     {
+      "name": "buchar_lower_view_construct",
+      "kind": "expr"
+    },
+    {
       "name": "buchar_lower_tuple_unpack",
       "kind": "stmt"
     },
@@ -725,6 +729,17 @@
       "steps": [
         {
           "op": "buchar_lower_dynarray_construct",
+          "args": {
+            "argumentsField": "ARGS"
+          }
+        }
+      ]
+    },
+    "ViewConstructorASTNode": {
+      "mode": "expr",
+      "steps": [
+        {
+          "op": "buchar_lower_view_construct",
           "args": {
             "argumentsField": "ARGS"
           }

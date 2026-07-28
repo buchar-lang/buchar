@@ -1,0 +1,11 @@
+# BUCHAR/5-23: foreach must walk a view through its stride vector, not as a
+# flat contiguous run — this column view skips 4 elements per step.
+var t: dynarray[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
+var col: view[int, 3] = view[int, .., 1](t);
+for x in col:
+    print(x);
+::
+var block: view[int, 2, 2] = view[int, 1..2, 2..3](t);
+for y in block:
+    print(y);
+::

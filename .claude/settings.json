@@ -25,7 +25,8 @@
       "Bash(sort -t t -k2 -n)",
       "Bash(./out/build/clang-release-dev-win/bin/Release/buchar.exe compile *)",
       "Bash(python tests/harness/python/test.py bubas frontend)",
-      "Bash(cmake --preset \"clang-cl-release \\(buchar/dev\\)\")"
+      "Bash(cmake --preset \"clang-cl-release \\(buchar/dev\\)\")",
+      "Bash(./out/build/clang-release-dev-win/bin/Release/bucle.exe gen *)"
     ],
     "deny": [
       "Bash(git push *)",

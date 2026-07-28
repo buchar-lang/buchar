@@ -179,6 +179,93 @@
         }
     ;
 
+// ── BUCHAR/5-23: view slice specifiers ───────────────────────────────────────
+// One <slice_spec> per source axis, comma-separated, inside view[T, …](src).
+// Five forms, distinguished by `is_range` plus which bounds are present:
+//
+//   <a>          is_range=false, LOWER      → fix index a (drops the axis)
+//   <a> '..' <b> is_range=true,  LOWER+UPPER→ crop both ends
+//   <a> '..'     is_range=true,  LOWER      → crop at the start
+//   '..' <b>     is_range=true,  UPPER      → crop at the end
+//   '..'         is_range=true,  neither    → whole axis
+//
+// Bounds are **closed** (DG-5-W): `a..b` includes b, matching the mathematical
+// range in <sym_int_op>, the only other '..' in BUCHAR.
+//
+// LL(1): the two <slice_spec> alternatives start with '..' and FIRST(<expr>),
+// which are disjoint ('..' is not an expression operator). Both optional tails
+// are followed only by ',' or ']', neither of which is in FIRST(<expr>).
+// `<expr> '..' <expr>` is already proven here by <sym_int_op>.
+
+<slice_spec_list> =
+    <slice_spec> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <slice_spec> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ;
+
+<slice_spec> =
+    '..' : {
+            CREATE RA SliceSpecASTNode;
+            SETA is_range 'true';
+            PUSH RA
+        }
+    <slice_upper_opt>
+    ,
+    <expr> : {
+            POP RA;                    // RA = lower bound / fixed index
+            CREATE RB SliceSpecASTNode;
+            SETB is_range 'false';
+            SETNODEB LOWER RA;
+            PUSH RB
+        }
+    <slice_dotdot_opt>
+    ;
+
+// Seen a lower bound; an optional '..' promotes the spec to a range.
+<slice_dotdot_opt> =
+    '..' : {
+            POP RA;
+            SETA is_range 'true';
+            PUSH RA
+        }
+    <slice_upper_opt>
+    ,
+    empty : {
+        }
+    ;
+
+// Optional upper bound after '..'. Shared by both range entries: `is_range` is
+// already set, so only UPPER is wired here.
+<slice_upper_opt> =
+    <expr> : {
+            POP RA;                    // RA = upper bound
+            POP RB;                    // RB = SliceSpecASTNode
+            SETNODEB UPPER RA;
+            PUSH RB
+        }
+    ,
+    empty : {
+        }
+    ;
+
 // Comma-separated expression sequence used by array literals and subscript
 // indices. The result is a SequenceItemASTNode chain.
 <expr_sequence> =
@@ -359,6 +446,25 @@
             POP RA;
             CREATE RB SetConstructorASTNode;
             SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    <ctor_call_opt>
+    ,
+    // BUCHAR/5-23: view[T, s1, …, sM](src) — non-owning strided slice of an
+    // `array`/`dynarray`. One spec per *source* axis (M == rank(src)); a fixed
+    // index drops its axis (rank reduction), a range crops it (slicing).
+    // At least one spec is required, so no ']' fork is needed here — bare
+    // view[T] is only reachable through <type_expr>, where sem rejects it.
+    'view' '[' <type_expr> ',' : {
+            POP RA;                    // RA = element type
+            CREATE RB ViewConstructorASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    <slice_spec_list> ']' : {
+            POP RA;                    // RA = SliceSpecASTNode chain head
+            POP RB;                    // RB = ViewConstructorASTNode
+            SETNODEB SPECS RA;
             PUSH RB
         }
     <ctor_call_opt>

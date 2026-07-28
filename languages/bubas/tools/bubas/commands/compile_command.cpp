@@ -30,8 +30,6 @@ public:
       ("print-sem",    "Print semantic tables",             cxxopts::value<bool>()->default_value("false"))
       ("verify-bir",   "Verify BIR",                        cxxopts::value<bool>()->default_value("true"))
       ("verify-llvm",  "Verify LLVM",                       cxxopts::value<bool>()->default_value("true"))
-      ("heaptrc",      "Heap-balance leak check at exit (diagnostic; -gh analogue)", cxxopts::value<bool>()->default_value("false"))
-      ("heaptrc-trace","Leak backtraces at exit (diagnostic Tier B; implies --heaptrc)", cxxopts::value<bool>()->default_value("false"))
       ("verbosity",    "Verbosity 0..2",                    cxxopts::value<int>()->default_value("0"))
       ("files",        "Input program files",               cxxopts::value<std::vector<std::string>>())
       ("h,help",       "Show help");
@@ -77,9 +75,6 @@ public:
     o.print_bir       = false;
     o.verify_bir      = res["verify-bir"].as<bool>();
     o.verify_llvm     = res["verify-llvm"].as<bool>();
-    o.heaptrc         = res["heaptrc"].as<bool>();
-    o.heaptrc_trace   = res["heaptrc-trace"].as<bool>();
-    if (o.heaptrc_trace) o.heaptrc = true;
     o.log_lexer_engine = false;
     o.log_ast_engine   = false;
     o.verbosity        = res["verbosity"].as<int>();

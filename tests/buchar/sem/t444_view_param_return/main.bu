@@ -1,0 +1,18 @@
+# BUCHAR/5-23: a view is a plain value descriptor, so it passes and returns by
+# value. No ARC traffic: a view never owns its storage.
+def total(v: view[int, 3]) -> int:
+    var s: int = 0;
+    for x in v:
+        s = s + x;
+    ::
+    return s;
+::
+
+def first_row(t: dynarray[int, 2, 3]) -> view[int, 3]:
+    return view[int, 0, ..](t);
+::
+
+var t: dynarray[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+print(total(view[int, 1, ..](t)));
+var r: view[int, 3] = first_row(t);
+print(r[2]);

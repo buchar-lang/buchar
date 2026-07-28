@@ -275,8 +275,8 @@ void StaticArrayTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::Fiel
 
 }
 
-ViewTypeASTNode::ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE)
-    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)) {}
+ViewTypeASTNode::ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), DIMS(std::move(DIMS)) {}
 
 void ViewTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
     _fields.push_back({
@@ -289,6 +289,139 @@ void ViewTypeASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescri
         },
         [](void* obj, void*& out) {
             auto& fieldPtr = static_cast<ViewTypeASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "DIMS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ViewTypeASTNode*>(obj)->DIMS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ViewTypeASTNode*>(obj)->DIMS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+SliceSpecASTNode::SliceSpecASTNode(const std::string& is_range, std::unique_ptr<::bucle::ast::BaseASTNode> LOWER, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER)
+    : is_range(is_range), LOWER(std::move(LOWER)), UPPER(std::move(UPPER)) {}
+
+void SliceSpecASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "is_range",
+        [](void* obj, const std::string& txt) {
+            static_cast<SliceSpecASTNode*>(obj)->is_range = txt;
+        },
+        [](void* obj, std::string& out) -> bool {
+            out = static_cast<SliceSpecASTNode*>(obj)->is_range;
+            return true;
+        },
+        [](void* obj, void* vptr) {
+            static_cast<SliceSpecASTNode*>(obj)->is_range = *static_cast<std::string*>(vptr);
+        },
+        [](void* obj, void*& vptr) -> bool {
+            vptr = &static_cast<SliceSpecASTNode*>(obj)->is_range;
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Scalar;
+
+    _fields.push_back({
+        "LOWER",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SliceSpecASTNode*>(obj)->LOWER;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SliceSpecASTNode*>(obj)->LOWER;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "UPPER",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<SliceSpecASTNode*>(obj)->UPPER;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<SliceSpecASTNode*>(obj)->UPPER;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+}
+
+ViewConstructorASTNode::ViewConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> SPECS, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS)
+    : ELEMENT_TYPE(std::move(ELEMENT_TYPE)), SPECS(std::move(SPECS)), ARGS(std::move(ARGS)) {}
+
+void ViewConstructorASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields) {
+    _fields.push_back({
+        "ELEMENT_TYPE",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->ELEMENT_TYPE;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "SPECS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->SPECS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->SPECS;
+            if (!fieldPtr) return false;
+            out = fieldPtr.get();
+            return true;
+        }
+    });
+    _fields.back().role = ::bucle::ast::FieldRole::Child;
+
+    _fields.push_back({
+        "ARGS",
+        {}, {},
+        [](void* obj, void* ValuePtr) {
+            auto& incoming = *static_cast<std::unique_ptr<::bucle::ast::BaseASTNode>*>(ValuePtr);
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->ARGS;
+            fieldPtr = std::move(incoming);
+        },
+        [](void* obj, void*& out) {
+            auto& fieldPtr = static_cast<ViewConstructorASTNode*>(obj)->ARGS;
             if (!fieldPtr) return false;
             out = fieldPtr.get();
             return true;
@@ -419,6 +552,8 @@ void registerTypeNodes(::bucle::ast::LangRegistrar* reg) {
     reg->add<DynArrayTypeASTNode>("DynArrayTypeASTNode");
     reg->add<StaticArrayTypeASTNode>("StaticArrayTypeASTNode");
     reg->add<ViewTypeASTNode>("ViewTypeASTNode");
+    reg->add<SliceSpecASTNode>("SliceSpecASTNode");
+    reg->add<ViewConstructorASTNode>("ViewConstructorASTNode");
     reg->add<RefTypeASTNode>("RefTypeASTNode");
     reg->add<ListTypeASTNode>("ListTypeASTNode");
     reg->add<SetTypeASTNode>("SetTypeASTNode");

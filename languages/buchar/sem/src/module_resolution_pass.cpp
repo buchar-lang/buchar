@@ -246,8 +246,19 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
     return e ? ::bucle::sem::helpers::ensureHashSetType(sem, e) : nullptr;
   }
   if (node_is(*typeNode, "ViewTypeASTNode")) {
+    // BUCHAR/5-23: a view carries a rank exactly as a dynarray does, so the DIMS
+    // must materialize too — a rank-less view type would mis-shape the cross-module
+    // descriptor. Bare `view[T]` is rejected here as it is in the in-file resolver.
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
-    return e ? ::bucle::sem::helpers::ensureViewType(sem, e) : nullptr;
+    if (!e) return nullptr;
+    std::vector<long long> dims;
+    for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
+      long long d = 0;
+      if (!read_int_literal(get_child(*c, "ITEM"), d) || d < 0) return nullptr;
+      dims.push_back(d);
+    }
+    if (dims.empty()) return nullptr;
+    return ::bucle::sem::helpers::ensureViewType(sem, e, dims);
   }
 
   if (node_is(*typeNode, "DynArrayTypeASTNode") ||

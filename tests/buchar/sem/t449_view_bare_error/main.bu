@@ -1,0 +1,4 @@
+# BUCHAR/5-23: bare `view[T]` carries no rank, exactly like bare
+# `array[T]`/`dynarray[T]`.
+var v: view[int];
+print(0);

@@ -1,0 +1,5 @@
+# BUCHAR/5-23 (DG-5-U): only `array` and `dynarray` are dense strided sources.
+# A list is an index-mapping iterable and belongs to `selection` (5-21).
+var l: list[int] = list[int](1, 2, 3);
+var v: view[int, 2] = view[int, 0..1](l);
+print(0);

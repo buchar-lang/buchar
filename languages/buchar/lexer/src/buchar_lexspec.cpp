@@ -305,6 +305,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_DOT_DOT; d.name="TOK_DOT_DOT"; d.spelling="..";
+		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_SLASH_SLASH; d.name="TOK_SLASH_SLASH"; d.spelling="//";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
@@ -330,10 +334,6 @@ namespace bucle::langs::buchar::lexer {
 	}
 	{
 		::bucle::lex::TerminalDef d; d.id=TK_AT_D; d.name="TOK_AT_D"; d.spelling="@d";
-		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
-	}
-	{
-		::bucle::lex::TerminalDef d; d.id=TK_DOT_DOT; d.name="TOK_DOT_DOT"; d.spelling="..";
 		d.caseSensitive=true; d.isKeyword=false; spec.terminals.push_back(d);
 	}
 	{

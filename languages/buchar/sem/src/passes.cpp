@@ -513,6 +513,10 @@ static bool buchar_resolve_types_process(
   if (nmatch(node, "ViewTypeASTNode")) {
       hook_buchar_resolve_view_type(_s);
   }
+  // rule: view_ctor_resolve
+  if (nmatch(node, "ViewConstructorASTNode")) {
+      hook_buchar_resolve_view_ctor(_s);
+  }
   // rule: ref_type_resolve
   if (nmatch(node, "RefTypeASTNode")) {
       hook_buchar_resolve_ref_type(_s);

@@ -214,6 +214,53 @@
         }
     ;
 
+// Fork after element type inside view[T ...] — mirrors <dynarray_size_opt>:
+//   ']'          → ViewTypeASTNode with no DIMS (bare view[T]; semantic analysis
+//                  rejects it, exactly like bare array[T]/dynarray[T])
+//   ',' n1,… ']' → ViewTypeASTNode { ELEMENT_TYPE, DIMS }
+// The n1…nN are the *result* extents; rank N = their count is the type's fixed
+// rank. Per DG-5-V the extents are decorative (rank-only compatibility) — they
+// carry a constant-mismatch diagnostic only. The slice-spec syntax with '..'
+// belongs to the constructor form in <primary_expr>, never to a type annotation.
+<view_size_opt> =
+    ']' : {
+            POP RA;
+            CREATE RB ViewTypeASTNode;
+            SETNODEB ELEMENT_TYPE RA;
+            PUSH RB
+        }
+    ,
+    ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            PUSH RB;
+            DUP
+        }
+    [ ',' <primary_expr> : {
+            POP RA;
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;
+            POP RD;
+            SETNODEC NEXT RB;
+            PUSH RD;
+            PUSH RB
+        }
+    ]*
+    : {
+            POP RB;
+        }
+    ']' : {
+            POP RA;
+            POP RC;
+            CREATE RD ViewTypeASTNode;
+            SETNODED ELEMENT_TYPE RC;
+            SETNODED DIMS RA;
+            PUSH RD
+        }
+    ;
+
 // SYNERR-4b: `predict!` makes this a mandatory predictive fork. A type is always
 // required wherever <type_expr> appears, so a lookahead matching no alternative is a
 // hard, localized "expected one of {…}" error (not a soft backtrack). The branches'
@@ -332,12 +379,11 @@
     // bare dynarray[T] parses but is a semantic error (like bare array[T]).
     'dynarray' '[' <type_expr> <dynarray_size_opt>
     ,
-    'view' '[' <type_expr> ']' : {
-            POP RA;
-            CREATE RB ViewTypeASTNode;
-            SETNODEB ELEMENT_TYPE RA;
-            PUSH RB
-        }
+    // view[T, n1, …, nN] → non-owning rank-N strided slice (BUCHAR/5-23).
+    // Rank = extent count, mirroring array/dynarray sizes-in-type (DG-5-G).
+    // Extents are NOT type identity (rank-only compatibility, DG-5-V/DG-5-P);
+    // bare view[T] parses but is a semantic error, like array[T]/dynarray[T].
+    'view' '[' <type_expr> <view_size_opt>
     ,
     // BUCHAR/1-1: ref[T] — a typed, non-null, non-owning, writable reference to
     // one existing mutable storage location of type T.

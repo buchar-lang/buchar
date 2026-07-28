@@ -193,12 +193,22 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
       // Non-owning writable reference: a pointer to the referent's storage.
       return C.B.typePtr(ty->params.empty() ? C.B.typeI8()
                                             : bir_type(C, ty->params[0]));
-    case ::bucle::sem::TypeKind::View:
-      // Non-owning slice value: { T* data, i64 len }.
-      return C.B.typeStruct("view",
+    case ::bucle::sem::TypeKind::View: {
+      // Non-owning rank-N strided slice descriptor:
+      //   { T* data, [N x i64] shape, [N x i64] stride }
+      // Strides are counted in elements. A sliced or rank-reduced view is not
+      // contiguous, so an explicit stride vector is required — the DynArray
+      // runtime deliberately stores none and recomputes row-major strides from
+      // its shape, which is only valid for a whole array.
+      // Must stay identical to the BUCHAR `sem_to_bir` View arm.
+      const long long rank = ty->dynArrayRank > 0 ? ty->dynArrayRank : 1;
+      ::bucle::bir::Type* axisTy =
+          C.B.typeArray(C.B.typeI64(), static_cast<std::uint32_t>(rank));
+      return C.B.typeStruct("view" + std::to_string(rank),
           { C.B.typePtr(ty->params.empty() ? C.B.typeI8()
                                            : bir_type(C, ty->params[0])),
-            C.B.typeI64() });
+            axisTy, axisTy });
+    }
     case ::bucle::sem::TypeKind::Tuple: {
       std::vector<Type*> elemBirTypes;
       elemBirTypes.reserve(ty->params.size());

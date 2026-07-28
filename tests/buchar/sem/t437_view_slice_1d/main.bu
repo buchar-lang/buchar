@@ -1,0 +1,7 @@
+# BUCHAR/5-23: crop a rank-1 dynarray from both ends. Bounds are CLOSED
+# (DG-5-W), so 1..3 keeps indices 1, 2 and 3.
+var d: dynarray[int, 5] = [10, 20, 30, 40, 50];
+var v: view[int, 3] = view[int, 1..3](d);
+print(v[0]);
+print(v[1]);
+print(v[2]);

@@ -151,6 +151,13 @@ void impl_buchar_lower_dynarray_construct(
     const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/5-23: `view[T, s1…sM](src)` — build a non-owning rank-N strided
+// descriptor over an array/dynarray's storage. Allocates no elements.
+void impl_buchar_lower_view_construct(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // Tuple unpack assignment/declaration: extract struct fields into target slots.
 void impl_buchar_lower_tuple_unpack(
     Context& C,

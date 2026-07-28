@@ -2192,6 +2192,28 @@
           ]
         },
         {
+          "name": "view_ctor_resolve",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ViewConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_resolve_view_ctor"
+              }
+            }
+          ]
+        },
+        {
           "name": "ref_type_resolve",
           "control": "continue",
           "match": {

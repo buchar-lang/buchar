@@ -1,0 +1,9 @@
+# BUCHAR/5-23: two fixed indices out of three (rank 3 -> rank 1).
+var c: dynarray[int, 2, 2, 3] = [[[0, 1, 2], [3, 4, 5]], [[6, 7, 8], [9, 10, 11]]];
+var line: view[int, 3] = view[int, 1, 0, ..](c);
+print(line[0]);
+print(line[1]);
+print(line[2]);
+var pillar: view[int, 2] = view[int, .., 1, 2](c);
+print(pillar[0]);
+print(pillar[1]);

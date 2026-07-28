@@ -254,7 +254,24 @@
         {
           "name": "ViewTypeASTNode",
           "fields": [
-            { "name": "ELEMENT_TYPE", "kind": "child" }
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "DIMS",         "kind": "child" }
+          ]
+        },
+        {
+          "name": "SliceSpecASTNode",
+          "fields": [
+            { "name": "is_range", "kind": "scalar", "type": "string" },
+            { "name": "LOWER",    "kind": "child" },
+            { "name": "UPPER",    "kind": "child" }
+          ]
+        },
+        {
+          "name": "ViewConstructorASTNode",
+          "fields": [
+            { "name": "ELEMENT_TYPE", "kind": "child" },
+            { "name": "SPECS",        "kind": "child" },
+            { "name": "ARGS",         "kind": "child" }
           ]
         },
         {

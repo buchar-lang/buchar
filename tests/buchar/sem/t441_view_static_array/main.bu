@@ -1,0 +1,8 @@
+# BUCHAR/5-23: a static `array` is a legal slice source too (DG-5-U).
+var s: array[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+var r: view[int, 3] = view[int, 1, ..](s);
+print(r[0]);
+print(r[2]);
+var c: view[int, 2] = view[int, .., 0](s);
+print(c[0]);
+print(c[1]);

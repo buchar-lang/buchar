@@ -218,8 +218,13 @@ Type* ensureListType(Context& sem, const Type* elementType);
 // HashSet<elem> — BUCHAR `set[T]` (ARC hash set). params[0] = element type.
 Type* ensureHashSetType(Context& sem, const Type* elementType);
 
-// View<elem> — non-owning rank-1 slice. params[0] = element type.
-Type* ensureViewType(Context& sem, const Type* elementType);
+// View<elem>[dims] — non-owning rank-N strided slice, rank = dims.size().
+// params[0] = element type. Like DynArray, the extents are runtime state and not
+// part of assignment compatibility (rank-only); a negative extent marks an axis
+// whose extent is not a compile-time constant.
+Type* ensureViewType(Context& sem,
+                     const Type* elementType,
+                     const std::vector<long long>& dims);
 
 // DynArray<elem>[dims] — heap N-D array, rank = dims.size(). params[0] = element.
 Type* ensureDynArrayType(Context& sem,

@@ -678,7 +678,10 @@ Features exercised:
 - Matrix / Vector types and sparse linear algebra — milestone 2.
 - Multiple dispatch / typed overloads — milestone 2.
 - Constrained numeric types (`type PositiveInt = int where value > 0;`) — milestone 3.
-- Array slicing, views, and explicit copy/view semantics — milestone 2.
+- Non-owning strided views (`view[T, n1…nN]`, slicing + rank reduction over
+  `array`/`dynarray`) are implemented — see BUCHAR-5/5-23 in `docs/done.md`
+  and the AI guide. Lifetime is deliberately unchecked (DG-5-S). Explicit
+  copy/view semantics for the remaining collection kinds — milestone 2.
 - `@series`, `@int` (integration) — milestone 2.
 - Complex numbers — deferred; assess need after milestone 1.
 - Tensor types — deferred.

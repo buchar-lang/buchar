@@ -134,12 +134,46 @@ public:
 
 class ViewTypeASTNode : public ::bucle::ast::ReflectableASTNode<ViewTypeASTNode> {
     std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> DIMS;
 public:
-    ViewTypeASTNode() : ELEMENT_TYPE(nullptr) {}
-    explicit ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE);
+    ViewTypeASTNode() : ELEMENT_TYPE(nullptr), DIMS(nullptr) {}
+    ViewTypeASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> DIMS);
     static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
 
     const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_DIMS() const noexcept { return DIMS.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class SliceSpecASTNode : public ::bucle::ast::ReflectableASTNode<SliceSpecASTNode> {
+    std::string is_range;
+    std::unique_ptr<::bucle::ast::BaseASTNode> LOWER;
+    std::unique_ptr<::bucle::ast::BaseASTNode> UPPER;
+public:
+    SliceSpecASTNode() : is_range(""), LOWER(nullptr), UPPER(nullptr) {}
+    SliceSpecASTNode(const std::string& is_range, std::unique_ptr<::bucle::ast::BaseASTNode> LOWER, std::unique_ptr<::bucle::ast::BaseASTNode> UPPER);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const std::string& get_is_range() const noexcept { return is_range; }
+    const ::bucle::ast::BaseASTNode* get_LOWER() const noexcept { return LOWER.get(); }
+    const ::bucle::ast::BaseASTNode* get_UPPER() const noexcept { return UPPER.get(); }
+
+    BUCHAR_ACCEPT()
+};
+
+class ViewConstructorASTNode : public ::bucle::ast::ReflectableASTNode<ViewConstructorASTNode> {
+    std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE;
+    std::unique_ptr<::bucle::ast::BaseASTNode> SPECS;
+    std::unique_ptr<::bucle::ast::BaseASTNode> ARGS;
+public:
+    ViewConstructorASTNode() : ELEMENT_TYPE(nullptr), SPECS(nullptr), ARGS(nullptr) {}
+    ViewConstructorASTNode(std::unique_ptr<::bucle::ast::BaseASTNode> ELEMENT_TYPE, std::unique_ptr<::bucle::ast::BaseASTNode> SPECS, std::unique_ptr<::bucle::ast::BaseASTNode> ARGS);
+    static void initFieldDescriptors(std::vector<::bucle::ast::FieldDescriptor>& _fields);
+
+    const ::bucle::ast::BaseASTNode* get_ELEMENT_TYPE() const noexcept { return ELEMENT_TYPE.get(); }
+    const ::bucle::ast::BaseASTNode* get_SPECS() const noexcept { return SPECS.get(); }
+    const ::bucle::ast::BaseASTNode* get_ARGS() const noexcept { return ARGS.get(); }
 
     BUCHAR_ACCEPT()
 };

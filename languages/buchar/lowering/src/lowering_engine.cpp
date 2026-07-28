@@ -116,6 +116,7 @@ public:
     if (node_type_matches(node,"RefExprASTNode")) { exec_RefExprASTNode(node); return; }
     if (node_type_matches(node,"SetConstructorASTNode")) { exec_SetConstructorASTNode(node); return; }
     if (node_type_matches(node,"StaticArrayTypeASTNode")) { exec_StaticArrayTypeASTNode(node); return; }
+    if (node_type_matches(node,"ViewConstructorASTNode")) { exec_ViewConstructorASTNode(node); return; }
     if (node_type_matches(node,"SubscriptASTNode")) { exec_SubscriptASTNode(node); return; }
     if (node_type_matches(node,"TupleTypeASTNode")) { exec_TupleTypeASTNode(node); return; }
     if (node_type_matches(node,"UnaryOpASTNode")) { exec_UnaryOpASTNode(node); return; }
@@ -352,6 +353,10 @@ public:
 
   void exec_StaticArrayTypeASTNode(const ::bucle::ast::BaseASTNode& node) {
     ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_noop(C_, node);
+  }
+
+  void exec_ViewConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {
+    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_view_construct(C_, node, "ARGS");
   }
 
   void exec_StmtItemASTNode(const ::bucle::ast::BaseASTNode& node) {

@@ -1,0 +1,5 @@
+# BUCHAR/5-23: fixing every axis would give rank 0 — plain subscripting is the
+# spelling for reading one element.
+var t: dynarray[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
+var v: view[int, 1] = view[int, 1, 2](t);
+print(0);

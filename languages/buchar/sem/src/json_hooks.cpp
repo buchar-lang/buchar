@@ -46,6 +46,7 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
+static bool buchar_is_integer_type(const ::bucle::sem::Type* t);
 // BUCHAR/TUPLELITERALTYPING: thread a declared tuple type into a positional
 // tuple literal used as an initializer / assignment RHS / return value. Returns
 // true when it fully owns the check (value is a tuple literal against a declared
@@ -1819,7 +1820,18 @@ static bool buchar_types_compatible(
     // (possibly runtime) extents. This intentionally bypasses the extent-bearing
     // `name` comparison below (which a static `array` still uses for full extent
     // equality).
-    if (expected->kind == ::bucle::sem::TypeKind::DynArray) {
+    // View: rank-only compatibility for the same reason (5-23, DG-5-V). A slice's
+    // real extents come from the source's runtime shape, so the extents written in
+    // a `view[T, n1…nN]` annotation are decorative — only rank and element type
+    // participate. A constant/constant disagreement is reported as a diagnostic at
+    // the constructor, never by making the two spellings different types.
+    // The kind equality guard is load-bearing: both kinds now carry
+    // `dynArrayRank`, so without it a `view[T, 2]` and a `dynarray[T, 2]` of the
+    // same element type would compare equal. Before 5-23 a View fell through to
+    // the name comparison below, which separated them incidentally.
+    if (expected->kind == ::bucle::sem::TypeKind::DynArray
+        || expected->kind == ::bucle::sem::TypeKind::View) {
+        if (expected->kind != actual->kind) return false;
         if (expected->dynArrayRank != actual->dynArrayRank) return false;
         const ::bucle::sem::Type* e =
             expected->params.empty() ? nullptr : expected->params[0];
@@ -2390,16 +2402,33 @@ static const ::bucle::sem::Type* ensureDynArrayType(
     return t;
 }
 
+// Find or create the canonical View type for (elementType, extents). BUCHAR/5-23:
+// a view is a non-owning rank-N *strided* slice, so it carries a rank exactly as
+// a DynArray does. `dynArrayRank` is reused for the view's rank — `kind`
+// discriminates, so no DynArray path can match a View. Per DG-5-V the extents are
+// decorative: compatibility is rank-only (see buchar_types_compatible), and a
+// sliced view's real extents are runtime state. kDynExtentRuntime marks an axis
+// whose extent is not a compile-time constant.
 static const ::bucle::sem::Type* ensureViewType(
-    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy) {
+    ::bucle::sem::Context& sem, const ::bucle::sem::Type* elemTy,
+    const std::vector<long long>& dims) {
+    const long long rank = static_cast<long long>(dims.size());
     for (const auto& t : sem.types) {
         if (t && t->kind == ::bucle::sem::TypeKind::View
-            && !t->params.empty() && t->params[0] == elemTy)
+            && !t->params.empty() && t->params[0] == elemTy
+            && t->dynArrayRank == rank && t->arrayDims == dims)
             return t.get();
     }
-    auto* t = sem.createType(::bucle::sem::TypeKind::View,
-                             "view<" + elemTy->name + ">");
+    std::string name = "view<" + elemTy->name + ">[";
+    for (std::size_t i = 0; i < dims.size(); ++i) {
+        if (i) name += ",";
+        name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
+    }
+    name += "]";
+    auto* t = sem.createType(::bucle::sem::TypeKind::View, name);
     t->params.push_back(elemTy);
+    t->arrayDims = dims;
+    t->dynArrayRank = rank;
     return t;
 }
 
@@ -2498,12 +2527,230 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = ensureDynArrayType(s.sem, elemTy, dims);
 }
 
-// Resolve `view[T]` non-owning slice type.
+// Read a DIMS sequence into an extent vector, folding compile-time constants and
+// marking the rest kDynExtentRuntime. `what` names the construct in diagnostics.
+static std::vector<long long> buchar_read_extent_list(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* dimsNode,
+    const char* what) {
+    std::vector<long long> dims;
+    for (const ::bucle::ast::BaseASTNode* cur = dimsNode; cur; ) {
+        const ::bucle::ast::BaseASTNode* itemNode = nullptr;
+        cur->getField("ITEM", itemNode);
+        if (itemNode) {
+            long long sz = 0;
+            if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
+                if (sz < 0) {
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        std::string(what) + " dimension must be non-negative");
+                    sz = 0;
+                }
+                dims.push_back(sz);
+            } else {
+                const ::bucle::sem::Type* dimTy = nullptr;
+                auto it = s.sem.resolvedType.find(itemNode);
+                if (it != s.sem.resolvedType.end()) dimTy = it->second;
+                if (dimTy
+                    && dimTy->kind != ::bucle::sem::TypeKind::Integer
+                    && dimTy->kind != ::bucle::sem::TypeKind::Longword) {
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, itemNode,
+                        std::string(what) + " dimension must be an integer expression");
+                }
+                dims.push_back(kDynExtentRuntime);
+            }
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    return dims;
+}
+
+// Resolve `view[T, n1, …, nN]` — a non-owning rank-N strided slice (BUCHAR/5-23).
+// Rank is the extent count; bare `view[T]` is an SG1 error exactly like bare
+// `array[T]`/`dynarray[T]`. The extents are decorative (DG-5-V): compatibility is
+// rank-only, and they exist to document intent and to feed the constant-mismatch
+// diagnostic raised at a view constructor.
 void hook_buchar_resolve_view_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const ::bucle::sem::Type* elemTy = dynArrayElementType(s);
     buchar_reject_reference_placement(s, elemTy, s.currentNode, "a view element");
-    s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy);
+
+    const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
+    s.currentNode->getField("DIMS", dimsNode);
+    std::vector<long long> dims = buchar_read_extent_list(s, dimsNode, "view");
+
+    if (dims.empty()) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "bare 'view[T]' requires at least one dimension — write "
+            "'view[T, n1, ...]' for a rank-N slice; the rank must match the "
+            "number of axes the slice keeps");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy, dims);
+}
+
+// Rank of a sliceable source, or 0 when the type cannot be sliced. Only the two
+// dense row-major kinds qualify (DG-5-U): `list`/`set`/future `sparsearray` are
+// index-mapping iterables and belong to `selection[…]` (5-21), not to a strided
+// view.
+static long long buchar_sliceable_rank(const ::bucle::sem::Type* t) {
+    if (!t || t->params.empty()) return 0;
+    if (t->kind == ::bucle::sem::TypeKind::StaticArray)
+        return static_cast<long long>(t->arrayDims.size());
+    if (t->kind == ::bucle::sem::TypeKind::DynArray)
+        return t->dynArrayRank;
+    return 0;
+}
+
+// Resolve `view[T, s1, …, sM](src)` — construct a non-owning strided slice
+// (BUCHAR/5-23). One spec per *source* axis; a fixed spec drops its axis (rank
+// reduction), a range spec crops it (slicing). Result rank = M − (#fixed).
+void hook_buchar_resolve_view_ctor(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::sem::Type* errTy =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+
+    const ::bucle::ast::BaseASTNode* elemNode = nullptr;
+    s.currentNode->getField("ELEMENT_TYPE", elemNode);
+    const ::bucle::sem::Type* elemTy = nullptr;
+    if (elemNode) {
+        auto it = s.sem.resolvedType.find(elemNode);
+        if (it != s.sem.resolvedType.end()) elemTy = it->second;
+    }
+    if (!elemTy) elemTy = errTy;
+    buchar_reject_reference_placement(s, elemTy, s.currentNode, "a view element");
+
+    // Source: exactly one argument.
+    const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+    s.currentNode->getField("ARGS", argsHead);
+    const ::bucle::ast::BaseASTNode* srcNode = nullptr;
+    long long argCount = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) { if (!srcNode) srcNode = valNode; ++argCount; }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (argCount != 1) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "a view constructor takes exactly one source collection, e.g. "
+            "'view[int, .., 0](tab)' — but got " + std::to_string(argCount)
+            + " argument(s)");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    const ::bucle::sem::Type* srcTy = nullptr;
+    {
+        auto it = s.sem.resolvedType.find(srcNode);
+        if (it != s.sem.resolvedType.end()) srcTy = it->second;
+        if (!srcTy) {
+            auto sit = s.sem.resolvedSymbol.find(srcNode);
+            if (sit != s.sem.resolvedSymbol.end() && sit->second)
+                srcTy = sit->second->declaredType;
+        }
+    }
+    const long long srcRank = buchar_sliceable_rank(srcTy);
+    if (srcRank <= 0) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, srcNode ? srcNode : s.currentNode,
+            "a view can only slice an 'array' or a 'dynarray'"
+            + std::string(srcTy ? " (got '" + srcTy->name + "')" : "")
+            + " — a list, set or sparse collection has no dense strided layout");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    // Element type must match the source's.
+    const ::bucle::sem::Type* srcElem =
+        srcTy->params.empty() ? nullptr : srcTy->params[0];
+    if (elemTy != errTy && srcElem && !buchar_types_compatible(elemTy, srcElem)) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "view element type '" + elemTy->name + "' does not match the source's '"
+            + srcElem->name + "'");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    // Walk the spec list: count axes, validate bounds, derive the result extents.
+    const ::bucle::ast::BaseASTNode* specsHead = nullptr;
+    s.currentNode->getField("SPECS", specsHead);
+    std::vector<long long> resultDims;
+    long long specCount = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = specsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* spec = nullptr;
+        cur->getField("ITEM", spec);
+        if (spec) {
+            const long long axis = specCount;
+            ++specCount;
+            std::string isRange;
+            spec->getFieldStr("is_range", isRange);
+            const ::bucle::ast::BaseASTNode* lo = nullptr;
+            const ::bucle::ast::BaseASTNode* hi = nullptr;
+            spec->getField("LOWER", lo);
+            spec->getField("UPPER", hi);
+
+            for (const ::bucle::ast::BaseASTNode* b : {lo, hi}) {
+                if (!b) continue;
+                auto it = s.sem.resolvedType.find(b);
+                const ::bucle::sem::Type* bt =
+                    (it != s.sem.resolvedType.end()) ? it->second : nullptr;
+                if (bt && !buchar_is_integer_type(bt)
+                    && bt->kind != ::bucle::sem::TypeKind::Error)
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, b,
+                        "a view slice bound must be an integer expression");
+            }
+
+            // A fixed index drops its axis; only a range contributes an extent.
+            // NOTE: no `continue` here — this loop advances `cur` in its body, not
+            // in the for-increment, so skipping the tail would spin forever.
+            if (isRange == "true") {
+                // Extent is `upper - lower + 1` when both ends are constant and the
+                // source axis extent is known; otherwise runtime. Bounds are CLOSED
+                // (DG-5-W).
+                long long loV = 0, hiV = 0;
+                const bool loC = !lo || buchar_eval_integer_constant(lo, s.sem, loV);
+                const bool hiC = !hi || buchar_eval_integer_constant(hi, s.sem, hiV);
+                long long srcExtent = kDynExtentRuntime;
+                if (axis < static_cast<long long>(srcTy->arrayDims.size()))
+                    srcExtent = srcTy->arrayDims[static_cast<std::size_t>(axis)];
+                if (!lo) loV = 0;
+                if (!hi) hiV = (srcExtent >= 0) ? srcExtent - 1 : kDynExtentRuntime;
+                if (loC && hiC && srcExtent >= 0 && hiV >= 0) {
+                    const long long n = hiV - loV + 1;
+                    resultDims.push_back(n > 0 ? n : 0);  // b<a → empty (minor rule)
+                } else {
+                    resultDims.push_back(kDynExtentRuntime);
+                }
+            }
+        }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+
+    if (specCount != srcRank) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "a view needs exactly one specifier per source axis: '"
+            + srcTy->name + "' has rank " + std::to_string(srcRank)
+            + " but got " + std::to_string(specCount) + " specifier(s)");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+    if (resultDims.empty()) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "this view fixes every axis, so it has rank 0 — use plain subscripting "
+            "to read a single element instead");
+        s.sem.resolvedType[s.currentNode] = errTy;
+        return;
+    }
+
+    s.sem.resolvedType[s.currentNode] = ensureViewType(s.sem, elemTy, resultDims);
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
 }
 
 // ── BUCHAR/1-1: `ref[T]` first-class writable reference type ─────────────────
@@ -3725,8 +3972,11 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s) {
         case ::bucle::sem::TypeKind::DynArray:
             rank = collTy->dynArrayRank > 0 ? collTy->dynArrayRank : 1;
             break;
-        case ::bucle::sem::TypeKind::List:
         case ::bucle::sem::TypeKind::View:
+            // 5-23: indexed foreach over a rank-N view supplies N indices.
+            rank = collTy->dynArrayRank > 0 ? collTy->dynArrayRank : 1;
+            break;
+        case ::bucle::sem::TypeKind::List:
         case ::bucle::sem::TypeKind::String:
         case ::bucle::sem::TypeKind::FixedString:
             rank = 1;
@@ -3910,8 +4160,9 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         rank = objTy->dynArrayRank;
     } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::View
                && !objTy->params.empty()) {
+        // 5-23: a view is rank-N, so it takes N indices like a dynarray.
         elemTy = objTy->params[0];
-        rank = 1;
+        rank = objTy->dynArrayRank > 0 ? objTy->dynArrayRank : 1;
     } else if (objTy && objTy->kind == ::bucle::sem::TypeKind::List
                && !objTy->params.empty()) {
         // list[T] is a 1-D collection: lst[i] is a single-index element access.
@@ -6120,6 +6371,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_view_type",
         &hook_buchar_resolve_view_type);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_resolve_view_ctor",
+        &hook_buchar_resolve_view_ctor);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_ref_type",
         &hook_buchar_resolve_ref_type);

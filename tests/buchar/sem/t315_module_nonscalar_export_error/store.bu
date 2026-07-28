@@ -1,4 +1,4 @@
 module store;
 
 var backing: dynarray[int, 3] = [1, 2, 3];
-var v: view[int] = backing.view();
+var v: view[int, 3] = view[int, ..](backing);

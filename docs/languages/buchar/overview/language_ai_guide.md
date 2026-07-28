@@ -58,13 +58,17 @@ for j in range(2, 8):
 ::
 ```
 
-### For with range expression
+### For over a collection
 
 ```buchar
-for k in 1 ..< 6:
-    print(k);
+for x in values:
+    print(x);
 ::
 ```
+
+There is no `..<` range operator: numeric loops are written `range(...)`. The
+`..` token is a *closed* bound and appears only in view slice specifiers and in
+symbolic bounds such as `@int[x = a .. b]`.
 
 ### Nested loops and multidimensional index
 
@@ -284,6 +288,49 @@ Ranks must match across assignment/resize. Dimensions must be integers.
 var data: dynarray[int, 3] = [1, 2, 3];
 data = [4, 5, 6];
 ```
+
+### View — non-owning strided slice
+
+`view[T, n1, …, nN]` is a rank-N *borrowed* window onto an `array` or a
+`dynarray`. It copies nothing and owns nothing.
+
+```buchar
+var t: dynarray[int, 3, 4] = [[0, 1, 2, 3], [10, 11, 12, 13], [20, 21, 22, 23]];
+
+var row:   view[int, 4]    = view[int, 1, ..](t);       # fix axis 0 -> rank 1
+var col:   view[int, 3]    = view[int, .., 2](t);       # fix axis 1 -> rank 1
+var block: view[int, 2, 2] = view[int, 1..2, 1..2](t);  # crop both axes
+```
+
+Write one specifier per **source** axis. Result rank = specifier count minus the
+number of fixed indices:
+
+| Form | Meaning | Axis |
+| --- | --- | --- |
+| `i` | fix index `i` | dropped (rank reduction) |
+| `a..b` | crop, **`b` included** | kept |
+| `a..` | crop at the start | kept |
+| `..b` | crop at the end | kept |
+| `..` | whole axis | kept |
+
+Bounds are closed, matching `@int[x = a .. b]`. `.rank` and `.dimensions(i)`
+read the view's own shape; subscripting and `for … in` work as on any
+collection, and writes go through to the source:
+
+```buchar
+col[0] = 77;        # t[0, 2] is now 77
+for x in col:
+    print(x);
+::
+```
+
+Sources are `array` and `dynarray` only. A `list` or `set` has no dense strided
+layout and is not sliceable.
+
+**Lifetime is not checked.** A view borrows its source's buffer, so a later
+`.resize(…)` on that `dynarray`, or the source going out of scope, leaves the
+view dangling — the same exposure `ref[T]` already has. Keep a view no longer
+than the collection it came from.
 
 ### List
 

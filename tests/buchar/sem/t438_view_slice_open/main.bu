@@ -1,0 +1,11 @@
+# BUCHAR/5-23: the open-ended and whole-axis specifier forms.
+var d: dynarray[int, 5] = [10, 20, 30, 40, 50];
+var from: view[int, 2] = view[int, 3..](d);
+print(from[0]);
+print(from[1]);
+var to: view[int, 2] = view[int, ..1](d);
+print(to[0]);
+print(to[1]);
+var all: view[int, 5] = view[int, ..](d);
+print(all[0]);
+print(all[4]);

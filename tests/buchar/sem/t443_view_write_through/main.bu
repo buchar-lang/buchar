@@ -1,0 +1,8 @@
+# BUCHAR/5-23: a view aliases its source's storage, so writing through it is
+# observable in the source. Views are non-owning: no copy is made.
+var t: dynarray[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+var c: view[int, 2] = view[int, .., 1](t);
+c[0] = 77;
+c[1] = 88;
+print(t[0, 1]);
+print(t[1, 1]);
