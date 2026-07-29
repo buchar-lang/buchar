@@ -1,0 +1,18 @@
+# The reason `@log` exists: watching cumbersome symbolic manipulation.
+#
+# `@log(@text(@simplify(e)))` needs no special support. The rewrite walk
+# rewrites a node's children before the node itself, so `@simplify` folds, then
+# `@text` becomes an ordinary string literal, and only then does `@log` read it.
+# By the time `@log` runs, its operand is a plain string.
+let energy(k, x) = (1/2)*k*x^2;
+let force(k, x) = -@d[x](energy(k, x));
+
+@log("force        = " + @text(force(k, x)));
+@log("force + force = " + @text(@simplify(force(k, x) + force(k, x))));
+@log("d/dx force   = " + @text(@simplify(@d[x](force(k, x)))));
+
+# Numbers and booleans join a message with '+' too, so a compile-time note can
+# carry a computed constant without a separate operator.
+@log("order = " + 2 + ", exact = " + true);
+
+print(0);

@@ -627,9 +627,9 @@ finalization:
 ## Symbolic syntax
 
 All forms parse and are shape-checked against the operator signature table.
-**`@d`, `@simplify` and `@text` are evaluated** by the Symbolic VM and compile to
-real code; the other operators are recognised but report *"recognised but not
-implemented yet"* and arrive with BUCHAR-3-2.
+**`@d`, `@simplify`, `@text` and `@log` are evaluated** by the Symbolic VM and
+compile to real code; the other operators are recognised but report *"recognised
+but not implemented yet"* and arrive with BUCHAR-3-2.
 
 Two constraints govern every working example:
 
@@ -744,6 +744,50 @@ deterministic term order, not your source spelling, so expect
 Unit labels use the same policy as `print(quantity)`: a named dim (`[newton]`),
 else the coherent base formula (`[kilogram meter second^-1]`), else
 `[dimensionless]`.
+
+### `@log` — evaluated, prints while compiling, then disappears
+
+`@log` is the only operator with **no result**. It prints during compilation and
+is then erased — no value, no AST node, no BIR — so it is legal *only* as a
+statement of its own, at top level or inside any body:
+
+```buchar
+@log("starting");
+@log[tag="phase", elapsed]("after the derivative");
+@log[file="local/tmp/build.log", rewrite]("--- build start ---");
+@log(@text(@simplify(force(k, x))));      # the point of the operator
+```
+
+Its purpose is watching a slow symbolic compile make progress, so the message is
+usually a rendered expression. `@log(@text(@simplify(e)))` needs nothing special:
+the VM rewrites a node's children before the node itself, so `@text` has already
+become an ordinary string literal by the time `@log` reads it.
+
+Switches, all optional and all rendered in this fixed order — a bare
+`@log("m")` prints exactly `m`:
+
+| Spec | Effect |
+| --- | --- |
+| `date` | `[2026-07-29]` prefix |
+| `time` | `[14:03:21]` prefix (wall clock) |
+| `elapsed` | `[+12.345s]` prefix, measured from the start of the Symbolic VM stage |
+| `tag="..."` | `[trace]` classification prefix |
+| `file="..."` | write to this file instead of the console; path relative to the compiler's working directory |
+| `rewrite` | create/truncate the file; without it the file is appended to, and created if missing |
+
+Four rules worth knowing before you use it:
+
+- It fires **once, while compiling, when the VM reaches it**. A `@log` inside a
+  `def` body fires once no matter how often that function is called, and prints
+  nothing at run time. That is its nature, not a limitation.
+- The message must be readable at compile time: a string, a number, `true`/`false`,
+  or those joined with `+`. A run-time variable is an error — there is no run
+  time yet.
+- `rewrite` describes how a log *starts*, so put it on the first `@log` writing
+  to a file and let the rest append. Asking to `rewrite` a file another `@log`
+  has already opened is an error, because it would discard those lines.
+- `@log[type=...]` does not exist — `type` is a BUCHAR keyword and cannot be a
+  parameter key. The classification switch is `tag`.
 
 ### Not evaluated yet — parse + shape-check only
 

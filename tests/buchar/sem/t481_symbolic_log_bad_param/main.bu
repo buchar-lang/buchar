@@ -1,0 +1,14 @@
+# `@log` declares only named slots and no positional slot. That is what makes a
+# misspelled switch an error: with no positional slot to fall back on, the
+# generic signature validator has nowhere to put an unmatched key. An operator
+# accepting arbitrary bare names could not tell a switch from a typo.
+@log[dat]("a misspelled switch");
+@log[tag]("'tag' needs a value");
+@log[date, date]("a switch repeated");
+@log("one", "two");
+@log[rewrite]("'rewrite' with no file to open");
+@log[file="local/tmp/buchar_log_bad/a.log", rewrite]("opens the file");
+@log[file="local/tmp/buchar_log_bad/a.log", rewrite]("cannot re-truncate it");
+let n: int = 5;
+@log("a run-time variable is not compile-time text: " + n);
+print(n);

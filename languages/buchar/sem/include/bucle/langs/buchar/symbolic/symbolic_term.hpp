@@ -72,8 +72,14 @@ struct EvaluatedResult {
     bool fullyEvaluated = false;
 };
 
+// An operator invoked for its compile-time effect. It carries no payload by
+// construction: whatever it did — emitting a log line, in the only current case
+// — has already happened by the time the evaluator returns, and the bridge's
+// job is to erase the node rather than to materialize anything from this.
+struct VoidResult {};
+
 using VMResult = std::variant<AlgebraicResult, TextResult,
-                              DimensionResult, EvaluatedResult>;
+                              DimensionResult, EvaluatedResult, VoidResult>;
 
 // ── Construction ─────────────────────────────────────────────────────────────
 // These are plain constructors: they do not simplify. Call simplify() when a

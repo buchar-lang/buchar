@@ -1,0 +1,23 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:5:6: error: '@log' does not accept parameter 'dat'
+@log[dat]("a misspelled switch");
+-----^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:6:6: error: parameter 'tag' of '@log' must be '= value'
+@log[tag]("'tag' needs a value");
+-----^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:7:12: error: '@log' accepts 'date' only once
+@log[date, date]("a switch repeated");
+-----------^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:8:2: error: '@log' takes 1 operand(s), got 2
+@log("one", "two");
+-^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:9:2: error: '@log[rewrite]' also needs 'file = "..."': 'rewrite' says how to open a log file, and the console has no file to open
+@log[rewrite]("'rewrite' with no file to open");
+-^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:11:2: error: 'local/tmp/buchar_log_bad/a.log' is already being written by an earlier '@log' in this compile, so 'rewrite' here would discard what it wrote; 'rewrite' belongs on the first '@log' that writes to a file
+@log[file="local/tmp/buchar_log_bad/a.log", rewrite]("cannot re-truncate it");
+-^
+<repo>\tests\buchar\sem\t481_symbolic_log_bad_param\main.bu:13:57: error: '@log' needs text it can read while compiling: a string, a number, or those joined with '+' (a nested '@text(...)' has already become a string by then). 'IdentifierASTNode' is not available at compile time
+@log("a run-time variable is not compile-time text: " + n);
+--------------------------------------------------------^

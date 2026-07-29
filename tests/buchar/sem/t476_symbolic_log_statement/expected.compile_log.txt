@@ -1,0 +1,3 @@
+first: top level
+second: inside a def body, fired once while compiling
+third: after the def

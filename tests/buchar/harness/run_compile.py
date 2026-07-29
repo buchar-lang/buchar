@@ -10,6 +10,7 @@ is always required (P6 parity rule).
 """
 
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,30 @@ EXPECTED_STDOUT = "expected.stdout.txt"
 EXPECT_ERROR_MARKER = "expect_error"
 EXPECTED_RUNTIME_ERROR = "expected.runtime_error.txt"
 EXPECT_RUNTIME_ERROR_MARKER = "expect_runtime_error"
+EXPECTED_COMPILE_LOG = "expected.compile_log.txt"
+
+# Compiler chrome dropped from a compile log before it is compared. The `wrote`
+# lines embed the harness's per-mode output directory, so keeping them would make
+# every log differ between hardcoded and dynamic for a reason that has nothing to
+# do with the program.
+COMPILE_LOG_CHROME = ("Bucle - ", "Created as part of the Buchar", "wrote ")
+
+# Clock fields emitted by `@log[date, time, elapsed]`, replaced by placeholders
+# so a clock-bearing case can be goldened at all: the compiler writes the real
+# `[2026-07-29] [17:49:42] [+0.002s]`, and a golden holding that would fail
+# tomorrow, one second later, and on a faster machine respectively.
+#
+# Substituting is not a weakened assertion. Each pattern matches only a
+# correctly shaped field, so a malformed timestamp is left alone and the golden
+# mismatches -- the placeholder proves the format as much as it hides the value.
+#
+# Applies only to the compile-log channel; the error and stdout goldens are
+# untouched.
+COMPILE_LOG_SUBS = (
+    (re.compile(r"\d{4}-\d{2}-\d{2}"), "<date>"),
+    (re.compile(r"\d{2}:\d{2}:\d{2}"), "<time>"),
+    (re.compile(r"\+\d+\.\d{3}s"),     "<elapsed>"),
+)
 
 
 def discover_cases(pattern: str | None):
@@ -68,6 +93,53 @@ def normalize_compile_log(text: str) -> str:
     return text.replace(root_text, "<repo>").replace(root_posix, "<repo>")
 
 
+def extract_compile_log(text: str) -> str:
+    """The compile-time output a case asserts on: `@log` lines and nothing else.
+
+    Compile-time output from a *successful* compile is observed by no other
+    channel -- `expected.error.txt` only ever sees a compile that failed -- so
+    this is what makes the Symbolic VM's `@log` operator testable.
+    """
+    kept = [ln for ln in text.splitlines() if not ln.startswith(COMPILE_LOG_CHROME)]
+    out = "\n".join(kept)
+    for pattern, replacement in COMPILE_LOG_SUBS:
+        out = pattern.sub(replacement, out)
+    return norm_text(out)
+
+
+def check_compile_log(case_dir: pathlib.Path, name: str, log_h: str, log_d: str,
+                      write_golden: bool) -> bool:
+    """Compare compile-time output across modes, then against its golden.
+
+    Silent unless the case opts in with an `expected.compile_log.txt`: a case
+    that emits nothing at compile time has nothing to say here.
+    """
+    golden = case_dir / EXPECTED_COMPILE_LOG
+
+    if write_golden:
+        if log_h.strip():
+            write_text_file(golden, log_h)
+            print(f"[GOLDEN] {name} (compile log)")
+        return True
+
+    if not golden.exists():
+        return True
+
+    if log_h != log_d:
+        print(f"[FAIL] {name}: hardcoded compile log != dynamic compile log")
+        print(f"  hardcoded: {log_h!r}")
+        print(f"  dynamic:   {log_d!r}")
+        return False
+
+    expected = norm_text(read_text_file(golden))
+    if log_h != expected:
+        print(f"[FAIL] {name}: compile log differs from golden")
+        print(f"  expected: {expected!r}")
+        print(f"  got:      {log_h!r}")
+        return False
+    return True
+
+
 def compile_case(case_dir: pathlib.Path, mode: str) -> tuple[int, str, pathlib.Path]:
     src     = case_dir / "main.bu"
     out_dir = TMP_ROOT / mode / case_dir.relative_to(CASES_ROOT)
@@ -80,16 +152,18 @@ def compile_case(case_dir: pathlib.Path, mode: str) -> tuple[int, str, pathlib.P
 
 
 def compile_and_run(case_dir: pathlib.Path, mode: str) -> tuple:
+    """(ok, program stdout, timed out, compile-time output)."""
     rc, compile_log, out_dir = compile_case(case_dir, mode)
+    emitted = extract_compile_log(compile_log)
     if rc != 0:
-        return False, compile_log, False
+        return False, compile_log, False, emitted
 
     if (case_dir / "compile_only").exists():
-        return True, "", False
+        return True, "", False, emitted
 
     exe = out_dir / "main.exe"
     if not exe.exists():
-        return False, f"exe not found: {exe}", False
+        return False, f"exe not found: {exe}", False, emitted
 
     stdin_path = case_dir / "stdin.txt"
     stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
@@ -100,10 +174,10 @@ def compile_and_run(case_dir: pathlib.Path, mode: str) -> tuple:
             input=stdin_text, timeout=EXE_TIMEOUT,
         )
         if run.returncode != 0:
-            return False, norm_text(run.stderr), False
-        return True, norm_text(run.stdout), False
+            return False, norm_text(run.stderr), False, emitted
+        return True, norm_text(run.stdout), False, emitted
     except subprocess.TimeoutExpired:
-        return True, "", True
+        return True, "", True, emitted
 
 
 def compile_and_run_expected_error(case_dir: pathlib.Path, mode: str) -> tuple[int, str]:
@@ -172,13 +246,18 @@ def run_case(case_dir: pathlib.Path, write_golden: bool) -> bool:
             print(f"[FAIL] {name}: runtime error differs from golden"); return False
         print(f"[OK]   {name} (expected-runtime-error)"); return True
 
-    ok_h, out_h, to_h = compile_and_run(case_dir, "hardcoded")
-    ok_d, out_d, to_d = compile_and_run(case_dir, "dynamic")
+    ok_h, out_h, to_h, log_h = compile_and_run(case_dir, "hardcoded")
+    ok_d, out_d, to_d, log_d = compile_and_run(case_dir, "dynamic")
 
     if not ok_h:
         print(f"[FAIL] {name}: hardcoded compile/run error: {out_h.strip()}"); return False
     if not ok_d:
         print(f"[FAIL] {name}: dynamic compile/run error: {out_d.strip()}");   return False
+
+    # Before the compile-only exit: compile-time output is the whole point of a
+    # case that never runs anything.
+    if not check_compile_log(case_dir, name, log_h, log_d, write_golden):
+        return False
 
     if compile_only:
         print(f"[OK]   {name} (compile-only)"); return True

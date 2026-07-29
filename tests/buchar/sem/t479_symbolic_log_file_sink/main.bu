@@ -1,0 +1,14 @@
+# `file = "..."` redirects a line to a file instead of the console; the path
+# resolves against the compiler's working directory. `rewrite` says how the log
+# *starts*, so it belongs on the first `@log` that writes to the file: it opens
+# with truncate, and every later site appends to that same handle.
+#
+# Compiling this case twice therefore leaves the same three lines, not six --
+# which is why the harness can compile it in both modes and still find a
+# deterministic file. The compile-log golden is what asserts the redirect: only
+# the unredirected line reaches the console.
+@log[file="local/tmp/buchar_log_sink/build.log", rewrite]("--- build start ---");
+@log[file="local/tmp/buchar_log_sink/build.log", tag="phase"]("symbolic stage");
+@log[file="local/tmp/buchar_log_sink/build.log"]("--- build end ---");
+@log("console: the three lines above went to the file, not here");
+print(1);

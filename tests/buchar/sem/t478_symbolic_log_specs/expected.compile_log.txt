@@ -1,0 +1,6 @@
+plain, no decoration
+[phase] classified only
+[<date>] dated only
+[<time>] timed only
+[<elapsed>] elapsed only
+[<date>] [<time>] [<elapsed>] [all] every field, in fixed order

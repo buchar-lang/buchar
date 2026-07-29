@@ -1,0 +1,11 @@
+# `@log` produces no value, so it has nowhere to leave a result: the only
+# position that makes sense is a statement of its own, where erasing it leaves
+# a well-formed program behind. Every other position needs a value that will
+# never exist, and is refused with the repair named.
+#
+# The refusal happens BEFORE evaluation, which matters for an operator whose
+# result is an effect: none of these emit a line next to the diagnostic saying
+# they should not be there.
+let x: int = @log("in a declaration initialiser");
+let g(v) = @log("inside a symbolic expression") + v;
+print(x);

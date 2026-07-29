@@ -1,0 +1,4 @@
+force        = -k * x
+force + force = -2 * k * x
+d/dx force   = -k
+order = 2, exact = true

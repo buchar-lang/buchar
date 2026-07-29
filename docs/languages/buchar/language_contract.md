@@ -557,6 +557,10 @@ spelled `@integrate`.
 | `@latex(expr)` | Symbolic expression → LaTeX string |
 | `@units(expr)` | Infer or check units |
 | `@dimension(expr)` | Infer or check physical dimension |
+| `@log(msg)` | Print `msg` while compiling; produces no value |
+| `@log[date, time, elapsed](msg)` | Same, with clock prefixes |
+| `@log[tag="trace"](msg)` | Same, with a classification prefix |
+| `@log[file="build.log", rewrite](msg)` | Same, written to a file rather than the console |
 
 Symbolic operators are not runtime functions. They are not preprocessor macros.
 They are semantic operators applied to AST nodes and eliminated by the Symbolic
@@ -597,6 +601,42 @@ result type may be inferred from the declaration body, so no explicit result
 annotation is required. An operand that is still symbolic, or that is an ordinary
 `int`/`float`, is a positioned error rather than a guess: promoting a number to a
 dimensionless quantity would invent a dimension the program never declared.
+
+Since BUCHAR-3-2C the VM also **evaluates `@log`**, the first operator with no
+result at all. It prints its message during compilation and the node is then
+erased — no value, no AST node, no BIR — which makes it legal *only* as a
+statement of its own, at program top level or inside any body. Every other
+position needs a value that will never exist and is refused with the repair
+named, before the operator runs: an effect operator in the wrong place must not
+be evaluated, because evaluating it is the thing that would be observed.
+
+`@log` exists to make a slow compile watchable. As the Symbolic VM's operator set
+grows, compile-time symbolic manipulation is expected to dominate compile time,
+and this is how a programmer sees it make progress — and inspects what an
+operator actually produced on the way. The intended shape is therefore
+`@log(@text(@simplify(e)))`, which needs no special support: the VM rewrites a
+node's children before the node itself, so `@text` has already become an ordinary
+string literal by the time `@log` reads it.
+
+The message must be readable at compile time — a string, a number, a boolean, or
+those joined with `+`. A run-time variable is an error, because there is no run
+time yet. Switches are all optional and render in a fixed order, so a bare
+`@log("m")` prints exactly `m`: `date` and `time` prefix the wall clock,
+`elapsed` prefixes a duration measured on a steady clock from the start of the
+Symbolic VM stage, and `tag = "..."` prefixes free classification text.
+`file = "..."` writes to a file instead of the console, resolved against the
+compiler's working directory, with one open handle per path per compile.
+`rewrite` describes how a log *starts* — it truncates at the open, so it belongs
+on the first `@log` writing to a file and every later site appends; asking to
+`rewrite` a file another `@log` has already opened is an error, because it would
+discard what that one wrote.
+
+Two consequences are worth stating rather than discovering. `@log` fires **once,
+while compiling, when the VM reaches it**: one inside a `def` body fires once
+regardless of whether or how often that function is ever called, and prints
+nothing at run time. And there is no `type` parameter — `type` is a BUCHAR
+keyword and so cannot be a parameter key at all; the classification switch is
+spelled `tag`.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,
@@ -673,7 +713,8 @@ Source code
     → lexing / parsing
     → Raw AST
     → Symbolic VM stage 1 — `symbolic-eliminate` (pre-package bridge pass)
-        [eliminates every @... node by computing its symbolic result;
+        [eliminates every @... node by computing its symbolic result, and
+         performs the compile-time effects (@log) it encounters on the way;
          defers only @text[mode=units], and consumes its enum parameter]
     → AST with at most deferred @text[mode=units] nodes
     → semantic passes (name resolution, type inference, dimension checking)
@@ -687,10 +728,25 @@ Source code
 **Input:** the raw AST, with `@...` nodes present.
 **Required context:** stage 1 needs nothing beyond the AST itself; stage 2 reads
 the populated `sem::Context`.
-**Output:** AST with all `@...` nodes replaced by their computed subtrees,
+**Output:** AST with all `@...` nodes replaced by their computed subtrees, or —
+for an operator whose result contract is an *effect* — erased outright,
 containing only non-symbolic AST nodes.
 **Failure:** a symbolic operator that cannot be evaluated at compile time is
 a compile error, positioned at the operator.
+
+**Effects run in stage 1 only.** `@log` is observable, so where it runs is part
+of its meaning: splitting it across both stages would interleave its output out
+of source order, which is precisely what a progress indicator must not do. An
+operand containing a deferred `@text[mode=units]` is therefore a positioned error
+naming the repair, not a silent deferral. Erasure needs no new machinery
+downstream: a statement slot holding nothing is already what lowering expects to
+skip.
+
+Two orderings follow from the walk being depth-first over field descriptors in
+declaration order, and both are relied on. Effects fire in **source order**, and
+an operator's operands are rewritten **before** the operator itself — which is
+what lets `@log(@text(@simplify(e)))` work with no case for nesting anywhere in
+`@log`.
 
 **Why two stages.** `@text[mode=units]` needs the *resolved quantity type* of its
 operand to choose the unit suffix. Stage 1 has no scopes, symbols or types by

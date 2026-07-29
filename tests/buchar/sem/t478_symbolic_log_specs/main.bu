@@ -1,0 +1,36 @@
+# The `<specs>` switches. `date`, `time` and `elapsed` are bare switches;
+# `tag` carries free classification text. Fields render in a fixed order --
+# date, time, elapsed, tag -- and a bare `@log("m")` prints exactly `m`,
+# because the operator decorates only what it was asked to.
+#
+# `elapsed` measures from the moment the Symbolic VM stage began, on a steady
+# clock, which is what makes it useful for watching a slow symbolic compile
+# rather than for telling the time.
+#
+# WHAT THIS CASE ACTUALLY PRINTS, AND WHY THE GOLDEN LOOKS DIFFERENT.
+# The compiler writes real values:
+#
+#     plain, no decoration
+#     [phase] classified only
+#     [2026-07-29] dated only
+#     [17:49:42] timed only
+#     [+0.002s] elapsed only
+#     [2026-07-29] [17:49:42] [+0.002s] [all] every field, in fixed order
+#
+# `expected.compile_log.txt` holds `<date>`, `<time>` and `<elapsed>` instead,
+# because a golden is compared byte-for-byte: the real date fails tomorrow, the
+# real time fails a second later, and the real duration fails on a faster
+# machine. The harness substitutes them (COMPILE_LOG_SUBS in run_compile.py).
+#
+# The placeholders are not a weakened assertion. Each substitution fires only on
+# a field that already matches its exact shape -- `\d{4}-\d{2}-\d{2}`,
+# `\d{2}:\d{2}:\d{2}`, `\+\d+\.\d{3}s` -- so the last golden line proves all four
+# fields are present, in this order, each correctly formatted. A malformed
+# timestamp would not be normalised, and the golden would mismatch.
+@log("plain, no decoration");
+@log[tag="phase"]("classified only");
+@log[date]("dated only");
+@log[time]("timed only");
+@log[elapsed]("elapsed only");
+@log[date, time, elapsed, tag="all"]("every field, in fixed order");
+print(1);

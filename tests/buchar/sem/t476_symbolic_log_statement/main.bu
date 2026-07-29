@@ -1,0 +1,24 @@
+# Symbolic VM (3-2C): `@log` is the first operator with no result. It prints
+# while compiling, then disappears -- no value, no AST node, no BIR -- so it is
+# legal only as a statement of its own.
+#
+# Two positions are structurally different and both must work: a top-level
+# statement is a SequenceItem of the program's declaration list, while one
+# inside a `def` body is a StmtItem. Ordering is source order in both.
+#
+# The `def` line fires ONCE, while compiling, even though greet() is called
+# twice below and prints nothing at run time. That is the operator's whole
+# nature, not a limitation.
+@log("first: top level");
+
+def greet(n: int) -> int:
+    @log("second: inside a def body, fired once while compiling");
+    return n * 2;
+::
+
+@log("third: after the def");
+
+let a: int = greet(1);
+let b: int = greet(2);
+print(a);
+print(b);

@@ -19,12 +19,21 @@
 #include <bucle/compiler/sem/passes/registry.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
 #include <map>
 #include <memory>
+#include <ostream>
 #include <set>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -171,6 +180,17 @@ struct VM {
     // without this a malformed operator would be reported several times.
     std::set<const BaseASTNode*> shapeChecked;
     std::size_t errorsAtEntry = 0;
+    // `@log` file sinks, keyed by the path as written: one open handle per path
+    // per compile, created on first use and closed with the VM, so a sink lives
+    // exactly as long as one stage. Membership is also the record of which paths
+    // are already being written, which is what `rewrite` is checked against.
+    std::map<std::string, std::ofstream> logSinks;
+    // What `@log[elapsed]` measures from: the moment this stage began, which is
+    // the moment symbolic work starts. Steady rather than wall clock — the
+    // number is a duration, and must not jump if the system clock is adjusted
+    // during a long compile.
+    std::chrono::steady_clock::time_point started =
+        std::chrono::steady_clock::now();
 
     VM(::bucle::sem::Context& s, Stage st)
         : sem(s), stage(st), errorsAtEntry(s.errors.size()) {}
@@ -632,6 +652,7 @@ const char* alternativeName(const VMResult& r) {
     if (std::holds_alternative<AlgebraicResult>(r)) return "an algebraic expression";
     if (std::holds_alternative<TextResult>(r))      return "a text string";
     if (std::holds_alternative<DimensionResult>(r))  return "a dimension type";
+    if (std::holds_alternative<VoidResult>(r))      return "no value";
     return "an evaluated value";
 }
 
@@ -641,6 +662,7 @@ const char* ruleName(ResultRule rule) {
         case ResultRule::StringValue:               return "a text string";
         case ResultRule::DimensionType:             return "a dimension type";
         case ResultRule::EvaluatedValueOrExpression: return "an evaluated value";
+        case ResultRule::VoidEffect:                return "no value";
     }
     return "an unknown result";
 }
@@ -655,8 +677,15 @@ bool alternativeMatches(const VMResult& r, ResultRule rule) {
             return std::holds_alternative<DimensionResult>(r);
         case ResultRule::EvaluatedValueOrExpression:
             return std::holds_alternative<EvaluatedResult>(r);
+        case ResultRule::VoidEffect:
+            return std::holds_alternative<VoidResult>(r);
     }
     return false;
+}
+
+// True for an operator that runs for its effect and leaves nothing behind.
+bool isEffectOperator(const OperatorSig* sig) {
+    return sig && sig->result.domain == ResultDomain::Effect;
 }
 
 // Which ordinary AST roots may stand for a given result rule. An algebraic
@@ -679,6 +708,12 @@ bool rootIsLegal(const BaseASTNode& root, ResultRule rule) {
             return isNodeType(root, "StringLiteralASTNode");
         case ResultRule::DimensionType:
             return isNodeType(root, "QuantityTypeASTNode");
+        case ResultRule::VoidEffect:
+            // Unreachable by construction: materialize() erases an effect node
+            // and never builds a root to ask about. Answering `false` keeps the
+            // switch exhaustive and makes any future path that *does* reach here
+            // fail loudly as an internal error rather than admitting a node.
+            return false;
     }
     return false;
 }
@@ -831,6 +866,221 @@ bool unitLabelFor(const BaseASTNode& symNode, const BaseASTNode& operandNode,
     return true;
 }
 
+// ── `@log`: the compile-time effect operator ─────────────────────────────────
+
+// The compile-time text of an operand.
+//
+// Deliberately *not* termFromAst: that reads algebra, and rejects a string
+// literal by design. A log message is text, so this reads the small constant
+// grammar that produces text — a literal, or literals joined with '+'. Nothing
+// here reads a variable: a value that exists only at run time cannot be printed
+// by an operator that runs before there is a run time, and saying so beats
+// printing a placeholder.
+//
+// A nested `@text(...)` or `@simplify(...)` needs no case of its own. The
+// rewrite walk rewrites a node's children before the node itself, so by the time
+// `@log` is evaluated its operand is already the ordinary string literal `@text`
+// produced. That is the whole mechanism behind `@log(@text(@simplify(e)))`.
+bool readCompileTimeText(const BaseASTNode& n, VM& C, std::string& out) {
+    const std::string kind = nodeTypeName(n);
+
+    if (kind == "StringLiteralASTNode" || kind == "BoolLiteralASTNode") {
+        out += scalarOf(n, "text");
+        return true;
+    }
+
+    if (kind == "NumberLiteralASTNode") {
+        double v = 0.0;
+        n.getField("value", v);
+        out += numText(v);
+        return true;
+    }
+
+    if (kind == "BinaryOpASTNode" && scalarOf(n, "op") == "+") {
+        const BaseASTNode* lhs = childOf(n, "LHS");
+        const BaseASTNode* rhs = childOf(n, "RHS");
+        return lhs && rhs && readCompileTimeText(*lhs, C, out)
+                          && readCompileTimeText(*rhs, C, out);
+    }
+
+    if (kind == "SymbolicASTNode") {
+        // The only operator that can still be standing here is one this stage
+        // deferred, and there is exactly one of those. Naming the repair beats a
+        // shapeless "not compile-time text" for a program that is one parameter
+        // away from working.
+        C.error(n, "'@log' cannot render '@" + scalarOf(n, "operation_name") +
+                   "' here: that operator is evaluated after type resolution, "
+                   "while '@log' runs before it; use '@text[mode=plain]', or "
+                   "bind the quantity to a declaration and log that");
+        return false;
+    }
+
+    C.error(n, "'@log' needs text it can read while compiling: a string, a "
+               "number, or those joined with '+' (a nested '@text(...)' has "
+               "already become a string by then). '" + kind + "' is not "
+               "available at compile time");
+    return false;
+}
+
+// One `@log` site's parameters. Every slot is optional; a bare `@log("m")` is a
+// default-constructed spec, and prints exactly `m`.
+struct LogSpec {
+    bool date = false;
+    bool time = false;
+    bool elapsed = false;
+    bool truncate = false;      // the `rewrite` switch
+    std::string tag;
+    std::string file;
+};
+
+bool readLogSpec(const BaseASTNode& symNode, VM& C, LogSpec& out) {
+    for (const auto& p : readParams(symNode)) {
+        if (p.key == "date")    { out.date    = true; continue; }
+        if (p.key == "time")    { out.time    = true; continue; }
+        if (p.key == "elapsed") { out.elapsed = true; continue; }
+        if (p.key == "rewrite") { out.truncate = true; continue; }
+
+        // `tag` and `file` carry text. Shape validation has already required the
+        // '=' binder; what the value *is* is not something the signature table
+        // describes, so it is checked here.
+        if (!p.value) {
+            C.error(symNode, "parameter '" + p.key + "' of '@log' needs a text value");
+            return false;
+        }
+        std::string text;
+        if (!readCompileTimeText(*p.value, C, text)) return false;
+        if (p.key == "tag") out.tag = std::move(text);
+        else                out.file = std::move(text);
+    }
+
+    if (out.truncate && out.file.empty()) {
+        C.error(symNode, "'@log[rewrite]' also needs 'file = \"...\"': 'rewrite' "
+                         "says how to open a log file, and the console has no "
+                         "file to open");
+        return false;
+    }
+    return true;
+}
+
+// Compile-time clock rendering. Fixed-width and ASCII by construction: a
+// locale-dependent format would differ between two machines rather than between
+// two compilation modes, which is the one difference these lines must not have.
+std::string localFieldText(const char* format) {
+    const std::time_t now = std::time(nullptr);
+    std::tm tm{};
+#if defined(_WIN32)
+    localtime_s(&tm, &now);
+#else
+    localtime_r(&now, &tm);
+#endif
+    char buf[32];
+    const std::size_t n = std::strftime(buf, sizeof(buf), format, &tm);
+    return std::string(buf, n);
+}
+
+std::string elapsedText(const VM& C) {
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::steady_clock::now() - C.started).count();
+    char buf[32];
+    const int written = std::snprintf(buf, sizeof(buf), "+%lld.%03llds",
+                                      static_cast<long long>(ms / 1000),
+                                      static_cast<long long>(ms % 1000));
+    return (written > 0) ? std::string(buf, static_cast<std::size_t>(written))
+                         : std::string("+0.000s");
+}
+
+// `[2026-07-29] [14:03:21] [+12.345s] [trace] message`, with every field
+// optional. A bare `@log("m")` prints `m` and nothing else: the operator
+// decorates only what it was asked to, so a message that is already formatted
+// stays that way.
+std::string renderLogLine(const LogSpec& spec, const std::string& message,
+                          const VM& C) {
+    std::string line;
+    const auto field = [&line](const std::string& text) {
+        line += "[";
+        line += text;
+        line += "] ";
+    };
+    if (spec.date)         field(localFieldText("%Y-%m-%d"));
+    if (spec.time)         field(localFieldText("%H:%M:%S"));
+    if (spec.elapsed)      field(elapsedText(C));
+    if (!spec.tag.empty()) field(spec.tag);
+    line += message;
+    return line;
+}
+
+// The stream this site writes to, opening a file sink on first use.
+//
+// `rewrite` describes how a log *starts*, so it takes effect at the open and
+// belongs on the first `@log` that writes to a given file — the intended shape
+// being one `rewrite` at the top of a build and plain appends after it. Every
+// later site appends to that same open handle, whichever way it was opened,
+// because appending is always safe.
+//
+// Asking to `rewrite` a path that is already being written is the one case that
+// cannot be honoured: the handle is open, and truncating it now would discard
+// every line written before this site. That is refused rather than silently
+// ignored — a `rewrite` that does nothing is a program saying one thing while
+// the file shows another.
+std::ostream* sinkFor(const BaseASTNode& at, const LogSpec& spec, VM& C) {
+    if (spec.file.empty()) return &std::cout;
+
+    const auto it = C.logSinks.find(spec.file);
+    if (it != C.logSinks.end()) {
+        if (spec.truncate) {
+            C.error(at, "'" + spec.file + "' is already being written by an "
+                        "earlier '@log' in this compile, so 'rewrite' here would "
+                        "discard what it wrote; 'rewrite' belongs on the first "
+                        "'@log' that writes to a file");
+            return nullptr;
+        }
+        return &it->second;
+    }
+
+    const std::filesystem::path path(spec.file);
+    if (path.has_parent_path()) {
+        std::error_code ec;
+        std::filesystem::create_directories(path.parent_path(), ec);
+        // Deliberately unchecked: the open below is the real test, and its
+        // message names the file the program asked for rather than a directory
+        // the program never mentioned.
+    }
+
+    std::ofstream& out = C.logSinks[spec.file];
+    // Binary, so the file holds LF on every platform. A log a test compares has
+    // to say the same thing on Windows as it does anywhere else.
+    out.open(path, std::ios::binary |
+                   (spec.truncate ? std::ios::trunc : std::ios::app));
+    if (!out.is_open()) {
+        C.logSinks.erase(spec.file);
+        C.error(at, std::string("'@log' cannot open '") + spec.file + "' for " +
+                    (spec.truncate ? "writing" : "appending"));
+        return nullptr;
+    }
+    return &out;
+}
+
+Eval evaluateLog(const BaseASTNode& symNode, const BaseASTNode& operandNode,
+                 VM& C, VMResult& out) {
+    LogSpec spec;
+    if (!readLogSpec(symNode, C, spec)) return Eval::Failed;
+
+    std::string message;
+    if (!readCompileTimeText(operandNode, C, message)) return Eval::Failed;
+
+    std::ostream* sink = sinkFor(symNode, spec, C);
+    if (!sink) return Eval::Failed;
+
+    // Flushed per line, not per compile. The point of `@log` is to watch a slow
+    // symbolic compile make progress, and a line still sitting in a buffer is
+    // not progress anyone can see.
+    *sink << renderLogLine(spec, message, C) << "\n";
+    sink->flush();
+
+    out = VoidResult{};
+    return Eval::Ok;
+}
+
 // Evaluate one symbolic operator into the VM result alternative its signature
 // declares. `env` carries the inlining stack and formal bindings of whatever
 // context asked for it. A `Failed` return has already recorded a positioned
@@ -863,6 +1113,19 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     const bool wantsUnits =
         (opName == "text") && (readTextMode(symNode) == TextMode::Units);
     if (wantsUnits && C.stage == Stage::Untyped) return Eval::Deferred;
+
+    // `@log` reads text, not algebra, so it is answered before the operand is
+    // read as a term — termFromAst rejects a string literal by design.
+    //
+    // Stage 1 only, and the guard is not decoration: a node still standing in
+    // the typed stage is one stage 1 already rejected, and re-running it would
+    // emit its line a second time on top of an error that has already failed the
+    // compile. (Today a failing pre-package bridge returns before the typed stage
+    // runs at all, so this is a second lock on the same door.)
+    if (opName == "log") {
+        if (C.stage != Stage::Untyped) return Eval::Failed;
+        return evaluateLog(symNode, *operands.front(), C, out);
+    }
 
     // The operand root is the one place a bare declaration name means the
     // expression itself: `@d[x](energy)` is the operator binding energy's formal.
@@ -926,6 +1189,18 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 // string to a number, and saying so here — while the operand is still symbolic —
 // beats letting an unusable node reach ordinary type checking.
 TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
+    // Refuse an effect operator *before* evaluating it, not after. Every other
+    // rejection here is about a value that turned out to be the wrong shape,
+    // which costs nothing to compute; an effect operator's result is the effect,
+    // so evaluating one in a position that will be rejected anyway would print a
+    // stray line next to the diagnostic saying it should not be there.
+    if (isEffectOperator(findOperator(scalarOf(symNode, "operation_name")))) {
+        C.error(symNode, "'@" + scalarOf(symNode, "operation_name") +
+                         "' produces no value, so it cannot appear inside a "
+                         "symbolic expression");
+        return nullptr;
+    }
+
     VMResult r;
     switch (evaluateResult(symNode, C, env, r)) {
         case Eval::Failed:
@@ -951,17 +1226,40 @@ TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env) {
     return nullptr;
 }
 
+// What the rewrite walk should do with a node it has just evaluated. Three
+// outcomes, because a null replacement used to mean two different things —
+// "this failed" and "this deliberately produced nothing" — and an effect
+// operator makes the difference observable: one leaves the node standing, the
+// other must take it away.
+enum class Rewrite {
+    Replace,        // install the node in the parent's owning field
+    Erase,          // the operator produced no value: clear the field
+    LeaveStanding   // failed, or deferred to the other stage
+};
+
+struct RewriteOutcome {
+    Rewrite action = Rewrite::LeaveStanding;
+    std::unique_ptr<BaseASTNode> node;
+};
+
 // Turn a VM result into ordinary AST, enforcing the operator's declared result
 // contract on the way. Both failures here are internal defects: the table and
 // its evaluator are written together in this component.
-std::unique_ptr<BaseASTNode> materialize(const VMResult& r, const OperatorSig& sig,
-                                         const BaseASTNode& at, VM& C) {
+RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
+                           const BaseASTNode& at, VM& C) {
     if (!alternativeMatches(r, sig.result.rule)) {
         C.error(at, "internal error: the Symbolic VM evaluated '@" + sig.name +
                     "' to " + alternativeName(r) + ", but its signature declares "
                     + ruleName(sig.result.rule));
-        return nullptr;
+        return {};
     }
+
+    // An effect operator has already done its work by the time its result gets
+    // here; there is nothing to build, and the node goes away. This is the one
+    // contract under which producing no AST is success.
+    if (sig.result.domain == ResultDomain::Effect)
+        return { Rewrite::Erase, nullptr };
+
     if (sig.result.domain != ResultDomain::ValueExpression) {
         // A type-domain operator (the planned `@dimension`) must materialise a
         // type-syntax node, and `SymbolicASTNode` is currently admitted only in
@@ -970,7 +1268,7 @@ std::unique_ptr<BaseASTNode> materialize(const VMResult& r, const OperatorSig& s
         C.error(at, "internal error: '@" + sig.name + "' declares a type-expression "
                     "result, which the Symbolic VM cannot materialise in value "
                     "position");
-        return nullptr;
+        return {};
     }
 
     const Synth S{ nodeTypePrefix(at), at.getToken() };
@@ -982,31 +1280,32 @@ std::unique_ptr<BaseASTNode> materialize(const VMResult& r, const OperatorSig& s
     if (!root) {
         C.error(at, "internal error: the Symbolic VM produced no AST for '@" +
                     sig.name + "'");
-        return nullptr;
+        return {};
     }
     if (!rootIsLegal(*root, sig.result.rule)) {
         C.error(at, "internal error: the Symbolic VM materialised '@" + sig.name +
                     "' as a '" + nodeTypeName(*root) + "', which is not a legal "
                     "root for " + ruleName(sig.result.rule));
-        return nullptr;
+        return {};
     }
-    return root;
+    return { Rewrite::Replace, std::move(root) };
 }
 
 // The rewrite walk's entry point: evaluate in a fresh environment and materialise
-// the result as AST. Returns nullptr when the node must stay put — either because
-// a positioned error was recorded, or because this stage deliberately deferred.
-std::unique_ptr<BaseASTNode> evaluate(const BaseASTNode& symNode, VM& C,
-                                      const DeclScope* scope) {
+// whatever the operator produced. A `LeaveStanding` outcome means the node must
+// stay put — either because a positioned error was recorded, or because this
+// stage deliberately deferred.
+RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C,
+                        const DeclScope* scope) {
     Env env;
     env.scope = scope;
     VMResult result;
     // Evaluation first: its shape validation is what reports an unknown operator
     // name, so looking the signature up before it would swallow that diagnostic.
-    if (evaluateResult(symNode, C, env, result) != Eval::Ok) return nullptr;
+    if (evaluateResult(symNode, C, env, result) != Eval::Ok) return {};
 
     const OperatorSig* sig = findOperator(scalarOf(symNode, "operation_name"));
-    if (!sig) return nullptr;   // unreachable: shape validation rejects unknown names
+    if (!sig) return {};   // unreachable: shape validation rejects unknown names
     return materialize(result, *sig, symNode, C);
 }
 
@@ -1048,14 +1347,65 @@ void bindStringLiteralFacts(const BaseASTNode& node, ::bucle::sem::Context& sem)
                                             ::bucle::sem::ValueCategory::RValue);
 }
 
+// A field-descriptor name, compared case-insensitively. Descriptors are
+// normalised to lowercase at registration while the AST JSON spells them upper,
+// and a position rule that silently inverted the day that changed would be a
+// poor way to find out.
+bool fieldNameIs(const std::string& fieldName, const char* want) {
+    std::size_t i = 0;
+    for (; i < fieldName.size() && want[i] != '\0'; ++i)
+        if (std::tolower(static_cast<unsigned char>(fieldName[i])) !=
+            static_cast<unsigned char>(want[i]))
+            return false;
+    return i == fieldName.size() && want[i] == '\0';
+}
+
+// Where an effect operator may stand.
+//
+// `@log` produces no value, so unlike every other operator it has nowhere to
+// leave a result: the only position that makes sense is a statement of its own,
+// where erasing it leaves a well-formed program behind. Anywhere else — a
+// declaration's initialiser, a call argument, one side of an operator — the
+// surrounding construct needs a value that will never exist. Refusing here, with
+// the repair named, beats letting the empty hole surface later as whatever
+// breaks first.
+//
+// `statementSlot` is computed by the walk rather than read off the parent,
+// because the parent alone cannot answer it. A statement inside any body is a
+// `StmtItemASTNode.STMT`, but a *top-level* one is a `SequenceItemASTNode.ITEM`
+// — and that same node type also carries a symbolic operator's operands, so
+// `@d[x](@log("m"))` would look identical to a top-level statement from here.
+// Only the chain the item hangs from tells them apart.
+bool effectPositionOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
+    const OperatorSig* sig = findOperator(scalarOf(symNode, "operation_name"));
+    if (!isEffectOperator(sig)) return true;
+    if (statementSlot) return true;
+
+    C.error(symNode, "'@" + sig->name + "' produces no value, so it cannot stand "
+                     "here: write it as a statement of its own, '@" + sig->name +
+                     "(...);', on its own line");
+    return false;
+}
+
 // Depth-first, replacing a child in its parent's owning field. Children are
 // rewritten before the node that holds them, so `@simplify(@d[x](f))` sees an
-// operand that is already ordinary AST by the time the outer operator runs.
-// `scope` is the lexical scope in effect, picked back up from the scope tree at
-// every node that opens one.
-void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope) {
+// operand that is already ordinary AST by the time the outer operator runs —
+// and so `@log(@text(e))` sees a plain string literal. `scope` is the lexical
+// scope in effect, picked back up from the scope tree at every node that opens
+// one.
+//
+// `topLevelChain` marks `node` as a link in the program's own declaration list
+// (`ProgramASTNode.DECLS` and the `NEXT` chain below it). It exists only to give
+// the top-level statement position a name that a symbolic operand list cannot
+// accidentally answer to; see effectPositionOk.
+void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
+             bool topLevelChain) {
     const auto sit = C.scopeOf.find(&node);
     if (sit != C.scopeOf.end()) scope = sit->second;
+
+    const bool isProgram  = isNodeType(node, "ProgramASTNode");
+    const bool isSeqItem  = isNodeType(node, "SequenceItemASTNode");
+    const bool isStmtItem = isNodeType(node, "StmtItemASTNode");
 
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
@@ -1063,28 +1413,58 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope) {
         BaseASTNode* child = nullptr;
         if (!node.getField(f.name, child) || !child) continue;
 
-        rewrite(*child, C, scope);
+        const bool childInTopChain =
+            (isProgram && fieldNameIs(f.name, "decls")) ||
+            (topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
+
+        rewrite(*child, C, scope, childInTopChain);
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
-        auto replacement = evaluate(*child, C, scope);
-        if (!replacement) {
-            // Failed, or deferred to the typed stage. A node left standing has to
-            // survive ordinary semantics intact, so consume its enum parameters
-            // before name resolution can mistake one for an identifier use.
-            if (C.stage == Stage::Untyped && C.clean()) normalizeEnumParams(*child);
-            continue;
-        }
 
-        if (C.stage == Stage::Typed) {
-            // Order matters: compute the replacement while the old subtree is
-            // still alive (evaluate() above read its resolved types), then drop
-            // its facts, and only then let setField free it.
-            eraseSubtreeFacts(*child, C.sem);
-            const BaseASTNode* fresh = replacement.get();
-            node.setField(f.name, replacement);
-            bindStringLiteralFacts(*fresh, C.sem);
-        } else {
-            node.setField(f.name, replacement);   // moves; frees the `@` subtree
+        const bool statementSlot =
+            (isStmtItem && fieldNameIs(f.name, "stmt")) ||
+            (topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
+
+        // Position before evaluation: an effect operator in the wrong place must
+        // not run, because running it is the thing that would be observed.
+        if (!effectPositionOk(statementSlot, *child, C)) continue;
+
+        RewriteOutcome outcome = evaluate(*child, C, scope);
+
+        switch (outcome.action) {
+            case Rewrite::LeaveStanding:
+                // Failed, or deferred to the typed stage. A node left standing
+                // has to survive ordinary semantics intact, so consume its enum
+                // parameters before name resolution mistakes one for a variable.
+                if (C.stage == Stage::Untyped && C.clean())
+                    normalizeEnumParams(*child);
+                break;
+
+            case Rewrite::Erase: {
+                // The operator was a statement with no value. Clearing the field
+                // frees the subtree, and a null `STMT` is already what an absent
+                // statement means downstream — `lower_item` returns on a null
+                // item — so nothing below here has to learn about this.
+                if (C.stage == Stage::Typed) eraseSubtreeFacts(*child, C.sem);
+                std::unique_ptr<BaseASTNode> nothing;
+                node.setField(f.name, nothing);
+                break;
+            }
+
+            case Rewrite::Replace:
+                if (C.stage == Stage::Typed) {
+                    // Order matters: compute the replacement while the old
+                    // subtree is still alive (evaluate() above read its resolved
+                    // types), then drop its facts, and only then let setField
+                    // free it.
+                    eraseSubtreeFacts(*child, C.sem);
+                    const BaseASTNode* fresh = outcome.node.get();
+                    node.setField(f.name, outcome.node);
+                    bindStringLiteralFacts(*fresh, C.sem);
+                } else {
+                    node.setField(f.name, outcome.node);   // frees the `@` subtree
+                }
+                break;
         }
     }
 }
@@ -1096,7 +1476,7 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     VM C(*ctx.sem, Stage::Untyped);
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer);
+    rewrite(root, C, outer, /*topLevelChain=*/false);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();
@@ -1117,7 +1497,7 @@ bool SymbolicRenderPass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext&
     // so the first stage's rewrites are already reflected.
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer);
+    rewrite(root, C, outer, /*topLevelChain=*/false);
     return C.clean();
 }
 

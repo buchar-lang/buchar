@@ -73,6 +73,10 @@ constexpr ResultContract evaluatedResult() {
     return {ResultDomain::ValueExpression, ResultRule::EvaluatedValueOrExpression};
 }
 
+constexpr ResultContract voidResult() {
+    return {ResultDomain::Effect, ResultRule::VoidEffect};
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // THE OPERATOR SET.
 //
@@ -132,6 +136,24 @@ const std::vector<OperatorSig>& table() {
         op("units", dimensionResult(), 1, 1, {}, "infer or check physical units"),
         op("dimension", dimensionResult(), 1, 1, {},
            "infer or check physical dimension"),
+
+        // ── compile-time diagnostics ────────────────────────────────────────
+        //
+        // The only operator with an Effect result, and the only one whose slots
+        // are *all* named with no positional slot among them. That is what makes
+        // a misspelled switch (`@log[dat]`) an error: with no positional slot to
+        // fall back on, the generic validator has nowhere to put an unmatched
+        // key, and reports it. An operator that accepts arbitrary bare names
+        // could not tell a switch from a typo.
+        op("log", voidResult(), 1, 1,
+           { named("date",    BinderRule::RequireNone, false),
+             named("time",    BinderRule::RequireNone, false),
+             named("elapsed", BinderRule::RequireNone, false),
+             named("rewrite", BinderRule::RequireNone, false),
+             named("tag",     BinderRule::RequireEq,   false),
+             named("file",    BinderRule::RequireEq,   false) },
+           "print a message while compiling; switches 'date', 'time', 'elapsed' "
+           "and 'rewrite', values 'tag = \"...\"' and 'file = \"...\"'"),
     };
     return kOps;
 }

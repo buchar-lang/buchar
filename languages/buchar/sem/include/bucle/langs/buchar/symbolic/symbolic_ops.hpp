@@ -77,14 +77,19 @@ struct ParamSlot {
 // materialized.
 enum class ResultDomain {
     ValueExpression,
-    TypeExpression
+    TypeExpression,
+    // Produces nothing at all. The operator is invoked for its compile-time
+    // effect and the node is then erased rather than replaced, so it is the one
+    // domain for which materializing no AST is success rather than failure.
+    Effect
 };
 
 enum class ResultRule {
     AlgebraicExpression,
     StringValue,
     DimensionType,
-    EvaluatedValueOrExpression
+    EvaluatedValueOrExpression,
+    VoidEffect
 };
 
 struct ResultContract {
