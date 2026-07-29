@@ -1,0 +1,19 @@
+# The round trip is only as good as the renderer's parentheses. These are the
+# shapes that lose meaning if precedence is emitted wrong: a divisor that is a
+# product, a power of a power, a sum raised to a power, and a negative leading
+# coefficient. Each is saved and loaded back, so a renderer that emitted
+# something the parser reads differently would change the printed result.
+let q(x, y) = @snapshot[file="local/tmp/buchar_save_sink/q.buex"](x / (y * 2));
+let p(x)    = @snapshot[file="local/tmp/buchar_save_sink/p.buex"]((x^2)^3);
+let s(x, y) = @snapshot[file="local/tmp/buchar_save_sink/s.buex"]((x + y)^2);
+let n(k, x) = @snapshot[file="local/tmp/buchar_save_sink/n.buex"](-2 * k * x);
+
+let rq(x, y) = @load[file="local/tmp/buchar_save_sink/q.buex"](x, y);
+let rp(x)    = @load[file="local/tmp/buchar_save_sink/p.buex"](x);
+let rs(x, y) = @load[file="local/tmp/buchar_save_sink/s.buex"](x, y);
+let rn(k, x) = @load[file="local/tmp/buchar_save_sink/n.buex"](k, x);
+
+print(@text(rq(x, y)));
+print(@text(rp(x)));
+print(@text(rs(x, y)));
+print(@text(rn(k, x)));

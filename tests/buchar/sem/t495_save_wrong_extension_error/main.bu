@@ -1,0 +1,5 @@
+# The extension guard. A save truncates, so refusing a path that is not a
+# `.buex` is what stands between a mistyped `file =` and destroyed source.
+let energy(k, x) = (1/2)*k*x^2;
+@save[file="local/tmp/buchar_save_sink/energy.bu"](energy);
+print(1);

@@ -1,0 +1,6 @@
+module s;
+
+let _buex_version: int = 1;
+let _buex_key: string = "P(A(Sx,Sy),N2)";
+
+let s(x, y) = (x + y)^2;

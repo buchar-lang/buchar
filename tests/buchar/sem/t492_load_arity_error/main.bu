@@ -1,0 +1,4 @@
+# The saved declaration carries its formals, so `@load` checks its operand count
+# against them rather than trusting the call site.
+let force(x) = @load[file="tests/buchar/sem/t492_load_arity_error/force.buex"](x);
+print(@text(force(x)));

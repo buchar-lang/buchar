@@ -77,6 +77,24 @@ constexpr ResultContract voidResult() {
     return {ResultDomain::Effect, ResultRule::VoidEffect};
 }
 
+// Attach a position rule to a row. Written as a modifier rather than two more
+// parameters on op() so the common case — an operator with no position rule at
+// all — stays exactly as short as it was.
+OperatorSig placed(OperatorSig o, Placement p, const std::string& sibling = {}) {
+    o.placement = p;
+    o.placementSibling = sibling;
+    return o;
+}
+
+// The parameter slots `@snapshot` and `@save` share. They are the same operator
+// in everything but what they do with the result, so their surface must not
+// drift apart: one function, two callers.
+std::vector<ParamSlot> persistenceSlots() {
+    return { named("file",       BinderRule::RequireEq,   /*required*/true),
+             named("name",       BinderRule::RequireEq,   false),
+             named("provenance", BinderRule::RequireNone, false) };
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // THE OPERATOR SET.
 //
@@ -137,6 +155,35 @@ const std::vector<OperatorSig>& table() {
         op("dimension", dimensionResult(), 1, 1, {},
            "infer or check physical dimension"),
 
+        // ── persistence ─────────────────────────────────────────────────────
+        //
+        // Two operators over one implementation, split by position rather than
+        // by what they do (BUCHAR/3-2D, DG-3-D1). `@snapshot` keeps the
+        // expression it saves and so belongs in value position; `@save` throws
+        // it away and so belongs in statement position. Giving one operator a
+        // position-dependent result contract was the alternative, and it would
+        // have meant a new ResultDomain for a distinction the existing two
+        // contracts already express exactly.
+        placed(op("snapshot", algebraicResult(), 1, 1, persistenceSlots(),
+                  "save the expression to a '.buex' file and keep it, so it can "
+                  "stand inside a declaration"),
+               Placement::ValueOnly, "save"),
+
+        placed(op("save", voidResult(), 1, 1, persistenceSlots(),
+                  "save the expression to a '.buex' file as a statement of its "
+                  "own; produces no value"),
+               Placement::StatementOnly, "snapshot"),
+
+        // The operands are not the thing being loaded — the file is. They bind
+        // the *saved* declaration's formals positionally, so `@load[...](a, b)`
+        // reads exactly like the call you would have written had the
+        // declaration been in this file. That is why this row takes operands at
+        // all rather than none (DG-3-D2): the grammar requires at least one, and
+        // giving them meaning is better than working around them.
+        op("load", algebraicResult(), 1, 64,
+           { named("file", BinderRule::RequireEq, /*required*/true) },
+           "load a saved expression; the operands bind its saved formals"),
+
         // ── compile-time diagnostics ────────────────────────────────────────
         //
         // The only operator with an Effect result, and the only one whose slots
@@ -145,15 +192,17 @@ const std::vector<OperatorSig>& table() {
         // fall back on, the generic validator has nowhere to put an unmatched
         // key, and reports it. An operator that accepts arbitrary bare names
         // could not tell a switch from a typo.
-        op("log", voidResult(), 1, 1,
-           { named("date",    BinderRule::RequireNone, false),
-             named("time",    BinderRule::RequireNone, false),
-             named("elapsed", BinderRule::RequireNone, false),
-             named("rewrite", BinderRule::RequireNone, false),
-             named("tag",     BinderRule::RequireEq,   false),
-             named("file",    BinderRule::RequireEq,   false) },
-           "print a message while compiling; switches 'date', 'time', 'elapsed' "
-           "and 'rewrite', values 'tag = \"...\"' and 'file = \"...\"'"),
+        placed(op("log", voidResult(), 1, 1,
+                  { named("date",    BinderRule::RequireNone, false),
+                    named("time",    BinderRule::RequireNone, false),
+                    named("elapsed", BinderRule::RequireNone, false),
+                    named("rewrite", BinderRule::RequireNone, false),
+                    named("tag",     BinderRule::RequireEq,   false),
+                    named("file",    BinderRule::RequireEq,   false) },
+                  "print a message while compiling; switches 'date', 'time', "
+                  "'elapsed' and 'rewrite', values 'tag = \"...\"' and "
+                  "'file = \"...\"'"),
+               Placement::StatementOnly),
     };
     return kOps;
 }

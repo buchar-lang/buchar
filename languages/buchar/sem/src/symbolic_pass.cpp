@@ -14,6 +14,7 @@
 
 #include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/frontend/ast/ast_node_factory.hpp>
+#include <bucle/compiler/frontend/lang/provider_registry.hpp>
 #include <bucle/compiler/sem/context.hpp>
 #include <bucle/compiler/sem/helpers.hpp>
 #include <bucle/compiler/sem/passes/registry.hpp>
@@ -185,6 +186,11 @@ struct VM {
     // exactly as long as one stage. Membership is also the record of which paths
     // are already being written, which is what `rewrite` is checked against.
     std::map<std::string, std::ofstream> logSinks;
+    // Paths already written by `@snapshot`/`@save` in this compile. Unlike a log
+    // sink no handle is kept — a saved file is written once and closed — so this
+    // is a set of names rather than a map of streams, and its only job is to
+    // catch a second site claiming a path the first one owns.
+    std::set<std::string> saveTargets;
     // What `@log[elapsed]` measures from: the moment this stage began, which is
     // the moment symbolic work starts. Steady rather than wall clock — the
     // number is a duration, and must not jump if the system clock is adjusted
@@ -324,6 +330,12 @@ struct Env {
     std::vector<std::string> inlining;
     // Where the expression being read stands, for resolving its free names.
     const DeclScope* scope = nullptr;
+    // The symbolic declaration whose body the expression being read belongs to,
+    // or null at top level. `@snapshot` needs it: an operator standing inside
+    // `let f(x) = @snapshot[...](...)` is saving `f`, and the formals to record
+    // are `f`'s. Nothing else can supply them — the term algebra cannot tell a
+    // formal from a captured constant, by construction.
+    const BaseASTNode* enclosingDecl = nullptr;
 };
 
 // Where an identifier stands, which decides what a symbolic declaration's name
@@ -368,6 +380,9 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
     inner.inlining.push_back(name);
     // The body is resolved where it was written, not where the reference stands.
     inner.scope = decl.scope;
+    // ... and a `@snapshot` inside that body is saving *this* declaration, for
+    // the same reason: the body means what it meant where it was written.
+    inner.enclosingDecl = decl.declNode;
     for (std::size_t i = 0; i < args.size(); ++i)
         inner.subst.emplace(decl.formals[i], args[i]);
 
@@ -881,7 +896,12 @@ bool unitLabelFor(const BaseASTNode& symNode, const BaseASTNode& operandNode,
 // rewrite walk rewrites a node's children before the node itself, so by the time
 // `@log` is evaluated its operand is already the ordinary string literal `@text`
 // produced. That is the whole mechanism behind `@log(@text(@simplify(e)))`.
-bool readCompileTimeText(const BaseASTNode& n, VM& C, std::string& out) {
+//
+// `who` is the operator asking, so the same reader serves `@log`'s message and
+// `@snapshot`/`@save`'s `file = "..."` without either diagnostic naming the
+// wrong operator.
+bool readCompileTimeText(const BaseASTNode& n, VM& C, const std::string& who,
+                         std::string& out) {
     const std::string kind = nodeTypeName(n);
 
     if (kind == "StringLiteralASTNode" || kind == "BoolLiteralASTNode") {
@@ -899,8 +919,8 @@ bool readCompileTimeText(const BaseASTNode& n, VM& C, std::string& out) {
     if (kind == "BinaryOpASTNode" && scalarOf(n, "op") == "+") {
         const BaseASTNode* lhs = childOf(n, "LHS");
         const BaseASTNode* rhs = childOf(n, "RHS");
-        return lhs && rhs && readCompileTimeText(*lhs, C, out)
-                          && readCompileTimeText(*rhs, C, out);
+        return lhs && rhs && readCompileTimeText(*lhs, C, who, out)
+                          && readCompileTimeText(*rhs, C, who, out);
     }
 
     if (kind == "SymbolicASTNode") {
@@ -908,15 +928,16 @@ bool readCompileTimeText(const BaseASTNode& n, VM& C, std::string& out) {
         // deferred, and there is exactly one of those. Naming the repair beats a
         // shapeless "not compile-time text" for a program that is one parameter
         // away from working.
-        C.error(n, "'@log' cannot render '@" + scalarOf(n, "operation_name") +
-                   "' here: that operator is evaluated after type resolution, "
-                   "while '@log' runs before it; use '@text[mode=plain]', or "
-                   "bind the quantity to a declaration and log that");
+        C.error(n, "'@" + who + "' cannot render '@" +
+                   scalarOf(n, "operation_name") + "' here: that operator is "
+                   "evaluated after type resolution, while '@" + who + "' runs "
+                   "before it; use '@text[mode=plain]', or bind the quantity to "
+                   "a declaration and use that");
         return false;
     }
 
-    C.error(n, "'@log' needs text it can read while compiling: a string, a "
-               "number, or those joined with '+' (a nested '@text(...)' has "
+    C.error(n, "'@" + who + "' needs text it can read while compiling: a string, "
+               "a number, or those joined with '+' (a nested '@text(...)' has "
                "already become a string by then). '" + kind + "' is not "
                "available at compile time");
     return false;
@@ -948,7 +969,7 @@ bool readLogSpec(const BaseASTNode& symNode, VM& C, LogSpec& out) {
             return false;
         }
         std::string text;
-        if (!readCompileTimeText(*p.value, C, text)) return false;
+        if (!readCompileTimeText(*p.value, C, "log", text)) return false;
         if (p.key == "tag") out.tag = std::move(text);
         else                out.file = std::move(text);
     }
@@ -1066,7 +1087,7 @@ Eval evaluateLog(const BaseASTNode& symNode, const BaseASTNode& operandNode,
     if (!readLogSpec(symNode, C, spec)) return Eval::Failed;
 
     std::string message;
-    if (!readCompileTimeText(operandNode, C, message)) return Eval::Failed;
+    if (!readCompileTimeText(operandNode, C, "log", message)) return Eval::Failed;
 
     std::ostream* sink = sinkFor(symNode, spec, C);
     if (!sink) return Eval::Failed;
@@ -1078,6 +1099,435 @@ Eval evaluateLog(const BaseASTNode& symNode, const BaseASTNode& operandNode,
     sink->flush();
 
     out = VoidResult{};
+    return Eval::Ok;
+}
+
+// ── `@snapshot` / `@save` / `@load`: persisting a symbolic expression ────────
+//
+// A saved file is *exactly BUCHAR source* — a well-formed module holding the
+// expression as an ordinary symbolic declaration, alongside its metadata as
+// ordinary value declarations. That choice does the work of a file format
+// without being one: the writer is `renderText`, which already exists for
+// `@text`, and the reader is the real parser followed by `termFromAst`, which
+// already exists for every declaration in the language. A loaded expression is
+// therefore checked by the real checker, exactly as if it had been typed here.
+//
+// The metadata is declarations rather than a comment header because comments do
+// not survive lexing (`LexerSpec::skipCommentsToWhitespace`): they never reach
+// the token stream, so a comment header could only be read by hand-scanning the
+// raw file before parsing — a second, ad-hoc parser beside the real one. As
+// declarations, header and payload are validated by the same machinery in one
+// parse, and "is this a saved expression?" becomes a question about the AST
+// rather than about the text.
+//
+// The `_` prefix on the metadata names is load-bearing: a module exports every
+// name except the `_`-prefixed ones, so a saved file renamed to `.bu` and
+// imported yields the expression alone, with its bookkeeping invisible.
+
+// A saved file is ordinary BUCHAR source, so nothing but the extension separates
+// an emitted artifact from hand-written code — and because the writer truncates,
+// that separation is what stands between a mistyped path and destroyed source.
+const char kBuexExtension[] = ".buex";
+
+// The metadata declarations the writer emits and the reader looks for.
+const char kVersionDecl[] = "_buex_version";
+const char kKeyDecl[]     = "_buex_key";
+const char kSavedDecl[]   = "_buex_saved";
+const int  kBuexVersion   = 1;
+
+struct SaveSpec {
+    std::string file;
+    std::string name;          // explicit `name = "..."`, empty when absent
+    bool        provenance = false;
+};
+
+bool readSaveSpec(const BaseASTNode& symNode, const std::string& who, VM& C,
+                  SaveSpec& out) {
+    for (const auto& p : readParams(symNode)) {
+        if (p.key == "provenance") { out.provenance = true; continue; }
+
+        // `file` and `name` carry text. Shape validation has already required
+        // the '=' binder; what the value *is* is not something the signature
+        // table describes, so it is checked here.
+        if (!p.value) {
+            C.error(symNode, "parameter '" + p.key + "' of '@" + who +
+                             "' needs a text value");
+            return false;
+        }
+        std::string text;
+        if (!readCompileTimeText(*p.value, C, who, text)) return false;
+        if (p.key == "file") out.file = std::move(text);
+        else                 out.name = std::move(text);
+    }
+    return true;
+}
+
+// The extension guard. Refusing rather than silently appending the extension is
+// deliberate: a program that names a file should get that file or a diagnostic,
+// never a third path it did not write.
+bool checkBuexExtension(const BaseASTNode& at, const std::string& file,
+                        const std::string& who, VM& C) {
+    if (std::filesystem::path(file).extension() == kBuexExtension) return true;
+    C.error(at, "'@" + who + "' writes a saved expression, so its file must end "
+                "in '" + kBuexExtension + "'; '" + file + "' does not. The "
+                "extension is what keeps a save from overwriting source: '@" +
+                who + "' truncates the file it writes");
+    return false;
+}
+
+// The saved file is a well-formed module, so its `module` line must be a legal
+// identifier — and for the file to be importable after a rename to `.bu` that
+// identifier has to be the file *stem*, since that is what module resolution
+// compares against. Anything the stem holds that an identifier may not is folded
+// to '_'.
+std::string moduleNameFromPath(const std::string& file) {
+    const std::string stem = std::filesystem::path(file).stem().string();
+    std::string out;
+    for (const char ch : stem) {
+        const unsigned char u = static_cast<unsigned char>(ch);
+        out += (std::isalnum(u) || ch == '_') ? ch : '_';
+    }
+    if (out.empty()) return {};
+    if (std::isdigit(static_cast<unsigned char>(out.front())))
+        out.insert(out.begin(), '_');
+    return out;
+}
+
+// Which declaration a save site is saving, and with which formals.
+//
+// Two sources, in order. A bare reference operand names the declaration outright
+// (`@save[...](my_expr)`) — the standalone form. Otherwise the site stands
+// inside a declaration's own body (`let f(x) = @snapshot[...](...)`), and that
+// declaration is the one being saved.
+//
+// The formals are not decoration: `@load` binds them positionally, so they are
+// the loaded expression's entire interface. Nothing else can supply them, since
+// the term algebra cannot tell a formal from a captured constant.
+bool resolveSavedDeclaration(const BaseASTNode& symNode,
+                             const BaseASTNode& operandNode,
+                             const std::string& who, VM& C, Env& env,
+                             std::string& name,
+                             std::vector<std::string>& formals) {
+    if (isNodeType(operandNode, "IdentifierASTNode")) {
+        const std::string ref = scalarOf(operandNode, "name");
+        const SymbolicDecl* decl = nullptr;
+        if (!resolveDeclaration(operandNode, ref, C, env, decl)) return false;
+        if (decl) {
+            name    = ref;
+            formals = decl->formals;
+            return true;
+        }
+    }
+
+    if (env.enclosingDecl) {
+        name = declaredName(*env.enclosingDecl);
+        for (const BaseASTNode* f = childOf(*env.enclosingDecl, "FORMALS"); f;
+             f = childOf(*f, "NEXT"))
+            formals.push_back(scalarOf(*f, "name"));
+        return true;
+    }
+
+    C.error(symNode, "'@" + who + "' cannot tell what it is saving: write it "
+                     "inside a symbolic declaration, or give it the name of one "
+                     "as its operand. A saved expression carries the formals of "
+                     "a declaration, and there is none here");
+    return false;
+}
+
+// The checksum a saved file records, and what a loaded one is checked against.
+//
+// Keyed over the *normal form* rather than the term as written, and that is the
+// whole point rather than a convenience. `renderText` recovers source shape from
+// the term algebra, and reparsing it rebuilds a term through the same
+// constructors a programmer's source would have used — so `Mul(-1, Mul(k, x))`
+// is written `-k * x` and comes back as `Mul(Mul(-1, k), x)`. Those are the same
+// expression associated differently, and a checksum that called them different
+// would fail on every round trip while proving nothing.
+//
+// Normalising first makes the key test meaning instead of spelling. It still
+// catches what it exists to catch: a hand edit that changes the expression, or a
+// renderer that emits something the parser reads back differently. It stops
+// being sensitive only to differences `simplify` erases — which, by definition,
+// are not differences in meaning.
+std::string buexKey(const TermPtr& term) {
+    return canonicalKey(simplify(term));
+}
+
+// A BUCHAR string literal body. The only values written are a canonical key and
+// a timestamp, neither of which can contain these — escaping them anyway costs
+// two lines and removes the question.
+std::string quoteText(const std::string& text) {
+    std::string out = "\"";
+    for (const char ch : text) {
+        if (ch == '"' || ch == '\\') out += '\\';
+        out += ch;
+    }
+    return out + "\"";
+}
+
+// Write the saved file. One target per path per compile: a saved file holds
+// exactly one expression, so a second site claiming the same path is a conflict
+// rather than an append — the opposite of `@log`, where appending is the point.
+bool writeBuex(const BaseASTNode& at, const SaveSpec& spec,
+               const std::string& moduleName, const std::string& declName,
+               const std::vector<std::string>& formals, const TermPtr& term,
+               const std::string& who, VM& C) {
+    if (!C.saveTargets.insert(spec.file).second) {
+        C.error(at, "'" + spec.file + "' has already been written by an earlier "
+                    "save in this compile; a saved file holds exactly one "
+                    "expression, so writing it twice would discard the first");
+        return false;
+    }
+
+    const std::filesystem::path path(spec.file);
+    if (path.has_parent_path()) {
+        std::error_code ec;
+        std::filesystem::create_directories(path.parent_path(), ec);
+        // Deliberately unchecked: the open below is the real test, and its
+        // message names the file the program asked for rather than a directory
+        // the program never mentioned.
+    }
+
+    // Binary, so the file holds LF on every platform: a saved expression a test
+    // compares has to say the same thing on Windows as it does anywhere else.
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out.is_open()) {
+        C.error(at, "'@" + who + "' cannot open '" + spec.file + "' for writing");
+        return false;
+    }
+
+    std::string formalList;
+    for (std::size_t i = 0; i < formals.size(); ++i) {
+        if (i) formalList += ", ";
+        formalList += formals[i];
+    }
+
+    // The metadata declarations carry explicit types because a BUCHAR value
+    // `let` requires one — `let a = 1;` is not a declaration in this language,
+    // `let a: int = 1;` is. Only a *symbolic* `let` infers, which is why the
+    // payload below needs no annotation.
+    out << "module " << moduleName << ";\n\n";
+    out << "let " << kVersionDecl << ": int = " << kBuexVersion << ";\n";
+    out << "let " << kKeyDecl << ": string = " << quoteText(buexKey(term))
+        << ";\n";
+    if (spec.provenance) {
+        out << "let " << kSavedDecl << ": string = "
+            << quoteText(localFieldText("%Y-%m-%d %H:%M:%S")) << ";\n";
+    }
+    out << "\nlet " << declName << "(" << formalList << ") = "
+        << renderText(term) << ";\n";
+    out.flush();
+    return out.good();
+}
+
+// The work `@snapshot` and `@save` share, in full. They differ only in what
+// their caller does with `out`, which is exactly why this is one function with
+// two callers rather than one operator synthesising the other: building an
+// `@snapshot` node inside `@save` would re-run shape validation, re-enter the
+// evaluator, and create a node the rewrite walk never owned.
+bool performSnapshot(const BaseASTNode& symNode, const BaseASTNode& operandNode,
+                     const std::string& who, VM& C, Env& env, TermPtr& out) {
+    SaveSpec spec;
+    if (!readSaveSpec(symNode, who, C, spec)) return false;
+    if (!checkBuexExtension(symNode, spec.file, who, C)) return false;
+
+    const std::string moduleName = moduleNameFromPath(spec.file);
+    if (moduleName.empty()) {
+        C.error(symNode, "'@" + who + "' cannot derive a module name from '" +
+                         spec.file + "': a saved file is a BUCHAR module, so its "
+                         "name must be a legal identifier");
+        return false;
+    }
+
+    std::string declName;
+    std::vector<std::string> formals;
+    if (!resolveSavedDeclaration(symNode, operandNode, who, C, env, declName,
+                                 formals))
+        return false;
+    if (!spec.name.empty()) declName = spec.name;
+
+    // Unreachable today, and kept because what makes it unreachable is a
+    // property of the *grammar* rather than of this file: a symbolic declaration
+    // must have at least one formal (`let two() = 2;` does not parse), so every
+    // path above yields a non-empty list. Should that ever change, an expression
+    // with no formals could not be loaded back — `@load` binds formals through
+    // its operands and the operand list cannot be empty — and this refuses to
+    // write an artifact that would only look like it works.
+    if (formals.empty()) {
+        C.error(symNode, "'@" + who + "' cannot save '" + declName +
+                         "': it has no formals, and '@load' binds a saved "
+                         "expression's formals through its operands, so a "
+                         "formal-less expression could never be loaded back");
+        return false;
+    }
+
+    const TermPtr term = termFromAst(operandNode, C, env, Position::Reference);
+    if (!term) return false;
+
+    if (!writeBuex(symNode, spec, moduleName, declName, formals, term, who, C))
+        return false;
+
+    out = term;
+    return true;
+}
+
+// What `@load` recovered from a saved file, before its formals are bound.
+struct LoadedBuex {
+    std::vector<std::string> formals;
+    const BaseASTNode*       body = nullptr;
+    std::string              key;
+};
+
+// Read the saved file's declarations. One walk over the parsed program: the
+// metadata and the payload are the same kind of thing to the parser, so they are
+// the same kind of thing here.
+bool readBuexDecls(const BaseASTNode& root, const std::string& file,
+                   const BaseASTNode& at, VM& C, LoadedBuex& out) {
+    int  version  = -1;
+    bool sawKey   = false;
+    std::size_t payloads = 0;
+
+    for (const BaseASTNode* link = childOf(root, "DECLS"); link;
+         link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item) continue;
+
+        const std::string kind = nodeTypeName(*item);
+        if (kind == "LetValueDeclASTNode") {
+            const std::string name  = declaredName(*item);
+            const BaseASTNode* value = childOf(*item, "VALUE");
+            if (!value) continue;
+            if (name == kVersionDecl && isNodeType(*value, "NumberLiteralASTNode")) {
+                double v = 0.0;
+                value->getField("value", v);
+                version = static_cast<int>(v);
+            } else if (name == kKeyDecl &&
+                       isNodeType(*value, "StringLiteralASTNode")) {
+                out.key = scalarOf(*value, "text");
+                sawKey  = true;
+            }
+        } else if (kind == "LetSymbolicDeclASTNode") {
+            ++payloads;
+            if (payloads == 1) {
+                out.body = childOf(*item, "BODY");
+                for (const BaseASTNode* f = childOf(*item, "FORMALS"); f;
+                     f = childOf(*f, "NEXT"))
+                    out.formals.push_back(scalarOf(*f, "name"));
+            }
+        }
+    }
+
+    // The version declaration is what makes "is this a saved expression?" a
+    // parsed question rather than a guess about the file's name.
+    if (version < 0) {
+        C.error(at, "'" + file + "' is not a saved expression: it declares no '" +
+                    std::string(kVersionDecl) + "'");
+        return false;
+    }
+    if (version != kBuexVersion) {
+        C.error(at, "'" + file + "' was saved as format version " +
+                    std::to_string(version) + ", and this compiler reads " +
+                    std::to_string(kBuexVersion));
+        return false;
+    }
+    if (payloads != 1) {
+        C.error(at, "'" + file + "' must hold exactly one symbolic declaration, "
+                    "and holds " + std::to_string(payloads));
+        return false;
+    }
+    if (!out.body) {
+        C.error(at, "'" + file + "' holds a symbolic declaration with no body");
+        return false;
+    }
+    if (!sawKey) {
+        C.error(at, "'" + file + "' declares no '" + std::string(kKeyDecl) +
+                    "', so what it holds cannot be checked against what it says "
+                    "it holds");
+        return false;
+    }
+    return true;
+}
+
+Eval evaluateLoad(const BaseASTNode& symNode,
+                  const std::vector<const BaseASTNode*>& operands, VM& C,
+                  Env& env, VMResult& out) {
+    SaveSpec spec;
+    if (!readSaveSpec(symNode, "load", C, spec)) return Eval::Failed;
+    if (!checkBuexExtension(symNode, spec.file, "load", C)) return Eval::Failed;
+
+    const std::filesystem::path path(spec.file);
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec)) {
+        C.error(symNode, "'@load' cannot find '" + spec.file +
+                         "' (resolved against the compiler's working directory)");
+        return Eval::Failed;
+    }
+
+    auto provider = ::bucle::lang::ProviderRegistry::instance().make("buchar");
+    if (!provider) {
+        C.error(symNode, "'@load' cannot obtain the BUCHAR parser to read '" +
+                         spec.file + "'");
+        return Eval::Failed;
+    }
+
+    // The same entry point module resolution uses to read a unit, so a saved
+    // file is parsed by the same parser in both compilation modes — which is
+    // what makes cross-mode divergence impossible here rather than merely
+    // unlikely.
+    std::unique_ptr<BaseASTNode> root;
+    if (!provider->parse_file_with_spec(spec.file, root, provider->lexer_spec())
+        || !root) {
+        C.error(symNode, "'@load' cannot parse '" + spec.file + "'");
+        return Eval::Failed;
+    }
+
+    LoadedBuex loaded;
+    if (!readBuexDecls(*root, spec.file, symNode, C, loaded)) return Eval::Failed;
+
+    if (loaded.formals.size() != operands.size()) {
+        C.error(symNode, "'" + spec.file + "' holds an expression with " +
+                         std::to_string(loaded.formals.size()) +
+                         " formal(s), so '@load' needs that many operand(s) to "
+                         "bind them, and got " + std::to_string(operands.size()));
+        return Eval::Failed;
+    }
+
+    // The operands are read where the `@load` stands — they are this program's
+    // expressions — and then bound to the saved formals. A bare name renames;
+    // anything else substitutes. Either way this is the call the programmer
+    // would have written had the declaration been in this file.
+    Env inner;
+    inner.inlining = env.inlining;
+    inner.scope    = C.newScope(nullptr);   // the saved file binds nothing here
+    for (std::size_t i = 0; i < operands.size(); ++i) {
+        const TermPtr arg = termFromAst(*operands[i], C, env, Position::Value);
+        if (!arg) return Eval::Failed;
+        inner.subst.emplace(loaded.formals[i], arg);
+    }
+
+    const TermPtr term = termFromAst(*loaded.body, C, inner, Position::Value);
+    if (!term) return Eval::Failed;
+
+    // What the file says it holds, checked against what it holds. The key is
+    // computed over the *unbound* body, so it verifies the file rather than this
+    // particular call: re-render and re-key the saved declaration alone.
+    Env bare;
+    bare.scope = inner.scope;
+    if (const TermPtr saved = termFromAst(*loaded.body, C, bare, Position::Value)) {
+        const std::string actual = buexKey(saved);
+        if (actual != loaded.key) {
+            C.error(symNode, "'" + spec.file + "' does not hold what it says it "
+                             "holds: its recorded key is '" + loaded.key +
+                             "' and its expression keys as '" + actual +
+                             "'. The file was edited by hand, or written by a "
+                             "compiler that renders expressions differently");
+            return Eval::Failed;
+        }
+    }
+
+    // `root` dies here, and that is safe by construction: a term holds no AST.
+    // Nothing from the saved file enters this program's tree.
+    out = AlgebraicResult{ term };
     return Eval::Ok;
 }
 
@@ -1125,6 +1575,30 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
     if (opName == "log") {
         if (C.stage != Stage::Untyped) return Eval::Failed;
         return evaluateLog(symNode, *operands.front(), C, out);
+    }
+
+    // The persistence operators are answered before the operand is read as a
+    // term, for two different reasons. `@load`'s operands are arguments rather
+    // than the thing being loaded, so there is no single operand to convert.
+    // `@snapshot`/`@save` must inspect their operand *node* — a bare name is a
+    // declaration reference and supplies the formals — before converting it.
+    // All three are stage 1 only, on the same reasoning as `@log`: they are
+    // observable, so when they run is part of what they mean.
+    if (opName == "load") {
+        if (C.stage != Stage::Untyped) return Eval::Failed;
+        return evaluateLoad(symNode, operands, C, env, out);
+    }
+
+    if (opName == "snapshot" || opName == "save") {
+        if (C.stage != Stage::Untyped) return Eval::Failed;
+        TermPtr term;
+        if (!performSnapshot(symNode, *operands.front(), opName, C, env, term))
+            return Eval::Failed;
+        // The whole difference between the two operators, in two lines: one
+        // keeps what it saved, the other throws it away.
+        if (opName == "save") out = VoidResult{};
+        else                  out = AlgebraicResult{ term };
+        return Eval::Ok;
     }
 
     // The operand root is the one place a bare declaration name means the
@@ -1296,9 +1770,10 @@ RewriteOutcome materialize(const VMResult& r, const OperatorSig& sig,
 // stay put — either because a positioned error was recorded, or because this
 // stage deliberately deferred.
 RewriteOutcome evaluate(const BaseASTNode& symNode, VM& C,
-                        const DeclScope* scope) {
+                        const DeclScope* scope, const BaseASTNode* enclosingDecl) {
     Env env;
     env.scope = scope;
+    env.enclosingDecl = enclosingDecl;
     VMResult result;
     // Evaluation first: its shape validation is what reports an unknown operator
     // name, so looking the signature up before it would swallow that diagnostic.
@@ -1360,15 +1835,25 @@ bool fieldNameIs(const std::string& fieldName, const char* want) {
     return i == fieldName.size() && want[i] == '\0';
 }
 
-// Where an effect operator may stand.
+// Where an operator may stand.
 //
-// `@log` produces no value, so unlike every other operator it has nowhere to
-// leave a result: the only position that makes sense is a statement of its own,
-// where erasing it leaves a well-formed program behind. Anywhere else — a
-// declaration's initialiser, a call argument, one side of an operator — the
-// surrounding construct needs a value that will never exist. Refusing here, with
-// the repair named, beats letting the empty hole surface later as whatever
-// breaks first.
+// Two rules, both driven by `OperatorSig::placement` rather than by the operator
+// name, so a future row gets them for free.
+//
+// `StatementOnly` — `@log` and `@save` produce no value, so unlike every other
+// operator they have nowhere to leave a result: the only position that makes
+// sense is a statement of its own, where erasing them leaves a well-formed
+// program behind. Anywhere else — a declaration's initialiser, a call argument,
+// one side of an operator — the surrounding construct needs a value that will
+// never exist.
+//
+// `ValueOnly` — `@snapshot` is the mirror image: it does produce a value, and a
+// statement slot would silently discard it. For an operator whose whole point is
+// that it *keeps* what it saves, that discard is a mistake worth naming rather
+// than a harmless no-op.
+//
+// Either way the repair is the sibling operator, which is what makes the split
+// discoverable instead of a second spelling to memorise.
 //
 // `statementSlot` is computed by the walk rather than read off the parent,
 // because the parent alone cannot answer it. A statement inside any body is a
@@ -1376,15 +1861,36 @@ bool fieldNameIs(const std::string& fieldName, const char* want) {
 // — and that same node type also carries a symbolic operator's operands, so
 // `@d[x](@log("m"))` would look identical to a top-level statement from here.
 // Only the chain the item hangs from tells them apart.
-bool effectPositionOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
+bool placementOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
     const OperatorSig* sig = findOperator(scalarOf(symNode, "operation_name"));
-    if (!isEffectOperator(sig)) return true;
-    if (statementSlot) return true;
+    if (!sig) return true;   // unknown name; shape validation reports it
 
-    C.error(symNode, "'@" + sig->name + "' produces no value, so it cannot stand "
-                     "here: write it as a statement of its own, '@" + sig->name +
-                     "(...);', on its own line");
-    return false;
+    // The repair clause, present only for an operator that has a sibling. An
+    // operator without one — `@log` — keeps the message it already had, to the
+    // byte: a position rule gaining a second case is no reason for an unrelated
+    // diagnostic to move.
+    const auto repair = [&sig](const std::string& what) {
+        return sig->placementSibling.empty()
+             ? std::string()
+             : ("; or write '@" + sig->placementSibling + "' here, which " + what);
+    };
+
+    if (sig->placement == Placement::StatementOnly && !statementSlot) {
+        C.error(symNode, "'@" + sig->name + "' produces no value, so it cannot "
+                         "stand here: write it as a statement of its own, '@" +
+                         sig->name + "(...);', on its own line" +
+                         repair("saves the expression and keeps it"));
+        return false;
+    }
+
+    if (sig->placement == Placement::ValueOnly && statementSlot) {
+        C.error(symNode, "'@" + sig->name + "' keeps the expression it saves, so "
+                         "as a statement of its own its result would be "
+                         "discarded" + repair("saves without keeping"));
+        return false;
+    }
+
+    return true;
 }
 
 // Depth-first, replacing a child in its parent's owning field. Children are
@@ -1399,9 +1905,14 @@ bool effectPositionOk(bool statementSlot, const BaseASTNode& symNode, VM& C) {
 // the top-level statement position a name that a symbolic operand list cannot
 // accidentally answer to; see effectPositionOk.
 void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
-             bool topLevelChain) {
+             bool topLevelChain, const BaseASTNode* enclosingDecl) {
     const auto sit = C.scopeOf.find(&node);
     if (sit != C.scopeOf.end()) scope = sit->second;
+
+    // Descending into a symbolic declaration makes it the enclosing one for
+    // everything below, which is how `@snapshot` inside a body learns whose
+    // formals it is saving.
+    if (isNodeType(node, "LetSymbolicDeclASTNode")) enclosingDecl = &node;
 
     const bool isProgram  = isNodeType(node, "ProgramASTNode");
     const bool isSeqItem  = isNodeType(node, "SequenceItemASTNode");
@@ -1417,7 +1928,7 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
             (isProgram && fieldNameIs(f.name, "decls")) ||
             (topLevelChain && isSeqItem && fieldNameIs(f.name, "next"));
 
-        rewrite(*child, C, scope, childInTopChain);
+        rewrite(*child, C, scope, childInTopChain, enclosingDecl);
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
 
@@ -1425,11 +1936,12 @@ void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope,
             (isStmtItem && fieldNameIs(f.name, "stmt")) ||
             (topLevelChain && isSeqItem && fieldNameIs(f.name, "item"));
 
-        // Position before evaluation: an effect operator in the wrong place must
-        // not run, because running it is the thing that would be observed.
-        if (!effectPositionOk(statementSlot, *child, C)) continue;
+        // Position before evaluation: an operator with a side effect standing in
+        // the wrong place must not run, because running it is the thing that
+        // would be observed.
+        if (!placementOk(statementSlot, *child, C)) continue;
 
-        RewriteOutcome outcome = evaluate(*child, C, scope);
+        RewriteOutcome outcome = evaluate(*child, C, scope, enclosingDecl);
 
         switch (outcome.action) {
             case Rewrite::LeaveStanding:
@@ -1476,7 +1988,7 @@ bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassConte
     VM C(*ctx.sem, Stage::Untyped);
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false);
+    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();
@@ -1497,7 +2009,7 @@ bool SymbolicRenderPass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext&
     // so the first stage's rewrites are already reflected.
     DeclScope* outer = C.newScope(nullptr);
     buildScopeTree(root, *outer, C);
-    rewrite(root, C, outer, /*topLevelChain=*/false);
+    rewrite(root, C, outer, /*topLevelChain=*/false, /*enclosingDecl=*/nullptr);
     return C.clean();
 }
 

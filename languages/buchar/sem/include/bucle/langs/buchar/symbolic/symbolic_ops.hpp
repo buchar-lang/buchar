@@ -97,12 +97,36 @@ struct ResultContract {
     ResultRule rule = ResultRule::AlgebraicExpression;
 };
 
+// Where an operator may stand. This is deliberately separate from the result
+// contract: `@snapshot` and `@save` do the same work and differ only in whether
+// they keep the result, so what distinguishes them is position, not domain.
+//
+//   Anywhere      — the ordinary case; no position rule at all
+//   StatementOnly — produces no value, so only a statement of its own makes
+//                   sense (`@log`, `@save`)
+//   ValueOnly     — produces a value that a statement slot would discard, and
+//                   for an operator with a side effect that discard is a
+//                   silent mistake worth naming (`@snapshot`)
+//
+// A `StatementOnly`/`ValueOnly` pair that share an implementation can name each
+// other as the repair, which is what makes the split discoverable rather than a
+// second spelling to memorise.
+enum class Placement {
+    Anywhere,
+    StatementOnly,
+    ValueOnly
+};
+
 struct OperatorSig {
     std::string            name;
     std::size_t            minOperands = 1;
     std::size_t            maxOperands = 1;
     std::vector<ParamSlot> slots;
     ResultContract         result;
+    Placement              placement = Placement::Anywhere;
+    // The operator to suggest when this one stands in the wrong position: the
+    // other half of a snapshot/save-style pair. Empty when there is none.
+    std::string            placementSibling;
     // Human-readable one-liner used by diagnostics.
     std::string            summary;
 };

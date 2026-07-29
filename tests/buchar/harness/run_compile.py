@@ -33,6 +33,14 @@ EXPECTED_RUNTIME_ERROR = "expected.runtime_error.txt"
 EXPECT_RUNTIME_ERROR_MARKER = "expect_runtime_error"
 EXPECTED_COMPILE_LOG = "expected.compile_log.txt"
 
+# `@snapshot` / `@save` write real files during compilation, and their content is
+# the whole point of those operators -- so unlike `@log`'s file sink, it has to be
+# a golden. A case opts in by carrying an `expected.saved/` directory; every file
+# in it is compared against the same relative name under the sink below, which
+# the case's own `file = "..."` paths must therefore target.
+EXPECTED_SAVED_DIR = "expected.saved"
+SAVE_SINK = ROOT / "local" / "tmp" / "buchar_save_sink"
+
 # Compiler chrome dropped from a compile log before it is compared. The `wrote`
 # lines embed the harness's per-mode output directory, so keeping them would make
 # every log differ between hardcoded and dynamic for a reason that has nothing to
@@ -140,6 +148,69 @@ def check_compile_log(case_dir: pathlib.Path, name: str, log_h: str, log_d: str,
     return True
 
 
+def snapshot_saved() -> dict:
+    """Every file the compile left in the save sink, keyed by relative path."""
+    if not SAVE_SINK.exists():
+        return {}
+    found = {}
+    for path in sorted(SAVE_SINK.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(SAVE_SINK).as_posix()
+            found[rel] = norm_text(path.read_text(encoding="utf-8"))
+    return found
+
+
+def check_saved(case_dir: pathlib.Path, name: str, saved_h: dict, saved_d: dict,
+                write_golden: bool) -> bool:
+    """Compare files written at compile time across modes, then against goldens.
+
+    Silent unless the case opts in with an `expected.saved/` directory. Wiping
+    the sink before every compile (see `compile_case`) is what makes this an
+    assertion rather than a coincidence: without it the dynamic run could simply
+    find what the hardcoded run wrote, and parity would be vacuous.
+    """
+    golden_dir = case_dir / EXPECTED_SAVED_DIR
+
+    if write_golden:
+        if saved_h:
+            golden_dir.mkdir(parents=True, exist_ok=True)
+            for rel, text in saved_h.items():
+                target = golden_dir / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                write_text_file(target, text)
+            print(f"[GOLDEN] {name} (saved files)")
+        return True
+
+    if not golden_dir.is_dir():
+        return True
+
+    expected = {}
+    for path in sorted(golden_dir.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(golden_dir).as_posix()
+            expected[rel] = norm_text(read_text_file(path))
+
+    if saved_h != saved_d:
+        print(f"[FAIL] {name}: hardcoded saved files != dynamic saved files")
+        print(f"  hardcoded: {sorted(saved_h)}")
+        print(f"  dynamic:   {sorted(saved_d)}")
+        return False
+
+    if sorted(saved_h) != sorted(expected):
+        print(f"[FAIL] {name}: saved file set differs from golden")
+        print(f"  expected: {sorted(expected)}")
+        print(f"  got:      {sorted(saved_h)}")
+        return False
+
+    for rel, want in expected.items():
+        if saved_h[rel] != want:
+            print(f"[FAIL] {name}: saved file '{rel}' differs from golden")
+            print(f"  expected: {want!r}")
+            print(f"  got:      {saved_h[rel]!r}")
+            return False
+    return True
+
+
 def compile_case(case_dir: pathlib.Path, mode: str) -> tuple[int, str, pathlib.Path]:
     src     = case_dir / "main.bu"
     out_dir = TMP_ROOT / mode / case_dir.relative_to(CASES_ROOT)
@@ -147,23 +218,32 @@ def compile_case(case_dir: pathlib.Path, mode: str) -> tuple[int, str, pathlib.P
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    # Always wipe the save sink, not just for cases that assert on it: a stale
+    # `.buex` from an earlier run must never be able to satisfy an `@load` whose
+    # `@save` was removed, in this case or any other.
+    if SAVE_SINK.exists():
+        shutil.rmtree(SAVE_SINK)
+
     rc, out, err = run_cmd(compile_cmd(mode, src, out_dir), cwd=ROOT)
     return rc, normalize_compile_log(out + err), out_dir
 
 
 def compile_and_run(case_dir: pathlib.Path, mode: str) -> tuple:
-    """(ok, program stdout, timed out, compile-time output)."""
+    """(ok, program stdout, timed out, compile-time output, saved files)."""
     rc, compile_log, out_dir = compile_case(case_dir, mode)
     emitted = extract_compile_log(compile_log)
+    # Snapshot before the program runs: what a compile wrote is a property of the
+    # compile, and the executable must not be able to change it.
+    saved = snapshot_saved()
     if rc != 0:
-        return False, compile_log, False, emitted
+        return False, compile_log, False, emitted, saved
 
     if (case_dir / "compile_only").exists():
-        return True, "", False, emitted
+        return True, "", False, emitted, saved
 
     exe = out_dir / "main.exe"
     if not exe.exists():
-        return False, f"exe not found: {exe}", False, emitted
+        return False, f"exe not found: {exe}", False, emitted, saved
 
     stdin_path = case_dir / "stdin.txt"
     stdin_text = stdin_path.read_text(encoding="utf-8") if stdin_path.exists() else None
@@ -174,10 +254,10 @@ def compile_and_run(case_dir: pathlib.Path, mode: str) -> tuple:
             input=stdin_text, timeout=EXE_TIMEOUT,
         )
         if run.returncode != 0:
-            return False, norm_text(run.stderr), False, emitted
-        return True, norm_text(run.stdout), False, emitted
+            return False, norm_text(run.stderr), False, emitted, saved
+        return True, norm_text(run.stdout), False, emitted, saved
     except subprocess.TimeoutExpired:
-        return True, "", True, emitted
+        return True, "", True, emitted, saved
 
 
 def compile_and_run_expected_error(case_dir: pathlib.Path, mode: str) -> tuple[int, str]:
@@ -246,8 +326,8 @@ def run_case(case_dir: pathlib.Path, write_golden: bool) -> bool:
             print(f"[FAIL] {name}: runtime error differs from golden"); return False
         print(f"[OK]   {name} (expected-runtime-error)"); return True
 
-    ok_h, out_h, to_h, log_h = compile_and_run(case_dir, "hardcoded")
-    ok_d, out_d, to_d, log_d = compile_and_run(case_dir, "dynamic")
+    ok_h, out_h, to_h, log_h, saved_h = compile_and_run(case_dir, "hardcoded")
+    ok_d, out_d, to_d, log_d, saved_d = compile_and_run(case_dir, "dynamic")
 
     if not ok_h:
         print(f"[FAIL] {name}: hardcoded compile/run error: {out_h.strip()}"); return False
@@ -257,6 +337,11 @@ def run_case(case_dir: pathlib.Path, write_golden: bool) -> bool:
     # Before the compile-only exit: compile-time output is the whole point of a
     # case that never runs anything.
     if not check_compile_log(case_dir, name, log_h, log_d, write_golden):
+        return False
+
+    # Same reasoning as the compile log, one step further: a file written during
+    # compilation is observed by no other channel at all.
+    if not check_saved(case_dir, name, saved_h, saved_d, write_golden):
         return False
 
     if compile_only:

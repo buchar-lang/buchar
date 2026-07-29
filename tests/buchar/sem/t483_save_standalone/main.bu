@@ -1,0 +1,6 @@
+# `@save` is the statement form: it saves and produces nothing, so the node is
+# erased. A bare declaration name as the whole operand is a reference to the
+# expression itself, which is the one position 3-2B admits one in.
+let energy(k, x) = (1/2)*k*x^2;
+@save[file="local/tmp/buchar_save_sink/energy.buex"](energy);
+print(@text(energy(k, x)));

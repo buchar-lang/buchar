@@ -627,9 +627,10 @@ finalization:
 ## Symbolic syntax
 
 All forms parse and are shape-checked against the operator signature table.
-**`@d`, `@simplify`, `@text` and `@log` are evaluated** by the Symbolic VM and
-compile to real code; the other operators are recognised but report *"recognised
-but not implemented yet"* and arrive with BUCHAR-3-2.
+**`@d`, `@simplify`, `@text`, `@log`, `@snapshot`, `@save` and `@load` are
+evaluated** by the Symbolic VM and compile to real code; the other operators are
+recognised but report *"recognised but not implemented yet"* and arrive with
+BUCHAR-3-2.
 
 Two constraints govern every working example:
 
@@ -788,6 +789,72 @@ Four rules worth knowing before you use it:
   has already opened is an error, because it would discard those lines.
 - `@log[type=...]` does not exist — `type` is a BUCHAR keyword and cannot be a
   parameter key. The classification switch is `tag`.
+
+### `@snapshot` / `@save` / `@load` — persisting an expression to a file
+
+One capability, three operators. `@snapshot` and `@save` do the same work and
+differ only in **position**: `@snapshot` keeps the expression it saves, so it
+belongs in a value slot; `@save` discards it, so it belongs in a statement slot.
+Each diagnoses the other's position and names it as the repair, so you cannot get
+this wrong quietly.
+
+```buchar
+let energy(k, x) = (1/2)*k*x^2;
+
+# value position: saves and keeps, so the declaration is unaffected
+let force(k, x) = @snapshot[file="local/tmp/force.buex"](-@d[x](energy(k, x)));
+
+# statement position: saves and produces nothing
+@save[file="local/tmp/energy.buex"](energy);
+
+# read it back; the operands bind the saved formals
+let again(k, x)  = @load[file="local/tmp/force.buex"](k, x);
+let renamed(a, b) = @load[file="local/tmp/force.buex"](a, b);      # renames
+let applied(t)    = @load[file="local/tmp/force.buex"](2, t + 1);  # substitutes
+```
+
+**A `.buex` file is ordinary BUCHAR source** — a module holding the expression as
+a symbolic declaration, with its metadata as value declarations:
+
+```buchar
+module force;
+
+let _buex_version: int = 1;
+let _buex_key: string = "M(N-1,Sk,Sx)";
+
+let force(k, x) = -k * x;
+```
+
+That is the whole format. It is written by the same renderer `@text` uses and read
+by the real parser, so a loaded expression is checked exactly as if you had typed
+it. The metadata is declarations rather than a comment header because comments do
+not survive lexing — they never reach the AST — so a comment header could only be
+read by hand-scanning the file. The `_` prefix makes the metadata private under
+the module export rule, so this file renamed to `.bu` and imported gives you
+`force` alone.
+
+Rules worth knowing:
+
+- **`@load`'s operands are arguments, not the file.** They bind the saved
+  formals positionally: a bare name renames, an expression substitutes. Operand
+  count must match the saved formal count, and that is checked against the file.
+- **The extension must be `.buex`.** A save truncates, so this is what keeps a
+  mistyped `file =` from destroying source. `file="x.bu"` is an error.
+- **One save per path per compile.** A saved file holds exactly one expression,
+  so a second save to the same path is an error rather than an append — the
+  opposite of `@log`.
+- **`_buex_key` is checked on load**, over the *normal form*. It catches a hand
+  edit that changes the expression, or a renderer that emits something the parser
+  reads back differently; it ignores mere re-association, which changes nothing.
+- Save-then-load in one compile works — the walk is depth-first in source order —
+  but a `.buex` from a previous build will satisfy a `@load` whose `@save` you
+  deleted. Prefer a checked-in fixture when you mean to cross a real boundary.
+- Free names that are **not** formals are captures: they re-bind lexically
+  wherever the expression is loaded. `-k * x` saved with formals `(x)` needs a `k`
+  in scope at the load site.
+- `name="..."` overrides the saved declaration's name; `provenance` adds a
+  timestamp declaration, which makes the file non-reproducible — keep it out of
+  anything a test compares.
 
 ### Not evaluated yet — parse + shape-check only
 

@@ -561,6 +561,9 @@ spelled `@integrate`.
 | `@log[date, time, elapsed](msg)` | Same, with clock prefixes |
 | `@log[tag="trace"](msg)` | Same, with a classification prefix |
 | `@log[file="build.log", rewrite](msg)` | Same, written to a file rather than the console |
+| `@snapshot[file="e.buex"](expr)` | Save `expr` to a `.buex` file and **keep** it (value position) |
+| `@save[file="e.buex"](expr)` | Save `expr` and produce nothing (statement position) |
+| `@load[file="e.buex"](a, b)` | Load a saved expression, binding its formals to `a`, `b` |
 
 Symbolic operators are not runtime functions. They are not preprocessor macros.
 They are semantic operators applied to AST nodes and eliminated by the Symbolic
@@ -638,6 +641,63 @@ nothing at run time. And there is no `type` parameter — `type` is a BUCHAR
 keyword and so cannot be a parameter key at all; the classification switch is
 spelled `tag`.
 
+Since BUCHAR-3-2D the VM also **evaluates `@snapshot`, `@save` and `@load`**,
+which carry a symbolic expression across a compile boundary.
+
+`@snapshot` and `@save` are one capability split by **position**, not by what they
+do: both write the expression to a file, and they differ only in whether they keep
+it. `@snapshot` keeps it and is therefore legal in value position — inside a
+declaration, inside an operand, anywhere a value belongs. `@save` discards it and
+is therefore legal only as a statement of its own, exactly like `@log`. Each
+refuses the other's position and names its sibling as the repair, before it runs.
+That split is deliberate: giving one operator a position-dependent result contract
+was the alternative, and it would have meant a new result domain for a
+distinction the existing two contracts already express exactly. The two share one
+implementation, so their surface cannot drift apart.
+
+**A saved file is ordinary BUCHAR source** — a module whose payload is the
+expression as a symbolic declaration, and whose metadata is value declarations:
+
+```buchar
+module force;
+
+let _buex_version: int = 1;
+let _buex_key: string = "M(N-1,Sk,Sx)";
+
+let force(k, x) = -k * x;
+```
+
+That is the entire format, and it is a format only in the sense that a
+declaration is one. It is written by the same renderer `@text` uses and read by
+the real parser, so a loaded expression is resolved, typed and dimension-checked
+as though it had been written by hand — the same principle that puts the whole
+stage before semantics. The metadata is carried as declarations rather than as a
+comment header because comments do not survive lexing and never reach the AST, so
+a comment header could only be read by hand-scanning the raw file: a second,
+ad-hoc parser beside the real one. As declarations, header and payload are
+validated by one parse, and *"is this a saved expression?"* becomes a question
+about the AST. The `_` prefix is load-bearing rather than cosmetic — a module
+exports every name except the `_`-prefixed ones — so a saved file renamed to `.bu`
+and imported yields the expression alone.
+
+`@load`'s operands are **arguments, not the file**: they bind the saved
+declaration's formals positionally, so a bare name renames and an expression
+substitutes. This is deliberately the reading an ordinary symbolic call already
+has — `@load[file=...](a, b)` is the call you would have written had the
+declaration been in this file — and it is why the operator takes operands at all
+rather than none. Operand count is checked against the file, not assumed.
+
+Four rules complete the contract. The file must end in **`.buex`**: a save
+truncates, and the extension is what stands between a mistyped `file = "..."` and
+destroyed source. **One save per path per compile**, because a saved file holds
+exactly one expression — the opposite of `@log`, where appending is the point.
+**`_buex_key` is verified on load**, over the normal form rather than the term as
+written, so it catches a hand edit that changes the expression or a renderer that
+emits something the parser reads back differently, while ignoring re-association,
+which changes nothing. And free names that are not formals are **captures**: they
+re-bind lexically wherever the expression is loaded, which is inherent to saving
+an open term and is the documented contract rather than a defect.
+
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,
 the capability is not there yet. They arrive with BUCHAR-3-2.
@@ -714,7 +774,8 @@ Source code
     → Raw AST
     → Symbolic VM stage 1 — `symbolic-eliminate` (pre-package bridge pass)
         [eliminates every @... node by computing its symbolic result, and
-         performs the compile-time effects (@log) it encounters on the way;
+         performs the compile-time effects (@log, @snapshot, @save, @load)
+         it encounters on the way;
          defers only @text[mode=units], and consumes its enum parameter]
     → AST with at most deferred @text[mode=units] nodes
     → semantic passes (name resolution, type inference, dimension checking)
@@ -736,11 +797,21 @@ a compile error, positioned at the operator.
 
 **Effects run in stage 1 only.** `@log` is observable, so where it runs is part
 of its meaning: splitting it across both stages would interleave its output out
-of source order, which is precisely what a progress indicator must not do. An
-operand containing a deferred `@text[mode=units]` is therefore a positioned error
-naming the repair, not a silent deferral. Erasure needs no new machinery
-downstream: a statement slot holding nothing is already what lowering expects to
-skip.
+of source order, which is precisely what a progress indicator must not do. The
+same reasoning binds `@snapshot`, `@save` and `@load` to stage 1 — a file written
+twice, or read before it is written, is a different program. An operand containing
+a deferred `@text[mode=units]` is therefore a positioned error naming the repair,
+not a silent deferral. Erasure needs no new machinery downstream: a statement slot
+holding nothing is already what lowering expects to skip.
+
+**A loaded file never enters the program's AST.** `@load` parses the saved file
+through the same provider entry point module resolution uses, converts the payload
+declaration's body into a term, and then frees that AST. This is safe by
+construction rather than by care: the Symbolic VM's term algebra has no AST
+dependency at all, so a term outlives the tree it was read from. It also means
+none of stage 2's pointer-keyed-context hazards apply to loading, and that a
+saved file is parsed by the same parser in both compilation modes — cross-mode
+divergence on the load path is impossible rather than merely unlikely.
 
 Two orderings follow from the walk being depth-first over field descriptors in
 declaration order, and both are relied on. Effects fire in **source order**, and

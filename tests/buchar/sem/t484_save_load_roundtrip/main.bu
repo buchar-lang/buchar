@@ -1,0 +1,8 @@
+# Save and load in one compile. The walk is depth-first in source order, so the
+# file exists by the time `@load` reads it. The reloaded expression is an
+# ordinary symbolic expression: it differentiates like any other.
+let energy(k, x) = (1/2)*k*x^2;
+let force(k, x) = @snapshot[file="local/tmp/buchar_save_sink/force.buex"](-@d[x](energy(k, x)));
+let reloaded(k, x) = @load[file="local/tmp/buchar_save_sink/force.buex"](k, x);
+print(@text(reloaded(k, x)));
+print(@text(@simplify(@d[x](reloaded(k, x)))));

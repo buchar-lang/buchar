@@ -1,0 +1,3 @@
+module plain;
+
+let force(k, x) = -k * x;

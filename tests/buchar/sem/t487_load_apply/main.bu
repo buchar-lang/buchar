@@ -1,0 +1,12 @@
+# `@load`'s operands bind the saved formals, so a bare name renames and an
+# expression substitutes. This is deliberately the same reading an ordinary
+# symbolic call has: `@load[...](a, b)` is the call you would have written had
+# the declaration been in this file.
+let energy(k, x) = (1/2)*k*x^2;
+let force(k, x) = @snapshot[file="local/tmp/buchar_save_sink/force.buex"](-@d[x](energy(k, x)));
+
+let renamed(a, b) = @load[file="local/tmp/buchar_save_sink/force.buex"](a, b);
+let applied(t)    = @load[file="local/tmp/buchar_save_sink/force.buex"](2, t + 1);
+
+print(@text(renamed(a, b)));
+print(@text(@simplify(applied(t))));
