@@ -516,8 +516,11 @@ context for its current statically typed core.
 | File | Purpose |
 |---|---|
 | `languages/buchar/manifest.json` | Schema-v2 ownership, generated artifacts, build inputs, composition entry points, and submit mappings. |
-| `languages/buchar/sem/buchar_sem.json` | Eight-pass declarative scopes, declarations, name resolution, builtin binding, typing, and dispatch to 63 distinct handwritten hook names. |
-| `languages/buchar/lowering/buchar_lower.json` | 51 AST-node hooks using shared ops and 22 Tier C entries / 21 unique names, including collection construction. |
+| `languages/buchar/sem/buchar_sem.json` | Declarative scopes, declarations, name resolution, builtin binding, typing, and handwritten-hook dispatch. |
+| `languages/buchar/lowering/buchar_lower.json` | AST-node hooks using shared and Tier-C language operations, including collection construction. |
+
+Query current pass, hook, and Tier-C entry counts with
+[Live Repository Inventory](../development/live_repository_inventory.md).
 
 ### BUCHAR Composition
 

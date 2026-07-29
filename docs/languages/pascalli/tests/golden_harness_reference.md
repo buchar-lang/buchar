@@ -43,8 +43,9 @@ Optional files:
 * `stdin.txt` - stdin passed to the generated executable.
 * `harness.skip` - exclude the case from discovery.
 
-The current tree has 93 semantic case directories: 91 active cases with all four
-goldens and 2 cases excluded by `harness.skip`.
+Obtain live totals, marker classes, skips, and the highest test number with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md),
+using `$caseRoot = 'tests/pascalli/sem'` and `$mainFile = 'main.pas'`.
 
 ## Golden Update
 

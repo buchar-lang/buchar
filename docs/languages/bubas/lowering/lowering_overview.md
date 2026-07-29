@@ -6,18 +6,21 @@ flow statements update a program counter before branching back to dispatch.
 
 ## Sources of Truth
 
-* `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract; 25 node hooks
+* `languages/bubas/lowering/bubas_lower.json` — canonical lowering contract
 * `languages/bubas/manifest.json` — wires `bubas_lower.json` as `"lower"` section
 * `languages/bubas/lowering/src/package.cpp` — generated from `bubas_lower.json`; dynamic pipeline registry
 * `languages/bubas/lowering/src/lowering_engine.cpp` — generated from `bubas_lower.json`; hardcoded `GeneratedLowerer` dispatch; constructs `bubas::lowering::Context`
 * `languages/bubas/lowering/src/dynamic_lowerer.cpp` — registers dynamic lowerer, language opcodes, and the BUBAS opcode dispatcher
-* `languages/bubas/lowering/src/bubas_lower_ops.cpp` — all 29 BUBAS Tier C op implementations (SEP-3a)
+* `languages/bubas/lowering/src/bubas_lower_ops.cpp` — BUBAS Tier-C op implementations
 * `languages/bubas/lowering/include/bucle/langs/bubas/lowering/bubas_lower_ops.hpp` — BUBAS Tier C op declarations
 * `languages/bubas/lowering/src/context.cpp`
 * `include/bucle/compiler/lowering/context.hpp`
 * `docs/languages/bubas/bubas_state_machine.md`
 * `docs/done.md`
 * `docs/todo.md`
+
+Query live node-hook and Tier-C entry counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## Source of Truth Model
 

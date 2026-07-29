@@ -126,7 +126,8 @@ cover typed construction, constructor arguments, indexing, assignment and value
 copy, literals, append/insert/remove/pop/extend/reverse/clear behavior, and
 primitive, float, string, fixed-string, record, tuple, static-array,
 dynamic-array, nested-collection, and ARC-owning elements. Representative cases
-are `t253`–`t304` under `tests/buchar/sem/`.
+must be located by source spelling or case name with
+[Live Repository Inventory](../../references/development/live_repository_inventory.md).
 
 The design surface above is intentionally broader than the validated subset.
 List slicing is not currently implemented, and any operation without an active

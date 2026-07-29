@@ -43,11 +43,8 @@ artifacts must match.
 | BUBAS | `python tests/harness/python/test.py bubas compile` | compilation in both modes and executable stdout; `compile_only` skips execution |
 | BUCHAR | `python tests/buchar/harness/run_compile.py` | compile success/diagnostics, runtime exit/log diagnostics, executable stdout |
 
-PASCALLI discovers 93 directories under `tests/pascalli/sem/`: 91 active
-four-artifact cases and 2 `harness.skip` cases. BUBAS has 18 compile directories:
-14 stdout cases, 1 compile-only case, and 3 skipped cases. BUCHAR has 335 case
-directories: 331 active and 4 skipped; active cases are classified as 226 stdout,
-96 compile-error, 4 runtime-error, and 5 compile-only cases.
+Query live totals, marker classes, skips, and numbered-suite high-water marks
+with [Live Repository Inventory](../development/live_repository_inventory.md).
 
 `harness.skip` excludes a directory from discovery. Other marker meanings are
 language-specific and documented in each language's validation reference.

@@ -29,10 +29,9 @@ The package maps AST node type names to node hooks. A node hook has:
 * `mode: "stmt"` for statement lowering;
 * a list of parametric lowering op steps.
 
-Pascalli currently maps 32 AST node types to active lowering hooks. All steps in
-those hooks use Tier A or Tier B shared parametric opcodes; the package declares
-no Tier C language-specific opcodes. “Active node hooks” and “Tier C opcodes” are
-therefore separate counts.
+The package maps AST nodes through Tier A or Tier B shared parametric opcodes and
+declares no Tier-C language-specific opcodes. Query live hook/opcode counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## Execution Paths
 
@@ -68,7 +67,7 @@ contract rather than hardcoded in core. The following args fields were added to
 | --- | --- | --- |
 | `StringASTNode` | `stringFromLiteralFn` | `pascal_string_from_literal` |
 | `BinaryOperatorASTNode` | `stringEqFn` | `pascal_string_eq` |
-| `FunctionCallASTNode` | `builtinFns` | 12 entries: Abs, AbsReal, Trunc, Round, Sqrt, Ord, Length, Concat, Copy, Pos, Insert, Delete |
+| `FunctionCallASTNode` | `builtinFns` | names and runtime functions supplied by the canonical JSON |
 | `AssignmentStatementASTNode` | `setFillRangeFn` | `pascal_set_fill_range` |
 | `ProcedureCallStatementASTNode` | `builtinFns` | Insert, Delete |
 | `ProgramDeclarationASTNode` | `runtimeInitFns` | `["pascal_strings_init"]` |

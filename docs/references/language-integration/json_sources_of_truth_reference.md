@@ -214,12 +214,11 @@ edit manually.
 | Language | Semantic JSON | Lowering JSON | Formatter JSON |
 | --- | --- | --- | --- |
 | PASCALLI | full package plus `resolve-uses` bridge preserving module-resolution fields | Tier A/B operations; empty `tierCOpcodes` | enabled |
-| BUBAS | empty package; `sem.enabled` is `false`; semantic composition adapter still emitted by init | language context, dispatcher, runtime, and 29 Tier C operations | enabled |
-| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and 22 Tier C entries / 21 unique names | absent |
+| BUBAS | empty package; `sem.enabled` is `false`; semantic composition adapter still emitted by init | language context, dispatcher, runtime, and Tier-C operations | enabled |
+| BUCHAR | generated semantic package with `hook_call` rules pointing to handwritten hooks | language context, dispatcher, runtime, and Tier-C operations | absent |
 
-Tier-C counts in this table are JSON `tierCOpcodes` entry counts. BUCHAR has 21
-unique names because `buchar_lower_noop` is declared separately for expression
-and statement legality.
+Query current manifest flags, `tierCOpcodes` entry counts, and unique names with
+[Live Repository Inventory](../development/live_repository_inventory.md).
 
 ## BUCHAR Semantic Rule Authoring — Three-Site Contract
 

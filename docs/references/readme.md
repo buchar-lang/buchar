@@ -88,6 +88,8 @@ task recipes in `docs/howto/`.
 ## Development
 
 * [`development/readme.md`](./development/readme.md)
+* [`development/agent_session_bootstrap_router.md`](./development/agent_session_bootstrap_router.md)
+* [`development/live_repository_inventory.md`](./development/live_repository_inventory.md)
 * [`development/session_bootstrap_reference.md`](./development/session_bootstrap_reference.md)
 * [`development/reference_authoring_workflow.md`](./development/reference_authoring_workflow.md)
 * [`development/documentation_materialization_roadmap.md`](./development/documentation_materialization_roadmap.md)

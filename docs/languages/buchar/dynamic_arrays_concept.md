@@ -8,9 +8,10 @@ The implemented spelling is `dynarray[T, extent, ...]`; bare `array[T]` is
 rejected for dynamic storage. Active tests cover one-, two-, and three-rank
 dynamic arrays, literal initialization, indexing and assignment, value copying,
 ARC-owning elements, resize and shrink cleanup, rank/type diagnostics,
-module-global storage, and runtime integer extent expressions. Representative
-coverage is in `t244`–`t252`, `t259`, `t263`, `t281`–`t296`, `t333`, and
-`t339`–`t345`.
+module-global storage, and runtime integer extent expressions. Locate current
+coverage by source spelling and case name with
+[Live Repository Inventory](../../references/development/live_repository_inventory.md);
+do not use copied test-number ranges.
 
 The `array[T]`, `array2[T]`, `ndarray[T, N]`, slicing, and non-owning `view[T]`
 forms discussed below are design history or future surface unless separately

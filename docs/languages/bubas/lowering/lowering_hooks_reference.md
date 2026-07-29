@@ -9,9 +9,9 @@
 
 ## Current State
 
-BUBAS has no legacy escape-hook registry. It does have 25 active JSON node hooks,
-implemented through 29 language-owned Tier C opcodes plus the small set of
-generic operations used by those hooks.
+BUBAS has no legacy escape-hook registry. JSON node hooks use language-owned
+Tier-C opcodes plus generic operations. Query live counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## What Looks Like a Hook
 

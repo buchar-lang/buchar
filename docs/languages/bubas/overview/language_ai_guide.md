@@ -1,9 +1,8 @@
 # BUBAS AI Guide
 
-Self-contained syntax guide for the implemented BUBAS language, verified
-2026-07-16. Examples marked **executable** occur in active compile cases;
-examples marked **parser-only** are accepted by the frontend but are not
-currently executable.
+Self-contained syntax guide for the implemented BUBAS language. Examples marked
+**executable** are derived from compile cases; examples marked **parser-only**
+are accepted by the frontend but are not executable.
 
 ## Principles and rules
 

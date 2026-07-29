@@ -23,9 +23,12 @@ context subclass and language-owned Tier C ops.
 
 * post-order expression lowering via `lowerExprTree` + `collect_post_order`;
 * statement lowering with terminator guard in `lowerStatement`;
-* dispatch to 25 `exec_*` methods covering the BUBAS lowering package hooks;
+* dispatch to generated `exec_*` methods covering the lowering package hooks;
 * Tier C dispatch into `bubas_lower_ops.cpp`;
 * shared dispatch for generic ops such as `lower_sequence_stmts`.
+
+Query current hook and Tier-C counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## Runtime Helpers
 

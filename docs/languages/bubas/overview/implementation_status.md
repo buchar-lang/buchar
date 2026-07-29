@@ -3,7 +3,7 @@
 BUBAS is implemented through parser, AST, provider, semantic stub/minimal
 contract, state-machine lowering with all core statement types, runtime helper
 usage, source formatting, parse harness, and compile parity harness. The
-remaining open items are string slice and string array operations (`t13`–`t15`).
+active harness and `docs/todo.md` determine remaining work.
 
 ## Status Sources
 
@@ -34,37 +34,24 @@ remaining open items are string slice and string array operations (`t13`–`t15`
 | `INPUT`, math library, `RND`, error guards | implemented | BUBAS BIR-8 in `docs/done.md` |
 | source formatter | implemented | FMT-1/FMT-3/FMT-4 in `docs/done.md`, `languages/bubas/fmt/`, `tests/bubas/fmt/` |
 
-## Current Test Coverage
+## Live Test Coverage
 
-`tests/bubas/cases/smoke/` contains 15 frontend snapshots (`t01` through
-`t15`). `tests/bubas/compile/` contains 18 compile case directories: 15 are
-active and 3 contain `harness.skip`.
+Query frontend and compile totals, marker classes, skipped/compile-only cases,
+and highest test numbers with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
+Use `$mainFile = 'main.bas'` and the roots `tests/bubas/cases` and
+`tests/bubas/compile`. Enumerate formatter cases directly with:
 
-Compile goldens currently exist for:
-
-* `t01_let_print`, `t03_gosub_return`, `t04_for_next`, `t05_for_step`
-* `t06_if_then`, `t07_input_dim`, `t08_def_fn`, `t09_string_ops`
-* `t10_expressions`, `t11_numeric_array_2d`, `t12_string_var`
-* `t16_input`, `t17_math_funcs`, `t18_rnd`
-
-Known skipped or special cases:
-
-* `tests/bubas/compile/t02_goto/compile_only` — infinite-loop compile-only case.
-* `tests/bubas/compile/t13_string_array/harness.skip`
-* `tests/bubas/compile/t14_string_slice/harness.skip`
-* `tests/bubas/compile/t15_string_array_slice/harness.skip`
-
-The 15 active cases consist of 14 executable stdout-golden cases and the
-compile-only `t02_goto` case. `t08_def_fn`, `t16_input`, `t17_math_funcs`, and
-`t18_rnd` are active compile/runtime cases.
-
-Formatter test cases: `tests/bubas/fmt/` — 4 golden pairs (hello, for_next, functions, print_sep).
+```powershell
+Get-ChildItem -LiteralPath tests/bubas/fmt -Directory |
+  Select-Object -ExpandProperty Name
+```
 
 ## Remaining Work
 
 | Topic | Status | Source |
 | --- | --- | --- |
-| string arrays and slices | skipped tests | `tests/bubas/compile/t13_*`, `t14_*`, `t15_*` |
+| string arrays and slices | inspect live skipped tests | `tests/bubas/compile/**/harness.skip` |
 
 ## Validation Expectation
 

@@ -61,8 +61,9 @@ python tests/harness/python/test.py pascalli sem --filter <case-name-fragment>
 ```
 
 The harness discovers `tests/pascalli/sem/**/main.pas` except directories that
-contain `harness.skip`. The current inventory is 93 case directories: 91 active
-cases and 2 excluded cases.
+contain `harness.skip`. Obtain live totals, marker classes, and the highest test
+number with [Live Repository Inventory](../../../references/development/live_repository_inventory.md),
+using `$caseRoot = 'tests/pascalli/sem'` and `$mainFile = 'main.pas'`.
 
 ## What It Compares
 

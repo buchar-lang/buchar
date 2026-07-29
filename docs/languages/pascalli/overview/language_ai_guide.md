@@ -1,8 +1,7 @@
 # PASCALLI AI Guide
 
-Self-contained syntax guide for the currently implemented PASCALLI language,
-verified 2026-07-16. The snippets below are distilled from active semantic,
-lowering, LLVM, and executable harness cases.
+Self-contained syntax guide for the implemented PASCALLI language. The snippets
+are distilled from semantic, lowering, LLVM, and executable harness cases.
 
 ## Principles and rules
 

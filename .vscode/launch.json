@@ -197,7 +197,7 @@
         //"${workspaceFolder}/tests/buchar/sem/t195_cut_let_typed_missing_semi/main.bu"
         //"${workspaceFolder}/tests/buchar/sem/t20_symbolic_decl/main.bu"
         //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main4.bu"
-        "${workspaceFolder}/local/playground/buchar/experimento_mortale/main16.bu"        
+        "${workspaceFolder}/local/playground/buchar/experimento_mortale/main17.bu"        
         //"${workspaceFolder}/examples/buchar/05_compute_pi_with_accuracy/main.bu"
       ],
       "cwd": "${workspaceFolder}",

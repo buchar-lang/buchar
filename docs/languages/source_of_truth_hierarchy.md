@@ -156,10 +156,9 @@ BUCHAR compile parity:
 * `tests/buchar/harness/run_compile.py`
 * `tests/buchar/scripts/windows/`
 
-Current inventories: PASCALLI has 91 active and 2 skipped semantic cases; BUBAS
-has 14 stdout, 1 compile-only, and 3 skipped compile cases; BUCHAR has 331 active
-and 4 skipped cases, with success, compile-error, runtime-error, and compile-only
-classifications documented in its validation reference.
+Query current totals, marker classes, skips, and highest test numbers with
+[Live Repository Inventory](../references/development/live_repository_inventory.md).
+Language validation references define marker semantics.
 
 ## Generated Outputs
 

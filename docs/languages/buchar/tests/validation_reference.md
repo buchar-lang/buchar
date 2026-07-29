@@ -2,18 +2,12 @@
 
 BUCHAR validation lives under `tests/buchar/`.
 
-## Current Inventory
+## Live Inventory
 
-`tests/buchar/sem/` contains 335 case directories. Four contain `harness.skip`,
-so the harness discovers 331 active cases:
-
-* 226 normal runtime cases with `expected.stdout.txt`;
-* 96 expected compile-error cases with `expected.error.txt`;
-* 4 expected runtime-error cases with `expected.runtime_error.txt`;
-* 5 `compile_only` cases.
-
-Some expected-error directories contain both the marker and its golden. These
-numbers classify case directories and are not a sum of raw marker-file counts.
+Run the harness-case, marker, skip, and high-water commands in
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md)
+with `$caseRoot = 'tests/buchar/sem'` and `$mainFile = 'main.bu'`.
+Raw marker files may overlap; the live classifier applies harness precedence.
 
 ## Compile Parity Harness
 

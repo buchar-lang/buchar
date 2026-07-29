@@ -10,18 +10,14 @@
 ## Implemented Former Gaps
 
 `DEF FN`, `INPUT`, the tested math functions, and `RND` are active compile and
-runtime cases (`t08`, `t16`, `t17`, and `t18`). They are not current open
-feature phases.
+runtime features when covered by active cases. Locate current coverage with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## Skipped Compile Programs
 
-Current skipped compile tests:
-
-* `tests/bubas/compile/t13_string_array/`
-* `tests/bubas/compile/t14_string_slice/`
-* `tests/bubas/compile/t15_string_array_slice/`
-
-These have parse goldens but are not part of compile validation yet.
+List current skipped compile tests with the marker command in
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md),
+using `$caseRoot = 'tests/bubas/compile'`.
 
 ## Compile-Only Program
 

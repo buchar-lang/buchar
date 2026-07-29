@@ -8,6 +8,7 @@ Related references:
 * [Common Entry Points](common_entry_points.md)
 * [Debugging Pipeline Failures](debugging_pipeline_failures.md)
 * [Regeneration Workflow](regeneration_workflow.md)
+* [Live Repository Inventory](live_repository_inventory.md)
 * [Parity and Validation](../architecture/parity_and_validation.md)
 
 ## Build Presets
@@ -46,9 +47,11 @@ harnesses that support it.
 
 For docs-only edits:
 
-```text
-Markdown local doc links check
-Run a placeholder-marker scan across docs/references.
+```powershell
+python tests/docs/validate_agent_docs.py
+git diff --check
+rg -n "currently t[0-9]+|current (tree|inventory).*[0-9]+|[0-9]+ active.*cases" `
+  docs --glob '*.md' --glob '!done.md'
 ```
 
 A compiler rebuild is not required unless the documentation claims new behavior

@@ -10,8 +10,10 @@
 
 ## Opcodes Used by BUBAS
 
-`bubas_lower.json` declares 29 Tier C opcodes and maps 25 AST node hooks. The
-complete Tier C set is:
+`bubas_lower.json` owns Tier-C membership and AST-node mappings. Query the live
+counts and names with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
+The table below documents opcode purposes; it is not the membership authority.
 
 | Opcode | Purpose |
 | --- | --- |

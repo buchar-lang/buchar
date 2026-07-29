@@ -150,8 +150,11 @@ selected semantic and lowering Dev/Stable roots.
 | Language | Ordinary artifacts | Language-specific detail |
 | --- | --- | --- |
 | PASCALLI | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | full semantic package; `resolve-uses` semantic bridge; Tier A/B lowering only |
-| BUBAS | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | semantic package generation disabled but semantic adapter emitted by init; 29 Tier C lowering ops; formatter enabled |
-| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools` | generated semantic package; 22 Tier C entries / 21 unique names; formatter not configured |
+| BUBAS | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | semantic package generation disabled but semantic adapter emitted by init; language-owned Tier-C lowering; formatter enabled |
+| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools` | generated semantic package; language-owned Tier-C lowering; formatter not configured |
+
+Query current manifest flags and JSON entry counts with
+[Live Repository Inventory](../development/live_repository_inventory.md).
 
 ## Completion Check
 

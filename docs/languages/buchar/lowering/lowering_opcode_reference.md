@@ -27,9 +27,9 @@ BUCHAR declares language-specific Tier C opcodes in
 | `buchar_lower_show` | stmt | lower display-only unit-system scope wrapper |
 | `buchar_lower_noop` | stmt/expr | explicit no-op for parsed or semantic-only nodes |
 
-The JSON contains 22 Tier C entries representing 21 unique opcode names.
-`buchar_lower_noop` appears once for expression legality and once for statement
-legality.
+Query current Tier-C entries, unique names, and node-hook counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
+The table documents purposes; `buchar_lower.json` owns membership.
 
 Adding a new BUCHAR Tier C opcode requires updating the JSON opcode list,
 handwritten dispatcher/ops, generated hardcoded emission, regeneration, submit,

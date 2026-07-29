@@ -62,8 +62,10 @@ entry point, and installs the semantic pass plan.
 
 `buchar_sem.json` drives generated semantic package and pass C++.
 `buchar_lower.json` drives generated package and hardcoded lowering-engine C++.
-Its 51 node hooks declare 22 Tier C entries representing 21 unique expression
-and statement opcode names. They are implemented under
+Its node hooks use shared and language-owned Tier-C expression and statement
+operations. Query current JSON counts with
+[Live Repository Inventory](../development/live_repository_inventory.md).
+Tier-C operations are implemented under
 `languages/buchar/lowering/src/lower_ops.cpp`, dispatched dynamically through
 `dynamic_lowerer.cpp`, and wired by generated
 `lowering_registry.generated.cpp`. The same adapter registers the BUCHAR LLVM

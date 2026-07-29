@@ -25,11 +25,11 @@ executable. `expect_error` marks a compile-error case;
 its runtime log is compared with `expected.runtime_error.txt` when present.
 `harness.skip` excludes a case from discovery.
 
-## Current Inventory
+## Live Inventory
 
-The current tree contains 335 case directories: 331 active and 4 skipped. The
-active cases comprise 226 stdout-golden cases, 96 compile-error-golden cases, 4
-runtime-error-golden cases, and 5 compile-only cases.
+Run the harness-case, marker, skip, and high-water commands in
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md)
+with `$caseRoot = 'tests/buchar/sem'` and `$mainFile = 'main.bu'`.
 
 Raw marker counts overlap. In particular, `expect_error` and
 `expected.error.txt` may both be present in the same directory. The harness also

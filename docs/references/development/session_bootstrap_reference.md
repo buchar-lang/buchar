@@ -5,6 +5,9 @@
 > This page remains a detailed human reference. Agents should select one router
 > row and query canonical source instead of reading this page by default.
 
+Use [Live Repository Inventory](live_repository_inventory.md) for current test,
+JSON, manifest, preset, selector, and working-tree facts.
+
 Use this page as a short orientation before changing BUCLE compiler
 infrastructure.
 
@@ -84,7 +87,7 @@ hardcoded paths through `bucle`, not through language-specific cut CLIs.
 
 | Change Type | Narrow Validation |
 | --- | --- |
-| docs only | Markdown local link check |
+| docs only | `python tests/docs/validate_agent_docs.py`; `git diff --check` |
 | lexer/parser | `bucle lex` or `bucle parse` for the affected language |
 | PASCALLI semantic/lowering | `bucle compile --print-sem` and `python tests/harness/python/test.py pascalli sem --filter <case>` |
 | BUBAS lowering/runtime | `python tests/harness/python/test.py bubas compile --filter <case>` |

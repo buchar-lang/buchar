@@ -15,6 +15,11 @@ Do not describe behavior from memory when the codebase has a canonical source
 for it. Inspect the source files, trace the execution path, then write the
 reference.
 
+Do not copy test totals, highest test numbers, generated inventory, or
+AST/pass/hook/opcode counts. Link
+[Live Repository Inventory](live_repository_inventory.md) and provide the
+canonical query.
+
 ## Extraction Method
 
 Use this sequence for each reference page:
@@ -124,6 +129,13 @@ For documentation restructuring, validate:
 * old links are updated
 * new links resolve
 * moved files are indexed
+
+Run:
+
+```powershell
+python tests/docs/validate_agent_docs.py
+git diff --check
+```
 
 For documentation that claims concrete compiler behavior, prefer to include the
 narrowest command or harness that verifies the claim.

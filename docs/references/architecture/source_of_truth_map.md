@@ -117,13 +117,16 @@ Languages with only Tier A/B ops declare `"tierCOpcodes": []`.
 GEN-4 will enforce that every entry here has coverage in the dynamic dispatcher,
 the hardcoded engine supplement, and the JSON `nodeHooks`.
 
-## Language Status Snapshot
+## Language Source Map
 
-| Language | Manifest path | Current documented pipeline scope |
+| Language | Manifest path | Pipeline scope |
 |---|---|---|
 | `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, and submit wiring |
-| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; 86-node AST, eight semantic passes, 51 lowering node hooks, 22 Tier-C entries / 21 unique names, collection/fixed-string/module/runtime coverage |
-| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; empty semantic package, 25 lowering node hooks, 29 Tier-C opcodes, formatter and compile parity wiring |
+| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; generated AST/semantic/lowering packages; collection, fixed-string, module, and runtime wiring |
+| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; empty semantic package, language-owned Tier-C lowering, formatter, and compile parity wiring |
+
+Query manifest flags and canonical AST/semantic/lowering JSON counts with
+[Live Repository Inventory](../development/live_repository_inventory.md).
 
 ## Source Mode Controls
 

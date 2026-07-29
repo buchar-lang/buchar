@@ -1,8 +1,8 @@
 # BUCHAR AI Guide
 
-Self-contained syntax guide for the current BUCHAR language, verified
-2026-07-16. Unless marked **syntax/AST only**, snippets have active semantic and
-lowering coverage; executable forms have active compile/runtime cases.
+Self-contained syntax guide for BUCHAR. Unless marked **syntax/AST only**,
+snippets are derived from semantic/lowering coverage; executable forms are
+derived from compile/runtime cases.
 
 ## Principles and rules
 
@@ -654,10 +654,9 @@ the construct is self-delimiting — `@d[x](a) + b` differs visibly from
 `@d[x](a + b)`. Binders read uniformly: bare name = positional, `=` binds a
 value, `:` binds a count, `..` makes the value a closed range.
 
-The operator set lives in `languages/buchar/sem/src/symbolic_ops.cpp`. Adding an
-operator is a row there — not a grammar, lexer, or AST change. Operator names
-must not be BUCHAR keywords, which is why integration is `@integrate` (`int` is
-a keyword).
+The Symbolic VM signature table owns the operator set. Adding an operator does
+not add a grammar, lexer, or AST form. Operator names must not be BUCHAR
+keywords, which is why integration is `@integrate` (`int` is a keyword).
 
 ### `@d` and `@simplify` — evaluated, compile and run
 

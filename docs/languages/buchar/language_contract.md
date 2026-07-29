@@ -695,10 +695,10 @@ every node it creates, since `sem::Context` is keyed by node pointer and a fresh
 node appears in none of its maps.
 
 Repairing that by re-running the resolution passes is not available: they are
-stateful accumulators, not idempotent map-fills. Measured, doubling the
-resolution tail breaks 19 otherwise-passing cases — unit-conversion factors are
-applied twice (`5000 [gram]` becomes `5e+06 [gram]`) and symbolic declarations
-are re-typed as dimensions.
+stateful accumulators, not idempotent map-fills. Doubling the resolution tail
+breaks otherwise-passing cases: unit-conversion factors are applied twice
+(`5000 [gram]` becomes `5e+06 [gram]`) and symbolic declarations are re-typed as
+dimensions.
 
 The cost of running early is that the VM cannot see types. `@units`,
 `@dimension`, and `@eval`'s numeric-versus-symbolic rule therefore cannot be

@@ -166,9 +166,9 @@ feasible to replace them with proper generated output.
 
 ## Current Collection, Aggregate, Module, and Validation Hooks
 
-The current JSON contract also dispatches the hooks below. This table closes the
-gap between the earlier core/physical-dimension inventory and the 63 distinct
-hook names referenced by `buchar_sem.json`.
+The JSON contract also dispatches the hooks below. This table documents
+responsibilities; `buchar_sem.json` owns current membership. Query the JSON
+directly when auditing coverage.
 
 | Hook | Pass | Node(s) | Responsibility |
 | --- | --- | --- | --- |

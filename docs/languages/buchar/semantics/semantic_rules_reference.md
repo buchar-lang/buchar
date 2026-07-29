@@ -31,6 +31,7 @@ All behavior that cannot be expressed by generic semantic ops is represented as
 a `hook_call` into `json_hooks.cpp`. The hook reference lists registered hooks
 and their pass/node responsibilities.
 
-The JSON contract contains eight passes and currently references 63 distinct
-handwritten hook names. JSON is canonical for rule ordering and dispatch;
-`json_hooks.cpp` is canonical for each hook body.
+JSON is canonical for pass/rule ordering and hook dispatch; `json_hooks.cpp` is
+canonical for hook bodies. Query current pass counts with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md)
+and enumerate hook names directly from the JSON when auditing coverage.

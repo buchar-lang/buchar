@@ -22,7 +22,15 @@ that description into a `Generated<Lang>Formatter` C++ class.
 
 ---
 
-## Opcode vocabulary (16 opcodes)
+## Opcode vocabulary
+
+`include/bucle/fmt/fmt_opcode.hpp` owns membership. Obtain the live enum and
+accepted JSON spellings with:
+
+```powershell
+rg -n "enum class FmtOpcode|^[ ]+[A-Z][A-Za-z]+,|name == " `
+  include/bucle/fmt/fmt_opcode.hpp src/fmt/fmt_opcode.cpp
+```
 
 | Opcode | arg0 | arg1 | Behaviour |
 |---|---|---|---|
@@ -92,8 +100,9 @@ user to pass explicit flags.
    `"fmt"` in the cut CLI `main.cpp`.
 7. Create `tests/<lang>/fmt/` with a `run_fmt.py` harness and at least one golden pair.
 
-See `languages/bubas/fmt/bubas_fmt.json` and `languages/pascalli/fmt/pascalli_fmt.json` for
-worked examples covering all 16 opcodes.
+See `languages/bubas/fmt/bubas_fmt.json` and
+`languages/pascalli/fmt/pascalli_fmt.json` for worked examples. Verify coverage
+against the live vocabulary command above.
 
 ---
 

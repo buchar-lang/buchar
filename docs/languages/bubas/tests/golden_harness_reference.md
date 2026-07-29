@@ -36,19 +36,12 @@ Special marker files:
 * `harness.skip` excludes the case from compile validation.
 * `stdin.txt` provides executable stdin when a future case needs it.
 
-## Current Special Cases
+## Live Inventory and Special Cases
 
-* `t02_goto` has `compile_only` because it represents an intentional infinite
-  loop.
-* `t13_string_array`, `t14_string_slice`, and `t15_string_array_slice` have
-  `harness.skip` in the compile tier because those features are not complete.
-
-`t08_def_fn` is active and has an executable stdout golden. The skipped cases
-still have frontend snapshots under `tests/bubas/cases`.
-
-The current inventory is 15 frontend snapshot cases and 18 compile directories.
-Of the compile directories, 14 have stdout goldens, 1 is compile-only, and 3 are
-skipped.
+Run [Live Repository Inventory](../../../references/development/live_repository_inventory.md)
+for both BUBAS roots. Use `$mainFile = 'main.bas'` and set `$caseRoot` to
+`tests/bubas/cases` or `tests/bubas/compile`. Its marker listing reports current
+`harness.skip` and `compile_only` cases.
 
 ## Updating Goldens
 

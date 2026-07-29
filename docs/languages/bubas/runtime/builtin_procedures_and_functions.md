@@ -39,5 +39,5 @@
 | `RND` | Calls the BUBAS random-number helper. |
 
 `INPUT`, the tested math functions, `RND`, and `DEF FN` are active compile/runtime
-features. Remaining skipped compile-test work is limited to string arrays and
-slices (`t13`–`t15`).
+features when covered by active cases. Query current feature coverage and skips
+with [Live Repository Inventory](../../../references/development/live_repository_inventory.md).

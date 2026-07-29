@@ -6,6 +6,7 @@ agent sessions.
 ## References
 
 * [`agent_session_bootstrap_router.md`](./agent_session_bootstrap_router.md)
+* [`live_repository_inventory.md`](./live_repository_inventory.md)
 * [`ini_api.md`](./ini_api.md)
 * [`session_bootstrap_reference.md`](./session_bootstrap_reference.md)
 * [`reference_authoring_workflow.md`](./reference_authoring_workflow.md)
@@ -21,6 +22,11 @@ agent sessions.
 For compiler or language work, select one row in
 [`agent_session_bootstrap_router.md`](./agent_session_bootstrap_router.md), run
 its discovery command, and inspect only the resulting canonical files.
+
+For current test inventories, highest test numbers, JSON node/pass/hook counts,
+and generated-index contents, run
+[`live_repository_inventory.md`](./live_repository_inventory.md). Do not copy
+numeric snapshots into reference prose.
 
 For generated language artifacts, read
 [`regeneration_workflow.md`](./regeneration_workflow.md) before changing files

@@ -6,6 +6,7 @@ inspection first.
 Related references:
 
 * [AI Agent Session Bootstrap Router](agent_session_bootstrap_router.md)
+* [Live Repository Inventory](live_repository_inventory.md)
 * [Source of Truth Map](../architecture/source_of_truth_map.md)
 * [Semantic and Lowering Wiring](../architecture/semantic_and_lowering_wiring.md)
 * [Language Generation and Submit Contract](../architecture/language_generation_contract.md)
@@ -116,3 +117,6 @@ BIR meaning, not reinterpret source-language semantics.
 
 Use the narrowest harness that covers the modified pipeline stage first, then
 broaden when the change touches shared infrastructure.
+
+Query current case counts, markers, highest numbers, and JSON inventories with
+[Live Repository Inventory](live_repository_inventory.md).

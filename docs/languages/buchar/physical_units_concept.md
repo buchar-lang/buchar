@@ -18,7 +18,7 @@ physical-units concept notes and reflects the implementation in
 | lowering ops | `languages/buchar/lowering/src/lower_ops.cpp` |
 | runtime formatting | `languages/buchar/lowering/src/buchar_runtime.cpp` |
 | stdlib modules | `languages/buchar/stdlib/*.bu` |
-| tests | `tests/buchar/sem/t142_*` through `t173_*`, plus related dimension tests |
+| tests | locate by source spelling/case name with [Live Repository Inventory](../../references/development/live_repository_inventory.md) |
 
 Generated semantic and lowering outputs are not source files to maintain by
 hand. If a rule or lowering mapping changes, update the JSON/source hook or
@@ -117,7 +117,8 @@ prefix milli = 1e-3;
 prefix micro = 1e-6;
 ```
 
-The current `si_prefixes.bu` module declares the 24 BIPM 2022 SI prefixes.
+The `si_prefixes.bu` module declares the supported BIPM SI prefixes. Enumerate
+them from that canonical module when exact membership matters.
 
 ### `unit`
 

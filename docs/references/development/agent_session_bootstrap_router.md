@@ -1,167 +1,203 @@
 # AI Agent Session Bootstrap Router
 
-Use only the route matching the prompt. Run its discovery command first, then
-open the smallest relevant source or test files. Do not use
-`overview/implementation_status.md` as evidence of current support.
+Select one route. Run its discovery command before opening source. Add a
+downstream route only when evidence requires it. Do not use an
+`overview/implementation_status.md` page as current-state evidence.
 
 ## Universal first step
 
 ```powershell
 git status --short
-rg -n "<prompt term>" docs/todo.md docs/visions.md
+rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 ```
 
-Read `docs/todo.md` only when planning multi-step work. Search `docs/done.md`
-only for a named historical phase. Read `docs/visions.md` only for design intent.
+- Preserve unrelated dirty files. Before touching a dirty target:
+  `git diff -- <path>` and `git diff --cached -- <path>`.
+- Read `docs/todo.md` only for multi-step work.
+- Search `docs/done.md` only for a named historical phase.
+- Read `docs/visions.md` only for design intent.
+- Never copy live counts or highest test numbers. Use
+  [Live Repository Inventory](live_repository_inventory.md).
 
 ## Task routes
 
-### Build, presets, or source modes
+### Build, presets, source modes, or workflow
 
-- Discover: `rg -n "BUCLE_(ENABLED_LANGS|LANG_.*_SOURCE)|clang-cl-release" CMakeLists.txt CMakePresets.json`
-- Inspect: `CMakeLists.txt`, `CMakePresets.json`, and `.vscode/launch.json`.
+- Discover: `rg -n "BUCLE_(ENABLED_LANGS|LANG_.*_SOURCE)|clang-cl-release" CMakeLists.txt CMakePresets.json .vscode/launch.json src/scripts/windows`
+- Inspect: the matching CMake selector/preset, launch entry, Windows script,
+  and language harness script.
 
 ### CLI behavior
 
-- Discover: `rg -n "<command-or-option>" src/tools/bucle src/cli docs/cli`
-- Inspect: the matching command implementation, CLI documentation, and test.
+- Discover: `rg -n -F -- '<command-or-option>' src/tools/bucle src/cli docs/cli`
+- Inspect: the command implementation, CLI documentation, and test.
 
 ### Generation or submit
 
-- Discover: `rg -n "<artifact-or-option>" src/gen src/tools/bucle/commands languages/<lang>`
-- Inspect: the canonical grammar/JSON input, emitter or template, manifest
-  records, and `generated_files.json` as applicable.
+- Discover: `rg -n -F -- '<artifact-or-option>' src/gen src/tools/bucle/commands languages/<lang>`
+- Inspect: canonical grammar/JSON, emitter or template, manifest records, and
+  `generated_files.json` as applicable.
 
 ### Grammar or source syntax
 
-- Discover: `rg -n "<syntax>" languages/<lang>/grammar tests/<lang>`
-- Inspect: the matching `.bgsyn` rule and representative active parser or
-  compile case.
+- Discover: `rg -n -F -- '<syntax>' languages/<lang>/grammar tests/<lang>`
+- Inspect: the matching `.bgsyn` rule and an active parser or compile case.
 
 ### AST
 
-- Discover: `rg -n '"<NodeName>|<field>' languages/<lang>/ast/<lang>_ast.json tests/<lang>`
-- Inspect: the AST JSON contract. Treat stable/generated C++ declarations as
-  output evidence, not the authority.
+- Discover: `rg -n '"<NodeName>"|"<field>"' languages/<lang>/ast/<lang>_ast.json tests/<lang>`
+- Inspect: canonical AST JSON. Stable/generated C++ is output evidence.
 
 ### Semantics
 
-- Discover: `rg -n "<feature-or-error>" languages/<lang>/sem tests/<lang>`
-- Inspect: semantic JSON, referenced hook/pass implementation, and active
-  success or expected-error cases.
+- Discover: `rg -n -F -- '<feature-or-error>' languages/<lang>/sem tests/<lang>`
+- Inspect: semantic JSON, referenced hook/pass source, and active success or
+  expected-error cases.
+
+### Semantic pipeline or bridge pass
+
+- Discover: `rg -n -F -- '<pass-or-phase>' src/compiler/sem languages/<lang>/sem languages/<lang>/interface/src`
+- Inspect: semantic JSON order, language control-panel plan, pass source,
+  `src/compiler/sem/execution.cpp`, `src/compiler/sem/interpreter.cpp`, and
+  `include/bucle/compiler/sem/context.hpp` only as applicable.
+- Verify dynamic/hardcoded registration and interpreter reset preservation.
+  Apply P1/P2 from `AGENTS.md`.
 
 ### Symbolic VM (BUCHAR `@` operators)
 
-For `@<name>[<params>](<operands>)` — `@d`, `@simplify`, and the deferred
-operators — and for `let f(x) = <expr>;` symbolic declarations.
+For `@<name>[<params>](<operands>)` and symbolic `let` declarations:
 
-- Discover: `rg -n "<op-or-hook>" languages/buchar/sem/src/symbolic_*.cpp languages/buchar/sem/buchar_sem.json tests/buchar/sem`
-- Locate the core: `rg --files languages/buchar/sem | rg symbolic`
-- Inspect, in this order:
-  1. `languages/buchar/sem/src/symbolic_ops.cpp` — the operator signature table
-     (parameter slots, binder/range rules, repeatability, operand arity). The
-     frontend holds no operator meaning: one generic grammar form in
-     `languages/buchar/grammar/modules/buchar_symbolic.bgsyn` produces
-     `SymbolicASTNode` / `SymbolicParamASTNode`, so adding an operator is a row
-     here plus its VM evaluation — never a lexer, grammar, AST, or
-     regeneration change.
-  2. `symbolic_term.cpp` / `symbolic_pass.cpp` — the VM term representation and
-     the `symbolic-eliminate` bridge pass that rewrites every `@` node into
-     ordinary AST before the semantic passes.
-  3. `symbolic_validate.cpp` — signature-conformance diagnostics, reached
-     through the `symbolic_op_check` rule in `languages/buchar/sem/buchar_sem.json`.
-  4. A representative active case under `tests/buchar/sem/t45*`–`t46*`
-     (`t450`–`t454` are expected-error, `t455`–`t463` accepted).
+```powershell
+rg -n -F -- '<op-or-hook>' languages/buchar/sem/src --glob 'symbolic_*.cpp'
+rg -n -F -- '<op-or-hook>' languages/buchar/sem/buchar_sem.json `
+  languages/buchar/interface/src tests/buchar/sem
+rg --files languages/buchar/sem | rg 'symbolic'
+```
 
-- Registration is hand-synced in two places: the `symbolic-eliminate` entry in
-  `languages/buchar/sem/buchar_sem.json` (dynamic) and the pass plan in
-  `languages/buchar/interface/src/buchar_control_panel.cpp` (hardcoded).
-  Editing one only is a parity defect.
-- Invariant: no `@` node may reach BIR. `symbolic_op_check` is an internal-error
-  backstop and `languages/buchar/lowering/src/lower_ops.cpp` hard-errors on a
-  surviving node; neither is a place to add operator behavior.
-- Background only when the prompt needs intent: `language_contract.md` §7
-  (Symbolic Expressions) and §8 (Symbolic VM Pipeline) under
-  `docs/languages/buchar/`.
+Inspect in order:
+
+1. `symbolic_ops.cpp`: signature, `ResultContract`, parameters, binders,
+   ranges, repeatability, and operand arity.
+2. `symbolic_term.cpp`: VM terms and `VMResult`.
+3. `symbolic_pass.cpp`: evaluator plus pre-package `symbolic-eliminate` and
+   post-package `symbolic-render` bridges.
+4. `symbolic_validate.cpp`: signature and result-contract diagnostics.
+5. `buchar_sem.json` and `buchar_control_panel.cpp`: dynamic/hardcoded pass
+   ordering.
+6. Live cases found by source spelling or diagnostic:
+
+```powershell
+rg -n -F -- '@<name>' tests/buchar/sem --glob 'main.bu'
+rg -n -F -- '<diagnostic>' tests/buchar/sem --glob 'expected*.txt'
+```
+
+Contracts:
+
+- `symbolic-eliminate` must remove expression-producing operators before
+  ordinary semantics.
+- Deferred typed results must retain enough metadata for semantic checking.
+- `symbolic-render` must replace deferred results with source-compatible AST
+  nodes before lowering.
+- No symbolic or deferred node may reach BIR.
+- Adding operator behavior belongs in the signature/evaluator/bridge path, not
+  the generic frontend or lowering backstop.
+
+Read `docs/languages/buchar/language_contract.md` only when design intent is
+needed.
 
 ### Lowering
 
-- Discover: `rg -n "<node-or-op>" languages/<lang>/lowering src/compiler/dyn-lower src/gen tests/<lang>`
-- Inspect: lowering JSON; the Tier-A/B core op or Tier-C language op; validator,
-  dynamic dispatcher, generated emitter path; and a representative case.
+- Discover: `rg -n -F -- '<node-or-op>' languages/<lang>/lowering src/compiler/dyn-lower src/gen tests/<lang>`
+- Inspect: lowering JSON; Tier-A/B core or Tier-C language implementation;
+  validator, dynamic dispatcher, generated emitter; and an active case.
+- Apply P3/P6 and LA1-LA6 from `AGENTS.md`.
 
 ### Runtime
 
-- Discover: `rg -n "<helper-or-feature>" languages/<lang>/lowering/src src/compiler/backend/runtime tests/<lang>`
-- Inspect: the language/core materializer, lowering caller, and active
-  executable case.
+- Discover: `rg -n -F -- '<helper-or-feature>' languages/<lang>/lowering/src src/compiler/backend/runtime tests/<lang>`
+- Inspect: language/core materializer, lowering caller, and active executable
+  case. Apply P4/P5 and LA4 from `AGENTS.md` when units are involved.
+
+### Modules, units, or providers
+
+- Discover: `rg -n -F -- '<import-or-unit>' src/cli/cmd/compile_engine.cpp src/compiler/frontend/lang include/bucle/compiler/frontend/lang languages/<lang>/interface languages/<lang>/sem tests/<lang>`
+- Inspect: module-resolution pass, provider registry/adapter, compile engine,
+  semantic scope injection, unit tests, and the P4/P5 contracts.
 
 ### BIR, LLVM, or backend
 
-- Discover: `rg -n "<type-or-op>" src/compiler/bir src/compiler/lowering src/compiler/backend tests`
-- Inspect: the producer, verifier/emitter, and narrowest applicable golden or
-  harness case.
+- Discover: `rg -n -F -- '<type-or-op>' src/compiler/bir src/compiler/lowering src/compiler/backend tests`
+- Inspect: producer, verifier/emitter, and narrowest applicable harness case.
 
 ### Language experiment
 
-- Read: `docs/languages/<lang>/overview/language_ai_guide.md`
-- Then: copy the nearest accepted snippet into `local/playground/<lang>/` and
-  direct every emitted artifact to `local/` or `out/`.
+- Read: `docs/languages/<lang>/overview/language_ai_guide.md`.
+- Copy the nearest accepted snippet into `local/playground/<lang>/`.
+- Put every emitted artifact under `local/` or `out/`.
 
 ### Tests or current feature support
 
-- Discover: `rg -n "<feature>" tests/<lang> languages/<lang>`
-- Inspect: harness discovery and marker logic, then representative active cases.
-  Do not infer support from directory names or documentation prose alone.
+- Discover: `rg -n -F -- '<feature>' tests/<lang> languages/<lang>`.
+- Run the live case, marker, feature, and high-water commands in
+  [Live Repository Inventory](live_repository_inventory.md).
+- Inspect harness discovery/marker logic and representative active cases.
+
+### Documentation or agent policy
+
+- Discover: `rg -n -F -- '<doc-term>' AGENTS.md CLAUDE.md docs tests/docs`.
+- Inspect: the nearest index, canonical policy/reference, inbound links, and
+  documentation validator.
+- Validate with `python tests/docs/validate_agent_docs.py` and
+  `git diff --check`.
 
 ### Architecture or design
 
-- Discover: `rg -n "<decision>" docs/visions.md docs/references docs/todo.md`
-- Inspect: only the matching rationale and current source boundaries. Present a
+- Discover: `rg -n -F -- '<decision>' docs/visions.md docs/references docs/todo.md`.
+- Inspect only matching rationale and current source boundaries. Present a
   decision gate before implementation.
 
 ## Placeholder substitution
 
 - `<lang>`: `pascalli`, `bubas`, or `buchar`.
-- `<prompt term>`: the most distinctive name or phrase from the request.
-- `<command-or-option>` and `<artifact-or-option>`: the exact CLI spelling.
-- `<syntax>` and `<feature-or-error>`: a keyword, diagnostic fragment, runtime
-  name, or representative source spelling.
-- `<NodeName>`, `<field>`, `<node-or-op>`, and `<type-or-op>`: the exact or
-  suspected implementation identifier; retain the `|` when searching either
-  alternative.
-- `<op-or-hook>`: the symbolic operator spelling without `@` (`d`, `simplify`,
-  `integrate`), a parameter or binder name, or the hook identifier.
-- `<decision>`: the architectural concept, contract, or phase name.
+- `<prompt term>`: the most distinctive exact phrase from the request.
+- `<command-or-option>`, `<artifact-or-option>`, `<syntax>`, `<feature>`,
+  `<feature-or-error>`, `<pass-or-phase>`, `<import-or-unit>`, `<doc-term>`,
+  and `<decision>`: an exact spelling or diagnostic fragment.
+- `<NodeName>`, `<field>`, `<node-or-op>`, and `<type-or-op>`: exact or
+  suspected identifiers.
+- `<op-or-hook>`: operator name without `@`, parameter/binder, or hook ID.
 
-Prefer `rg --files` when the relevant filename is unknown. If a prompt spans
-several routes, start with the earliest affected compiler layer and add only
-the downstream routes needed to implement and validate it. Inspect no more than
-the matching files until evidence requires widening the search.
+Use `rg --files` when the filename is unknown. Use `rg -F --` for literal
+source syntax; use regex only when alternatives or structure are required.
 
 ## Current-state evidence order
 
 1. Active harness cases and harness discovery/marker logic.
-2. Canonical grammar and language JSON contracts.
+2. Canonical grammar and language JSON.
 3. Handwritten semantic, lowering, runtime, CLI, generator, and core source.
-4. Generated stable/development files as output or diagnostic evidence.
+4. Generated stable/development files as output evidence.
 5. Documentation summaries.
 
-File presence alone does not prove a feature is executable. A successful active
-case is stronger evidence than prose; an error case proves rejection behavior.
+File presence does not prove executable support. A passing active case proves
+acceptance; an active expected-error case proves rejection behavior.
 
 ## Validation routes
 
 ```powershell
-python tests/harness/python/test.py pascalli sem
-python tests/harness/python/test.py bubas frontend
-python tests/harness/python/test.py bubas compile
-python tests/buchar/harness/run_compile.py
+python tests/harness/python/test.py pascalli sem --filter <case>
+python tests/harness/python/test.py bubas frontend --filter <case>
+python tests/harness/python/test.py bubas compile --filter <case>
+python tests/buchar/harness/run_compile.py <case>
 ```
 
-Use the harness's documented filter for a single case before a full run. Dynamic
-and hardcoded results must remain equivalent, but PASCALLI compares sem/BIR/LLVM
-IR/stdout while BUBAS and BUCHAR compare their harness-specific observations.
+Remove the case filter for the full suite. Dynamic/hardcoded results must remain
+equivalent. PASCALLI, BUBAS, and BUCHAR compare language-specific artifact sets.
 
 Only release presets are permitted. Experimental inputs belong under
 `local/playground/`; emitted artifacts belong under `local/` or `out/`.
+
+## Router maintenance
+
+Update this router when a canonical owner, pipeline boundary, registration
+site, workflow entry point, or harness-discovery rule changes. Put volatile
+inventory only in executable commands, never copied numeric snapshots.

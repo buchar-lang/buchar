@@ -112,5 +112,49 @@ for language in ("pascalli", "bubas", "buchar"):
 router = ROOT / "docs" / "references" / "development" / "agent_session_bootstrap_router.md"
 if not router.is_file():
     fail("missing agent session bootstrap router")
+router_text = router.read_text(encoding="utf-8")
+required_routes = (
+    "Semantic pipeline or bridge pass",
+    "Symbolic VM",
+    "Modules, units, or providers",
+    "Documentation or agent policy",
+    "Live Repository Inventory",
+)
+for route in required_routes:
+    if route not in router_text:
+        fail(f"agent session bootstrap router is missing route: {route}")
+if "sem/src/symbolic_*.cpp" in router_text:
+    fail("agent session bootstrap router contains a PowerShell-incompatible path glob")
 
-print("OK: synchronized agent policy, router, and language guide structure")
+inventory = (
+    ROOT
+    / "docs"
+    / "references"
+    / "development"
+    / "live_repository_inventory.md"
+)
+if not inventory.is_file():
+    fail("missing live repository inventory")
+
+volatile_snapshot_patterns = (
+    re.compile(r"\bcurrent (?:tree|inventory)[^\n]*\b\d+\b", re.IGNORECASE),
+    re.compile(r"\bcurrently t\d+\b", re.IGNORECASE),
+    re.compile(r"\bcontains \d+ (?:case|test) directories\b", re.IGNORECASE),
+    re.compile(r"\b\d+ active (?:[A-Za-z-]+ )?cases\b", re.IGNORECASE),
+)
+for document in (ROOT / "docs").rglob("*.md"):
+    if document.name == "done.md":
+        continue
+    text = document.read_text(encoding="utf-8")
+    for pattern in volatile_snapshot_patterns:
+        match = pattern.search(text)
+        if match:
+            fail(
+                f"{document.relative_to(ROOT)} contains a volatile inventory "
+                f"snapshot: {match.group(0)}"
+            )
+
+print(
+    "OK: synchronized agent policy, router, live inventory, "
+    "language guides, and freshness rules"
+)

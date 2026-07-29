@@ -56,6 +56,7 @@ structured Pascal-like control flow. [`languages/bubas/readme.md`](./languages/b
 
 * [`references/readme.md`](./references/readme.md)
 * [`references/development/agent_session_bootstrap_router.md`](./references/development/agent_session_bootstrap_router.md)
+* [`references/development/live_repository_inventory.md`](./references/development/live_repository_inventory.md)
 * [`references/architecture/compiler_pipeline_overview.md`](./references/architecture/compiler_pipeline_overview.md)
 * [`references/frontend/ast_engine_overview.md`](./references/frontend/ast_engine_overview.md)
 * [`references/frontend/ast_generation_contract.md`](./references/frontend/ast_generation_contract.md)

@@ -9,14 +9,14 @@ Pascalli is the most complete proving-ground language. It exercises grammar,
 AST, semantic passes, dynamic and hardcoded lowering, BIR, LLVM, runtime helpers,
 units, source formatting, and parity validation.
 
-BUBAS is substantial. All core statement types are implemented end-to-end,
-including `DEF FN`, `INPUT`, math library functions, `RND`, and runtime error
-guards. Source formatting is also implemented. String slice and array/string
-compile tests (`t13`, `t14`, `t15`) remain skipped; see `docs/todo.md`.
+BUBAS is substantial. Core statement types include `DEF FN`, `INPUT`, math
+library functions, `RND`, runtime guards, and source formatting. Establish
+current accepted and skipped coverage from active harness cases, not this
+summary.
 
-The current validation inventory is 91 active PASCALLI semantic cases plus 2
-skipped cases. BUBAS has 18 compile directories: 14 stdout-golden cases, one
-compile-only case (`t02`), and the three skipped string cases.
+Query current PASCALLI and BUBAS totals, marker classes, skips, and highest test
+numbers with
+[Live Repository Inventory](../references/development/live_repository_inventory.md).
 
 ## Semantic Layer
 

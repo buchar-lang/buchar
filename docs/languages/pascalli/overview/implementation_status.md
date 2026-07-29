@@ -43,8 +43,8 @@ follow-up work.
 The semantic harness currently contains broad feature coverage under
 `tests/pascalli/sem/`, including arrays, records, pointers, enums, sets,
 strings, subranges, units, procedures, functions, parameters, loops, branches,
-and I/O cases. The current tree contains 93 semantic case directories: 91 are
-active full-pipeline golden cases and 2 contain `harness.skip`.
+and I/O cases. Query live totals, skips, and the highest test number with
+[Live Repository Inventory](../../../references/development/live_repository_inventory.md).
 
 ## Remaining or Future Work
 
@@ -64,6 +64,6 @@ python tests/harness/python/test.py pascalli sem
 ```
 
 The harness compares dynamic and hardcoded semantic dumps, BIR, LLVM IR, and
-executable stdout for all 91 active cases. The direct
+executable stdout for every active case. The direct
 `python tests/harness/python/run_sem.py` command remains available as a
 compatibility entry point.
