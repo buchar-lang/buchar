@@ -1,0 +1,29 @@
+# Symbolic VM (3-1B): the VM resolves a name in the scope where it stands, not
+# in one flat program-wide table. Two sibling functions may each declare `h`,
+# an ordinary value declaration hides an outer symbolic one of the same name,
+# and a declaration's body is read in the scope it was written in.
+#   sq(t)     = t*t      -> @d[t] -> 2*t
+#   line(t)   = 3*t      -> @d[t] -> 3
+#   shadowed: the local `let g: int = 7` hides the global `let g(u) = u*u`,
+#             so `g` inside @simplify is the value 7, not a spliced body.
+let g(u) = u * u;
+
+def slope_sq() -> string:
+    let h(t) = t * t;
+    return @text(@simplify(@d[t](h)));
+::
+
+def slope_line() -> string:
+    let h(t) = 3. * t;
+    return @text(@simplify(@d[t](h)));
+::
+
+def shadowed() -> int:
+    let g: int = 7;
+    return @simplify(g);
+::
+
+print(slope_sq());
+print(slope_line());
+print(shadowed());
+print(@text(@simplify(@d[u](g))));

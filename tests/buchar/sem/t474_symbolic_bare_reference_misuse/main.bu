@@ -1,0 +1,9 @@
+# Symbolic VM (3-1B): a bare identifier naming a symbolic declaration is a
+# *reference* to the whole expression, with its formals left free. That is only
+# meaningful as the entire operand of a symbolic operator, where the operator is
+# what binds them (`@d[x](a)`). Read anywhere else it would splice the body into
+# the surrounding expression and let the formals be captured by whatever carries
+# those names at the use site — here `x` and `y` — so it is rejected instead.
+let a(x, y) = x + y;
+
+print(@text(a * 3.));

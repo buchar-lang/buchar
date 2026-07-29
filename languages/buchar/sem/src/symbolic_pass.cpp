@@ -83,6 +83,8 @@ std::string numText(double v) {
 
 // ── The symbolic declarations visible to the VM ──────────────────────────────
 
+struct DeclScope;
+
 struct SymbolicDecl {
     // The declaration node, not its body. The rewrite walk replaces a `@` node
     // by storing a new child into its parent's owning field, which frees the old
@@ -92,6 +94,10 @@ struct SymbolicDecl {
     // node itself is never replaced, so reading BODY through it is always current.
     const BaseASTNode* declNode = nullptr;
     std::vector<std::string> formals;
+    // The scope the declaration was written in. Its body is resolved there and
+    // not where a reference to it stands, which is what makes inlining lexical
+    // rather than textual: `f`'s body means what it meant where `f` was written.
+    const DeclScope* scope = nullptr;
 
     const BaseASTNode* body() const {
         const BaseASTNode* b = nullptr;
@@ -99,6 +105,44 @@ struct SymbolicDecl {
         return b;
     }
 };
+
+// What a name binds to, as far as the Symbolic VM is concerned. Everything that
+// is not a symbolic declaration is `Other` — a value, a parameter, a function, a
+// type, a dim, a unit. The VM never needs to tell those apart; it only needs to
+// know that the name is *not* a reference to a symbolic expression, so a bare
+// occurrence of it is an ordinary captured symbol rather than a splice.
+enum class BindingKind { Symbolic, Other };
+
+// One lexical scope. This is deliberately a smaller, separate structure from
+// `sem::Scope`: stage 1 runs before the semantic package, so no scope and no
+// symbol exists yet, and the only question the VM asks of a name is "which
+// declaration, if any, does it denote here". Its shape mirrors the
+// scope-introducing node types of the `build_scopes` pass and the declaring node
+// types of `collect_decls`, so the two agree about what is visible where.
+struct DeclScope {
+    const DeclScope* parent = nullptr;
+    std::map<std::string, BindingKind> bindings;
+    std::map<std::string, SymbolicDecl> symbolic;
+    std::set<std::string> ambiguous;   // two symbolic declarations in one scope
+};
+
+// The innermost binding for `name`. Returns null when the name is free, and also
+// when the innermost binding is an ordinary declaration — an ordinary `let a` in
+// an inner scope hides an outer symbolic `let a(x, y)`, exactly as it would for
+// name resolution. `ambiguous` reports the one case a lookup cannot answer.
+const SymbolicDecl* lookupSymbolic(const DeclScope* scope, const std::string& name,
+                                   bool& ambiguous) {
+    ambiguous = false;
+    for (const DeclScope* s = scope; s; s = s->parent) {
+        const auto bit = s->bindings.find(name);
+        if (bit == s->bindings.end()) continue;
+        if (bit->second != BindingKind::Symbolic) return nullptr;
+        ambiguous = s->ambiguous.count(name) != 0;
+        const auto sit = s->symbolic.find(name);
+        return (sit != s->symbolic.end()) ? &sit->second : nullptr;
+    }
+    return nullptr;
+}
 
 // Which of the two stages is running. The evaluator is shared; this is the only
 // thing that differs, and it is exactly "may I look at resolved types?".
@@ -116,8 +160,12 @@ enum class Eval { Ok, Failed, Deferred };
 struct VM {
     ::bucle::sem::Context& sem;
     Stage stage = Stage::Untyped;
-    std::map<std::string, SymbolicDecl> decls;
-    std::set<std::string> ambiguous;
+    // The scope tree, owned here and referred to by raw pointer everywhere else;
+    // it lives exactly as long as one run of one stage.
+    std::vector<std::unique_ptr<DeclScope>> scopePool;
+    // Scope-introducing node → the scope it opens, so the rewrite walk can pick
+    // the scope back up without rebuilding it.
+    std::map<const BaseASTNode*, const DeclScope*> scopeOf;
     // Nodes whose shape has already been checked. A `@` node is evaluated once
     // where it stands and again for every declaration that inlines it, so
     // without this a malformed operator would be reported several times.
@@ -127,35 +175,122 @@ struct VM {
     VM(::bucle::sem::Context& s, Stage st)
         : sem(s), stage(st), errorsAtEntry(s.errors.size()) {}
 
+    DeclScope* newScope(const DeclScope* parent) {
+        scopePool.push_back(std::make_unique<DeclScope>());
+        scopePool.back()->parent = parent;
+        return scopePool.back().get();
+    }
+
     void error(const BaseASTNode& at, std::string message) {
         sem.errors.push_back({ at.getToken().loc, 1, std::move(message) });
     }
     bool clean() const { return sem.errors.size() == errorsAtEntry; }
 };
 
-// `let f(x, v) = body;` — collect the name, the formal list and the body.
-// Declarations are gathered program-wide rather than lexically: a symbolic
-// declaration is a compile-time object with no runtime storage, and BUCHAR has
-// no way to shadow one meaningfully. A name declared twice is recorded as
-// ambiguous and diagnosed at the point of use rather than silently resolved.
-void collectDeclarations(const BaseASTNode& node, VM& C) {
-    if (isNodeType(node, "LetSymbolicDeclASTNode")) {
-        const BaseASTNode* nameNode = childOf(node, "NAME");
-        const BaseASTNode* body = childOf(node, "BODY");
-        if (nameNode && body) {
+// The name a declaration introduces: a `NAME` child holding an identifier, or a
+// `name` scalar on the declaration node itself. Both spellings occur — the
+// declaring rules of `collect_decls` read whichever its node carries.
+std::string declaredName(const BaseASTNode& n) {
+    if (const BaseASTNode* nameNode = childOf(n, "NAME"))
+        return scalarOf(*nameNode, "name");
+    return scalarOf(n, "name");
+}
+
+// A `NAMES`/`TARGETS`/`BASES` chain: each link holds its payload under `ITEM` or
+// `VALUE`, and the payload spells its name as `name` or `identifier`.
+std::vector<std::string> declaredNameList(const BaseASTNode& n, const char* field) {
+    std::vector<std::string> out;
+    for (const BaseASTNode* link = childOf(n, field); link; link = childOf(*link, "NEXT")) {
+        const BaseASTNode* item = childOf(*link, "ITEM");
+        if (!item) item = childOf(*link, "VALUE");
+        if (!item) item = link;
+        std::string name = scalarOf(*item, "name");
+        if (name.empty()) name = scalarOf(*item, "identifier");
+        if (!name.empty()) out.push_back(std::move(name));
+    }
+    return out;
+}
+
+void bindName(DeclScope& scope, const std::string& name, BindingKind kind) {
+    if (name.empty()) return;
+    const auto it = scope.bindings.find(name);
+    if (it == scope.bindings.end()) {
+        scope.bindings.emplace(name, kind);
+        return;
+    }
+    // A second declaration of the same name in one scope. Two symbolic ones are
+    // genuinely ambiguous and are reported where the name is used. A mix of a
+    // symbolic and an ordinary declaration settles on the ordinary reading: the
+    // VM then leaves the name alone as a captured symbol, and the duplicate
+    // declaration itself is ordinary semantics' to report, not the VM's.
+    if (kind == BindingKind::Symbolic && it->second == BindingKind::Symbolic)
+        scope.ambiguous.insert(name);
+    else
+        it->second = BindingKind::Other;
+}
+
+// The scope-introducing node types of the `build_scopes` pass.
+bool introducesScope(const BaseASTNode& n) {
+    static const char* const kinds[] = {
+        "ProgramASTNode", "DefFunctionDeclASTNode", "IfASTNode", "WhileASTNode",
+        "UsingDeclASTNode", "RebaseDeclASTNode", "ShowDeclASTNode",
+        "MatchASTNode", "CaseItemASTNode", "ForASTNode", "WithASTNode"
+    };
+    const std::string name = nodeTypeName(n);
+    for (const char* k : kinds)
+        if (name == k) return true;
+    return false;
+}
+
+// Build the scope tree and record every declaration in the scope that owns it.
+// One walk, before any rewriting, so declaration order stays irrelevant: a
+// symbolic expression may reference one declared later in the same scope.
+void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
+    DeclScope* inner = &scope;
+    if (introducesScope(node)) {
+        inner = C.newScope(&scope);
+        C.scopeOf[&node] = inner;
+    }
+
+    // A declaration binds its name in the scope that *contains* it, except for a
+    // `def` parameter and a `for` variable, which belong to the scope their own
+    // construct opens — the same split `collect_decls` makes.
+    const std::string kind = nodeTypeName(node);
+    if (kind == "LetSymbolicDeclASTNode") {
+        const std::string name = declaredName(node);
+        if (!name.empty() && childOf(node, "BODY")) {
             SymbolicDecl decl;
             decl.declNode = &node;
+            decl.scope = &scope;
             for (const BaseASTNode* f = childOf(node, "FORMALS"); f; f = childOf(*f, "NEXT"))
                 decl.formals.push_back(scalarOf(*f, "name"));
-            const std::string name = scalarOf(*nameNode, "name");
-            if (!C.decls.emplace(name, std::move(decl)).second)
-                C.ambiguous.insert(name);
+            bindName(scope, name, BindingKind::Symbolic);
+            scope.symbolic.emplace(name, std::move(decl));   // first wins; see bindName
         }
+    } else if (kind == "LetValueDeclASTNode" || kind == "VarValueDeclASTNode" ||
+               kind == "DefFunctionDeclASTNode" || kind == "TypeDeclASTNode") {
+        bindName(scope, declaredName(node), BindingKind::Other);
+    } else if (kind == "DefParamASTNode") {
+        bindName(*inner, declaredName(node), BindingKind::Other);
+    } else if (kind == "ForASTNode") {
+        bindName(*inner, declaredName(node), BindingKind::Other);
+    } else if (kind == "FormalParamASTNode" || kind == "DimDeclASTNode" ||
+               kind == "UnitDeclASTNode" || kind == "PrefixDeclASTNode") {
+        bindName(scope, scalarOf(node, "name"), BindingKind::Other);
+    } else if (kind == "GroupedValueDeclASTNode" || kind == "TupleUnpackASTNode") {
+        const char* field = (kind == "GroupedValueDeclASTNode") ? "NAMES" : "TARGETS";
+        for (const auto& name : declaredNameList(node, field))
+            bindName(scope, name, BindingKind::Other);
+    } else if (kind == "BasedimDeclASTNode") {
+        bindName(scope, scalarOf(node, "system_name"), BindingKind::Other);
+        for (const auto& name : declaredNameList(node, "BASES"))
+            bindName(scope, name, BindingKind::Other);
     }
+
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
         if (const BaseASTNode* c = childOf(node, f.name.c_str()))
-            collectDeclarations(*c, C);
+            buildScopeTree(*c, *inner, C);
     }
 }
 
@@ -167,33 +302,36 @@ struct Env {
     // Declaration names currently being inlined, so a self-referential symbolic
     // declaration is reported instead of recursing forever.
     std::vector<std::string> inlining;
+    // Where the expression being read stands, for resolving its free names.
+    const DeclScope* scope = nullptr;
 };
 
-TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env);
+// Where an identifier stands, which decides what a symbolic declaration's name
+// means there. A bare name is a *reference* to the whole expression — formals
+// left free — and that is only meaningful as the entire operand of a symbolic
+// operator, where the operator is what binds them: `@d[x](energy)`. Read
+// anywhere else, splicing the body into a surrounding expression would let its
+// formals be captured by whatever carries those names at the use site, silently
+// and with no diagnostic, so the reference form is confined to the one position
+// where it says what it does.
+enum class Position { Reference, Value };
+
+TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos);
 TermPtr evaluateToTerm(const BaseASTNode& symNode, VM& C, Env& env);
 
-// Inline a symbolic declaration's body, binding its formals to `args`. With no
-// arguments the formals stay free — that is what makes `@d[x](energy)` mean
-// "differentiate energy's body with respect to its formal x".
+// Inline a symbolic declaration's body. `applied` distinguishes the two forms
+// that reach here: a call `f(a, b)`, whose arguments must match the formals
+// exactly, and a bare reference, which supplies none and leaves them free.
 TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
-                          const std::vector<TermPtr>& args, VM& C, Env& env) {
-    if (C.ambiguous.count(name)) {
-        C.error(at, "symbolic expression '" + name +
-                    "' is declared more than once; the Symbolic VM cannot tell "
-                    "which declaration is meant");
-        return nullptr;
-    }
-    const auto it = C.decls.find(name);
-    if (it == C.decls.end()) return nullptr;   // not a symbolic declaration
-
+                          const SymbolicDecl& decl, const std::vector<TermPtr>& args,
+                          bool applied, VM& C, Env& env) {
     if (std::find(env.inlining.begin(), env.inlining.end(), name) != env.inlining.end()) {
         C.error(at, "symbolic expression '" + name +
                     "' is defined in terms of itself; the Symbolic VM cannot "
                     "expand it at compile time");
         return nullptr;
     }
-    const SymbolicDecl& decl = it->second;
-    if (!args.empty() && args.size() != decl.formals.size()) {
+    if (applied && args.size() != decl.formals.size()) {
         C.error(at, "symbolic expression '" + name + "' expects " +
                     std::to_string(decl.formals.size()) + " argument(s), got " +
                     std::to_string(args.size()));
@@ -208,13 +346,30 @@ TermPtr inlineDeclaration(const BaseASTNode& at, const std::string& name,
     Env inner;
     inner.inlining = env.inlining;
     inner.inlining.push_back(name);
+    // The body is resolved where it was written, not where the reference stands.
+    inner.scope = decl.scope;
     for (std::size_t i = 0; i < args.size(); ++i)
         inner.subst.emplace(decl.formals[i], args[i]);
 
-    return termFromAst(*body, C, inner);
+    return termFromAst(*body, C, inner, Position::Value);
 }
 
-TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
+// The lookup both name forms share. Returns false when the name cannot be used,
+// having recorded why; `decl` is left null when the name is not a symbolic
+// declaration at all, which is not an error — it is an ordinary free symbol.
+bool resolveDeclaration(const BaseASTNode& at, const std::string& name, VM& C,
+                        const Env& env, const SymbolicDecl*& decl) {
+    bool ambiguous = false;
+    decl = lookupSymbolic(env.scope, name, ambiguous);
+    if (!ambiguous) return true;
+    C.error(at, "symbolic expression '" + name +
+                "' is declared more than once in the same scope; the Symbolic VM "
+                "cannot tell which declaration is meant");
+    decl = nullptr;
+    return false;
+}
+
+TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env, Position pos) {
     const std::string kind = nodeTypeName(n);
 
     if (kind == "SymbolicASTNode") {
@@ -237,8 +392,21 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
         const std::string name = scalarOf(n, "name");
         const auto sit = env.subst.find(name);
         if (sit != env.subst.end()) return sit->second;
-        if (C.decls.count(name) || C.ambiguous.count(name))
-            return inlineDeclaration(n, name, {}, C, env);
+
+        const SymbolicDecl* decl = nullptr;
+        if (!resolveDeclaration(n, name, C, env, decl)) return nullptr;
+        if (decl) {
+            if (pos != Position::Reference) {
+                const std::string arity = std::to_string(decl->formals.size());
+                C.error(n, "'" + name + "' is a symbolic expression declared with " +
+                           arity + " formal(s), so it cannot stand here as a plain "
+                           "symbol: write '" + name + "(...)' with " + arity +
+                           " argument(s), or reference it as the whole operand of a "
+                           "symbolic operator");
+                return nullptr;
+            }
+            return inlineDeclaration(n, name, *decl, {}, /*applied=*/false, C, env);
+        }
         // Anything else is a free symbol: a formal of the enclosing symbolic
         // declaration, or a captured constant. The two are indistinguishable
         // here and need not be distinguished — differentiation treats every
@@ -250,8 +418,8 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
         const BaseASTNode* lhs = childOf(n, "LHS");
         const BaseASTNode* rhs = childOf(n, "RHS");
         if (!lhs || !rhs) return nullptr;
-        const TermPtr l = termFromAst(*lhs, C, env);
-        const TermPtr r = termFromAst(*rhs, C, env);
+        const TermPtr l = termFromAst(*lhs, C, env, Position::Value);
+        const TermPtr r = termFromAst(*rhs, C, env, Position::Value);
         if (!l || !r) return nullptr;
         const std::string op = scalarOf(n, "op");
         if (op == "+") return makeAdd({ l, r });
@@ -267,7 +435,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
     if (kind == "UnaryOpASTNode") {
         const BaseASTNode* operand = childOf(n, "OPERAND");
         if (!operand) return nullptr;
-        const TermPtr x = termFromAst(*operand, C, env);
+        const TermPtr x = termFromAst(*operand, C, env, Position::Value);
         if (!x) return nullptr;
         const std::string op = scalarOf(n, "op");
         if (op == "-") return makeNeg(x);
@@ -292,7 +460,7 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
                            "expression");
                 return nullptr;
             }
-            const TermPtr t = termFromAst(*value, C, env);
+            const TermPtr t = termFromAst(*value, C, env, Position::Value);
             if (!t) return nullptr;
             args.push_back(t);
         }
@@ -300,8 +468,9 @@ TermPtr termFromAst(const BaseASTNode& n, VM& C, Env& env) {
         // A call to a symbolic expression is substitution, not a runtime call:
         // it is expanded here so it can never reach lowering as an ordinary
         // call to a function that has no code.
-        if (C.decls.count(name) || C.ambiguous.count(name))
-            return inlineDeclaration(n, name, args, C, env);
+        const SymbolicDecl* decl = nullptr;
+        if (!resolveDeclaration(n, name, C, env, decl)) return nullptr;
+        if (decl) return inlineDeclaration(n, name, *decl, args, /*applied=*/true, C, env);
         return makeCall(name, std::move(args));
     }
 
@@ -695,7 +864,10 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         (opName == "text") && (readTextMode(symNode) == TextMode::Units);
     if (wantsUnits && C.stage == Stage::Untyped) return Eval::Deferred;
 
-    const TermPtr operand = termFromAst(*operands.front(), C, env);
+    // The operand root is the one place a bare declaration name means the
+    // expression itself: `@d[x](energy)` is the operator binding energy's formal.
+    const TermPtr operand =
+        termFromAst(*operands.front(), C, env, Position::Reference);
     if (!operand) return Eval::Failed;
 
     if (opName == "simplify") {
@@ -824,8 +996,10 @@ std::unique_ptr<BaseASTNode> materialize(const VMResult& r, const OperatorSig& s
 // The rewrite walk's entry point: evaluate in a fresh environment and materialise
 // the result as AST. Returns nullptr when the node must stay put — either because
 // a positioned error was recorded, or because this stage deliberately deferred.
-std::unique_ptr<BaseASTNode> evaluate(const BaseASTNode& symNode, VM& C) {
+std::unique_ptr<BaseASTNode> evaluate(const BaseASTNode& symNode, VM& C,
+                                      const DeclScope* scope) {
     Env env;
+    env.scope = scope;
     VMResult result;
     // Evaluation first: its shape validation is what reports an unknown operator
     // name, so looking the signature up before it would swallow that diagnostic.
@@ -877,17 +1051,22 @@ void bindStringLiteralFacts(const BaseASTNode& node, ::bucle::sem::Context& sem)
 // Depth-first, replacing a child in its parent's owning field. Children are
 // rewritten before the node that holds them, so `@simplify(@d[x](f))` sees an
 // operand that is already ordinary AST by the time the outer operator runs.
-void rewrite(BaseASTNode& node, VM& C) {
+// `scope` is the lexical scope in effect, picked back up from the scope tree at
+// every node that opens one.
+void rewrite(BaseASTNode& node, VM& C, const DeclScope* scope) {
+    const auto sit = C.scopeOf.find(&node);
+    if (sit != C.scopeOf.end()) scope = sit->second;
+
     for (const auto& f : node.getFieldDescriptors()) {
         if (f.role != FieldRole::Child) continue;
 
         BaseASTNode* child = nullptr;
         if (!node.getField(f.name, child) || !child) continue;
 
-        rewrite(*child, C);
+        rewrite(*child, C, scope);
 
         if (!isNodeType(*child, "SymbolicASTNode")) continue;
-        auto replacement = evaluate(*child, C);
+        auto replacement = evaluate(*child, C, scope);
         if (!replacement) {
             // Failed, or deferred to the typed stage. A node left standing has to
             // survive ordinary semantics intact, so consume its enum parameters
@@ -915,8 +1094,9 @@ void rewrite(BaseASTNode& node, VM& C) {
 bool SymbolicEliminatePass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
     if (!ctx.sem) return true;
     VM C(*ctx.sem, Stage::Untyped);
-    collectDeclarations(root, C);
-    rewrite(root, C);
+    DeclScope* outer = C.newScope(nullptr);
+    buildScopeTree(root, *outer, C);
+    rewrite(root, C, outer);
     // Report only on diagnostics this pass produced: earlier bridge passes share
     // the same context, and their errors are not this pass's to act on.
     return C.clean();
@@ -931,12 +1111,13 @@ void SymbolicEliminatePass::registerFactory() {
 bool SymbolicRenderPass::run(BaseASTNode& root, ::bucle::passes::ASTPassContext& ctx) {
     if (!ctx.sem) return true;
     VM C(*ctx.sem, Stage::Typed);
-    // The declaration table is rebuilt rather than carried over from the first
-    // stage: the two run against different Context objects in dynamic mode, and
-    // collecting is a single cheap walk. Bodies are read through their
-    // declaration nodes, so the first stage's rewrites are already reflected.
-    collectDeclarations(root, C);
-    rewrite(root, C);
+    // The scope tree is rebuilt rather than carried over from the first stage:
+    // the two run against different Context objects in dynamic mode, and building
+    // it is a single cheap walk. Bodies are read through their declaration nodes,
+    // so the first stage's rewrites are already reflected.
+    DeclScope* outer = C.newScope(nullptr);
+    buildScopeTree(root, *outer, C);
+    rewrite(root, C, outer);
     return C.clean();
 }
 

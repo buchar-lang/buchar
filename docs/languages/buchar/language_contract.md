@@ -461,6 +461,40 @@ The symbols listed in `(...)` are the **formal symbolic variables** of the
 expression, treated as symbilc expressions, too. All other symbols that appear in the expression body are **captured constants** — they are treated as constants with respect to differentiation and
 substitution.
 
+### Using a declared symbolic expression
+
+A symbolic expression has exactly two use forms, and which one applies is
+decided by **where the name stands**:
+
+| Form | Written | Means |
+|---|---|---|
+| application | `energy(x, v)` | substitute the arguments for the formals |
+| reference | `@d[x](energy)` | the expression itself, formals left free |
+
+An application is arity-checked: the argument count must equal the formal count.
+A **reference is legal only as the whole operand of a symbolic operator**, which
+is the position where the operator itself binds the formals. Written anywhere
+else, a bare name would splice the declaration's body into the surrounding
+expression and let its formals be captured by whatever carries those names at
+the use site — silently, with no diagnostic — so it is a source-located error
+naming both repairs:
+
+```buchar
+let a(x, y) = x + y;
+
+print(@text(@d[x](a)));     # reference: legal, differentiates a's body
+print(@text(a(p, q)));      # application: legal
+print(@text(a * 3.));       # error: 'a' cannot stand here as a plain symbol
+```
+
+Names are resolved **lexically**, in the scope where they stand. Two sibling
+blocks may each declare `let h(t) = ...`; an ordinary value, parameter or
+function declaration hides an outer symbolic declaration of the same name, in
+which case the name is an ordinary captured symbol again; and a declaration's
+body is read in the scope it was written in, not the scope that references it.
+Only two symbolic declarations of the same name **in one scope** are ambiguous,
+and that is reported where the name is used.
+
 ### Symbolic operator form
 
 The grammar knows exactly **one** symbolic form and nothing about any individual
@@ -537,8 +571,8 @@ Since BUCHAR-3-1 the Symbolic VM **evaluates `@d` and `@simplify`** — includin
 `@d[x:n]`, mixed partials `@d[x, y]` and `@d[x:2, y:3]`, nesting such as
 `@simplify(@d[x](energy))`, the chain rule through `sin`/`cos`/`tan`/`exp`/`ln`/
 `sqrt`, and inlining of a symbolic expression referenced by name or called with
-arguments. Declaration order does not matter: a symbolic expression may
-differentiate one declared later in the file.
+arguments (in the two use forms above). Declaration order does not matter: a
+symbolic expression may differentiate one declared later in the same scope.
 
 Since BUCHAR-3-2A the VM also **evaluates `@text`**, replacing it with an
 ordinary string literal at compile time. `mode` is a compile-time enum: `plain`

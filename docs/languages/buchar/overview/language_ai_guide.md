@@ -685,7 +685,26 @@ Also evaluated: `@d[x:2]` (n-th order), `@d[x, y]` and `@d[x:2, y:3]` (mixed
 partials), nesting, unary minus (`@simplify(-@d[x](energy))`), the chain rule
 through `sin`/`cos`/`tan`/`exp`/`ln`/`sqrt`, and inlining a symbolic expression
 by name or by call. Declaration order does not matter — a symbolic expression
-may differentiate one declared later in the file.
+may differentiate one declared later in the same scope.
+
+**Two use forms, and where each is legal.** `energy(x, v)` is an *application*
+and is arity-checked against the formals. A bare `energy` is a *reference* to
+the whole expression with its formals left free, and it is legal **only as the
+entire operand of a symbolic operator** — `@d[xx](energy)` above. Written
+anywhere else it would splice the body into the surrounding expression and let
+its formals be captured by whatever carries those names there, so it is an
+error:
+
+```buchar
+let a(x, y) = x + y;
+print(@text(@d[x](a)));   # reference   - ok
+print(@text(a(p, q)));    # application - ok
+print(@text(a * 3.));     # error: 'a' cannot stand here as a plain symbol
+```
+
+Names resolve lexically. Two sibling blocks may each declare `let h(t) = ...`,
+and an ordinary `let`/`var`/parameter of the same name hides an outer symbolic
+declaration, making the name an ordinary captured symbol again.
 
 `@simplify` collects like terms (`xx + xx` → `2*xx`), cancels (`xx + xx - xx` →
 `xx`), folds constants, and combines like bases (`xx * xx` → `xx^2`). It does
