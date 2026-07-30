@@ -714,7 +714,7 @@ a hand-written declaration would have been, composes under further operators
 (`-@d[phi](energy_polar)` is `-k*R^2*phi`), and is dimension-checked where it
 materialises.
 
-Five rules define it:
+Four rules define it:
 
 - **Symbols, not calls.** A key replaces a free symbol wherever it occurs. A
   call's callee is a name rather than a symbol, so `[sin = ...]` does not rewrite
@@ -726,9 +726,6 @@ Five rules define it:
 - **No implicit simplification.** The substituted expression keeps the shape it
   was written in with subtrees swapped in; `@simplify` composes over it. This is
   the division of labour `@text` already observes.
-- **A key that binds nothing is an error**, listing the symbols the expression
-  does have. A substitution that silently changed nothing would leave the program
-  saying one thing while the expression showed another.
 - **A replacement is read in value position.** A bare symbolic-declaration name
   as a replacement is refused: write `other(t)`, not `other`. Splicing an
   unapplied body would let its formals be captured by whatever carries those
@@ -738,6 +735,16 @@ Substitution may **introduce free symbols the operand never had** — in the
 example `x` leaves and `R` and `phi` arrive, and they are `energy_polar`'s own
 formals. That is what reparameterisation means, and it is safe precisely because
 the last rule forbids the one way names could arrive unintentionally.
+
+A key that **binds nothing is accepted and does nothing.** Whether a key binds is
+a computed property of the operand rather than a statement of intent, and the
+multivariate chain rule is why: one uniform map is applied to every partial
+derivative of a family, and differentiation erases variables. With
+`u(A, B) = A + B^2` and `[A = a(x,y), B = b(x,y)]`, the operand of `@d[A](u)` is
+`1` — no free symbols at all — and the operand of `@d[B](u)` is `2*B`. The map has
+to stay uniform, because varying it per term is the error the technique exists to
+prevent. The cost is that a misspelled key is a silent no-op, which is what every
+CAS does; `@text` makes the result inspectable.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,

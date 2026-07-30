@@ -877,8 +877,11 @@ Rules worth knowing:
   and `[x = x + 1]` applied to `x^2` gives `(x + 1)^2` — replacements are never
   re-substituted.
 - **No implicit simplify.** Compose it: `@simplify(@substitute[...](e))`.
-- **A key that binds nothing is an error**, and the message lists the symbols the
-  expression actually has — usually you misspelled one.
+- **A key that binds nothing is accepted and does nothing.** Which symbols an
+  operand has is computed, not known at the site — the chain rule applies one
+  uniform map to every partial derivative, and differentiation erases variables
+  (`@d[A](A + B^2)` is `1`, so both keys of `[A = …, B = …]` bind nothing there).
+  A misspelled key is therefore a silent no-op; use `@text` to inspect.
 - **A replacement is read in value position**, so a bare symbolic-declaration
   name is refused there: write `other(t)`, not `other`.
 - Substitution may introduce free symbols the operand never had — above, `x`

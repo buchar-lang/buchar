@@ -1,0 +1,36 @@
+# Symbolic VM (3-2E, DG-3-E3 revised): a key that binds nothing is ACCEPTED and
+# does nothing. Whether a key binds is a computed property of the operand, not a
+# statement of intent, so refusing a vacuous key would break the standard
+# technique below rather than catch a mistake.
+#
+# The multivariate chain rule is the proof. With u(A, B) = A + B^2 and one uniform
+# map [A = a(x,y), B = b(x,y)] applied to every partial derivative:
+#
+#   @d[A](u) is 1     -> the operand has NO free symbols; both keys are vacuous
+#   @d[B](u) is 2*B   -> the operand has only B;          key A is vacuous
+#
+# The map has to stay uniform — varying it per term is exactly the error the
+# technique exists to prevent — so vacuity is unavoidable and means nothing. Note
+# that a weaker "at least one key must bind" rule would also fail here, because
+# the first term binds none.
+let a(x, y) = x + y;
+let b(x, y) = x - y;
+let u(A, B) = A + B^2;
+
+# du/dx directly, and then by the chain rule spelled out term by term.
+let ux1(x, y) = @d[x](u(a(x, y), b(x, y)));
+let ux2(x, y) =
+    @substitute[A = a(x, y), B = b(x, y)](@d[A](u))*@d[x](a(x, y)) +
+    @substitute[A = a(x, y), B = b(x, y)](@d[B](u))*@d[x](b(x, y));
+
+# The identity is asserted by canonical form: both sides must simplify to the same
+# expression, character for character. (Asserting that `ux1 - ux2` is 0 instead
+# would need distribution of a numeric factor over a sum, which `@simplify` does
+# not do today — an unrelated limit, tracked separately.)
+print(@text(@simplify(ux1(x, y))));
+print(@text(@simplify(ux2(x, y))));
+
+# The two shapes in isolation: a fully vacuous map leaves the expression exactly
+# as it was, and a partly vacuous one substitutes what it can.
+print(@text(@substitute[z = 1.](x + y)));
+print(@text(@substitute[z = 1., y = 3.](x + y)));

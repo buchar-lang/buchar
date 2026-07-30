@@ -784,20 +784,6 @@ bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
 
 // ── `@substitute`: binding symbols to expressions ────────────────────────────
 
-// A set of names as a diagnostic reads them: `'a', 'b' and 'c'`. Conjunction
-// rather than disjunction on purpose — this lists what the expression *has*, not
-// a menu of alternatives to pick from.
-std::string symbolListText(const std::set<std::string>& names) {
-    std::string out;
-    std::size_t i = 0;
-    for (const auto& name : names) {
-        if (i) out += (i + 1 == names.size()) ? " and " : ", ";
-        out += "'" + name + "'";
-        ++i;
-    }
-    return out;
-}
-
 // Read `@substitute[a = x + 1, b = y]` into the map substituteSymbols wants.
 //
 // The whole map is built *before* anything is substituted, which is what makes
@@ -834,22 +820,30 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
             return false;
         }
 
-        // A key that binds nothing is refused rather than ignored: the program
-        // says a symbol is being replaced, and a silent no-op would leave it
-        // saying that while the expression shows otherwise.
-        if (symbols.count(p.key) == 0) {
-            if (callNames.count(p.key) != 0) {
-                C.error(symNode, "'@substitute' cannot bind '" + p.key +
-                                 "': it occurs in this expression only as the "
-                                 "function '" + p.key + "(...)', and substitution "
-                                 "replaces symbols, not calls");
-                return false;
-            }
-            C.error(symNode, "'@substitute' cannot bind '" + p.key + "': it does "
-                             "not occur in this expression" +
-                             (symbols.empty()
-                                  ? std::string(", which has no free symbols")
-                                  : (", which has " + symbolListText(symbols))));
+        // A key that binds nothing is accepted and does nothing (DG-3-E3, revised
+        // 2026-07-30). It is deliberately NOT an error, because whether a key
+        // binds is a *computed* property of the operand rather than a statement of
+        // intent, and the multivariate chain rule proves it: one uniform map is
+        // applied to every partial derivative of a family, and differentiation
+        // erases variables. With `u(A, B) = A + B^2`,
+        //
+        //     @substitute[A = a(x,y), B = b(x,y)](@d[A](u))   # operand is 1
+        //     @substitute[A = a(x,y), B = b(x,y)](@d[B](u))   # operand is 2*B
+        //
+        // the first operand has no symbols at all and the second has only `B`. The
+        // map must stay uniform — varying it per term is the error the technique
+        // exists to prevent — so vacuity is unavoidable and carries no meaning.
+        // Note that "at least one key must bind" fails here too: the first term
+        // binds none.
+        //
+        // What survives is the check about the key's KIND rather than its
+        // presence. A name used as a function is never a symbol leaf, whatever
+        // operand it meets, so this stays sound where the presence check did not.
+        if (symbols.count(p.key) == 0 && callNames.count(p.key) != 0) {
+            C.error(symNode, "'@substitute' cannot bind '" + p.key +
+                             "': it occurs in this expression only as the "
+                             "function '" + p.key + "(...)', and substitution "
+                             "replaces symbols, not calls");
             return false;
         }
 

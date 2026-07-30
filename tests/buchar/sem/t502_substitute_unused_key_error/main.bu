@@ -1,8 +1,0 @@
-# Symbolic VM (3-2E): a key that binds nothing is REFUSED rather than ignored.
-# The program says a symbol is being replaced; a silent no-op would leave it
-# saying that while the expression shows otherwise. The diagnostic lists the
-# symbols the expression actually has, because the mistake is almost always a
-# misspelling of one of them.
-let energy(k, x) = 1/2*k*x^2;
-
-print(@text(@substitute[z = 1.](energy)));
