@@ -1,0 +1,23 @@
+A `module` file compiled DIRECTLY (as the primary input, not reached through an
+`import`) is now structure-validated like an imported one. A bare top-level
+statement in it is rejected with the same positioned diagnostic:
+
+  module 'v': statements are not allowed at the top level of a module outside
+  'initialization:'/'finalization:' blocks
+
+Regression guard for the 2026-07-30 SIGSEGV. The rule and its message already
+existed in BucharModuleResolutionPass::validate_module_structure, but its only
+call site was resolve_module — the path taken when a module is loaded on behalf
+of an importer. The root file's own module shape was never checked, so the same
+file was diagnosed when imported and accepted when compiled directly. Lowering
+then diverted the module-first program to lower_module_program, which emits no
+`main` by design (a module is import-only), and the statement reached the BIR
+builder with no insertion block: BB->insts.push_back on a null BB.
+
+This is the direct-compilation counterpart of t315's imported-module check. The
+crash was mode-independent (both dynamic and hardcoded dereferenced the null
+block), so the fix restores nothing about parity — it must simply stay equal.
+
+Note: direct compilation does not name-check `module v;` against the filename.
+There is no importer whose spelling the file must match, so the declared name is
+used as the module name and the match check is vacuous by construction.

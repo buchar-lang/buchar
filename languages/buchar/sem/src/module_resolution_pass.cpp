@@ -783,6 +783,27 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
   const auto* declHead = get_child(root, "DECLS");
   if (!declHead) return true;
 
+  // A `module Name;` file compiled directly is validated here. `resolve_module`
+  // runs validate_module_structure only on modules it loads on behalf of an
+  // importer, so the root file's own module shape was previously never checked
+  // — the same file was diagnosed when imported and accepted when compiled
+  // directly. That mattered because lowering diverts a module-first program to
+  // lower_module_program, which deliberately emits no `main`: a bare top-level
+  // statement then reached the BIR builder with no insertion block at all.
+  //
+  // The declared name is passed as the module name so the name-match check
+  // stays vacuous: direct compilation has no importer whose spelling the file
+  // must match. Errors are recorded and the walk continues — the pipeline fails
+  // on a non-empty sem.errors, and resolving this file's imports yields further
+  // useful diagnostics in the same compile.
+  if (const auto* firstItem = get_child(*declHead, "ITEM")) {
+    if (node_is(*firstItem, "ModuleDeclarationASTNode")) {
+      std::string declaredName;
+      firstItem->getFieldStr("name", declaredName);
+      validate_module_structure(declaredName, declHead, sem);
+    }
+  }
+
   std::vector<std::string> moduleNames;
   collect_uses_names(declHead, moduleNames);
   if (moduleNames.empty()) return true;

@@ -386,6 +386,28 @@ static bool node_type_is(const ::bucle::ast::BaseASTNode& n, const std::string& 
          tn.compare(tn.size() - typeName.size(), typeName.size(), typeName) == 0;
 }
 
+// Declaration-shaped top-level node types legal inside a module file, minus the
+// forms lower_module_program handles with a dedicated branch of its own
+// (`module`, let/var/grouped/symbolic value declarations, and the
+// `initialization:`/`finalization:` blocks).
+//
+// This mirrors is_module_level_declaration in
+// languages/buchar/sem/src/module_resolution_pass.cpp, which is the authority:
+// semantics rejects anything outside that set before lowering ever runs. The
+// two must be widened in lockstep — a declaration form added there but not here
+// lowers to the "cannot be lowered" error below rather than being emitted.
+static bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
+  return node_type_is(n, "UsesDeclarationASTNode")  ||
+         node_type_is(n, "BasedimDeclASTNode")      ||
+         node_type_is(n, "DimDeclASTNode")          ||
+         node_type_is(n, "PrefixDeclASTNode")       ||
+         node_type_is(n, "UnitDeclASTNode")         ||
+         node_type_is(n, "RulesDeclASTNode")        ||
+         node_type_is(n, "UsingDeclASTNode")        ||
+         node_type_is(n, "DefFunctionDeclASTNode")  ||
+         node_type_is(n, "TypeDeclASTNode");
+}
+
 // Check whether a node is an expression (routes to lowerExprCallback).
 static bool is_expr_node(const ::bucle::ast::BaseASTNode& n) {
   std::string typeName;
@@ -908,8 +930,25 @@ static void lower_module_program(
         lower_section_fn(moduleName + "_final", child_field(*item, "BODY"), {}, epilogue);
         finalEmitted = true;
 
-      } else {
+      } else if (is_module_level_declaration(*item)) {
         lower_item(C, item);
+
+      } else {
+        // A module file gets no `main` (see impl_buchar_lower_program), so there
+        // is no ambient function and C.B.BB stays null across this whole walk —
+        // `def` saves and restores it, every other module-level declaration
+        // emits nothing here. An item that lowers to instructions would
+        // therefore push into a null block and crash the compiler.
+        //
+        // BucharModuleResolutionPass::validate_module_structure already rejects
+        // top-level statements in a module file with a positioned diagnostic, so
+        // this is unreachable in a well-formed compile. It exists so that a
+        // future gap in that gate surfaces as a lowering error rather than a
+        // SIGSEGV.
+        set_lower_error(C, item,
+            "internal: item at the top level of module '" + moduleName +
+            "' is not a module-level declaration and cannot be lowered "
+            "(a module file has no top-level function to emit it into)");
       }
     }
     cur = child_field(*cur, "NEXT");
