@@ -782,6 +782,84 @@ bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
     return true;
 }
 
+// ── `@substitute`: binding symbols to expressions ────────────────────────────
+
+// A set of names as a diagnostic reads them: `'a', 'b' and 'c'`. Conjunction
+// rather than disjunction on purpose — this lists what the expression *has*, not
+// a menu of alternatives to pick from.
+std::string symbolListText(const std::set<std::string>& names) {
+    std::string out;
+    std::size_t i = 0;
+    for (const auto& name : names) {
+        if (i) out += (i + 1 == names.size()) ? " and " : ", ";
+        out += "'" + name + "'";
+        ++i;
+    }
+    return out;
+}
+
+// Read `@substitute[a = x + 1, b = y]` into the map substituteSymbols wants.
+//
+// The whole map is built *before* anything is substituted, which is what makes
+// the operator simultaneous rather than sequential: no spec value is ever read
+// through another spec's replacement, so `[a = b, b = a]` is a swap and the order
+// the specs were written in cannot matter.
+//
+// Spec values are read in the *site's* `env`, so a replacement may mention the
+// enclosing declaration's formals and any captured constant —
+// `let energy_polar(k, R, phi) = @substitute[x = R*phi](energy)` is the point of
+// the operator, and `R`/`phi` are `energy_polar`'s formals, resolved here. They
+// are read in `Position::Value`, so a bare symbolic-declaration name is refused
+// with the existing reference-position diagnostic rather than silently splicing a
+// body whose formals this site would capture.
+bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C,
+                       Env& env, std::map<std::string, TermPtr>& out) {
+    std::set<std::string> symbols;
+    std::set<std::string> callNames;
+    collectSymbols(operand, symbols);
+    collectCallNames(operand, callNames);
+
+    for (const auto& p : readParams(symNode)) {
+        if (out.count(p.key) != 0) {
+            C.error(symNode, "'@substitute' binds '" + p.key + "' twice; a symbol "
+                             "can have only one replacement");
+            return false;
+        }
+
+        // Defensive: shape validation has already required the '=' binder, which
+        // the grammar cannot produce without a value.
+        if (!p.value) {
+            C.error(symNode, "parameter '" + p.key + "' of '@substitute' needs a "
+                             "value: write '" + p.key + " = <expression>'");
+            return false;
+        }
+
+        // A key that binds nothing is refused rather than ignored: the program
+        // says a symbol is being replaced, and a silent no-op would leave it
+        // saying that while the expression shows otherwise.
+        if (symbols.count(p.key) == 0) {
+            if (callNames.count(p.key) != 0) {
+                C.error(symNode, "'@substitute' cannot bind '" + p.key +
+                                 "': it occurs in this expression only as the "
+                                 "function '" + p.key + "(...)', and substitution "
+                                 "replaces symbols, not calls");
+                return false;
+            }
+            C.error(symNode, "'@substitute' cannot bind '" + p.key + "': it does "
+                             "not occur in this expression" +
+                             (symbols.empty()
+                                  ? std::string(", which has no free symbols")
+                                  : (", which has " + symbolListText(symbols))));
+            return false;
+        }
+
+        const TermPtr value = termFromAst(*p.value, C, env, Position::Value);
+        if (!value) return false;
+        out.emplace(p.key, value);
+    }
+    return true;
+}
+
 // The spelling of an enum-valued parameter, accepted in either of the two forms
 // it can be in: as written (an identifier), or normalised (an inert string, see
 // normalizeEnumParams). Returns empty when the parameter is absent.
@@ -1630,6 +1708,20 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
             }
         }
         out = AlgebraicResult{ result };
+        return Eval::Ok;
+    }
+
+    if (opName == "substitute") {
+        // No stage guard, unlike `@log` and the persistence operators: this has
+        // no observable effect and needs no resolved type, so it is correct in
+        // whichever stage reaches it.
+        std::map<std::string, TermPtr> bindings;
+        if (!readSubstitutions(symNode, operand, C, env, bindings))
+            return Eval::Failed;
+        // No implicit simplify. `@substitute[x = R*phi](energy)` keeps the shape
+        // the programmer wrote with the subtrees swapped in, and `@simplify`
+        // composes over it — the same division of labour `@text` observes.
+        out = AlgebraicResult{ substituteSymbols(operand, bindings) };
         return Eval::Ok;
     }
 

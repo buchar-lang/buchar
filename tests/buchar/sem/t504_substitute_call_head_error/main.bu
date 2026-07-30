@@ -1,0 +1,11 @@
+# Symbolic VM (3-2E): substitution replaces SYMBOLS, not calls. A call's callee is
+# a name, not a free variable, so `sin` is not a leaf `@substitute` can bind — and
+# because the name does occur in the expression, the diagnostic says which of the
+# two mistakes this is rather than claiming the name is absent.
+#
+# Pattern rewriting (`sin(x) -> y`) is a different feature, not a fuller version
+# of this one: a parameter key is a plain identifier, so the grammar cannot even
+# spell a pattern.
+let wave(k, x) = sin(k*x);
+
+print(@text(@substitute[sin = 1.](wave)));

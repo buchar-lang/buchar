@@ -1,0 +1,8 @@
+# Symbolic VM (3-2E): one symbol, one replacement. The signature table marks
+# `@substitute`'s slot repeatable — that is what admits several keys at all — so
+# generic shape validation cannot catch a repeated key and the operator must.
+# Under simultaneous substitution there is no reading under which the second
+# binding could win, so this is genuinely ambiguous rather than merely redundant.
+let energy(k, x) = 1/2*k*x^2;
+
+print(@text(@substitute[x = 1., x = 2.](energy)));

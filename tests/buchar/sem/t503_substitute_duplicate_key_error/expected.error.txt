@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t503_substitute_duplicate_key_error\main.bu:8:14: error: '@substitute' binds 'x' twice; a symbol can have only one replacement
+print(@text(@substitute[x = 1., x = 2.](energy)));
+-------------^

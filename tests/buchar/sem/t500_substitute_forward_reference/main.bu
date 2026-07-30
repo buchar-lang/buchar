@@ -1,0 +1,14 @@
+# Symbolic VM (3-2E): declaration order is irrelevant to the Symbolic VM, and
+# `@substitute` is no exception. `polar` is used before it is declared and
+# `energy` is declared last of all, so rendering `polar` has to evaluate its
+# `@substitute` on demand rather than assume the rewrite walk already reached it.
+#
+# This is the path where the substitution's spec values are read while the
+# declaration is being INLINED — `env` already carries the caller's arguments, so
+# `R*phi` is read with those arguments substituted, which is what the call means.
+print(@text(polar(k, R, phi)));
+print(@text(polar(k, 2., t)));
+print(@text(@simplify(@d[phi](polar(k, R, phi)))));
+
+let polar(k, R, phi) = @substitute[x = R*phi](energy);
+let energy(k, x)     = 1/2*k*x^2;

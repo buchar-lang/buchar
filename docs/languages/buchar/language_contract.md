@@ -698,6 +698,47 @@ which changes nothing. And free names that are not formals are **captures**: the
 re-bind lexically wherever the expression is loaded, which is inherent to saving
 an open term and is the documented contract rather than a defect.
 
+### Explicit substitution: the `@substitute` rule
+
+`@substitute[a = x + 1, b = y](expr)` replaces named symbols by expressions:
+
+```buchar
+let energy(k, x)            = 1/2*k*x^2;
+let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);   # 1/2*k*(R*phi)^2
+```
+
+The operand is a **bare declaration reference**, the same position `@d` uses, so
+the operator binds `energy`'s formal rather than splicing its body. The result is
+an ordinary symbolic declaration body — `energy_polar` is thereafter exactly what
+a hand-written declaration would have been, composes under further operators
+(`-@d[phi](energy_polar)` is `-k*R^2*phi`), and is dimension-checked where it
+materialises.
+
+Five rules define it:
+
+- **Symbols, not calls.** A key replaces a free symbol wherever it occurs. A
+  call's callee is a name rather than a symbol, so `[sin = ...]` does not rewrite
+  `sin(x)`, and says so. Pattern rewriting is a different feature.
+- **Simultaneous and single-pass.** The bindings are read from the original
+  expression and never from each other, so `[a = b, b = a]` is a swap, the order
+  keys are written in cannot matter, and `[x = x + 1]` applied to `x^2` is
+  `(x + 1)^2` rather than a non-terminating rewrite.
+- **No implicit simplification.** The substituted expression keeps the shape it
+  was written in with subtrees swapped in; `@simplify` composes over it. This is
+  the division of labour `@text` already observes.
+- **A key that binds nothing is an error**, listing the symbols the expression
+  does have. A substitution that silently changed nothing would leave the program
+  saying one thing while the expression showed another.
+- **A replacement is read in value position.** A bare symbolic-declaration name
+  as a replacement is refused: write `other(t)`, not `other`. Splicing an
+  unapplied body would let its formals be captured by whatever carries those
+  names at the substitution site.
+
+Substitution may **introduce free symbols the operand never had** — in the
+example `x` leaves and `R` and `phi` arrive, and they are `energy_polar`'s own
+formals. That is what reparameterisation means, and it is safe precisely because
+the last rule forbids the one way names could arrive unintentionally.
+
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,
 the capability is not there yet. They arrive with BUCHAR-3-2.

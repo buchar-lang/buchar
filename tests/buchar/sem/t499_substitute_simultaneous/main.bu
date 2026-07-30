@@ -1,0 +1,18 @@
+# Symbolic VM (3-2E): substitution is SIMULTANEOUS and SINGLE-PASS. The map is
+# built before anything is replaced and is never consulted against its own
+# output, which gives both lines below their meaning:
+#
+#   * `[a = b, b = a]` is a swap. Sequential left-to-right rewriting would turn
+#     `a - b` into `a - a`: the first rule rewrites `a` to `b`, and the second
+#     then rewrites both `b`s back. The order the keys are written in cannot
+#     matter, so the same swap is asserted in both spellings.
+#   * `[x = x + 1]` applies exactly once. A rule that re-examined its own result
+#     would never terminate, so this is what makes an occurs-check unnecessary
+#     rather than merely unimplemented.
+print(@text(@substitute[a = b, b = a](a - b)));
+print(@text(@substitute[b = a, a = b](a - b)));
+print(@text(@substitute[x = x + 1](x^2)));
+
+# A three-way rotation, for the same reason: no key is read through another key's
+# replacement.
+print(@text(@substitute[p = q, q = r, r = p](p + q*2. + r^3)));

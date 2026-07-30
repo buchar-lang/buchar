@@ -856,12 +856,40 @@ Rules worth knowing:
   timestamp declaration, which makes the file non-reproducible — keep it out of
   anything a test compares.
 
+### Substituting symbols — `@substitute`
+
+```buchar
+let energy(k, x)            = 1/2*k*x^2;
+let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
+let torque(k, R, phi)       = -@d[phi](energy_polar);
+```
+
+`@substitute[a = <expression>, ...]` replaces named symbols. The operand is a
+bare declaration reference — the same position `@d` uses — and the result is an
+ordinary symbolic declaration body, so it composes under further operators and is
+dimension-checked where it materialises.
+
+Rules worth knowing:
+
+- **Symbols, not calls.** `[sin = ...]` does not rewrite `sin(x)`; a callee is a
+  name, not a symbol.
+- **Simultaneous, single-pass.** `[a = b, b = a]` swaps, key order never matters,
+  and `[x = x + 1]` applied to `x^2` gives `(x + 1)^2` — replacements are never
+  re-substituted.
+- **No implicit simplify.** Compose it: `@simplify(@substitute[...](e))`.
+- **A key that binds nothing is an error**, and the message lists the symbols the
+  expression actually has — usually you misspelled one.
+- **A replacement is read in value position**, so a bare symbolic-declaration
+  name is refused there: write `other(t)`, not `other`.
+- Substitution may introduce free symbols the operand never had — above, `x`
+  leaves and `R` and `phi` arrive as the new declaration's formals. That is the
+  point of it.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
 let integrated = @integrate[x](expression);
 let series = @series[x = p, order = 3](expression);
-let substituted = @substitute[x = a](expression);
 let solved = @solve[x, y](e1, e2);
 let expanded = @expand(expression);
 let factored = @factor(expression);
@@ -871,16 +899,19 @@ let units_form = @units(expression);
 let dimension_form = @dimension(expression);
 ```
 
-### Integration, substitution, series, and evaluation — parse + shape-check only
+### Integration, series, and evaluation — parse + shape-check only
 
 ```buchar
 let indefinite = @integrate[x](expression);
 let definite = @integrate[x = 0 .. 1](expression);
 let solved = @solve[x, y](eq1, eq2);
-let substituted = @substitute[x=2, y=3](expression);
 let series = @series[x = 0, order = 5](expression);
 let evaluated = @eval[x=2, y=3](expression);
 ```
+
+`@eval` shares `@substitute`'s parameter surface and will be built on it: it adds
+numeric folding, and a result that is a value when every free symbol is bound and
+a new expression when only some are. Until then, use `@substitute`.
 
 ## Complete executable program
 

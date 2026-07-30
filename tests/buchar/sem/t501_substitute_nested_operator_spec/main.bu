@@ -1,0 +1,16 @@
+# Symbolic VM (3-2E): a spec value may itself be a symbolic operator. This needs
+# no case of its own in the evaluator — the rewrite walk descends into the
+# parameter chain and rewrites a nested `@` before it evaluates the operator that
+# holds it, so by the time `@substitute` reads its spec the value is already
+# ordinary AST. The same mechanism behind `@log(@text(...))`.
+let energy(k, x) = 1/2*k*x^2;
+
+# A nested @simplify in the spec value.
+print(@text(@substitute[a = @simplify(2.*x + 3.*x)](a^2)));
+
+# A nested @d in the spec value: the replacement is itself a derivative.
+print(@text(@substitute[a = @d[x](energy)](a + 1)));
+
+# ... and a nested @substitute, which is only interesting because nothing special
+# makes it work.
+print(@text(@substitute[a = @substitute[b = y*2.](b^2)](a - 1)));

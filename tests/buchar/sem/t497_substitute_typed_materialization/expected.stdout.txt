@@ -1,0 +1,4 @@
+k * (x + off) * (x + off)
+(off + x)^2 * k
+2 * (off + x) * k [newton]
+250 [joule]

@@ -1,0 +1,25 @@
+# Symbolic VM (3-2E): `@substitute` reparameterises a declared symbolic
+# expression. `energy` is written in a linear coordinate; `energy_polar` is the
+# same energy in an angular one, obtained by binding `x = R*phi`.
+#
+# Three things are being asserted at once, and each is a separate property:
+#
+#   * the operand is a BARE declaration reference, so the operator binds
+#     `energy`'s formal `x` — the same position `-@d[x](energy)` already uses;
+#   * the substitution INTRODUCES free symbols the operand never had (`x` leaves,
+#     `R` and `phi` arrive, and they are `energy_polar`'s own formals), which is
+#     what reparameterisation means;
+#   * the result is an ordinary symbolic declaration body, so it composes under a
+#     further operator — `torque` differentiates the substituted expression
+#     through the composite base `(R*phi)^2`, which needs `@d`'s chain rule.
+#
+# No implicit simplification: `energy_polar` renders with the shape it was
+# written in and the subtree swapped in, while `torque` is simplified because
+# `@d` simplifies its own result.
+let energy(k, x)            = 1/2*k*x^2;
+let energy_polar(k, R, phi) = @substitute[x = R*phi](energy);
+let torque(k, R, phi)       = -@d[phi](energy_polar);
+
+print(@text(energy_polar(k, R, phi)));
+print(@text(@simplify(energy_polar(k, R, phi))));
+print(@text(torque(k, R, phi)));

@@ -1,0 +1,16 @@
+# Symbolic VM (3-2E): a substitution value is an arbitrary expression, not just a
+# symbol or a number, and one operator may bind several keys. Every occurrence of
+# a bound symbol is replaced, so `a` is substituted twice here.
+#
+# `@substitute` performs no implicit simplification, which is what makes the pair
+# of lines below meaningful: the first shows exactly what was substituted, the
+# second what `@simplify` then makes of it. Composing the two beats a `simplify`
+# switch parameter, because only one of the two answers is ever wanted at a time.
+print(@text(@substitute[a = x + 1, b = y](a + a*b + b^2)));
+print(@text(@simplify(@substitute[a = x + 1, b = y](a + a*b + b^2))));
+
+# The replacement may be any algebraic expression, including a call to a numeric
+# builtin, and it lands under an operator that binds more tightly than it does —
+# so the renderer has to parenthesise it.
+print(@text(@substitute[a = sin(t) + 2.](a^2)));
+print(@text(@substitute[a = x/y](a - 1)));

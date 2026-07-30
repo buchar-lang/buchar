@@ -7,7 +7,9 @@
 #ifndef LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
 #define LANGUAGES_BUCHAR_SEM_INCLUDE_BUCLE_LANGS_BUCHAR_SYMBOLIC_SYMBOLIC_TERM_HPP
 
+#include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <variant>
 #include <vector>
@@ -123,6 +125,20 @@ std::string renderText(const TermPtr& t);
 // True when `name` occurs as a Sym anywhere in t.
 bool referencesSymbol(const TermPtr& t, const std::string& name);
 
+// Every Sym name occurring in t, inserted into `out`. The set answer to the
+// question referencesSymbol answers one name at a time, which is what a
+// diagnostic listing "the symbols this expression actually has" needs — and what
+// an occurrence check over several substitution keys needs without walking the
+// term once per key. A Call *name* is not a symbol and is deliberately not
+// collected; see substituteSymbols.
+void collectSymbols(const TermPtr& t, std::set<std::string>& out);
+
+// Every Call name occurring in t. The companion to collectSymbols, and the
+// reason it is worth having: it is what lets a caller tell "this name is not in
+// the expression at all" from "this name is in it, but as a function", which are
+// different mistakes and deserve different diagnostics.
+void collectCallNames(const TermPtr& t, std::set<std::string>& out);
+
 // ── Denormalisation ──────────────────────────────────────────────────────────
 // Subtraction and division are not term kinds: makeSub/makeDiv rewrite them on
 // the way in. Anything rendering a term back into source shape — the @text
@@ -139,6 +155,33 @@ void splitQuotient(const TermPtr& t,
 // True when `t` is a negatively signed summand, writing its positive
 // counterpart to `positive`: `(-2)*b` → `2*b`, so a sum can emit `a - 2 * b`.
 bool negativeSummand(const TermPtr& t, TermPtr& positive);
+
+// ── Substitution ─────────────────────────────────────────────────────────────
+
+// Replace free symbols by terms: every Sym whose name is a key of `bindings`
+// becomes the bound term, everywhere it occurs.
+//
+// Three properties, all deliberate and all relied upon by callers:
+//
+//   Simultaneous and single-pass. The map is consulted against the *input* only,
+//   never against its own output, so `{a: b, b: a}` is a swap and `{x: x + 1}`
+//   applied to `x^2` gives `(x+1)^2` rather than diverging. Termination is
+//   structural: the walk visits each input node once.
+//
+//   Structure-preserving. Nothing is simplified or reordered — the result is the
+//   input with subtrees swapped in. Callers that want a normal form call
+//   simplify() afterwards, which keeps `@substitute` composable with `@simplify`
+//   instead of deciding for it.
+//
+//   Symbols only, not Call names. A Call's callee is a name, not a Sym leaf, so
+//   `{f: ...}` does not rewrite `f(x)`. Pattern rewriting is a different feature
+//   and this is not a partial version of it.
+//
+// Deliberately free of any one operator's policy: no occurrence check, no
+// diagnostics, no error channel. `@substitute` enforces its rules before calling;
+// `@eval` will layer numeric folding on top of the same primitive.
+TermPtr substituteSymbols(const TermPtr& t,
+                          const std::map<std::string, TermPtr>& bindings);
 
 // ── Algebra ──────────────────────────────────────────────────────────────────
 

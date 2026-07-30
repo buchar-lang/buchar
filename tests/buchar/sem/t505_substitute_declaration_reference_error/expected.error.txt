@@ -1,0 +1,5 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t505_substitute_declaration_reference_error\main.bu:13:29: error: 'other' is a symbolic expression declared with 1 formal(s), so it cannot stand here as a plain symbol: write 'other(...)' with 1 argument(s), or reference it as the whole operand of a symbolic operator
+print(@text(@substitute[x = other](energy)));
+----------------------------^

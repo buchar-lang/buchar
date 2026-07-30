@@ -1,0 +1,13 @@
+# Symbolic VM (3-2E): a spec VALUE is read in value position, so a bare symbolic
+# declaration name is refused there with the reference-position diagnostic 3-2B
+# established. Splicing `other`'s body in would leave its formal `t` free, to be
+# captured by whatever carries that name at this site — silently and with no
+# diagnostic. The repair is to apply it: `@substitute[x = other(t)](energy)`.
+#
+# This is the rule that makes t496's reparameterisation safe: introducing new free
+# symbols is fine precisely because the one way to introduce them ACCIDENTALLY is
+# refused here.
+let energy(k, x) = 1/2*k*x^2;
+let other(t)     = 2.*t;
+
+print(@text(@substitute[x = other](energy)));

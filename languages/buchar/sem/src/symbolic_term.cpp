@@ -10,6 +10,7 @@
 #include <charconv>
 #include <cmath>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -157,6 +158,23 @@ bool referencesSymbol(const TermPtr& t, const std::string& name) {
     for (const auto& a : t->args)
         if (referencesSymbol(a, name)) return true;
     return false;
+}
+
+void collectSymbols(const TermPtr& t, std::set<std::string>& out) {
+    if (!t) return;
+    // A Call contributes its arguments' symbols but not its own name: the callee
+    // is a function, not a free variable, and reporting it among the symbols
+    // would make a substitution key look available when it is not.
+    if (t->kind == TermKind::Sym) out.insert(t->name);
+    for (const auto& a : t->args)
+        collectSymbols(a, out);
+}
+
+void collectCallNames(const TermPtr& t, std::set<std::string>& out) {
+    if (!t) return;
+    if (t->kind == TermKind::Call) out.insert(t->name);
+    for (const auto& a : t->args)
+        collectCallNames(a, out);
 }
 
 std::string toText(const TermPtr& t) {
@@ -374,6 +392,49 @@ std::string render(const TermPtr& t, int context) {
 std::string renderText(const TermPtr& t) {
     if (!t) return "<null>";
     return render(t, kPrecAdd);
+}
+
+// ── Substitution ─────────────────────────────────────────────────────────────
+
+TermPtr substituteSymbols(const TermPtr& t,
+                          const std::map<std::string, TermPtr>& bindings) {
+    if (!t || bindings.empty()) return t;
+
+    if (t->kind == TermKind::Sym) {
+        const auto it = bindings.find(t->name);
+        // A bound symbol is replaced; an unbound one is returned as it stands,
+        // never re-examined. That is what makes the substitution simultaneous:
+        // the bound term is not walked, so a key occurring inside another key's
+        // value cannot trigger a second round.
+        return (it == bindings.end()) ? t : it->second;
+    }
+
+    // Terms are immutable and structurally shared, so a subtree containing no
+    // bound symbol can be handed back by pointer instead of rebuilt. Beyond the
+    // saved allocations this keeps the result's identity stable, which is what a
+    // no-op substitution should produce: the same term, not an equal copy.
+    std::vector<TermPtr> args;
+    args.reserve(t->args.size());
+    bool changed = false;
+    for (const auto& a : t->args) {
+        TermPtr sub = substituteSymbols(a, bindings);
+        changed = changed || (sub != a);
+        args.push_back(std::move(sub));
+    }
+    if (!changed) return t;
+
+    // Rebuilt through the plain constructors, which do not normalise: the result
+    // is the operand with subtrees swapped in, and `@simplify` remains the only
+    // thing that changes an expression's shape.
+    switch (t->kind) {
+        case TermKind::Add:  return makeAdd(std::move(args));
+        case TermKind::Mul:  return makeMul(std::move(args));
+        case TermKind::Pow:  return makePow(args[0], args[1]);
+        case TermKind::Call: return makeCall(t->name, std::move(args));
+        case TermKind::Num:
+        case TermKind::Sym:  break;   // handled above; no args to rebuild
+    }
+    return t;
 }
 
 // ── Simplification ───────────────────────────────────────────────────────────

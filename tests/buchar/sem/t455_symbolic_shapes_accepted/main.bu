@@ -1,8 +1,11 @@
 # Every accepted notation. All of these pass signature-table shape validation.
-# Since 3-1 the Symbolic VM evaluates '@d' and '@simplify', so s1-s4 and s10
-# are eliminated silently and leave no diagnostic; the remaining operators are
-# recognised but deferred to 3-2 and say so. The golden is therefore also the
-# ledger of which operators still await evaluation.
+# The Symbolic VM evaluates '@d' and '@simplify' (3-1) and '@substitute' (3-2E),
+# so s1-s4, s8 and s10 are eliminated silently and leave no diagnostic; the
+# remaining operators are recognised but deferred to 3-2 and say so. The golden is
+# therefore also the ledger of which operators still await evaluation.
+#
+# s8 binds symbols that actually occur in its operand: '@substitute' refuses a key
+# that would replace nothing, so a shape-only spelling is no longer enough here.
 let a: int = 1;
 let b: int = 2;
 let p: int = 3;
@@ -15,7 +18,7 @@ let s4: int = @d[x:2, y:3](f);
 let s5: int = @integrate[x](f);
 let s6: int = @integrate[x = a..b](f);
 let s7: int = @series[x = p, order = 3](f);
-let s8: int = @substitute[x = a, y = b](f);
+let s8: int = @substitute[x = a, y = b](x + y);
 let s9: int = @solve[x, y](a, b);
 let s10: int = @simplify(@d[x](f));
 print(s1);

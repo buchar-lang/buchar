@@ -1,0 +1,34 @@
+# Symbolic VM (3-2E): a substituted expression is checked by ORDINARY semantics
+# where it materialises, exactly like a hand-written one. `shifted` is `energy`
+# about a displaced origin; the substitution renames `energy`'s formal to `u` and
+# introduces `s`, both of which are `shifted`'s own formals.
+#
+# The dimension check is the point: `u + s` is a length because both are, so the
+# substituted body is still a `joule`, and `@d[u]` of it is still a `newton`. None
+# of that is the Symbolic VM's doing — it materialises ordinary AST and the
+# existing dimension checker does the rest.
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+using SI:
+    let k: newton / meter = 10.;
+    let x: meter = 4.;
+    let off: meter = 1.;
+
+    let energy(xx): joule    = k * xx * xx;
+    let shifted(u, s): joule = @substitute[xx = u + s](energy);
+
+    print(@text(shifted(x, off)));
+    print(@text(@simplify(shifted(x, off))));
+
+    # Composes under a further operator, and the result unit is derived rather
+    # than asserted by hand.
+    let force(u, s): newton = @simplify(@d[u](shifted));
+    print(@text[mode=units](force(x, off)));
+
+    # The materialization site: ordinary semantics types and dimension-checks the
+    # substituted expression here.
+    var total: joule = shifted(x, off);
+    print(total);
+::
