@@ -545,9 +545,11 @@ spelled `@integrate`.
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
 | `@simplify(expr)` | Simplify for numerical evaluation: the cheapest equivalent form |
-| `@expand(expr)` | Algebraic expansion |
+| `@expand(expr)` | Expand products and powers over sums |
 | `@factor(expr)` | Factorisation |
 | `@canonical(expr)` | Expanded canonical normal form; equal expressions render alike |
+| `@collect[x, y](expr)` | Group by the powers of the named symbols |
+| `@coefficient[x:2, y](expr)` | The coefficient of one power product |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@series[x=p, order=n](expr)` | Taylor expansion |
 | `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
@@ -808,6 +810,58 @@ matcher rather than a normal form (BUCHAR-3-2I). And a subexpression that would
 expand past an internal budget is taken as an atom instead, which leaves the
 result *equal* to the input and merely less normalised — the failure mode
 degrades the normalisation, never the meaning.
+
+### Reading the expansion: `@expand`, `@collect`, `@coefficient`
+
+Since BUCHAR-3-2G the VM also **evaluates `@expand`, `@collect` and
+`@coefficient`**. All three read the same canonical form and carry no algebra of
+their own.
+
+**`@expand(expr)`** distributes products and powers over sums. In this engine
+the expanded form *is* the canonical form, so `@expand` and `@canonical` return
+the same term — that is stated rather than hidden. They stay separate operators
+because they answer different questions and will diverge in their neighbours:
+`@canonical` is the equality test, `@expand` is the named inverse of `@factor`.
+A power the domain assumptions do not license is untouched: `@expand((2*x)^0.5)`
+is `(2 * x)^0.5`, not `sqrt(2) * sqrt(x)`.
+
+**`@collect[x, y](expr)`** gathers every monomial carrying the same `x^n * y^m`
+under one coefficient:
+
+```buchar
+@collect[x](a*x + b*x + c)        # (a + b) * x + c
+@collect[x](a*x^2. + b*x + c)     # b * x + a * x^2 + c
+@collect[x, y](a*x*y + b*x*y + a*x + c)   # a * x + (a + b) * x * y + c
+```
+
+The grouped coefficient **stays a sum** — it is not redistributed, which is the
+whole product of the operator and the precursor of Horner form. The output shape
+is fixed rather than left to the ordering rule: every group reads
+`(coefficient) * x^n`, powers ascend, and the constant group reads last.
+
+**`@coefficient[x:2, y](expr)`** keeps one power product and discards the rest,
+using the same `x:n` surface `@d` already has — `[x]` is the first power,
+`[x:n]` the n-th:
+
+```buchar
+@coefficient[x:2](a*x^2. + b*x + c)   # a
+@coefficient[x](a*x^2. + b*x + c)     # b
+@coefficient[x:0](a*x^2. + b*x + c)   # c   — the terms free of x
+@coefficient[x:3](a*x^2. + b*x + c)   # 0   — absent, not an error
+@coefficient[x]((x + y)^2.)           # 2 * y  — the operand is expanded first
+```
+
+A symbol absent from a monomial counts as exponent zero, which is what makes
+`[x:0]` *select* the x-free terms rather than reject everything.
+
+Both name-taking operators enforce the two rules a `repeatable` slot leaves to
+them. **A name may appear once** — a duplicate is an error, because the slot
+accepts it by construction. And **a name occurring only as a callee is refused**:
+`@collect[sin](sin(x) + 1)` is an error, since a call's callee is never a symbol
+leaf. This is the surviving half of `@substitute`'s rule — it asks about the
+name's *kind*, not its presence. A name that occurs **nowhere** is accepted and
+matches nothing, for the reason `@substitute` settled on: whether a name occurs
+is a computed property of the operand, not a statement of intent.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,

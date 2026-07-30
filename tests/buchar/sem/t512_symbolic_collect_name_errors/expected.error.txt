@@ -1,0 +1,14 @@
+Bucle - BUCLE's Unified Chassis for Language Engineering
+Created as part of the Buchar and Bucle project (c) 1995-2025 North Bohemian Computing Factory
+<repo>\tests\buchar\sem\t512_symbolic_collect_name_errors\main.bu:14:14: error: '@collect' names 'x' twice; each symbol may appear once
+print(@text(@collect[x, x](poly(a, b, x))));
+-------------^
+<repo>\tests\buchar\sem\t512_symbolic_collect_name_errors\main.bu:15:14: error: '@coefficient' names 'x' twice; each symbol may appear once
+print(@text(@coefficient[x:2, x](poly(a, b, x))));
+-------------^
+<repo>\tests\buchar\sem\t512_symbolic_collect_name_errors\main.bu:16:14: error: '@collect' cannot use 'sin': it occurs in this expression only as the function 'sin(...)', and this operator works on symbols, not calls
+print(@text(@collect[sin](called(x))));
+-------------^
+<repo>\tests\buchar\sem\t512_symbolic_collect_name_errors\main.bu:17:14: error: '@coefficient' cannot use 'sin': it occurs in this expression only as the function 'sin(...)', and this operator works on symbols, not calls
+print(@text(@coefficient[sin:2](called(x))));
+-------------^

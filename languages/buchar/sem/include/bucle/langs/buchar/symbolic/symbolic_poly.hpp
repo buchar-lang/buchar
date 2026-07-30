@@ -11,6 +11,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 namespace bucle::langs::buchar::symbolic {
 
@@ -107,6 +108,48 @@ TermPtr simplifyForEvaluation(const TermPtr& t);
 // order two spellings of one expression, which needs only that a multiply beat a
 // libm call and that expansion be visibly more expensive than not expanding.
 int operationCount(const TermPtr& t);
+
+// ── Views of the polynomial (BUCHAR/3-2G) ────────────────────────────────────
+//
+// Three operators, no new algebra: each reads the structure above differently.
+// They live here rather than in the pass because they are policy-free — no
+// diagnostics, no operator rules — exactly as substituteSymbols is.
+
+// The expanded form — and in this engine that IS the canonical form, so
+// `@expand` and `@canonical` return the same term. This is stated rather than
+// hidden behind two functions: an attempt to give `@expand` a weaker meaning (to
+// distribute over sums without normalising the insides of a call) was
+// implemented and then removed, because simplify() has normalised call arguments
+// since 3-1 and fromPoly ends with simplify() — the distinction was
+// unobservable, and a knob that does nothing is worse than a documented
+// coincidence.
+//
+// The two operators stay separate because they answer different questions and
+// will diverge in their neighbours rather than in themselves: `@canonical` is
+// the equality test, and `@expand` is the named inverse of `@factor`
+// (BUCHAR/3-2K). Anything that changes the canonical form must consider whether
+// `@expand` should follow it.
+TermPtr expandedForm(const TermPtr& t);
+
+// Group by the powers of the named symbols: every monomial carrying the same
+// `x^n * y^m` is gathered under one coefficient. `@collect[x](a*x + b*x + c)`
+// is `(a + b) * x + c`.
+//
+// A name that occurs nowhere contributes only the zeroth-power group, which
+// makes the whole call a no-op — the same "a key that binds nothing does
+// nothing" rule @substitute settled on (DG-3-E3, revised). Names that are not
+// plain symbols in the expression simply never match.
+//
+// The grouped coefficient stays a sum rather than being redistributed, which is
+// the point of the operator and also the precursor of Horner form (BUCHAR/3-2H).
+TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names);
+
+// The coefficient of one power product: `powers` maps a symbol name to the
+// exponent it must carry *exactly*. `@coefficient[x:2](a*x^2 + b*x)` is `a`.
+// A symbol absent from a monomial counts as exponent zero, so `[x:0]` selects
+// precisely the terms free of `x`. Monomials that do not match contribute
+// nothing, so an absent power product yields 0.
+TermPtr coefficientOf(const TermPtr& t, const std::map<std::string, double>& powers);
 
 } // namespace bucle::langs::buchar::symbolic
 

@@ -1,0 +1,17 @@
+# Symbolic VM (3-2G): the two checks the generic validator cannot make for
+# @collect and @coefficient.
+#
+# A `repeatable` positional slot accepts a key twice by construction, so a
+# duplicate has to be caught by the operator. And a name occurring only as a
+# callee is never a symbol leaf, so grouping or extracting by it is a mistake
+# whatever the operand contains — the surviving half of @substitute's rule
+# (DG-3-E3), which asks about the name's *kind* rather than its presence.
+#
+# A name that occurs nowhere is deliberately NOT an error; t510 covers that.
+let poly(a, b, x) = a*x^2. + b*x;
+let called(x)     = sin(x) + 1.;
+
+print(@text(@collect[x, x](poly(a, b, x))));
+print(@text(@coefficient[x:2, x](poly(a, b, x))));
+print(@text(@collect[sin](called(x))));
+print(@text(@coefficient[sin:2](called(x))));

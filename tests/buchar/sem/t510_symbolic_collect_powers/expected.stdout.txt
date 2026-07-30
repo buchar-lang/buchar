@@ -1,0 +1,6 @@
+b * x + a * x^2 + c
+(a + b) * x + c
+a * x + (a + b) * x * y + c
+2 * y * x + x^2 + y^2
+a * x + b
+(a + b) * x + c

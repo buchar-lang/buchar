@@ -6,8 +6,10 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -97,6 +99,10 @@ bool multiplyPolys(const Poly& a, const Poly& b, Poly& out) {
 // `sin(x + x)` and `sin(2 * x)` produce the same key and can therefore cancel.
 // Recursion terminates because only strictly smaller subterms are handed back to
 // canonicalForm; the atom itself is never re-entered.
+//
+// There is no opt-out. A `@expand` that left call arguments as written was
+// implemented here and removed: simplify() has normalised them since 3-1 and
+// fromPoly ends with simplify(), so the option changed nothing observable.
 TermPtr atomTermFor(const TermPtr& t) {
     switch (t->kind) {
         case TermKind::Call: {
@@ -165,7 +171,7 @@ Poly powerPoly(const TermPtr& t) {
 
     if (bp.terms.empty()) {                          // the base is zero
         if (n > 0.0) return {};                      // 0^n = 0
-        return atomPoly(t);                          // 0^-n: leave it alone
+        return atomPoly(t);                 // 0^-n: leave it alone
     }
 
     if (bp.terms.size() == 1) {
@@ -177,7 +183,8 @@ Poly powerPoly(const TermPtr& t) {
 
     // A genuine sum. Expanding is what makes cancellation decidable, so it is
     // done for any exponent the budget allows and refused — as an atom — beyond.
-    if (!isIntegerValue(n) || n < 0.0 || n > kMaxExpandExponent) return atomPoly(t);
+    if (!isIntegerValue(n) || n < 0.0 || n > kMaxExpandExponent)
+        return atomPoly(t);
 
     Poly acc = numberPoly(1.0);
     for (int i = 0; i < static_cast<int>(n); ++i) {
@@ -215,7 +222,8 @@ Poly toPolyImpl(const TermPtr& t) {
             Poly acc = numberPoly(1.0);
             for (const auto& a : t->args) {
                 Poly next;
-                if (!multiplyPolys(acc, toPolyImpl(a), next)) return atomPoly(t);
+                if (!multiplyPolys(acc, toPolyImpl(a), next))
+                    return atomPoly(t);
                 acc = std::move(next);
             }
             return acc;
@@ -225,6 +233,29 @@ Poly toPolyImpl(const TermPtr& t) {
             return powerPoly(t);
     }
     return {};
+}
+
+// The atom standing for a named free symbol, used to ask a monomial what power
+// of `x` it carries. Built through canonicalKey rather than by spelling the key
+// out, so the encoding stays one function's business.
+Atom symbolAtom(const std::string& name) {
+    const TermPtr s = makeSym(name);
+    return Atom{ s, canonicalKey(s) };
+}
+
+double exponentOf(const Monomial& m, const Atom& atom) {
+    const auto it = m.find(atom);
+    return (it == m.end()) ? 0.0 : it->second;
+}
+
+// Rebuild the `x^n * y^m` part of a monomial as ordinary factors.
+std::vector<TermPtr> powerFactors(const Monomial& m) {
+    std::vector<TermPtr> factors;
+    factors.reserve(m.size());
+    for (const auto& [atom, exponent] : m)
+        factors.push_back(exponent == 1.0 ? atom.term
+                                          : makePow(atom.term, makeNum(exponent)));
+    return factors;
 }
 
 } // namespace
@@ -318,6 +349,118 @@ TermPtr simplifyForEvaluation(const TermPtr& t) {
     // makes this idempotent: re-running on either winner reproduces it.
     return (operationCount(expanded) < operationCount(structural)) ? expanded
                                                                    : structural;
+}
+
+// ── Views of the polynomial (BUCHAR/3-2G) ────────────────────────────────────
+
+TermPtr expandedForm(const TermPtr& t) {
+    return canonicalForm(t);
+}
+
+TermPtr collectBySymbols(const TermPtr& t, const std::vector<std::string>& names) {
+    if (!t) return nullptr;
+
+    std::vector<Atom> collected;
+    collected.reserve(names.size());
+    for (const auto& n : names) collected.push_back(symbolAtom(n));
+
+    // Group key = the monomial restricted to the named symbols; group value =
+    // everything else, accumulated as a polynomial of its own. Keying on a
+    // Monomial rather than on a rendered string keeps the grouping ordered by
+    // content, which is what makes the output deterministic (rule P6).
+    std::map<Monomial, Poly> groups;
+    for (const auto& [monomial, coeff] : toPoly(t).terms) {
+        Monomial key;
+        Monomial rest;
+        for (const auto& [atom, exponent] : monomial) {
+            const bool named = std::find_if(collected.begin(), collected.end(),
+                                            [&](const Atom& a) {
+                                                return a.key == atom.key;
+                                            }) != collected.end();
+            (named ? key : rest).emplace(atom, exponent);
+        }
+        addInto(groups[key], rest, coeff);
+    }
+
+    // The result is assembled by hand and deliberately NOT passed through
+    // simplify(). simplify() sorts a product's factors by canonical key, which
+    // would put the power before the coefficient whenever the key happens to
+    // sort that way — `x^2 * a` beside `b * x` in one answer. The shape
+    // `(coefficient) * x^n` is what the operator is *for*, so it is imposed
+    // here rather than left to an ordering rule that knows nothing about it.
+    // Determinism is unaffected: the group order is the Monomial order, which
+    // is content-determined (rule P6).
+    std::vector<TermPtr> summands;
+    TermPtr constantGroup;
+    summands.reserve(groups.size());
+    for (const auto& [key, coefficient] : groups) {
+        const TermPtr coeffTerm = fromPoly(coefficient);
+        if (key.empty()) {
+            constantGroup = coeffTerm;               // the zeroth-power group
+            continue;
+        }
+
+        std::vector<TermPtr> factors;
+        // A coefficient that is itself a product is spliced rather than nested,
+        // so the result is a flat Mul — what every other term in the engine is,
+        // and what a later @collect or the 3-2H rewriter can walk.
+        if (coeffTerm->kind == TermKind::Mul)
+            factors.insert(factors.end(), coeffTerm->args.begin(), coeffTerm->args.end());
+        else if (!isNumValue(coeffTerm, 1.0))
+            factors.push_back(coeffTerm);
+
+        const std::vector<TermPtr> powers = powerFactors(key);
+        factors.insert(factors.end(), powers.begin(), powers.end());
+        summands.push_back(factors.size() == 1 ? factors.front()
+                                               : makeMul(std::move(factors)));
+    }
+
+    // The constant group reads last, the one convention worth keeping from
+    // simplify(): a trailing `+ c` is where a reader looks for it.
+    if (constantGroup && !isNumValue(constantGroup, 0.0))
+        summands.push_back(constantGroup);
+
+    if (summands.empty()) return makeNum(0.0);
+    if (summands.size() == 1) return summands.front();
+    return makeAdd(std::move(summands));
+}
+
+TermPtr coefficientOf(const TermPtr& t,
+                      const std::map<std::string, double>& powers) {
+    if (!t) return nullptr;
+
+    std::map<std::string, Atom> wanted;
+    for (const auto& [name, exponent] : powers) {
+        (void)exponent;
+        wanted.emplace(name, symbolAtom(name));
+    }
+
+    Poly out;
+    for (const auto& [monomial, coeff] : toPoly(t).terms) {
+        // Every requested power must be matched exactly. A symbol absent from
+        // the monomial carries exponent zero, which is what makes `[x:0]` select
+        // precisely the terms free of x rather than selecting nothing.
+        bool matches = true;
+        for (const auto& [name, exponent] : powers) {
+            if (exponentOf(monomial, wanted.at(name)) != exponent) {
+                matches = false;
+                break;
+            }
+        }
+        if (!matches) continue;
+
+        Monomial rest;
+        for (const auto& [atom, exponent] : monomial) {
+            const bool requested =
+                std::find_if(wanted.begin(), wanted.end(),
+                             [&](const std::pair<const std::string, Atom>& w) {
+                                 return w.second.key == atom.key;
+                             }) != wanted.end();
+            if (!requested) rest.emplace(atom, exponent);
+        }
+        addInto(out, rest, coeff);
+    }
+    return fromPoly(out);
 }
 
 } // namespace bucle::langs::buchar::symbolic

@@ -914,13 +914,40 @@ a cancellation hazard at `x ≈ -y`. Atoms are canonicalised inside, so
 `sin(x + x)` and `sin(2*x)` are the same atom and cancel. Functional identities
 are out of reach: `sin(x)^2 + cos(x)^2` is unchanged (needs BUCHAR-3-2I).
 
+### `@expand`, `@collect`, `@coefficient` — evaluated
+
+Three readings of the same canonical form; none carries algebra of its own.
+
+```buchar
+@expand((x + y) * (a + b))        # a * x + a * y + b * x + b * y
+@expand((2. * x)^0.5)             # (2 * x)^0.5  — unlicensed power untouched
+
+@collect[x](a*x + b*x + c)        # (a + b) * x + c   — coefficient stays a sum
+@collect[x](a*x^2. + b*x + c)     # b * x + a * x^2 + c
+@collect[x, y](a*x*y + b*x*y + a*x + c)   # a * x + (a + b) * x * y + c
+
+@coefficient[x:2](a*x^2. + b*x + c)   # a
+@coefficient[x](a*x^2. + b*x + c)     # b
+@coefficient[x:0](a*x^2. + b*x + c)   # c   — the terms free of x
+@coefficient[x:3](a*x^2. + b*x + c)   # 0   — absent, not an error
+```
+
+`@expand` and `@canonical` return the same term: in this engine the expanded
+form *is* the canonical form. They stay separate operators because `@canonical`
+is the equality test and `@expand` is the named inverse of `@factor`.
+
+`@collect`'s output shape is fixed — `(coefficient) * x^n`, powers ascending,
+constant group last — and the coefficient is never redistributed. Both
+name-taking operators reject a duplicate name and a name that occurs only as a
+callee (`@collect[sin](sin(x) + 1)`); a name occurring nowhere is accepted and
+matches nothing.
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
 let integrated = @integrate[x](expression);
 let series = @series[x = p, order = 3](expression);
 let solved = @solve[x, y](e1, e2);
-let expanded = @expand(expression);
 let factored = @factor(expression);
 let latex_form = @latex(expression);
 let units_form = @units(expression);

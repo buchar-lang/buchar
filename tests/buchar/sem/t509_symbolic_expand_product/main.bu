@@ -1,0 +1,29 @@
+# Symbolic VM (3-2G): @expand distributes products and powers over sums.
+#
+# In this engine the expanded form IS the canonical form, so `@expand` and
+# `@canonical` return the same term — the last two lines assert exactly that.
+# The rows are kept as separate operators because they answer different
+# questions and will diverge in their neighbours: `@canonical` is the equality
+# test, `@expand` is the named inverse of `@factor` (3-2K).
+#
+# An `@expand` that left the insides of a call as written was implemented and
+# removed: `simplify()` has normalised call arguments since 3-1, so the weaker
+# reading was unobservable. `sin(a + a)` below documents that.
+let prod(x, y, a, b) = (x + y) * (a + b);
+let cube(x, y)       = (x + y)^3.;
+let opaque(x, y, a)  = (x + y) * sin(a + a);
+
+print(@text(@expand(prod(x, y, a, b))));
+print(@text(@expand(cube(x, y))));
+print(@text(@expand(opaque(x, y, a))));
+
+# Expansion cancels, like every other view of the polynomial.
+print(@text(@expand((x + 1.) * (x - 1.) - x^2. + 1.)));
+
+# A power the domain assumptions do not license stays an atom rather than being
+# distributed: `(2*x)^0.5` is not `sqrt(2)*sqrt(x)` here.
+print(@text(@expand((2. * x)^0.5)));
+
+# @expand and @canonical agree, today and by construction.
+print(@text(@expand(cube(x, y))));
+print(@text(@canonical(cube(x, y))));

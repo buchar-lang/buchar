@@ -135,10 +135,25 @@ const std::vector<OperatorSig>& table() {
         // it as an oracle while returning whichever form evaluates cheaper.
         op("simplify",  algebraicResult(), 1, 1, {},
            "simplify for numerical evaluation: the cheapest equivalent form"),
-        op("expand",    algebraicResult(), 1, 1, {}, "expand products and powers"),
+        op("expand",    algebraicResult(), 1, 1, {},
+           "expand products and powers over sums, leaving atoms as written"),
         op("factor",    algebraicResult(), 1, 1, {}, "factor into a product of terms"),
         op("canonical", algebraicResult(), 1, 1, {},
            "expanded canonical normal form; equal expressions render alike"),
+
+        // The two readings of the expanded form. `@collect` keeps every power
+        // and groups the coefficients; `@coefficient` keeps one power and
+        // discards the rest. Both reuse a parameter surface that already
+        // existed: bare repeated names as for `@solve`, and `@d`'s `x:n`.
+        op("collect", algebraicResult(), 1, 1,
+           { positional(BinderRule::RequireNone, /*required*/true, /*repeatable*/true) },
+           "group by the powers of the named symbols: "
+           "`@collect[x](a*x + b*x + c)` is `(a + b) * x + c`"),
+
+        op("coefficient", algebraicResult(), 1, 1,
+           { positional(BinderRule::NoneOrColon, true, true) },
+           "the coefficient of one power product; `@coefficient[x]` first "
+           "power, `@coefficient[x:2]` the square, `@coefficient[x:2, y]` mixed"),
 
         // ── binding ─────────────────────────────────────────────────────────
         op("substitute", algebraicResult(), 1, 1,

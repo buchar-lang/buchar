@@ -1,0 +1,27 @@
+# Symbolic VM (3-2G): @coefficient reads one power product out of the expansion.
+#
+# `@coefficient[x]` is the first power, `@coefficient[x:n]` the n-th, and
+# `@coefficient[x:2, y]` a mixed product — the same `x:n` surface `@d` already
+# uses, so this needed no grammar, AST or validator work.
+let quad(a, b, c, x)   = a*x^2. + b*x + c;
+let two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
+
+print(@text(@coefficient[x:2](quad(a, b, c, x))));
+print(@text(@coefficient[x](quad(a, b, c, x))));
+
+# `[x:0]` selects precisely the terms free of x: a symbol absent from a monomial
+# counts as exponent zero, which is what makes this select rather than reject.
+print(@text(@coefficient[x:0](quad(a, b, c, x))));
+
+# A power product that does not occur yields 0 rather than an error.
+print(@text(@coefficient[x:3](quad(a, b, c, x))));
+
+# Mixed: every named power must match exactly, and all of them are stripped.
+print(@text(@coefficient[x, y](two(a, b, c, x, y))));
+
+# The operand is expanded first, so a written power need not be visible.
+print(@text(@coefficient[x:2]((x + y)^2.)));
+print(@text(@coefficient[x]((x + y)^2.)));
+
+# Reading a coefficient of a collected expression gives the collected group.
+print(@text(@coefficient[x](@collect[x](a*x + b*x + c))));

@@ -1,0 +1,28 @@
+# Symbolic VM (3-2G): @collect groups by the powers of the named symbols.
+#
+# The output shape is the point of the operator, so it is imposed rather than
+# left to simplify()'s ordering rule: every group reads `(coefficient) * x^n`,
+# powers ascend, and the constant group reads last. Passing the result through
+# simplify() would sort a product's factors by canonical key and produce
+# `x^2 * a` beside `b * x` in one answer.
+#
+# The grouped coefficient stays a sum — it is NOT redistributed. That is what
+# makes this the precursor of Horner form (3-2H).
+let quad(a, b, c, x)  = a*x^2. + b*x + c;
+let share(a, b, c, x) = a*x + b*x + c;
+let two(a, b, c, x, y) = a*x*y + b*x*y + a*x + c;
+
+print(@text(@collect[x](quad(a, b, c, x))));
+print(@text(@collect[x](share(a, b, c, x))));
+print(@text(@collect[x, y](two(a, b, c, x, y))));
+
+# Collecting an expanded power regroups it by the named variable.
+print(@text(@collect[x]((x + y)^2.)));
+
+# A name that occurs nowhere contributes only the zeroth-power group, which
+# makes the call a no-op. That is @substitute's rule (DG-3-E3, revised): whether
+# a name occurs is a computed property of the operand, not a statement of intent.
+print(@text(@collect[z](a*x + b)));
+
+# Collecting is idempotent on its own output.
+print(@text(@collect[x](@collect[x](share(a, b, c, x)))));

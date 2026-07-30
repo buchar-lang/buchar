@@ -761,26 +761,33 @@ std::vector<const BaseASTNode*> readOperands(const BaseASTNode& symNode) {
     return out;
 }
 
-// `@d[x:2]` — the count must be a non-negative integer literal. Anything else
-// would need constant folding, which is a typed-stage capability this stage
-// does not have.
-bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
+// `@d[x:2]`, `@coefficient[x:2]` — the count must be a non-negative integer
+// literal. Anything else would need constant folding, which is a typed-stage
+// capability this stage does not have. A bare `[x]` means 1 in both operators.
+//
+// One function rather than two because the rule is the same and only the noun
+// differs; `what` names it so the diagnostic reads as the operator's own.
+bool readColonCount(const ParamBinding& p, const BaseASTNode& at, VM& C,
+                    const std::string& op, const std::string& what, int& out) {
     out = 1;
     if (p.binder != "colon") return true;
+    const std::string where = "the " + what + " in '@" + op + "[" + p.key + ": ...]'";
     if (!p.value || !isNodeType(*p.value, "NumberLiteralASTNode")) {
-        C.error(at, "the differentiation order in '@d[" + p.key +
-                    ": ...]' must be a non-negative integer literal");
+        C.error(at, where + " must be a non-negative integer literal");
         return false;
     }
     double v = 0.0;
     p.value->getField("value", v);
     if (v < 0.0 || std::floor(v) != v) {
-        C.error(at, "the differentiation order in '@d[" + p.key +
-                    ": ...]' must be a non-negative integer literal, got " + numText(v));
+        C.error(at, where + " must be a non-negative integer literal, got " + numText(v));
         return false;
     }
     out = static_cast<int>(v);
     return true;
+}
+
+bool readOrder(const ParamBinding& p, const BaseASTNode& at, VM& C, int& out) {
+    return readColonCount(p, at, C, "d", "differentiation order", out);
 }
 
 // ── `@substitute`: binding symbols to expressions ────────────────────────────
@@ -851,6 +858,46 @@ bool readSubstitutions(const BaseASTNode& symNode, const TermPtr& operand, VM& C
         const TermPtr value = termFromAst(*p.value, C, env, Position::Value);
         if (!value) return false;
         out.emplace(p.key, value);
+    }
+    return true;
+}
+
+// ── `@collect` / `@coefficient`: naming symbols to group or extract ──────────
+
+// Both operators take a repeatable list of symbol names, and both need the same
+// two checks the generic validator cannot make. A `repeatable` slot accepts a
+// key twice by construction, so the duplicate is caught here; and a name that
+// occurs only as a callee is never a symbol leaf, so grouping or extracting by
+// it is a mistake whatever the operand contains — the surviving half of
+// `@substitute`'s rule (DG-3-E3), which asks about the name's *kind* rather than
+// its presence.
+//
+// A name that occurs nowhere at all is accepted and simply matches nothing, for
+// the reason `@substitute` settled on: whether a name occurs is a computed
+// property of the operand, not a statement of intent.
+bool readSymbolNames(const BaseASTNode& symNode, const TermPtr& operand,
+                     const std::string& op, VM& C,
+                     std::vector<ParamBinding>& out) {
+    std::set<std::string> symbols;
+    std::set<std::string> callNames;
+    collectSymbols(operand, symbols);
+    collectCallNames(operand, callNames);
+
+    std::set<std::string> seen;
+    for (const auto& p : readParams(symNode)) {
+        if (!seen.insert(p.key).second) {
+            C.error(symNode, "'@" + op + "' names '" + p.key + "' twice; each "
+                             "symbol may appear once");
+            return false;
+        }
+        if (symbols.count(p.key) == 0 && callNames.count(p.key) != 0) {
+            C.error(symNode, "'@" + op + "' cannot use '" + p.key +
+                             "': it occurs in this expression only as the "
+                             "function '" + p.key + "(...)', and this operator "
+                             "works on symbols, not calls");
+            return false;
+        }
+        out.push_back(p);
     }
     return true;
 }
@@ -1693,6 +1740,41 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 
     if (opName == "canonical") {
         out = AlgebraicResult{ canonicalForm(operand) };
+        return Eval::Ok;
+    }
+
+    // `@expand` is the same engine again, with atom canonicalisation off:
+    // distributing products over sums does not license rewriting the inside of
+    // a call, so `@expand((x + y) * sin(a + a))` keeps `sin(a + a)`. That one
+    // difference is why it is a separate operator rather than an alias.
+    if (opName == "expand") {
+        out = AlgebraicResult{ expandedForm(operand) };
+        return Eval::Ok;
+    }
+
+    // The two readings of the expanded form: keep every power and group the
+    // coefficients, or keep one power and discard the rest.
+    if (opName == "collect" || opName == "coefficient") {
+        std::vector<ParamBinding> params;
+        if (!readSymbolNames(symNode, operand, opName, C, params))
+            return Eval::Failed;
+
+        if (opName == "collect") {
+            std::vector<std::string> names;
+            names.reserve(params.size());
+            for (const auto& p : params) names.push_back(p.key);
+            out = AlgebraicResult{ collectBySymbols(operand, names) };
+            return Eval::Ok;
+        }
+
+        std::map<std::string, double> powers;
+        for (const auto& p : params) {
+            int power = 1;
+            if (!readColonCount(p, symNode, C, "coefficient", "power", power))
+                return Eval::Failed;
+            powers.emplace(p.key, static_cast<double>(power));
+        }
+        out = AlgebraicResult{ coefficientOf(operand, powers) };
         return Eval::Ok;
     }
 
