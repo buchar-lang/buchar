@@ -1,0 +1,39 @@
+# Symbolic VM (3-2F): @simplify decides cancellation through a canonical form.
+#
+# Before 3-2F, @simplify collected summands by their *syntactic* key. It
+# flattened a nested Add into its parent sum but left `(-1) * (x + y)` intact,
+# so the two sides of `f(x,y) - f(x,y)` were filed under different keys and
+# never met. `(x+y) - (x+y)` came out as `-(x + y) + x + y`.
+#
+# The last two cases are the point of the phase and not decoration. @simplify
+# ranks the expanded form against the structural one by evaluation cost and
+# keeps the cheaper, so an expansion that cancels always wins and an expansion
+# that merely redistributes always loses. `(x+y)^2` and `3*(x+y)` therefore
+# survive intact — expanding them would cost more operations and, in the first
+# case, introduce a cancellation hazard at x = -y.
+let diff(x, y)  = x - y;
+let sum(x, y)   = x + y;
+let sq(x, y)    = (x + y)^2;
+let prod(x, y)  = x * (y + 1.) - x * y;
+let quot(x, y)  = x / y;
+
+# Cancels to zero. Every one of these was wrong or accidental before 3-2F.
+print(@text(@simplify(diff(x, y) - diff(x, y))));
+print(@text(@simplify(sum(x, y) - sum(x, y))));
+print(@text(@simplify(sq(x, y) - sq(x, y))));
+print(@text(@simplify(quot(x, y) - quot(x, y))));
+
+# Cancels to a remainder rather than to zero: needs the same expansion.
+print(@text(@simplify(prod(x, y))));
+print(@text(@simplify(x * y / y)));
+
+# Expansion pays here — two operations instead of three — so it is taken.
+print(@text(@simplify((x + 1.) * (x - 1.))));
+
+# Expansion does not pay here, so the written shape survives.
+print(@text(@simplify(sq(x, y))));
+print(@text(@simplify(3. * sum(x, y))));
+
+# Idempotent: re-simplifying either winner reproduces it.
+print(@text(@simplify(@simplify(sum(x, y) - sum(x, y)))));
+print(@text(@simplify(@simplify(sq(x, y)))));

@@ -544,10 +544,10 @@ spelled `@integrate`.
 | `@integrate[x](expr)` | Indefinite integral w.r.t. `x` |
 | `@integrate[x = a..b](expr)` | Definite integral from `a` to `b` |
 | `@solve[x, y](e1, e2)` | Solve an equation or system for the unknowns |
-| `@simplify(expr)` | Algebraic simplification |
+| `@simplify(expr)` | Simplify for numerical evaluation: the cheapest equivalent form |
 | `@expand(expr)` | Algebraic expansion |
 | `@factor(expr)` | Factorisation |
-| `@canonical(expr)` | Canonical normal form |
+| `@canonical(expr)` | Expanded canonical normal form; equal expressions render alike |
 | `@substitute[x=a, y=b](expr)` | Explicit symbolic substitution |
 | `@series[x=p, order=n](expr)` | Taylor expansion |
 | `@eval[a=2., b=-5.](expr)` | Named evaluation / partial application |
@@ -580,6 +580,7 @@ Since BUCHAR-3-1 the Symbolic VM **evaluates `@d` and `@simplify`** — includin
 `sqrt`, and inlining of a symbolic expression referenced by name or called with
 arguments (in the two use forms above). Declaration order does not matter: a
 symbolic expression may differentiate one declared later in the same scope.
+(`@simplify` was rebuilt on a canonical form by BUCHAR-3-2F; see the rule below.)
 
 Since BUCHAR-3-2A the VM also **evaluates `@text`**, replacing it with an
 ordinary string literal at compile time. `mode` is a compile-time enum: `plain`
@@ -745,6 +746,68 @@ derivative of a family, and differentiation erases variables. With
 to stay uniform, because varying it per term is the error the technique exists to
 prevent. The cost is that a misspelled key is a silent no-op, which is what every
 CAS does; `@text` makes the result inspectable.
+
+### Simplification and canonical form: the `@simplify` / `@canonical` rule
+
+Since BUCHAR-3-2F the VM also **evaluates `@canonical`**, and `@simplify` is
+built on the same engine. The two operators exist because they answer different
+questions, and the distinction is the design of the whole algebraic layer.
+
+**What the Symbolic VM is for.** It prepares analytical expressions for
+**numerical evaluation**. The ranking criteria are evaluation speed and
+floating-point accuracy; human readability is a distant third. This matters
+because the prettiest form and the best-computing form routinely disagree:
+`(x + y)^2` is one add and one multiply and is cancellation-safe, while its
+expanded form `x^2 + 2*x*y + y^2` is two adds, three multiplies, and a
+catastrophic cancellation when `x ≈ -y`. A `@simplify` that expanded would
+therefore be *worse* at its job, not better.
+
+**`@canonical` is the decision procedure.** It converts the expression to a
+fully expanded, canonically ordered sum of monomials over *atoms* — a free
+symbol, a call, or a power the domain assumptions do not license — and renders
+that. Two expressions are algebraically equal iff their canonical renderings are
+the same string, which is the external use: an equivalence test the language can
+state.
+
+```buchar
+@text(@canonical((x + y)^2))              # 2 * x * y + x^2 + y^2
+@text(@canonical(x^2 + 2.*x*y + y^2))     # 2 * x * y + x^2 + y^2  — equal
+```
+
+**`@simplify` consults it and then chooses.** It ranks the expanded form against
+the structurally simplified one by an operation count and keeps the cheaper. An
+expansion that *cancels* always wins; an expansion that merely redistributes
+always loses:
+
+```buchar
+@simplify((x + y) - (x + y))     # 0            — expansion cancels, so it wins
+@simplify(x * (y + 1.) - x * y)  # x            — likewise
+@simplify((x + 1.) * (x - 1.))   # x^2 - 1      — two operations instead of three
+@simplify((x + y)^2)             # (x + y)^2    — expansion costs more; unchanged
+@simplify(3. * (x + y))          # 3 * (x + y)  — likewise
+```
+
+A tie keeps the structural form, so whatever factoring the programmer wrote
+survives unless expanding actually pays. Both operators are idempotent.
+
+**Atoms are canonicalised inside.** A call's arguments and a power's base and
+exponent are canonicalised before the call or power becomes an opaque factor, so
+`sin(x + x)` and `sin(2*x)` are the *same* atom and can cancel. Without that they
+would be two unrelated factors and the difference would not vanish.
+
+**Domain assumptions are exactly those the term algebra already made**, and
+deliberately not one more: exponents of a common base add, and `(b^p)^q` is
+`b^(p*q)`. A power the structural simplifier would not have distributed — such as
+`(2*x)^0.5` — becomes an atom rather than being distributed under a weaker
+precondition. Division is inside the polynomial view (`x / y` is `x * y^-1`), so
+`x / y - x / y` is `0` and `x * y / y` is `x`.
+
+Two limits are deliberate. **Functional identities are out of reach**:
+`sin(x)^2 + cos(x)^2` is unchanged, because recognising it needs a pattern
+matcher rather than a normal form (BUCHAR-3-2I). And a subexpression that would
+expand past an internal budget is taken as an atom instead, which leaves the
+result *equal* to the input and merely less normalised — the failure mode
+degrades the normalisation, never the meaning.
 
 The remaining operators in the table are recognised but not yet evaluated, and
 say so in a message distinct from *unknown operator* — the spelling is right,

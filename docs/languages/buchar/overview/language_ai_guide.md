@@ -888,6 +888,32 @@ Rules worth knowing:
   leaves and `R` and `phi` arrive as the new declaration's formals. That is the
   point of it.
 
+### `@simplify` and `@canonical` — evaluated
+
+Both run on one engine and differ in whether the answer is chosen or fixed.
+
+```buchar
+# @canonical always returns the expanded normal form. Equal expressions render
+# alike, so it is the equivalence test.
+@text(@canonical((x + y)^2))              # 2 * x * y + x^2 + y^2
+@text(@canonical(x^2 + 2.*x*y + y^2))     # 2 * x * y + x^2 + y^2
+
+# @simplify ranks the expanded form against the structural one by operation
+# count and keeps the cheaper: expansion that cancels wins, expansion that
+# merely redistributes loses.
+@simplify((x + y) - (x + y))     # 0
+@simplify(x * (y + 1.) - x * y)  # x
+@simplify((x + 1.) * (x - 1.))   # x^2 - 1
+@simplify((x + y)^2)             # (x + y)^2    — unchanged, expanding costs more
+@simplify(3. * (x + y))          # 3 * (x + y)  — unchanged
+```
+
+The Symbolic VM prepares expressions for **numerical evaluation**, so speed and
+accuracy rank above readability — expanding `(x + y)^2` would add operations and
+a cancellation hazard at `x ≈ -y`. Atoms are canonicalised inside, so
+`sin(x + x)` and `sin(2*x)` are the same atom and cancel. Functional identities
+are out of reach: `sin(x)^2 + cos(x)^2` is unchanged (needs BUCHAR-3-2I).
+
 ### Not evaluated yet — parse + shape-check only
 
 ```buchar
@@ -896,7 +922,6 @@ let series = @series[x = p, order = 3](expression);
 let solved = @solve[x, y](e1, e2);
 let expanded = @expand(expression);
 let factored = @factor(expression);
-let canonical = @canonical(expression);
 let latex_form = @latex(expression);
 let units_form = @units(expression);
 let dimension_form = @dimension(expression);

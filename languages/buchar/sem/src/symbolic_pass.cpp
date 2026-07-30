@@ -7,6 +7,7 @@
 #include <bucle/langs/buchar/symbolic/symbolic_pass.hpp>
 
 #include <bucle/langs/buchar/symbolic/symbolic_ops.hpp>
+#include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_term.hpp>
 #include <bucle/langs/buchar/symbolic/symbolic_validate.hpp>
 
@@ -1679,8 +1680,19 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
         termFromAst(*operands.front(), C, env, Position::Reference);
     if (!operand) return Eval::Failed;
 
+    // The two faces of the 3-2F decision layer, and the only difference between
+    // them is whether the answer is chosen or fixed. `@canonical` always returns
+    // the expanded normal form, because deciding equality is what it is for.
+    // `@simplify` returns whichever candidate evaluates cheaper, because
+    // preparing an expression for the numerical back end is what *it* is for —
+    // and the expanded form is usually the worse of the two.
     if (opName == "simplify") {
-        out = AlgebraicResult{ simplify(operand) };
+        out = AlgebraicResult{ simplifyForEvaluation(operand) };
+        return Eval::Ok;
+    }
+
+    if (opName == "canonical") {
+        out = AlgebraicResult{ canonicalForm(operand) };
         return Eval::Ok;
     }
 
@@ -1736,11 +1748,13 @@ Eval evaluateResult(const BaseASTNode& symNode, VM& C, Env& env, VMResult& out) 
 
     // Known to the signature table, but this phase does not evaluate it.
     // Deliberately distinct from the "unknown operator" diagnostic: the
-    // spelling is right, the capability is not there yet.
+    // spelling is right, the capability is not there yet. The message names no
+    // list of what *is* evaluated — that list changes every phase, and the set
+    // of cases still emitting this diagnostic is the ledger, not the wording.
     C.error(symNode, "symbolic operator '@" + opName +
-                     "' is recognised but not implemented yet: BUCHAR-3-1 "
-                     "evaluates '@d' and '@simplify'; the remaining operators "
-                     "arrive with BUCHAR-3-2");
+                     "' is recognised but not implemented yet: its signature is "
+                     "declared and its shape is checked, but the Symbolic VM has "
+                     "no evaluator for it (BUCHAR-3-2)");
     return Eval::Failed;
 }
 

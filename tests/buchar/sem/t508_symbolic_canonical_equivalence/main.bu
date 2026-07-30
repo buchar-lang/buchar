@@ -1,0 +1,36 @@
+# Symbolic VM (3-2F): @canonical is the decision procedure @simplify consults.
+#
+# It always returns the expanded, canonically ordered normal form, so two
+# expressions are algebraically equal iff their canonical renderings match.
+# That is the whole external use: an equivalence test the language can state.
+# @simplify deliberately does NOT do this — it ranks candidates by evaluation
+# cost — which is why the two operators exist rather than one.
+let binom(x, y)  = (x + y)^2;
+let poly(x, y)   = x^2 + 2.*x*y + y^2;
+let shuffled(x, y) = y^2 + x*y + x^2 + x*y;
+
+# Three spellings of one expression. All three canonical forms must be the
+# same string; @simplify's answers are allowed to differ, and do.
+print(@text(@canonical(binom(x, y))));
+print(@text(@canonical(poly(x, y))));
+print(@text(@canonical(shuffled(x, y))));
+print(@text(@simplify(binom(x, y))));
+
+# A difference of equal expressions canonicalises to 0 whatever the spelling.
+print(@text(@canonical(binom(x, y) - poly(x, y))));
+
+# Atoms are canonicalised inside, so two spellings of one call agree and can
+# therefore cancel. Without that, `sin(x + x)` and `sin(2*x)` would be two
+# unrelated opaque factors.
+let a1(x) = sin(x + x);
+let a2(x) = sin(2. * x);
+print(@text(@canonical(a1(x))));
+print(@text(@simplify(a1(x) - a2(x))));
+
+# Negative exponents live inside the polynomial view: division is x * y^-1,
+# not an opaque factor.
+print(@text(@canonical(x / y)));
+print(@text(@canonical((x + y) / y)));
+
+# Idempotent, and the canonical form of a canonical form is itself.
+print(@text(@canonical(@canonical(binom(x, y)))));

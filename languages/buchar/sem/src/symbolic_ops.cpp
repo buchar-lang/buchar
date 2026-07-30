@@ -130,10 +130,15 @@ const std::vector<OperatorSig>& table() {
            "solve an equation or system for the given unknowns"),
 
         // ── rewriting ───────────────────────────────────────────────────────
-        op("simplify",  algebraicResult(), 1, 1, {}, "algebraic simplification"),
+        // `@simplify` and `@canonical` share one engine and differ in what they
+        // do with it: the canonical form decides equality, and `@simplify` uses
+        // it as an oracle while returning whichever form evaluates cheaper.
+        op("simplify",  algebraicResult(), 1, 1, {},
+           "simplify for numerical evaluation: the cheapest equivalent form"),
         op("expand",    algebraicResult(), 1, 1, {}, "expand products and powers"),
         op("factor",    algebraicResult(), 1, 1, {}, "factor into a product of terms"),
-        op("canonical", algebraicResult(), 1, 1, {}, "rewrite into canonical form"),
+        op("canonical", algebraicResult(), 1, 1, {},
+           "expanded canonical normal form; equal expressions render alike"),
 
         // ── binding ─────────────────────────────────────────────────────────
         op("substitute", algebraicResult(), 1, 1,
