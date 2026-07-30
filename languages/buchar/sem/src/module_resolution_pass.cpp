@@ -501,20 +501,64 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
 
+// Earliest source position anywhere in a subtree.
+//
+// A statement's own token is usually an interior one — a CallASTNode carries its
+// '(', an assignment its '=' — so placing the caret on the item node itself
+// points into the middle of the offending line. Taking the leftmost token of the
+// whole subtree puts it on the first character of the statement instead: `print`
+// rather than the parenthesis after it.
+::bucle::lex::SourceLocation
+earliest_location(const ::bucle::ast::BaseASTNode& node) {
+  struct Collector : ::bucle::ast::BaseASTNode::IVisitor {
+    ::bucle::lex::SourceLocation best{};
+    bool found = false;
+    ::bucle::ast::BaseASTNode::VisitCtl::Action
+    pre(const ::bucle::ast::BaseASTNode& n, int) override {
+      if (n.hasToken()) {
+        const auto& loc = n.getToken().loc;
+        if (!found || loc.line < best.line ||
+            (loc.line == best.line && loc.column < best.column)) {
+          best  = loc;
+          found = true;
+        }
+      }
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } collector;
+  node.traverse(collector);
+  return collector.best;
+}
+
 // Enforces the strict module-file shape (decision gate, confirmed 2026-06-07):
 // `module Name;` must be the declared file's first declaration and its name
 // must match the resolved module name; only declarations are allowed, in
 // canonical order, followed by an optional `initialization:` then an optional
 // `finalization:` block (each at most once); bare top-level statements are a
 // semantic error. Populates unitInitSet/unitFinalSet from block presence.
+// `positioned` places each diagnostic on the offending declaration instead of at
+// the file's start. It is legal ONLY when declHead belongs to the file the
+// compile engine will render the caret against — i.e. the root file. SemDiagnostic
+// carries no file path, so the engine indexes the *primary input's* source lines
+// by loc.line; using an imported module's line numbers there would print a line
+// from the wrong file. The importer path therefore stays unpositioned, where the
+// default 1:1 lands on the `import` that pulled the module in.
 bool validate_module_structure(const std::string&               moduleName,
                                  const ::bucle::ast::BaseASTNode* declHead,
-                                 ::bucle::sem::Context&           sem) {
+                                 ::bucle::sem::Context&           sem,
+                                 bool                             positioned) {
   enum class Stage { Declarations, Initialization, Finalization };
   Stage stage = Stage::Declarations;
   bool sawModuleDecl = false;
   bool ok = true;
   bool first = true;
+
+  auto report = [&](const ::bucle::ast::BaseASTNode* at, std::string message) {
+    sem.errors.push_back({(positioned && at) ? earliest_location(*at)
+                                             : ::bucle::lex::SourceLocation{},
+                          1, std::move(message)});
+    ok = false;
+  };
 
   for (const auto* cur = declHead; cur; cur = get_child(*cur, "NEXT")) {
     const auto* item = get_child(*cur, "ITEM");
@@ -526,49 +570,39 @@ bool validate_module_structure(const std::string&               moduleName,
       std::string declaredName;
       item->getFieldStr("name", declaredName);
       if (!isFirst) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "': 'module' declaration must be the "
-            "first top-level declaration"});
-        ok = false;
+        report(item, "module '" + moduleName + "': 'module' declaration must be "
+                     "the first top-level declaration");
       }
       if (declaredName != moduleName) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "' declares itself as '" + declaredName +
-            "' - expected 'module " + moduleName +
-            ";' to match the imported module name"});
-        ok = false;
+        report(item, "module '" + moduleName + "' declares itself as '" +
+                     declaredName + "' - expected 'module " + moduleName +
+                     ";' to match the imported module name");
       }
       sawModuleDecl = true;
 
     } else if (node_is(*item, "InitializationBlockASTNode")) {
       if (stage == Stage::Finalization) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "': 'initialization:' must appear "
-            "before 'finalization:'"});
-        ok = false;
+        report(item, "module '" + moduleName + "': 'initialization:' must appear "
+                     "before 'finalization:'");
       } else if (stage == Stage::Initialization) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "': duplicate 'initialization:' block"});
-        ok = false;
+        report(item, "module '" + moduleName +
+                     "': duplicate 'initialization:' block");
       }
       stage = Stage::Initialization;
       sem.unitInitSet.insert(moduleName);
 
     } else if (node_is(*item, "FinalizationBlockASTNode")) {
       if (stage == Stage::Finalization) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "': duplicate 'finalization:' block"});
-        ok = false;
+        report(item, "module '" + moduleName +
+                     "': duplicate 'finalization:' block");
       }
       stage = Stage::Finalization;
       sem.unitFinalSet.insert(moduleName);
 
     } else if (is_module_level_declaration(*item)) {
       if (stage != Stage::Declarations) {
-        sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-            "module '" + moduleName + "': declarations must precede "
-            "'initialization:'/'finalization:' blocks"});
-        ok = false;
+        report(item, "module '" + moduleName + "': declarations must precede "
+                     "'initialization:'/'finalization:' blocks");
       }
       // Module-level `let`/`var`/grouped value declarations lower to BIR
       // globals (5-1b). Their construction/release runs once per process via
@@ -587,19 +621,15 @@ bool validate_module_structure(const std::string&               moduleName,
       }
 
     } else {
-      sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-          "module '" + moduleName + "': statements are not allowed at the "
-          "top level of a module outside 'initialization:'/'finalization:' "
-          "blocks"});
-      ok = false;
+      report(item, "module '" + moduleName + "': statements are not allowed at "
+                   "the top level of a module outside "
+                   "'initialization:'/'finalization:' blocks");
     }
   }
 
   if (!sawModuleDecl) {
-    sem.errors.push_back({::bucle::lex::SourceLocation{}, 1,
-        "module '" + moduleName + "' must declare itself with 'module " +
-        moduleName + ";' as its first declaration"});
-    ok = false;
+    report(nullptr, "module '" + moduleName + "' must declare itself with "
+                    "'module " + moduleName + ";' as its first declaration");
   }
   return ok;
 }
@@ -744,7 +774,9 @@ void resolve_module(const std::string&               name,
 
   const auto* declHead = get_child(*moduleRoot, "DECLS");
 
-  if (!validate_module_structure(name, declHead, sem)) {
+  // Unpositioned: these nodes come from `file`, but the compile engine renders
+  // the caret against the primary input, and SemDiagnostic carries no path.
+  if (!validate_module_structure(name, declHead, sem, /*positioned=*/false)) {
     inProgress.erase(name);
     resolved.insert(name);
     return;
@@ -800,7 +832,10 @@ bool ModuleResolutionPass::run(::bucle::ast::BaseASTNode& root,
     if (node_is(*firstItem, "ModuleDeclarationASTNode")) {
       std::string declaredName;
       firstItem->getFieldStr("name", declaredName);
-      validate_module_structure(declaredName, declHead, sem);
+      // Positioned: this AST *is* the primary input, so each diagnostic can
+      // land on the declaration that caused it.
+      validate_module_structure(declaredName, declHead, sem,
+                                /*positioned=*/true);
     }
   }
 

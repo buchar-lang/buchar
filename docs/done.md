@@ -56,6 +56,37 @@ No decision gate was opened: the language had already decided (contract: a modul
 file is import-only), the rule and its wording already existed, and applying an
 existing rule to a path that was skipping it is mechanical.
 
+**Follow-up (same day): the caret points at the offending statement.** The first
+cut inherited `validate_module_structure`'s default-constructed
+`SourceLocation{}`, so every module-structure error rendered at `1:1` — on the
+`module` line rather than on the statement being rejected. The diagnostics are
+now positioned:
+
+```text
+main.bu:3:1: error: module 'v': statements are not allowed at the top level of
+a module outside 'initialization:'/'finalization:' blocks
+print("hi");
+^
+```
+
+Each offending statement gets its own positioned error, and the column tracks
+indentation. Two details made this less trivial than it looks:
+
+- **A statement's own token is an interior one** — a `CallASTNode` carries its
+  `(`, an assignment its `=` — so anchoring on the item node would have pointed
+  mid-line (`print` → column 6). `earliest_location` takes the minimum position
+  over the subtree via the generic `BaseASTNode::traverse` visitor, landing on
+  the leftmost token. Generic, so it needs no per-statement-type knowledge.
+- **Positioning is legal only for the root file.** `SemDiagnostic` has no path
+  field, and the compile engine renders the caret by indexing the *primary
+  input's* source lines with `loc.line`. An imported module's line numbers would
+  therefore print a line from the wrong file. `validate_module_structure` took a
+  `positioned` parameter: true from `run` (the AST *is* the primary input), false
+  from `resolve_module`, where the existing 1:1 correctly lands on the `import`
+  that pulled the module in. Every pre-existing imported-module golden (t315 and
+  the t316-t333 family) is byte-unchanged, which is the check that this split
+  holds.
+
 **Backstop.** `lower_module_program`'s `else` became an allowlist mirroring sem's
 `is_module_level_declaration`; anything else sets a positioned `lowerError`
 instead of emitting into a null block. Unreachable in a well-formed compile — its
@@ -77,7 +108,8 @@ dropped — there is no such bug.
   AST, semantic-JSON or lowering-JSON change; no new pass and no new op, so no
   `bucle gen` / `submit`.
 - **Validated** — dev + stable presets build clean. BUCHAR 487/487, no skips,
-  zero golden churn. PASCALLI sem, BUBAS frontend + compile, and
+  zero pre-existing golden churn (t506's own golden moved once, when the caret
+  was positioned). PASCALLI sem, BUBAS frontend + compile, and
   `check_regen_idempotence.py` all green. Dynamic == hardcoded on the repro
   (identical diagnostic, rc=5). Non-regression checked by hand for a plain
   program, and for a directly compiled module exercising the whole allowlist
