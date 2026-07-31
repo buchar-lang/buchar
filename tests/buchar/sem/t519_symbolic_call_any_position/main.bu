@@ -1,0 +1,26 @@
+# BUCHAR/1-6: the type of a symbolic call is settled at the call node, so it is
+# the same wherever the call stands. Before this phase only the first line
+# worked: `print` and the comparison failed IR verification, and `return` emitted
+# an uninitialised load. `work(d)` is 5 N * 3 m = 15 joule throughout.
+basedim SI = meter kilogram second;
+dim newton = kilogram * meter / second^2;
+dim joule  = newton * meter;
+
+def emit(q: joule) -> int:
+    print(q);
+    return 0;
+::
+
+using SI:
+    let force: newton = 5.;
+    let d: meter = 3.;
+    let lim: joule = 10.;
+    let work(dist) = force * dist;
+
+    let bound: joule = work(d);
+    print(bound);                 # 15 [joule]  — the one position that always worked
+    print(emit(work(d)));         # 15 [joule] then 0  — argument position
+    if work(d) > lim:             # comparison operand
+        print(1);
+    ::
+::

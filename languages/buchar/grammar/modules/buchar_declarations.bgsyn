@@ -353,25 +353,26 @@
         }
     ;
 
-// ── Optional type annotation for a single formal parameter ───────────────────
-// Stack on entry: [..., FormalParamASTNode].
-// Typed branch: consumes ': type_expr', pops type and param, sets TYPE, pushes param.
-// Empty branch: does nothing — TYPE child stays null (semantic pass assigns SymbolicExpr).
+// ── Formal parameter of a symbolic declaration: never type-annotated ─────────
+// BUCHAR/1-6: a symbolic declaration is an AST tree of symbols, not a typed
+// value, so a formal carries no dimension. `let energy(x: mass) = ...` is
+// refused here, at the ':'; the dimension of every symbol is settled where the
+// expression is used (`var e: joule = energy(m);`), never where it is written.
+// A formal is dimensionally polymorphic by construction — `let sq(x) = x*x` is
+// meter^2 for a meter and second^2 for a second — so pinning one at the
+// declaration asserts a fact about a single instantiation.
+//
+// The rule survives with only its empty branch so <formal_list>'s stack
+// discipline and register timing are untouched; TYPE stays a vestigial child of
+// FormalParamASTNode. Stack on entry and exit: [..., FormalParamASTNode].
 
 <formal_type_opt> =
-    ':' <type_expr> : {
-            POP RA;                    // RA = type node
-            POP RB;                    // RB = FormalParamASTNode
-            SETNODEB TYPE RA;
-            PUSH RB
-        }
-    ,
     empty : {
         }
     ;
 
 // ── Formal parameter list for symbolic declarations ───────────────────────────
-// Each parameter is 'name [: type]'. The type annotation is optional.
+// Each parameter is a bare 'name'.
 // Action immediately after $ so name is captured while identifier is current.
 
 <formal_list> =
@@ -422,7 +423,7 @@
             PUSH RD
         }
     ,
-    // Symbolic form: let name(formals) [: result_type] = body;
+    // Symbolic form: let name(formals) = body;
     '(' : {
             POP RA;                    // RA = IdentifierASTNode (the name)
             CREATE RB LetSymbolicDeclASTNode;
@@ -435,7 +436,6 @@
             SETNODEB FORMALS RA;
             PUSH RB
         }
-    <let_sym_result_type_opt>
     '=' <expr> : {
             POP RA;                    // RA = body expression
             POP RB;                    // RB = LetSymbolicDeclASTNode
@@ -469,22 +469,14 @@
     <type_expr> '=' <expr> <source_unit_opt> : { }
     ;
 
-// Optional result type annotation for symbolic declarations: : type_expr
-// Uses ':' for consistency with 'let name: type = value' and 'var name: type = value'.
-// After the closing ')' of the formal list, ':' introduces the result type and
-// '=' directly introduces the body (no annotation). LL(1) unambiguous.
-
-<let_sym_result_type_opt> =
-    ':' <type_expr> : {
-            POP RA;                    // RA = result type
-            POP RB;                    // RB = LetSymbolicDeclASTNode
-            SETNODEB RESULT_TYPE RA;
-            PUSH RB
-        }
-    ,
-    empty : {
-        }
-    ;
+// BUCHAR/1-6: a symbolic declaration has no result annotation. After the closing
+// ')' of the formal list, '=' introduces the body directly, so
+// `let work(dist): joule = ...` fails here, at the ':'. The annotation was a
+// category error: it named the dimension of the result for one particular
+// argument, at the site of a definition that is polymorphic in its formals. The
+// dimension of a symbolic call is inferred from its body under the actual
+// argument dimensions and checked exactly once, against the var/let slot it
+// initialises. RESULT_TYPE stays a vestigial child of LetSymbolicDeclASTNode.
 
 // ── let declaration ───────────────────────────────────────────────────────────
 

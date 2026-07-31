@@ -5,7 +5,7 @@ dim joule  = newton * meter;
 using SI:
     let force: newton = 5.;
     let d: meter = 3.;
-    let work(dist): joule = force * dist;
+    let work(dist) = force * dist;
     let w: joule = work(d);
     print(w);
 ::

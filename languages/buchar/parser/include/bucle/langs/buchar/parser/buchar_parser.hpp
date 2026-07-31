@@ -220,7 +220,6 @@ private:
   int parse_formal_type_opt();
   int parse_formal_list();
   int parse_let_decl_fork();
-  int parse_let_sym_result_type_opt();
   int parse_source_unit_opt();
   int parse_let_decl_tail();
   int parse_tuple_decl_value_tail();

@@ -1,0 +1,21 @@
+# Comparing two physical quantities. The generic binary-op lowering classified
+# only TypeKind::Real as floating, so a quantity comparison took the integer
+# branch and emitted `icmp` over two doubles — `if a > b` for two `meter` values
+# never compiled, with no symbolic expression involved. Found while validating
+# BUCHAR/1-6, which needs this position to work.
+basedim SI = meter kilogram second;
+
+using SI:
+    let a: meter = 5.;
+    let b: meter = 3.;
+    if a > b:
+        print(1);
+    ::
+    if a < b:
+        print(2);
+    else:
+        print(3);
+    ::
+    print(a >= b);
+    print(a == b);
+::

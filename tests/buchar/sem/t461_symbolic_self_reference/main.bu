@@ -4,7 +4,7 @@ basedim SI = meter kilogram second;
 
 using SI:
     let x: meter = 2.;
-    let loop(xx): meter = @simplify(loop);
+    let loop(xx) = @simplify(loop);
     let r: meter = loop(x);
     print(r);
 ::

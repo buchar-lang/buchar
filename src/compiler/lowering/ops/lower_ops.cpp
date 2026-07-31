@@ -1213,7 +1213,15 @@ void impl_emit_binary_op(LoweringContext& C,
   const auto* nTy = resolved_type(C, &node);
   const auto* lTy = resolved_type(C, lhsNode);
   const bool fp    = nTy && nTy->kind == ::bucle::sem::TypeKind::Real;
-  const bool fpCmp = lTy && lTy->kind == ::bucle::sem::TypeKind::Real;
+  // A PhysicalQuantity is an f64 magnitude, so it compares with fcmp exactly as
+  // a Real does. Classifying it as non-floating sent every quantity comparison
+  // to the integer branch, which emitted `icmp` over two doubles and failed IR
+  // verification — `if a > b` for two `meter` values never compiled. This is a
+  // representation question (how is the value held?), not a language-policy one,
+  // so it belongs in the generic op alongside the Real case.
+  const bool fpCmp = lTy
+      && (lTy->kind == ::bucle::sem::TypeKind::Real
+          || lTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
 
   // Set membership: x in S → bit test.
   // Bit positions use the element value directly as the absolute bit index

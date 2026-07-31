@@ -4,7 +4,7 @@ basedim SI = meter kilogram second;
 
 using SI:
     let x: meter = 2.;
-    let f(xx): meter = @integrate[xx](xx);
+    let f(xx) = @integrate[xx](xx);
     let r: meter = f(x);
     print(r);
 ::

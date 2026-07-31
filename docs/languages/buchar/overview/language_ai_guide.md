@@ -138,9 +138,13 @@ def show(value: int) -> void:
 ### Inferred symbolic-style function
 
 ```buchar
-let product(x, y): float = x * y;
+let product(x, y) = x * y;
 let result: float = product(3.0, 4.0);
 ```
+
+A symbolic declaration takes no annotation on either side — the dimension comes
+from the body under the actual arguments, and is checked at the slot being
+initialised. See *Symbolic expressions are untyped* below.
 
 ### Tuple return and unpacking
 
@@ -355,12 +359,13 @@ implemented. A set cannot currently be a set key.
 ```buchar
 let force: quantity[newton] = 5.0;
 var forces: quantity[newton, 3];
-let product(x, y): expression[meter * meter] = x * y;
-let product_inferred(x, y): expr = x * y;
+let product(x, y) = x * y;
 ```
 
-`expression[D]` and bare `expr` are symbolic type surfaces; ordinary numeric
-execution should use `float` or a concrete dimension/`quantity[D]` type.
+A symbolic declaration is never annotated: `expression[D]` and bare `expr` are
+internal type surfaces, not spellings you may write after `let name(...)`.
+Ordinary numeric execution should use `float` or a concrete
+dimension/`quantity[D]` type.
 
 ### View type — type/semantic surface
 
@@ -635,15 +640,46 @@ evaluated** by the Symbolic VM and compile to real code; the other operators are
 recognised but report *"recognised but not implemented yet"* and arrive with
 BUCHAR-3-2.
 
-Two constraints govern every working example:
+One constraint governs every working example:
 
-- Symbolic expressions work over **physical quantities**, not plain `float`. A
-  symbolic call returning a bare `float` fails with `expr_var` — a pre-existing
-  property of the SEX call path, not of the Symbolic VM. Always declare a
-  `basedim`/`dim` and annotate the result type. (`@text` is the exception: it
-  consumes the symbolic call before name resolution, so a dimension-free
-  `@text(f(k, x))` is fine.)
 - Differentiating `b^e` needs a **numeric constant** `e`.
+
+### Symbolic expressions are untyped
+
+A symbolic declaration is an AST tree of symbols, not a typed value, so it takes
+**no annotation on either side** — no result type, no formal types. Both are
+refused by the grammar:
+
+```buchar
+let dl(l) = l - L0;             # correct
+let dl(l): meter = l - L0;      # error: refused at the ':'
+let dl(l: meter) = l - L0;      # error: refused at the ':'
+```
+
+A formal is dimensionally polymorphic by construction — `let sq(x) = x*x;` is
+`meter^2` for a `meter` and `second^2` for a `second` — so an annotation could
+only ever name one instantiation. The dimension is instead **inferred from the
+body under the actual arguments** and checked where the result is used:
+
+```buchar
+let L0: meter  = 5.;
+let L: meter   = 5.2;
+let dl(l)      = l - L0;
+var dln: meter = dl(L);         # 0.2 [meter] — the one place a dimension is checked
+var bad: second = dl(L);        # error: declared as second, evaluates to meter
+```
+
+Because the type is settled at the call, a symbolic call is usable **anywhere an
+expression is** — bound to a slot, printed, compared, returned, or passed as an
+argument. Plain `float` expressions work too; dimensions are not required:
+
+```buchar
+let f(x) = x + 1.;
+print(f(0.5));                  # 1.5
+```
+
+A body built from an operator that carries no dimension — a comparison, say — has
+no inferable type and is a positioned error at the call site.
 
 ### The one symbolic form
 
@@ -675,8 +711,8 @@ using SI:
     let k: newton / meter = 10.;
     let x: meter = 4.;
 
-    let energy(xx): joule = k * xx * xx;              # 10*4*4 = 160
-    let force(xx): newton = @simplify(@d[xx](energy)); # 2*k*xx =  80
+    let energy(xx) = k * xx * xx;                # 10*4*4 = 160
+    let force(xx)  = @simplify(@d[xx](energy)); # 2*k*xx =  80
 
     let e1: joule  = energy(x);
     let f1: newton = force(x);
@@ -733,7 +769,7 @@ print(force_text);                      # -k * x
 
 ```buchar
 using SI:
-    let force(xx): newton = @simplify(@d[xx](energy));
+    let force(xx) = @simplify(@d[xx](energy));
     print(@text[mode=plain](force(x)));   # 2 * k * x
     print(@text[mode=units](force(x)));   # 2 * k * x [newton]
 ::

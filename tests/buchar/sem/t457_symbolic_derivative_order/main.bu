@@ -15,10 +15,10 @@ using SI:
     let c: jpm3 = 2.;
     let x: meter = 3.;
 
-    let p(xx): joule  = c * xx^3;
-    let d1(xx): jpm   = @simplify(@d[xx](p));
-    let d2(xx): jpm2  = @simplify(@d[xx:2](p));
-    let d3(xx): jpm3  = @simplify(@d[xx:3](p));
+    let p(xx) = c * xx^3;
+    let d1(xx) = @simplify(@d[xx](p));
+    let d2(xx) = @simplify(@d[xx:2](p));
+    let d3(xx) = @simplify(@d[xx:3](p));
 
     let v0: joule = p(x);
     let v1: jpm   = d1(x);

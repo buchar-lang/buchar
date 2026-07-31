@@ -8,7 +8,7 @@ using SI:
     let m: mass = 2.;
     let x: meter = 4.;
     let v: meter/second = 3.;
-    let energy(xx, vv): joule =
+    let energy(xx, vv) =
         k * xx * xx + m * vv * vv;
     let e_total: joule = energy(x, v);
     print(e_total);

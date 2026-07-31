@@ -1,0 +1,11 @@
+# BUCHAR/1-6: when body inference cannot produce a dimension, semantics says so.
+# `cmp` compares, and a comparison carries no dimension — lowering has no f64
+# expansion for it either, so the call is refused at the call site instead of
+# reaching BIR as `expr_var` and failing IR verification.
+basedim SI = meter kilogram second;
+
+using SI:
+    let a: meter = 5.;
+    let cmp(xx) = xx > a;
+    print(cmp(a));
+::

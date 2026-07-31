@@ -10,8 +10,8 @@ using SI:
     let k: newton / meter = 10.;
     let x: meter = 4.;
 
-    let energy(xx): joule = k * xx * xx;
-    let force(xx): newton = @simplify(@d[xx](energy));
+    let energy(xx) = k * xx * xx;
+    let force(xx) = @simplify(@d[xx](energy));
 
     let e1: joule  = energy(x);
     let f1: newton = force(x);

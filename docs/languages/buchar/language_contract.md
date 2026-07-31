@@ -72,14 +72,33 @@ let name: type = expr;
 ### Immutable symbolic expression
 
 ```buchar
-let name(formal: type, ...) -> resultType = expr;
+let name(formal, ...) = expr;
 ```
 
 The parentheses after `name` are the syntactic discriminator: presence of `(...)`
 means symbolic expression binding; absence means value binding.
 
-The `-> resultType` is optional. When it is a physical quantity type, the
-compiler checks that the inferred dimension matches.
+A symbolic expression is an **AST tree of symbols, not a typed value**. It
+therefore carries no annotation on either side: neither a result type nor a
+formal type, and both spellings are refused by the grammar. A formal is
+dimensionally polymorphic by construction — `let sq(x) = x*x;` is `meter^2` for
+a `meter` and `second^2` for a `second` — so a result annotation could only ever
+name the dimension of one instantiation, written at the site of a definition
+that has many.
+
+The dimension of a symbolic call is **inferred from the body under the actual
+argument dimensions**, and it is checked in exactly one place: the `var`/`let`
+slot it initialises.
+
+```buchar
+let L0: meter = 5.;
+let dl(l)     = l - L0;      # an expression: no ': meter', no 'l: meter'
+var dln: meter = dl(L);      # the one place a dimension is checked
+```
+
+A body whose dimension cannot be determined — one built from an operator that
+carries no dimension, such as a comparison — is a positioned error at the call
+site, not a value that reaches lowering untyped.
 
 ### Mutable value
 
@@ -90,7 +109,7 @@ var name: type = expr;
 ### Rebindable symbolic expression (milestone 2)
 
 ```buchar
-var name(formal: type, ...) -> resultType = expr;
+var name(formal, ...) = expr;
 ```
 
 Partial application via `@eval` can rebind a subset of free variables, producing
@@ -607,8 +626,9 @@ emits only the parentheses needed to preserve meaning (`a / (b * c)`,
 label follows the same policy as `print(quantity)` and `.unit` — a named dim
 first, then the first dim declared for the same dimension vector, then the
 coherent base-unit formula, with `[dimensionless]` for an empty vector. The
-result type may be inferred from the declaration body, so no explicit result
-annotation is required. An operand that is still symbolic, or that is an ordinary
+result type is inferred from the declaration body under the actual argument
+dimensions; there is no result annotation to read, and since BUCHAR/1-6 there is
+no way to write one. An operand that is still symbolic, or that is an ordinary
 `int`/`float`, is a positioned error rather than a guess: promoting a number to a
 dimensionless quantity would invent a dimension the program never declared.
 

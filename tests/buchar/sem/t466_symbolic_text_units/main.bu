@@ -17,8 +17,8 @@ using SI:
     let x: meter = 4.;
     let t: second = 2.;
 
-    let energy(xx): joule = k * xx * xx;
-    let force(xx): newton = @simplify(@d[xx](energy));
+    let energy(xx) = k * xx * xx;
+    let force(xx) = @simplify(@d[xx](energy));
 
     # plain and units render the identical expression; only the suffix differs.
     print(@text[mode=plain](force(x)));

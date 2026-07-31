@@ -9,10 +9,10 @@ basedim SI = meter kilogram second;
 using SI:
     let x: meter = 7.;
 
-    let twice(xx): meter    = @simplify(xx + xx);
-    let cancel(xx): meter   = @simplify(xx + xx - xx);
-    let fold(xx): meter     = @simplify(xx * 2. / 2.);
-    let collect(xx): meter  = @simplify(xx * 3. - xx);
+    let twice(xx) = @simplify(xx + xx);
+    let cancel(xx) = @simplify(xx + xx - xx);
+    let fold(xx) = @simplify(xx * 2. / 2.);
+    let collect(xx) = @simplify(xx * 3. - xx);
 
     let r1: meter = twice(x);
     let r2: meter = cancel(x);

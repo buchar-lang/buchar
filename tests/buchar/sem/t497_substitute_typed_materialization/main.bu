@@ -16,15 +16,15 @@ using SI:
     let x: meter = 4.;
     let off: meter = 1.;
 
-    let energy(xx): joule    = k * xx * xx;
-    let shifted(u, s): joule = @substitute[xx = u + s](energy);
+    let energy(xx) = k * xx * xx;
+    let shifted(u, s) = @substitute[xx = u + s](energy);
 
     print(@text(shifted(x, off)));
     print(@text(@simplify(shifted(x, off))));
 
     # Composes under a further operator, and the result unit is derived rather
     # than asserted by hand.
-    let force(u, s): newton = @simplify(@d[u](shifted));
+    let force(u, s) = @simplify(@d[u](shifted));
     print(@text[mode=units](force(x, off)));
 
     # The materialization site: ordinary semantics types and dimension-checks the

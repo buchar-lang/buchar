@@ -48,6 +48,12 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
 static bool buchar_is_integer_type(const ::bucle::sem::Type* t);
+// BUCHAR/1-6: true when this CallASTNode calls a `let name(...) = ...` symbolic
+// declaration. Such a call's dimension check belongs to
+// hook_buchar_resolve_symbolic_call, which reports it in terms of inference;
+// the generic initializer check stands down for it.
+static bool buchar_callee_is_symbolic_expression(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode& callNode);
 // BUCHAR/TUPLELITERALTYPING: thread a declared tuple type into a positional
 // tuple literal used as an initializer / assignment RHS / return value. Returns
 // true when it fully owns the check (value is a tuple literal against a declared
@@ -442,7 +448,13 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/TUPLELITERALTYPING: a tuple-literal initializer against a declared
     // tuple type is fully validated (and its element types rewritten) by the
     // propagate helper; when it owns the check, skip the generic one below.
+    // BUCHAR/1-6: a symbolic-expression call is checked by
+    // hook_buchar_resolve_symbolic_call on this same node, which phrases the
+    // mismatch in terms of the inferred dimension. Running the generic check too
+    // would report the same error twice, in weaker words.
     if (typeNode && valueNode
+        && !(fwd_nmatch(*valueNode, "CallASTNode")
+             && buchar_callee_is_symbolic_expression(s.sem, *valueNode))
         && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)
         && !buchar_propagate_list_literal_expected_type(s, t, valueNode)) {
         auto vit = s.sem.resolvedType.find(valueNode);
@@ -1349,7 +1361,15 @@ void hook_buchar_quantity_binary_op(::bucle::sem::SemOpState& s) {
                 "cannot compare " + dimStr(lv) + " and " + dimStr(rv)
                 + ": dimensions must be identical"});
         }
-        // Result type remains bool (already set by apply_binary_operator_typing).
+        // The result is bool and must be said so here. The claim that
+        // apply_binary_operator_typing had already set it was wrong: the
+        // binary-operator table is keyed on named builtin types and carries no
+        // row for a PhysicalQuantity operand, so the node kept a non-bool type
+        // and `print(a > b)` dispatched the i1 comparison result through the
+        // i64 printer. `if a > b` hid this by consuming the value as a branch
+        // condition and never asking what type it was.
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bool");
         return;
     }
     if (ok) {
@@ -1538,18 +1558,18 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
     const ::bucle::ast::BaseASTNode* nameNode = nullptr;
-    const ::bucle::ast::BaseASTNode* bodyNode = nullptr;
-    const ::bucle::ast::BaseASTNode* resultTypeNode = nullptr;
     const ::bucle::ast::BaseASTNode* formalsHead = nullptr;
     s.currentNode->getField("NAME", nameNode);
-    s.currentNode->getField("BODY", bodyNode);
-    s.currentNode->getField("RESULT_TYPE", resultTypeNode);
     s.currentNode->getField("FORMALS", formalsHead);
 
     std::string exprName;
     if (nameNode) nameNode->getField("name", exprName);
 
     // --- Collect formal types in declaration order (params[1..n]) ---
+    // BUCHAR/1-6: a formal is never type-annotated, so every entry here is the
+    // singleton SymbolicExpr. The loop is kept (rather than a count) because the
+    // per-formal resolvedType is what hook_buchar_propagate_formal_type stamped,
+    // and reading it back keeps the two hooks' view of arity identical.
     std::vector<const ::bucle::sem::Type*> formalTypes;
     for (const ::bucle::ast::BaseASTNode* fp = formalsHead; fp; ) {
         auto fit = s.sem.resolvedType.find(fp);
@@ -1561,37 +1581,16 @@ void hook_buchar_check_let_symbolic_decl(::bucle::sem::SemOpState& s) {
         fp = next;
     }
 
-    const bool anySymbolic = [&]() {
-        for (const auto* ft : formalTypes)
-            if (ft && ft->kind == ::bucle::sem::TypeKind::SymbolicExpr) return true;
-        return false;
-    }();
-
-    // --- Result type (params[0]) ---
-    const ::bucle::sem::Type* resultTy = nullptr;   // nullptr = no annotation
-    if (resultTypeNode) {
-        auto rtIt = s.sem.resolvedType.find(resultTypeNode);
-        resultTy = (rtIt != s.sem.resolvedType.end()) ? rtIt->second : nullptr;
-    }
-
-    // --- Declaration-time body-type check (only when all formals are typed) ---
-    if (!anySymbolic && bodyNode && resultTy &&
-        resultTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity) {
-        auto bodyIt = s.sem.resolvedType.find(bodyNode);
-        const ::bucle::sem::Type* bodyTy =
-            (bodyIt != s.sem.resolvedType.end()) ? bodyIt->second : nullptr;
-        if (bodyTy && bodyTy->kind == ::bucle::sem::TypeKind::PhysicalQuantity &&
-            !dimEq(bodyTy->dimVec, resultTy->dimVec)) {
-            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
-                "symbolic expression '" + exprName + "' infers "
-                + dimStr(bodyTy->dimVec) + " but : "
-                + dimStr(resultTy->dimVec) + " declared"});
-        }
-    }
-
     // --- Build TypeKind::Expression type: params[0]=result, params[1..n]=formals ---
+    // BUCHAR/1-6: params[0] is always null. A symbolic declaration states no
+    // result dimension — RESULT_TYPE is refused by the grammar — so the slot
+    // survives only to keep the params[1..n] formal layout (and the
+    // `params.size() - 1` arity every reader computes) unchanged. The
+    // declaration-time dimension check that used to live here is gone with it:
+    // it ran only when every formal was typed, which is no longer expressible,
+    // and the initialisation slot is now the single place a dimension is checked.
     auto* exprTy = s.sem.createType(::bucle::sem::TypeKind::Expression, exprName);
-    exprTy->params.push_back(resultTy);  // nullptr when no annotation
+    exprTy->params.push_back(nullptr);
     for (const auto* ft : formalTypes)
         exprTy->params.push_back(ft);
 
@@ -1620,26 +1619,19 @@ void hook_buchar_declare_formal_param(::bucle::sem::SemOpState& s) {
     if (sym) s.sem.resolvedSymbol[s.currentNode] = sym;
 }
 
+// BUCHAR/1-6: every formal of a symbolic declaration is a bare symbol. The
+// grammar refuses `let f(x: meter) = ...`, so the typed branch this hook used to
+// carry is unreachable and gone; a formal is unconditionally SymbolicExpr, and
+// its concrete dimension arrives per call site through the substitution map in
+// buchar_infer_symbolic_call_type. FormalParamASTNode appears only in <formal_list>,
+// which only the symbolic form uses, so no other declaration reaches this hook.
 void hook_buchar_propagate_formal_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
-    const ::bucle::ast::BaseASTNode* typeNode = nullptr;
-    s.currentNode->getField("TYPE", typeNode);
-
-    if (!typeNode) {
-        // Untyped formal parameter (SEX-2b): assign SymbolicExpr.
-        const ::bucle::sem::Type* symTy = getOrCreateSymbolicExprType(s.sem);
-        s.sem.resolvedType[s.currentNode] = symTy;
-        auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
-        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
-            const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = symTy;
-        return;
-    }
-
-    auto tit = s.sem.resolvedType.find(typeNode);
-    if (tit == s.sem.resolvedType.end() || !tit->second) return;
+    const ::bucle::sem::Type* symTy = getOrCreateSymbolicExprType(s.sem);
+    s.sem.resolvedType[s.currentNode] = symTy;
     auto symIt = s.sem.resolvedSymbol.find(s.currentNode);
     if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
-        const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = tit->second;
+        const_cast<::bucle::sem::Symbol*>(symIt->second)->declaredType = symTy;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1854,12 +1846,14 @@ static bool buchar_types_compatible(
         && (actual->kind == ::bucle::sem::TypeKind::Integer
             || actual->kind == ::bucle::sem::TypeKind::Real))
         return true;
-    // SEX-3: A SymbolicExpr-typed call result is provisionally compatible with a
-    // PhysicalQuantity slot. The concrete dimension check runs in
-    // hook_buchar_resolve_symbolic_call after body inference completes.
-    if (actual->kind == ::bucle::sem::TypeKind::SymbolicExpr
-        && expected->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
-        return true;
+    // BUCHAR/1-6: the SEX-3 provisional `SymbolicExpr → PhysicalQuantity` rule
+    // was removed here. It granted compatibility on the promise that
+    // hook_buchar_resolve_symbolic_call would settle the real type afterwards,
+    // but that hook is matched on the value-declaration node alone — so at a
+    // `return`, an argument, or an assignment the promise was never kept and an
+    // `expr_var` reached lowering, which allocated an integer slot for an f64
+    // body. Types are now settled at the call node, so a `SymbolicExpr` arriving
+    // here is a genuine inference failure and must not be waved through.
     if (expected->kind != actual->kind) return false;
     // Physical quantities are compatible when they share the same dimensional
     // vector, scale, and array size — regardless of their surface names.
@@ -5722,8 +5716,54 @@ void hook_buchar_validate_typed_call(::bucle::sem::SemOpState& s) {
                 "symbolic expression '" + calleeName + "' expects " +
                 std::to_string(arity) + " argument(s), got " +
                 std::to_string(actualCount)});
-        } else {
-            s.sem.resolvedType[s.currentNode] = getOrCreateSymbolicExprType(s.sem);
+            return;
+        }
+        // BUCHAR/1-6: settle the call's type HERE, at the call, rather than at
+        // one privileged consumer. This is the whole repair: the type is then
+        // the same wherever the call stands, so `print(f(v))`, a comparison
+        // operand, a `return`, and an argument all see a concrete type instead
+        // of `expr_var`. Post-order guarantees the inputs: the arguments are
+        // typed (children), and the declaration is analysed (a forward call is
+        // already rejected by the use-before-declaration check).
+        const ::bucle::sem::Type* inferred =
+            buchar_infer_symbolic_call_type(*s.currentNode, s.sem);
+        if (inferred) {
+            s.sem.resolvedType[s.currentNode] = inferred;
+            return;
+        }
+        s.sem.resolvedType[s.currentNode] = getOrCreateSymbolicExprType(s.sem);
+        // Inference failed. When an argument is itself symbolic the call sits
+        // inside another symbolic body, where staying symbolic is the correct
+        // answer and the enclosing declaration will be inferred at ITS call
+        // sites — say nothing. With every argument concrete there is no later
+        // chance, so this is the real thing SG1 asks for: a positioned
+        // diagnostic instead of an `expr_var` reaching lowering untyped.
+        bool anyArgSymbolic = false;
+        const ::bucle::ast::BaseASTNode* argNode = nullptr;
+        s.currentNode->getField("ARGS", argNode);
+        while (argNode) {
+            const ::bucle::ast::BaseASTNode* argValue = nullptr;
+            argNode->getField("VALUE", argValue);
+            const ::bucle::sem::Type* argTy = nullptr;
+            if (argValue) {
+                auto vt = s.sem.resolvedType.find(argValue);
+                if (vt != s.sem.resolvedType.end()) argTy = vt->second;
+            }
+            if (!argTy || argTy->kind == ::bucle::sem::TypeKind::SymbolicExpr) {
+                anyArgSymbolic = true;
+                break;
+            }
+            const ::bucle::ast::BaseASTNode* next = nullptr;
+            argNode->getField("NEXT", next);
+            argNode = next;
+        }
+        if (!anyArgSymbolic) {
+            std::string calleeName;
+            calleeNode->getField("name", calleeName);
+            s.sem.errors.push_back({s.currentNode->getToken().loc, 1,
+                "cannot determine the dimension of symbolic expression '"
+                + calleeName + "' from its arguments; its body uses an operator "
+                "that carries no dimension"});
         }
         return;
     }
@@ -5992,7 +6032,27 @@ inferSymbolicBodyType(
                 return getOrCreateSymbolicExprType(sem);
             }
         }
-        // Comparison or dimensionless arithmetic: fall through to resolvedType.
+
+        // BUCHAR/1-6: dimensionless arithmetic. Both operands are concrete and
+        // neither is a quantity, so the body does have a computable type — but
+        // only for the operators lower_symbolic_body_with_subst actually emits,
+        // and it emits every one of them as f64. Answering `float` is what keeps
+        // semantics and the emitted IR of one opinion; answering `int` for an
+        // integer body would recreate the slot/body/consumer disagreement this
+        // phase exists to remove. Any other operator (a comparison, say) stays
+        // uninferable on purpose and earns the diagnostic at the call site,
+        // because lowering has no expansion for it either.
+        const bool lhsNum = lhsTy
+            && (lhsTy->kind == ::bucle::sem::TypeKind::Integer
+                || lhsTy->kind == ::bucle::sem::TypeKind::Real);
+        const bool rhsNum = rhsTy
+            && (rhsTy->kind == ::bucle::sem::TypeKind::Integer
+                || rhsTy->kind == ::bucle::sem::TypeKind::Real);
+        if (lhsNum && rhsNum
+            && (op == "+" || op == "-" || op == "*" || op == "/" || op == "^"))
+            return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+
+        // Comparison or mixed/unknown operands: fall through to resolvedType.
     }
 
     if (fwd_nmatch(node, "UnaryOpASTNode")) {
@@ -6000,10 +6060,15 @@ inferSymbolicBodyType(
         node.getField("OPERAND", operand);
         if (operand) {
             const ::bucle::sem::Type* opTy = inferSymbolicBodyType(*operand, substMap, sem);
-            if (opTy && opTy->kind != ::bucle::sem::TypeKind::SymbolicExpr)
-                return opTy;
             if (opTy && opTy->kind == ::bucle::sem::TypeKind::SymbolicExpr)
                 return getOrCreateSymbolicExprType(sem);
+            // BUCHAR/1-6: same f64 rule as the binary case — unary minus on a
+            // dimensionless operand lowers to a f64 subtract, so an integer
+            // operand must not report `int` back.
+            if (opTy && (opTy->kind == ::bucle::sem::TypeKind::Integer
+                         || opTy->kind == ::bucle::sem::TypeKind::Real))
+                return ::bucle::sem::helpers::ensureBuiltinType(sem, "float");
+            if (opTy) return opTy;
         }
     }
 
@@ -6047,6 +6112,18 @@ std::string buchar_quantity_unit_label(const ::bucle::sem::Type& ty,
 // the call stands. hook_buchar_resolve_symbolic_call uses it for a decl's VALUE;
 // the post-package render pass uses it for a `@text[mode=units]` operand, which
 // may sit anywhere an expression may.
+static bool buchar_callee_is_symbolic_expression(
+    ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode& callNode) {
+    if (!fwd_nmatch(callNode, "CallASTNode")) return false;
+    const ::bucle::ast::BaseASTNode* calleeNode = nullptr;
+    callNode.getField("CALLEE", calleeNode);
+    if (!calleeNode) return false;
+    auto it = sem.resolvedSymbol.find(calleeNode);
+    if (it == sem.resolvedSymbol.end() || !it->second) return false;
+    return it->second->declaredType
+        && it->second->declaredType->kind == ::bucle::sem::TypeKind::Expression;
+}
+
 const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     const ::bucle::ast::BaseASTNode& callNode, ::bucle::sem::Context& sem) {
     if (!fwd_nmatch(callNode, "CallASTNode")) return nullptr;
@@ -6060,13 +6137,10 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     if (!sym->declaredType
         || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression) return nullptr;
 
-    // Fast path: an explicit concrete result annotation on the declaration.
-    const ::bucle::sem::Type* resultAnnotation =
-        !sym->declaredType->params.empty() ? sym->declaredType->params[0] : nullptr;
-    if (resultAnnotation
-        && resultAnnotation->kind == ::bucle::sem::TypeKind::PhysicalQuantity)
-        return resultAnnotation;
-
+    // BUCHAR/1-6: there is no result-annotation fast path. A symbolic expression
+    // states no dimension of its own, so body inference under the actual argument
+    // types is the only way to answer this question — one inference site, which is
+    // what makes the answer the same wherever the call stands.
     // Body inference path: find the LetSymbolicDeclASTNode via reverse scan.
     const ::bucle::ast::BaseASTNode* declNode = nullptr;
     for (const auto& [nd, sy] : sem.resolvedSymbol) {
@@ -6126,7 +6200,13 @@ const ::bucle::sem::Type* buchar_infer_symbolic_call_type(
     return inferred;
 }
 
-// SEX-3c: Infer and validate the concrete result type for a symbolic-expression call.
+// BUCHAR/1-6: the single dimension check. The call's own type was settled at the
+// call node by hook_buchar_validate_typed_call; all that is left — and the only
+// dimension gate the language now has — is to compare it with the slot being
+// initialised. The specialised message is kept in preference to the generic
+// "cannot initialize" one because under this contract the user wrote no
+// dimension for the expression: the message has to say the dimension was
+// *inferred*, or they have nothing to look at.
 void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -6134,21 +6214,16 @@ void hook_buchar_resolve_symbolic_call(::bucle::sem::SemOpState& s) {
     s.currentNode->getField("VALUE", valueNode);
     if (!valueNode) return;
 
-    // Only proceed when the VALUE has SymbolicExpr type (set by validate_typed_call).
-    auto valTypeIt = s.sem.resolvedType.find(valueNode);
-    if (valTypeIt == s.sem.resolvedType.end() || !valTypeIt->second
-        || valTypeIt->second->kind != ::bucle::sem::TypeKind::SymbolicExpr) return;
-
-    // VALUE must be a CallASTNode (not a bare symbolic identifier, etc.).
+    // VALUE must be a call to a symbolic expression (not a bare identifier, etc.).
     if (!fwd_nmatch(*valueNode, "CallASTNode")) return;
+    if (!buchar_callee_is_symbolic_expression(s.sem, *valueNode)) return;
 
-    // The inference itself is shared with the post-package render pass.
+    auto valTypeIt = s.sem.resolvedType.find(valueNode);
     const ::bucle::sem::Type* inferredTy =
-        buchar_infer_symbolic_call_type(*valueNode, s.sem);
-    if (!inferredTy || inferredTy->kind == ::bucle::sem::TypeKind::SymbolicExpr) return;
-
-    // Promote the call node's resolvedType to the inferred concrete type.
-    s.sem.resolvedType[valueNode] = inferredTy;
+        (valTypeIt != s.sem.resolvedType.end()) ? valTypeIt->second : nullptr;
+    // Uninferable: hook_buchar_validate_typed_call already reported it.
+    if (!inferredTy
+        || inferredTy->kind == ::bucle::sem::TypeKind::SymbolicExpr) return;
 
     // Validate against the declared TYPE annotation of this let/var decl.
     const ::bucle::ast::BaseASTNode* typeNode = nullptr;

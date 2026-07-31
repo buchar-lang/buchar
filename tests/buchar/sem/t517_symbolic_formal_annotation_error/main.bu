@@ -1,0 +1,13 @@
+# BUCHAR/1-6: a formal of a symbolic declaration is a bare symbol. Pinning its
+# dimension at the declaration fuses one use-site fact into the definition; the
+# dimension arrives per call site instead. Refused by the grammar, at the ':'
+# of the first annotated formal.
+basedim SI = meter kilogram second;
+dim mass = kilogram;
+
+using SI:
+    let m: mass = 2.;
+    let scaled(x: mass) = x * 2.;
+    let s: mass = scaled(m);
+    print(s);
+::
